@@ -5574,6 +5574,8 @@ __metadata:
     "@backstage/frontend-test-utils": "npm:^1.0.0"
     "@backstage/plugin-catalog": "npm:^2.1.0"
     "@backstage/plugin-catalog-react": "npm:^4.0.0"
+    "@backstage/plugin-permission-common": "npm:^0.9.13"
+    "@backstage/plugin-permission-react": "npm:^0.5.7"
     "@backstage/ui": "npm:^0.20.0"
     "@internal/backstage-plugin-glossary-common": "workspace:^"
     "@remixicon/react": "npm:^4.6.0"

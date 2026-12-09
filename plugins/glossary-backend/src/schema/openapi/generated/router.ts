@@ -686,6 +686,11 @@ export const spec = {
           conflictingTerm: {
             $ref: '#/components/schemas/RelatedTermRef',
           },
+          conflictingAlias: {
+            type: 'string',
+            description:
+              'The name or alias, as given in the request, that the conflicting term already uses. Set together with `conflictingTerm`.',
+          },
         },
       },
       ChangeRequestConflictError: {

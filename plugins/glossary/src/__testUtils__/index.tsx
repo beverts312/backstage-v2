@@ -1,8 +1,11 @@
-import { renderTestApp } from '@backstage/frontend-test-utils';
+import { mockApis, renderTestApp } from '@backstage/frontend-test-utils';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
+import { ResponseError } from '@backstage/errors';
 import { convertLegacyRouteRef } from '@backstage/core-compat-api';
 import { entityRouteRef } from '@backstage/plugin-catalog-react';
 import { catalogApiMock } from '@backstage/plugin-catalog-react/testUtils';
 import {
+  ChangeRequest,
   GlossaryTerm,
   TermRevision,
 } from '@internal/backstage-plugin-glossary-common';
@@ -54,6 +57,51 @@ export function makeRevision(
   };
 }
 
+/** A change request with defaults for every field. */
+export function makeChangeRequest(
+  overrides: Partial<ChangeRequest> = {},
+): ChangeRequest {
+  return {
+    id: 'cr-1',
+    termId: null,
+    action: 'create',
+    proposed: {
+      name: 'Error Budget',
+      definition: 'How much **unreliability** a service may have.',
+      aliases: [],
+      relatedTermIds: [],
+      ownerRef: 'group:default/sre',
+    },
+    baseRevisionId: null,
+    status: 'open',
+    authorRef: 'user:default/guest',
+    comment: null,
+    reviewerRef: null,
+    reviewComment: null,
+    createdAt: '2026-11-03T10:00:00.000Z',
+    updatedAt: '2026-11-03T10:00:00.000Z',
+    ...overrides,
+  };
+}
+
+/** A 409 from the glossary backend, with `extra` fields in its body. */
+export async function conflictError(
+  message: string,
+  extra: Record<string, unknown> = {},
+): Promise<ResponseError> {
+  return ResponseError.fromResponse(
+    new Response(
+      JSON.stringify({
+        error: { name: 'ConflictError', message },
+        request: { method: 'PUT', url: '/terms' },
+        response: { statusCode: 409 },
+        ...extra,
+      }),
+      { status: 409, headers: { 'Content-Type': 'application/json' } },
+    ),
+  );
+}
+
 /** A mocked glossary API; every method is a jest mock. */
 export function mockGlossaryApi(): jest.Mocked<GlossaryApi> {
   return {
@@ -66,14 +114,33 @@ export function mockGlossaryApi(): jest.Mocked<GlossaryApi> {
       ReturnType<GlossaryApi['listTermRevisions']>,
       any
     >(async () => ({ items: [], totalCount: 0 })),
+    createTerm: jest.fn(),
+    updateTerm: jest.fn(),
+    deleteTerm: jest.fn<ReturnType<GlossaryApi['deleteTerm']>, any>(
+      async () => {},
+    ),
+    createChangeRequest: jest.fn(),
+    getChangeRequest: jest.fn(),
+    withdrawChangeRequest: jest.fn(),
   };
+}
+
+/** Which glossary permissions the signed-in user has; all by default. */
+export interface GlossaryTestOptions {
+  /** Permission names to deny, such as `glossary.term.update`. */
+  deny?: string[];
+  userEntityRef?: string;
 }
 
 /**
  * Renders the glossary plugin in a test app at `path`, with the given
  * glossary API and a catalog holding two groups.
  */
-export function renderGlossary(path: string, api: GlossaryApi) {
+export function renderGlossary(
+  path: string,
+  api: GlossaryApi,
+  { deny = [], userEntityRef = 'user:default/guest' }: GlossaryTestOptions = {},
+) {
   return renderTestApp({
     features: [glossaryPlugin],
     initialRouteEntries: [path],
@@ -83,6 +150,13 @@ export function renderGlossary(path: string, api: GlossaryApi) {
     },
     apis: [
       [glossaryApiRef, api],
+      mockApis.permission({
+        authorize: request =>
+          deny.includes(request.permission.name)
+            ? AuthorizeResult.DENY
+            : AuthorizeResult.ALLOW,
+      }),
+      mockApis.identity({ userEntityRef }),
       catalogApiMock({
         entities: [
           {
@@ -96,6 +170,12 @@ export function renderGlossary(path: string, api: GlossaryApi) {
             kind: 'Group',
             metadata: { name: 'platform' },
             spec: { type: 'team', children: [] },
+          },
+          {
+            apiVersion: 'backstage.io/v1alpha1',
+            kind: 'User',
+            metadata: { name: 'guest' },
+            spec: {},
           },
         ],
       }),

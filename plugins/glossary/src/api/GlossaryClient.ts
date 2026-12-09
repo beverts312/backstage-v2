@@ -1,8 +1,11 @@
 import { DiscoveryApi, FetchApi } from '@backstage/frontend-plugin-api';
 import { ResponseError } from '@backstage/errors';
 import {
+  ChangeRequest,
+  ChangeRequestInput,
   DefaultApiClient,
   GlossaryTerm,
+  TermInput,
   TermList,
   TermRevisionList,
   TypedResponse,
@@ -36,6 +39,44 @@ export class GlossaryClient implements GlossaryApi {
   ): Promise<TermRevisionList> {
     return parse(
       await this.client.listTermRevisions({ path: { termRef }, query: page }),
+    );
+  }
+
+  async createTerm(input: TermInput): Promise<GlossaryTerm> {
+    return parse(await this.client.createTerm({ body: input }));
+  }
+
+  async updateTerm(
+    termRef: string,
+    request: { term: TermInput; baseRevisionId: string },
+  ): Promise<GlossaryTerm> {
+    return parse(
+      await this.client.updateTerm({ path: { termRef }, body: request }),
+    );
+  }
+
+  async deleteTerm(termRef: string): Promise<void> {
+    const response = await this.client.deleteTerm({ path: { termRef } });
+    if (!response.ok) {
+      throw await ResponseError.fromResponse(response as Response);
+    }
+  }
+
+  async createChangeRequest(input: ChangeRequestInput): Promise<ChangeRequest> {
+    return parse(await this.client.createChangeRequest({ body: input }));
+  }
+
+  async getChangeRequest(id: string): Promise<ChangeRequest> {
+    return parse(
+      await this.client.getChangeRequest({ path: { changeRequestId: id } }),
+    );
+  }
+
+  async withdrawChangeRequest(id: string): Promise<ChangeRequest> {
+    return parse(
+      await this.client.withdrawChangeRequest({
+        path: { changeRequestId: id },
+      }),
     );
   }
 }

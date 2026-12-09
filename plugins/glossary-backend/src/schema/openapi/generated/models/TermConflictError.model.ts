@@ -16,4 +16,8 @@ export interface TermConflictError {
   request: ErrorRequest;
   response: ErrorResponse;
   conflictingTerm?: RelatedTermRef;
+  /**
+   * The name or alias, as given in the request, that the conflicting term already uses. Set together with `conflictingTerm`.
+   */
+  conflictingAlias?: string;
 }

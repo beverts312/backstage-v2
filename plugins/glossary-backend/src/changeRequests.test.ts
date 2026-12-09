@@ -515,6 +515,7 @@ describe('change requests', () => {
       })
       .expect(409);
     expect(early.body.conflictingTerm.id).toBe(taken.id);
+    expect(early.body.conflictingAlias).toBe('slo');
   });
 
   it('allows one open request per author per term', async () => {

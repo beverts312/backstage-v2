@@ -8,7 +8,13 @@ import {
 import { GLOSSARY_PLUGIN_ID } from '@internal/backstage-plugin-glossary-common';
 import { RiBookOpenLine } from '@remixicon/react';
 import { GlossaryClient, glossaryApiRef } from './api';
-import { rootRouteRef, termRouteRef } from './routes';
+import {
+  changeRequestRouteRef,
+  editTermRouteRef,
+  newTermRouteRef,
+  rootRouteRef,
+  termRouteRef,
+} from './routes';
 
 /**
  * The glossary API, backed by the glossary backend.
@@ -50,5 +56,8 @@ export const glossaryPlugin = createFrontendPlugin({
   routes: {
     root: rootRouteRef,
     term: termRouteRef,
+    newTerm: newTermRouteRef,
+    editTerm: editTermRouteRef,
+    changeRequest: changeRequestRouteRef,
   },
 });

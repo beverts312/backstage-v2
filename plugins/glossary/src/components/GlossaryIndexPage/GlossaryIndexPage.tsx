@@ -14,6 +14,7 @@ import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import {
   Button,
+  ButtonLink,
   Card,
   CardBody,
   Flex,
@@ -25,9 +26,25 @@ import { GlossaryTerm } from '@internal/backstage-plugin-glossary-common';
 import { useEffect, useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import { glossaryApiRef } from '../../api';
-import { termRouteRef } from '../../routes';
+import { newTermRouteRef, termRouteRef } from '../../routes';
 import { definitionPreview } from '../definitionPreview';
 import { useDebouncedValue } from '../useDebouncedValue';
+import { useCreatePermissions } from '../usePermissions';
+
+/** "New term" for those who may create terms, "Propose a term" otherwise. */
+const NewTermButton = () => {
+  const newTermRoute = useRouteRef(newTermRouteRef);
+  const { loading, canCreate, canPropose } = useCreatePermissions();
+  const href = newTermRoute?.();
+  if (loading || !href || (!canCreate && !canPropose)) {
+    return null;
+  }
+  return (
+    <ButtonLink variant={canCreate ? 'primary' : 'secondary'} href={href}>
+      {canCreate ? 'New term' : 'Propose a term'}
+    </ButtonLink>
+  );
+};
 
 /** How many terms a page of the index shows. */
 export const PAGE_SIZE = 50;
@@ -220,6 +237,7 @@ export const GlossaryIndexPage = () => {
             }
             options={[{ id: '', label: 'Any owner' }, ...owners]}
           />
+          <NewTermButton />
         </Flex>
         <Flex gap="1" role="group" aria-label="First letter">
           <Button

@@ -178,6 +178,7 @@ export async function createRouter(
           request: { method: req.method, url: req.originalUrl },
           response: { statusCode: 409 },
           conflictingTerm: error.conflictingTerm,
+          conflictingAlias: error.alias,
         });
         return undefined;
       }
