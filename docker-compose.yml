@@ -37,6 +37,7 @@ services:
     ports:
       - '7007:7007'
     environment:
+      BACKSTAGE_BASE_URL: ${BACKSTAGE_BASE_URL:-http://localhost:7007}
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
       POSTGRES_USER: backstage

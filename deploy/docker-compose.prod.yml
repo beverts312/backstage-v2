@@ -1,0 +1,65 @@
+# Production stack for a small VM (e.g. a GCP e2-micro with 1 GB RAM).
+# Pulls the image built by .github/workflows/image.yml and exposes it through a
+# Cloudflare Tunnel, so no inbound ports are needed. See deploy/README.md.
+#
+#   docker compose -f docker-compose.prod.yml --env-file .env up -d
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - max_connections=40
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=32MB
+    environment:
+      POSTGRES_USER: backstage
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    mem_limit: 256m
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U backstage']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backstage:
+    image: ${BACKSTAGE_IMAGE:-ghcr.io/beverts312/backstage-v2:latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Only reachable from the VM itself; public traffic comes via cloudflared.
+    ports:
+      - '127.0.0.1:7007:7007'
+    environment:
+      NODE_OPTIONS: --max-old-space-size=640
+      BACKSTAGE_BASE_URL: ${BACKSTAGE_BASE_URL:?set BACKSTAGE_BASE_URL}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: backstage
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      AUTH_GOOGLE_CLIENT_ID: ${AUTH_GOOGLE_CLIENT_ID:?set AUTH_GOOGLE_CLIENT_ID}
+      AUTH_GOOGLE_CLIENT_SECRET: ${AUTH_GOOGLE_CLIENT_SECRET:?set AUTH_GOOGLE_CLIENT_SECRET}
+      AUTH_GOOGLE_ALLOWED_DOMAIN: ${AUTH_GOOGLE_ALLOWED_DOMAIN:?set AUTH_GOOGLE_ALLOWED_DOMAIN}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN}
+    depends_on:
+      - backstage
+    mem_limit: 64m
+
+volumes:
+  postgres-data:
