@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-cloud-resources-common",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "Cloud resource types, field schemas and vendor registry for the cloud-resources plugin",
   "main": "src/index.ts",

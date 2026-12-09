@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-calendar",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "Company calendar page and event components for Backstage",
   "main": "src/index.ts",

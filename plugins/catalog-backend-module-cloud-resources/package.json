@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-catalog-backend-module-cloud-resources",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "Validates cloud resource entities and emits their relations in the Backstage catalog",
   "main": "src/index.ts",
