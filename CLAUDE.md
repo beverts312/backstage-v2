@@ -8,6 +8,13 @@ This repo uses [Conventional Commits](https://www.conventionalcommits.org/):
 Common types: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `build`, `ci`, `perf`, `style`.
 Mark breaking changes with `!` after the type/scope or a `BREAKING CHANGE:` footer.
 
+## Releases
+
+The glossary and pages plugins are published to npm as `@beverts312/*`
+with [Changesets](https://changesets.dev). A PR that changes a published plugin
+needs a changeset: run `yarn changeset`, or `yarn changeset --empty` for no
+release. CI checks this. See "Releasing plugins" in the README.
+
 ## Project
 
 Backstage app using the new frontend system (`@backstage/frontend-defaults`

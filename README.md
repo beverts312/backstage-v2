@@ -1,6 +1,7 @@
 # [Backstage](https://backstage.io)
 
-This is your newly scaffolded Backstage App, Good Luck!
+A Backstage app (new frontend and backend systems) plus the plugins it is
+built from.
 
 To start the app, run:
 
@@ -21,9 +22,75 @@ yarn start
 `packages/dev-backend` runs these plugins with example data and mock users, for
 working on them without signing in through Google.
 
+### npm packages
+
+The plugins are published to npm and versioned separately from the app:
+
+| Plugin   | Packages                                                                                                                                                                                                |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Glossary | `@beverts312/backstage-plugin-glossary`, `@beverts312/backstage-plugin-glossary-backend`, `@beverts312/backstage-plugin-glossary-common`, `@beverts312/backstage-plugin-search-backend-module-glossary` |
+| Pages    | `@beverts312/backstage-plugin-pages`, `@beverts312/backstage-plugin-pages-backend`, `@beverts312/backstage-plugin-pages-common`                                                                         |
+
+The app (`packages/app`, `packages/backend`, `packages/dev-backend`) and
+`plugins/permission-backend-module-app-policy` are private and never
+published. The app uses the plugins from the workspace (`workspace:^`), not
+from npm.
+
 ## Tests
 
 ```sh
 yarn test       # unit tests
 yarn test:e2e   # Playwright; starts the app and the dev backend as needed
 ```
+
+## Releasing plugins
+
+Releases are managed with [Changesets](https://changesets.dev).
+
+### Adding a changeset
+
+Every PR that changes a published plugin needs a changeset. CI fails without
+one. From the repo root, run:
+
+```sh
+yarn changeset
+```
+
+Pick the changed packages and the bump type (patch, minor or major), then
+write a short summary for the changelog. Commit the generated file in
+`.changeset/` with your PR.
+
+If a PR touches a plugin but should not trigger a release, such as a test-only
+or docs-only change, add an empty changeset instead:
+
+```sh
+yarn changeset --empty
+```
+
+Each plugin family in the table above is a fixed version group: all of its
+packages always share one version, and bumping any of them bumps them all.
+Glossary and Pages are versioned independently of each other.
+
+### How a release happens
+
+1. When PRs with changesets merge to `main`, the
+   [Release workflow](.github/workflows/release.yml) opens or updates a
+   **chore: version packages** PR. That PR bumps versions, updates each
+   package's `CHANGELOG.md` and removes the consumed changesets.
+2. Merging that PR runs the workflow again. It builds the plugins, publishes
+   the changed packages to npm (`yarn release`), pushes `<package>@<version>`
+   tags and creates a GitHub release for each.
+
+PRs opened with the workflow's `GITHUB_TOKEN` don't trigger other workflows,
+so CI does not run on the version PR. It only changes versions and changelogs.
+
+### Setup
+
+- **`NPM_TOKEN` secret:** create a granular access token on npmjs.com with
+  read and write access to the `@beverts312` packages (and, for the first
+  publish, permission to create packages in the scope). Store it as a
+  repository secret: Settings → Secrets and variables → Actions →
+  `NPM_TOKEN`. The workflow passes it to Yarn as `YARN_NPM_AUTH_TOKEN`.
+- **Workflow permissions:** under Settings → Actions → General, enable
+  "Allow GitHub Actions to create and approve pull requests" so the workflow
+  can open the version PR.
