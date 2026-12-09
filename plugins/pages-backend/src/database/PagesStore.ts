@@ -55,6 +55,11 @@ export interface AppendRevisionOptions {
   content: PageContent;
   authorRef: string;
   message?: string | null;
+  /**
+   * If set, the revision is only appended while this is still the page's
+   * latest revision; otherwise a ConflictError is thrown.
+   */
+  baseRevisionId?: string;
 }
 
 /** Pagination options for listing revisions. */
@@ -339,6 +344,16 @@ export class DatabasePagesStore implements PagesStore {
     const revisionId = randomUUID();
     const row = await this.knex.transaction(async tx => {
       const page = await this.requireLivePage(tx, pageId, 'Page');
+      const conflict = () =>
+        new ConflictError(
+          `Page ${pageId} has changed since revision ${options.baseRevisionId}`,
+        );
+      if (
+        options.baseRevisionId !== undefined &&
+        page.latest_revision_id !== options.baseRevisionId
+      ) {
+        throw conflict();
+      }
 
       // Keep revision timestamps strictly increasing per page, so that
       // ordering by created_at is stable even within one millisecond.
@@ -356,11 +371,18 @@ export class DatabasePagesStore implements PagesStore {
 
       const revision = this.revisionRow(pageId, revisionId, createdAt, options);
       await tx<RevisionRow>('page_revisions').insert(revision);
-      await tx<PageRow>('pages').where({ id: page.id }).update({
-        title: options.title,
-        latest_revision_id: revisionId,
-        updated_at: createdAt,
-      });
+      // Re-check the base revision in the update itself, so that two
+      // concurrent saves from the same base cannot both succeed.
+      const updated = await tx<PageRow>('pages')
+        .where({ id: page.id, latest_revision_id: page.latest_revision_id })
+        .update({
+          title: options.title,
+          latest_revision_id: revisionId,
+          updated_at: createdAt,
+        });
+      if (updated === 0) {
+        throw conflict();
+      }
       return revision;
     });
     return toRevision(row);

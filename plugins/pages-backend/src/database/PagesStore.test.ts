@@ -259,6 +259,29 @@ describe('DatabasePagesStore', () => {
     });
 
     describe('revisions', () => {
+      it('rejects a revision whose base is no longer the latest', async () => {
+        const page = await store.createPage(pageOptions());
+        const next = await store.appendRevision(page.id, {
+          title: 'Next',
+          content: doc('Next'),
+          authorRef: USER,
+          baseRevisionId: page.latestRevisionId,
+        });
+        await expect(
+          store.appendRevision(page.id, {
+            title: 'Stale',
+            content: doc('Stale'),
+            authorRef: USER,
+            baseRevisionId: page.latestRevisionId,
+          }),
+        ).rejects.toThrow(ConflictError);
+        await expect(store.getPage(page.id)).resolves.toMatchObject({
+          title: 'Next',
+          latestRevisionId: next.id,
+        });
+        await expect(store.listRevisions(page.id)).resolves.toHaveLength(2);
+      });
+
       it('appends revisions and lists them newest first', async () => {
         const page = await store.createPage(pageOptions());
         const second = await store.appendRevision(page.id, {

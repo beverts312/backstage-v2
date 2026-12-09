@@ -17,18 +17,22 @@ export const pagesPlugin = createBackendPlugin({
   register(env) {
     env.registerInit({
       deps: {
+        auditor: coreServices.auditor,
         database: coreServices.database,
+        httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
+        permissions: coreServices.permissions,
       },
-      async init({ database, httpRouter }) {
+      async init({ auditor, database, httpAuth, httpRouter, permissions }) {
         const knex = await database.getClient();
         if (!database.migrations?.skip) {
           await applyDatabaseMigrations(knex);
         }
-        // The store is wired into the REST API in a follow-up change.
-        await DatabasePagesStore.create({ knex });
+        const store = await DatabasePagesStore.create({ knex });
 
-        httpRouter.use(await createRouter());
+        httpRouter.use(
+          await createRouter({ store, httpAuth, permissions, auditor }),
+        );
         httpRouter.addAuthPolicy({
           path: '/health',
           allow: 'unauthenticated',
