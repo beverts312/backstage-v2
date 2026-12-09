@@ -197,6 +197,18 @@ catalog:
     pullRequestBranchName: backstage-integration
   rules:
     - allow: [Component, System, API, Resource, Location]
+  providers:
+    # See https://backstage.io/docs/integrations/github/discovery
+    github:
+      beverts312:
+        organization: beverts312
+        # Repos use both extensions for their root catalog file
+        catalogPath: /catalog-info.{yaml,yml}
+        filters:
+          allowForks: false
+        schedule:
+          frequency: { minutes: 30 }
+          timeout: { minutes: 3 }
   locations:
     # Local example data, file locations are relative to the backend process, typically `packages/backend`
     - type: file
