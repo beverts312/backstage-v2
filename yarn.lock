@@ -2578,16 +2578,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/plugin-auth-backend-module-guest-provider@npm:^0.2.25":
-  version: 0.2.25
-  resolution: "@backstage/plugin-auth-backend-module-guest-provider@npm:0.2.25"
+"@backstage/plugin-auth-backend-module-google-provider@npm:^0.3.21":
+  version: 0.3.21
+  resolution: "@backstage/plugin-auth-backend-module-google-provider@npm:0.3.21"
   dependencies:
     "@backstage/backend-plugin-api": "npm:^1.12.0"
-    "@backstage/catalog-model": "npm:^1.10.3"
-    "@backstage/errors": "npm:^1.4.0"
     "@backstage/plugin-auth-node": "npm:^0.7.8"
-    passport-oauth2: "npm:^1.7.0"
-  checksum: 10c0/db751f88d2805a197836937385ff00d5a1efe099ad38c48895bafe33e59c1671c38087b4f6b2b8e1b732f1e38c5c1a81db37eba9bc7859a42881094dbd614d64
+    google-auth-library: "npm:^9.0.0"
+    passport-google-oauth20: "npm:^2.0.0"
+    zod: "npm:^3.25.76 || ^4.0.0"
+  checksum: 10c0/87c72a2810042d04a6078747f4646e41e8eb9883c4d9b996ea59f3538259473d2d3092dd397e68247d6c33b3f5485bcefb6dc68a596fa8a7ad4e0ca388f28e0c
   languageName: node
   linkType: hard
 
@@ -13262,7 +13262,7 @@ __metadata:
     "@backstage/plugin-app-backend": "npm:^0.5.20"
     "@backstage/plugin-auth-backend": "npm:^0.31.0"
     "@backstage/plugin-auth-backend-module-github-provider": "npm:^0.5.9"
-    "@backstage/plugin-auth-backend-module-guest-provider": "npm:^0.2.25"
+    "@backstage/plugin-auth-backend-module-google-provider": "npm:^0.3.21"
     "@backstage/plugin-auth-node": "npm:^0.7.8"
     "@backstage/plugin-catalog-backend": "npm:^4.0.3"
     "@backstage/plugin-catalog-backend-module-logs": "npm:^0.1.28"
@@ -18357,7 +18357,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"google-auth-library@npm:^9.3.0, google-auth-library@npm:^9.6.3":
+"google-auth-library@npm:^9.0.0, google-auth-library@npm:^9.3.0, google-auth-library@npm:^9.6.3":
   version: 9.15.1
   resolution: "google-auth-library@npm:9.15.1"
   dependencies:
@@ -24341,7 +24341,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"passport-oauth2@npm:1.x.x, passport-oauth2@npm:^1.7.0":
+"passport-google-oauth20@npm:^2.0.0":
+  version: 2.0.0
+  resolution: "passport-google-oauth20@npm:2.0.0"
+  dependencies:
+    passport-oauth2: "npm:1.x.x"
+  checksum: 10c0/158930bb97a48431aa0dcff453c3b698742ed51e2d590c362cb5d4ae7715cfb4fb1feae31b007aef0bc8435edc8ff678853c044b139da827756f3b5f3b597c7f
+  languageName: node
+  linkType: hard
+
+"passport-oauth2@npm:1.x.x":
   version: 1.8.0
   resolution: "passport-oauth2@npm:1.8.0"
   dependencies:
