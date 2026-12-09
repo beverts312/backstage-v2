@@ -19,6 +19,11 @@
       "@beverts312/backstage-plugin-pages",
       "@beverts312/backstage-plugin-pages-backend",
       "@beverts312/backstage-plugin-pages-common"
+    ],
+    [
+      "@beverts312/backstage-plugin-calendar",
+      "@beverts312/backstage-plugin-calendar-backend",
+      "@beverts312/backstage-plugin-calendar-common"
     ]
   ],
   "linked": [],

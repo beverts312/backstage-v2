@@ -18,6 +18,10 @@ yarn start
   [plugins/glossary-backend](plugins/glossary-backend/README.md) and
   [plugins/search-backend-module-glossary](plugins/search-backend-module-glossary/README.md).
 - **Pages**: see [plugins/pages](plugins/pages).
+- **Company Calendar**: company events managed by calendar admins, with a
+  calendar page and cards to show them elsewhere. In progress. See
+  [plugins/calendar](plugins/calendar/README.md) and
+  [plugins/calendar-backend](plugins/calendar-backend/README.md).
 
 `packages/dev-backend` runs these plugins with example data and mock users, for
 working on them without signing in through Google.
@@ -26,10 +30,11 @@ working on them without signing in through Google.
 
 The plugins are published to npm and versioned separately from the app:
 
-| Plugin   | Packages                                                                                                                                                                                                |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Glossary | `@beverts312/backstage-plugin-glossary`, `@beverts312/backstage-plugin-glossary-backend`, `@beverts312/backstage-plugin-glossary-common`, `@beverts312/backstage-plugin-search-backend-module-glossary` |
-| Pages    | `@beverts312/backstage-plugin-pages`, `@beverts312/backstage-plugin-pages-backend`, `@beverts312/backstage-plugin-pages-common`                                                                         |
+| Plugin           | Packages                                                                                                                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Glossary         | `@beverts312/backstage-plugin-glossary`, `@beverts312/backstage-plugin-glossary-backend`, `@beverts312/backstage-plugin-glossary-common`, `@beverts312/backstage-plugin-search-backend-module-glossary` |
+| Pages            | `@beverts312/backstage-plugin-pages`, `@beverts312/backstage-plugin-pages-backend`, `@beverts312/backstage-plugin-pages-common`                                                                         |
+| Company Calendar | `@beverts312/backstage-plugin-calendar`, `@beverts312/backstage-plugin-calendar-backend`, `@beverts312/backstage-plugin-calendar-common`                                                                |
 
 The app (`packages/app`, `packages/backend`, `packages/dev-backend`) and
 `plugins/permission-backend-module-app-policy` are private and never
@@ -69,7 +74,7 @@ yarn changeset --empty
 
 Each plugin family in the table above is a fixed version group: all of its
 packages always share one version, and bumping any of them bumps them all.
-Glossary and Pages are versioned independently of each other.
+The plugin families are versioned independently of each other.
 
 ### How a release happens
 

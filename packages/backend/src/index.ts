@@ -80,4 +80,7 @@ backend.add(import('@beverts312/backstage-plugin-pages-backend'));
 // glossary plugin
 backend.add(import('@beverts312/backstage-plugin-glossary-backend'));
 
+// company calendar plugin; see plugins/calendar
+backend.add(import('@beverts312/backstage-plugin-calendar-backend'));
+
 backend.start();
