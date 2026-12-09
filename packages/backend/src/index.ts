@@ -74,4 +74,7 @@ backend.add(import('@backstage/plugin-mcp-actions-backend'));
 // pages plugin
 backend.add(import('@internal/backstage-plugin-pages-backend'));
 
+// glossary plugin
+backend.add(import('@internal/backstage-plugin-glossary-backend'));
+
 backend.start();
