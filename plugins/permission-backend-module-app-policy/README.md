@@ -1,0 +1,26 @@
+# permission-backend-module-app-policy
+
+The app's permission policy, installed in the permission backend in place of
+the allow-all policy.
+
+Each plugin with rules has a handler in `AppPermissionPolicy`, chosen by the
+first part of the permission name. Permissions of any other plugin are
+allowed.
+
+## Admins
+
+Members of the groups listed under `<plugin>.admins` bypass that plugin's
+rules:
+
+```yaml
+pages:
+  admins:
+    - group:default/admins
+glossary:
+  admins:
+    - group:default/glossary-editors
+```
+
+## Rules
+
+- `pages.*`: everyone is allowed until the Pages rules exist (#6).

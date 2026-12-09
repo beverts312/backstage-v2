@@ -2024,7 +2024,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/config@npm:^1.3.11":
+"@backstage/config@npm:^1.3.0, @backstage/config@npm:^1.3.11":
   version: 1.3.11
   resolution: "@backstage/config@npm:1.3.11"
   dependencies:
@@ -3392,18 +3392,6 @@ __metadata:
     "@types/react":
       optional: true
   checksum: 10c0/8b99f6efe8934ee6dce3a5fb893ff6a19cb5bb6ed8704926948afe2ad951c75e6987959477af48c23e36c29fe55a3200d55680e2cdb9b602099f1d102b551788
-  languageName: node
-  linkType: hard
-
-"@backstage/plugin-permission-backend-module-allow-all-policy@npm:^0.2.25":
-  version: 0.2.25
-  resolution: "@backstage/plugin-permission-backend-module-allow-all-policy@npm:0.2.25"
-  dependencies:
-    "@backstage/backend-plugin-api": "npm:^1.12.0"
-    "@backstage/plugin-auth-node": "npm:^0.7.8"
-    "@backstage/plugin-permission-common": "npm:^0.9.13"
-    "@backstage/plugin-permission-node": "npm:^0.11.6"
-  checksum: 10c0/b3251fd364d138020d3675ff20b535bd9b84a4ec86c115cbfab19c428f8b5df00b1a16d34eba7a65d30b6f357f8651633e0c1cdd2a1b362ef5b2a2b5d7010430
   languageName: node
   linkType: hard
 
@@ -5641,6 +5629,19 @@ __metadata:
     react: "npm:^16.13.1 || ^17.0.0 || ^18.0.0"
   peerDependencies:
     react: ^16.13.1 || ^17.0.0 || ^18.0.0
+  languageName: unknown
+  linkType: soft
+
+"@internal/backstage-plugin-permission-backend-module-app-policy@workspace:^, @internal/backstage-plugin-permission-backend-module-app-policy@workspace:plugins/permission-backend-module-app-policy":
+  version: 0.0.0-use.local
+  resolution: "@internal/backstage-plugin-permission-backend-module-app-policy@workspace:plugins/permission-backend-module-app-policy"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config": "npm:^1.3.0"
+    "@backstage/plugin-permission-common": "npm:^0.9.13"
+    "@backstage/plugin-permission-node": "npm:^0.11.6"
   languageName: unknown
   linkType: soft
 
@@ -14301,7 +14302,6 @@ __metadata:
     "@backstage/plugin-mcp-actions-backend": "npm:^0.2.4"
     "@backstage/plugin-notifications-backend": "npm:^0.6.11"
     "@backstage/plugin-permission-backend": "npm:^0.7.18"
-    "@backstage/plugin-permission-backend-module-allow-all-policy": "npm:^0.2.25"
     "@backstage/plugin-permission-common": "npm:^0.9.13"
     "@backstage/plugin-permission-node": "npm:^0.11.6"
     "@backstage/plugin-proxy-backend": "npm:^0.6.20"
@@ -14318,6 +14318,7 @@ __metadata:
     "@backstage/plugin-user-settings-backend": "npm:^0.4.9"
     "@internal/backstage-plugin-glossary-backend": "workspace:^"
     "@internal/backstage-plugin-pages-backend": "workspace:^"
+    "@internal/backstage-plugin-permission-backend-module-app-policy": "workspace:^"
     app: "link:../app"
     better-sqlite3: "npm:^12.0.0"
     node-gyp: "npm:^10.0.0"

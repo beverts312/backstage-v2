@@ -1,0 +1,15 @@
+export interface Config {
+  pages?: {
+    /**
+     * Group entity refs whose members may do anything with any page.
+     */
+    admins?: string[];
+  };
+  glossary?: {
+    /**
+     * Group entity refs whose members may create, change, delete and review
+     * any glossary term.
+     */
+    admins?: string[];
+  };
+}
