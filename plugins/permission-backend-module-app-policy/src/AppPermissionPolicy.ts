@@ -11,6 +11,7 @@ import {
 } from '@backstage/plugin-permission-node';
 import { calendarPolicy } from './calendarPolicy';
 import { glossaryPolicy } from './glossaryPolicy';
+import { pagesPolicy } from './pagesPolicy';
 
 /** Decides one plugin's permissions. */
 type PluginPolicy = (
@@ -37,9 +38,7 @@ export interface PolicyContext {
 export class AppPermissionPolicy implements PermissionPolicy {
   private readonly admins: Map<string, string[]>;
   private readonly plugins: Record<string, PluginPolicy> = {
-    // TODO(#6): enforce the Pages rules once pages-backend registers them.
-    // Until then everyone is allowed, and `pages.admins` changes nothing.
-    pages: async () => ({ result: AuthorizeResult.ALLOW }),
+    pages: pagesPolicy,
     glossary: glossaryPolicy,
     calendar: calendarPolicy,
   };

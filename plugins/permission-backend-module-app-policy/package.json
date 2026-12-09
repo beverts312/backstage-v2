@@ -37,7 +37,9 @@
     "@backstage/plugin-permission-node": "^0.11.6",
     "@beverts312/backstage-plugin-calendar-common": "workspace:^",
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^",
-    "@beverts312/backstage-plugin-glossary-common": "workspace:^"
+    "@beverts312/backstage-plugin-glossary-common": "workspace:^",
+    "@beverts312/backstage-plugin-pages-backend": "workspace:^",
+    "@beverts312/backstage-plugin-pages-common": "workspace:^"
   },
   "devDependencies": {
     "@backstage/backend-test-utils": "^1.12.0",
