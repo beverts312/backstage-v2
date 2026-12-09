@@ -1,0 +1,50 @@
+# Runs the production build of Backstage with Postgres on http://localhost:7007.
+#
+# The backend image is built from artifacts on the host, so build those first
+# (from the repo root, with the same Node major version as the Dockerfile):
+#
+#   yarn install --immutable
+#   yarn tsc
+#   yarn build:backend
+#   docker compose up --build
+#
+# Google sign-in values are read from your shell or a `.env` file next to this
+# file: AUTH_GOOGLE_CLIENT_ID, AUTH_GOOGLE_CLIENT_SECRET, AUTH_GOOGLE_ALLOWED_DOMAIN.
+# Add http://localhost:7007 as an authorized JavaScript origin on the OAuth client.
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: backstage
+      POSTGRES_PASSWORD: backstage
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U backstage']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backstage:
+    build:
+      context: .
+      dockerfile: packages/backend/Dockerfile
+    image: backstage:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - '7007:7007'
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: backstage
+      POSTGRES_PASSWORD: backstage
+      AUTH_GOOGLE_CLIENT_ID: ${AUTH_GOOGLE_CLIENT_ID:?set AUTH_GOOGLE_CLIENT_ID}
+      AUTH_GOOGLE_CLIENT_SECRET: ${AUTH_GOOGLE_CLIENT_SECRET:?set AUTH_GOOGLE_CLIENT_SECRET}
+      AUTH_GOOGLE_ALLOWED_DOMAIN: ${AUTH_GOOGLE_ALLOWED_DOMAIN:?set AUTH_GOOGLE_ALLOWED_DOMAIN}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+
+volumes:
+  postgres-data:
