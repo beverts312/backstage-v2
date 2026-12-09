@@ -68,4 +68,7 @@ backend.add(import('@backstage/plugin-signals-backend'));
 // mcp actions plugin
 backend.add(import('@backstage/plugin-mcp-actions-backend'));
 
+// pages plugin
+backend.add(import('@internal/backstage-plugin-pages-backend'));
+
 backend.start();
