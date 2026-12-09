@@ -27,5 +27,8 @@ code is out of date.
   `.delete` are resource permissions on `glossary-term`. `glossary.term.create`,
   `glossary.changeRequest.create` and `glossary.changeRequest.review` are basic
   permissions. `glossaryPermissions` lists them all.
+- **Plain text** (`plainText.ts`): `markdownToPlainText` and
+  `definitionPreview` turn a Markdown definition into plain text, for the
+  index page and the search index.
 - **Constants** (`constants.ts`): the plugin ID, the resource type and the
   length and count limits, which a backend test checks against the spec.

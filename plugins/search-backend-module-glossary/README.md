@@ -51,3 +51,7 @@ Run `yarn start` in this directory for a backend with the glossary, search
 (using the in-memory Lunr engine) and this collator, with mocked auth and
 permissions. Add terms through `POST /api/glossary/terms`, wait a few seconds
 for indexing, then query `/api/search/query?term=...`.
+
+`packages/dev-backend` also runs this collator, with example terms and the
+real permission policy, and indexes every 10 seconds. Use it with the glossary
+dev app to try the search page.

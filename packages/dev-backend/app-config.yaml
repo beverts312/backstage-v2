@@ -1,0 +1,22 @@
+# Layered over the root app-config.yaml by `yarn start` in this package.
+
+catalog:
+  # Replaces the root locations, which need a GitHub token.
+  locations:
+    - type: file
+      target: ./examples/org.yaml
+      rules:
+        - allow: [User, Group]
+
+glossary:
+  admins:
+    - group:default/glossary-admins
+
+search:
+  collators:
+    glossary:
+      # Index new terms quickly, so they can be searched soon after approval.
+      schedule:
+        frequency: { seconds: 10 }
+        timeout: { minutes: 1 }
+        initialDelay: { seconds: 3 }

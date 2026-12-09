@@ -1,57 +1,28 @@
 import { createDevApp } from '@backstage/frontend-dev-utils';
-import {
-  ApiBlueprint,
-  createFrontendModule,
-} from '@backstage/frontend-plugin-api';
-import { AuthorizeResult } from '@backstage/plugin-permission-common';
-import { permissionApiRef } from '@backstage/plugin-permission-react';
+import { createFrontendModule } from '@backstage/frontend-plugin-api';
+import { SignInPageBlueprint } from '@backstage/plugin-app-react';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import searchPlugin from '@backstage/plugin-search/alpha';
 
 import plugin from '../src';
 
 /**
- * The dev backend has no permission backend, so the dev app answers
- * permission checks itself: everything is allowed, except the permissions
- * named in `?deny=`, e.g. `?deny=glossary.term.update,glossary.term.delete`
- * to try suggesting changes. The list is kept for the session.
+ * Sign in as one of the dev backend's users. Permission checks go to its
+ * real permission policy, so each user sees what they would in the app.
  */
-const devPermissions = createFrontendModule({
+const devSignIn = createFrontendModule({
   pluginId: 'app',
   extensions: [
-    ApiBlueprint.make({
-      name: 'permission',
-      params: defineParams =>
-        defineParams({
-          api: permissionApiRef,
-          deps: {},
-          factory: () => {
-            const param = new URLSearchParams(window.location.search).get(
-              'deny',
-            );
-            if (param !== null) {
-              sessionStorage.setItem('glossary-dev-deny', param);
-            }
-            const deny = (sessionStorage.getItem('glossary-dev-deny') ?? '')
-              .split(',')
-              .filter(Boolean);
-            return {
-              authorize: async request => ({
-                result: deny.includes(request.permission.name)
-                  ? AuthorizeResult.DENY
-                  : AuthorizeResult.ALLOW,
-              }),
-            };
-          },
-        }),
+    SignInPageBlueprint.make({
+      params: {
+        loader: async () => (await import('./DevSignInPage')).DevSignInPage,
+      },
     }),
   ],
 });
 
-// The catalog provides the owner filter's groups and the owner links. Run
-// `yarn start` in plugins/glossary-backend alongside for terms, or in
-// plugins/search-backend-module-glossary for terms and search, which the
-// search page here uses.
+// Run `yarn start` in packages/dev-backend alongside: it has example terms,
+// users and groups, the app's permission policy, catalog and search.
 createDevApp({
-  features: [plugin, catalogPlugin, searchPlugin, devPermissions],
+  features: [plugin, catalogPlugin, searchPlugin, devSignIn],
 });
