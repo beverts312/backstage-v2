@@ -1,0 +1,52 @@
+name: Release
+
+# Versions and publishes the plugins in plugins/ with Changesets.
+# - With pending changesets on main: opens or updates the "Version Packages" PR.
+# - When that PR merges: builds and publishes the changed plugins to npm,
+#   pushes `<pkg>@<version>` tags and creates GitHub releases.
+# Needs the NPM_TOKEN secret; see "Releasing plugins" in the README.
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - uses: changesets/action@v2
+        with:
+          version-script: yarn version-packages
+          publish-script: yarn release
+          commit-message: 'chore: version packages'
+          pr-title: 'chore: version packages'
+          create-github-releases: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          YARN_NPM_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -20,6 +20,9 @@ jobs:
       CI: true
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The changeset check compares against origin/main.
+          fetch-depth: 0
 
       - name: Enable Corepack
         run: corepack enable
@@ -31,6 +34,12 @@ jobs:
 
       - name: Install dependencies
         run: yarn install --immutable
+
+      # Fails when a published plugin changed without a changeset. Add one
+      # with `yarn changeset` (or `yarn changeset --empty` for no release).
+      - name: Check for changeset
+        if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'
+        run: yarn changeset status --since=origin/main
 
       - name: Type check
         run: yarn tsc
