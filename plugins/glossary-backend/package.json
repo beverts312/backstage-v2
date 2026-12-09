@@ -21,10 +21,12 @@
     "test": "backstage-cli package test",
     "clean": "backstage-cli package clean",
     "prepack": "backstage-cli package prepack",
-    "postpack": "backstage-cli package postpack"
+    "postpack": "backstage-cli package postpack",
+    "generate": "backstage-repo-tools package schema openapi generate --server --client-package plugins/glossary-common"
   },
   "dependencies": {
     "@backstage/backend-defaults": "^0.19.0",
+    "@backstage/backend-openapi-utils": "^0.7.4",
     "@backstage/backend-plugin-api": "^1.12.0",
     "@internal/backstage-plugin-glossary-common": "workspace:^",
     "express": "^4.14.0",
@@ -33,9 +35,11 @@
   "devDependencies": {
     "@backstage/backend-test-utils": "^1.12.0",
     "@backstage/cli": "^0.36.8",
+    "@backstage/repo-tools": "^0.19.3",
     "@types/express": "^4.17.6",
     "@types/supertest": "^2.0.12",
-    "supertest": "^6.2.4"
+    "supertest": "^6.2.4",
+    "yaml": "^2.0.0"
   },
   "files": [
     "dist"

@@ -1,0 +1,662 @@
+openapi: 3.0.3
+info:
+  title: glossary
+  version: '1'
+  description: >-
+    The Glossary plugin API: glossary terms with aliases, related terms and
+    revision history, and the change-request workflow for proposing and
+    reviewing changes.
+  license:
+    name: UNLICENSED
+servers:
+  - url: /
+tags:
+  - name: Terms
+  - name: Change requests
+paths:
+  /health:
+    get:
+      operationId: GetHealth
+      summary: Liveness check. Does not require authentication.
+      security: []
+      responses:
+        '200':
+          description: The plugin is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+  /terms:
+    get:
+      operationId: ListTerms
+      tags: [Terms]
+      summary: List terms, sorted by name.
+      parameters:
+        - name: q
+          in: query
+          description: >-
+            Only terms whose name or an alias contains this text, compared after
+            normalisation.
+          schema:
+            type: string
+            maxLength: 200
+        - name: ownerRef
+          in: query
+          description: Only terms owned by this user or group.
+          schema:
+            type: string
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: A page of terms.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TermList'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+    post:
+      operationId: CreateTerm
+      tags: [Terms]
+      summary: Create a term directly. Requires `glossary.term.create`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TermInput'
+      responses:
+        '201':
+          description: The created term.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GlossaryTerm'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /terms/{termRef}:
+    parameters:
+      - $ref: '#/components/parameters/termRef'
+    get:
+      operationId: GetTerm
+      tags: [Terms]
+      summary: Get a term by ID or slug.
+      responses:
+        '200':
+          description: The term.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GlossaryTerm'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+    put:
+      operationId: UpdateTerm
+      tags: [Terms]
+      summary: >-
+        Replace a term directly. Requires `glossary.term.update`. Fails with 409
+        if `baseRevisionId` is no longer the term's current revision.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTermRequest'
+      responses:
+        '200':
+          description: The updated term.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GlossaryTerm'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+    delete:
+      operationId: DeleteTerm
+      tags: [Terms]
+      summary: Delete a term directly. Requires `glossary.term.delete`.
+      responses:
+        '204':
+          description: The term was deleted.
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /terms/{termRef}/revisions:
+    parameters:
+      - $ref: '#/components/parameters/termRef'
+    get:
+      operationId: ListTermRevisions
+      tags: [Terms]
+      summary: List a term's revisions, newest first.
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: A page of revisions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TermRevisionList'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /terms/{termRef}/revisions/{revisionId}:
+    parameters:
+      - $ref: '#/components/parameters/termRef'
+      - name: revisionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: GetTermRevision
+      tags: [Terms]
+      summary: Get one revision of a term.
+      responses:
+        '200':
+          description: The revision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TermRevision'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /change-requests:
+    get:
+      operationId: ListChangeRequests
+      tags: [Change requests]
+      summary: List change requests, newest first.
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ChangeRequestStatus'
+        - name: termId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: authorRef
+          in: query
+          description: Only change requests submitted by this user.
+          schema:
+            type: string
+        - name: reviewable
+          in: query
+          description: Only change requests the caller may review.
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: A page of change requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeRequestList'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+    post:
+      operationId: CreateChangeRequest
+      tags: [Change requests]
+      summary: >-
+        Propose creating, updating or deleting a term. Requires
+        `glossary.changeRequest.create`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeRequestInput'
+      responses:
+        '201':
+          description: The created change request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeRequest'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /change-requests/{changeRequestId}:
+    parameters:
+      - $ref: '#/components/parameters/changeRequestId'
+    get:
+      operationId: GetChangeRequest
+      tags: [Change requests]
+      summary: Get a change request.
+      responses:
+        '200':
+          description: The change request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeRequest'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /change-requests/{changeRequestId}/approve:
+    parameters:
+      - $ref: '#/components/parameters/changeRequestId'
+    post:
+      operationId: ApproveChangeRequest
+      tags: [Change requests]
+      summary: >-
+        Approve an open change request and apply it to the term. Requires
+        `glossary.changeRequest.review`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeRequestReview'
+      responses:
+        '200':
+          description: The approved change request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeRequest'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /change-requests/{changeRequestId}/reject:
+    parameters:
+      - $ref: '#/components/parameters/changeRequestId'
+    post:
+      operationId: RejectChangeRequest
+      tags: [Change requests]
+      summary: >-
+        Reject an open change request. Requires `glossary.changeRequest.review`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeRequestReview'
+      responses:
+        '200':
+          description: The rejected change request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeRequest'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /change-requests/{changeRequestId}/withdraw:
+    parameters:
+      - $ref: '#/components/parameters/changeRequestId'
+    post:
+      operationId: WithdrawChangeRequest
+      tags: [Change requests]
+      summary: Withdraw an open change request. Only its author may do this.
+      responses:
+        '200':
+          description: The withdrawn change request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeRequest'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+components:
+  parameters:
+    termRef:
+      name: termRef
+      in: path
+      required: true
+      description: The term's ID (a UUID) or its slug.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 200
+    changeRequestId:
+      name: changeRequestId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 500
+        default: 100
+    offset:
+      name: offset
+      in: query
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+  responses:
+    ErrorResponse:
+      description: An error response from the backend.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [error, request, response]
+      properties:
+        error:
+          type: object
+          required: [name, message]
+          properties:
+            name:
+              type: string
+            message:
+              type: string
+            stack:
+              type: string
+            code:
+              type: string
+        request:
+          type: object
+          required: [method, url]
+          properties:
+            method:
+              type: string
+            url:
+              type: string
+        response:
+          type: object
+          required: [statusCode]
+          properties:
+            statusCode:
+              type: number
+    TermAliasKind:
+      type: string
+      description: >-
+        `synonym` for another name for the term, `acronym` for an abbreviation
+        or initialism.
+      enum: [synonym, acronym]
+    TermAlias:
+      type: object
+      additionalProperties: false
+      required: [alias, kind]
+      properties:
+        alias:
+          type: string
+          minLength: 1
+          maxLength: 100
+        kind:
+          $ref: '#/components/schemas/TermAliasKind'
+    RelatedTermRef:
+      type: object
+      description: A reference to a related term, with enough to link to it.
+      additionalProperties: false
+      required: [id, slug, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+    TermInput:
+      type: object
+      description: >-
+        The editable content of a term. Used to create and update terms, as the
+        proposal in a change request and as a revision's snapshot.
+      additionalProperties: false
+      required: [name, definition, aliases, relatedTermIds, ownerRef]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        definition:
+          type: string
+          description: The definition, in Markdown.
+          minLength: 1
+          maxLength: 20000
+        aliases:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/TermAlias'
+        relatedTermIds:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            format: uuid
+        ownerRef:
+          type: string
+          description: The owning user or group, as an entity reference.
+    UpdateTermRequest:
+      type: object
+      additionalProperties: false
+      required: [term, baseRevisionId]
+      properties:
+        term:
+          $ref: '#/components/schemas/TermInput'
+        baseRevisionId:
+          type: string
+          format: uuid
+          description: The revision the edit was based on.
+    GlossaryTerm:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - slug
+        - name
+        - definition
+        - aliases
+        - relatedTerms
+        - ownerRef
+        - currentRevisionId
+        - createdBy
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        definition:
+          type: string
+          description: The definition, in Markdown.
+        aliases:
+          type: array
+          items:
+            $ref: '#/components/schemas/TermAlias'
+        relatedTerms:
+          type: array
+          items:
+            $ref: '#/components/schemas/RelatedTermRef'
+        ownerRef:
+          type: string
+        currentRevisionId:
+          type: string
+          format: uuid
+        createdBy:
+          type: string
+          description: The user who created the term.
+        createdAt:
+          type: string
+          description: An ISO 8601 timestamp.
+        updatedAt:
+          type: string
+          description: An ISO 8601 timestamp.
+    TermList:
+      type: object
+      additionalProperties: false
+      required: [items, totalCount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/GlossaryTerm'
+        totalCount:
+          type: integer
+    TermRevision:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - termId
+        - snapshot
+        - authorRef
+        - approvedBy
+        - changeRequestId
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        termId:
+          type: string
+          format: uuid
+        snapshot:
+          $ref: '#/components/schemas/TermInput'
+        authorRef:
+          type: string
+          description: The user who wrote the change.
+        approvedBy:
+          type: string
+          nullable: true
+          description: >-
+            The user who approved the change request, or null for a direct
+            edit.
+        changeRequestId:
+          type: string
+          format: uuid
+          nullable: true
+        createdAt:
+          type: string
+          description: An ISO 8601 timestamp.
+    TermRevisionList:
+      type: object
+      additionalProperties: false
+      required: [items, totalCount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TermRevision'
+        totalCount:
+          type: integer
+    ChangeRequestAction:
+      type: string
+      enum: [create, update, delete]
+    ChangeRequestStatus:
+      type: string
+      enum: [open, approved, rejected, withdrawn]
+    ChangeRequestInput:
+      type: object
+      description: >-
+        For `create`, set `proposed` and leave out `termId`. For `update`, set
+        `termId`, `proposed` and `baseRevisionId`. For `delete`, set `termId`
+        and `baseRevisionId`.
+      additionalProperties: false
+      required: [action]
+      properties:
+        action:
+          $ref: '#/components/schemas/ChangeRequestAction'
+        termId:
+          type: string
+          format: uuid
+        proposed:
+          $ref: '#/components/schemas/TermInput'
+        baseRevisionId:
+          type: string
+          format: uuid
+        comment:
+          type: string
+          maxLength: 2000
+          description: Why the change is proposed.
+    ChangeRequestReview:
+      type: object
+      additionalProperties: false
+      properties:
+        comment:
+          type: string
+          maxLength: 2000
+    ChangeRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - termId
+        - action
+        - proposed
+        - baseRevisionId
+        - status
+        - authorRef
+        - comment
+        - reviewerRef
+        - reviewComment
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        termId:
+          type: string
+          format: uuid
+          nullable: true
+          description: >-
+            The term the request changes. Null for a `create` request until it
+            is approved.
+        action:
+          $ref: '#/components/schemas/ChangeRequestAction'
+        proposed:
+          allOf:
+            - $ref: '#/components/schemas/TermInput'
+          nullable: true
+          description: The proposed content. Null for a `delete` request.
+        baseRevisionId:
+          type: string
+          format: uuid
+          nullable: true
+          description: >-
+            The term revision the proposal was based on. Null for a `create`
+            request.
+        status:
+          $ref: '#/components/schemas/ChangeRequestStatus'
+        authorRef:
+          type: string
+        comment:
+          type: string
+          nullable: true
+        reviewerRef:
+          type: string
+          nullable: true
+        reviewComment:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          description: An ISO 8601 timestamp.
+        updatedAt:
+          type: string
+          description: An ISO 8601 timestamp.
+    ChangeRequestList:
+      type: object
+      additionalProperties: false
+      required: [items, totalCount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChangeRequest'
+        totalCount:
+          type: integer
