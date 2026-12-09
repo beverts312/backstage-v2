@@ -3,6 +3,7 @@ import { ConflictError, NotFoundError } from '@backstage/errors';
 import {
   Page,
   PageContent,
+  PageGrant,
   PageRevision,
   PageRevisionSummary,
   PageStatus,
@@ -11,6 +12,8 @@ import {
 } from '@beverts312/backstage-plugin-pages-common';
 import { randomUUID } from 'node:crypto';
 import { Knex } from 'knex';
+import { PageAccess, PageResource } from '../permissions';
+import { applyPageAccess } from './pageAccess';
 
 const DEFAULT_LIST_LIMIT = 100;
 const MAX_LIST_LIMIT = 1000;
@@ -35,6 +38,8 @@ export interface ListPagesOptions {
   parentId?: string | null;
   entityRef?: string;
   status?: PageStatus;
+  /** Only pages the access allows. Defaults to all pages. */
+  access?: PageAccess;
   limit?: number;
   offset?: number;
 }
@@ -55,6 +60,11 @@ export interface AppendRevisionOptions {
   content: PageContent;
   authorRef: string;
   message?: string | null;
+  /**
+   * If set, the revision is only appended while this is still the page's
+   * latest revision; otherwise a ConflictError is thrown.
+   */
+  baseRevisionId?: string;
 }
 
 /** Pagination options for listing revisions. */
@@ -99,6 +109,14 @@ export interface PagesStore {
   getEntityOwnerRefs(pageId: string): Promise<string[]>;
   /** Replaces the denormalised owners of the page's catalog entity. */
   setEntityOwnerRefs(pageId: string, ownerRefs: string[]): Promise<void>;
+  /** The live pages attached to a catalog entity, with their entity. */
+  listEntityPages(): Promise<Array<{ pageId: string; entityRef: string }>>;
+  /** A page's grants, sorted by principal. */
+  getGrants(pageId: string): Promise<PageGrant[]>;
+  /** Replaces a page's grants. */
+  setGrants(pageId: string, grants: PageGrant[]): Promise<PageGrant[]>;
+  /** Live pages with their grants and entity owners, for permission rules. */
+  getPageResources(ids: string[]): Promise<PageResource[]>;
 }
 
 type PageRow = {
@@ -289,6 +307,9 @@ export class DatabasePagesStore implements PagesStore {
     if (options.status !== undefined) {
       query.where({ status: options.status });
     }
+    if (options.access !== undefined) {
+      applyPageAccess(query, options.access, 'pages');
+    }
     const rows = await query
       .orderBy([
         { column: 'title', order: 'asc' },
@@ -339,6 +360,16 @@ export class DatabasePagesStore implements PagesStore {
     const revisionId = randomUUID();
     const row = await this.knex.transaction(async tx => {
       const page = await this.requireLivePage(tx, pageId, 'Page');
+      const conflict = () =>
+        new ConflictError(
+          `Page ${pageId} has changed since revision ${options.baseRevisionId}`,
+        );
+      if (
+        options.baseRevisionId !== undefined &&
+        page.latest_revision_id !== options.baseRevisionId
+      ) {
+        throw conflict();
+      }
 
       // Keep revision timestamps strictly increasing per page, so that
       // ordering by created_at is stable even within one millisecond.
@@ -356,11 +387,18 @@ export class DatabasePagesStore implements PagesStore {
 
       const revision = this.revisionRow(pageId, revisionId, createdAt, options);
       await tx<RevisionRow>('page_revisions').insert(revision);
-      await tx<PageRow>('pages').where({ id: page.id }).update({
-        title: options.title,
-        latest_revision_id: revisionId,
-        updated_at: createdAt,
-      });
+      // Re-check the base revision in the update itself, so that two
+      // concurrent saves from the same base cannot both succeed.
+      const updated = await tx<PageRow>('pages')
+        .where({ id: page.id, latest_revision_id: page.latest_revision_id })
+        .update({
+          title: options.title,
+          latest_revision_id: revisionId,
+          updated_at: createdAt,
+        });
+      if (updated === 0) {
+        throw conflict();
+      }
       return revision;
     });
     return toRevision(row);
@@ -461,6 +499,79 @@ export class DatabasePagesStore implements PagesStore {
         );
       }
     });
+  }
+
+  async listEntityPages(): Promise<
+    Array<{ pageId: string; entityRef: string }>
+  > {
+    const rows = await this.livePages(this.knex)
+      .whereNotNull('entity_ref')
+      .orderBy('id')
+      .select('id', 'entity_ref');
+    return rows.map(row => ({ pageId: row.id, entityRef: row.entity_ref! }));
+  }
+
+  async getGrants(pageId: string): Promise<PageGrant[]> {
+    await this.requireLivePage(this.knex, pageId, 'Page');
+    return this.grantsOf(this.knex, pageId);
+  }
+
+  async setGrants(pageId: string, grants: PageGrant[]): Promise<PageGrant[]> {
+    return this.knex.transaction(async tx => {
+      await this.requireLivePage(tx, pageId, 'Page');
+      await tx('page_grants').where({ page_id: pageId }).delete();
+      if (grants.length > 0) {
+        await tx('page_grants').insert(
+          grants.map(grant => ({
+            page_id: pageId,
+            principal_ref: grant.principalRef,
+            role: grant.role,
+          })),
+        );
+      }
+      return this.grantsOf(tx, pageId);
+    });
+  }
+
+  async getPageResources(ids: string[]): Promise<PageResource[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+    const pages = (await this.livePages(this.knex).whereIn('id', ids)).map(
+      toPage,
+    );
+    const live = pages.map(page => page.id);
+    const [grants, owners] = await Promise.all([
+      this.knex('page_grants')
+        .whereIn('page_id', live)
+        .orderBy(['page_id', 'principal_ref']),
+      this.knex('page_entity_owners')
+        .whereIn('page_id', live)
+        .orderBy(['page_id', 'owner_ref']),
+    ]);
+    return pages.map(page => ({
+      ...page,
+      grants: grants
+        .filter(row => row.page_id === page.id)
+        .map(row => ({ principalRef: row.principal_ref, role: row.role })),
+      entityOwnerRefs: owners
+        .filter(row => row.page_id === page.id)
+        .map(row => row.owner_ref),
+    }));
+  }
+
+  private async grantsOf(
+    db: Knex | Knex.Transaction,
+    pageId: string,
+  ): Promise<PageGrant[]> {
+    const rows = await db('page_grants')
+      .where({ page_id: pageId })
+      .orderBy('principal_ref')
+      .select('principal_ref', 'role');
+    return rows.map(row => ({
+      principalRef: row.principal_ref,
+      role: row.role,
+    }));
   }
 
   private livePages(db: Knex | Knex.Transaction) {

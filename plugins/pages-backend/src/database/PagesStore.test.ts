@@ -259,6 +259,29 @@ describe('DatabasePagesStore', () => {
     });
 
     describe('revisions', () => {
+      it('rejects a revision whose base is no longer the latest', async () => {
+        const page = await store.createPage(pageOptions());
+        const next = await store.appendRevision(page.id, {
+          title: 'Next',
+          content: doc('Next'),
+          authorRef: USER,
+          baseRevisionId: page.latestRevisionId,
+        });
+        await expect(
+          store.appendRevision(page.id, {
+            title: 'Stale',
+            content: doc('Stale'),
+            authorRef: USER,
+            baseRevisionId: page.latestRevisionId,
+          }),
+        ).rejects.toThrow(ConflictError);
+        await expect(store.getPage(page.id)).resolves.toMatchObject({
+          title: 'Next',
+          latestRevisionId: next.id,
+        });
+        await expect(store.listRevisions(page.id)).resolves.toHaveLength(2);
+      });
+
       it('appends revisions and lists them newest first', async () => {
         const page = await store.createPage(pageOptions());
         const second = await store.appendRevision(page.id, {
@@ -411,6 +434,87 @@ describe('DatabasePagesStore', () => {
 
         await store.setEntityOwnerRefs(page.id, []);
         await expect(store.getEntityOwnerRefs(page.id)).resolves.toEqual([]);
+      });
+
+      it('lists live pages attached to entities', async () => {
+        await store.createPage(pageOptions());
+        const a = await store.createPage(
+          pageOptions({ slug: 'a', entityRef: 'component:default/a' }),
+        );
+        const b = await store.createPage(
+          pageOptions({ slug: 'b', entityRef: 'component:default/b' }),
+        );
+        const gone = await store.createPage(
+          pageOptions({ slug: 'gone', entityRef: 'component:default/a' }),
+        );
+        await store.deletePage(gone.id);
+
+        const pages = await store.listEntityPages();
+        expect(pages).toHaveLength(2);
+        expect(pages).toEqual(
+          expect.arrayContaining([
+            { pageId: a.id, entityRef: 'component:default/a' },
+            { pageId: b.id, entityRef: 'component:default/b' },
+          ]),
+        );
+      });
+    });
+
+    describe('grants', () => {
+      it('replaces and lists grants sorted by principal', async () => {
+        const page = await store.createPage(pageOptions());
+        await expect(store.getGrants(page.id)).resolves.toEqual([]);
+
+        const grants = await store.setGrants(page.id, [
+          { principalRef: 'user:default/bob', role: 'editor' },
+          { principalRef: 'group:default/team', role: 'viewer' },
+        ]);
+        expect(grants).toEqual([
+          { principalRef: 'group:default/team', role: 'viewer' },
+          { principalRef: 'user:default/bob', role: 'editor' },
+        ]);
+        await expect(store.getGrants(page.id)).resolves.toEqual(grants);
+
+        await expect(store.setGrants(page.id, [])).resolves.toEqual([]);
+      });
+
+      it('rejects a missing page', async () => {
+        await expect(
+          store.getGrants('00000000-0000-4000-8000-000000000000'),
+        ).rejects.toThrow(NotFoundError);
+        await expect(
+          store.setGrants('00000000-0000-4000-8000-000000000000', []),
+        ).rejects.toThrow(NotFoundError);
+      });
+    });
+
+    describe('getPageResources', () => {
+      it('returns live pages with grants and entity owners', async () => {
+        const page = await store.createPage(pageOptions());
+        const other = await store.createPage(pageOptions({ slug: 'other' }));
+        const gone = await store.createPage(pageOptions({ slug: 'gone' }));
+        await store.deletePage(gone.id);
+        await store.setGrants(page.id, [
+          { principalRef: 'user:default/bob', role: 'admin' },
+        ]);
+        await store.setEntityOwnerRefs(page.id, ['group:default/team']);
+
+        const resources = await store.getPageResources([
+          page.id,
+          other.id,
+          gone.id,
+        ]);
+        expect(resources).toHaveLength(2);
+        expect(resources.find(r => r.id === page.id)).toEqual({
+          ...(await store.getPage(page.id)),
+          grants: [{ principalRef: 'user:default/bob', role: 'admin' }],
+          entityOwnerRefs: ['group:default/team'],
+        });
+        expect(resources.find(r => r.id === other.id)).toMatchObject({
+          grants: [],
+          entityOwnerRefs: [],
+        });
+        await expect(store.getPageResources([])).resolves.toEqual([]);
       });
     });
   });
