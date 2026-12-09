@@ -4640,7 +4640,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@beverts312/backstage-plugin-rss-backend@workspace:plugins/rss-backend":
+"@beverts312/backstage-plugin-rss-backend@workspace:^, @beverts312/backstage-plugin-rss-backend@workspace:plugins/rss-backend":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-rss-backend@workspace:plugins/rss-backend"
   dependencies:
@@ -4677,7 +4677,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@beverts312/backstage-plugin-rss@workspace:plugins/rss":
+"@beverts312/backstage-plugin-rss@workspace:^, @beverts312/backstage-plugin-rss@workspace:plugins/rss":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-rss@workspace:plugins/rss"
   dependencies:
@@ -14126,6 +14126,7 @@ __metadata:
     "@beverts312/backstage-plugin-cloud-resources": "workspace:^"
     "@beverts312/backstage-plugin-glossary": "workspace:^"
     "@beverts312/backstage-plugin-pages": "workspace:^"
+    "@beverts312/backstage-plugin-rss": "workspace:^"
     "@material-ui/core": "npm:^4.12.2"
     "@material-ui/icons": "npm:^4.9.1"
     "@playwright/test": "npm:^1.32.3"
@@ -14756,6 +14757,7 @@ __metadata:
     "@beverts312/backstage-plugin-catalog-backend-module-cloud-resources": "workspace:^"
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^"
     "@beverts312/backstage-plugin-pages-backend": "workspace:^"
+    "@beverts312/backstage-plugin-rss-backend": "workspace:^"
     "@beverts312/backstage-plugin-search-backend-module-glossary": "workspace:^"
     "@internal/backstage-plugin-permission-backend-module-app-policy": "workspace:^"
     app: "link:../app"
@@ -17449,6 +17451,7 @@ __metadata:
     "@beverts312/backstage-plugin-catalog-backend-module-cloud-resources": "workspace:^"
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^"
     "@beverts312/backstage-plugin-glossary-common": "workspace:^"
+    "@beverts312/backstage-plugin-rss-backend": "workspace:^"
     "@beverts312/backstage-plugin-search-backend-module-glossary": "workspace:^"
     "@internal/backstage-plugin-permission-backend-module-app-policy": "workspace:^"
     "@types/luxon": "npm:^3.0.0"

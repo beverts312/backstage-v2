@@ -30,10 +30,16 @@ const CALENDAR_PROJECT = '@beverts312/backstage-plugin-calendar';
 const CALENDAR_E2E_CONFIG = '../../plugins/calendar/e2e-tests/app-config.yaml';
 const CALENDAR_APP_URL = 'http://localhost:3002';
 
+/** The rss plugin's, likewise, with its own dev backend. */
+const RSS_PROJECT = '@beverts312/backstage-plugin-rss';
+const RSS_E2E_CONFIG = '../../plugins/rss/e2e-tests/app-config.yaml';
+const RSS_APP_URL = 'http://localhost:3003';
+
 /** The base URL of each plugin project with its own dev app. */
 const DEV_APP_URLS: Record<string, string> = {
   [GLOSSARY_PROJECT]: process.env.PLAYWRIGHT_GLOSSARY_URL ?? GLOSSARY_APP_URL,
   [CALENDAR_PROJECT]: process.env.PLAYWRIGHT_CALENDAR_URL ?? CALENDAR_APP_URL,
+  [RSS_PROJECT]: process.env.PLAYWRIGHT_RSS_URL ?? RSS_APP_URL,
 };
 
 /**
@@ -83,6 +89,18 @@ export default defineConfig({
         {
           command: `yarn workspace ${CALENDAR_PROJECT} start --config e2e-tests/app-config.yaml`,
           url: CALENDAR_APP_URL,
+          reuseExistingServer: true,
+          timeout: 120_000,
+        },
+        {
+          command: `yarn workspace dev-backend start --config ${RSS_E2E_CONFIG}`,
+          port: 7010,
+          reuseExistingServer: true,
+          timeout: 120_000,
+        },
+        {
+          command: `yarn workspace ${RSS_PROJECT} start --config e2e-tests/app-config.yaml`,
+          url: RSS_APP_URL,
           reuseExistingServer: true,
           timeout: 120_000,
         },

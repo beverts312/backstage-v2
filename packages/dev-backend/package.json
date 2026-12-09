@@ -1,7 +1,7 @@
 {
   "name": "dev-backend",
   "version": "0.0.0",
-  "description": "The app's glossary, calendar, search, catalog and permission plugins with mock sign-in, for local development and e2e tests.",
+  "description": "The app's glossary, calendar, rss, search, catalog and permission plugins with mock sign-in, for local development and e2e tests.",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "private": true,
@@ -35,6 +35,7 @@
     "@beverts312/backstage-plugin-catalog-backend-module-cloud-resources": "workspace:^",
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^",
     "@beverts312/backstage-plugin-glossary-common": "workspace:^",
+    "@beverts312/backstage-plugin-rss-backend": "workspace:^",
     "@beverts312/backstage-plugin-search-backend-module-glossary": "workspace:^",
     "@internal/backstage-plugin-permission-backend-module-app-policy": "workspace:^",
     "better-sqlite3": "^12.0.0",

@@ -54,6 +54,7 @@
     "@beverts312/backstage-plugin-catalog-backend-module-cloud-resources": "workspace:^",
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^",
     "@beverts312/backstage-plugin-pages-backend": "workspace:^",
+    "@beverts312/backstage-plugin-rss-backend": "workspace:^",
     "@beverts312/backstage-plugin-search-backend-module-glossary": "workspace:^",
     "@internal/backstage-plugin-permission-backend-module-app-policy": "workspace:^",
     "app": "link:../app",

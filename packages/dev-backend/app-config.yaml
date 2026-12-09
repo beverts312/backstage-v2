@@ -34,6 +34,20 @@ calendar:
       label: Training
       color: '#8250df'
 
+# Example feeds, served by packages/dev-backend itself (src/seed/rssFixtures.ts).
+# Also in plugins/rss/e2e-tests/app-config.yaml, with the e2e backend port.
+rss:
+  cacheTtlMinutes: 1
+  # The example feeds are on localhost, which is refused by default.
+  allowPrivateNetworks: true
+  feeds:
+    - id: releases
+      title: Example releases
+      url: http://localhost:7007/fixtures/rss/releases.xml
+    - id: status
+      title: Example status
+      url: http://localhost:7007/fixtures/rss/status.atom
+
 search:
   collators:
     glossary:
