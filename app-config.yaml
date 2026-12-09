@@ -209,22 +209,27 @@ catalog:
         schedule:
           frequency: { minutes: 30 }
           timeout: { minutes: 3 }
+  # Catalog data lives in https://github.com/beverts312/catalog. Each folder
+  # gets its own location so its rules only admit the kinds that belong there.
   locations:
-    # Local example data, file locations are relative to the backend process, typically `packages/backend`
-    - type: file
-      target: ../../catalog/entities.yaml
-
-    # Local example template
-    - type: file
-      target: ../../catalog/template/template.yaml
+    - type: url
+      target: https://github.com/beverts312/catalog/blob/main/users/*.{yaml,yml}
+      rules:
+        - allow: [User]
+    - type: url
+      target: https://github.com/beverts312/catalog/blob/main/groups/*.{yaml,yml}
+      rules:
+        - allow: [Group]
+    - type: url
+      target: https://github.com/beverts312/catalog/blob/main/entities/*.{yaml,yml}
+    - type: url
+      target: https://github.com/beverts312/catalog/blob/main/templates/*/template.{yaml,yml}
       rules:
         - allow: [Template]
-
-    # Local example organizational data
-    - type: file
-      target: ../../catalog/org.yaml
+    - type: url
+      target: https://github.com/beverts312/catalog/blob/main/aws/**/*.{yaml,yml}
       rules:
-        - allow: [User, Group]
+        - allow: [Resource]
 
     ## Uncomment these lines to add more example data
     # - type: url

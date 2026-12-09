@@ -1,0 +1,526 @@
+import { isDatabaseConflictError } from '@backstage/backend-plugin-api';
+import { ConflictError, NotFoundError } from '@backstage/errors';
+import {
+  Page,
+  PageContent,
+  PageRevision,
+  PageRevisionSummary,
+  PageStatus,
+  PageVisibility,
+  contentToText,
+} from '@internal/backstage-plugin-pages-common';
+import { randomUUID } from 'node:crypto';
+import { Knex } from 'knex';
+
+const DEFAULT_LIST_LIMIT = 100;
+const MAX_LIST_LIMIT = 1000;
+
+/** Options for creating a page together with its first revision. */
+export interface CreatePageOptions {
+  title: string;
+  slug: string;
+  parentId?: string | null;
+  entityRef?: string | null;
+  ownerRef: string;
+  visibility: PageVisibility;
+  content: PageContent;
+  createdBy: string;
+  /** Message for the first revision. */
+  message?: string | null;
+}
+
+/** Filters for listing pages. Unset filters match every page. */
+export interface ListPagesOptions {
+  /** `null` lists top-level pages only. */
+  parentId?: string | null;
+  entityRef?: string;
+  status?: PageStatus;
+  limit?: number;
+  offset?: number;
+}
+
+/** Metadata fields to update on a page. Unset fields are left unchanged. */
+export interface UpdatePageOptions {
+  title?: string;
+  slug?: string;
+  /** `null` moves the page to the top level. */
+  parentId?: string | null;
+  ownerRef?: string;
+  visibility?: PageVisibility;
+}
+
+/** Options for appending a revision to a page. */
+export interface AppendRevisionOptions {
+  title: string;
+  content: PageContent;
+  authorRef: string;
+  message?: string | null;
+}
+
+/** Pagination options for listing revisions. */
+export interface ListRevisionsOptions {
+  limit?: number;
+  offset?: number;
+}
+
+/**
+ * Persistence for pages and their revisions. Soft-deleted pages are treated
+ * as missing by every method.
+ */
+export interface PagesStore {
+  createPage(options: CreatePageOptions): Promise<Page>;
+  getPage(id: string): Promise<Page | undefined>;
+  getPageBySlug(
+    parentId: string | null,
+    slug: string,
+  ): Promise<Page | undefined>;
+  listPages(options?: ListPagesOptions): Promise<Page[]>;
+  updatePage(id: string, options: UpdatePageOptions): Promise<Page>;
+  appendRevision(
+    pageId: string,
+    options: AppendRevisionOptions,
+  ): Promise<PageRevision>;
+  /** Publishes the given revision, or unpublishes the page with `null`. */
+  setPublishedRevision(
+    pageId: string,
+    revisionId: string | null,
+  ): Promise<Page>;
+  /** Soft-deletes a page. Fails if the page has live child pages. */
+  deletePage(id: string): Promise<void>;
+  /** Lists a page's revisions, newest first. */
+  listRevisions(
+    pageId: string,
+    options?: ListRevisionsOptions,
+  ): Promise<PageRevisionSummary[]>;
+  getRevision(
+    pageId: string,
+    revisionId: string,
+  ): Promise<PageRevision | undefined>;
+  getEntityOwnerRefs(pageId: string): Promise<string[]>;
+  /** Replaces the denormalised owners of the page's catalog entity. */
+  setEntityOwnerRefs(pageId: string, ownerRefs: string[]): Promise<void>;
+}
+
+type PageRow = {
+  id: string;
+  slug: string;
+  title: string;
+  parent_id: string | null;
+  entity_ref: string | null;
+  owner_ref: string;
+  visibility: PageVisibility;
+  status: PageStatus;
+  latest_revision_id: string | null;
+  published_revision_id: string | null;
+  created_by: string;
+  created_at: Date | string | number;
+  updated_at: Date | string | number;
+  deleted_at: Date | string | number | null;
+};
+
+type RevisionRow = {
+  id: string;
+  page_id: string;
+  title: string;
+  content: string;
+  content_text: string;
+  author_ref: string;
+  message: string | null;
+  created_at: Date | string | number;
+};
+
+const REVISION_SUMMARY_COLUMNS = [
+  'id',
+  'page_id',
+  'title',
+  'author_ref',
+  'message',
+  'created_at',
+] as const;
+
+function toDate(value: Date | string | number): Date {
+  return value instanceof Date ? value : new Date(value);
+}
+
+function toIso(value: Date | string | number): string {
+  return toDate(value).toISOString();
+}
+
+function toPage(row: PageRow): Page {
+  if (!row.latest_revision_id) {
+    throw new Error(`Page ${row.id} has no revision`);
+  }
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    parentId: row.parent_id,
+    entityRef: row.entity_ref,
+    ownerRef: row.owner_ref,
+    visibility: row.visibility,
+    status: row.status,
+    latestRevisionId: row.latest_revision_id,
+    publishedRevisionId: row.published_revision_id,
+    createdBy: row.created_by,
+    createdAt: toIso(row.created_at),
+    updatedAt: toIso(row.updated_at),
+  };
+}
+
+function toRevisionSummary(
+  row: Omit<RevisionRow, 'content' | 'content_text'>,
+): PageRevisionSummary {
+  return {
+    id: row.id,
+    pageId: row.page_id,
+    title: row.title,
+    authorRef: row.author_ref,
+    message: row.message,
+    createdAt: toIso(row.created_at),
+  };
+}
+
+function toRevision(row: RevisionRow): PageRevision {
+  return {
+    ...toRevisionSummary(row),
+    content: JSON.parse(row.content) as PageContent,
+  };
+}
+
+function clampLimit(limit: number | undefined): number {
+  if (limit === undefined) {
+    return DEFAULT_LIST_LIMIT;
+  }
+  return Math.max(0, Math.min(Math.floor(limit), MAX_LIST_LIMIT));
+}
+
+function slugConflict(slug: string): ConflictError {
+  return new ConflictError(
+    `A page with slug '${slug}' already exists under the same parent`,
+  );
+}
+
+/** A {@link PagesStore} backed by the plugin's Knex database. */
+export class DatabasePagesStore implements PagesStore {
+  static async create(options: { knex: Knex }): Promise<DatabasePagesStore> {
+    return new DatabasePagesStore(options.knex);
+  }
+
+  private constructor(private readonly knex: Knex) {}
+
+  async createPage(options: CreatePageOptions): Promise<Page> {
+    const pageId = randomUUID();
+    const revisionId = randomUUID();
+    const now = new Date();
+    const parentId = options.parentId ?? null;
+
+    try {
+      await this.knex.transaction(async tx => {
+        if (parentId) {
+          await this.requireLivePage(tx, parentId, 'Parent page');
+        }
+        await tx<PageRow>('pages').insert({
+          id: pageId,
+          slug: options.slug,
+          title: options.title,
+          parent_id: parentId,
+          entity_ref: options.entityRef ?? null,
+          owner_ref: options.ownerRef,
+          visibility: options.visibility,
+          status: 'draft',
+          latest_revision_id: null,
+          published_revision_id: null,
+          created_by: options.createdBy,
+          created_at: now,
+          updated_at: now,
+          deleted_at: null,
+        });
+        await tx<RevisionRow>('page_revisions').insert(
+          this.revisionRow(pageId, revisionId, now, {
+            title: options.title,
+            content: options.content,
+            authorRef: options.createdBy,
+            message: options.message,
+          }),
+        );
+        await tx<PageRow>('pages')
+          .where({ id: pageId })
+          .update({ latest_revision_id: revisionId });
+      });
+    } catch (error) {
+      if (isDatabaseConflictError(error)) {
+        throw slugConflict(options.slug);
+      }
+      throw error;
+    }
+
+    return (await this.getPage(pageId))!;
+  }
+
+  async getPage(id: string): Promise<Page | undefined> {
+    const row = await this.livePages(this.knex).where({ id }).first();
+    return row ? toPage(row) : undefined;
+  }
+
+  async getPageBySlug(
+    parentId: string | null,
+    slug: string,
+  ): Promise<Page | undefined> {
+    const query = this.livePages(this.knex).where({ slug });
+    if (parentId === null) {
+      query.whereNull('parent_id');
+    } else {
+      query.where({ parent_id: parentId });
+    }
+    const row = await query.first();
+    return row ? toPage(row) : undefined;
+  }
+
+  async listPages(options: ListPagesOptions = {}): Promise<Page[]> {
+    const query = this.livePages(this.knex);
+    if (options.parentId === null) {
+      query.whereNull('parent_id');
+    } else if (options.parentId !== undefined) {
+      query.where({ parent_id: options.parentId });
+    }
+    if (options.entityRef !== undefined) {
+      query.where({ entity_ref: options.entityRef });
+    }
+    if (options.status !== undefined) {
+      query.where({ status: options.status });
+    }
+    const rows = await query
+      .orderBy([
+        { column: 'title', order: 'asc' },
+        { column: 'id', order: 'asc' },
+      ])
+      .limit(clampLimit(options.limit))
+      .offset(Math.max(0, options.offset ?? 0));
+    return rows.map(toPage);
+  }
+
+  async updatePage(id: string, options: UpdatePageOptions): Promise<Page> {
+    try {
+      await this.knex.transaction(async tx => {
+        await this.requireLivePage(tx, id, 'Page');
+
+        const update: Partial<PageRow> = { updated_at: new Date() };
+        if (options.title !== undefined) update.title = options.title;
+        if (options.slug !== undefined) update.slug = options.slug;
+        if (options.ownerRef !== undefined) update.owner_ref = options.ownerRef;
+        if (options.visibility !== undefined) {
+          update.visibility = options.visibility;
+        }
+        if (options.parentId !== undefined) {
+          if (options.parentId !== null) {
+            await this.assertNoCycle(tx, id, options.parentId);
+          }
+          update.parent_id = options.parentId;
+        }
+
+        await tx<PageRow>('pages').where({ id }).update(update);
+      });
+    } catch (error) {
+      if (isDatabaseConflictError(error)) {
+        const slug =
+          options.slug ?? (await this.getPage(id))?.slug ?? '(unknown)';
+        throw slugConflict(slug);
+      }
+      throw error;
+    }
+
+    return (await this.getPage(id))!;
+  }
+
+  async appendRevision(
+    pageId: string,
+    options: AppendRevisionOptions,
+  ): Promise<PageRevision> {
+    const revisionId = randomUUID();
+    const row = await this.knex.transaction(async tx => {
+      const page = await this.requireLivePage(tx, pageId, 'Page');
+
+      // Keep revision timestamps strictly increasing per page, so that
+      // ordering by created_at is stable even within one millisecond.
+      let createdAt = new Date();
+      const latest = await tx<RevisionRow>('page_revisions')
+        .where({ page_id: pageId })
+        .max({ created_at: 'created_at' })
+        .first();
+      if (latest?.created_at) {
+        const previous = toDate(latest.created_at).getTime();
+        if (createdAt.getTime() <= previous) {
+          createdAt = new Date(previous + 1);
+        }
+      }
+
+      const revision = this.revisionRow(pageId, revisionId, createdAt, options);
+      await tx<RevisionRow>('page_revisions').insert(revision);
+      await tx<PageRow>('pages').where({ id: page.id }).update({
+        title: options.title,
+        latest_revision_id: revisionId,
+        updated_at: createdAt,
+      });
+      return revision;
+    });
+    return toRevision(row);
+  }
+
+  async setPublishedRevision(
+    pageId: string,
+    revisionId: string | null,
+  ): Promise<Page> {
+    await this.knex.transaction(async tx => {
+      await this.requireLivePage(tx, pageId, 'Page');
+      if (revisionId !== null) {
+        const revision = await tx<RevisionRow>('page_revisions')
+          .where({ id: revisionId, page_id: pageId })
+          .first('id');
+        if (!revision) {
+          throw new NotFoundError(
+            `Revision ${revisionId} not found for page ${pageId}`,
+          );
+        }
+      }
+      await tx<PageRow>('pages')
+        .where({ id: pageId })
+        .update({
+          published_revision_id: revisionId,
+          status: revisionId === null ? 'draft' : 'published',
+          updated_at: new Date(),
+        });
+    });
+    return (await this.getPage(pageId))!;
+  }
+
+  async deletePage(id: string): Promise<void> {
+    await this.knex.transaction(async tx => {
+      await this.requireLivePage(tx, id, 'Page');
+      const child = await this.livePages(tx)
+        .where({ parent_id: id })
+        .first('id');
+      if (child) {
+        throw new ConflictError(
+          `Page ${id} has child pages; delete or move them first`,
+        );
+      }
+      const now = new Date();
+      await tx<PageRow>('pages')
+        .where({ id })
+        .update({ deleted_at: now, updated_at: now });
+    });
+  }
+
+  async listRevisions(
+    pageId: string,
+    options: ListRevisionsOptions = {},
+  ): Promise<PageRevisionSummary[]> {
+    await this.requireLivePage(this.knex, pageId, 'Page');
+    const rows = await this.knex<RevisionRow>('page_revisions')
+      .where({ page_id: pageId })
+      .select(...REVISION_SUMMARY_COLUMNS)
+      .orderBy([
+        { column: 'created_at', order: 'desc' },
+        { column: 'id', order: 'desc' },
+      ])
+      .limit(clampLimit(options.limit))
+      .offset(Math.max(0, options.offset ?? 0));
+    return rows.map(toRevisionSummary);
+  }
+
+  async getRevision(
+    pageId: string,
+    revisionId: string,
+  ): Promise<PageRevision | undefined> {
+    const page = await this.getPage(pageId);
+    if (!page) {
+      return undefined;
+    }
+    const row = await this.knex<RevisionRow>('page_revisions')
+      .where({ id: revisionId, page_id: pageId })
+      .first();
+    return row ? toRevision(row) : undefined;
+  }
+
+  async getEntityOwnerRefs(pageId: string): Promise<string[]> {
+    const rows = await this.knex('page_entity_owners')
+      .where({ page_id: pageId })
+      .orderBy('owner_ref')
+      .select('owner_ref');
+    return rows.map(row => row.owner_ref);
+  }
+
+  async setEntityOwnerRefs(pageId: string, ownerRefs: string[]): Promise<void> {
+    const unique = [...new Set(ownerRefs)];
+    await this.knex.transaction(async tx => {
+      await this.requireLivePage(tx, pageId, 'Page');
+      await tx('page_entity_owners').where({ page_id: pageId }).delete();
+      if (unique.length > 0) {
+        await tx('page_entity_owners').insert(
+          unique.map(ownerRef => ({ page_id: pageId, owner_ref: ownerRef })),
+        );
+      }
+    });
+  }
+
+  private livePages(db: Knex | Knex.Transaction) {
+    return db<PageRow>('pages').whereNull('deleted_at');
+  }
+
+  private async requireLivePage(
+    db: Knex | Knex.Transaction,
+    id: string,
+    description: string,
+  ): Promise<PageRow> {
+    const row = await this.livePages(db).where({ id }).first();
+    if (!row) {
+      throw new NotFoundError(`${description} ${id} not found`);
+    }
+    return row;
+  }
+
+  /** Throws unless `parentId` is a live page outside the subtree of `id`. */
+  private async assertNoCycle(
+    tx: Knex.Transaction,
+    id: string,
+    parentId: string,
+  ): Promise<void> {
+    const visited = new Set<string>();
+    let current: string | null = parentId;
+    while (current) {
+      if (current === id) {
+        throw new ConflictError(
+          `Page ${id} cannot be moved under itself or one of its descendants`,
+        );
+      }
+      if (visited.has(current)) {
+        throw new Error(`Page tree contains a cycle at ${current}`);
+      }
+      visited.add(current);
+      const row: PageRow = await this.requireLivePage(
+        tx,
+        current,
+        current === parentId ? 'Parent page' : 'Ancestor page',
+      );
+      current = row.parent_id;
+    }
+  }
+
+  private revisionRow(
+    pageId: string,
+    revisionId: string,
+    createdAt: Date,
+    options: AppendRevisionOptions,
+  ): RevisionRow {
+    return {
+      id: revisionId,
+      page_id: pageId,
+      title: options.title,
+      content: JSON.stringify(options.content),
+      content_text: contentToText(options.content),
+      author_ref: options.authorRef,
+      message: options.message || null,
+      created_at: createdAt,
+    };
+  }
+}
