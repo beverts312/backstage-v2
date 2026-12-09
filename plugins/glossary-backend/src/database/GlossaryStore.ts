@@ -1,6 +1,15 @@
 import { isDatabaseConflictError } from '@backstage/backend-plugin-api';
-import { ConflictError, InputError, NotFoundError } from '@backstage/errors';
 import {
+  ConflictError,
+  InputError,
+  NotAllowedError,
+  NotFoundError,
+} from '@backstage/errors';
+import {
+  ChangeRequest,
+  ChangeRequestAction,
+  ChangeRequestList,
+  ChangeRequestStatus,
   GlossaryTerm,
   RelatedTermRef,
   TermAlias,
@@ -21,6 +30,7 @@ const TERMS = 'glossary_terms';
 const ALIASES = 'glossary_term_aliases';
 const RELATIONS = 'glossary_term_relations';
 const REVISIONS = 'glossary_term_revisions';
+const CHANGE_REQUESTS = 'glossary_change_requests';
 
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('');
 
@@ -112,9 +122,93 @@ export interface GlossaryStore {
     termId: string,
     revisionId: string,
   ): Promise<TermRevision | undefined>;
+
+  /**
+   * Records a proposal. Update and delete requests must be based on the
+   * term's current revision, and an author may have only one open request
+   * per term. Proposed names are checked against other terms up front.
+   */
+  createChangeRequest(
+    options: CreateChangeRequestOptions,
+  ): Promise<ChangeRequest>;
+  getChangeRequest(id: string): Promise<ChangeRequest | undefined>;
+  /** Lists change requests, newest first. */
+  listChangeRequests(
+    options?: ListChangeRequestsOptions,
+  ): Promise<ChangeRequestList>;
+  /**
+   * Applies an open request to its term and marks it approved, in one
+   * transaction. The revision written records the request, its author and
+   * the reviewer. Fails without changes if the request is no longer open,
+   * its base revision is stale, or its names now collide.
+   */
+  approveChangeRequest(
+    id: string,
+    options: ReviewChangeRequestOptions,
+  ): Promise<ChangeRequest>;
+  rejectChangeRequest(
+    id: string,
+    options: ReviewChangeRequestOptions,
+  ): Promise<ChangeRequest>;
+  /** Withdraws an open request. Only its author may do this. */
+  withdrawChangeRequest(
+    id: string,
+    options: { authorRef: string },
+  ): Promise<ChangeRequest>;
+}
+
+/** Options for proposing a change to a term. */
+export interface CreateChangeRequestOptions {
+  action: ChangeRequestAction;
+  termId?: string;
+  /** Validated term content, as produced by `termInputSchema`. */
+  proposed?: TermInput;
+  baseRevisionId?: string;
+  comment?: string;
+  authorRef: string;
+}
+
+/** Filters for listing change requests. Unset filters match every request. */
+export interface ListChangeRequestsOptions {
+  status?: ChangeRequestStatus;
+  termId?: string;
+  authorRef?: string;
+  /**
+   * Only open requests this user may review: not their own, and on a term
+   * they own, or any request if they may review all of them.
+   */
+  reviewableBy?: {
+    userEntityRef: string;
+    ownershipRefs: string[];
+    canReviewAll: boolean;
+  };
+  limit?: number;
+  offset?: number;
+}
+
+/** The reviewer's details when approving or rejecting a change request. */
+export interface ReviewChangeRequestOptions {
+  reviewerRef: string;
+  comment?: string;
 }
 
 type DbTimestamp = Date | string | number;
+
+type ChangeRequestRow = {
+  id: string;
+  term_id: string | null;
+  action: ChangeRequestAction;
+  proposed: string | null;
+  base_revision_id: string | null;
+  status: ChangeRequestStatus;
+  author_ref: string;
+  comment: string | null;
+  reviewer_ref: string | null;
+  review_comment: string | null;
+  created_at: DbTimestamp;
+  updated_at: DbTimestamp;
+  resolved_at: DbTimestamp | null;
+};
 
 type TermRow = {
   id: string;
@@ -190,6 +284,42 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, char => `\\${char}`);
 }
 
+function toChangeRequest(row: ChangeRequestRow): ChangeRequest {
+  return {
+    id: row.id,
+    termId: row.term_id,
+    action: row.action,
+    proposed: row.proposed ? (JSON.parse(row.proposed) as TermInput) : null,
+    baseRevisionId: row.base_revision_id,
+    status: row.status,
+    authorRef: row.author_ref,
+    comment: row.comment,
+    reviewerRef: row.reviewer_ref,
+    reviewComment: row.review_comment,
+    createdAt: toIso(row.created_at),
+    updatedAt: toIso(row.updated_at),
+  };
+}
+
+/** Term content with exactly the TermInput fields, for storing as JSON. */
+function snapshotOf(input: TermInput): TermInput {
+  return {
+    name: input.name,
+    definition: input.definition,
+    aliases: input.aliases.map(({ alias, kind }) => ({ alias, kind })),
+    relatedTermIds: [...input.relatedTermIds],
+    ownerRef: input.ownerRef,
+  };
+}
+
+function openRequestConflict(termId?: string, requestId?: string) {
+  return new ConflictError(
+    requestId
+      ? `You already have an open change request (${requestId}) for term ${termId}`
+      : 'You already have an open change request for this term',
+  );
+}
+
 /** The name and aliases of a term, as rows of the aliases table. */
 function aliasRows(termId: string, input: TermInput): AliasRow[] {
   const entries: Array<{ alias: string; kind: AliasKind }> = [
@@ -215,33 +345,7 @@ export class DatabaseGlossaryStore implements GlossaryStore {
 
   async createTerm(options: CreateTermOptions): Promise<GlossaryTerm> {
     const termId = randomUUID();
-    const { input } = options;
-
-    await this.write(async tx => {
-      const aliases = aliasRows(termId, input);
-      await this.assertNamesAvailable(tx, termId, aliases);
-      await this.assertRelatedTerms(tx, termId, input.relatedTermIds);
-      const slug = options.slug ?? (await this.uniqueSlug(tx, input.name));
-
-      const now = new Date();
-      await tx<TermRow>(TERMS).insert({
-        id: termId,
-        slug,
-        name: input.name,
-        normalized_name: normalizeTermName(input.name),
-        definition: input.definition,
-        owner_ref: input.ownerRef,
-        current_revision_id: null,
-        created_by: options.authorRef,
-        created_at: now,
-        updated_at: now,
-        deleted_at: null,
-      });
-      await tx<AliasRow>(ALIASES).insert(aliases);
-      await this.replaceRelations(tx, termId, input.relatedTermIds);
-      await this.appendRevision(tx, termId, options, now);
-    });
-
+    await this.write(tx => this.createTermInTx(tx, termId, options));
     return (await this.getTerm(termId))!;
   }
 
@@ -320,49 +424,224 @@ export class DatabaseGlossaryStore implements GlossaryStore {
     id: string,
     options: UpdateTermOptions,
   ): Promise<GlossaryTerm> {
-    const { input } = options;
-
-    await this.write(async tx => {
-      const row = await this.requireLiveTerm(tx, id);
-      this.assertBaseRevision(row, options.baseRevisionId);
-
-      const aliases = aliasRows(id, input);
-      await this.assertNamesAvailable(tx, id, aliases);
-      await this.assertRelatedTerms(tx, id, input.relatedTermIds);
-
-      await tx<AliasRow>(ALIASES).where({ term_id: id }).delete();
-      await tx<AliasRow>(ALIASES).insert(aliases);
-      await this.replaceRelations(tx, id, input.relatedTermIds);
-      const revision = await this.appendRevision(tx, id, options);
-
-      await tx<TermRow>(TERMS)
-        .where({ id })
-        .update({
-          name: input.name,
-          normalized_name: normalizeTermName(input.name),
-          definition: input.definition,
-          owner_ref: input.ownerRef,
-          current_revision_id: revision.id,
-          updated_at: revision.created_at,
-        });
-    });
-
+    await this.write(tx => this.updateTermInTx(tx, id, options));
     return (await this.getTerm(id))!;
   }
 
   async deleteTerm(id: string, options: DeleteTermOptions = {}): Promise<void> {
-    await this.knex.transaction(async tx => {
-      const row = await this.requireLiveTerm(tx, id);
-      if (options.baseRevisionId !== undefined) {
-        this.assertBaseRevision(row, options.baseRevisionId);
+    await this.knex.transaction(tx => this.deleteTermInTx(tx, id, options));
+  }
+
+  async createChangeRequest(
+    options: CreateChangeRequestOptions,
+  ): Promise<ChangeRequest> {
+    const id = randomUUID();
+    const { action, termId, proposed, baseRevisionId } = options;
+
+    if (action === 'create') {
+      if (termId !== undefined || baseRevisionId !== undefined || !proposed) {
+        throw new InputError(
+          'A create request needs proposed content and no termId or baseRevisionId',
+        );
       }
-      await tx<AliasRow>(ALIASES).where({ term_id: id }).delete();
-      await this.replaceRelations(tx, id, []);
-      const now = new Date();
-      await tx<TermRow>(TERMS)
-        .where({ id })
-        .update({ deleted_at: now, updated_at: now });
+    } else if (action === 'update') {
+      if (!termId || !baseRevisionId || !proposed) {
+        throw new InputError(
+          'An update request needs termId, baseRevisionId and proposed content',
+        );
+      }
+    } else if (!termId || !baseRevisionId || proposed !== undefined) {
+      throw new InputError(
+        'A delete request needs termId and baseRevisionId and no proposed content',
+      );
+    }
+
+    try {
+      await this.knex.transaction(async tx => {
+        if (termId) {
+          const term = await this.requireLiveTerm(tx, termId);
+          this.assertBaseRevision(term, baseRevisionId!);
+          const open = await tx<ChangeRequestRow>(CHANGE_REQUESTS)
+            .where({
+              term_id: termId,
+              author_ref: options.authorRef,
+              status: 'open',
+            })
+            .first('id');
+          if (open) {
+            throw openRequestConflict(termId, open.id);
+          }
+        }
+        if (proposed) {
+          await this.assertNamesAvailable(
+            tx,
+            termId ?? id,
+            aliasRows(termId ?? id, proposed),
+          );
+          await this.assertRelatedTerms(
+            tx,
+            termId ?? id,
+            proposed.relatedTermIds,
+          );
+        }
+
+        const now = new Date();
+        await tx<ChangeRequestRow>(CHANGE_REQUESTS).insert({
+          id,
+          term_id: termId ?? null,
+          action,
+          proposed: proposed ? JSON.stringify(snapshotOf(proposed)) : null,
+          base_revision_id: baseRevisionId ?? null,
+          status: 'open',
+          author_ref: options.authorRef,
+          comment: options.comment || null,
+          reviewer_ref: null,
+          review_comment: null,
+          created_at: now,
+          updated_at: now,
+          resolved_at: null,
+        });
+      });
+    } catch (error) {
+      if (isDatabaseConflictError(error)) {
+        throw openRequestConflict(termId!);
+      }
+      throw error;
+    }
+
+    return (await this.getChangeRequest(id))!;
+  }
+
+  async getChangeRequest(id: string): Promise<ChangeRequest | undefined> {
+    const row = await this.knex<ChangeRequestRow>(CHANGE_REQUESTS)
+      .where({ id })
+      .first();
+    return row ? toChangeRequest(row) : undefined;
+  }
+
+  async listChangeRequests(
+    options: ListChangeRequestsOptions = {},
+  ): Promise<ChangeRequestList> {
+    const query = this.knex<ChangeRequestRow>(CHANGE_REQUESTS);
+    if (options.status !== undefined) {
+      query.where(`${CHANGE_REQUESTS}.status`, options.status);
+    }
+    if (options.termId !== undefined) {
+      query.where(`${CHANGE_REQUESTS}.term_id`, options.termId);
+    }
+    if (options.authorRef !== undefined) {
+      query.where(`${CHANGE_REQUESTS}.author_ref`, options.authorRef);
+    }
+    const reviewer = options.reviewableBy;
+    if (reviewer) {
+      query
+        .where(`${CHANGE_REQUESTS}.status`, 'open')
+        .whereNot(`${CHANGE_REQUESTS}.author_ref`, reviewer.userEntityRef);
+      if (!reviewer.canReviewAll) {
+        query.whereIn(
+          `${CHANGE_REQUESTS}.term_id`,
+          this.liveTerms(this.knex)
+            .whereIn('owner_ref', reviewer.ownershipRefs)
+            .select('id'),
+        );
+      }
+    }
+
+    const [{ count }] = await query
+      .clone()
+      .count<Array<{ count: number | string }>>({ count: '*' });
+    const rows = await query
+      .select(`${CHANGE_REQUESTS}.*`)
+      .orderBy([
+        { column: `${CHANGE_REQUESTS}.created_at`, order: 'desc' },
+        { column: `${CHANGE_REQUESTS}.id`, order: 'desc' },
+      ])
+      .limit(clampLimit(options.limit))
+      .offset(clampOffset(options.offset));
+    return { items: rows.map(toChangeRequest), totalCount: Number(count) };
+  }
+
+  async approveChangeRequest(
+    id: string,
+    options: ReviewChangeRequestOptions,
+  ): Promise<ChangeRequest> {
+    await this.write(async tx => {
+      const request = await this.requireOpenChangeRequest(tx, id);
+      const change: TermChangeAuthor = {
+        authorRef: request.author_ref,
+        approvedBy: options.reviewerRef,
+        changeRequestId: id,
+      };
+      const proposed = request.proposed
+        ? (JSON.parse(request.proposed) as TermInput)
+        : undefined;
+
+      let termId = request.term_id;
+      if (request.action === 'create') {
+        termId = randomUUID();
+        await this.createTermInTx(tx, termId, {
+          ...change,
+          input: proposed!,
+        });
+      } else {
+        const term = await this.liveTerms(tx)
+          .where({ id: request.term_id! })
+          .first();
+        if (!term) {
+          throw new ConflictError(
+            `Term ${request.term_id} has been deleted since the request was made`,
+          );
+        }
+        if (request.action === 'update') {
+          await this.updateTermInTx(tx, term.id, {
+            ...change,
+            input: proposed!,
+            baseRevisionId: request.base_revision_id ?? '',
+          });
+        } else {
+          await this.deleteTermInTx(tx, term.id, {
+            baseRevisionId: request.base_revision_id ?? '',
+          });
+        }
+      }
+
+      await this.resolveChangeRequest(tx, id, 'approved', {
+        term_id: termId,
+        reviewer_ref: options.reviewerRef,
+        review_comment: options.comment || null,
+      });
     });
+    return (await this.getChangeRequest(id))!;
+  }
+
+  async rejectChangeRequest(
+    id: string,
+    options: ReviewChangeRequestOptions,
+  ): Promise<ChangeRequest> {
+    await this.knex.transaction(async tx => {
+      await this.requireOpenChangeRequest(tx, id);
+      await this.resolveChangeRequest(tx, id, 'rejected', {
+        reviewer_ref: options.reviewerRef,
+        review_comment: options.comment || null,
+      });
+    });
+    return (await this.getChangeRequest(id))!;
+  }
+
+  async withdrawChangeRequest(
+    id: string,
+    options: { authorRef: string },
+  ): Promise<ChangeRequest> {
+    await this.knex.transaction(async tx => {
+      const request = await this.requireOpenChangeRequest(tx, id);
+      if (request.author_ref !== options.authorRef) {
+        throw new NotAllowedError(
+          'Only the author can withdraw a change request',
+        );
+      }
+      await this.resolveChangeRequest(tx, id, 'withdrawn', {});
+    });
+    return (await this.getChangeRequest(id))!;
   }
 
   async listRevisions(
@@ -398,6 +677,120 @@ export class DatabaseGlossaryStore implements GlossaryStore {
       .where({ id: revisionId, term_id: termId })
       .first();
     return row ? toRevision(row) : undefined;
+  }
+
+  private async createTermInTx(
+    tx: Knex.Transaction,
+    termId: string,
+    options: CreateTermOptions,
+  ): Promise<void> {
+    const { input } = options;
+    const aliases = aliasRows(termId, input);
+    await this.assertNamesAvailable(tx, termId, aliases);
+    await this.assertRelatedTerms(tx, termId, input.relatedTermIds);
+    const slug = options.slug ?? (await this.uniqueSlug(tx, input.name));
+
+    const now = new Date();
+    await tx<TermRow>(TERMS).insert({
+      id: termId,
+      slug,
+      name: input.name,
+      normalized_name: normalizeTermName(input.name),
+      definition: input.definition,
+      owner_ref: input.ownerRef,
+      current_revision_id: null,
+      created_by: options.authorRef,
+      created_at: now,
+      updated_at: now,
+      deleted_at: null,
+    });
+    await tx<AliasRow>(ALIASES).insert(aliases);
+    await this.replaceRelations(tx, termId, input.relatedTermIds);
+    await this.appendRevision(tx, termId, options, now);
+  }
+
+  private async updateTermInTx(
+    tx: Knex.Transaction,
+    id: string,
+    options: UpdateTermOptions,
+  ): Promise<void> {
+    const { input } = options;
+    const row = await this.requireLiveTerm(tx, id);
+    this.assertBaseRevision(row, options.baseRevisionId);
+
+    const aliases = aliasRows(id, input);
+    await this.assertNamesAvailable(tx, id, aliases);
+    await this.assertRelatedTerms(tx, id, input.relatedTermIds);
+
+    await tx<AliasRow>(ALIASES).where({ term_id: id }).delete();
+    await tx<AliasRow>(ALIASES).insert(aliases);
+    await this.replaceRelations(tx, id, input.relatedTermIds);
+    const revision = await this.appendRevision(tx, id, options);
+
+    await tx<TermRow>(TERMS)
+      .where({ id })
+      .update({
+        name: input.name,
+        normalized_name: normalizeTermName(input.name),
+        definition: input.definition,
+        owner_ref: input.ownerRef,
+        current_revision_id: revision.id,
+        updated_at: revision.created_at,
+      });
+  }
+
+  private async deleteTermInTx(
+    tx: Knex.Transaction,
+    id: string,
+    options: DeleteTermOptions,
+  ): Promise<void> {
+    const row = await this.requireLiveTerm(tx, id);
+    if (options.baseRevisionId !== undefined) {
+      this.assertBaseRevision(row, options.baseRevisionId);
+    }
+    await tx<AliasRow>(ALIASES).where({ term_id: id }).delete();
+    await this.replaceRelations(tx, id, []);
+    const now = new Date();
+    await tx<TermRow>(TERMS)
+      .where({ id })
+      .update({ deleted_at: now, updated_at: now });
+  }
+
+  private async requireOpenChangeRequest(
+    tx: Knex.Transaction,
+    id: string,
+  ): Promise<ChangeRequestRow> {
+    const row = await tx<ChangeRequestRow>(CHANGE_REQUESTS)
+      .where({ id })
+      .first();
+    if (!row) {
+      throw new NotFoundError(`Change request ${id} not found`);
+    }
+    if (row.status !== 'open') {
+      throw new ConflictError(
+        `Change request ${id} is ${row.status}, not open`,
+      );
+    }
+    return row;
+  }
+
+  /**
+   * Moves an open change request to a final status. The update only matches
+   * an open request, so of two concurrent reviews only one succeeds.
+   */
+  private async resolveChangeRequest(
+    tx: Knex.Transaction,
+    id: string,
+    status: Exclude<ChangeRequestStatus, 'open'>,
+    fields: Partial<ChangeRequestRow>,
+  ): Promise<void> {
+    const now = new Date();
+    const updated = await tx<ChangeRequestRow>(CHANGE_REQUESTS)
+      .where({ id, status: 'open' })
+      .update({ ...fields, status, updated_at: now, resolved_at: now });
+    if (updated !== 1) {
+      throw new ConflictError(`Change request ${id} is no longer open`);
+    }
   }
 
   /**
@@ -533,18 +926,10 @@ export class DatabaseGlossaryStore implements GlossaryStore {
       }
     }
 
-    const { input } = options;
-    const snapshot: TermInput = {
-      name: input.name,
-      definition: input.definition,
-      aliases: input.aliases.map(({ alias, kind }) => ({ alias, kind })),
-      relatedTermIds: [...input.relatedTermIds],
-      ownerRef: input.ownerRef,
-    };
     const row: RevisionRow = {
       id: randomUUID(),
       term_id: termId,
-      snapshot: JSON.stringify(snapshot),
+      snapshot: JSON.stringify(snapshotOf(options.input)),
       author_ref: options.authorRef,
       approved_by: options.approvedBy ?? null,
       change_request_id: options.changeRequestId ?? null,

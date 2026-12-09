@@ -1,12 +1,17 @@
 import {
   AuditorService,
   BackstageCredentials,
+  BackstageUserPrincipal,
   HttpAuthService,
   PermissionsService,
+  UserInfoService,
 } from '@backstage/backend-plugin-api';
 import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
 import {
+  ChangeRequest,
   GlossaryTerm,
+  glossaryChangeRequestCreatePermission,
+  glossaryChangeRequestReviewPermission,
   glossaryTermCreatePermission,
   glossaryTermDeletePermission,
   glossaryTermReadPermission,
@@ -27,6 +32,7 @@ export interface RouterOptions {
   httpAuth: HttpAuthService;
   permissions: PermissionsService;
   auditor: AuditorService;
+  userInfo: UserInfoService;
 }
 
 /** Turns a failed zod parse into an InputError naming each bad field. */
@@ -53,7 +59,7 @@ function parseOrThrow<T extends z.ZodType>(
 export async function createRouter(
   options: RouterOptions,
 ): Promise<express.Router> {
-  const { store, httpAuth, permissions, auditor } = options;
+  const { store, httpAuth, permissions, auditor, userInfo } = options;
   const router = await createOpenApiRouter();
 
   /** Allows a resource permission on one term, or throws. */
@@ -101,7 +107,8 @@ export async function createRouter(
 
   /**
    * Runs a write, recording an audit event for it. A name or alias collision
-   * is answered with 409 and the conflicting term.
+   * is answered with 409 and the conflicting term. `successMeta` adds to the
+   * event's metadata from the result; by default it records the term ID.
    */
   async function audited<T>(
     req: express.Request,
@@ -109,6 +116,10 @@ export async function createRouter(
     eventId: string,
     meta: Record<string, string>,
     fn: () => Promise<T>,
+    successMeta: (result: T) => Record<string, string> | undefined = result => {
+      const termId = (result as { id?: string } | undefined)?.id;
+      return termId ? { termId } : undefined;
+    },
   ): Promise<T | undefined> {
     const event = await auditor.createEvent({
       eventId,
@@ -118,8 +129,8 @@ export async function createRouter(
     });
     try {
       const result = await fn();
-      const termId = (result as { id?: string } | undefined)?.id;
-      await event.success(termId ? { meta: { termId } } : undefined);
+      const extra = successMeta(result);
+      await event.success(extra ? { meta: extra } : undefined);
       return result;
     } catch (error) {
       await event.fail({ error: error as Error });
@@ -266,6 +277,261 @@ export async function createRouter(
     }
     res.json(revision);
   });
+
+  /** Whether the caller may read the term a change request belongs to. */
+  async function canReadRequestTerms(
+    credentials: BackstageCredentials,
+    requests: ChangeRequest[],
+  ): Promise<boolean[]> {
+    const withTerm = requests.filter(r => r.termId);
+    const decisions =
+      withTerm.length > 0
+        ? await permissions.authorize(
+            withTerm.map(r => ({
+              permission: glossaryTermReadPermission,
+              resourceRef: r.termId!,
+            })),
+            { credentials },
+          )
+        : [];
+    return requests.map(r => {
+      const index = withTerm.indexOf(r);
+      return index === -1 || decisions[index].result === AuthorizeResult.ALLOW;
+    });
+  }
+
+  /**
+   * Finds a change request the caller may see. A request on a term the
+   * caller may not read is reported as missing.
+   */
+  async function visibleChangeRequest(
+    credentials: BackstageCredentials,
+    id: string,
+  ): Promise<ChangeRequest> {
+    const request = await store.getChangeRequest(id);
+    if (!request || !(await canReadRequestTerms(credentials, [request]))[0]) {
+      throw new NotFoundError(`Change request ${id} not found`);
+    }
+    return request;
+  }
+
+  /** Whether the caller may review all requests, including new terms. */
+  async function canReviewAll(credentials: BackstageCredentials) {
+    const [decision] = await permissions.authorize(
+      [{ permission: glossaryChangeRequestReviewPermission }],
+      { credentials },
+    );
+    return decision.result === AuthorizeResult.ALLOW;
+  }
+
+  /**
+   * Throws unless the caller may review the request: not its author, and
+   * either an owner of its term or allowed to review all requests.
+   */
+  async function assertCanReview(
+    credentials: BackstageCredentials<BackstageUserPrincipal>,
+    request: ChangeRequest,
+  ) {
+    if (request.authorRef === credentials.principal.userEntityRef) {
+      throw new NotAllowedError('You cannot review your own change request');
+    }
+    if (request.termId) {
+      const term = await store.getTerm(request.termId);
+      if (term) {
+        const { ownershipEntityRefs } = await userInfo.getUserInfo(credentials);
+        if (ownershipEntityRefs.includes(term.ownerRef)) {
+          return;
+        }
+      }
+    }
+    if (!(await canReviewAll(credentials))) {
+      throw new NotAllowedError(
+        request.termId
+          ? 'Only an owner of the term or a glossary admin can review this request'
+          : 'Only a glossary admin can review a request for a new term',
+      );
+    }
+  }
+
+  const changeRequestMeta = (request: ChangeRequest | undefined) =>
+    request
+      ? {
+          changeRequestId: request.id,
+          ...(request.termId ? { termId: request.termId } : {}),
+        }
+      : undefined;
+
+  router.get('/change-requests', async (req, res) => {
+    const reviewable = String(req.query.reviewable) === 'true';
+    const credentials = reviewable
+      ? await httpAuth.credentials(req, { allow: ['user'] })
+      : await httpAuth.credentials(req);
+    const { status, termId, limit, offset } = req.query;
+    const authorRef =
+      req.query.authorRef === undefined
+        ? undefined
+        : parseOrThrow(termOwnerRefSchema, req.query.authorRef, 'authorRef');
+
+    let reviewableBy;
+    if (reviewable) {
+      const user = credentials as BackstageCredentials<BackstageUserPrincipal>;
+      const { ownershipEntityRefs } = await userInfo.getUserInfo(user);
+      reviewableBy = {
+        userEntityRef: user.principal.userEntityRef,
+        ownershipRefs: ownershipEntityRefs,
+        canReviewAll: await canReviewAll(user),
+      };
+    }
+
+    const page = await store.listChangeRequests({
+      status,
+      termId: termId?.toLowerCase(),
+      authorRef,
+      reviewableBy,
+      limit: limit === undefined ? undefined : Number(limit),
+      offset: offset === undefined ? undefined : Number(offset),
+    });
+
+    // As for terms, read access is checked per request on the page until
+    // conditional decisions are supported.
+    const readable = await canReadRequestTerms(credentials, page.items);
+    const items = page.items.filter((_, index) => readable[index]);
+    res.json({
+      items,
+      totalCount: page.totalCount - (page.items.length - items.length),
+    });
+  });
+
+  router.post('/change-requests', async (req, res) => {
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    const [decision] = await permissions.authorize(
+      [{ permission: glossaryChangeRequestCreatePermission }],
+      { credentials },
+    );
+    if (decision.result !== AuthorizeResult.ALLOW) {
+      throw new NotAllowedError('You are not allowed to propose changes');
+    }
+
+    const { action, baseRevisionId, comment } = req.body;
+    const proposed =
+      req.body.proposed === undefined
+        ? undefined
+        : parseOrThrow(termInputSchema, req.body.proposed, 'proposed');
+    const termId =
+      req.body.termId === undefined
+        ? undefined
+        : (await readableTerm(credentials, req.body.termId)).id;
+
+    const request = await audited(
+      req,
+      res,
+      'change-request-propose',
+      { action, ...(termId ? { termId } : {}) },
+      () =>
+        store.createChangeRequest({
+          action,
+          termId,
+          proposed,
+          baseRevisionId: baseRevisionId?.toLowerCase(),
+          comment,
+          authorRef: credentials.principal.userEntityRef,
+        }),
+      changeRequestMeta,
+    );
+    if (request) {
+      res.status(201).json(request);
+    }
+  });
+
+  router.get('/change-requests/:changeRequestId', async (req, res) => {
+    const credentials = await httpAuth.credentials(req);
+    res.json(
+      await visibleChangeRequest(
+        credentials,
+        req.params.changeRequestId.toLowerCase(),
+      ),
+    );
+  });
+
+  router.post('/change-requests/:changeRequestId/approve', async (req, res) => {
+    const credentials = await httpAuth.credentials(req, {
+      allow: ['user'],
+    });
+    const current = await visibleChangeRequest(
+      credentials,
+      req.params.changeRequestId.toLowerCase(),
+    );
+    await assertCanReview(credentials, current);
+
+    const request = await audited(
+      req,
+      res,
+      'change-request-approve',
+      { changeRequestId: current.id, action: current.action },
+      () =>
+        store.approveChangeRequest(current.id, {
+          reviewerRef: credentials.principal.userEntityRef,
+          comment: req.body?.comment,
+        }),
+      changeRequestMeta,
+    );
+    if (request) {
+      res.json(request);
+    }
+  });
+
+  router.post('/change-requests/:changeRequestId/reject', async (req, res) => {
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    const current = await visibleChangeRequest(
+      credentials,
+      req.params.changeRequestId.toLowerCase(),
+    );
+    await assertCanReview(credentials, current);
+
+    const request = await audited(
+      req,
+      res,
+      'change-request-reject',
+      { changeRequestId: current.id, action: current.action },
+      () =>
+        store.rejectChangeRequest(current.id, {
+          reviewerRef: credentials.principal.userEntityRef,
+          comment: req.body.comment,
+        }),
+      changeRequestMeta,
+    );
+    if (request) {
+      res.json(request);
+    }
+  });
+
+  router.post(
+    '/change-requests/:changeRequestId/withdraw',
+    async (req, res) => {
+      const credentials = await httpAuth.credentials(req, {
+        allow: ['user'],
+      });
+      const current = await visibleChangeRequest(
+        credentials,
+        req.params.changeRequestId.toLowerCase(),
+      );
+
+      const request = await audited(
+        req,
+        res,
+        'change-request-withdraw',
+        { changeRequestId: current.id, action: current.action },
+        () =>
+          store.withdrawChangeRequest(current.id, {
+            authorRef: credentials.principal.userEntityRef,
+          }),
+        changeRequestMeta,
+      );
+      if (request) {
+        res.json(request);
+      }
+    },
+  );
 
   return router;
 }

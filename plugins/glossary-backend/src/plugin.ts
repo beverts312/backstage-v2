@@ -26,6 +26,7 @@ export const glossaryPlugin = createBackendPlugin({
         httpRouter: coreServices.httpRouter,
         permissions: coreServices.permissions,
         permissionsRegistry: coreServices.permissionsRegistry,
+        userInfo: coreServices.userInfo,
       },
       async init({
         auditor,
@@ -34,6 +35,7 @@ export const glossaryPlugin = createBackendPlugin({
         httpRouter,
         permissions,
         permissionsRegistry,
+        userInfo,
       }) {
         const knex = await database.getClient();
         if (!database.migrations?.skip) {
@@ -44,7 +46,13 @@ export const glossaryPlugin = createBackendPlugin({
         permissionsRegistry.addPermissions(glossaryPermissions);
 
         httpRouter.use(
-          await createRouter({ store, httpAuth, permissions, auditor }),
+          await createRouter({
+            store,
+            httpAuth,
+            permissions,
+            auditor,
+            userInfo,
+          }),
         );
         httpRouter.addAuthPolicy({
           path: '/health',

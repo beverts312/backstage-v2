@@ -380,6 +380,9 @@ export const spec = {
               },
             },
           },
+          '409': {
+            $ref: '#/components/responses/ChangeRequestConflictResponse',
+          },
           default: {
             $ref: '#/components/responses/ErrorResponse',
           },
@@ -423,7 +426,7 @@ export const spec = {
         operationId: 'ApproveChangeRequest',
         tags: ['Change requests'],
         summary:
-          'Approve an open change request and apply it to the term. Requires `glossary.changeRequest.review`.',
+          "Approve an open change request and apply it to the term, in one transaction. The reviewer must own the term or be allowed `glossary.changeRequest.review`, and may not be the author. Fails with 409, leaving the request open, if the term has changed since the request's base revision or a proposed name now collides.",
         requestBody: {
           required: false,
           content: {
@@ -445,6 +448,9 @@ export const spec = {
               },
             },
           },
+          '409': {
+            $ref: '#/components/responses/ChangeRequestConflictResponse',
+          },
           default: {
             $ref: '#/components/responses/ErrorResponse',
           },
@@ -461,13 +467,13 @@ export const spec = {
         operationId: 'RejectChangeRequest',
         tags: ['Change requests'],
         summary:
-          'Reject an open change request. Requires `glossary.changeRequest.review`.',
+          'Reject an open change request, with a comment for the author. The same reviewers as for approval may do this.',
         requestBody: {
-          required: false,
+          required: true,
           content: {
             'application/json': {
               schema: {
-                $ref: '#/components/schemas/ChangeRequestReview',
+                $ref: '#/components/schemas/ChangeRequestRejection',
               },
             },
           },
@@ -572,6 +578,17 @@ export const spec = {
           },
         },
       },
+      ChangeRequestConflictResponse: {
+        description:
+          "The request conflicts with the term's current state: an open request by the same author exists, the base revision is stale, the request is no longer open, or a proposed name is already used by another term (`conflictingTerm` is set).",
+        content: {
+          'application/json': {
+            schema: {
+              $ref: '#/components/schemas/ChangeRequestConflictError',
+            },
+          },
+        },
+      },
       ErrorResponse: {
         description: 'An error response from the backend.',
         content: {
@@ -670,6 +687,13 @@ export const spec = {
             $ref: '#/components/schemas/RelatedTermRef',
           },
         },
+      },
+      ChangeRequestConflictError: {
+        allOf: [
+          {
+            $ref: '#/components/schemas/TermConflictError',
+          },
+        ],
       },
       TermAliasKind: {
         type: 'string',
@@ -955,6 +979,19 @@ export const spec = {
           comment: {
             type: 'string',
             maxLength: 2000,
+          },
+        },
+      },
+      ChangeRequestRejection: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['comment'],
+        properties: {
+          comment: {
+            type: 'string',
+            minLength: 1,
+            maxLength: 2000,
+            description: 'Why the request was rejected.',
           },
         },
       },
