@@ -1,0 +1,1 @@
+export { GlossaryIndexPage } from './GlossaryIndexPage';

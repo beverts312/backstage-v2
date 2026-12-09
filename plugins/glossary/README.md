@@ -1,20 +1,29 @@
 # glossary
 
-Welcome to the glossary plugin!
+Browse the organisation's glossary of terms, acronyms and their definitions.
 
-_This plugin was created through the Backstage CLI_
+## Pages
 
-## Getting started
+- `/glossary`: the index. Search names, aliases and definitions; jump to a
+  letter; filter by owning group. The filters are kept in the URL
+  (`?q=`, `?letter=`, `?owner=`, `?page=`), so a filtered list can be shared.
+- `/glossary/:slug`: a term, with its Markdown definition, aliases, related
+  terms, owner and last update. **History** lists its revisions.
 
-Your plugin has been added to the app in this repository, meaning you'll be able
-to access it by running `yarn start` in the root directory, and then navigating
+## API
+
+`glossaryApiRef` gives access to the glossary backend through
+`GlossaryClient`, which wraps the client generated from the backend's
+OpenAPI spec. The plugin registers it; other plugins can use it to read terms.
+
+The owner filter and owner links use the catalog, so the app needs the
+catalog plugin.
+
+## Development
+
+The plugin is part of the app: run `yarn start` in the root directory and go
 to [/glossary](http://localhost:3000/glossary).
 
-This plugin is built with Backstage's [frontend
-system](https://backstage.io/docs/frontend-system/architecture/index), and you
-can find more information about building plugins in the [plugin builder
-documentation](https://backstage.io/docs/frontend-system/building-plugins/index).
-
-You can also serve the plugin in isolation by running `yarn start` in the plugin directory.
-This method of serving the plugin provides quicker iteration speed and a faster startup and hot reloads.
-It is only meant for local development, and the setup for it can be found inside the [/dev](./dev) directory.
+To work on the plugin alone, run `yarn start` in
+`plugins/glossary-backend` (a backend with mocked auth and permissions), add
+some terms with its API, then run `yarn start` in this directory.

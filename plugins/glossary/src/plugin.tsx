@@ -1,13 +1,31 @@
 import {
+  ApiBlueprint,
   createFrontendPlugin,
+  discoveryApiRef,
+  fetchApiRef,
   PageBlueprint,
 } from '@backstage/frontend-plugin-api';
 import { GLOSSARY_PLUGIN_ID } from '@internal/backstage-plugin-glossary-common';
 import { RiBookOpenLine } from '@remixicon/react';
-import { rootRouteRef } from './routes';
+import { GlossaryClient, glossaryApiRef } from './api';
+import { rootRouteRef, termRouteRef } from './routes';
 
 /**
- * The root page of the glossary plugin, also shown as a sidebar item.
+ * The glossary API, backed by the glossary backend.
+ */
+export const glossaryApi = ApiBlueprint.make({
+  params: defineParams =>
+    defineParams({
+      api: glossaryApiRef,
+      deps: { discoveryApi: discoveryApiRef, fetchApi: fetchApiRef },
+      factory: ({ discoveryApi, fetchApi }) =>
+        new GlossaryClient({ discoveryApi, fetchApi }),
+    }),
+});
+
+/**
+ * The glossary: the A–Z index at `/glossary`, and each term's page at
+ * `/glossary/:slug`. Also shown as a sidebar item.
  */
 export const glossaryPage = PageBlueprint.make({
   params: {
@@ -28,8 +46,9 @@ export const glossaryPage = PageBlueprint.make({
 export const glossaryPlugin = createFrontendPlugin({
   pluginId: GLOSSARY_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [glossaryPage],
+  extensions: [glossaryApi, glossaryPage],
   routes: {
     root: rootRouteRef,
+    term: termRouteRef,
   },
 });
