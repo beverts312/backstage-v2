@@ -16,6 +16,7 @@ import {
   glossaryTermDeletePermission,
   glossaryTermReadPermission,
   glossaryTermUpdatePermission,
+  parseGlossaryCsv,
   termInputSchema,
   termOwnerRefSchema,
 } from '@beverts312/backstage-plugin-glossary-common';
@@ -32,6 +33,12 @@ import { z } from 'zod';
 import { GlossaryStore, TermNameConflictError } from './database/GlossaryStore';
 import { GlossaryTermAccess, GlossaryTermFilter } from './permissions';
 import { createOpenApiRouter } from './schema/openapi';
+
+/**
+ * The body limit for a CSV import. The CSV may be up to 2,000,000 characters,
+ * which as JSON-escaped UTF-8 can take several bytes each.
+ */
+const IMPORT_BODY_LIMIT = '10mb';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -73,7 +80,17 @@ export async function createRouter(
   options: RouterOptions,
 ): Promise<express.Router> {
   const { store, httpAuth, permissions, auditor, termRuleset } = options;
-  const router = await createOpenApiRouter();
+  const importBody = express.json({ limit: IMPORT_BODY_LIMIT });
+  const router = await createOpenApiRouter({
+    middleware: [
+      (req, res, next) =>
+        req.method === 'POST' && req.path === '/terms/import'
+          ? importBody(req, res, next)
+          : next(),
+      // Skips bodies that were already parsed above.
+      express.json(),
+    ],
+  });
   const toTermFilter = createConditionTransformer(termRuleset);
 
   /** Which terms the caller has a term permission on, as a SQL filter. */
@@ -231,6 +248,45 @@ export async function createRouter(
     if (term) {
       res.status(201).json(term);
     }
+  });
+
+  router.post('/terms/import', async (req, res) => {
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    if (!(await canCreateTerms(credentials))) {
+      throw new NotAllowedError('You are not allowed to import terms');
+    }
+    const { csv, dryRun = false } = req.body;
+    const parsed = parseGlossaryCsv(csv);
+    if (parsed.errors.length > 0) {
+      res.json({
+        applied: false,
+        summary: { created: 0, updated: 0, unchanged: 0 },
+        rows: [],
+        errors: parsed.errors,
+      });
+      return;
+    }
+
+    const result = await audited(
+      req,
+      res,
+      'term-import',
+      { rows: String(parsed.rows.length), dryRun: String(dryRun) },
+      () =>
+        store.importTerms({
+          rows: parsed.rows,
+          authorRef: credentials.principal.userEntityRef,
+          dryRun,
+        }),
+      ({ applied, summary, errors }) => ({
+        applied: String(applied),
+        created: String(summary.created),
+        updated: String(summary.updated),
+        unchanged: String(summary.unchanged),
+        errors: String(errors.length),
+      }),
+    );
+    res.json(result);
   });
 
   router.get('/terms/:termRef', async (req, res) => {

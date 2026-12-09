@@ -81,6 +81,8 @@ export type GetHealth = {
 };
 import { GlossaryTerm } from '../models/GlossaryTerm.model';
 import { TermConflictError } from '../models/TermConflictError.model';
+import { TermImportRequest } from '../models/TermImportRequest.model';
+import { TermImportResult } from '../models/TermImportResult.model';
 import { TermInput } from '../models/TermInput.model';
 import { TermList } from '../models/TermList.model';
 import { TermRevision } from '../models/TermRevision.model';
@@ -121,6 +123,13 @@ export type GetTermRevision = {
     revisionId: string;
   };
   response: TermRevision | Error;
+};
+/**
+ * @public
+ */
+export type ImportTerms = {
+  body: TermImportRequest;
+  response: TermImportResult | Error;
 };
 /**
  * @public
@@ -181,6 +190,8 @@ export type EndpointMap = {
   '#get|/terms/{termRef}': GetTerm;
 
   '#get|/terms/{termRef}/revisions/{revisionId}': GetTermRevision;
+
+  '#post|/terms/import': ImportTerms;
 
   '#get|/terms/{termRef}/revisions': ListTermRevisions;
 

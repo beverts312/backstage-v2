@@ -11,6 +11,7 @@ import { GlossaryClient, glossaryApiRef } from './api';
 import {
   changeRequestRouteRef,
   editTermRouteRef,
+  importRouteRef,
   newTermRouteRef,
   reviewsRouteRef,
   rootRouteRef,
@@ -67,6 +68,7 @@ export const glossaryPlugin = createFrontendPlugin({
     root: rootRouteRef,
     term: termRouteRef,
     newTerm: newTermRouteRef,
+    importTerms: importRouteRef,
     editTerm: editTermRouteRef,
     changeRequest: changeRequestRouteRef,
     reviews: reviewsRouteRef,

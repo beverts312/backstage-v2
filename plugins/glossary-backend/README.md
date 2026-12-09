@@ -64,20 +64,21 @@ glossary:
 All routes are under `/api/glossary`. The spec in `src/schema/openapi.yaml`
 is the reference.
 
-| Route                                    | Does                                                                                          |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `GET /terms`                             | List terms by name; filter with `q`, `letter` and `ownerRef`; page with `limit` and `offset`. |
-| `POST /terms`                            | Create a term.                                                                                |
-| `GET /terms/{idOrSlug}`                  | Get a term.                                                                                   |
-| `PUT /terms/{idOrSlug}`                  | Replace a term. `baseRevisionId` must be its current revision, or it fails with 409.          |
-| `DELETE /terms/{idOrSlug}`               | Delete a term.                                                                                |
-| `GET /terms/{idOrSlug}/revisions[/{id}]` | A term's revisions, newest first, or one of them.                                             |
-| `GET /change-requests`                   | List change requests; filter with `status`, `termId`, `authorRef` and `reviewable`.           |
-| `POST /change-requests`                  | Suggest creating, editing or deleting a term.                                                 |
-| `GET /change-requests/{id}`              | Get a change request.                                                                         |
-| `POST /change-requests/{id}/approve`     | Apply it. Fails with 409 if the term changed since it was suggested.                          |
-| `POST /change-requests/{id}/reject`      | Reject it, with a comment for the author.                                                     |
-| `POST /change-requests/{id}/withdraw`    | Withdraw it; only its author may.                                                             |
+| Route                                    | Does                                                                                                |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `GET /terms`                             | List terms by name; filter with `q`, `letter` and `ownerRef`; page with `limit` and `offset`.       |
+| `POST /terms`                            | Create a term.                                                                                      |
+| `POST /terms/import`                     | Create and update terms from CSV (`{ csv, dryRun }`); all or nothing. Needs `glossary.term.create`. |
+| `GET /terms/{idOrSlug}`                  | Get a term.                                                                                         |
+| `PUT /terms/{idOrSlug}`                  | Replace a term. `baseRevisionId` must be its current revision, or it fails with 409.                |
+| `DELETE /terms/{idOrSlug}`               | Delete a term.                                                                                      |
+| `GET /terms/{idOrSlug}/revisions[/{id}]` | A term's revisions, newest first, or one of them.                                                   |
+| `GET /change-requests`                   | List change requests; filter with `status`, `termId`, `authorRef` and `reviewable`.                 |
+| `POST /change-requests`                  | Suggest creating, editing or deleting a term.                                                       |
+| `GET /change-requests/{id}`              | Get a change request.                                                                               |
+| `POST /change-requests/{id}/approve`     | Apply it. Fails with 409 if the term changed since it was suggested.                                |
+| `POST /change-requests/{id}/reject`      | Reject it, with a comment for the author.                                                           |
+| `POST /change-requests/{id}/withdraw`    | Withdraw it; only its author may.                                                                   |
 
 Names and aliases are unique after normalisation (`Single Sign-On` and
 `single sign on` collide); a collision fails with 409 and names the existing

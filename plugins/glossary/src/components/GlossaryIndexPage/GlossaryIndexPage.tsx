@@ -30,7 +30,12 @@ import {
 import { useEffect, useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import { glossaryApiRef } from '../../api';
-import { newTermRouteRef, reviewsRouteRef, termRouteRef } from '../../routes';
+import {
+  importRouteRef,
+  newTermRouteRef,
+  reviewsRouteRef,
+  termRouteRef,
+} from '../../routes';
 
 import { useDebouncedValue } from '../useDebouncedValue';
 import { useCreatePermissions } from '../usePermissions';
@@ -46,6 +51,21 @@ const NewTermButton = () => {
   return (
     <ButtonLink variant={canCreate ? 'primary' : 'secondary'} href={href}>
       {canCreate ? 'New term' : 'Propose a term'}
+    </ButtonLink>
+  );
+};
+
+/** A link to the CSV import, for those who may create terms. */
+const ImportButton = () => {
+  const importRoute = useRouteRef(importRouteRef);
+  const { loading, canCreate } = useCreatePermissions();
+  const href = importRoute?.();
+  if (loading || !href || !canCreate) {
+    return null;
+  }
+  return (
+    <ButtonLink variant="secondary" href={href}>
+      Import
     </ButtonLink>
   );
 };
@@ -273,6 +293,7 @@ export const GlossaryIndexPage = () => {
             options={[{ id: '', label: 'Any owner' }, ...owners]}
           />
           <ReviewsButton />
+          <ImportButton />
           <NewTermButton />
         </Flex>
         <Flex gap="1" role="group" aria-label="First letter">
