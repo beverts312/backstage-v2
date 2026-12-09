@@ -115,7 +115,7 @@ export const CATEGORIES = [
 export function renderCalendar(
   path: string,
   api: CalendarApi,
-  { deny = [] }: { deny?: string[] } = {},
+  { deny = [], catalog = true }: { deny?: string[]; catalog?: boolean } = {},
 ) {
   return renderTestApp({
     features: [calendarPlugin],
@@ -132,7 +132,7 @@ export function renderCalendar(
             ? AuthorizeResult.DENY
             : AuthorizeResult.ALLOW,
       }),
-      catalogApiMock({ entities: [] }),
+      ...(catalog ? [catalogApiMock({ entities: [] })] : []),
     ],
   });
 }

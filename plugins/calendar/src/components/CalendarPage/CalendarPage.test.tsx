@@ -146,6 +146,21 @@ describe('CalendarPage', () => {
     expect(api.listOccurrences).toHaveBeenCalledTimes(2);
   });
 
+  it('creates events in apps without the catalog', async () => {
+    const api = mockCalendarApi();
+    renderCalendar(DECEMBER, api, { catalog: false });
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'New event' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    await enterText(within(dialog).getByLabelText(/Title/), 'Offsite');
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Create event' }),
+    );
+    await waitFor(() => expect(api.createEvent).toHaveBeenCalled());
+  });
+
   it('shows validation errors instead of saving', async () => {
     const api = mockCalendarApi();
     renderCalendar(DECEMBER, api);

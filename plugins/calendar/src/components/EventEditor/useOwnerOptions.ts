@@ -1,4 +1,4 @@
-import { useApi } from '@backstage/frontend-plugin-api';
+import { useApiHolder } from '@backstage/frontend-plugin-api';
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import useAsync from 'react-use/esm/useAsync';
@@ -6,10 +6,14 @@ import useAsync from 'react-use/esm/useAsync';
 /**
  * The catalog's users and groups, as owner choices for an event. `current` is kept as a
  * choice even if the catalog does not have it, so an existing owner shows.
+ * Without the catalog in the app, the only choice is `current`.
  */
 export function useOwnerOptions(current?: string) {
-  const catalogApi = useApi(catalogApiRef);
+  const catalogApi = useApiHolder().get(catalogApiRef);
   const { value = [] } = useAsync(async () => {
+    if (!catalogApi) {
+      return [];
+    }
     const { items } = await catalogApi.getEntities({
       filter: { kind: ['User', 'Group'] },
       fields: [

@@ -65,11 +65,15 @@ export function EventChip(props: EventChipProps) {
         </span>
       )}
       <span
-        style={{
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-        }}
+        style={
+          hideTime
+            ? {
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }
+            : { flexBasis: '100%', overflowWrap: 'anywhere' }
+        }
       >
         {occurrence.title}
       </span>
@@ -83,11 +87,15 @@ export function EventChip(props: EventChipProps) {
     </>
   );
 
+  const style: CSSProperties = hideTime
+    ? chipStyle
+    : { ...chipStyle, flexWrap: 'wrap', alignItems: 'baseline' };
+
   if (onSelect || !href) {
     return (
       <button
         type="button"
-        style={chipStyle}
+        style={style}
         title={label}
         aria-label={label}
         onClick={() => onSelect?.(occurrence)}
@@ -97,7 +105,7 @@ export function EventChip(props: EventChipProps) {
     );
   }
   return (
-    <a style={chipStyle} title={label} aria-label={label} href={href}>
+    <a style={style} title={label} aria-label={label} href={href}>
       {content}
     </a>
   );
