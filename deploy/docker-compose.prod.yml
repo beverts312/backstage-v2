@@ -1,6 +1,7 @@
 # Production stack for a small VM (e.g. a GCP e2-micro with 1 GB RAM).
 # Pulls the image built by .github/workflows/image.yml and exposes it through a
-# Cloudflare Tunnel, so no inbound ports are needed. See deploy/README.md.
+# Cloudflare Tunnel, so no inbound ports are needed. See
+# https://github.com/beverts312/catalog/blob/main/docs/backstage-v2-deploy.md
 #
 #   docker compose -f docker-compose.prod.yml --env-file .env up -d
 

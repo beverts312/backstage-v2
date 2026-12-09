@@ -2,7 +2,8 @@ name: Image
 
 # Builds the backend image (which also serves the frontend) and pushes it to
 # GitHub Container Registry, so small hosts only have to pull and run it.
-# See deploy/README.md.
+# See
+# https://github.com/beverts312/catalog/blob/main/docs/backstage-v2-deploy.md
 
 on:
   push:
