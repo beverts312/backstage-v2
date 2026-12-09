@@ -226,6 +226,10 @@ catalog:
       target: https://github.com/beverts312/catalog/blob/main/templates/*/template.{yaml,yml}
       rules:
         - allow: [Template]
+    - type: url
+      target: https://github.com/beverts312/catalog/blob/main/aws/**/*.{yaml,yml}
+      rules:
+        - allow: [Resource]
 
     ## Uncomment these lines to add more example data
     # - type: url
