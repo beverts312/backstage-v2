@@ -19,6 +19,9 @@ pages:
 glossary:
   admins:
     - group:default/glossary-editors
+calendar:
+  admins:
+    - group:default/people-ops
 ```
 
 ## Rules
@@ -34,3 +37,12 @@ glossary:
   | `glossary.changeRequest.create`                                                 | allow | allow                | deny    |
 
   Approving or rejecting a request for a new term needs `glossary.term.create`.
+
+- `calendar.*`:
+
+  | permission                                                                | admin | signed-in user | no user |
+  | ------------------------------------------------------------------------- | ----- | -------------- | ------- |
+  | `calendar.event.read`                                                     | allow | allow          | deny    |
+  | `calendar.event.create`, `calendar.event.update`, `calendar.event.delete` | allow | deny           | deny    |
+
+  With no `calendar.admins`, nobody can create, change or delete events.

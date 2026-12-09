@@ -6,6 +6,12 @@ import {
 } from '@backstage/plugin-permission-common';
 import { PolicyQueryUser } from '@backstage/plugin-permission-node';
 import {
+  calendarEventCreatePermission,
+  calendarEventDeletePermission,
+  calendarEventReadPermission,
+  calendarEventUpdatePermission,
+} from '@beverts312/backstage-plugin-calendar-common';
+import {
   glossaryChangeRequestCreatePermission,
   glossaryChangeRequestReviewPermission,
   glossaryTermCreatePermission,
@@ -154,5 +160,72 @@ describe('glossary rules', () => {
     await expect(
       unconfigured.handle({ permission: glossaryTermUpdatePermission }, admin),
     ).resolves.toMatchObject({ result: AuthorizeResult.CONDITIONAL });
+  });
+
+  describe('calendar', () => {
+    const writes = [
+      calendarEventCreatePermission,
+      calendarEventUpdatePermission,
+      calendarEventDeletePermission,
+    ];
+    const bob = policyUser('user:default/bob');
+    const policyWithBob = (config: object) =>
+      new AppPermissionPolicy(
+        new ConfigReader(config),
+        userInfoFor(alice, admin, bob),
+      );
+
+    it('lets signed-in users read events, but not anonymous callers', async () => {
+      const calendar = createPolicy({ calendar: { admins: [ADMINS] } });
+      await expect(
+        calendar.handle({ permission: calendarEventReadPermission }, alice),
+      ).resolves.toEqual({ result: AuthorizeResult.ALLOW });
+      await expect(
+        calendar.handle({ permission: calendarEventReadPermission }),
+      ).resolves.toEqual({ result: AuthorizeResult.DENY });
+    });
+
+    it('lets only calendar admins write', async () => {
+      const calendar = createPolicy({ calendar: { admins: [ADMINS] } });
+      for (const permission of writes) {
+        await expect(calendar.handle({ permission }, admin)).resolves.toEqual({
+          result: AuthorizeResult.ALLOW,
+        });
+        await expect(calendar.handle({ permission }, alice)).resolves.toEqual({
+          result: AuthorizeResult.DENY,
+        });
+        await expect(calendar.handle({ permission })).resolves.toEqual({
+          result: AuthorizeResult.DENY,
+        });
+      }
+    });
+
+    it('accepts users as well as groups in calendar.admins', async () => {
+      const calendar = policyWithBob({
+        calendar: { admins: ['User:default/Bob'] },
+      });
+      await expect(
+        calendar.handle({ permission: calendarEventCreatePermission }, bob),
+      ).resolves.toEqual({ result: AuthorizeResult.ALLOW });
+      await expect(
+        calendar.handle({ permission: calendarEventCreatePermission }, admin),
+      ).resolves.toEqual({ result: AuthorizeResult.DENY });
+    });
+
+    it('denies writes when calendar.admins is empty', async () => {
+      const calendar = createPolicy();
+      for (const user of [alice, admin]) {
+        await expect(
+          calendar.handle({ permission: calendarEventUpdatePermission }, user),
+        ).resolves.toEqual({ result: AuthorizeResult.DENY });
+      }
+    });
+
+    it('is separate from the glossary admins', async () => {
+      const calendar = createPolicy({ glossary: { admins: [ADMINS] } });
+      await expect(
+        calendar.handle({ permission: calendarEventDeletePermission }, admin),
+      ).resolves.toEqual({ result: AuthorizeResult.DENY });
+    });
   });
 });

@@ -14,8 +14,8 @@ export interface Config {
   };
   calendar?: {
     /**
-     * Group entity refs whose members may create, change and delete company
-     * calendar events.
+     * User or group entity refs whose members may create, change and delete
+     * company calendar events. Every signed-in user may see them.
      */
     admins?: string[];
   };
