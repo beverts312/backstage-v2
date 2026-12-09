@@ -1,14 +1,14 @@
 ---
 # https://backstage.io/docs/features/software-catalog/descriptor-format#kind-user
 # Google sign-in matches the local part of the email to metadata.name,
-# so jane@example.com signs in as this user. Add one User per person.
+# so bailey@evertsenterprises.com signs in as this user. Add one User per person.
 apiVersion: backstage.io/v1alpha1
 kind: User
 metadata:
-  name: jane
+  name: bailey
 spec:
   profile:
-    email: jane@example.com
+    email: bailey@evertsenterprises.com
   memberOf: [engineering]
 ---
 # https://backstage.io/docs/features/software-catalog/descriptor-format#kind-group
