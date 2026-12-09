@@ -91,6 +91,31 @@ paths:
           $ref: '#/components/responses/TermConflictResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
+  /terms/import:
+    post:
+      operationId: ImportTerms
+      tags: [Terms]
+      summary: >-
+        Create and update terms from a CSV file. Requires `glossary.term.create`.
+        A row whose name matches a term's name updates that term; other rows
+        create terms. The import is all or nothing: if any row has an error,
+        nothing is written and the errors are returned with `applied: false`.
+        With `dryRun`, the import is checked and reported but not written.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TermImportRequest'
+      responses:
+        '200':
+          description: What the import did, or would do, to each row.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TermImportResult'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
   /terms/{termRef}:
     parameters:
       - $ref: '#/components/parameters/termRef'
@@ -581,6 +606,84 @@ components:
             $ref: '#/components/schemas/GlossaryTerm'
         totalCount:
           type: integer
+    TermImportRequest:
+      type: object
+      additionalProperties: false
+      required: [csv]
+      properties:
+        csv:
+          type: string
+          maxLength: 2000000
+          description: >-
+            The CSV text. The header names the columns `name`, `definition`
+            and `owner` (required) and `acronyms`, `synonyms` and `related`
+            (optional, values separated by `;`).
+        dryRun:
+          type: boolean
+          default: false
+          description: Check and report the import without writing it.
+    TermImportAction:
+      type: string
+      enum: [create, update, unchanged]
+    TermImportRow:
+      type: object
+      additionalProperties: false
+      required: [row, name, action, slug]
+      properties:
+        row:
+          type: integer
+          description: The row number in the file, counting the header as row 1.
+        name:
+          type: string
+        action:
+          $ref: '#/components/schemas/TermImportAction'
+        slug:
+          type: string
+          description: The term's slug; for a new term in a dry run, the slug it would get.
+        termId:
+          type: string
+          format: uuid
+          description: The term's ID. Missing for a new term that was not written.
+    TermImportError:
+      type: object
+      additionalProperties: false
+      required: [message]
+      properties:
+        row:
+          type: integer
+          description: The row number, or missing for a problem with the whole file.
+        field:
+          type: string
+          enum: [name, definition, owner, acronyms, synonyms, related]
+        message:
+          type: string
+    TermImportResult:
+      type: object
+      additionalProperties: false
+      required: [applied, summary, rows, errors]
+      properties:
+        applied:
+          type: boolean
+          description: Whether the import was written.
+        summary:
+          type: object
+          additionalProperties: false
+          required: [created, updated, unchanged]
+          properties:
+            created:
+              type: integer
+            updated:
+              type: integer
+            unchanged:
+              type: integer
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/TermImportRow'
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/TermImportError'
     TermRevision:
       type: object
       additionalProperties: false

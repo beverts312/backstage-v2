@@ -17,6 +17,8 @@ import { ChangeRequestReview } from '../models/ChangeRequestReview.model';
 import { ChangeRequestStatus } from '../models/ChangeRequestStatus.model';
 import { GetHealth200Response } from '../models/GetHealth200Response.model';
 import { GlossaryTerm } from '../models/GlossaryTerm.model';
+import { TermImportRequest } from '../models/TermImportRequest.model';
+import { TermImportResult } from '../models/TermImportResult.model';
 import { TermInput } from '../models/TermInput.model';
 import { TermList } from '../models/TermList.model';
 import { TermRevision } from '../models/TermRevision.model';
@@ -127,6 +129,12 @@ export type GetTermRevision = {
     termRef: string;
     revisionId: string;
   };
+};
+/**
+ * @public
+ */
+export type ImportTerms = {
+  body: TermImportRequest;
 };
 /**
  * @public
@@ -466,6 +474,31 @@ export class DefaultApiClient {
         ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
       },
       method: 'GET',
+    });
+  }
+
+  /**
+   * Create and update terms from a CSV file. Requires `glossary.term.create`. A row whose name matches a term\'s name updates that term; other rows create terms. The import is all or nothing: if any row has an error, nothing is written and the errors are returned with `applied: false`. With `dryRun`, the import is checked and reported but not written.
+   * @param termImportRequest -
+   */
+  public async importTerms(
+    // @ts-ignore
+    request: ImportTerms,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<TermImportResult>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/terms/import`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
     });
   }
 

@@ -6,6 +6,7 @@ import {
   ChangeRequestList,
   DefaultApiClient,
   GlossaryTerm,
+  TermImportResult,
   TermInput,
   TermList,
   TermRevision,
@@ -50,6 +51,17 @@ export class GlossaryClient implements GlossaryApi {
 
   async createTerm(input: TermInput): Promise<GlossaryTerm> {
     return parse(await this.client.createTerm({ body: input }));
+  }
+
+  async importTerms(
+    csv: string,
+    options: { dryRun?: boolean } = {},
+  ): Promise<TermImportResult> {
+    return parse(
+      await this.client.importTerms({
+        body: { csv, dryRun: options.dryRun ?? false },
+      }),
+    );
   }
 
   async updateTerm(

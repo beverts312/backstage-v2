@@ -230,6 +230,157 @@ describe('router', () => {
     });
   });
 
+  describe('POST /terms/import', () => {
+    const CSV = [
+      'name,definition,owner,acronyms,related',
+      'Service Level Objective,A target.,group:sre,SLO,Error Budget',
+      'Error Budget,Allowed unreliability.,group:sre,,',
+    ].join('\n');
+
+    function importTerms(
+      server: Parameters<typeof request>[0],
+      body: object,
+      auth = ALICE_AUTH,
+    ) {
+      return request(server)
+        .post('/api/glossary/terms/import')
+        .set('Authorization', auth)
+        .send(body);
+    }
+
+    it('previews, then applies an import and audits both', async () => {
+      const { server, events } = await startBackend();
+
+      const preview = await importTerms(server, {
+        csv: CSV,
+        dryRun: true,
+      }).expect(200);
+      expect(preview.body).toEqual({
+        applied: false,
+        summary: { created: 2, updated: 0, unchanged: 0 },
+        rows: [
+          {
+            row: 2,
+            name: 'Service Level Objective',
+            action: 'create',
+            slug: 'service-level-objective',
+          },
+          {
+            row: 3,
+            name: 'Error Budget',
+            action: 'create',
+            slug: 'error-budget',
+          },
+        ],
+        errors: [],
+      });
+      await request(server)
+        .get('/api/glossary/terms/error-budget')
+        .set('Authorization', ALICE_AUTH)
+        .expect(404);
+
+      const res = await importTerms(server, { csv: CSV }).expect(200);
+      expect(res.body).toMatchObject({
+        applied: true,
+        summary: { created: 2, updated: 0, unchanged: 0 },
+      });
+      const term = await request(server)
+        .get('/api/glossary/terms/error-budget')
+        .set('Authorization', ALICE_AUTH)
+        .expect(200);
+      expect(term.body).toMatchObject({
+        createdBy: ALICE,
+        relatedTerms: [{ name: 'Service Level Objective' }],
+      });
+
+      expect(events).toEqual([
+        {
+          eventId: 'term-import',
+          outcome: 'success',
+          meta: {
+            rows: '2',
+            dryRun: 'true',
+            applied: 'false',
+            created: '2',
+            updated: '0',
+            unchanged: '0',
+            errors: '0',
+          },
+        },
+        {
+          eventId: 'term-import',
+          outcome: 'success',
+          meta: expect.objectContaining({ dryRun: 'false', applied: 'true' }),
+        },
+      ]);
+    });
+
+    it('returns parse errors without touching the store', async () => {
+      const { server, events } = await startBackend();
+      const res = await importTerms(server, {
+        csv: 'name,definition\nA,B',
+      }).expect(200);
+      expect(res.body).toEqual({
+        applied: false,
+        summary: { created: 0, updated: 0, unchanged: 0 },
+        rows: [],
+        errors: [
+          { row: 1, field: 'owner', message: 'Missing the "owner" column' },
+        ],
+      });
+      expect(events).toEqual([]);
+    });
+
+    it('returns conflicts with existing terms as row errors', async () => {
+      const { server, createTerm } = await startBackend();
+      await createTerm({
+        name: 'Other',
+        aliases: [{ alias: 'Error Budget', kind: 'synonym' }],
+      });
+
+      const res = await importTerms(server, { csv: CSV }).expect(200);
+      expect(res.body).toMatchObject({
+        applied: false,
+        rows: [],
+        errors: [
+          {
+            row: 3,
+            field: 'name',
+            message: expect.stringContaining("the term 'Other'"),
+          },
+        ],
+      });
+    });
+
+    it('accepts a CSV larger than the default body limit', async () => {
+      const { server } = await startBackend();
+      const definition = 'x'.repeat(15_000);
+      const csv = [
+        'name,definition,owner',
+        ...Array.from(
+          { length: 20 },
+          (_, i) => `Term ${i},${definition},user:a`,
+        ),
+      ].join('\n');
+      const res = await importTerms(server, { csv, dryRun: true }).expect(200);
+      expect(res.body.summary.created).toBe(20);
+    });
+
+    it('requires a user and the create permission', async () => {
+      const { server } = await startBackend(
+        name => name !== 'glossary.term.create',
+      );
+      await importTerms(server, { csv: CSV }).expect(403);
+      await importTerms(server, { csv: CSV }, SERVICE_AUTH).expect(403);
+    });
+
+    it('rejects a body that does not match the spec', async () => {
+      const { server } = await startBackend();
+      await importTerms(server, { csv: CSV, extra: true }).expect(400);
+      await importTerms(server, { dryRun: true }).expect(400);
+    });
+  });
+
   describe('GET /terms', () => {
     it('lists, searches, filters and pages terms', async () => {
       const { server, createTerm } = await startBackend();
