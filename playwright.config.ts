@@ -25,6 +25,17 @@ const GLOSSARY_PROJECT = '@beverts312/backstage-plugin-glossary';
 const GLOSSARY_E2E_CONFIG = '../../plugins/glossary/e2e-tests/app-config.yaml';
 const GLOSSARY_APP_URL = 'http://localhost:3001';
 
+/** The calendar's, likewise, with its own dev backend. */
+const CALENDAR_PROJECT = '@beverts312/backstage-plugin-calendar';
+const CALENDAR_E2E_CONFIG = '../../plugins/calendar/e2e-tests/app-config.yaml';
+const CALENDAR_APP_URL = 'http://localhost:3002';
+
+/** The base URL of each plugin project with its own dev app. */
+const DEV_APP_URLS: Record<string, string> = {
+  [GLOSSARY_PROJECT]: process.env.PLAYWRIGHT_GLOSSARY_URL ?? GLOSSARY_APP_URL,
+  [CALENDAR_PROJECT]: process.env.PLAYWRIGHT_CALENDAR_URL ?? CALENDAR_APP_URL,
+};
+
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
@@ -63,6 +74,18 @@ export default defineConfig({
           reuseExistingServer: true,
           timeout: 120_000,
         },
+        {
+          command: `yarn workspace dev-backend start --config ${CALENDAR_E2E_CONFIG}`,
+          port: 7009,
+          reuseExistingServer: true,
+          timeout: 120_000,
+        },
+        {
+          command: `yarn workspace ${CALENDAR_PROJECT} start --config e2e-tests/app-config.yaml`,
+          url: CALENDAR_APP_URL,
+          reuseExistingServer: true,
+          timeout: 120_000,
+        },
       ],
 
   forbidOnly: !!process.env.CI,
@@ -84,13 +107,10 @@ export default defineConfig({
 
   // Find all packages with e2e-test folders
   projects: generateProjects().map(project =>
-    project.name === GLOSSARY_PROJECT
+    DEV_APP_URLS[project.name]
       ? {
           ...project,
-          use: {
-            ...project.use,
-            baseURL: process.env.PLAYWRIGHT_GLOSSARY_URL ?? GLOSSARY_APP_URL,
-          },
+          use: { ...project.use, baseURL: DEV_APP_URLS[project.name] },
         }
       : project,
   ),

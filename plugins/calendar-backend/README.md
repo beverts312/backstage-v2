@@ -22,6 +22,11 @@ app.
 
 ```yaml
 calendar:
+  # Users and groups that may create, change and delete events, with the
+  # app's permission policy in this repository. Empty by default, so no one
+  # can until some are added.
+  admins:
+    - group:default/calendar-admins
   # Optional. When set, an event's category must be one of these IDs.
   categories:
     - id: holiday

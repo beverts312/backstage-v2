@@ -7,10 +7,32 @@ catalog:
       target: ./examples/org.yaml
       rules:
         - allow: [User, Group]
+    - type: file
+      target: ./examples/catalog.yaml
+      rules:
+        - allow: [System, Component]
 
 glossary:
   admins:
     - group:default/glossary-admins
+
+calendar:
+  admins:
+    - group:default/calendar-admins
+  # Also in plugins/calendar/dev/app-config.yaml, for the calendar dev app.
+  categories:
+    - id: holiday
+      label: Holiday
+      color: '#0e8a16'
+    - id: all-hands
+      label: All-hands
+      color: '#1d76db'
+    - id: release
+      label: Release
+      color: '#d93f0b'
+    - id: training
+      label: Training
+      color: '#8250df'
 
 search:
   collators:

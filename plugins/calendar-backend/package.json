@@ -2,7 +2,7 @@
   "name": "@beverts312/backstage-plugin-calendar-backend",
   "version": "0.0.0",
   "license": "Apache-2.0",
-  "description": "Backend for the company calendar plugin: events, recurrence and an ICS feed",
+  "description": "Backend for the company calendar plugin: events and recurrence",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "publishConfig": {

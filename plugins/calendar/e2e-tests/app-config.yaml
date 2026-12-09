@@ -1,0 +1,11 @@
+# Layered over the dev app's and dev backend's config by the root
+# playwright.config.ts, so the e2e tests have their own ports and never reuse
+# a running `yarn start` (or the glossary's e2e servers).
+app:
+  baseUrl: http://localhost:3002
+backend:
+  baseUrl: http://localhost:7009
+  listen:
+    port: 7009
+  cors:
+    origin: http://localhost:3002

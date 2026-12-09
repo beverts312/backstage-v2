@@ -1,5 +1,5 @@
 # The people and teams of the dev backend. Sign in as one of the users in the
-# glossary dev app to see the glossary as they would.
+# glossary or calendar dev app to see the plugin as they would.
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Group
@@ -7,6 +7,16 @@ metadata:
   name: glossary-admins
   title: Glossary admins
   description: Listed under `glossary.admins`, so they may change any term.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: calendar-admins
+  title: Calendar admins
+  description: Listed under `calendar.admins`, so they may manage company events.
 spec:
   type: team
   children: []
@@ -36,7 +46,7 @@ metadata:
 spec:
   profile:
     displayName: Ada Admin
-  memberOf: [glossary-admins]
+  memberOf: [glossary-admins, calendar-admins]
 ---
 apiVersion: backstage.io/v1alpha1
 kind: User

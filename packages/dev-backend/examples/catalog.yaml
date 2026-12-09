@@ -1,0 +1,43 @@
+# Systems and components of the dev backend, which some example calendar
+# events are about, so their entity pages show those events.
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: developer-portal
+  title: Developer portal
+  description: This Backstage app.
+spec:
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: payments
+  title: Payments
+  description: Taking and refunding customer payments.
+spec:
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payments-api
+  title: Payments API
+  description: The API other services call to take payments.
+spec:
+  type: service
+  lifecycle: production
+  owner: group:default/platform
+  system: payments
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: status-page
+  title: Status page
+  description: Shows customers the state of our services during incidents.
+spec:
+  type: website
+  lifecycle: production
+  owner: group:default/sre

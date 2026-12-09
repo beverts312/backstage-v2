@@ -88,6 +88,53 @@ For other plugins and custom pages, the package exports:
 for the entity card, `entityRef`. Items link to the calendar page when it is
 installed.
 
+## Configuration
+
+The plugin reads `calendar.categories`, which the backend also uses to check
+events, for the category filter, labels and colours:
+
+```yaml
+calendar:
+  categories:
+    - id: holiday
+      label: Holiday
+      color: '#0e8a16'
+    - id: all-hands
+      label: All-hands
+```
+
+Who may create, change and delete events is up to the app's permission
+policy; in this repository, the users and groups in `calendar.admins`. See
+the backend's README for the permissions.
+
 ## Development
 
-Run `yarn start` in this package to serve the plugin on its own.
+The plugin is part of the app: run `yarn start` in the root directory and go
+to [/calendar](http://localhost:3000/calendar).
+
+To work on the plugin alone, run `yarn start` in `packages/dev-backend`, then
+in this directory. The dev backend has example events (a monthly all-hands,
+yearly holidays, weekly office hours with a cancelled and a moved date, a
+release, a training and an office closure, some about catalog entities) and
+runs the app's real permission policy, so the dev app asks which user to sign
+in as:
+
+- **Ada Admin**, a calendar admin, may create, change and delete events;
+- **Alice Owner** and **Bob Reader** may only see them.
+
+The dev app also has the catalog, with the calendar's card on entity pages
+(try [Payments API](http://localhost:3000/catalog/default/component/payments-api)),
+and a home page at `/home` with both widgets. `dev/app-config.yaml` sets its
+categories and home page. Open any page with `?switch-user` to sign in as
+someone else.
+
+## E2E tests
+
+`e2e-tests/calendar.test.ts` browses the agenda, month and week views and the
+category filter as Bob, checks he cannot create, change or delete events,
+creates, renames and deletes an event as Ada, and checks the home page
+widgets and the entity card. Run it from the root:
+
+```sh
+yarn test:e2e --project @beverts312/backstage-plugin-calendar
+```
