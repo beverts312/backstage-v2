@@ -19,6 +19,14 @@ import {
   glossaryTermReadPermission,
   glossaryTermUpdatePermission,
 } from '@beverts312/backstage-plugin-glossary-common';
+import {
+  pagesPageCreatePermission,
+  pagesPageDeletePermission,
+  pagesPageManageAccessPermission,
+  pagesPagePublishPermission,
+  pagesPageReadPermission,
+  pagesPageUpdatePermission,
+} from '@beverts312/backstage-plugin-pages-common';
 import { AppPermissionPolicy } from './AppPermissionPolicy';
 
 const ADMINS = 'group:default/admins';
@@ -49,21 +57,18 @@ function userInfoFor(...users: PolicyQueryUser[]) {
 
 const alice = policyUser('user:default/alice');
 const admin = policyUser('user:default/root', [ADMINS]);
+const teamMember = policyUser('user:default/bob', ['group:default/team-a']);
 
 function createPolicy(config: object = {}) {
   return new AppPermissionPolicy(
     new ConfigReader(config),
-    userInfoFor(alice, admin),
+    userInfoFor(alice, admin, teamMember),
   );
 }
 
 const other = createPermission({
   name: 'catalog.entity.delete',
   attributes: { action: 'delete' },
-});
-const pagesUpdate = createPermission({
-  name: 'pages.page.update',
-  attributes: { action: 'update' },
 });
 
 describe('AppPermissionPolicy', () => {
@@ -75,15 +80,6 @@ describe('AppPermissionPolicy', () => {
     await expect(policy.handle({ permission: other })).resolves.toEqual({
       result: AuthorizeResult.ALLOW,
     });
-  });
-
-  it('allows pages permissions until their rules exist', async () => {
-    const policy = createPolicy({ pages: { admins: [ADMINS] } });
-    for (const user of [alice, admin, undefined]) {
-      await expect(
-        policy.handle({ permission: pagesUpdate }, user),
-      ).resolves.toEqual({ result: AuthorizeResult.ALLOW });
-    }
   });
 });
 
@@ -226,6 +222,128 @@ describe('glossary rules', () => {
       await expect(
         calendar.handle({ permission: calendarEventDeletePermission }, admin),
       ).resolves.toEqual({ result: AuthorizeResult.DENY });
+    });
+  });
+});
+
+describe('pages rules', () => {
+  const policy = createPolicy({ pages: { admins: [ADMINS] } });
+  const memberClaims = ['user:default/bob', 'group:default/team-a'];
+
+  /** A pages condition as the policy sends it. */
+  const condition = (rule: string, params?: object) => ({
+    rule,
+    resourceType: 'pages-page',
+    ...(params ? { params } : {}),
+  });
+  const conditional = (conditions: object) => ({
+    result: AuthorizeResult.CONDITIONAL,
+    pluginId: 'pages',
+    resourceType: 'pages-page',
+    conditions,
+  });
+  const ownedOrGranted = (minRole: string) =>
+    conditional({
+      anyOf: [
+        condition('IS_OWNER', { claims: memberClaims }),
+        condition('IS_ENTITY_OWNER', { claims: memberClaims }),
+        condition('HAS_GRANT', { claims: memberClaims, minRole }),
+      ],
+    });
+
+  it('lets owners, entity owners, viewers and anyone for published public pages read', async () => {
+    await expect(
+      policy.handle({ permission: pagesPageReadPermission }, teamMember),
+    ).resolves.toEqual(
+      conditional({
+        anyOf: [
+          condition('IS_OWNER', { claims: memberClaims }),
+          condition('IS_ENTITY_OWNER', { claims: memberClaims }),
+          condition('HAS_GRANT', { claims: memberClaims, minRole: 'viewer' }),
+          { allOf: [condition('IS_PUBLISHED'), condition('IS_PUBLIC')] },
+        ],
+      }),
+    );
+  });
+
+  it('lets owners, entity owners and editors update', async () => {
+    await expect(
+      policy.handle({ permission: pagesPageUpdatePermission }, teamMember),
+    ).resolves.toEqual(ownedOrGranted('editor'));
+  });
+
+  it('lets owners, entity owners and page admins publish, delete and manage access', async () => {
+    for (const permission of [
+      pagesPagePublishPermission,
+      pagesPageDeletePermission,
+      pagesPageManageAccessPermission,
+    ]) {
+      await expect(policy.handle({ permission }, teamMember)).resolves.toEqual(
+        ownedOrGranted('admin'),
+      );
+    }
+  });
+
+  it('lets any signed-in user create pages', async () => {
+    const permission = pagesPageCreatePermission;
+    for (const user of [alice, teamMember]) {
+      await expect(policy.handle({ permission }, user)).resolves.toEqual({
+        result: AuthorizeResult.ALLOW,
+      });
+    }
+    await expect(policy.handle({ permission })).resolves.toEqual({
+      result: AuthorizeResult.DENY,
+    });
+  });
+
+  it('lets services read pages but not change them', async () => {
+    await expect(
+      policy.handle({ permission: pagesPageReadPermission }),
+    ).resolves.toEqual({ result: AuthorizeResult.ALLOW });
+    for (const permission of [
+      pagesPageCreatePermission,
+      pagesPageUpdatePermission,
+      pagesPagePublishPermission,
+      pagesPageDeletePermission,
+      pagesPageManageAccessPermission,
+    ]) {
+      await expect(policy.handle({ permission })).resolves.toEqual({
+        result: AuthorizeResult.DENY,
+      });
+    }
+  });
+
+  it('lets members of pages.admins do anything', async () => {
+    for (const permission of [
+      pagesPageCreatePermission,
+      pagesPageReadPermission,
+      pagesPageUpdatePermission,
+      pagesPagePublishPermission,
+      pagesPageDeletePermission,
+      pagesPageManageAccessPermission,
+    ]) {
+      await expect(policy.handle({ permission }, admin)).resolves.toEqual({
+        result: AuthorizeResult.ALLOW,
+      });
+    }
+  });
+
+  it('does not treat admins of other plugins as page admins', async () => {
+    const glossaryOnly = createPolicy({ glossary: { admins: [ADMINS] } });
+    await expect(
+      glossaryOnly.handle({ permission: pagesPageUpdatePermission }, admin),
+    ).resolves.toMatchObject({ result: AuthorizeResult.CONDITIONAL });
+  });
+
+  it('denies unknown pages permissions', async () => {
+    const unknown = createPermission({
+      name: 'pages.page.archive',
+      attributes: { action: 'update' },
+    });
+    await expect(
+      policy.handle({ permission: unknown }, teamMember),
+    ).resolves.toEqual({
+      result: AuthorizeResult.DENY,
     });
   });
 });
