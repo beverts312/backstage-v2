@@ -22,11 +22,12 @@ describe('permissions', () => {
     ]);
   });
 
-  it('makes read, update and delete term resource permissions', () => {
+  it('makes read, update, delete and review term resource permissions', () => {
     for (const permission of [
       glossaryTermReadPermission,
       glossaryTermUpdatePermission,
       glossaryTermDeletePermission,
+      glossaryChangeRequestReviewPermission,
     ]) {
       expect(
         isResourcePermission(permission, GLOSSARY_TERM_RESOURCE_TYPE),
@@ -34,11 +35,10 @@ describe('permissions', () => {
     }
   });
 
-  it('makes create and change request permissions basic permissions', () => {
+  it('makes the create permissions basic permissions', () => {
     for (const permission of [
       glossaryTermCreatePermission,
       glossaryChangeRequestCreatePermission,
-      glossaryChangeRequestReviewPermission,
     ]) {
       expect(isResourcePermission(permission)).toBe(false);
     }

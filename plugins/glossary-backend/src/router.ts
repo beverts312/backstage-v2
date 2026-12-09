@@ -4,11 +4,11 @@ import {
   BackstageUserPrincipal,
   HttpAuthService,
   PermissionsService,
-  UserInfoService,
 } from '@backstage/backend-plugin-api';
 import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
 import {
   ChangeRequest,
+  GLOSSARY_TERM_RESOURCE_TYPE,
   GlossaryTerm,
   glossaryChangeRequestCreatePermission,
   glossaryChangeRequestReviewPermission,
@@ -19,10 +19,18 @@ import {
   termInputSchema,
   termOwnerRefSchema,
 } from '@internal/backstage-plugin-glossary-common';
-import { AuthorizeResult } from '@backstage/plugin-permission-common';
+import {
+  AuthorizeResult,
+  ResourcePermission,
+} from '@backstage/plugin-permission-common';
+import {
+  PermissionRuleset,
+  createConditionTransformer,
+} from '@backstage/plugin-permission-node';
 import express from 'express';
 import { z } from 'zod';
 import { GlossaryStore, TermNameConflictError } from './database/GlossaryStore';
+import { GlossaryTermAccess, GlossaryTermFilter } from './permissions';
 import { createOpenApiRouter } from './schema/openapi';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -32,7 +40,12 @@ export interface RouterOptions {
   httpAuth: HttpAuthService;
   permissions: PermissionsService;
   auditor: AuditorService;
-  userInfo: UserInfoService;
+  /** The registered rules for glossary terms, to turn conditions into SQL. */
+  termRuleset: PermissionRuleset<
+    GlossaryTerm,
+    GlossaryTermFilter,
+    typeof GLOSSARY_TERM_RESOURCE_TYPE
+  >;
 }
 
 /** Turns a failed zod parse into an InputError naming each bad field. */
@@ -59,8 +72,33 @@ function parseOrThrow<T extends z.ZodType>(
 export async function createRouter(
   options: RouterOptions,
 ): Promise<express.Router> {
-  const { store, httpAuth, permissions, auditor, userInfo } = options;
+  const { store, httpAuth, permissions, auditor, termRuleset } = options;
   const router = await createOpenApiRouter();
+  const toTermFilter = createConditionTransformer(termRuleset);
+
+  /** Which terms the caller has a term permission on, as a SQL filter. */
+  async function termAccess(
+    credentials: BackstageCredentials,
+    permission: ResourcePermission<typeof GLOSSARY_TERM_RESOURCE_TYPE>,
+  ): Promise<GlossaryTermAccess> {
+    const [decision] = await permissions.authorizeConditional(
+      [{ permission }],
+      { credentials },
+    );
+    if (decision.result === AuthorizeResult.CONDITIONAL) {
+      return toTermFilter(decision.conditions);
+    }
+    return decision.result === AuthorizeResult.ALLOW ? 'all' : 'none';
+  }
+
+  /** Whether the caller may create terms directly. */
+  async function canCreateTerms(credentials: BackstageCredentials) {
+    const [decision] = await permissions.authorize(
+      [{ permission: glossaryTermCreatePermission }],
+      { credentials },
+    );
+    return decision.result === AuthorizeResult.ALLOW;
+  }
 
   /** Allows a resource permission on one term, or throws. */
   async function authorizeTerm(
@@ -159,42 +197,21 @@ export async function createRouter(
         ? undefined
         : parseOrThrow(termOwnerRefSchema, req.query.ownerRef, 'ownerRef');
 
-    const page = await store.listTerms({
-      q,
-      letter,
-      ownerRef,
-      limit: limit === undefined ? undefined : Number(limit),
-      offset: offset === undefined ? undefined : Number(offset),
-    });
-
-    // Until conditional decisions are supported, read access is checked per
-    // term on the page. Denied terms are left out and taken off the total.
-    const decisions =
-      page.items.length > 0
-        ? await permissions.authorize(
-            page.items.map(term => ({
-              permission: glossaryTermReadPermission,
-              resourceRef: term.id,
-            })),
-            { credentials },
-          )
-        : [];
-    const items = page.items.filter(
-      (_, index) => decisions[index].result === AuthorizeResult.ALLOW,
+    res.json(
+      await store.listTerms({
+        q,
+        letter,
+        ownerRef,
+        access: await termAccess(credentials, glossaryTermReadPermission),
+        limit: limit === undefined ? undefined : Number(limit),
+        offset: offset === undefined ? undefined : Number(offset),
+      }),
     );
-    res.json({
-      items,
-      totalCount: page.totalCount - (page.items.length - items.length),
-    });
   });
 
   router.post('/terms', async (req, res) => {
     const credentials = await httpAuth.credentials(req, { allow: ['user'] });
-    const [decision] = await permissions.authorize(
-      [{ permission: glossaryTermCreatePermission }],
-      { credentials },
-    );
-    if (decision.result !== AuthorizeResult.ALLOW) {
+    if (!(await canCreateTerms(credentials))) {
       throw new NotAllowedError('You are not allowed to create terms');
     }
     const input = parseOrThrow(termInputSchema, req.body);
@@ -279,25 +296,18 @@ export async function createRouter(
   });
 
   /** Whether the caller may read the term a change request belongs to. */
-  async function canReadRequestTerms(
+  async function canReadRequestTerm(
     credentials: BackstageCredentials,
-    requests: ChangeRequest[],
-  ): Promise<boolean[]> {
-    const withTerm = requests.filter(r => r.termId);
-    const decisions =
-      withTerm.length > 0
-        ? await permissions.authorize(
-            withTerm.map(r => ({
-              permission: glossaryTermReadPermission,
-              resourceRef: r.termId!,
-            })),
-            { credentials },
-          )
-        : [];
-    return requests.map(r => {
-      const index = withTerm.indexOf(r);
-      return index === -1 || decisions[index].result === AuthorizeResult.ALLOW;
-    });
+    request: ChangeRequest,
+  ): Promise<boolean> {
+    if (!request.termId) {
+      return true;
+    }
+    const [decision] = await permissions.authorize(
+      [{ permission: glossaryTermReadPermission, resourceRef: request.termId }],
+      { credentials },
+    );
+    return decision.result === AuthorizeResult.ALLOW;
   }
 
   /**
@@ -309,24 +319,16 @@ export async function createRouter(
     id: string,
   ): Promise<ChangeRequest> {
     const request = await store.getChangeRequest(id);
-    if (!request || !(await canReadRequestTerms(credentials, [request]))[0]) {
+    if (!request || !(await canReadRequestTerm(credentials, request))) {
       throw new NotFoundError(`Change request ${id} not found`);
     }
     return request;
   }
 
-  /** Whether the caller may review all requests, including new terms. */
-  async function canReviewAll(credentials: BackstageCredentials) {
-    const [decision] = await permissions.authorize(
-      [{ permission: glossaryChangeRequestReviewPermission }],
-      { credentials },
-    );
-    return decision.result === AuthorizeResult.ALLOW;
-  }
-
   /**
    * Throws unless the caller may review the request: not its author, and
-   * either an owner of its term or allowed to review all requests.
+   * allowed to review changes to its term, or to create terms if it is a
+   * request for a new term.
    */
   async function assertCanReview(
     credentials: BackstageCredentials<BackstageUserPrincipal>,
@@ -336,19 +338,23 @@ export async function createRouter(
       throw new NotAllowedError('You cannot review your own change request');
     }
     if (request.termId) {
-      const term = await store.getTerm(request.termId);
-      if (term) {
-        const { ownershipEntityRefs } = await userInfo.getUserInfo(credentials);
-        if (ownershipEntityRefs.includes(term.ownerRef)) {
-          return;
-        }
+      const [decision] = await permissions.authorize(
+        [
+          {
+            permission: glossaryChangeRequestReviewPermission,
+            resourceRef: request.termId,
+          },
+        ],
+        { credentials },
+      );
+      if (decision.result !== AuthorizeResult.ALLOW) {
+        throw new NotAllowedError(
+          'Only an owner of the term or a glossary admin can review this request',
+        );
       }
-    }
-    if (!(await canReviewAll(credentials))) {
+    } else if (!(await canCreateTerms(credentials))) {
       throw new NotAllowedError(
-        request.termId
-          ? 'Only an owner of the term or a glossary admin can review this request'
-          : 'Only a glossary admin can review a request for a new term',
+        'Only a glossary admin can review a request for a new term',
       );
     }
   }
@@ -375,11 +381,13 @@ export async function createRouter(
     let reviewableBy;
     if (reviewable) {
       const user = credentials as BackstageCredentials<BackstageUserPrincipal>;
-      const { ownershipEntityRefs } = await userInfo.getUserInfo(user);
       reviewableBy = {
         userEntityRef: user.principal.userEntityRef,
-        ownershipRefs: ownershipEntityRefs,
-        canReviewAll: await canReviewAll(user),
+        termAccess: await termAccess(
+          user,
+          glossaryChangeRequestReviewPermission,
+        ),
+        newTerms: await canCreateTerms(user),
       };
     }
 
@@ -387,19 +395,13 @@ export async function createRouter(
       status,
       termId: termId?.toLowerCase(),
       authorRef,
+      readAccess: await termAccess(credentials, glossaryTermReadPermission),
       reviewableBy,
       limit: limit === undefined ? undefined : Number(limit),
       offset: offset === undefined ? undefined : Number(offset),
     });
 
-    // As for terms, read access is checked per request on the page until
-    // conditional decisions are supported.
-    const readable = await canReadRequestTerms(credentials, page.items);
-    const items = page.items.filter((_, index) => readable[index]);
-    res.json({
-      items,
-      totalCount: page.totalCount - (page.items.length - items.length),
-    });
+    res.json(page);
   });
 
   router.post('/change-requests', async (req, res) => {

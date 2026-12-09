@@ -5,6 +5,14 @@ import {
   createPermission,
 } from '@backstage/plugin-permission-common';
 import { PolicyQueryUser } from '@backstage/plugin-permission-node';
+import {
+  glossaryChangeRequestCreatePermission,
+  glossaryChangeRequestReviewPermission,
+  glossaryTermCreatePermission,
+  glossaryTermDeletePermission,
+  glossaryTermReadPermission,
+  glossaryTermUpdatePermission,
+} from '@internal/backstage-plugin-glossary-common';
 import { AppPermissionPolicy } from './AppPermissionPolicy';
 
 const ADMINS = 'group:default/admins';
@@ -70,5 +78,81 @@ describe('AppPermissionPolicy', () => {
         policy.handle({ permission: pagesUpdate }, user),
       ).resolves.toEqual({ result: AuthorizeResult.ALLOW });
     }
+  });
+});
+
+describe('glossary rules', () => {
+  const policy = createPolicy({ glossary: { admins: [ADMINS] } });
+  const ownerOnly = [
+    glossaryTermUpdatePermission,
+    glossaryTermDeletePermission,
+    glossaryChangeRequestReviewPermission,
+  ];
+
+  it('lets everyone read terms', async () => {
+    for (const user of [alice, admin, undefined]) {
+      await expect(
+        policy.handle({ permission: glossaryTermReadPermission }, user),
+      ).resolves.toEqual({ result: AuthorizeResult.ALLOW });
+    }
+  });
+
+  it('lets signed-in users propose changes', async () => {
+    const permission = glossaryChangeRequestCreatePermission;
+    await expect(policy.handle({ permission }, alice)).resolves.toEqual({
+      result: AuthorizeResult.ALLOW,
+    });
+    await expect(policy.handle({ permission })).resolves.toEqual({
+      result: AuthorizeResult.DENY,
+    });
+  });
+
+  it('limits changes and reviews to owners of the term', async () => {
+    for (const permission of ownerOnly) {
+      await expect(policy.handle({ permission }, alice)).resolves.toEqual({
+        result: AuthorizeResult.CONDITIONAL,
+        pluginId: 'glossary',
+        resourceType: 'glossary-term',
+        conditions: {
+          rule: 'IS_TERM_OWNER',
+          resourceType: 'glossary-term',
+          params: { claims: ['user:default/alice'] },
+        },
+      });
+      await expect(policy.handle({ permission })).resolves.toEqual({
+        result: AuthorizeResult.DENY,
+      });
+    }
+  });
+
+  it('lets only admins create terms directly', async () => {
+    const permission = glossaryTermCreatePermission;
+    await expect(policy.handle({ permission }, admin)).resolves.toEqual({
+      result: AuthorizeResult.ALLOW,
+    });
+    await expect(policy.handle({ permission }, alice)).resolves.toEqual({
+      result: AuthorizeResult.DENY,
+    });
+    await expect(policy.handle({ permission })).resolves.toEqual({
+      result: AuthorizeResult.DENY,
+    });
+  });
+
+  it('lets admins change and review any term', async () => {
+    for (const permission of ownerOnly) {
+      await expect(policy.handle({ permission }, admin)).resolves.toEqual({
+        result: AuthorizeResult.ALLOW,
+      });
+    }
+  });
+
+  it('has no admins without config', async () => {
+    const unconfigured = createPolicy();
+    await expect(
+      unconfigured.handle({ permission: glossaryTermCreatePermission }, admin),
+    ).resolves.toEqual({ result: AuthorizeResult.DENY });
+    await expect(
+      unconfigured.handle({ permission: glossaryTermUpdatePermission }, admin),
+    ).resolves.toMatchObject({ result: AuthorizeResult.CONDITIONAL });
   });
 });

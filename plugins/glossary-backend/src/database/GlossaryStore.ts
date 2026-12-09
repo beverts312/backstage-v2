@@ -21,7 +21,9 @@ import {
 } from '@internal/backstage-plugin-glossary-common';
 import { randomUUID } from 'node:crypto';
 import { Knex } from 'knex';
+import { GlossaryTermAccess } from '../permissions';
 import { slugify } from './slugify';
+import { applyTermAccess } from './termAccess';
 
 const DEFAULT_LIST_LIMIT = 100;
 const MAX_LIST_LIMIT = 500;
@@ -90,6 +92,8 @@ export interface ListTermsOptions {
   /** A letter `a`–`z`, or `#` for names that do not start with one. */
   letter?: string;
   ownerRef?: string;
+  /** The terms the caller may read. Defaults to all of them. */
+  access?: GlossaryTermAccess;
   limit?: number;
   offset?: number;
 }
@@ -108,6 +112,8 @@ export interface ListRevisionsOptions {
 export interface GlossaryStore {
   createTerm(options: CreateTermOptions): Promise<GlossaryTerm>;
   getTerm(id: string): Promise<GlossaryTerm | undefined>;
+  /** Gets live terms by id, in the order given; missing ones are undefined. */
+  getTermsByIds(ids: string[]): Promise<Array<GlossaryTerm | undefined>>;
   getTermBySlug(slug: string): Promise<GlossaryTerm | undefined>;
   /** Lists terms sorted by name. */
   listTerms(options?: ListTermsOptions): Promise<TermList>;
@@ -174,13 +180,19 @@ export interface ListChangeRequestsOptions {
   termId?: string;
   authorRef?: string;
   /**
-   * Only open requests this user may review: not their own, and on a term
-   * they own, or any request if they may review all of them.
+   * The terms the caller may read. Requests for other terms, deleted ones
+   * included, are left out; requests for new terms are always kept.
+   * Defaults to all terms.
+   */
+  readAccess?: GlossaryTermAccess;
+  /**
+   * Only open requests this user may review: not their own, and either on a
+   * live term in `termAccess` or, with `newTerms`, for a new term.
    */
   reviewableBy?: {
     userEntityRef: string;
-    ownershipRefs: string[];
-    canReviewAll: boolean;
+    termAccess: GlossaryTermAccess;
+    newTerms: boolean;
   };
   limit?: number;
   offset?: number;
@@ -359,8 +371,20 @@ export class DatabaseGlossaryStore implements GlossaryStore {
     return row ? (await this.hydrate([row]))[0] : undefined;
   }
 
+  async getTermsByIds(ids: string[]): Promise<Array<GlossaryTerm | undefined>> {
+    if (ids.length === 0) {
+      return [];
+    }
+    const rows = await this.liveTerms(this.knex).whereIn('id', ids);
+    const terms = new Map(
+      (await this.hydrate(rows)).map(term => [term.id, term]),
+    );
+    return ids.map(id => terms.get(id));
+  }
+
   async listTerms(options: ListTermsOptions = {}): Promise<TermList> {
     const query = this.liveTerms(this.knex);
+    applyTermAccess(query, options.access ?? 'all', TERMS);
 
     if (options.ownerRef !== undefined) {
       query.where({ owner_ref: options.ownerRef });
@@ -532,19 +556,48 @@ export class DatabaseGlossaryStore implements GlossaryStore {
     if (options.authorRef !== undefined) {
       query.where(`${CHANGE_REQUESTS}.author_ref`, options.authorRef);
     }
+    const readAccess = options.readAccess ?? 'all';
+    if (readAccess !== 'all') {
+      query.where(readable =>
+        readable
+          .whereNull(`${CHANGE_REQUESTS}.term_id`)
+          .orWhereIn(
+            `${CHANGE_REQUESTS}.term_id`,
+            applyTermAccess(
+              this.knex(TERMS).select(`${TERMS}.id`),
+              readAccess,
+              TERMS,
+            ),
+          ),
+      );
+    }
     const reviewer = options.reviewableBy;
     if (reviewer) {
       query
         .where(`${CHANGE_REQUESTS}.status`, 'open')
-        .whereNot(`${CHANGE_REQUESTS}.author_ref`, reviewer.userEntityRef);
-      if (!reviewer.canReviewAll) {
-        query.whereIn(
-          `${CHANGE_REQUESTS}.term_id`,
-          this.liveTerms(this.knex)
-            .whereIn('owner_ref', reviewer.ownershipRefs)
-            .select('id'),
-        );
-      }
+        .whereNot(`${CHANGE_REQUESTS}.author_ref`, reviewer.userEntityRef)
+        .where(reviewable => {
+          if (reviewer.termAccess !== 'none') {
+            reviewable.orWhereIn(
+              `${CHANGE_REQUESTS}.term_id`,
+              applyTermAccess(
+                this.liveTerms(this.knex).select(`${TERMS}.id`),
+                reviewer.termAccess,
+                TERMS,
+              ),
+            );
+          }
+          if (reviewer.newTerms) {
+            reviewable.orWhere(newTerm =>
+              newTerm
+                .whereNull(`${CHANGE_REQUESTS}.term_id`)
+                .where(`${CHANGE_REQUESTS}.action`, 'create'),
+            );
+          }
+          if (reviewer.termAccess === 'none' && !reviewer.newTerms) {
+            reviewable.whereRaw('1 = 0');
+          }
+        });
     }
 
     const [{ count }] = await query

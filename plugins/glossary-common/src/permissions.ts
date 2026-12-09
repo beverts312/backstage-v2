@@ -55,13 +55,19 @@ export const glossaryChangeRequestCreatePermission = createPermission({
 });
 
 /**
- * Permission to approve or reject change requests.
+ * Permission to approve or reject change requests to an existing term.
+ *
+ * @remarks
+ *
+ * Requests for new terms have no term to check. Approving or rejecting one
+ * needs {@link glossaryTermCreatePermission} instead.
  *
  * @public
  */
 export const glossaryChangeRequestReviewPermission = createPermission({
   name: 'glossary.changeRequest.review',
   attributes: { action: 'update' },
+  resourceType: GLOSSARY_TERM_RESOURCE_TYPE,
 });
 
 /**

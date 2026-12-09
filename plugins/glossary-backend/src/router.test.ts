@@ -6,9 +6,12 @@ import {
 import {
   AuthorizePermissionRequest,
   AuthorizeResult,
+  PolicyDecision,
+  QueryPermissionRequest,
 } from '@backstage/plugin-permission-common';
 import { TermInput } from '@internal/backstage-plugin-glossary-common';
 import request from 'supertest';
+import { glossaryTermConditions } from './permissions';
 import { glossaryPlugin } from './plugin';
 
 jest.setTimeout(60_000);
@@ -18,6 +21,9 @@ const ALICE_AUTH = mockCredentials.user.header(ALICE);
 const SERVICE_AUTH = mockCredentials.service.header();
 
 type Decide = (permissionName: string, resourceRef?: string) => boolean;
+
+/** Overrides the decision for a whole permission, e.g. to make it conditional. */
+type DecideConditional = (permissionName: string) => PolicyDecision | undefined;
 
 function termInput(overrides: Partial<TermInput> = {}): TermInput {
   return {
@@ -30,7 +36,10 @@ function termInput(overrides: Partial<TermInput> = {}): TermInput {
   };
 }
 
-async function startBackend(decide: Decide = () => true) {
+async function startBackend(
+  decide: Decide = () => true,
+  decideConditional: DecideConditional = () => undefined,
+) {
   const events: Array<{ eventId: string; outcome: string; meta?: object }> = [];
   const auditor = mockServices.auditor.mock({
     createEvent: jest.fn(async ({ eventId, meta }) => ({
@@ -53,6 +62,16 @@ async function startBackend(decide: Decide = () => true) {
           ? AuthorizeResult.ALLOW
           : AuthorizeResult.DENY,
       })),
+    ) as any,
+    authorizeConditional: jest.fn(async (requests: QueryPermissionRequest[]) =>
+      requests.map(
+        r =>
+          decideConditional(r.permission.name) ?? {
+            result: decide(r.permission.name)
+              ? AuthorizeResult.ALLOW
+              : AuthorizeResult.DENY,
+          },
+      ),
     ) as any,
   });
   const { server } = await startTestBackend({
@@ -276,13 +295,25 @@ describe('router', () => {
         .expect(400);
     });
 
-    it('leaves out terms the caller may not read', async () => {
-      let hidden = '';
-      const { server, createTerm } = await startBackend(
-        (name, ref) => !(name === 'glossary.term.read' && ref === hidden),
+    it('filters terms by a conditional read decision', async () => {
+      const { server, createTerm } = await startBackend(undefined, name =>
+        name === 'glossary.term.read'
+          ? {
+              result: AuthorizeResult.CONDITIONAL,
+              pluginId: 'glossary',
+              resourceType: 'glossary-term',
+              conditions: glossaryTermConditions.isTermOwner({
+                claims: ['group:default/Platform'],
+              }),
+            }
+          : undefined,
       );
-      hidden = (await createTerm()).id;
-      await createTerm({ name: 'Error budget', aliases: [] });
+      await createTerm();
+      await createTerm({
+        name: 'Error budget',
+        aliases: [],
+        ownerRef: 'group:default/platform',
+      });
 
       const res = await request(server)
         .get('/api/glossary/terms')

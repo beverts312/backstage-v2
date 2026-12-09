@@ -24,3 +24,13 @@ glossary:
 ## Rules
 
 - `pages.*`: everyone is allowed until the Pages rules exist (#6).
+- `glossary.*`:
+
+  | permission                                                                      | admin | signed-in user       | no user |
+  | ------------------------------------------------------------------------------- | ----- | -------------------- | ------- |
+  | `glossary.term.read`                                                            | allow | allow                | allow   |
+  | `glossary.term.create`                                                          | allow | deny                 | deny    |
+  | `glossary.term.update`, `glossary.term.delete`, `glossary.changeRequest.review` | allow | if they own the term | deny    |
+  | `glossary.changeRequest.create`                                                 | allow | allow                | deny    |
+
+  Approving or rejecting a request for a new term needs `glossary.term.create`.

@@ -10,15 +10,28 @@ import {
 import {
   AuthorizePermissionRequest,
   AuthorizeResult,
+  Permission,
+  PolicyDecision,
+  QueryPermissionRequest,
+  isResourcePermission,
 } from '@backstage/plugin-permission-common';
-import { TermInput } from '@internal/backstage-plugin-glossary-common';
+import { PermissionPolicy } from '@backstage/plugin-permission-node';
+import {
+  GLOSSARY_TERM_RESOURCE_TYPE,
+  TermInput,
+  glossaryTermReadPermission,
+} from '@internal/backstage-plugin-glossary-common';
 import request from 'supertest';
+import {
+  createGlossaryTermConditionalDecision,
+  glossaryTermConditions,
+} from './permissions';
 import { glossaryPlugin } from './plugin';
 
 jest.setTimeout(60_000);
 
 // Alice is in the SRE group, which owns the terms below. Bob and Carol are
-// other users; Dana is a glossary admin.
+// other users; Dana is a glossary admin, who creates the terms.
 const ALICE = 'user:default/alice';
 const BOB = 'user:default/bob';
 const CAROL = 'user:default/carol';
@@ -38,17 +51,54 @@ function termInput(overrides: Partial<TermInput> = {}): TermInput {
   };
 }
 
-type Decide = (
+type Override = (
   permissionName: string,
-  userRef: string,
-  resourceRef?: string,
-) => boolean;
+  userRef?: string,
+) => PolicyDecision | undefined;
 
-// By default only Dana may review all requests; everything else is allowed.
-const defaultDecide: Decide = (name, userRef) =>
-  name !== 'glossary.changeRequest.review' || userRef === DANA;
+/**
+ * The app policy's glossary rules, with Dana as the only admin. `override`
+ * replaces a decision for one test.
+ */
+function testPolicy(override: Override): PermissionPolicy {
+  return {
+    async handle({ permission }, user) {
+      const userRef = user?.info.userEntityRef;
+      const overridden = override(permission.name, userRef);
+      if (overridden) {
+        return overridden;
+      }
+      if (permission.name === 'glossary.term.read') {
+        return { result: AuthorizeResult.ALLOW };
+      }
+      if (!user) {
+        return { result: AuthorizeResult.DENY };
+      }
+      if (
+        permission.name === 'glossary.changeRequest.create' ||
+        userRef === DANA
+      ) {
+        return { result: AuthorizeResult.ALLOW };
+      }
+      if (isResourcePermission(permission, GLOSSARY_TERM_RESOURCE_TYPE)) {
+        return createGlossaryTermConditionalDecision(
+          permission,
+          glossaryTermConditions.isTermOwner({
+            claims: user.info.ownershipEntityRefs,
+          }),
+        );
+      }
+      return { result: AuthorizeResult.DENY };
+    },
+  };
+}
 
-async function startBackend(decide: Decide = defaultDecide) {
+/**
+ * Runs the glossary with a permissions service that asks `testPolicy`, as
+ * the permission backend does. Conditional decisions on one term are
+ * resolved by the glossary's own apply-conditions endpoint.
+ */
+async function startBackend(override: Override = () => undefined) {
   const events: Array<{ eventId: string; outcome: string; meta?: object }> = [];
   const auditor = mockServices.auditor.mock({
     createEvent: jest.fn(async ({ eventId, meta }) => ({
@@ -64,25 +114,6 @@ async function startBackend(decide: Decide = defaultDecide) {
       },
     })),
   });
-  const permissions = mockServices.permissions.mock({
-    authorize: jest.fn(
-      async (
-        requests: AuthorizePermissionRequest[],
-        options: { credentials: BackstageCredentials },
-      ) => {
-        const principal = options.credentials.principal as {
-          type: string;
-          userEntityRef?: string;
-        };
-        const userRef = principal.userEntityRef ?? principal.type;
-        return requests.map(r => ({
-          result: decide(r.permission.name, userRef, r.resourceRef)
-            ? AuthorizeResult.ALLOW
-            : AuthorizeResult.DENY,
-        }));
-      },
-    ) as any,
-  });
   const userInfo = mockServices.userInfo.mock({
     getUserInfo: jest.fn(async (credentials: BackstageCredentials) => {
       const userEntityRef = (credentials.principal as BackstageUserPrincipal)
@@ -94,6 +125,63 @@ async function startBackend(decide: Decide = defaultDecide) {
       };
     }),
   });
+  const policy = testPolicy(override);
+  // Set once the backend has started; used to resolve conditions.
+  const started: { server?: Parameters<typeof request>[0] } = {};
+  const decide = async (
+    { permission }: { permission: Permission },
+    credentials: BackstageCredentials,
+  ) => {
+    const principal = credentials.principal as Partial<BackstageUserPrincipal>;
+    return policy.handle(
+      { permission },
+      principal.userEntityRef
+        ? {
+            credentials,
+            info: await userInfo.getUserInfo(credentials),
+          }
+        : undefined,
+    );
+  };
+  const permissions = mockServices.permissions.mock({
+    authorizeConditional: jest.fn(
+      async (
+        requests: QueryPermissionRequest[],
+        options: { credentials: BackstageCredentials },
+      ) => Promise.all(requests.map(r => decide(r, options.credentials))),
+    ) as any,
+    authorize: jest.fn(
+      async (
+        requests: AuthorizePermissionRequest[],
+        options: { credentials: BackstageCredentials },
+      ) =>
+        Promise.all(
+          requests.map(async r => {
+            const decision = await decide(r, options.credentials);
+            if (decision.result !== AuthorizeResult.CONDITIONAL) {
+              return decision;
+            }
+            const res = await request(started.server)
+              .post(
+                '/api/glossary/.well-known/backstage/permissions/apply-conditions',
+              )
+              .set('Authorization', mockCredentials.service.header())
+              .send({
+                items: [
+                  {
+                    id: '1',
+                    resourceRef: r.resourceRef,
+                    resourceType: decision.resourceType,
+                    conditions: decision.conditions,
+                  },
+                ],
+              })
+              .expect(200);
+            return { result: res.body.items[0].result };
+          }),
+        ),
+    ) as any,
+  });
   const { server } = await startTestBackend({
     features: [
       glossaryPlugin,
@@ -102,12 +190,13 @@ async function startBackend(decide: Decide = defaultDecide) {
       userInfo.factory,
     ],
   });
+  started.server = server;
 
   const api = {
     async createTerm(overrides: Partial<TermInput> = {}) {
       const res = await request(server)
         .post('/api/glossary/terms')
-        .set('Authorization', auth(ALICE))
+        .set('Authorization', auth(DANA))
         .send(termInput(overrides))
         .expect(201);
       return res.body;
@@ -256,6 +345,42 @@ describe('change requests', () => {
       .expect(201);
     await api.review(DANA, deletion.body.id, 'approve').expect(200);
     await api.get(BOB, `/terms/${term.id}`).expect(404);
+  });
+
+  it('lets owners and admins edit directly, and others only propose', async () => {
+    const { api, server } = await startBackend();
+    const term = await api.createTerm();
+    const edit = (userRef: string, baseRevisionId: string) =>
+      request(server)
+        .put(`/api/glossary/terms/${term.id}`)
+        .set('Authorization', auth(userRef))
+        .send({
+          term: termInput({ definition: `Edited by ${userRef}.` }),
+          baseRevisionId,
+        });
+
+    await edit(BOB, term.currentRevisionId).expect(403);
+    await request(server)
+      .delete(`/api/glossary/terms/${term.id}`)
+      .set('Authorization', auth(BOB))
+      .expect(403);
+    await request(server)
+      .post('/api/glossary/terms')
+      .set('Authorization', auth(ALICE))
+      .send(termInput({ name: 'Toil', aliases: [] }))
+      .expect(403);
+    await api
+      .propose(BOB, {
+        action: 'update',
+        termId: term.id,
+        baseRevisionId: term.currentRevisionId,
+        proposed: termInput({ definition: 'Better.' }),
+      })
+      .expect(201);
+
+    // Alice owns the term through the SRE group; Dana is an admin.
+    const byOwner = await edit(ALICE, term.currentRevisionId).expect(200);
+    await edit(DANA, byOwner.body.currentRevisionId).expect(200);
   });
 
   it('decides who may review', async () => {
@@ -431,8 +556,10 @@ describe('change requests', () => {
   });
 
   it('requires the create permission and a user to propose', async () => {
-    const { api, server } = await startBackend(
-      name => name !== 'glossary.changeRequest.create',
+    const { api, server } = await startBackend(name =>
+      name === 'glossary.changeRequest.create'
+        ? { result: AuthorizeResult.DENY }
+        : undefined,
     );
     await api
       .propose(BOB, { action: 'create', proposed: termInput() })
@@ -460,6 +587,9 @@ describe('change requests', () => {
         proposed: termInput({ definition: 'Better.' }),
       })
       .expect(201);
+    // Pause between requests so each has its own creation time.
+    const tick = () => new Promise(resolve => setTimeout(resolve, 5));
+    await tick();
     const onBudget = await api
       .propose(BOB, {
         action: 'delete',
@@ -467,6 +597,7 @@ describe('change requests', () => {
         baseRevisionId: budget.currentRevisionId,
       })
       .expect(201);
+    await tick();
     const newTerm = await api
       .propose(CAROL, {
         action: 'create',
@@ -511,14 +642,16 @@ describe('change requests', () => {
   });
 
   it('hides requests on terms the caller may not read', async () => {
-    let hidden = '';
-    const { api } = await startBackend(
-      (name, userRef, ref) =>
-        defaultDecide(name, userRef, ref) &&
-        !(name === 'glossary.term.read' && userRef === CAROL && ref === hidden),
+    // Carol may read only terms she owns.
+    const { api } = await startBackend((name, userRef) =>
+      name === 'glossary.term.read' && userRef === CAROL
+        ? createGlossaryTermConditionalDecision(
+            glossaryTermReadPermission,
+            glossaryTermConditions.isTermOwner({ claims: [CAROL] }),
+          )
+        : undefined,
     );
     const term = await api.createTerm();
-    hidden = term.id;
     const proposed = await api
       .propose(BOB, {
         action: 'update',

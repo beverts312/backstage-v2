@@ -9,6 +9,7 @@ import {
   PolicyQuery,
   PolicyQueryUser,
 } from '@backstage/plugin-permission-node';
+import { glossaryPolicy } from './glossaryPolicy';
 
 /** Decides one plugin's permissions. */
 type PluginPolicy = (
@@ -38,6 +39,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
     // TODO(#6): enforce the Pages rules once pages-backend registers them.
     // Until then everyone is allowed, and `pages.admins` changes nothing.
     pages: async () => ({ result: AuthorizeResult.ALLOW }),
+    glossary: glossaryPolicy,
   };
 
   constructor(config: Config, private readonly userInfo: UserInfoService) {
