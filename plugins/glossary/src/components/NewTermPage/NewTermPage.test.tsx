@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
+  enterText,
   makeChangeRequest,
   makeTerm,
   mockGlossaryApi,
@@ -11,11 +12,11 @@ async function fillIn() {
   // The owner defaults to the signed-in user.
   const owner = await screen.findByRole('combobox', { name: /^Owner/ });
   await waitFor(() => expect(owner).toHaveValue('guest (user)'));
-  await userEvent.type(
+  await enterText(
     screen.getByRole('textbox', { name: /^Name/ }),
     'Error Budget',
   );
-  await userEvent.type(
+  await enterText(
     screen.getByRole('textbox', { name: /^Definition/ }),
     'How much unreliability a service may have.',
   );
@@ -61,7 +62,7 @@ describe('NewTermPage', () => {
       await screen.findByRole('heading', { name: 'Propose a term' }),
     ).toBeInTheDocument();
     await fillIn();
-    await userEvent.type(
+    await enterText(
       screen.getByRole('textbox', { name: /Comment for the reviewer/ }),
       'We say this a lot',
     );

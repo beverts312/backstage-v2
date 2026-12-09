@@ -1,4 +1,5 @@
 import { mockApis, renderTestApp } from '@backstage/frontend-test-utils';
+import userEvent from '@testing-library/user-event';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { ResponseError } from '@backstage/errors';
 import { convertLegacyRouteRef } from '@backstage/core-compat-api';
@@ -82,6 +83,15 @@ export function makeChangeRequest(
     updatedAt: '2026-11-03T10:00:00.000Z',
     ...overrides,
   };
+}
+
+/**
+ * Enters text into a field in one input event. Typing key by key is slow
+ * enough to time out on busy CI runners, and the forms don't react per key.
+ */
+export async function enterText(field: HTMLElement, text: string) {
+  await userEvent.click(field);
+  await userEvent.paste(text);
 }
 
 /** A 409 from the glossary backend, with `extra` fields in its body. */
