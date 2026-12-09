@@ -12,4 +12,11 @@ export interface Config {
      */
     admins?: string[];
   };
+  calendar?: {
+    /**
+     * Group entity refs whose members may create, change and delete company
+     * calendar events.
+     */
+    admins?: string[];
+  };
 }

@@ -267,6 +267,13 @@ pages:
   admins: []
 glossary:
   admins: []
+calendar:
+  admins: []
+  # The categories a company event can have, e.g.
+  #   - id: holiday
+  #     label: Holiday
+  #     color: '#0e8a16'
+  categories: []
 
 # see https://backstage.io/docs/ai/mcp-actions for more details
 mcpActions:

@@ -37,4 +37,6 @@ backend.add(
 backend.add(import('@beverts312/backstage-plugin-glossary-backend'));
 backend.add(glossarySeedModule);
 
+backend.add(import('@beverts312/backstage-plugin-calendar-backend'));
+
 backend.start();

@@ -44,7 +44,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
 
   constructor(config: Config, private readonly userInfo: UserInfoService) {
     this.admins = new Map(
-      ['pages', 'glossary'].map(plugin => [
+      ['pages', 'glossary', 'calendar'].map(plugin => [
         plugin,
         config.getOptionalStringArray(`${plugin}.admins`) ?? [],
       ]),

@@ -23,6 +23,10 @@ yarn start
   pages and cards to view them. In progress. See
   [plugins/cloud-resources](plugins/cloud-resources/README.md) and
   [plugins/catalog-backend-module-cloud-resources](plugins/catalog-backend-module-cloud-resources/README.md).
+- **Company Calendar**: company events managed by calendar admins, with a
+  calendar page and cards to show them elsewhere. In progress. See
+  [plugins/calendar](plugins/calendar/README.md) and
+  [plugins/calendar-backend](plugins/calendar-backend/README.md).
 
 `packages/dev-backend` runs these plugins with example data and mock users, for
 working on them without signing in through Google.
@@ -31,11 +35,12 @@ working on them without signing in through Google.
 
 The plugins are published to npm and versioned separately from the app:
 
-| Plugin          | Packages                                                                                                                                                                                                |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Glossary        | `@beverts312/backstage-plugin-glossary`, `@beverts312/backstage-plugin-glossary-backend`, `@beverts312/backstage-plugin-glossary-common`, `@beverts312/backstage-plugin-search-backend-module-glossary` |
-| Pages           | `@beverts312/backstage-plugin-pages`, `@beverts312/backstage-plugin-pages-backend`, `@beverts312/backstage-plugin-pages-common`                                                                         |
-| Cloud Resources | `@beverts312/backstage-plugin-cloud-resources`, `@beverts312/backstage-plugin-catalog-backend-module-cloud-resources`, `@beverts312/backstage-plugin-cloud-resources-common`                            |
+| Plugin           | Packages                                                                                                                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Glossary         | `@beverts312/backstage-plugin-glossary`, `@beverts312/backstage-plugin-glossary-backend`, `@beverts312/backstage-plugin-glossary-common`, `@beverts312/backstage-plugin-search-backend-module-glossary` |
+| Pages            | `@beverts312/backstage-plugin-pages`, `@beverts312/backstage-plugin-pages-backend`, `@beverts312/backstage-plugin-pages-common`                                                                         |
+| Cloud Resources  | `@beverts312/backstage-plugin-cloud-resources`, `@beverts312/backstage-plugin-catalog-backend-module-cloud-resources`, `@beverts312/backstage-plugin-cloud-resources-common`                            |
+| Company Calendar | `@beverts312/backstage-plugin-calendar`, `@beverts312/backstage-plugin-calendar-backend`, `@beverts312/backstage-plugin-calendar-common`                                                                |
 
 The app (`packages/app`, `packages/backend`, `packages/dev-backend`) and
 `plugins/permission-backend-module-app-policy` are private and never
