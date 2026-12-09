@@ -5,3 +5,5 @@
  */
 
 export { calendarPlugin as default } from './plugin';
+export { calendarApiRef, CalendarClient } from './api';
+export type { CalendarApi, ListOccurrencesQuery } from './api';

@@ -44,19 +44,37 @@
     "postpack": "backstage-cli package postpack"
   },
   "dependencies": {
+    "@backstage/catalog-model": "^1.10.3",
+    "@backstage/core-components": "^0.18.16",
+    "@backstage/errors": "^1.4.0",
     "@backstage/frontend-plugin-api": "^1.0.0",
-    "@beverts312/backstage-plugin-calendar-common": "workspace:^"
+    "@backstage/plugin-catalog-react": "^4.0.0",
+    "@backstage/plugin-home-react": "^0.1.44",
+    "@backstage/plugin-permission-common": "^0.9.13",
+    "@backstage/plugin-permission-react": "^0.5.7",
+    "@backstage/ui": "^0.20.0",
+    "@beverts312/backstage-plugin-calendar-common": "workspace:^",
+    "@remixicon/react": "^4.6.0",
+    "luxon": "^3.4.3",
+    "react-use": "^17.6.1"
   },
   "peerDependencies": {
     "react": "^16.13.1 || ^17.0.0 || ^18.0.0"
   },
   "devDependencies": {
     "@backstage/cli": "^0.36.8",
+    "@backstage/core-compat-api": "^0.6.0",
     "@backstage/frontend-defaults": "^0.5.8",
     "@backstage/frontend-dev-utils": "^1.0.0",
     "@backstage/frontend-test-utils": "^1.0.0",
+    "@backstage/plugin-catalog": "^2.1.0",
+    "@testing-library/dom": "^10.0.0",
     "@testing-library/jest-dom": "^6.0.0",
-    "react": "^16.13.1 || ^17.0.0 || ^18.0.0"
+    "@testing-library/react": "^16.0.0",
+    "@testing-library/user-event": "^14.0.0",
+    "@types/luxon": "^3.0.0",
+    "react": "^16.13.1 || ^17.0.0 || ^18.0.0",
+    "react-router-dom": "^6.30.2"
   },
   "files": [
     "dist"
