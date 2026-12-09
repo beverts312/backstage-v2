@@ -56,7 +56,7 @@
     "@internal/backstage-plugin-permission-backend-module-app-policy": "workspace:^",
     "app": "link:../app",
     "better-sqlite3": "^12.0.0",
-    "node-gyp": "^10.0.0",
+    "node-gyp": "^13.0.0",
     "pg": "^8.11.3"
   },
   "devDependencies": {
