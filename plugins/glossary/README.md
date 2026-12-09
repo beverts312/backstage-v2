@@ -1,6 +1,35 @@
 # glossary
 
-Browse the organisation's glossary of terms, acronyms and their definitions.
+Browse the organisation's glossary of terms, acronyms and their definitions,
+and keep it up to date: owners edit their terms, and anyone else suggests
+changes for them to review.
+
+## Installation
+
+The app discovers the plugin with `app.packages: all`. Otherwise add it to
+the app's features:
+
+```ts
+import glossaryPlugin from '@internal/backstage-plugin-glossary';
+
+createApp({ features: [glossaryPlugin /* , ... */] });
+```
+
+It needs the glossary backend, `@internal/backstage-plugin-glossary-backend`,
+and the catalog plugin, for the owner filter and owner links. For search,
+install `@internal/backstage-plugin-search-backend-module-glossary` in the
+backend.
+
+## Permissions
+
+The pages follow the backend's permissions (see the backend README):
+
+- those who may create terms see **New term**; others see **Propose a term**,
+  which sends the term for review;
+- a term's owners and glossary admins see **Edit** and **Delete**; others see
+  **Suggest an edit** and **Suggest deletion**;
+- **Approve** and **Reject** show for those who may review a request, never
+  for its author.
 
 ## Pages
 
@@ -41,6 +70,27 @@ catalog plugin.
 The plugin is part of the app: run `yarn start` in the root directory and go
 to [/glossary](http://localhost:3000/glossary).
 
-To work on the plugin alone, run `yarn start` in
-`plugins/glossary-backend` (a backend with mocked auth and permissions), add
-some terms with its API, then run `yarn start` in this directory.
+To work on the plugin alone, run `yarn start` in `packages/dev-backend`, then
+in this directory. The dev backend has example terms, open change requests
+and three users, and runs the app's real permission policy, so the dev app
+asks which user to sign in as:
+
+- **Ada Admin**, a glossary admin, may do anything;
+- **Alice Owner** is in SRE, which owns most example terms, so she may edit
+  them and review suggestions for them;
+- **Bob Reader** is in no group, so he may only suggest changes.
+
+Open any page with `?switch-user` to sign in as someone else.
+
+## E2E tests
+
+`e2e-tests/glossary.test.ts` browses the glossary A–Z, proposes a term as Bob,
+approves it as Ada, then finds it through search. Run it from the root:
+
+```sh
+yarn test:e2e --project @internal/backstage-plugin-glossary
+```
+
+Playwright starts the dev backend and the dev app on ports 7008 and 3001
+(`e2e-tests/app-config.yaml`), so they don't clash with a running
+`yarn start`.

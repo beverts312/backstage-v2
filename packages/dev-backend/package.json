@@ -1,0 +1,37 @@
+{
+  "name": "dev-backend",
+  "version": "0.0.0",
+  "description": "The app's glossary, search, catalog and permission plugins with mock sign-in, for local development and e2e tests.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "private": true,
+  "backstage": {
+    "role": "backend"
+  },
+  "scripts": {
+    "start": "backstage-cli package start --config ../../app-config.yaml --config app-config.yaml",
+    "lint": "backstage-cli package lint",
+    "test": "backstage-cli package test",
+    "clean": "backstage-cli package clean"
+  },
+  "dependencies": {
+    "@backstage/backend-defaults": "^0.19.0",
+    "@backstage/backend-plugin-api": "^1.12.0",
+    "@backstage/backend-test-utils": "^1.12.0",
+    "@backstage/catalog-model": "^1.10.3",
+    "@backstage/errors": "^1.4.0",
+    "@backstage/plugin-catalog-backend": "^4.0.3",
+    "@backstage/plugin-catalog-node": "^3.0.0",
+    "@backstage/plugin-permission-backend": "^0.7.18",
+    "@backstage/plugin-search-backend": "^2.1.9",
+    "@backstage/plugin-search-backend-module-catalog": "^0.3.21",
+    "@internal/backstage-plugin-glossary-backend": "workspace:^",
+    "@internal/backstage-plugin-glossary-common": "workspace:^",
+    "@internal/backstage-plugin-permission-backend-module-app-policy": "workspace:^",
+    "@internal/backstage-plugin-search-backend-module-glossary": "workspace:^",
+    "better-sqlite3": "^12.0.0"
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.36.8"
+  }
+}

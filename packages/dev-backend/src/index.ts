@@ -1,0 +1,37 @@
+/*
+ * A backend for working on the app's plugins locally and for e2e tests. It
+ * runs the real catalog, permission policy, search and glossary plugins, but
+ * signs in with mock tokens, so any user in examples/org.yaml can be used
+ * without an identity provider. See the README. Never deploy it.
+ */
+
+import { createBackend } from '@backstage/backend-defaults';
+import { mockServices } from '@backstage/backend-test-utils';
+import { devHttpAuthServiceFactory } from './httpAuth';
+import { glossarySeedModule } from './seed/seedGlossary';
+import { catalogUserInfoServiceFactory } from './userInfo';
+
+const backend = createBackend();
+
+// Mock sign-in: a request is made as the user named in its mock token.
+backend.add(mockServices.auth.factory());
+backend.add(devHttpAuthServiceFactory);
+backend.add(catalogUserInfoServiceFactory);
+
+backend.add(import('@backstage/plugin-catalog-backend'));
+
+backend.add(import('@backstage/plugin-permission-backend'));
+backend.add(
+  import('@internal/backstage-plugin-permission-backend-module-app-policy'),
+);
+
+backend.add(import('@backstage/plugin-search-backend'));
+backend.add(import('@backstage/plugin-search-backend-module-catalog'));
+backend.add(
+  import('@internal/backstage-plugin-search-backend-module-glossary'),
+);
+
+backend.add(import('@internal/backstage-plugin-glossary-backend'));
+backend.add(glossarySeedModule);
+
+backend.start();
