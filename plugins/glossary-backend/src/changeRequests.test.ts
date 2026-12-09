@@ -161,6 +161,9 @@ async function startBackend(override: Override = () => undefined) {
             if (decision.result !== AuthorizeResult.CONDITIONAL) {
               return decision;
             }
+            if (!started.server) {
+              throw new Error('Backend has not started yet');
+            }
             const res = await request(started.server)
               .post(
                 '/api/glossary/.well-known/backstage/permissions/apply-conditions',
