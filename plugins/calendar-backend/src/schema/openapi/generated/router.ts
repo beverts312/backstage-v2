@@ -505,12 +505,13 @@ export const spec = {
             type: 'boolean',
           },
           overrides: {
+            type: 'object',
+            nullable: true,
             allOf: [
               {
                 $ref: '#/components/schemas/OccurrenceOverrides',
               },
             ],
-            nullable: true,
           },
         },
       },

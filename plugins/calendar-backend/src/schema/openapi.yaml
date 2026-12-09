@@ -356,9 +356,10 @@ components:
         cancelled:
           type: boolean
         overrides:
+          type: object
+          nullable: true
           allOf:
             - $ref: '#/components/schemas/OccurrenceOverrides'
-          nullable: true
     CalendarEvent:
       type: object
       additionalProperties: false
