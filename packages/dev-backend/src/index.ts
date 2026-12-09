@@ -1,7 +1,7 @@
 /*
  * A backend for working on the app's plugins locally and for e2e tests. It
- * runs the real catalog, permission policy, search, glossary and calendar
- * plugins, but
+ * runs the real catalog, permission policy, search, glossary, calendar and
+ * rss plugins, but
  * signs in with mock tokens, so any user in examples/org.yaml can be used
  * without an identity provider. See the README. Never deploy it.
  */
@@ -10,6 +10,7 @@ import { createBackend } from '@backstage/backend-defaults';
 import { mockServices } from '@backstage/backend-test-utils';
 import { devHttpAuthServiceFactory } from './httpAuth';
 import { calendarSeedModule } from './seed/seedCalendar';
+import { rssFixturesPlugin } from './seed/rssFixtures';
 import { glossarySeedModule } from './seed/seedGlossary';
 import { catalogUserInfoServiceFactory } from './userInfo';
 
@@ -41,5 +42,8 @@ backend.add(glossarySeedModule);
 
 backend.add(import('@beverts312/backstage-plugin-calendar-backend'));
 backend.add(calendarSeedModule);
+
+backend.add(import('@beverts312/backstage-plugin-rss-backend'));
+backend.add(rssFixturesPlugin);
 
 backend.start();

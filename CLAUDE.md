@@ -10,7 +10,7 @@ Mark breaking changes with `!` after the type/scope or a `BREAKING CHANGE:` foot
 
 ## Releases
 
-The glossary and pages plugins are published to npm as `@beverts312/*`
+The plugins (glossary, pages, cloud-resources, calendar and rss) are published to npm as `@beverts312/*`
 with [Changesets](https://changesets.dev). A PR that changes a published plugin
 needs a changeset: run `yarn changeset`, or `yarn changeset --empty` for no
 release. CI checks this. See "Releasing plugins" in the README.

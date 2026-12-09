@@ -274,6 +274,14 @@ calendar:
   #     label: Holiday
   #     color: '#0e8a16'
   categories: []
+rss:
+  # How long a fetched feed is served from cache.
+  cacheTtlMinutes: 15
+  # The feeds users can show. Only these URLs are ever fetched, e.g.
+  #   - id: backstage-releases
+  #     title: Backstage releases
+  #     url: https://github.com/backstage/backstage/releases.atom
+  feeds: []
 
 # see https://backstage.io/docs/ai/mcp-actions for more details
 mcpActions:

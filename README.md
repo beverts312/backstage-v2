@@ -28,6 +28,10 @@ yarn start
   `calendar.admins` in `app-config.yaml` to let them manage events. See
   [plugins/calendar](plugins/calendar/README.md) and
   [plugins/calendar-backend](plugins/calendar-backend/README.md).
+- **RSS feeds**: a news page and a home page widget that show RSS and Atom
+  feeds. Add the feeds under `rss.feeds` in `app-config.yaml`; the backend
+  fetches, sanitizes and caches them. See [plugins/rss](plugins/rss/README.md)
+  and [plugins/rss-backend](plugins/rss-backend/README.md).
 
 `packages/dev-backend` runs these plugins with example data and mock users, for
 working on them without signing in through Google.
@@ -42,6 +46,7 @@ The plugins are published to npm and versioned separately from the app:
 | Pages            | `@beverts312/backstage-plugin-pages`, `@beverts312/backstage-plugin-pages-backend`, `@beverts312/backstage-plugin-pages-common`                                                                         |
 | Cloud Resources  | `@beverts312/backstage-plugin-cloud-resources`, `@beverts312/backstage-plugin-catalog-backend-module-cloud-resources`, `@beverts312/backstage-plugin-cloud-resources-common`                            |
 | Company Calendar | `@beverts312/backstage-plugin-calendar`, `@beverts312/backstage-plugin-calendar-backend`, `@beverts312/backstage-plugin-calendar-common`                                                                |
+| RSS Feeds        | `@beverts312/backstage-plugin-rss`, `@beverts312/backstage-plugin-rss-backend`, `@beverts312/backstage-plugin-rss-common`                                                                               |
 
 The app (`packages/app`, `packages/backend`, `packages/dev-backend`) and
 `plugins/permission-backend-module-app-policy` are private and never

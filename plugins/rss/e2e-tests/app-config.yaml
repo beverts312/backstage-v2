@@ -1,0 +1,23 @@
+# Layered over the dev app's and dev backend's config by the root
+# playwright.config.ts, so the e2e tests have their own ports and never reuse
+# a running `yarn start` (or the other plugins' e2e servers).
+app:
+  baseUrl: http://localhost:3003
+backend:
+  baseUrl: http://localhost:7010
+  listen:
+    port: 7010
+  cors:
+    origin: http://localhost:3003
+
+# The same feeds as packages/dev-backend/app-config.yaml, on this backend's
+# port. They are served by the dev backend itself.
+rss:
+  allowPrivateNetworks: true
+  feeds:
+    - id: releases
+      title: Example releases
+      url: http://localhost:7010/fixtures/rss/releases.xml
+    - id: status
+      title: Example status
+      url: http://localhost:7010/fixtures/rss/status.atom
