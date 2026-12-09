@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-rss",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "RSS feed page and home page widget for Backstage",
   "main": "src/index.ts",

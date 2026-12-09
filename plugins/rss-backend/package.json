@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-rss-backend",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "Backend for the RSS feed plugin: fetches, parses and caches feeds",
   "main": "src/index.ts",
