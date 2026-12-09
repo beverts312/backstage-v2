@@ -86,11 +86,22 @@ so CI does not run on the version PR. It only changes versions and changelogs.
 
 ### Setup
 
-- **`NPM_TOKEN` secret:** create a granular access token on npmjs.com with
-  read and write access to the `@beverts312` packages (and, for the first
-  publish, permission to create packages in the scope). Store it as a
-  repository secret: Settings → Secrets and variables → Actions →
-  `NPM_TOKEN`. The workflow passes it to Yarn as `YARN_NPM_AUTH_TOKEN`.
+- **npm trusted publishing:** the workflow publishes with a short-lived token
+  from npm's [trusted publishing](https://docs.npmjs.com/trusted-publishers),
+  so no npm token is stored in GitHub, and each release gets a provenance
+  statement. For each published package on npmjs.com, open Settings →
+  Trusted publishing → GitHub Actions and enter owner `beverts312`,
+  repository `backstage-v2` and workflow `release.yml`, with no environment.
+- **New packages:** npm only allows a trusted publisher on a package that
+  already exists. Publish a new package's first version by hand, then add its
+  trusted publisher before the next release:
+
+  ```sh
+  yarn tsc
+  yarn workspace <package-name> build
+  yarn workspace <package-name> npm publish --access public
+  ```
+
 - **Workflow permissions:** under Settings → Actions → General, enable
   "Allow GitHub Actions to create and approve pull requests" so the workflow
   can open the version PR.
