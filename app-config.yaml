@@ -234,6 +234,10 @@ catalog:
       target: https://github.com/beverts312/catalog/blob/main/google/**/*.{yaml,yml}
       rules:
         - allow: [Resource]
+    - type: url
+      target: https://github.com/beverts312/catalog/blob/main/github/**/*.{yaml,yml}
+      rules:
+        - allow: [Resource]
 
     ## Uncomment these lines to add more example data
     # - type: url
