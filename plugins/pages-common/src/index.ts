@@ -1,12 +1,11 @@
 /**
- * Common types and utilities for the pages plugin.
+ * Common types, schemas and permissions for the pages plugin.
  *
  * @packageDocumentation
  */
 
-/**
- * The plugin ID shared by the pages frontend and backend plugins.
- *
- * @public
- */
-export const PAGES_PLUGIN_ID = 'pages';
+export * from './constants';
+export * from './permissions';
+export * from './content';
+export * from './types';
+export * from './api';

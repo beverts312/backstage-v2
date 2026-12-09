@@ -5365,7 +5365,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@internal/backstage-plugin-pages-common@workspace:plugins/pages-common"
   dependencies:
+    "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/cli": "npm:^0.36.8"
+    "@backstage/plugin-permission-common": "npm:^0.9.13"
+    zod: "npm:^4.0.0"
   languageName: unknown
   linkType: soft
 
