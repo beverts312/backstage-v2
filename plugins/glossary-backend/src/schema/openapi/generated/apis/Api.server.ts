@@ -78,6 +78,7 @@ export type GetHealth = {
   response: GetHealth200Response;
 };
 import { GlossaryTerm } from '../models/GlossaryTerm.model';
+import { TermConflictError } from '../models/TermConflictError.model';
 import { TermInput } from '../models/TermInput.model';
 import { TermList } from '../models/TermList.model';
 import { TermRevision } from '../models/TermRevision.model';
@@ -89,7 +90,7 @@ import { UpdateTermRequest } from '../models/UpdateTermRequest.model';
  */
 export type CreateTerm = {
   body: TermInput;
-  response: GlossaryTerm | Error;
+  response: GlossaryTerm | TermConflictError | Error;
 };
 /**
  * @public
@@ -138,6 +139,7 @@ export type ListTermRevisions = {
 export type ListTerms = {
   query: {
     q?: string;
+    letter?: string;
     ownerRef?: string;
     limit?: number;
     offset?: number;
@@ -152,7 +154,7 @@ export type UpdateTerm = {
     termRef: string;
   };
   body: UpdateTermRequest;
-  response: GlossaryTerm | Error;
+  response: GlossaryTerm | TermConflictError | Error;
 };
 
 export type EndpointMap = {

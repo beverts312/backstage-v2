@@ -75,6 +75,16 @@ export const spec = {
             },
           },
           {
+            name: 'letter',
+            in: 'query',
+            description:
+              'Only terms whose name starts with this letter, or with `#`, terms whose name does not start with a letter from a to z.',
+            schema: {
+              type: 'string',
+              pattern: '^([a-zA-Z]|#)$',
+            },
+          },
+          {
             name: 'ownerRef',
             in: 'query',
             description: 'Only terms owned by this user or group.',
@@ -129,6 +139,9 @@ export const spec = {
                 },
               },
             },
+          },
+          '409': {
+            $ref: '#/components/responses/TermConflictResponse',
           },
           default: {
             $ref: '#/components/responses/ErrorResponse',
@@ -187,6 +200,9 @@ export const spec = {
                 },
               },
             },
+          },
+          '409': {
+            $ref: '#/components/responses/TermConflictResponse',
           },
           default: {
             $ref: '#/components/responses/ErrorResponse',
@@ -545,6 +561,17 @@ export const spec = {
       },
     },
     responses: {
+      TermConflictResponse: {
+        description:
+          'The term conflicts with another: its name or an alias is already used by another term (`conflictingTerm` is set), or `baseRevisionId` is no longer the current revision.',
+        content: {
+          'application/json': {
+            schema: {
+              $ref: '#/components/schemas/TermConflictError',
+            },
+          },
+        },
+      },
       ErrorResponse: {
         description: 'An error response from the backend.',
         content: {
@@ -599,6 +626,48 @@ export const spec = {
                 type: 'number',
               },
             },
+          },
+        },
+      },
+      TermConflictError: {
+        type: 'object',
+        required: ['error', 'request', 'response'],
+        properties: {
+          error: {
+            type: 'object',
+            required: ['name', 'message'],
+            properties: {
+              name: {
+                type: 'string',
+              },
+              message: {
+                type: 'string',
+              },
+            },
+          },
+          request: {
+            type: 'object',
+            required: ['method', 'url'],
+            properties: {
+              method: {
+                type: 'string',
+              },
+              url: {
+                type: 'string',
+              },
+            },
+          },
+          response: {
+            type: 'object',
+            required: ['statusCode'],
+            properties: {
+              statusCode: {
+                type: 'number',
+              },
+            },
+          },
+          conflictingTerm: {
+            $ref: '#/components/schemas/RelatedTermRef',
           },
         },
       },
@@ -922,6 +991,7 @@ export const spec = {
             $ref: '#/components/schemas/ChangeRequestAction',
           },
           proposed: {
+            type: 'object',
             allOf: [
               {
                 $ref: '#/components/schemas/TermInput',

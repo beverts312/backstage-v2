@@ -145,6 +145,7 @@ export type ListTermRevisions = {
 export type ListTerms = {
   query: {
     q?: string;
+    letter?: string;
     ownerRef?: string;
     limit?: number;
     offset?: number;
@@ -499,6 +500,7 @@ export class DefaultApiClient {
   /**
    * List terms, sorted by name.
    * @param q - Only terms whose name or an alias contains this text, compared after normalisation.
+   * @param letter - Only terms whose name starts with this letter, or with &#x60;#&#x60;, terms whose name does not start with a letter from a to z.
    * @param ownerRef - Only terms owned by this user or group.
    * @param limit -
    * @param offset -
@@ -510,7 +512,7 @@ export class DefaultApiClient {
   ): Promise<TypedResponse<TermList>> {
     const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
 
-    const uriTemplate = `/terms{?q,ownerRef,limit,offset}`;
+    const uriTemplate = `/terms{?q,letter,ownerRef,limit,offset}`;
 
     const uri = parser.parse(uriTemplate).expand({
       ...request.query,
