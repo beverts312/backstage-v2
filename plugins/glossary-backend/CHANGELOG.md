@@ -1,5 +1,12 @@
 # @beverts312/backstage-plugin-glossary-backend
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-glossary-common@0.2.1
+
 ## 0.2.0
 
 ### Minor Changes
