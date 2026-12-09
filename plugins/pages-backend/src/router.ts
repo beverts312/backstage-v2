@@ -1,8 +1,10 @@
 import {
   AuditorService,
   BackstageCredentials,
+  BackstageUserPrincipal,
   HttpAuthService,
   PermissionsService,
+  UserInfoService,
 } from '@backstage/backend-plugin-api';
 import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
 import {
@@ -12,6 +14,7 @@ import {
   PageWithContent,
   createPageRequestSchema,
   listPagesQuerySchema,
+  putPageGrantsRequestSchema,
   pagesPageCreatePermission,
   pagesPageDeletePermission,
   pagesPageManageAccessPermission,
@@ -27,13 +30,22 @@ import {
   AuthorizeResult,
   ResourcePermission,
 } from '@backstage/plugin-permission-common';
+import {
+  PermissionRuleset,
+  createConditionTransformer,
+} from '@backstage/plugin-permission-node';
 import express from 'express';
 import { z } from 'zod';
 import { PagesStore } from './database/PagesStore';
+import { EntityOwners } from './entityOwners';
+import {
+  PageAccess,
+  PageFilter,
+  PageResource,
+  bothAccess,
+  eitherAccess,
+} from './permissions';
 import { createOpenApiRouter } from './schema/openapi';
-
-/** How many pages to read from the store at a time when listing. */
-const LIST_CHUNK_SIZE = 100;
 
 /** How many numbered slugs to try before giving up on a derived slug. */
 const MAX_SLUG_ATTEMPTS = 100;
@@ -45,6 +57,15 @@ export interface RouterOptions {
   httpAuth: HttpAuthService;
   permissions: PermissionsService;
   auditor: AuditorService;
+  userInfo: UserInfoService;
+  entityOwners: EntityOwners;
+  /** The registered rules for pages, to turn conditions into SQL. */
+  pageRuleset: PermissionRuleset<PageResource, PageFilter, 'pages-page'>;
+  /**
+   * Groups in `pages.admins`, whose members may attach pages to entities
+   * they do not own.
+   */
+  admins: string[];
 }
 
 /** Turns a failed zod parse into an InputError naming each bad field. */
@@ -93,13 +114,35 @@ function decodeCursor(cursor: string | undefined): number {
 export async function createRouter(
   options: RouterOptions,
 ): Promise<express.Router> {
-  const { store, httpAuth, permissions, auditor } = options;
+  const {
+    store,
+    httpAuth,
+    permissions,
+    auditor,
+    userInfo,
+    entityOwners,
+    pageRuleset,
+  } = options;
+  const admins = options.admins.map(ref => ref.toLowerCase());
   const router = await createOpenApiRouter({
     middleware: [express.json()],
   });
+  const toPageFilter = createConditionTransformer(pageRuleset);
 
-  // TODO(#6): replace these per-page `authorize` calls with conditional
-  // decisions turned into SQL filters, so that listing filters in the query.
+  /** Which pages the caller has a page permission on, as a SQL filter. */
+  async function pageAccess(
+    credentials: BackstageCredentials,
+    permission: PagePermission,
+  ): Promise<PageAccess> {
+    const [decision] = await permissions.authorizeConditional(
+      [{ permission }],
+      { credentials },
+    );
+    if (decision.result === AuthorizeResult.CONDITIONAL) {
+      return toPageFilter(decision.conditions);
+    }
+    return decision.result === AuthorizeResult.ALLOW ? 'all' : 'none';
+  }
 
   /** Decides a page permission for each of the given pages. */
   async function allowed(
@@ -209,6 +252,30 @@ export async function createRouter(
     };
   }
 
+  /**
+   * Throws unless the user may attach a page to the entity: they own it, or
+   * are in `pages.admins`. Returns the entity's owners.
+   */
+  async function assertCanAttach(
+    credentials: BackstageCredentials<BackstageUserPrincipal>,
+    entityRef: string,
+  ): Promise<string[]> {
+    const owners = await entityOwners.lookup(entityRef);
+    if (!owners) {
+      throw new InputError(
+        `Invalid request: entity ${entityRef} is not in the catalog`,
+      );
+    }
+    const { ownershipEntityRefs } = await userInfo.getUserInfo(credentials);
+    const claims = ownershipEntityRefs.map(ref => ref.toLowerCase());
+    if (!claims.some(ref => owners.includes(ref) || admins.includes(ref))) {
+      throw new NotAllowedError(
+        `Only owners of ${entityRef} may attach pages to it`,
+      );
+    }
+    return owners;
+  }
+
   /** Derives a slug from the title that is not yet used under the parent. */
   async function uniqueSlug(title: string, parentId: string | null) {
     const base = slugify(title);
@@ -265,34 +332,27 @@ export async function createRouter(
       status: query.status,
     };
 
-    // Pages are filtered after reading, so read in chunks until the page of
-    // results is full or the store runs out.
-    const items: Page[] = [];
-    let offset = decodeCursor(query.cursor);
-    let exhausted = false;
-    while (items.length < query.limit && !exhausted) {
-      const chunk = await store.listPages({
-        ...filters,
-        limit: LIST_CHUNK_SIZE,
-        offset,
-      });
-      exhausted = chunk.length < LIST_CHUNK_SIZE;
-      const chunkAccess = await access(credentials, chunk);
-      for (let i = 0; i < chunk.length; i++) {
-        offset++;
-        if (chunkAccess[i].visible) {
-          items.push(chunk[i]);
-          if (items.length === query.limit) {
-            exhausted &&= i === chunk.length - 1;
-            break;
-          }
-        }
-      }
-    }
+    const [read, edit] = await Promise.all([
+      pageAccess(credentials, pagesPageReadPermission),
+      pageAccess(credentials, pagesPageUpdatePermission),
+    ]);
+    // A page that was never published is only visible to its editors.
+    const visible = bothAccess(read, eitherAccess(edit, { rule: 'published' }));
 
+    // One extra page tells whether there is a next page.
+    const offset = decodeCursor(query.cursor);
+    const rows = await store.listPages({
+      ...filters,
+      access: visible,
+      limit: query.limit + 1,
+      offset,
+    });
+    const items = rows.slice(0, query.limit);
     res.json({
       items,
-      ...(exhausted ? {} : { nextCursor: encodeCursor(offset) }),
+      ...(rows.length > query.limit
+        ? { nextCursor: encodeCursor(offset + query.limit) }
+        : {}),
     });
   });
 
@@ -311,6 +371,9 @@ export async function createRouter(
     const parentId = input.parentId
       ? (await visiblePage(credentials, input.parentId)).page.id
       : null;
+    const entityOwnerRefs = input.entityRef
+      ? await assertCanAttach(credentials, input.entityRef)
+      : [];
     const slug = input.slug ?? (await uniqueSlug(input.title, parentId));
 
     const page = await audited(
@@ -330,6 +393,9 @@ export async function createRouter(
         }),
       created => ({ pageId: created.id }),
     );
+    if (entityOwnerRefs.length > 0) {
+      await store.setEntityOwnerRefs(page.id, entityOwnerRefs);
+    }
     res.status(201).json(await withContent(page, true));
   });
 
@@ -530,6 +596,34 @@ export async function createRouter(
       });
     },
   );
+
+  router.get('/pages/:pageId/grants', async (req, res) => {
+    const credentials = await httpAuth.credentials(req);
+    const page = await pageFor(
+      credentials,
+      pagesPageManageAccessPermission,
+      req.params.pageId,
+    );
+    res.json({ grants: await store.getGrants(page.id) });
+  });
+
+  router.put('/pages/:pageId/grants', async (req, res) => {
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    const page = await pageFor(
+      credentials,
+      pagesPageManageAccessPermission,
+      req.params.pageId,
+    );
+    const { grants } = parseOrThrow(putPageGrantsRequestSchema, req.body);
+
+    const saved = await audited(
+      req,
+      'page-grants-update',
+      { pageId: page.id, grants: String(grants.length) },
+      () => store.setGrants(page.id, grants),
+    );
+    res.json({ grants: saved });
+  });
 
   return router;
 }

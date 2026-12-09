@@ -2,9 +2,15 @@ import {
   coreServices,
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
-import { PAGES_PLUGIN_ID } from '@beverts312/backstage-plugin-pages-common';
+import { catalogServiceRef } from '@backstage/plugin-catalog-node';
+import {
+  PAGES_PLUGIN_ID,
+  pagesPermissions,
+} from '@beverts312/backstage-plugin-pages-common';
 import { DatabasePagesStore } from './database/PagesStore';
 import { applyDatabaseMigrations } from './database/migrations';
+import { EntityOwners, readEntityOwnersSchedule } from './entityOwners';
+import { pagePermissionResourceRef, pageRules } from './permissions';
 import { createRouter } from './router';
 
 /**
@@ -18,20 +24,73 @@ export const pagesPlugin = createBackendPlugin({
     env.registerInit({
       deps: {
         auditor: coreServices.auditor,
+        auth: coreServices.auth,
+        catalog: catalogServiceRef,
+        config: coreServices.rootConfig,
         database: coreServices.database,
         httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
+        logger: coreServices.logger,
         permissions: coreServices.permissions,
+        permissionsRegistry: coreServices.permissionsRegistry,
+        scheduler: coreServices.scheduler,
+        userInfo: coreServices.userInfo,
       },
-      async init({ auditor, database, httpAuth, httpRouter, permissions }) {
+      async init({
+        auditor,
+        auth,
+        catalog,
+        config,
+        database,
+        httpAuth,
+        httpRouter,
+        logger,
+        permissions,
+        permissionsRegistry,
+        scheduler,
+        userInfo,
+      }) {
         const knex = await database.getClient();
         if (!database.migrations?.skip) {
           await applyDatabaseMigrations(knex);
         }
         const store = await DatabasePagesStore.create({ knex });
 
+        permissionsRegistry.addResourceType({
+          resourceRef: pagePermissionResourceRef,
+          permissions: pagesPermissions,
+          rules: Object.values(pageRules),
+          getResources: async ids => {
+            const resources = await store.getPageResources(ids);
+            return ids.map(id => resources.find(r => r.id === id));
+          },
+        });
+
+        const entityOwners = new EntityOwners({
+          store,
+          catalog,
+          auth,
+          logger,
+        });
+        await scheduler.scheduleTask({
+          id: 'pages-entity-owners-refresh',
+          ...readEntityOwnersSchedule(config),
+          fn: () => entityOwners.refreshAll(),
+        });
+
         httpRouter.use(
-          await createRouter({ store, httpAuth, permissions, auditor }),
+          await createRouter({
+            store,
+            httpAuth,
+            permissions,
+            auditor,
+            userInfo,
+            entityOwners,
+            pageRuleset: permissionsRegistry.getPermissionRuleset(
+              pagePermissionResourceRef,
+            ),
+            admins: config.getOptionalStringArray('pages.admins') ?? [],
+          }),
         );
         httpRouter.addAuthPolicy({
           path: '/health',
