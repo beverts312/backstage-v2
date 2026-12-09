@@ -28,10 +28,10 @@ backend.add(
 backend.add(import('@backstage/plugin-search-backend'));
 backend.add(import('@backstage/plugin-search-backend-module-catalog'));
 backend.add(
-  import('@internal/backstage-plugin-search-backend-module-glossary'),
+  import('@beverts312/backstage-plugin-search-backend-module-glossary'),
 );
 
-backend.add(import('@internal/backstage-plugin-glossary-backend'));
+backend.add(import('@beverts312/backstage-plugin-glossary-backend'));
 backend.add(glossarySeedModule);
 
 backend.start();

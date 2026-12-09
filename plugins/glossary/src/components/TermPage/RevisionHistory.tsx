@@ -10,7 +10,7 @@ import {
   Flex,
   Text,
 } from '@backstage/ui';
-import { GlossaryTerm } from '@internal/backstage-plugin-glossary-common';
+import { GlossaryTerm } from '@beverts312/backstage-plugin-glossary-common';
 import useAsync from 'react-use/esm/useAsync';
 import { glossaryApiRef } from '../../api';
 

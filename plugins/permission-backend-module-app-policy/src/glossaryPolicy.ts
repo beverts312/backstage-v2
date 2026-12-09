@@ -10,11 +10,11 @@ import {
   glossaryTermDeletePermission,
   glossaryTermReadPermission,
   glossaryTermUpdatePermission,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import {
   createGlossaryTermConditionalDecision,
   glossaryTermConditions,
-} from '@internal/backstage-plugin-glossary-backend';
+} from '@beverts312/backstage-plugin-glossary-backend';
 import type { PolicyContext } from './AppPermissionPolicy';
 
 const allow: PolicyDecision = { result: AuthorizeResult.ALLOW };

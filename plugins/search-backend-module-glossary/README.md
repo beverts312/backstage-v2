@@ -24,7 +24,7 @@ so the search backend only shows a user the terms they may read.
 ```ts
 // packages/backend/src/index.ts
 backend.add(
-  import('@internal/backstage-plugin-search-backend-module-glossary'),
+  import('@beverts312/backstage-plugin-search-backend-module-glossary'),
 );
 ```
 

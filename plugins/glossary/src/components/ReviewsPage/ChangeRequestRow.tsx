@@ -2,7 +2,7 @@ import { Link } from '@backstage/core-components';
 import { useRouteRef } from '@backstage/frontend-plugin-api';
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
 import { Badge, Card, CardBody, Flex, Text } from '@backstage/ui';
-import { ChangeRequest } from '@internal/backstage-plugin-glossary-common';
+import { ChangeRequest } from '@beverts312/backstage-plugin-glossary-common';
 import { changeRequestRouteRef } from '../../routes';
 import {
   ACTION_TITLES,

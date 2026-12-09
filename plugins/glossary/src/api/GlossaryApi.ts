@@ -9,7 +9,7 @@ import {
   TermList,
   TermRevision,
   TermRevisionList,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 
 /** Filters for listing terms. Unset filters match every term. */
 export interface ListTermsQuery {

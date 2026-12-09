@@ -5,7 +5,7 @@ import {
   fetchApiRef,
   PageBlueprint,
 } from '@backstage/frontend-plugin-api';
-import { GLOSSARY_PLUGIN_ID } from '@internal/backstage-plugin-glossary-common';
+import { GLOSSARY_PLUGIN_ID } from '@beverts312/backstage-plugin-glossary-common';
 import { RiBookOpenLine } from '@remixicon/react';
 import { GlossaryClient, glossaryApiRef } from './api';
 import {

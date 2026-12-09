@@ -15,7 +15,7 @@ import {
   Tabs,
   Text,
 } from '@backstage/ui';
-import { ChangeRequestStatus } from '@internal/backstage-plugin-glossary-common';
+import { ChangeRequestStatus } from '@beverts312/backstage-plugin-glossary-common';
 import useAsync from 'react-use/esm/useAsync';
 import { ListChangeRequestsQuery, glossaryApiRef } from '../../api';
 import { STATUS_LABELS } from '../ChangeRequestPage/ChangeRequestPage';

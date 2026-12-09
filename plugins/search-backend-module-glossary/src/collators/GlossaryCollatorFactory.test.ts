@@ -6,7 +6,7 @@ import {
 import {
   GlossaryTerm,
   glossaryTermReadPermission,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import { GlossaryCollatorFactory } from './GlossaryCollatorFactory';
 
 function makeTerm(overrides: Partial<GlossaryTerm> = {}): GlossaryTerm {

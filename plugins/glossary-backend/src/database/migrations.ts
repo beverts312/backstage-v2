@@ -3,7 +3,7 @@ import { Knex } from 'knex';
 
 /** The directory holding the plugin's Knex migrations. */
 export const MIGRATIONS_DIRECTORY = resolvePackagePath(
-  '@internal/backstage-plugin-glossary-backend',
+  '@beverts312/backstage-plugin-glossary-backend',
   'migrations',
 );
 

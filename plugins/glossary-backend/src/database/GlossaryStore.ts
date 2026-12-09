@@ -18,7 +18,7 @@ import {
   TermRevision,
   TermRevisionList,
   normalizeTermName,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import { randomUUID } from 'node:crypto';
 import { Knex } from 'knex';
 import { GlossaryTermAccess } from '../permissions';

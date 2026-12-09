@@ -2,6 +2,10 @@
   "name": "root",
   "version": "1.0.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/beverts312/backstage-v2"
+  },
   "engines": {
     "node": "^24.15.0 || ^26.13.0"
   },
@@ -20,7 +24,10 @@
     "lint": "backstage-cli repo lint --since origin/main",
     "lint:all": "backstage-cli repo lint",
     "prettier:check": "prettier --check .",
-    "new": "backstage-cli new"
+    "new": "backstage-cli new",
+    "changeset": "changeset",
+    "version-packages": "changeset version && yarn install --mode update-lockfile",
+    "release": "yarn tsc && backstage-cli repo build && changeset publish"
   },
   "backstage": {
     "cli": {
@@ -39,6 +46,8 @@
     "@backstage/cli": "^0.36.8",
     "@backstage/cli-defaults": "^0.1.8",
     "@backstage/e2e-test-utils": "^0.1.2",
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.1.0",
     "@jest/environment-jsdom-abstract": "^30.5.0",
     "@playwright/test": "^1.32.3",
     "@types/jest": "^30.0.0",

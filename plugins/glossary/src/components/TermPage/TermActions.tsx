@@ -19,7 +19,7 @@ import {
   ChangeRequest,
   GlossaryTerm,
   MAX_COMMENT_LENGTH,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import { useState } from 'react';
 import { conflictOf, errorMessage, glossaryApiRef } from '../../api';
 import { editTermRouteRef, rootRouteRef } from '../../routes';

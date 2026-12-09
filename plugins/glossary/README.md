@@ -10,14 +10,14 @@ The app discovers the plugin with `app.packages: all`. Otherwise add it to
 the app's features:
 
 ```ts
-import glossaryPlugin from '@internal/backstage-plugin-glossary';
+import glossaryPlugin from '@beverts312/backstage-plugin-glossary';
 
 createApp({ features: [glossaryPlugin /* , ... */] });
 ```
 
-It needs the glossary backend, `@internal/backstage-plugin-glossary-backend`,
+It needs the glossary backend, `@beverts312/backstage-plugin-glossary-backend`,
 and the catalog plugin, for the owner filter and owner links. For search,
-install `@internal/backstage-plugin-search-backend-module-glossary` in the
+install `@beverts312/backstage-plugin-search-backend-module-glossary` in the
 backend.
 
 ## Permissions
@@ -51,7 +51,7 @@ The pages follow the backend's permissions (see the backend README):
 
 ## Search
 
-With `@internal/backstage-plugin-search-backend-module-glossary` installed in
+With `@beverts312/backstage-plugin-search-backend-module-glossary` installed in
 the backend, terms show up in Backstage search. The plugin adds a result item
 for them (name and acronyms, other names, and the start of the definition)
 and a **Glossary** result type to the search page's filters.
@@ -88,7 +88,7 @@ Open any page with `?switch-user` to sign in as someone else.
 approves it as Ada, then finds it through search. Run it from the root:
 
 ```sh
-yarn test:e2e --project @internal/backstage-plugin-glossary
+yarn test:e2e --project @beverts312/backstage-plugin-glossary
 ```
 
 Playwright starts the dev backend and the dev app on ports 7008 and 3001

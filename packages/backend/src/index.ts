@@ -58,7 +58,7 @@ backend.add(import('@backstage/plugin-search-backend-module-pg'));
 backend.add(import('@backstage/plugin-search-backend-module-catalog'));
 backend.add(import('@backstage/plugin-search-backend-module-techdocs'));
 backend.add(
-  import('@internal/backstage-plugin-search-backend-module-glossary'),
+  import('@beverts312/backstage-plugin-search-backend-module-glossary'),
 );
 
 // kubernetes plugin
@@ -75,9 +75,9 @@ backend.add(import('@backstage/plugin-signals-backend'));
 backend.add(import('@backstage/plugin-mcp-actions-backend'));
 
 // pages plugin
-backend.add(import('@internal/backstage-plugin-pages-backend'));
+backend.add(import('@beverts312/backstage-plugin-pages-backend'));
 
 // glossary plugin
-backend.add(import('@internal/backstage-plugin-glossary-backend'));
+backend.add(import('@beverts312/backstage-plugin-glossary-backend'));
 
 backend.start();

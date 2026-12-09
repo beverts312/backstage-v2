@@ -16,7 +16,7 @@ import { Alert, Button, Flex, Text } from '@backstage/ui';
 import {
   ChangeRequest,
   GlossaryTerm,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import { useMemo, useState } from 'react';
 import useAsyncRetry from 'react-use/esm/useAsyncRetry';
 import { glossaryApiRef } from '../../api';

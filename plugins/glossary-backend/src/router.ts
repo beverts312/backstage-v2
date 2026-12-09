@@ -18,7 +18,7 @@ import {
   glossaryTermUpdatePermission,
   termInputSchema,
   termOwnerRefSchema,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import {
   AuthorizeResult,
   ResourcePermission,

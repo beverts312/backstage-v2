@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { GlossaryTerm } from '@internal/backstage-plugin-glossary-common';
+import { GlossaryTerm } from '@beverts312/backstage-plugin-glossary-common';
 import {
   makeChangeRequest,
   makeTerm,

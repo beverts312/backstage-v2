@@ -1,4 +1,4 @@
-import { TermInput } from '@internal/backstage-plugin-glossary-common';
+import { TermInput } from '@beverts312/backstage-plugin-glossary-common';
 import { diffTerm } from './diffTerm';
 
 const base: TermInput = {

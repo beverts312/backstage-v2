@@ -1,8 +1,7 @@
 {
-  "name": "@internal/backstage-plugin-glossary-backend",
+  "name": "@beverts312/backstage-plugin-glossary-backend",
   "version": "0.1.0",
-  "license": "UNLICENSED",
-  "private": true,
+  "license": "Apache-2.0",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "publishConfig": {
@@ -10,9 +9,19 @@
     "main": "dist/index.cjs.js",
     "types": "dist/index.d.ts"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/beverts312/backstage-v2",
+    "directory": "plugins/glossary-backend"
+  },
   "backstage": {
     "role": "backend-plugin",
-    "pluginId": "glossary"
+    "pluginId": "glossary",
+    "pluginPackages": [
+      "@beverts312/backstage-plugin-glossary",
+      "@beverts312/backstage-plugin-glossary-backend",
+      "@beverts312/backstage-plugin-glossary-common"
+    ]
   },
   "scripts": {
     "start": "backstage-cli package start",
@@ -31,7 +40,7 @@
     "@backstage/errors": "^1.4.0",
     "@backstage/plugin-permission-common": "^0.9.13",
     "@backstage/plugin-permission-node": "^0.11.6",
-    "@internal/backstage-plugin-glossary-common": "workspace:^",
+    "@beverts312/backstage-plugin-glossary-common": "workspace:^",
     "express": "^4.14.0",
     "knex": "^3.1.0",
     "zod": "^4.0.0"

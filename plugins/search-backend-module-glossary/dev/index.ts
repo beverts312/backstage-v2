@@ -19,7 +19,7 @@ backend.add(
   mockServices.permissions.factory({ result: AuthorizeResult.ALLOW }),
 );
 
-backend.add(import('@internal/backstage-plugin-glossary-backend'));
+backend.add(import('@beverts312/backstage-plugin-glossary-backend'));
 backend.add(import('@backstage/plugin-search-backend'));
 backend.add(import('../src'));
 

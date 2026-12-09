@@ -4,11 +4,11 @@ This plugin backend was templated using the Backstage CLI. You should replace th
 
 ## Installation
 
-This plugin is installed via the `@internal/backstage-plugin-pages-backend` package. To install it to your backend package, run the following command:
+This plugin is installed via the `@beverts312/backstage-plugin-pages-backend` package. To install it to your backend package, run the following command:
 
 ```bash
 # From your root directory
-yarn --cwd packages/backend add @internal/backstage-plugin-pages-backend
+yarn --cwd packages/backend add @beverts312/backstage-plugin-pages-backend
 ```
 
 Then add the plugin to your backend in `packages/backend/src/index.ts`:
@@ -16,7 +16,7 @@ Then add the plugin to your backend in `packages/backend/src/index.ts`:
 ```ts
 const backend = createBackend();
 // ...
-backend.add(import('@internal/backstage-plugin-pages-backend'));
+backend.add(import('@beverts312/backstage-plugin-pages-backend'));
 ```
 
 ## Development

@@ -11,7 +11,7 @@ import {
   TermRevision,
   TermRevisionList,
   TypedResponse,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import {
   GlossaryApi,
   ListChangeRequestsQuery,

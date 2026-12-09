@@ -8,7 +8,7 @@ import {
   GLOSSARY_PLUGIN_ID,
   GLOSSARY_TERM_RESOURCE_TYPE,
   GlossaryTerm,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import { z } from 'zod';
 
 /**

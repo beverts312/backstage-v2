@@ -2,7 +2,7 @@
  * Common types, schemas and permissions for the glossary plugin.
  *
  * The API types and the `DefaultApiClient` are generated from the OpenAPI spec
- * in `@internal/backstage-plugin-glossary-backend`; run `yarn generate` in that
+ * in `@beverts312/backstage-plugin-glossary-backend`; run `yarn generate` in that
  * package after changing it.
  *
  * @packageDocumentation

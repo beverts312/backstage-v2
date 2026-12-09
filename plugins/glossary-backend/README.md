@@ -15,11 +15,11 @@ write is recorded as an audit event (`glossary.term-create`,
 
 ```ts
 // packages/backend/src/index.ts
-backend.add(import('@internal/backstage-plugin-glossary-backend'));
+backend.add(import('@beverts312/backstage-plugin-glossary-backend'));
 ```
 
-Install the frontend plugin, `@internal/backstage-plugin-glossary`, in the
-app, and `@internal/backstage-plugin-search-backend-module-glossary` in the
+Install the frontend plugin, `@beverts312/backstage-plugin-glossary`, in the
+app, and `@beverts312/backstage-plugin-search-backend-module-glossary` in the
 backend to make terms searchable.
 
 ## Permissions
@@ -93,7 +93,7 @@ yarn generate
 ```
 
 This regenerates the typed server router in `src/schema/openapi/generated`
-and the client and models in `@internal/backstage-plugin-glossary-common`.
+and the client and models in `@beverts312/backstage-plugin-glossary-common`.
 
 ## Development
 

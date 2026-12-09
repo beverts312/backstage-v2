@@ -1,8 +1,7 @@
 {
-  "name": "@internal/backstage-plugin-glossary",
+  "name": "@beverts312/backstage-plugin-glossary",
   "version": "0.1.0",
-  "license": "UNLICENSED",
-  "private": true,
+  "license": "Apache-2.0",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "exports": {
@@ -19,9 +18,19 @@
   "publishConfig": {
     "access": "public"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/beverts312/backstage-v2",
+    "directory": "plugins/glossary"
+  },
   "backstage": {
     "role": "frontend-plugin",
-    "pluginId": "glossary"
+    "pluginId": "glossary",
+    "pluginPackages": [
+      "@beverts312/backstage-plugin-glossary",
+      "@beverts312/backstage-plugin-glossary-backend",
+      "@beverts312/backstage-plugin-glossary-common"
+    ]
   },
   "sideEffects": false,
   "scripts": {
@@ -44,7 +53,7 @@
     "@backstage/plugin-search-common": "^1.2.27",
     "@backstage/plugin-search-react": "^1.12.0",
     "@backstage/ui": "^0.20.0",
-    "@internal/backstage-plugin-glossary-common": "workspace:^",
+    "@beverts312/backstage-plugin-glossary-common": "workspace:^",
     "@remixicon/react": "^4.6.0",
     "diff": "^8",
     "react-use": "^17.6.1"

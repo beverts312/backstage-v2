@@ -5,6 +5,11 @@
   "main": "src/index.ts",
   "types": "src/index.ts",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/beverts312/backstage-v2",
+    "directory": "packages/dev-backend"
+  },
   "backstage": {
     "role": "backend"
   },
@@ -25,10 +30,10 @@
     "@backstage/plugin-permission-backend": "^0.7.18",
     "@backstage/plugin-search-backend": "^2.1.9",
     "@backstage/plugin-search-backend-module-catalog": "^0.3.21",
-    "@internal/backstage-plugin-glossary-backend": "workspace:^",
-    "@internal/backstage-plugin-glossary-common": "workspace:^",
+    "@beverts312/backstage-plugin-glossary-backend": "workspace:^",
+    "@beverts312/backstage-plugin-glossary-common": "workspace:^",
+    "@beverts312/backstage-plugin-search-backend-module-glossary": "workspace:^",
     "@internal/backstage-plugin-permission-backend-module-app-policy": "workspace:^",
-    "@internal/backstage-plugin-search-backend-module-glossary": "workspace:^",
     "better-sqlite3": "^12.0.0"
   },
   "devDependencies": {

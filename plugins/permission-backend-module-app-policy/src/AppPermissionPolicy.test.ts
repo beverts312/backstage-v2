@@ -12,7 +12,7 @@ import {
   glossaryTermDeletePermission,
   glossaryTermReadPermission,
   glossaryTermUpdatePermission,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import { AppPermissionPolicy } from './AppPermissionPolicy';
 
 const ADMINS = 'group:default/admins';

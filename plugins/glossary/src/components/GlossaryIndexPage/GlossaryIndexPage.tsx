@@ -26,7 +26,7 @@ import {
 import {
   GlossaryTerm,
   definitionPreview,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import { useEffect, useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import { glossaryApiRef } from '../../api';

@@ -13,7 +13,7 @@ import {
 import {
   ChangeRequest,
   MAX_COMMENT_LENGTH,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import { useState } from 'react';
 import { conflictOf, errorMessage, glossaryApiRef } from '../../api';
 import { useDialogAction } from '../useDialogAction';

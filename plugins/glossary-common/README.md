@@ -1,7 +1,7 @@
-# @internal/backstage-plugin-glossary-common
+# @beverts312/backstage-plugin-glossary-common
 
-Shared contract for the Glossary plugin, used by both `@internal/backstage-plugin-glossary`
-(frontend) and `@internal/backstage-plugin-glossary-backend`.
+Shared contract for the Glossary plugin, used by both `@beverts312/backstage-plugin-glossary`
+(frontend) and `@beverts312/backstage-plugin-glossary-backend`.
 
 ## API types and client
 

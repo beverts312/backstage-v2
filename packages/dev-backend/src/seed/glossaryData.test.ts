@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { termInputSchema } from '@internal/backstage-plugin-glossary-common';
+import { termInputSchema } from '@beverts312/backstage-plugin-glossary-common';
 import { seedChangeRequests, seedTerms } from './glossaryData';
 import { toInput } from './seedGlossary';
 

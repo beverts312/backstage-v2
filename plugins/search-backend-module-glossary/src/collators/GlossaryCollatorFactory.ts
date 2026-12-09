@@ -12,7 +12,7 @@ import {
   definitionPreview,
   glossaryTermReadPermission,
   markdownToPlainText,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import { Readable } from 'node:stream';
 
 /** The search document type of glossary terms. */

@@ -20,7 +20,7 @@ import {
   GLOSSARY_TERM_RESOURCE_TYPE,
   TermInput,
   glossaryTermReadPermission,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import request from 'supertest';
 import {
   createGlossaryTermConditionalDecision,
