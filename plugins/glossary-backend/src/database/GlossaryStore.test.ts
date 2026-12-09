@@ -1,3 +1,4 @@
+import { isDatabaseConflictError } from '@backstage/backend-plugin-api';
 import { TestDatabaseId, TestDatabases } from '@backstage/backend-test-utils';
 import {
   ConflictError,
@@ -23,6 +24,24 @@ jest.setTimeout(60_000);
 const ALICE = 'user:default/alice';
 const BOB = 'user:default/bob';
 const SRE = 'group:default/sre';
+
+/**
+ * Asserts that a raw database write fails on a unique constraint.
+ *
+ * better-sqlite3 registers its error class with the native addon only once
+ * per process, so in a Jest worker that already ran another SQLite test file
+ * its errors come from that file's realm and fail `instanceof Error` here,
+ * which makes `rejects.toThrow()` report that nothing was thrown. Check the
+ * error's shape instead.
+ */
+async function expectUniqueViolation(write: PromiseLike<unknown>) {
+  const error = await Promise.resolve(write).then(
+    () => undefined,
+    (e: unknown) => e,
+  );
+  expect(error).toBeDefined();
+  expect(isDatabaseConflictError(error)).toBe(true);
+}
 
 function termInput(overrides: Partial<TermInput> = {}): TermInput {
   return {
@@ -742,7 +761,7 @@ describe('DatabaseGlossaryStore', () => {
     describe('schema', () => {
       it('enforces unique names and aliases in the database', async () => {
         const term = await create();
-        await expect(
+        await expectUniqueViolation(
           knex('glossary_term_aliases').insert({
             term_id: term.id,
             alias: 'S.L.O.',
@@ -750,7 +769,7 @@ describe('DatabaseGlossaryStore', () => {
             normalized_alias: 'slo',
             position: 9,
           }),
-        ).rejects.toThrow();
+        );
       });
     });
 
@@ -881,12 +900,12 @@ describe('DatabaseGlossaryStore', () => {
         const row = await knex('glossary_change_requests')
           .where({ id: request.id })
           .first();
-        await expect(
+        await expectUniqueViolation(
           knex('glossary_change_requests').insert({
             ...row,
             id: '0d3c1a62-4f51-4d8e-9f0c-1b2a3c4d5e6f',
           }),
-        ).rejects.toThrow();
+        );
       });
 
       it('approves an update, writing a linked revision', async () => {
