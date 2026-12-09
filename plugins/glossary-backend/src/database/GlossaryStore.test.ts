@@ -134,6 +134,9 @@ describe('DatabaseGlossaryStore', () => {
           create({ name: 'Change requests', aliases: [] }),
         ).resolves.toMatchObject({ slug: 'change-requests-2' });
         await expect(
+          create({ name: 'Reviews', aliases: [] }),
+        ).resolves.toMatchObject({ slug: 'reviews-2' });
+        await expect(
           create({ name: 'Other', aliases: [] }, 'new'),
         ).rejects.toThrow(InputError);
       });

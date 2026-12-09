@@ -13,6 +13,7 @@ import {
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import {
+  Badge,
   Button,
   ButtonLink,
   Card,
@@ -26,7 +27,7 @@ import { GlossaryTerm } from '@internal/backstage-plugin-glossary-common';
 import { useEffect, useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import { glossaryApiRef } from '../../api';
-import { newTermRouteRef, termRouteRef } from '../../routes';
+import { newTermRouteRef, reviewsRouteRef, termRouteRef } from '../../routes';
 import { definitionPreview } from '../definitionPreview';
 import { useDebouncedValue } from '../useDebouncedValue';
 import { useCreatePermissions } from '../usePermissions';
@@ -42,6 +43,37 @@ const NewTermButton = () => {
   return (
     <ButtonLink variant={canCreate ? 'primary' : 'secondary'} href={href}>
       {canCreate ? 'New term' : 'Propose a term'}
+    </ButtonLink>
+  );
+};
+
+/**
+ * A link to the review inbox, with the number of open requests the user may
+ * review. Everyone sees it, since it also lists their own proposals.
+ */
+const ReviewsButton = () => {
+  const glossaryApi = useApi(glossaryApiRef);
+  const reviewsRoute = useRouteRef(reviewsRouteRef);
+  const { value: count } = useAsync(
+    async () =>
+      (await glossaryApi.listChangeRequests({ reviewable: true, limit: 1 }))
+        .totalCount,
+    [glossaryApi],
+  );
+  const href = reviewsRoute?.();
+  if (!href) {
+    return null;
+  }
+  return (
+    <ButtonLink
+      variant="secondary"
+      href={href}
+      aria-label={count ? `Reviews, ${count} awaiting your review` : 'Reviews'}
+    >
+      <Flex align="center" gap="2">
+        Reviews
+        {!!count && <Badge>{count}</Badge>}
+      </Flex>
     </ButtonLink>
   );
 };
@@ -237,6 +269,7 @@ export const GlossaryIndexPage = () => {
             }
             options={[{ id: '', label: 'Any owner' }, ...owners]}
           />
+          <ReviewsButton />
           <NewTermButton />
         </Flex>
         <Flex gap="1" role="group" aria-label="First letter">

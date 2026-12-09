@@ -1,4 +1,5 @@
 import { mockApis, renderTestApp } from '@backstage/frontend-test-utils';
+import userEvent from '@testing-library/user-event';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { ResponseError } from '@backstage/errors';
 import { convertLegacyRouteRef } from '@backstage/core-compat-api';
@@ -84,6 +85,15 @@ export function makeChangeRequest(
   };
 }
 
+/**
+ * Enters text into a field in one input event. Typing key by key is slow
+ * enough to time out on busy CI runners, and the forms don't react per key.
+ */
+export async function enterText(field: HTMLElement, text: string) {
+  await userEvent.click(field);
+  await userEvent.paste(text);
+}
+
 /** A 409 from the glossary backend, with `extra` fields in its body. */
 export async function conflictError(
   message: string,
@@ -122,6 +132,13 @@ export function mockGlossaryApi(): jest.Mocked<GlossaryApi> {
     createChangeRequest: jest.fn(),
     getChangeRequest: jest.fn(),
     withdrawChangeRequest: jest.fn(),
+    listChangeRequests: jest.fn<
+      ReturnType<GlossaryApi['listChangeRequests']>,
+      any
+    >(async () => ({ items: [], totalCount: 0 })),
+    getTermRevision: jest.fn(),
+    approveChangeRequest: jest.fn(),
+    rejectChangeRequest: jest.fn(),
   };
 }
 

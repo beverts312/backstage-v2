@@ -12,6 +12,7 @@ import {
   changeRequestRouteRef,
   editTermRouteRef,
   newTermRouteRef,
+  reviewsRouteRef,
   rootRouteRef,
   termRouteRef,
 } from './routes';
@@ -59,5 +60,6 @@ export const glossaryPlugin = createFrontendPlugin({
     newTerm: newTermRouteRef,
     editTerm: editTermRouteRef,
     changeRequest: changeRequestRouteRef,
+    reviews: reviewsRouteRef,
   },
 });

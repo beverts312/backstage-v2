@@ -18,6 +18,12 @@ export const changeRequestRouteRef = createSubRouteRef({
   path: '/change-requests/:id',
 });
 
+/** The review inbox and the user's own proposals, at `/glossary/reviews`. */
+export const reviewsRouteRef = createSubRouteRef({
+  parent: rootRouteRef,
+  path: '/reviews',
+});
+
 /** A term's page, at `/glossary/:slug`. */
 export const termRouteRef = createSubRouteRef({
   parent: rootRouteRef,

@@ -2,6 +2,7 @@ import { ResponseError } from '@backstage/errors';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
+  makeChangeRequest,
   makeRevision,
   makeTerm,
   mockGlossaryApi,
@@ -107,5 +108,49 @@ describe('TermPage', () => {
     expect(
       (await screen.findAllByText(/Backend is down/)).length,
     ).toBeGreaterThan(0);
+  });
+
+  it('lists open suggestions for the term', async () => {
+    const api = mockGlossaryApi();
+    const term = makeTerm();
+    api.getTerm.mockResolvedValue(term);
+    api.listChangeRequests.mockResolvedValue({
+      items: [
+        makeChangeRequest({
+          id: 'cr-7',
+          action: 'update',
+          termId: term.id,
+          authorRef: 'user:default/alice',
+        }),
+      ],
+      totalCount: 1,
+    });
+
+    renderGlossary('/glossary/service-level-objective', api);
+
+    expect(
+      await screen.findByText('1 open suggestion for this term'),
+    ).toBeInTheDocument();
+    expect(api.listChangeRequests).toHaveBeenCalledWith({
+      termId: term.id,
+      status: 'open',
+      limit: 10,
+    });
+    const list = screen.getByRole('list', { name: 'Open suggestions' });
+    expect(
+      within(list).getByRole('link', { name: 'Suggested edit' }),
+    ).toHaveAttribute('href', '/glossary/change-requests/cr-7');
+    expect(within(list).getByText('alice')).toBeInTheDocument();
+  });
+
+  it('says nothing when there are no open suggestions', async () => {
+    const api = mockGlossaryApi();
+    api.getTerm.mockResolvedValue(makeTerm());
+
+    renderGlossary('/glossary/service-level-objective', api);
+
+    await screen.findByRole('heading', { name: 'Service Level Objective' });
+    expect(api.listChangeRequests).toHaveBeenCalled();
+    expect(screen.queryByText(/open suggestion/)).not.toBeInTheDocument();
   });
 });

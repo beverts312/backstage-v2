@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   conflictError,
+  enterText,
   makeChangeRequest,
   makeTerm,
   mockGlossaryApi,
@@ -13,7 +14,7 @@ const EDIT_PATH = '/glossary/service-level-objective/edit';
 async function rename(name: string) {
   const field = await screen.findByRole('textbox', { name: /^Name/ });
   await userEvent.clear(field);
-  await userEvent.type(field, name);
+  await enterText(field, name);
 }
 
 describe('TermEditPage', () => {
@@ -103,7 +104,7 @@ describe('TermEditPage', () => {
       }),
     ).toBeInTheDocument();
     await rename('SLOs');
-    await userEvent.type(
+    await enterText(
       screen.getByRole('textbox', { name: /Comment for the reviewer/ }),
       'Plural reads better',
     );

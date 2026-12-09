@@ -24,6 +24,7 @@ import useAsync from 'react-use/esm/useAsync';
 import { glossaryApiRef } from '../../api';
 import { rootRouteRef, termRouteRef } from '../../routes';
 import { ProposalSent } from '../ProposalSent';
+import { OpenProposals } from './OpenProposals';
 import { RevisionHistory, formatTimestamp } from './RevisionHistory';
 import { TermActions } from './TermActions';
 
@@ -63,6 +64,7 @@ const TermDetails = ({ term }: { term: GlossaryTerm }) => {
       </Flex>
 
       {proposal && <ProposalSent request={proposal} />}
+      <OpenProposals term={term} refreshKey={proposal?.id} />
 
       {term.aliases.length > 0 && (
         <TagGroup aria-label="Aliases">

@@ -3,14 +3,20 @@ import { ResponseError } from '@backstage/errors';
 import {
   ChangeRequest,
   ChangeRequestInput,
+  ChangeRequestList,
   DefaultApiClient,
   GlossaryTerm,
   TermInput,
   TermList,
+  TermRevision,
   TermRevisionList,
   TypedResponse,
 } from '@internal/backstage-plugin-glossary-common';
-import { GlossaryApi, ListTermsQuery } from './GlossaryApi';
+import {
+  GlossaryApi,
+  ListChangeRequestsQuery,
+  ListTermsQuery,
+} from './GlossaryApi';
 
 /**
  * The default {@link GlossaryApi}, using the client generated from the
@@ -76,6 +82,45 @@ export class GlossaryClient implements GlossaryApi {
     return parse(
       await this.client.withdrawChangeRequest({
         path: { changeRequestId: id },
+      }),
+    );
+  }
+
+  async listChangeRequests(
+    query: ListChangeRequestsQuery = {},
+  ): Promise<ChangeRequestList> {
+    return parse(await this.client.listChangeRequests({ query }));
+  }
+
+  async getTermRevision(
+    termRef: string,
+    revisionId: string,
+  ): Promise<TermRevision> {
+    return parse(
+      await this.client.getTermRevision({ path: { termRef, revisionId } }),
+    );
+  }
+
+  async approveChangeRequest(
+    id: string,
+    comment?: string,
+  ): Promise<ChangeRequest> {
+    return parse(
+      await this.client.approveChangeRequest({
+        path: { changeRequestId: id },
+        body: comment ? { comment } : {},
+      }),
+    );
+  }
+
+  async rejectChangeRequest(
+    id: string,
+    comment: string,
+  ): Promise<ChangeRequest> {
+    return parse(
+      await this.client.rejectChangeRequest({
+        path: { changeRequestId: id },
+        body: { comment },
       }),
     );
   }
