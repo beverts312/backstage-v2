@@ -1,0 +1,25 @@
+# @beverts312/backstage-plugin-catalog-backend-module-cloud-resources
+
+Catalog backend module for the Cloud Resources plugin. It validates `Resource`
+entities whose `spec.type` is a cloud resource type, and emits relations from
+their reference fields (`spec.account`, `spec.network`, …).
+
+## Installation
+
+```bash
+# From your root directory
+yarn --cwd packages/backend add @beverts312/backstage-plugin-catalog-backend-module-cloud-resources
+```
+
+Then add the module to your backend in `packages/backend/src/index.ts`:
+
+```ts
+backend.add(
+  import('@beverts312/backstage-plugin-catalog-backend-module-cloud-resources'),
+);
+```
+
+## Development
+
+Run `yarn start` in this package to start a catalog backend with only this
+module added.
