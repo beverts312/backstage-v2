@@ -16,6 +16,10 @@ import {
   rootRouteRef,
   termRouteRef,
 } from './routes';
+import {
+  glossarySearchResultListItem,
+  glossarySearchResultType,
+} from './search';
 
 /**
  * The glossary API, backed by the glossary backend.
@@ -53,7 +57,12 @@ export const glossaryPage = PageBlueprint.make({
 export const glossaryPlugin = createFrontendPlugin({
   pluginId: GLOSSARY_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [glossaryApi, glossaryPage],
+  extensions: [
+    glossaryApi,
+    glossaryPage,
+    glossarySearchResultListItem,
+    glossarySearchResultType,
+  ],
   routes: {
     root: rootRouteRef,
     term: termRouteRef,

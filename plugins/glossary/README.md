@@ -20,6 +20,13 @@ Browse the organisation's glossary of terms, acronyms and their definitions.
   approve or reject it (rejecting needs a comment); its author can withdraw
   it. Approve is disabled once the term has changed since the suggestion.
 
+## Search
+
+With `@internal/backstage-plugin-search-backend-module-glossary` installed in
+the backend, terms show up in Backstage search. The plugin adds a result item
+for them (name and acronyms, other names, and the start of the definition)
+and a **Glossary** result type to the search page's filters.
+
 ## API
 
 `glossaryApiRef` gives access to the glossary backend through
