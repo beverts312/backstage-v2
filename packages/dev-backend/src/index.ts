@@ -19,6 +19,9 @@ backend.add(devHttpAuthServiceFactory);
 backend.add(catalogUserInfoServiceFactory);
 
 backend.add(import('@backstage/plugin-catalog-backend'));
+backend.add(
+  import('@beverts312/backstage-plugin-catalog-backend-module-cloud-resources'),
+);
 
 backend.add(import('@backstage/plugin-permission-backend'));
 backend.add(
