@@ -23,5 +23,6 @@
   ],
   "linked": [],
   "updateInternalDependencies": "patch",
-  "privatePackages": false
+  "privatePackages": false,
+  "bumpVersionsWithWorkspaceProtocolOnly": true
 }
