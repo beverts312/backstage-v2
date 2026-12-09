@@ -13,6 +13,7 @@ export type GetHealth = {
   response: GetHealth200Response;
 };
 import { CreatePageRequest } from '../models/CreatePageRequest.model';
+import { GrantList } from '../models/GrantList.model';
 import { Page } from '../models/Page.model';
 import { PageList } from '../models/PageList.model';
 import { PageRevision } from '../models/PageRevision.model';
@@ -39,6 +40,15 @@ export type DeletePage = {
     pageId: string;
   };
   response: void | Error | Error;
+};
+/**
+ * @public
+ */
+export type GetGrants = {
+  path: {
+    pageId: string;
+  };
+  response: GrantList | Error;
 };
 /**
  * @public
@@ -98,6 +108,16 @@ export type PublishPage = {
 /**
  * @public
  */
+export type PutGrants = {
+  path: {
+    pageId: string;
+  };
+  body: GrantList;
+  response: GrantList | Error;
+};
+/**
+ * @public
+ */
 export type RestoreRevision = {
   path: {
     pageId: string;
@@ -143,6 +163,8 @@ export type EndpointMap = {
 
   '#_delete|/pages/{pageId}': DeletePage;
 
+  '#get|/pages/{pageId}/grants': GetGrants;
+
   '#get|/pages/{pageId}': GetPage;
 
   '#get|/pages/{pageId}/revisions/{revisionId}': GetRevision;
@@ -152,6 +174,8 @@ export type EndpointMap = {
   '#get|/pages/{pageId}/revisions': ListRevisions;
 
   '#post|/pages/{pageId}/publish': PublishPage;
+
+  '#put|/pages/{pageId}/grants': PutGrants;
 
   '#post|/pages/{pageId}/revisions/{revisionId}/restore': RestoreRevision;
 

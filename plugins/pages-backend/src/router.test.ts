@@ -3,15 +3,25 @@ import {
   mockServices,
   startTestBackend,
 } from '@backstage/backend-test-utils';
+import { Entity } from '@backstage/catalog-model';
+import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import {
   AuthorizePermissionRequest,
   AuthorizeResult,
+  PolicyDecision,
+  QueryPermissionRequest,
+  ResourcePermission,
 } from '@backstage/plugin-permission-common';
 import {
   CreatePageRequest,
   PageContent,
+  pagesPageCreatePermission,
+  pagesPageReadPermission,
+  pagesPageUpdatePermission,
+  pagesPermissions,
 } from '@beverts312/backstage-plugin-pages-common';
 import request from 'supertest';
+import { createPageConditionalDecision, pageConditions } from './permissions';
 import { pagesPlugin } from './plugin';
 
 jest.setTimeout(60_000);
@@ -20,9 +30,44 @@ const ALICE = 'user:default/alice';
 const ALICE_AUTH = mockCredentials.user.header(ALICE);
 const BOB = 'user:default/bob';
 const BOB_AUTH = mockCredentials.user.header(BOB);
+/** In no groups. */
+const DAVE = 'user:default/dave';
+const DAVE_AUTH = mockCredentials.user.header(DAVE);
+/** In `pages.admins`. */
+const CAROL = 'user:default/carol';
+const CAROL_AUTH = mockCredentials.user.header(CAROL);
+const TEAM_A = 'group:default/team-a';
+const ADMINS = 'group:default/page-admins';
 
-/** Decides a permission for a user; `pageId` is set for page permissions. */
-type Decide = (permission: string, userRef: string, pageId?: string) => boolean;
+/** The entity refs each user owns through: themselves and their groups. */
+const OWNERSHIP: Record<string, string[]> = {
+  [ALICE]: [ALICE],
+  [BOB]: [BOB, TEAM_A],
+  [CAROL]: [CAROL, ADMINS],
+  [DAVE]: [DAVE],
+};
+
+function component(name: string, owner: string): Entity {
+  return {
+    apiVersion: 'backstage.io/v1alpha1',
+    kind: 'Component',
+    metadata: { name, namespace: 'default' },
+    spec: { type: 'service', owner },
+    relations: [{ type: 'ownedBy', targetRef: owner }],
+  };
+}
+
+/** `payments` is owned by team A; `billing` by Alice. */
+const ENTITIES = [component('payments', TEAM_A), component('billing', ALICE)];
+
+/** Decides a permission for a user (undefined for a service). */
+type Policy = (permission: string, userRef?: string) => PolicyDecision;
+
+/** Decides a permission for a user, allowing or denying it outright. */
+type Decide = (permission: string, userRef?: string) => boolean;
+
+const ALLOW: PolicyDecision = { result: AuthorizeResult.ALLOW };
+const DENY: PolicyDecision = { result: AuthorizeResult.DENY };
 
 function doc(text: string): PageContent {
   return {
@@ -31,7 +76,7 @@ function doc(text: string): PageContent {
   };
 }
 
-async function startBackend(decide: Decide = () => true) {
+async function startBackendWithPolicy(policy: Policy) {
   const events: Array<{ eventId: string; outcome: string; meta?: object }> = [];
   const auditor = mockServices.auditor.mock({
     createEvent: jest.fn(async ({ eventId, meta }) => ({
@@ -47,23 +92,83 @@ async function startBackend(decide: Decide = () => true) {
       },
     })),
   });
+
+  // Conditional decisions on one page are resolved by the plugin's own
+  // apply-conditions endpoint, as the permission backend would.
+  const self: { server?: any } = {};
+  async function applyConditions(
+    resourceRef: string,
+    decision: PolicyDecision,
+  ): Promise<PolicyDecision> {
+    if (decision.result !== AuthorizeResult.CONDITIONAL) {
+      return decision;
+    }
+    const res = await request(self.server)
+      .post('/api/pages/.well-known/backstage/permissions/apply-conditions')
+      .set('Authorization', mockCredentials.service.header())
+      .send({
+        items: [
+          {
+            id: '1',
+            resourceRef,
+            resourceType: decision.resourceType,
+            conditions: decision.conditions,
+          },
+        ],
+      })
+      .expect(200);
+    return { result: res.body.items[0].result };
+  }
+
   const permissions = mockServices.permissions.mock({
     authorize: jest.fn(
       async (requests: AuthorizePermissionRequest[], { credentials }) =>
-        requests.map(r => ({
-          result: decide(
-            r.permission.name,
-            credentials.principal.userEntityRef,
-            r.resourceRef,
-          )
-            ? AuthorizeResult.ALLOW
-            : AuthorizeResult.DENY,
-        })),
+        Promise.all(
+          requests.map(async r => {
+            const decision = policy(
+              r.permission.name,
+              credentials.principal.userEntityRef,
+            );
+            if (decision.result !== AuthorizeResult.CONDITIONAL) {
+              return decision;
+            }
+            return r.resourceRef
+              ? applyConditions(r.resourceRef, decision)
+              : DENY;
+          }),
+        ),
+    ) as any,
+    authorizeConditional: jest.fn(
+      async (requests: QueryPermissionRequest[], { credentials }) =>
+        requests.map(r =>
+          policy(r.permission.name, credentials.principal.userEntityRef),
+        ),
     ) as any,
   });
-  const { server } = await startTestBackend({
-    features: [pagesPlugin, auditor.factory, permissions.factory],
+  const userInfo = mockServices.userInfo.mock({
+    getUserInfo: async credentials => {
+      const userEntityRef = (credentials.principal as { userEntityRef: string })
+        .userEntityRef;
+      return {
+        userEntityRef,
+        ownershipEntityRefs: OWNERSHIP[userEntityRef] ?? [userEntityRef],
+      };
+    },
   });
+  const started = await startTestBackend({
+    features: [
+      pagesPlugin,
+      auditor.factory,
+      permissions.factory,
+      userInfo.factory,
+      catalogServiceMock.factory({ entities: ENTITIES }),
+      mockServices.rootConfig.factory({
+        data: { pages: { admins: [ADMINS] } },
+      }),
+    ],
+  });
+  const server = started.server;
+  self.server = server;
 
   async function createPage(
     body: Partial<CreatePageRequest> = {},
@@ -77,15 +182,58 @@ async function startBackend(decide: Decide = () => true) {
     return res.body;
   }
 
-  async function publish(pageId: string) {
+  async function publish(pageId: string, auth = ALICE_AUTH) {
     await request(server)
       .post(`/api/pages/pages/${pageId}/publish`)
-      .set('Authorization', ALICE_AUTH)
+      .set('Authorization', auth)
       .expect(200);
   }
 
   return { server, events, createPage, publish };
 }
+
+async function startBackend(decide: Decide = () => true) {
+  return startBackendWithPolicy((permission, userRef) =>
+    decide(permission, userRef) ? ALLOW : DENY,
+  );
+}
+
+/**
+ * The rules the app policy will apply (#7): owners, entity owners and
+ * grants, and anyone for published public pages.
+ */
+const pagesPolicy: Policy = (name, userRef) => {
+  if (!userRef) {
+    return DENY;
+  }
+  if (name === pagesPageCreatePermission.name) {
+    return ALLOW;
+  }
+  const permission = pagesPermissions.find(
+    p => p.name === name,
+  ) as ResourcePermission<'pages-page'>;
+  const claims = OWNERSHIP[userRef] ?? [userRef];
+  const isOwner = pageConditions.isOwner({ claims });
+  const isEntityOwner = pageConditions.isEntityOwner({ claims });
+  if (name === pagesPageReadPermission.name) {
+    return createPageConditionalDecision(permission, {
+      anyOf: [
+        isOwner,
+        isEntityOwner,
+        pageConditions.hasGrant({ claims, minRole: 'viewer' }),
+        { allOf: [pageConditions.isPublished(), pageConditions.isPublic()] },
+      ],
+    });
+  }
+  const minRole = name === pagesPageUpdatePermission.name ? 'editor' : 'admin';
+  return createPageConditionalDecision(permission, {
+    anyOf: [
+      isOwner,
+      isEntityOwner,
+      pageConditions.hasGrant({ claims, minRole }),
+    ],
+  });
+};
 
 /** Alice may do anything; Bob may only read and create. */
 const aliceEditsBobReads: Decide = (permission, userRef) =>
@@ -109,7 +257,7 @@ describe('router', () => {
         .set('Authorization', ALICE_AUTH)
         .send({
           title: '  On-call Runbook ',
-          entityRef: 'Component:payments',
+          entityRef: 'Component:billing',
           content: doc('Step one'),
         })
         .expect(201);
@@ -119,7 +267,7 @@ describe('router', () => {
           title: 'On-call Runbook',
           slug: 'on-call-runbook',
           parentId: null,
-          entityRef: 'component:default/payments',
+          entityRef: 'component:default/billing',
           ownerRef: ALICE,
           visibility: 'public',
           status: 'draft',
@@ -305,7 +453,7 @@ describe('router', () => {
       await createPage({ title: 'C draft' });
       const d = await createPage({
         title: 'D entity',
-        entityRef: 'component:default/payments',
+        entityRef: 'component:default/billing',
       });
       await publish(d.page.id);
 
@@ -335,7 +483,7 @@ describe('router', () => {
       ]);
       expect(await titles(`?parentId=${parent.page.id}`)).toEqual(['B child']);
       expect(
-        await titles(`?entityRef=${encodeURIComponent('Component:payments')}`),
+        await titles(`?entityRef=${encodeURIComponent('Component:billing')}`),
       ).toEqual(['D entity']);
       expect(await titles('?status=draft')).toEqual(['C draft']);
 
@@ -669,6 +817,308 @@ describe('router', () => {
         .delete(`/api/pages/pages/${page.id}`)
         .set('Authorization', ALICE_AUTH)
         .expect(403);
+    });
+  });
+
+  describe('attaching pages to entities', () => {
+    it('lets owners of the entity attach pages and records its owners', async () => {
+      const { server, createPage } = await startBackendWithPolicy(pagesPolicy);
+      const { page } = await createPage(
+        { title: 'Payments', entityRef: 'component:payments' },
+        BOB_AUTH,
+      );
+
+      // Team A owns the entity, so Bob's teammates may edit the page.
+      const teammate = mockCredentials.user.header('user:default/erin');
+      OWNERSHIP['user:default/erin'] = ['user:default/erin', TEAM_A];
+      try {
+        await request(server)
+          .get(`/api/pages/pages/${page.id}`)
+          .set('Authorization', teammate)
+          .expect(200);
+      } finally {
+        delete OWNERSHIP['user:default/erin'];
+      }
+    });
+
+    it('forbids attaching to an entity the user does not own', async () => {
+      const { server } = await startBackendWithPolicy(pagesPolicy);
+      const res = await request(server)
+        .post('/api/pages/pages')
+        .set('Authorization', DAVE_AUTH)
+        .send({ title: 'Payments', entityRef: 'component:payments' })
+        .expect(403);
+      expect(res.body.error.message).toContain('component:default/payments');
+    });
+
+    it('lets pages.admins attach to any entity', async () => {
+      const { createPage } = await startBackendWithPolicy(pagesPolicy);
+      const { page } = await createPage(
+        { title: 'Payments', entityRef: 'component:payments' },
+        CAROL_AUTH,
+      );
+      expect(page.entityRef).toBe('component:default/payments');
+    });
+
+    it('rejects an entity that is not in the catalog', async () => {
+      const { server } = await startBackendWithPolicy(pagesPolicy);
+      await request(server)
+        .post('/api/pages/pages')
+        .set('Authorization', ALICE_AUTH)
+        .send({ title: 'Ghost', entityRef: 'component:missing' })
+        .expect(400);
+    });
+  });
+
+  describe('grants', () => {
+    it('reads and replaces grants and audits it', async () => {
+      const { server, events, createPage } = await startBackend();
+      const { page } = await createPage();
+
+      await request(server)
+        .get(`/api/pages/pages/${page.id}/grants`)
+        .set('Authorization', ALICE_AUTH)
+        .expect(200, { grants: [] });
+
+      const res = await request(server)
+        .put(`/api/pages/pages/${page.id}/grants`)
+        .set('Authorization', ALICE_AUTH)
+        .send({
+          grants: [
+            { principalRef: 'User:bob', role: 'editor' },
+            { principalRef: 'group:team-a', role: 'viewer' },
+          ],
+        })
+        .expect(200);
+      expect(res.body).toEqual({
+        grants: [
+          { principalRef: TEAM_A, role: 'viewer' },
+          { principalRef: BOB, role: 'editor' },
+        ],
+      });
+      expect(events.at(-1)).toEqual({
+        eventId: 'page-grants-update',
+        outcome: 'success',
+        meta: { pageId: page.id, grants: '2' },
+      });
+    });
+
+    it('validates grants', async () => {
+      const { server, createPage } = await startBackend();
+      const { page } = await createPage();
+      for (const grants of [
+        [{ principalRef: 'component:payments', role: 'viewer' }],
+        [{ principalRef: BOB, role: 'owner' }],
+        [
+          { principalRef: BOB, role: 'viewer' },
+          { principalRef: 'user:bob', role: 'editor' },
+        ],
+      ]) {
+        await request(server)
+          .put(`/api/pages/pages/${page.id}/grants`)
+          .set('Authorization', ALICE_AUTH)
+          .send({ grants })
+          .expect(400);
+      }
+    });
+  });
+
+  describe('with the pages rules', () => {
+    /**
+     * Pages by Alice: one of each kind a reader may or may not see. Bob is
+     * in team A, which owns `payments`.
+     */
+    async function setup() {
+      const backend = await startBackendWithPolicy(pagesPolicy);
+      const { server, createPage, publish } = backend;
+      const make = async (
+        title: string,
+        options: {
+          visibility?: 'public' | 'restricted';
+          published?: boolean;
+          grants?: Array<{ principalRef: string; role: string }>;
+          auth?: string;
+          entityRef?: string;
+        } = {},
+      ) => {
+        const auth = options.auth ?? ALICE_AUTH;
+        const { page } = await createPage(
+          {
+            title,
+            visibility: options.visibility ?? 'restricted',
+            entityRef: options.entityRef,
+          },
+          auth,
+        );
+        if (options.published) {
+          await publish(page.id, auth);
+        }
+        if (options.grants) {
+          await request(server)
+            .put(`/api/pages/pages/${page.id}/grants`)
+            .set('Authorization', auth)
+            .send({ grants: options.grants })
+            .expect(200);
+        }
+        return page.id as string;
+      };
+      const ids = {
+        publicPage: await make('Public', {
+          visibility: 'public',
+          published: true,
+        }),
+        publicDraft: await make('Public draft', { visibility: 'public' }),
+        restricted: await make('Restricted', { published: true }),
+        viewer: await make('Bob views', {
+          published: true,
+          grants: [{ principalRef: BOB, role: 'viewer' }],
+        }),
+        teamEditor: await make('Team edits', {
+          grants: [{ principalRef: TEAM_A, role: 'editor' }],
+        }),
+        bobAdmin: await make('Bob admins', {
+          grants: [{ principalRef: BOB, role: 'admin' }],
+        }),
+        entity: await make('Payments', {
+          entityRef: 'component:payments',
+          auth: CAROL_AUTH,
+        }),
+      };
+      return { ...backend, ids };
+    }
+
+    async function listTitles(server: any, auth: string, query = '') {
+      const res = await request(server)
+        .get(`/api/pages/pages${query}`)
+        .set('Authorization', auth)
+        .expect(200);
+      return res.body.items.map((p: { title: string }) => p.title);
+    }
+
+    it('lists only the pages each user may see, filtered in the query', async () => {
+      const { server } = await setup();
+      expect(await listTitles(server, BOB_AUTH)).toEqual([
+        'Bob admins',
+        'Bob views',
+        'Payments',
+        'Public',
+        'Team edits',
+      ]);
+      expect(await listTitles(server, DAVE_AUTH)).toEqual(['Public']);
+      expect(await listTitles(server, ALICE_AUTH)).toEqual([
+        'Bob admins',
+        'Bob views',
+        'Public',
+        'Public draft',
+        'Restricted',
+        'Team edits',
+      ]);
+
+      // Pagination is exact, as pages are filtered before the limit.
+      const first = await request(server)
+        .get('/api/pages/pages?limit=2')
+        .set('Authorization', BOB_AUTH)
+        .expect(200);
+      expect(first.body.items).toHaveLength(2);
+      const rest = await request(server)
+        .get(`/api/pages/pages?limit=3&cursor=${first.body.nextCursor}`)
+        .set('Authorization', BOB_AUTH)
+        .expect(200);
+      expect(rest.body.items).toHaveLength(3);
+      expect(rest.body.nextCursor).toBeUndefined();
+    });
+
+    it('lists nothing for a user who may not read', async () => {
+      const { server } = await setup();
+      const res = await request(server)
+        .get('/api/pages/pages')
+        .set('Authorization', mockCredentials.service.header())
+        .expect(200);
+      expect(res.body).toEqual({ items: [] });
+    });
+
+    it('stops users without access from reading pages', async () => {
+      const { server, ids } = await setup();
+      for (const id of [ids.restricted, ids.publicDraft, ids.teamEditor]) {
+        await request(server)
+          .get(`/api/pages/pages/${id}`)
+          .set('Authorization', DAVE_AUTH)
+          .expect(404);
+      }
+      await request(server)
+        .get(`/api/pages/pages/${ids.publicPage}`)
+        .set('Authorization', DAVE_AUTH)
+        .expect(200);
+      await request(server)
+        .get(`/api/pages/pages/${ids.viewer}`)
+        .set('Authorization', BOB_AUTH)
+        .expect(200);
+    });
+
+    it('stops users without access from editing pages', async () => {
+      const { server, ids } = await setup();
+      await request(server)
+        .patch(`/api/pages/pages/${ids.publicPage}`)
+        .set('Authorization', DAVE_AUTH)
+        .send({ title: 'Hijacked' })
+        .expect(403);
+      await request(server)
+        .patch(`/api/pages/pages/${ids.viewer}`)
+        .set('Authorization', BOB_AUTH)
+        .send({ title: 'Hijacked' })
+        .expect(403);
+      await request(server)
+        .patch(`/api/pages/pages/${ids.restricted}`)
+        .set('Authorization', BOB_AUTH)
+        .send({ title: 'Hijacked' })
+        .expect(404);
+
+      // Editors may edit but not publish, delete or manage access.
+      await request(server)
+        .patch(`/api/pages/pages/${ids.teamEditor}`)
+        .set('Authorization', BOB_AUTH)
+        .send({ title: 'Team edits, edited' })
+        .expect(200);
+      await request(server)
+        .post(`/api/pages/pages/${ids.teamEditor}/publish`)
+        .set('Authorization', BOB_AUTH)
+        .expect(403);
+      await request(server)
+        .delete(`/api/pages/pages/${ids.teamEditor}`)
+        .set('Authorization', BOB_AUTH)
+        .expect(403);
+    });
+
+    it('lets only page admins manage grants', async () => {
+      const { server, ids } = await setup();
+      await request(server)
+        .get(`/api/pages/pages/${ids.teamEditor}/grants`)
+        .set('Authorization', BOB_AUTH)
+        .expect(403);
+      await request(server)
+        .put(`/api/pages/pages/${ids.publicPage}/grants`)
+        .set('Authorization', DAVE_AUTH)
+        .send({ grants: [] })
+        .expect(403);
+      await request(server)
+        .get(`/api/pages/pages/${ids.restricted}/grants`)
+        .set('Authorization', DAVE_AUTH)
+        .expect(404);
+
+      const res = await request(server)
+        .put(`/api/pages/pages/${ids.bobAdmin}/grants`)
+        .set('Authorization', BOB_AUTH)
+        .send({ grants: [{ principalRef: DAVE, role: 'viewer' }] })
+        .expect(200);
+      expect(res.body.grants).toEqual([{ principalRef: DAVE, role: 'viewer' }]);
+
+      // Bob gave his own admin grant away. Dave may only view the page,
+      // which is not published yet, so it stays hidden from him.
+      await request(server)
+        .get(`/api/pages/pages/${ids.bobAdmin}/grants`)
+        .set('Authorization', BOB_AUTH)
+        .expect(404);
+      expect(await listTitles(server, DAVE_AUTH)).toEqual(['Public']);
     });
   });
 });

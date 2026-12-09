@@ -126,7 +126,7 @@ export const spec = {
         operationId: 'CreatePage',
         tags: ['Pages'],
         summary:
-          'Create a draft page with its first revision. Requires `pages.page.create`. Without a `slug`, one is derived from the title and made unique under the parent.',
+          'Create a draft page with its first revision. Requires `pages.page.create`. Attaching it to a catalog entity (`entityRef`) requires owning the entity or being in `pages.admins`. Without a `slug`, one is derived from the title and made unique under the parent.',
         requestBody: {
           required: true,
           content: {
@@ -453,6 +453,65 @@ export const spec = {
               'application/json': {
                 schema: {
                   $ref: '#/components/schemas/PageWithContent',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/pages/{pageId}/grants': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/pageId',
+        },
+      ],
+      get: {
+        operationId: 'GetGrants',
+        tags: ['Pages'],
+        summary:
+          'Get the roles granted on the page. Requires `pages.page.manageAccess`.',
+        responses: {
+          '200': {
+            description: "The page's grants.",
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/GrantList',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+      put: {
+        operationId: 'PutGrants',
+        tags: ['Pages'],
+        summary:
+          'Replace the roles granted on the page. Requires `pages.page.manageAccess`.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                $ref: '#/components/schemas/GrantList',
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: "The page's new grants.",
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/GrantList',
                 },
               },
             },
@@ -833,6 +892,35 @@ export const spec = {
           message: {
             type: 'string',
             maxLength: 500,
+          },
+        },
+      },
+      PageGrant: {
+        type: 'object',
+        required: ['principalRef', 'role'],
+        additionalProperties: false,
+        properties: {
+          principalRef: {
+            type: 'string',
+            description: 'A user or group entity ref.',
+          },
+          role: {
+            type: 'string',
+            enum: ['viewer', 'editor', 'admin'],
+          },
+        },
+      },
+      GrantList: {
+        type: 'object',
+        required: ['grants'],
+        additionalProperties: false,
+        properties: {
+          grants: {
+            type: 'array',
+            maxItems: 200,
+            items: {
+              $ref: '#/components/schemas/PageGrant',
+            },
           },
         },
       },
