@@ -1,0 +1,27 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config@4.1.0/schema.json",
+  "baseBranch": "main",
+  "access": "public",
+  "changelog": [
+    "@changesets/changelog-github",
+    { "repo": "beverts312/backstage-v2" }
+  ],
+  "commit": false,
+  "ignore": [],
+  "fixed": [
+    [
+      "@beverts312/backstage-plugin-glossary",
+      "@beverts312/backstage-plugin-glossary-backend",
+      "@beverts312/backstage-plugin-glossary-common",
+      "@beverts312/backstage-plugin-search-backend-module-glossary"
+    ],
+    [
+      "@beverts312/backstage-plugin-pages",
+      "@beverts312/backstage-plugin-pages-backend",
+      "@beverts312/backstage-plugin-pages-common"
+    ]
+  ],
+  "linked": [],
+  "updateInternalDependencies": "patch",
+  "privatePackages": false
+}
