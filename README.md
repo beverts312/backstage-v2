@@ -24,7 +24,8 @@ yarn start
   [plugins/cloud-resources](plugins/cloud-resources/README.md) and
   [plugins/catalog-backend-module-cloud-resources](plugins/catalog-backend-module-cloud-resources/README.md).
 - **Company Calendar**: company events managed by calendar admins, with a
-  calendar page and cards to show them elsewhere. In progress. See
+  calendar page and cards to show them elsewhere. Add users or groups to
+  `calendar.admins` in `app-config.yaml` to let them manage events. See
   [plugins/calendar](plugins/calendar/README.md) and
   [plugins/calendar-backend](plugins/calendar-backend/README.md).
 

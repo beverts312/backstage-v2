@@ -1,0 +1,35 @@
+# Layered over the root app-config.yaml by `yarn start` in this package.
+
+app:
+  # Replaces the root list, which configures plugins the dev app leaves out.
+  extensions:
+    - page:home:
+        config:
+          path: /home
+          defaultConfig:
+            - component: CalendarUpcomingEvents
+              column: 0
+              row: 0
+              width: 6
+              height: 6
+            - component: CalendarMonth
+              column: 6
+              row: 0
+              width: 4
+              height: 6
+
+# The same as in packages/dev-backend/app-config.yaml.
+calendar:
+  categories:
+    - id: holiday
+      label: Holiday
+      color: '#0e8a16'
+    - id: all-hands
+      label: All-hands
+      color: '#1d76db'
+    - id: release
+      label: Release
+      color: '#d93f0b'
+    - id: training
+      label: Training
+      color: '#8250df'

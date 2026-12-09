@@ -4,7 +4,6 @@ import {
   LoggerService,
 } from '@backstage/backend-plugin-api';
 import { RELATION_MEMBER_OF } from '@backstage/catalog-model';
-import { ResponseError } from '@backstage/errors';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import {
   DefaultApiClient,
@@ -12,6 +11,7 @@ import {
   TermInput,
 } from '@beverts312/backstage-plugin-glossary-common';
 import { mockUserToken } from '../users';
+import { json, waitFor } from './util';
 import {
   SeedChangeRequest,
   SeedTerm,
@@ -23,16 +23,6 @@ import {
 const SEED_ADMIN = 'user:default/admin';
 /** Proposes the example change requests; a regular user. */
 const SEED_PROPOSER = 'user:default/bob';
-
-async function json<T>(response: {
-  ok: boolean;
-  json(): Promise<T>;
-}): Promise<T> {
-  if (!response.ok) {
-    throw await ResponseError.fromResponse(response as Response);
-  }
-  return response.json();
-}
 
 export function toInput(term: SeedTerm, ids: Map<string, string>): TermInput {
   return {
@@ -151,21 +141,6 @@ export async function seedGlossary(options: {
       (options.changeRequests ?? seedChangeRequests).length
     } open change requests`,
   );
-}
-
-/** Retries `ready` every half second for up to a minute. */
-async function waitFor(what: string, ready: () => Promise<boolean>) {
-  for (let attempt = 0; attempt < 120; attempt++) {
-    try {
-      if (await ready()) {
-        return;
-      }
-    } catch {
-      // Not listening yet.
-    }
-    await new Promise(resolve => setTimeout(resolve, 500));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
 }
 
 /** Seeds the glossary with example data once the backend has started. */

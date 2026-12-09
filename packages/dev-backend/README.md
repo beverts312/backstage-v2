@@ -1,7 +1,8 @@
 # dev-backend
 
 A backend for working on the app's plugins locally and for e2e tests. It runs
-the real catalog, permission policy, search and glossary plugins, but signs
+the real catalog, permission policy, search, glossary and calendar plugins,
+but signs
 in with mock tokens, so you can act as any user below without an identity
 provider. **Never deploy it.**
 
@@ -9,18 +10,22 @@ provider. **Never deploy it.**
 yarn start   # in this directory; listens on http://localhost:7007
 ```
 
-Then run `yarn start` in `plugins/glossary` for the glossary dev app, which
-lets you pick one of these users.
+Then run `yarn start` in `plugins/glossary` or `plugins/calendar` for that
+plugin's dev app, which lets you pick one of these users.
 
 ## Users
 
 `examples/org.yaml` is loaded into the catalog:
 
-| User                 | Groups            | In the glossary                                   |
-| -------------------- | ----------------- | ------------------------------------------------- |
-| `user:default/admin` | `glossary-admins` | an admin (`glossary.admins` in `app-config.yaml`) |
-| `user:default/alice` | `sre`             | owns the SRE terms, so may edit and review them   |
-| `user:default/bob`   | none              | may only suggest changes                          |
+| User                 | Groups                               | In the glossary                                 | In the calendar                                    |
+| -------------------- | ------------------------------------ | ----------------------------------------------- | -------------------------------------------------- |
+| `user:default/admin` | `glossary-admins`, `calendar-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event |
+| `user:default/alice` | `sre`                                | owns the SRE terms, so may edit and review them | may only see events                                |
+| `user:default/bob`   | none                                 | may only suggest changes                        | may only see events                                |
+
+`examples/catalog.yaml` adds the `developer-portal` and `payments` systems
+and the `payments-api` and `status-page` components, which some example
+events are about.
 
 A user owns what they and their groups own, as with a real sign-in, so the
 app's permission policy (`plugins/permission-backend-module-app-policy`)
@@ -42,6 +47,13 @@ platform terms with acronyms, synonyms and related terms, created by the
 admin, and three open change requests from Bob (an edit, a new term and a
 deletion) for the review inbox. The database is in memory, so each start
 begins from the same data.
+
+The calendar is seeded from `src/seed/calendarData.ts`, with dates around
+the day the backend starts: a monthly all-hands, yearly holidays, weekly
+platform office hours with next week's cancelled and the following week's
+moved to Thursday, a release, a training and an office closure in the next
+two weeks, and a launch ten days ago. The calendar's categories (`holiday`,
+`all-hands`, `release`, `training`) are set in `app-config.yaml`.
 
 Search uses the in-memory Lunr engine. Glossary terms are indexed every 10
 seconds, so new terms can be searched soon after they are added.
