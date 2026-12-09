@@ -1,0 +1,417 @@
+import { TestDatabaseId, TestDatabases } from '@backstage/backend-test-utils';
+import { ConflictError, NotFoundError } from '@backstage/errors';
+import {
+  EMPTY_PAGE_CONTENT,
+  PageContent,
+} from '@internal/backstage-plugin-pages-common';
+import { Knex } from 'knex';
+import { CreatePageOptions, DatabasePagesStore } from './PagesStore';
+import { applyDatabaseMigrations } from './migrations';
+
+jest.setTimeout(60_000);
+
+const USER = 'user:default/alice';
+
+function doc(text: string): PageContent {
+  return {
+    type: 'doc',
+    content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+  };
+}
+
+function pageOptions(
+  overrides: Partial<CreatePageOptions> = {},
+): CreatePageOptions {
+  return {
+    title: 'Getting started',
+    slug: 'getting-started',
+    ownerRef: USER,
+    visibility: 'public',
+    content: doc('Hello world'),
+    createdBy: USER,
+    ...overrides,
+  };
+}
+
+describe('DatabasePagesStore', () => {
+  const databases = TestDatabases.create({ ids: ['POSTGRES_17', 'SQLITE_3'] });
+
+  describe.each(databases.eachSupportedId())('%p', databaseId => {
+    let knex: Knex;
+    let store: DatabasePagesStore;
+
+    beforeEach(async () => {
+      knex = await databases.init(databaseId as TestDatabaseId);
+      await applyDatabaseMigrations(knex);
+      store = await DatabasePagesStore.create({ knex });
+    });
+
+    afterEach(async () => {
+      await knex.destroy();
+    });
+
+    describe('createPage', () => {
+      it('creates a draft page with a first revision', async () => {
+        const page = await store.createPage(
+          pageOptions({ entityRef: 'component:default/foo', message: 'init' }),
+        );
+
+        expect(page).toEqual({
+          id: expect.any(String),
+          slug: 'getting-started',
+          title: 'Getting started',
+          parentId: null,
+          entityRef: 'component:default/foo',
+          ownerRef: USER,
+          visibility: 'public',
+          status: 'draft',
+          latestRevisionId: expect.any(String),
+          publishedRevisionId: null,
+          createdBy: USER,
+          createdAt: expect.any(String),
+          updatedAt: expect.any(String),
+        });
+        await expect(store.getPage(page.id)).resolves.toEqual(page);
+
+        const revision = await store.getRevision(
+          page.id,
+          page.latestRevisionId,
+        );
+        expect(revision).toEqual({
+          id: page.latestRevisionId,
+          pageId: page.id,
+          title: 'Getting started',
+          authorRef: USER,
+          message: 'init',
+          createdAt: expect.any(String),
+          content: doc('Hello world'),
+        });
+        const row = await knex('page_revisions')
+          .where({ id: page.latestRevisionId })
+          .first();
+        expect(row.content_text).toBe('Hello world');
+      });
+
+      it('rejects duplicate top-level slugs', async () => {
+        await store.createPage(pageOptions());
+        await expect(store.createPage(pageOptions())).rejects.toThrow(
+          ConflictError,
+        );
+      });
+
+      it('scopes slug uniqueness to the parent', async () => {
+        const a = await store.createPage(pageOptions({ slug: 'a' }));
+        const b = await store.createPage(pageOptions({ slug: 'b' }));
+        await store.createPage(pageOptions({ slug: 'intro', parentId: a.id }));
+        await store.createPage(pageOptions({ slug: 'intro', parentId: b.id }));
+        await store.createPage(pageOptions({ slug: 'intro' }));
+
+        await expect(
+          store.createPage(pageOptions({ slug: 'intro', parentId: a.id })),
+        ).rejects.toThrow(ConflictError);
+      });
+
+      it('allows reusing the slug of a deleted page', async () => {
+        const page = await store.createPage(pageOptions());
+        await store.deletePage(page.id);
+        await expect(store.createPage(pageOptions())).resolves.toMatchObject({
+          slug: 'getting-started',
+        });
+      });
+
+      it('rejects a missing or deleted parent', async () => {
+        await expect(
+          store.createPage(
+            pageOptions({ parentId: '00000000-0000-4000-8000-000000000000' }),
+          ),
+        ).rejects.toThrow(NotFoundError);
+
+        const parent = await store.createPage(pageOptions({ slug: 'parent' }));
+        await store.deletePage(parent.id);
+        await expect(
+          store.createPage(pageOptions({ parentId: parent.id })),
+        ).rejects.toThrow(NotFoundError);
+      });
+    });
+
+    describe('getPageBySlug', () => {
+      it('finds pages by parent and slug', async () => {
+        const root = await store.createPage(pageOptions({ slug: 'root' }));
+        const child = await store.createPage(
+          pageOptions({ slug: 'child', parentId: root.id }),
+        );
+
+        await expect(store.getPageBySlug(null, 'root')).resolves.toEqual(root);
+        await expect(store.getPageBySlug(root.id, 'child')).resolves.toEqual(
+          child,
+        );
+        await expect(
+          store.getPageBySlug(null, 'child'),
+        ).resolves.toBeUndefined();
+      });
+    });
+
+    describe('listPages', () => {
+      it('filters by parent, entity and status', async () => {
+        const b = await store.createPage(
+          pageOptions({ title: 'B', slug: 'b' }),
+        );
+        const a = await store.createPage(
+          pageOptions({
+            title: 'A',
+            slug: 'a',
+            entityRef: 'component:default/foo',
+          }),
+        );
+        const child = await store.createPage(
+          pageOptions({ title: 'C', slug: 'c', parentId: a.id }),
+        );
+        const published = await store.setPublishedRevision(
+          b.id,
+          b.latestRevisionId,
+        );
+
+        const ids = (pages: { id: string }[]) => pages.map(p => p.id);
+        expect(ids(await store.listPages())).toEqual([a.id, b.id, child.id]);
+        expect(ids(await store.listPages({ parentId: null }))).toEqual([
+          a.id,
+          b.id,
+        ]);
+        expect(ids(await store.listPages({ parentId: a.id }))).toEqual([
+          child.id,
+        ]);
+        expect(
+          ids(await store.listPages({ entityRef: 'component:default/foo' })),
+        ).toEqual([a.id]);
+        await expect(store.listPages({ status: 'published' })).resolves.toEqual(
+          [published],
+        );
+        expect(ids(await store.listPages({ limit: 1, offset: 1 }))).toEqual([
+          b.id,
+        ]);
+      });
+
+      it('excludes deleted pages', async () => {
+        const page = await store.createPage(pageOptions());
+        await store.deletePage(page.id);
+        await expect(store.listPages()).resolves.toEqual([]);
+        await expect(store.getPage(page.id)).resolves.toBeUndefined();
+      });
+    });
+
+    describe('updatePage', () => {
+      it('updates metadata', async () => {
+        const page = await store.createPage(pageOptions());
+        const updated = await store.updatePage(page.id, {
+          title: 'Renamed',
+          slug: 'renamed',
+          ownerRef: 'group:default/team',
+          visibility: 'restricted',
+        });
+        expect(updated).toMatchObject({
+          title: 'Renamed',
+          slug: 'renamed',
+          ownerRef: 'group:default/team',
+          visibility: 'restricted',
+          latestRevisionId: page.latestRevisionId,
+        });
+      });
+
+      it('moves pages within the tree', async () => {
+        const a = await store.createPage(pageOptions({ slug: 'a' }));
+        const b = await store.createPage(pageOptions({ slug: 'b' }));
+        await expect(
+          store.updatePage(b.id, { parentId: a.id }),
+        ).resolves.toMatchObject({ parentId: a.id });
+        await expect(
+          store.updatePage(b.id, { parentId: null }),
+        ).resolves.toMatchObject({ parentId: null });
+      });
+
+      it('rejects cycles', async () => {
+        const a = await store.createPage(pageOptions({ slug: 'a' }));
+        const b = await store.createPage(
+          pageOptions({ slug: 'b', parentId: a.id }),
+        );
+        const c = await store.createPage(
+          pageOptions({ slug: 'c', parentId: b.id }),
+        );
+        await expect(
+          store.updatePage(a.id, { parentId: a.id }),
+        ).rejects.toThrow(ConflictError);
+        await expect(
+          store.updatePage(a.id, { parentId: c.id }),
+        ).rejects.toThrow(ConflictError);
+      });
+
+      it('rejects slug conflicts and missing pages', async () => {
+        await store.createPage(pageOptions({ slug: 'a' }));
+        const b = await store.createPage(pageOptions({ slug: 'b' }));
+        await expect(store.updatePage(b.id, { slug: 'a' })).rejects.toThrow(
+          ConflictError,
+        );
+        await expect(
+          store.updatePage('00000000-0000-4000-8000-000000000000', {
+            title: 'x',
+          }),
+        ).rejects.toThrow(NotFoundError);
+      });
+    });
+
+    describe('revisions', () => {
+      it('appends revisions and lists them newest first', async () => {
+        const page = await store.createPage(pageOptions());
+        const second = await store.appendRevision(page.id, {
+          title: 'Second',
+          content: doc('Second body'),
+          authorRef: 'user:default/bob',
+          message: 'edit',
+        });
+        const third = await store.appendRevision(page.id, {
+          title: 'Third',
+          content: EMPTY_PAGE_CONTENT,
+          authorRef: USER,
+        });
+
+        const updated = await store.getPage(page.id);
+        expect(updated).toMatchObject({
+          title: 'Third',
+          latestRevisionId: third.id,
+          publishedRevisionId: null,
+        });
+
+        const revisions = await store.listRevisions(page.id);
+        expect(revisions.map(r => r.id)).toEqual([
+          third.id,
+          second.id,
+          page.latestRevisionId,
+        ]);
+        expect(revisions[1]).toEqual({
+          id: second.id,
+          pageId: page.id,
+          title: 'Second',
+          authorRef: 'user:default/bob',
+          message: 'edit',
+          createdAt: second.createdAt,
+        });
+        expect(revisions[0].message).toBeNull();
+        await expect(
+          store.listRevisions(page.id, { limit: 1, offset: 1 }),
+        ).resolves.toEqual([revisions[1]]);
+
+        await expect(store.getRevision(page.id, second.id)).resolves.toEqual(
+          second,
+        );
+        const row = await knex('page_revisions')
+          .where({ id: second.id })
+          .first();
+        expect(row.content_text).toBe('Second body');
+      });
+
+      it('does not return revisions of other or deleted pages', async () => {
+        const a = await store.createPage(pageOptions({ slug: 'a' }));
+        const b = await store.createPage(pageOptions({ slug: 'b' }));
+        await expect(
+          store.getRevision(b.id, a.latestRevisionId),
+        ).resolves.toBeUndefined();
+
+        await store.deletePage(a.id);
+        await expect(
+          store.getRevision(a.id, a.latestRevisionId),
+        ).resolves.toBeUndefined();
+        await expect(store.listRevisions(a.id)).rejects.toThrow(NotFoundError);
+        await expect(
+          store.appendRevision(a.id, {
+            title: 'x',
+            content: EMPTY_PAGE_CONTENT,
+            authorRef: USER,
+          }),
+        ).rejects.toThrow(NotFoundError);
+      });
+    });
+
+    describe('setPublishedRevision', () => {
+      it('publishes and unpublishes', async () => {
+        const page = await store.createPage(pageOptions());
+        const published = await store.setPublishedRevision(
+          page.id,
+          page.latestRevisionId,
+        );
+        expect(published).toMatchObject({
+          status: 'published',
+          publishedRevisionId: page.latestRevisionId,
+        });
+
+        const draft = await store.appendRevision(page.id, {
+          title: 'Draft',
+          content: EMPTY_PAGE_CONTENT,
+          authorRef: USER,
+        });
+        await expect(store.getPage(page.id)).resolves.toMatchObject({
+          status: 'published',
+          latestRevisionId: draft.id,
+          publishedRevisionId: page.latestRevisionId,
+        });
+
+        await expect(
+          store.setPublishedRevision(page.id, null),
+        ).resolves.toMatchObject({
+          status: 'draft',
+          publishedRevisionId: null,
+        });
+      });
+
+      it("rejects another page's revision", async () => {
+        const a = await store.createPage(pageOptions({ slug: 'a' }));
+        const b = await store.createPage(pageOptions({ slug: 'b' }));
+        await expect(
+          store.setPublishedRevision(a.id, b.latestRevisionId),
+        ).rejects.toThrow(NotFoundError);
+      });
+    });
+
+    describe('deletePage', () => {
+      it('refuses to delete a page with live children', async () => {
+        const parent = await store.createPage(pageOptions({ slug: 'parent' }));
+        const child = await store.createPage(
+          pageOptions({ slug: 'child', parentId: parent.id }),
+        );
+        await expect(store.deletePage(parent.id)).rejects.toThrow(
+          ConflictError,
+        );
+
+        await store.deletePage(child.id);
+        await store.deletePage(parent.id);
+        await expect(store.getPage(parent.id)).resolves.toBeUndefined();
+        await expect(store.deletePage(parent.id)).rejects.toThrow(
+          NotFoundError,
+        );
+      });
+    });
+
+    describe('entity owner refs', () => {
+      it('replaces and lists owner refs', async () => {
+        const page = await store.createPage(pageOptions());
+        await expect(store.getEntityOwnerRefs(page.id)).resolves.toEqual([]);
+
+        await store.setEntityOwnerRefs(page.id, [
+          'group:default/b',
+          'group:default/a',
+          'group:default/a',
+        ]);
+        await expect(store.getEntityOwnerRefs(page.id)).resolves.toEqual([
+          'group:default/a',
+          'group:default/b',
+        ]);
+
+        await store.setEntityOwnerRefs(page.id, ['user:default/alice']);
+        await expect(store.getEntityOwnerRefs(page.id)).resolves.toEqual([
+          'user:default/alice',
+        ]);
+
+        await store.setEntityOwnerRefs(page.id, []);
+        await expect(store.getEntityOwnerRefs(page.id)).resolves.toEqual([]);
+      });
+    });
+  });
+});
