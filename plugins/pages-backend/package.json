@@ -26,9 +26,11 @@
   "dependencies": {
     "@backstage/backend-defaults": "^0.19.0",
     "@backstage/backend-plugin-api": "^1.12.0",
+    "@backstage/errors": "^1.4.0",
     "@internal/backstage-plugin-pages-common": "workspace:^",
     "express": "^4.14.0",
-    "express-promise-router": "^4.1.0"
+    "express-promise-router": "^4.1.0",
+    "knex": "^3.1.0"
   },
   "devDependencies": {
     "@backstage/backend-test-utils": "^1.12.0",
@@ -38,6 +40,7 @@
     "supertest": "^6.2.4"
   },
   "files": [
-    "dist"
+    "dist",
+    "migrations"
   ]
 }
