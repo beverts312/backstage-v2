@@ -2,6 +2,10 @@
   "name": "root",
   "version": "1.0.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/beverts312/backstage-v2"
+  },
   "engines": {
     "node": "^24.15.0 || ^26.13.0"
   },

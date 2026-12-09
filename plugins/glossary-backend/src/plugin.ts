@@ -5,7 +5,7 @@ import {
 import {
   GLOSSARY_PLUGIN_ID,
   glossaryPermissions,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import { DatabaseGlossaryStore } from './database/GlossaryStore';
 import { applyDatabaseMigrations } from './database/migrations';
 import { glossaryTermPermissionResourceRef, isTermOwner } from './permissions';

@@ -4,6 +4,11 @@
   "main": "dist/index.cjs.js",
   "types": "src/index.ts",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/beverts312/backstage-v2",
+    "directory": "packages/backend"
+  },
   "backstage": {
     "role": "backend"
   },
@@ -45,10 +50,10 @@
     "@backstage/plugin-signals-backend": "^0.3.21",
     "@backstage/plugin-techdocs-backend": "^2.4.3",
     "@backstage/plugin-user-settings-backend": "^0.4.9",
-    "@internal/backstage-plugin-glossary-backend": "workspace:^",
-    "@internal/backstage-plugin-pages-backend": "workspace:^",
+    "@beverts312/backstage-plugin-glossary-backend": "workspace:^",
+    "@beverts312/backstage-plugin-pages-backend": "workspace:^",
+    "@beverts312/backstage-plugin-search-backend-module-glossary": "workspace:^",
     "@internal/backstage-plugin-permission-backend-module-app-policy": "workspace:^",
-    "@internal/backstage-plugin-search-backend-module-glossary": "workspace:^",
     "app": "link:../app",
     "better-sqlite3": "^12.0.0",
     "node-gyp": "^10.0.0",

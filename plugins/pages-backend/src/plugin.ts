@@ -2,7 +2,7 @@ import {
   coreServices,
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
-import { PAGES_PLUGIN_ID } from '@internal/backstage-plugin-pages-common';
+import { PAGES_PLUGIN_ID } from '@beverts312/backstage-plugin-pages-common';
 import { DatabasePagesStore } from './database/PagesStore';
 import { applyDatabaseMigrations } from './database/migrations';
 import { createRouter } from './router';

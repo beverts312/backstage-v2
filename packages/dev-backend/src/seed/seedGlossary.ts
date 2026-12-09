@@ -10,7 +10,7 @@ import {
   DefaultApiClient,
   GlossaryTerm,
   TermInput,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import { mockUserToken } from '../users';
 import {
   SeedChangeRequest,

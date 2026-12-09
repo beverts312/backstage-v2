@@ -2,7 +2,7 @@ import { Link } from '@backstage/core-components';
 import { useApi, useRouteRef } from '@backstage/frontend-plugin-api';
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
 import { Alert, Flex, Text } from '@backstage/ui';
-import { GlossaryTerm } from '@internal/backstage-plugin-glossary-common';
+import { GlossaryTerm } from '@beverts312/backstage-plugin-glossary-common';
 import useAsync from 'react-use/esm/useAsync';
 import { glossaryApiRef } from '../../api';
 import { changeRequestRouteRef } from '../../routes';

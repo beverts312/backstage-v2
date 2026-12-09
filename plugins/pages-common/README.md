@@ -1,7 +1,7 @@
-# @internal/backstage-plugin-pages-common
+# @beverts312/backstage-plugin-pages-common
 
-Shared contract for the Pages plugin, used by both `@internal/backstage-plugin-pages`
-(frontend) and `@internal/backstage-plugin-pages-backend`.
+Shared contract for the Pages plugin, used by both `@beverts312/backstage-plugin-pages`
+(frontend) and `@beverts312/backstage-plugin-pages-backend`.
 
 [Zod](https://zod.dev) schemas are the single source of truth: TypeScript types are
 inferred from them, the backend validates requests with them, and the frontend uses

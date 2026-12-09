@@ -3,7 +3,7 @@ import { ConflictError, NotFoundError } from '@backstage/errors';
 import {
   EMPTY_PAGE_CONTENT,
   PageContent,
-} from '@internal/backstage-plugin-pages-common';
+} from '@beverts312/backstage-plugin-pages-common';
 import { Knex } from 'knex';
 import { CreatePageOptions, DatabasePagesStore } from './PagesStore';
 import { applyDatabaseMigrations } from './migrations';

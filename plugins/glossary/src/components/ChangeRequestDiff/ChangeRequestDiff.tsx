@@ -3,7 +3,7 @@ import { Flex, Tab, TabList, TabPanel, Tabs, Text } from '@backstage/ui';
 import {
   TermAlias,
   TermInput,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import { CSSProperties, ReactNode, useMemo } from 'react';
 import { TermLinkById } from '../TermLink';
 import { SetChange, ValueChange, diffTerm } from './diffTerm';

@@ -5,7 +5,7 @@ import {
   NotAllowedError,
   NotFoundError,
 } from '@backstage/errors';
-import { TermInput } from '@internal/backstage-plugin-glossary-common';
+import { TermInput } from '@beverts312/backstage-plugin-glossary-common';
 import { Knex } from 'knex';
 import {
   CreateChangeRequestOptions,

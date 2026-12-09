@@ -1,4 +1,4 @@
-import { GlossaryTerm } from '@internal/backstage-plugin-glossary-common';
+import { GlossaryTerm } from '@beverts312/backstage-plugin-glossary-common';
 import { TermFormValues } from './TermForm';
 
 /** The form's starting values for an existing term. */

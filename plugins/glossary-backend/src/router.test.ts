@@ -9,7 +9,7 @@ import {
   PolicyDecision,
   QueryPermissionRequest,
 } from '@backstage/plugin-permission-common';
-import { TermInput } from '@internal/backstage-plugin-glossary-common';
+import { TermInput } from '@beverts312/backstage-plugin-glossary-common';
 import request from 'supertest';
 import { glossaryTermConditions } from './permissions';
 import { glossaryPlugin } from './plugin';

@@ -1,6 +1,6 @@
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
 import { Flex, Text } from '@backstage/ui';
-import { ChangeRequest } from '@internal/backstage-plugin-glossary-common';
+import { ChangeRequest } from '@beverts312/backstage-plugin-glossary-common';
 import { ReactNode } from 'react';
 import { formatTimestamp } from '../TermPage/RevisionHistory';
 

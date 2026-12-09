@@ -5,7 +5,7 @@ import {
   useRouteRef,
 } from '@backstage/frontend-plugin-api';
 import { Alert, Flex, Text } from '@backstage/ui';
-import { ChangeRequest } from '@internal/backstage-plugin-glossary-common';
+import { ChangeRequest } from '@beverts312/backstage-plugin-glossary-common';
 import { useMemo, useState } from 'react';
 import { glossaryApiRef } from '../../api';
 import { rootRouteRef, termRouteRef } from '../../routes';

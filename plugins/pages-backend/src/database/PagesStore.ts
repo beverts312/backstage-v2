@@ -8,7 +8,7 @@ import {
   PageStatus,
   PageVisibility,
   contentToText,
-} from '@internal/backstage-plugin-pages-common';
+} from '@beverts312/backstage-plugin-pages-common';
 import { randomUUID } from 'node:crypto';
 import { Knex } from 'knex';
 

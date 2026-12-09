@@ -11,7 +11,7 @@ import {
   glossaryTermCreatePermission,
   glossaryTermDeletePermission,
   glossaryTermUpdatePermission,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import { useApi, identityApiRef } from '@backstage/frontend-plugin-api';
 import useAsync from 'react-use/esm/useAsync';
 

@@ -1,8 +1,7 @@
 {
-  "name": "@internal/backstage-plugin-glossary-common",
+  "name": "@beverts312/backstage-plugin-glossary-common",
   "version": "0.1.0",
-  "license": "UNLICENSED",
-  "private": true,
+  "license": "Apache-2.0",
   "description": "Common functionalities for the glossary plugin",
   "main": "src/index.ts",
   "types": "src/index.ts",
@@ -12,9 +11,19 @@
     "module": "dist/index.esm.js",
     "types": "dist/index.d.ts"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/beverts312/backstage-v2",
+    "directory": "plugins/glossary-common"
+  },
   "backstage": {
     "role": "common-library",
-    "pluginId": "glossary"
+    "pluginId": "glossary",
+    "pluginPackages": [
+      "@beverts312/backstage-plugin-glossary",
+      "@beverts312/backstage-plugin-glossary-backend",
+      "@beverts312/backstage-plugin-glossary-common"
+    ]
   },
   "sideEffects": false,
   "scripts": {

@@ -26,7 +26,7 @@ import {
   TermInput,
   normalizeTermName,
   termInputSchema,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import { ReactNode, useEffect, useState } from 'react';
 import { glossaryApiRef } from '../../api';
 import { Conflict, conflictOf, errorMessage } from '../../api/conflicts';

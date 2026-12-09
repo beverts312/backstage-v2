@@ -1,7 +1,7 @@
 import {
   TermAlias,
   TermInput,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import { diffWords } from 'diff';
 
 /** A single value before and after a change; either side may be missing. */

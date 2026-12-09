@@ -21,7 +21,7 @@ import { generateProjects } from '@backstage/e2e-test-utils/playwright';
  * The glossary's e2e tests run against its dev app and packages/dev-backend,
  * which sign in with mock users, on ports of their own.
  */
-const GLOSSARY_PROJECT = '@internal/backstage-plugin-glossary';
+const GLOSSARY_PROJECT = '@beverts312/backstage-plugin-glossary';
 const GLOSSARY_E2E_CONFIG = '../../plugins/glossary/e2e-tests/app-config.yaml';
 const GLOSSARY_APP_URL = 'http://localhost:3001';
 

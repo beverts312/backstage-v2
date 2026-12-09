@@ -1,5 +1,5 @@
 import { ResponseError } from '@backstage/errors';
-import { RelatedTermRef } from '@internal/backstage-plugin-glossary-common';
+import { RelatedTermRef } from '@beverts312/backstage-plugin-glossary-common';
 
 /** Why a write was refused with a 409, as far as the form needs to know. */
 export type Conflict =

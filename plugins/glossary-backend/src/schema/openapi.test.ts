@@ -5,7 +5,7 @@ import {
   MAX_RELATED_TERMS,
   MAX_TERM_DEFINITION_LENGTH,
   MAX_TERM_NAME_LENGTH,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parse } from 'yaml';

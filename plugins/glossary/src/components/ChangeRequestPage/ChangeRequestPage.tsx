@@ -18,7 +18,7 @@ import {
   ChangeRequestAction,
   ChangeRequestStatus,
   GlossaryTerm,
-} from '@internal/backstage-plugin-glossary-common';
+} from '@beverts312/backstage-plugin-glossary-common';
 import { useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import useAsyncRetry from 'react-use/esm/useAsyncRetry';

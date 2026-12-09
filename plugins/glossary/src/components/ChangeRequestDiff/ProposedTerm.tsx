@@ -1,7 +1,7 @@
 import { MarkdownContent } from '@backstage/core-components';
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
 import { Flex, Tag, TagGroup, Text } from '@backstage/ui';
-import { TermInput } from '@internal/backstage-plugin-glossary-common';
+import { TermInput } from '@beverts312/backstage-plugin-glossary-common';
 import { ReactNode } from 'react';
 import { TermLinkById } from '../TermLink';
 

@@ -2,7 +2,7 @@ import {
   createFrontendPlugin,
   PageBlueprint,
 } from '@backstage/frontend-plugin-api';
-import { PAGES_PLUGIN_ID } from '@internal/backstage-plugin-pages-common';
+import { PAGES_PLUGIN_ID } from '@beverts312/backstage-plugin-pages-common';
 import { RiFileTextLine } from '@remixicon/react';
 import { rootRouteRef } from './routes';
 

@@ -2,7 +2,7 @@ import {
   SearchFilterResultTypeBlueprint,
   SearchResultListItemBlueprint,
 } from '@backstage/plugin-search-react/alpha';
-import { GLOSSARY_TERM_RESOURCE_TYPE } from '@internal/backstage-plugin-glossary-common';
+import { GLOSSARY_TERM_RESOURCE_TYPE } from '@beverts312/backstage-plugin-glossary-common';
 import { RiBookOpenLine } from '@remixicon/react';
 
 /** The search document type of glossary terms; see the search collator. */
