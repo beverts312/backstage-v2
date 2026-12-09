@@ -18,6 +18,11 @@ yarn start
   [plugins/glossary-backend](plugins/glossary-backend/README.md) and
   [plugins/search-backend-module-glossary](plugins/search-backend-module-glossary/README.md).
 - **Pages**: see [plugins/pages](plugins/pages).
+- **Cloud Resources**: vendor-agnostic cloud resource types (`account`,
+  `network`, `bucket`, `database`, …) for catalog `Resource` entities, with
+  pages and cards to view them. In progress. See
+  [plugins/cloud-resources](plugins/cloud-resources/README.md) and
+  [plugins/catalog-backend-module-cloud-resources](plugins/catalog-backend-module-cloud-resources/README.md).
 - **Company Calendar**: company events managed by calendar admins, with a
   calendar page and cards to show them elsewhere. In progress. See
   [plugins/calendar](plugins/calendar/README.md) and
@@ -34,6 +39,7 @@ The plugins are published to npm and versioned separately from the app:
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Glossary         | `@beverts312/backstage-plugin-glossary`, `@beverts312/backstage-plugin-glossary-backend`, `@beverts312/backstage-plugin-glossary-common`, `@beverts312/backstage-plugin-search-backend-module-glossary` |
 | Pages            | `@beverts312/backstage-plugin-pages`, `@beverts312/backstage-plugin-pages-backend`, `@beverts312/backstage-plugin-pages-common`                                                                         |
+| Cloud Resources  | `@beverts312/backstage-plugin-cloud-resources`, `@beverts312/backstage-plugin-catalog-backend-module-cloud-resources`, `@beverts312/backstage-plugin-cloud-resources-common`                            |
 | Company Calendar | `@beverts312/backstage-plugin-calendar`, `@beverts312/backstage-plugin-calendar-backend`, `@beverts312/backstage-plugin-calendar-common`                                                                |
 
 The app (`packages/app`, `packages/backend`, `packages/dev-backend`) and
@@ -91,11 +97,22 @@ so CI does not run on the version PR. It only changes versions and changelogs.
 
 ### Setup
 
-- **`NPM_TOKEN` secret:** create a granular access token on npmjs.com with
-  read and write access to the `@beverts312` packages (and, for the first
-  publish, permission to create packages in the scope). Store it as a
-  repository secret: Settings → Secrets and variables → Actions →
-  `NPM_TOKEN`. The workflow passes it to Yarn as `YARN_NPM_AUTH_TOKEN`.
+- **npm trusted publishing:** the workflow publishes with a short-lived token
+  from npm's [trusted publishing](https://docs.npmjs.com/trusted-publishers),
+  so no npm token is stored in GitHub, and each release gets a provenance
+  statement. For each published package on npmjs.com, open Settings →
+  Trusted publishing → GitHub Actions and enter owner `beverts312`,
+  repository `backstage-v2` and workflow `release.yml`, with no environment.
+- **New packages:** npm only allows a trusted publisher on a package that
+  already exists. Publish a new package's first version by hand, then add its
+  trusted publisher before the next release:
+
+  ```sh
+  yarn tsc
+  yarn workspace <package-name> build
+  yarn workspace <package-name> npm publish --access public
+  ```
+
 - **Workflow permissions:** under Settings → Actions → General, enable
   "Allow GitHub Actions to create and approve pull requests" so the workflow
   can open the version PR.

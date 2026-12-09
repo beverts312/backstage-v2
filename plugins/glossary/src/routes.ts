@@ -18,6 +18,12 @@ export const changeRequestRouteRef = createSubRouteRef({
   path: '/change-requests/:id',
 });
 
+/** The CSV import, at `/glossary/import`. */
+export const importRouteRef = createSubRouteRef({
+  parent: rootRouteRef,
+  path: '/import',
+});
+
 /** The review inbox and the user's own proposals, at `/glossary/reviews`. */
 export const reviewsRouteRef = createSubRouteRef({
   parent: rootRouteRef,

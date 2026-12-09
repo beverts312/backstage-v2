@@ -20,6 +20,11 @@ code is out of date.
   term IDs and the owner. It also enforces the rules the spec cannot express:
   names and aliases must be unique after normalisation, related term IDs must be
   unique, and the owner must be a user or group entity reference.
+- **CSV import** (`csvImport.ts`): `parseGlossaryCsv` reads and validates an
+  import CSV (columns `name`, `definition`, `owner`, `acronyms`, `synonyms`,
+  `related`), checking each row with `termInputSchema` and the rows against
+  each other. It runs in the browser and the backend. `GLOSSARY_CSV_TEMPLATE`
+  is a starter file.
 - **Normalisation** (`normalize.ts`): `normalizeTermName` folds case, whitespace
   and punctuation so that `Single Sign-On` and `single sign on`, or `U.S.A.` and
   `USA`, compare equal, while `C`, `C++` and `C#` stay distinct.

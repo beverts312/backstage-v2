@@ -5,7 +5,10 @@ import {
   NotAllowedError,
   NotFoundError,
 } from '@backstage/errors';
-import { TermInput } from '@beverts312/backstage-plugin-glossary-common';
+import {
+  TermInput,
+  parseGlossaryCsv,
+} from '@beverts312/backstage-plugin-glossary-common';
 import { Knex } from 'knex';
 import {
   CreateChangeRequestOptions,
@@ -486,6 +489,202 @@ describe('DatabaseGlossaryStore', () => {
             authorRef: ALICE,
           }),
         ).rejects.toThrow(NotFoundError);
+      });
+    });
+
+    describe('importTerms', () => {
+      const HEADER = 'name,definition,owner,acronyms,synonyms,related';
+
+      function importCsv(lines: string[], dryRun = false) {
+        const { rows, errors } = parseGlossaryCsv(
+          [HEADER, ...lines].join('\n'),
+        );
+        expect(errors).toEqual([]);
+        return store.importTerms({ rows, authorRef: BOB, dryRun });
+      }
+
+      async function relatedNames(slug: string) {
+        const term = await store.getTermBySlug(slug);
+        return term!.relatedTerms.map(t => t.name);
+      }
+
+      it('creates terms related to each other and to existing terms', async () => {
+        const existing = await create({ name: 'Error Budget', aliases: [] });
+
+        const result = await importCsv([
+          'Service Level Objective,A target.,group:sre,SLO,,Service Level Indicator; error budget',
+          'Service Level Indicator,A measure.,user:ada,SLI,,',
+        ]);
+
+        expect(result).toEqual({
+          applied: true,
+          summary: { created: 2, updated: 0, unchanged: 0 },
+          rows: [
+            {
+              row: 2,
+              name: 'Service Level Objective',
+              action: 'create',
+              slug: 'service-level-objective',
+              termId: expect.any(String),
+            },
+            {
+              row: 3,
+              name: 'Service Level Indicator',
+              action: 'create',
+              slug: 'service-level-indicator',
+              termId: expect.any(String),
+            },
+          ],
+          errors: [],
+        });
+        const slo = await store.getTermBySlug('service-level-objective');
+        expect(slo).toMatchObject({
+          aliases: [{ alias: 'SLO', kind: 'acronym' }],
+          ownerRef: SRE,
+          createdBy: BOB,
+        });
+        expect(await relatedNames('service-level-objective')).toEqual([
+          'Error Budget',
+          'Service Level Indicator',
+        ]);
+        expect(await relatedNames('service-level-indicator')).toEqual([
+          'Service Level Objective',
+        ]);
+        expect(await relatedNames(existing.slug)).toEqual([
+          'Service Level Objective',
+        ]);
+        await expect(store.listRevisions(slo!.id)).resolves.toMatchObject({
+          totalCount: 1,
+          items: [{ authorRef: BOB }],
+        });
+      });
+
+      it('updates terms matched by name and skips unchanged ones', async () => {
+        const slo = await create();
+        const other = await create({ name: 'Toil', aliases: [] });
+        const outside = await create({
+          name: 'Error Budget',
+          aliases: [],
+          relatedTermIds: [slo.id],
+        });
+        const lines = [
+          'service level objective,A new definition.,user:ada,SLO,,',
+          'Toil,A target value for a **service level indicator**.,group:sre,,,',
+        ];
+
+        const first = await importCsv(lines);
+        expect(first.summary).toEqual({ created: 0, updated: 1, unchanged: 1 });
+        expect(first.rows.map(r => [r.action, r.termId, r.slug])).toEqual([
+          ['update', slo.id, slo.slug],
+          ['unchanged', other.id, other.slug],
+        ]);
+        const updated = await store.getTerm(slo.id);
+        expect(updated).toMatchObject({
+          name: 'service level objective',
+          definition: 'A new definition.',
+          ownerRef: 'user:default/ada',
+        });
+        // Relations to terms outside the file are kept.
+        expect(updated!.relatedTerms.map(t => t.id)).toEqual([outside.id]);
+        await expect(store.listRevisions(slo.id)).resolves.toMatchObject({
+          totalCount: 2,
+        });
+        await expect(store.listRevisions(other.id)).resolves.toMatchObject({
+          totalCount: 1,
+        });
+
+        const again = await importCsv(lines);
+        expect(again.summary).toEqual({ created: 0, updated: 0, unchanged: 2 });
+        await expect(store.listRevisions(slo.id)).resolves.toMatchObject({
+          totalCount: 2,
+        });
+      });
+
+      it('lets updated terms swap aliases', async () => {
+        await create({
+          name: 'Alpha',
+          aliases: [{ alias: 'A1', kind: 'acronym' }],
+        });
+        await create({
+          name: 'Beta',
+          aliases: [{ alias: 'B1', kind: 'acronym' }],
+        });
+
+        const result = await importCsv([
+          'Alpha,Def.,group:sre,B1,,',
+          'Beta,Def.,group:sre,A1,,',
+        ]);
+
+        expect(result.errors).toEqual([]);
+        expect((await store.getTermBySlug('alpha'))!.aliases).toEqual([
+          { alias: 'B1', kind: 'acronym' },
+        ]);
+      });
+
+      it('reports every failing row and writes nothing', async () => {
+        await create();
+
+        const result = await importCsv([
+          'New Term,Def.,group:sre,,,',
+          'Objective,Def.,group:sre,,slo,',
+          'Other,Def.,group:sre,,,Missing Term',
+        ]);
+
+        expect(result).toEqual({
+          applied: false,
+          summary: { created: 0, updated: 0, unchanged: 0 },
+          rows: [],
+          errors: [
+            {
+              row: 4,
+              field: 'related',
+              message:
+                'Related term "Missing Term" is not in the file or the glossary',
+            },
+            {
+              row: 3,
+              field: 'synonyms',
+              message:
+                "'slo' is already the name or an alias of the term 'Service Level Objective'",
+            },
+          ],
+        });
+        await expect(store.listTerms()).resolves.toMatchObject({
+          totalCount: 1,
+        });
+      });
+
+      it('reports a dry run without writing it', async () => {
+        const slo = await create();
+
+        const result = await importCsv(
+          [
+            'Service Level Objective,Changed.,group:sre,SLO,,',
+            'Import,Def.,group:sre,,,',
+          ],
+          true,
+        );
+
+        expect(result).toEqual({
+          applied: false,
+          summary: { created: 1, updated: 1, unchanged: 0 },
+          rows: [
+            {
+              row: 2,
+              name: 'Service Level Objective',
+              action: 'update',
+              slug: slo.slug,
+              termId: slo.id,
+            },
+            // 'import' is a reserved slug.
+            { row: 3, name: 'Import', action: 'create', slug: 'import-2' },
+          ],
+          errors: [],
+        });
+        await expect(store.getTerm(slo.id)).resolves.toEqual(slo);
+        await expect(store.listTerms()).resolves.toMatchObject({
+          totalCount: 1,
+        });
       });
     });
 

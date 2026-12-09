@@ -17,6 +17,13 @@ const acronym = `GD${id.toUpperCase()}`;
 const definition =
   'A planned exercise in which a team breaks part of a system on purpose to practise its incident response.';
 
+const importedName = `Chaos Experiment ${id}`;
+const importCsv = [
+  'name,definition,owner,acronyms,related',
+  `${importedName},"A controlled test of how a system copes with failure, run as part of a game day.",group:sre,CE${id.toUpperCase()},Error Budget; Imported Runbook ${id}`,
+  `Imported Runbook ${id},Step-by-step instructions for handling an incident.,group:sre,,`,
+].join('\n');
+
 /** Signs in through the dev app's user picker, in this page's own tab. */
 async function signInAs(page: Page, name: string, path: string) {
   await page.goto(path);
@@ -104,6 +111,49 @@ test.describe.serial('glossary', () => {
     await expect(
       page.getByRole('row', { name: `${acronym} (acronym)` }),
     ).toBeVisible();
+  });
+
+  test('import terms from CSV as a glossary admin', async ({ page }) => {
+    await signInAs(page, 'Ada Admin', '/glossary');
+    await page.getByRole('link', { name: 'Import', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Import terms' }),
+    ).toBeVisible();
+
+    await page.getByLabel('CSV file').setInputFiles({
+      name: 'terms.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(importCsv),
+    });
+    await page.getByRole('button', { name: 'Preview' }).click();
+    await expect(page.getByText('Ready to import')).toBeVisible();
+    await expect(
+      page.getByText('2 to create, 0 to update, 0 unchanged'),
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Import 2 terms' }).click();
+    await expect(page.getByText('Import complete')).toBeVisible();
+    await page.getByRole('link', { name: importedName }).click();
+
+    await expect(
+      page.getByRole('heading', { name: importedName }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Error Budget' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: `Imported Runbook ${id}` }),
+    ).toBeVisible();
+  });
+
+  test('regular users cannot import', async ({ page }) => {
+    await signInAs(page, 'Bob Reader', '/glossary');
+    await expect(
+      page.getByRole('link', { name: 'Propose a term' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Import', exact: true }),
+    ).toBeHidden();
   });
 
   test('find the new term through search', async ({ page }) => {

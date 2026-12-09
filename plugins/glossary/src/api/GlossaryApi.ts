@@ -5,6 +5,7 @@ import {
   ChangeRequestList,
   ChangeRequestStatus,
   GlossaryTerm,
+  TermImportResult,
   TermInput,
   TermList,
   TermRevision,
@@ -55,6 +56,14 @@ export interface GlossaryApi {
   ): Promise<TermRevisionList>;
   /** Creates a term directly. Needs `glossary.term.create`. */
   createTerm(input: TermInput): Promise<GlossaryTerm>;
+  /**
+   * Creates and updates terms from a CSV file. Needs `glossary.term.create`.
+   * With `dryRun`, reports what the import would do without writing it.
+   */
+  importTerms(
+    csv: string,
+    options?: { dryRun?: boolean },
+  ): Promise<TermImportResult>;
   /**
    * Replaces a term directly. Needs `glossary.term.update`. Fails with a 409
    * if `baseRevisionId` is no longer the term's current revision.

@@ -125,6 +125,7 @@ export function mockGlossaryApi(): jest.Mocked<GlossaryApi> {
       any
     >(async () => ({ items: [], totalCount: 0 })),
     createTerm: jest.fn(),
+    importTerms: jest.fn(),
     updateTerm: jest.fn(),
     deleteTerm: jest.fn<ReturnType<GlossaryApi['deleteTerm']>, any>(
       async () => {},

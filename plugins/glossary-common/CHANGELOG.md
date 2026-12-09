@@ -1,5 +1,18 @@
 # @beverts312/backstage-plugin-glossary-common
 
+## 0.3.0
+
+### Minor Changes
+
+- [#61](https://github.com/beverts312/backstage-v2/pull/61) [`3758f9e`](https://github.com/beverts312/backstage-v2/commit/3758f9ee404ef81f152422c3eb02c939f49f57b6) Thanks [@beverts312](https://github.com/beverts312)! - Add bulk CSV import of glossary terms. Glossary admins can create and update
+  terms from a CSV file at `/glossary/import`, with a dry-run preview, through the
+  new `POST /terms/import` endpoint. `parseGlossaryCsv` in the common package
+  reads and validates the file in the browser and the backend.
+
+## 0.2.1
+
+No changes in this release.
+
 ## 0.2.0
 
 ### Minor Changes

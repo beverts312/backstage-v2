@@ -4,7 +4,9 @@ name: Release
 # - With pending changesets on main: opens or updates the "Version Packages" PR.
 # - When that PR merges: builds and publishes the changed plugins to npm,
 #   pushes `<pkg>@<version>` tags and creates GitHub releases.
-# Needs the NPM_TOKEN secret; see "Releasing plugins" in the README.
+# Publishes with npm trusted publishing (OIDC), so no npm token is stored;
+# each package needs a trusted publisher on npmjs.com. See "Releasing
+# plugins" in the README.
 
 on:
   push:
@@ -17,6 +19,8 @@ concurrency:
 permissions:
   contents: write
   pull-requests: write
+  # Lets Yarn exchange a GitHub OIDC token for a short-lived npm token.
+  id-token: write
 
 jobs:
   release:
@@ -49,4 +53,4 @@ jobs:
           create-github-releases: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          YARN_NPM_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          YARN_NPM_PUBLISH_PROVENANCE: true

@@ -46,6 +46,7 @@
     "@backstage/plugin-user-settings": "^0.9.9",
     "@backstage/ui": "^0.20.0",
     "@beverts312/backstage-plugin-calendar": "workspace:^",
+    "@beverts312/backstage-plugin-cloud-resources": "workspace:^",
     "@beverts312/backstage-plugin-glossary": "workspace:^",
     "@beverts312/backstage-plugin-pages": "workspace:^",
     "@material-ui/core": "^4.12.2",
@@ -58,12 +59,12 @@
   "devDependencies": {
     "@backstage/frontend-test-utils": "^1.0.0",
     "@playwright/test": "^1.32.3",
-    "@testing-library/dom": "^9.0.0",
+    "@testing-library/dom": "^10.0.0",
     "@testing-library/jest-dom": "^6.0.0",
-    "@testing-library/react": "^14.0.0",
+    "@testing-library/react": "^16.0.0",
     "@testing-library/user-event": "^14.0.0",
     "@types/react-dom": "*",
-    "cross-env": "^7.0.0"
+    "cross-env": "^10.0.0"
   },
   "browserslist": {
     "production": [

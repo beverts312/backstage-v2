@@ -10,9 +10,14 @@ import {
   ChangeRequestAction,
   ChangeRequestList,
   ChangeRequestStatus,
+  GlossaryImportRow,
   GlossaryTerm,
+  MAX_RELATED_TERMS,
   RelatedTermRef,
   TermAlias,
+  TermImportError,
+  TermImportResult,
+  TermImportRow,
   TermInput,
   TermList,
   TermRevision,
@@ -40,7 +45,7 @@ const LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('');
  * Slugs that name frontend routes under `/glossary`, such as `/glossary/new`,
  * and so can never be a term's slug.
  */
-export const RESERVED_SLUGS = ['new', 'change-requests', 'reviews'];
+export const RESERVED_SLUGS = ['new', 'change-requests', 'reviews', 'import'];
 
 /**
  * Thrown when a term's name or alias is already the name or an alias of
@@ -88,6 +93,16 @@ export interface DeleteTermOptions {
   baseRevisionId?: string;
 }
 
+/** Options for importing terms. */
+export interface ImportTermsOptions {
+  /** Rows validated by `parseGlossaryCsv`, so with no clashes between them. */
+  rows: GlossaryImportRow[];
+  /** The user running the import, recorded as the author of each revision. */
+  authorRef: string;
+  /** Check and report the import, then roll it back. */
+  dryRun?: boolean;
+}
+
 /** Filters for listing terms. Unset filters match every term. */
 export interface ListTermsOptions {
   /**
@@ -125,6 +140,17 @@ export interface GlossaryStore {
   listTerms(options?: ListTermsOptions): Promise<TermList>;
   updateTerm(id: string, options: UpdateTermOptions): Promise<GlossaryTerm>;
   deleteTerm(id: string, options?: DeleteTermOptions): Promise<void>;
+  /**
+   * Creates and updates terms in one transaction. A row whose name matches a
+   * live term's name updates it; other rows create terms. Related terms are
+   * named, and resolved against the rows and the existing terms. Relations
+   * are symmetric, so a term is related to every row that names it, and an
+   * updated term keeps its relations to terms not in the import.
+   *
+   * Each term whose content changed gets one revision. If any row fails,
+   * or for a dry run, nothing is written.
+   */
+  importTerms(options: ImportTermsOptions): Promise<TermImportResult>;
   /** Lists a term's revisions, newest first. */
   listRevisions(
     termId: string,
@@ -353,6 +379,53 @@ function aliasRows(termId: string, input: TermInput): AliasRow[] {
   }));
 }
 
+/** Thrown inside an import's transaction to roll it back. */
+class RollbackImport extends Error {}
+
+/** Splits values into chunks small enough for a `whereIn` on any database. */
+function chunks<T>(values: T[], size = 500): T[][] {
+  const result: T[][] = [];
+  for (let i = 0; i < values.length; i += size) {
+    result.push(values.slice(i, i + size));
+  }
+  return result;
+}
+
+/** Whether two versions of a term have the same content. */
+function sameContent(a: TermInput, b: TermInput): boolean {
+  const comparable = (input: TermInput) =>
+    JSON.stringify({
+      ...snapshotOf(input),
+      relatedTermIds: [...input.relatedTermIds].sort(),
+    });
+  return comparable(a) === comparable(b);
+}
+
+/** Describes why an import row could not be written. */
+function importErrorOf(
+  row: GlossaryImportRow,
+  error: unknown,
+): TermImportError {
+  if (error instanceof TermNameConflictError) {
+    const alias = row.aliases.find(a => a.alias === error.alias);
+    let field: TermImportError['field'] = 'name';
+    if (alias) {
+      field = alias.kind === 'acronym' ? 'acronyms' : 'synonyms';
+    }
+    return { row: row.row, field, message: error.message };
+  }
+  if (isDatabaseConflictError(error)) {
+    return {
+      row: row.row,
+      message: 'Another term already uses this name, alias or slug',
+    };
+  }
+  if (error instanceof ConflictError || error instanceof InputError) {
+    return { row: row.row, message: error.message };
+  }
+  throw error;
+}
+
 /** A {@link GlossaryStore} backed by the plugin's Knex database. */
 export class DatabaseGlossaryStore implements GlossaryStore {
   static async create(options: { knex: Knex }): Promise<DatabaseGlossaryStore> {
@@ -460,6 +533,219 @@ export class DatabaseGlossaryStore implements GlossaryStore {
 
   async deleteTerm(id: string, options: DeleteTermOptions = {}): Promise<void> {
     await this.knex.transaction(tx => this.deleteTermInTx(tx, id, options));
+  }
+
+  async importTerms(options: ImportTermsOptions): Promise<TermImportResult> {
+    const { rows, authorRef, dryRun = false } = options;
+    const errors: TermImportError[] = [];
+    let results: TermImportRow[] = [];
+    let applied = false;
+
+    try {
+      await this.knex.transaction(async tx => {
+        // Match rows to existing terms by name, and give new rows an ID.
+        const names = rows.map(row => normalizeTermName(row.name));
+        const existing = new Map<string, TermRow>();
+        for (const chunk of chunks(names)) {
+          for (const term of await this.liveTerms(tx).whereIn(
+            'normalized_name',
+            chunk,
+          )) {
+            existing.set(term.normalized_name, term);
+          }
+        }
+        const ids = names.map(name => existing.get(name)?.id ?? randomUUID());
+        const indexById = new Map(ids.map((id, index) => [id, index]));
+
+        // Resolve related names: rows first, then other live terms.
+        const idByName = new Map(
+          names.map((name, index) => [name, ids[index]]),
+        );
+        const otherNames = [
+          ...new Set(rows.flatMap(row => row.related.map(normalizeTermName))),
+        ].filter(name => !idByName.has(name));
+        for (const chunk of chunks(otherNames)) {
+          for (const term of await this.liveTerms(tx)
+            .whereIn('normalized_name', chunk)
+            .select('id', 'normalized_name')) {
+            idByName.set(term.normalized_name, term.id);
+          }
+        }
+
+        // Relations are symmetric: add the reverse of every link in the file.
+        const related = rows.map(() => new Set<string>());
+        rows.forEach((row, index) => {
+          for (const name of row.related) {
+            const relatedId = idByName.get(normalizeTermName(name));
+            if (!relatedId) {
+              errors.push({
+                row: row.row,
+                field: 'related',
+                message: `Related term "${name}" is not in the file or the glossary`,
+              });
+              continue;
+            }
+            related[index].add(relatedId);
+            const other = indexById.get(relatedId);
+            if (other !== undefined) {
+              related[other].add(ids[index]);
+            }
+          }
+        });
+        // Updated terms keep their relations to terms outside the file.
+        const updatedIds = ids.filter((_, index) => existing.has(names[index]));
+        for (const chunk of chunks(updatedIds)) {
+          for (const relation of await tx<RelationRow>(RELATIONS).whereIn(
+            'term_id',
+            chunk,
+          )) {
+            if (!indexById.has(relation.related_term_id)) {
+              related[indexById.get(relation.term_id)!].add(
+                relation.related_term_id,
+              );
+            }
+          }
+        }
+        related.forEach((set, index) => {
+          if (set.size > MAX_RELATED_TERMS) {
+            errors.push({
+              row: rows[index].row,
+              field: 'related',
+              message: `Would have ${set.size} related terms; at most ${MAX_RELATED_TERMS} are allowed`,
+            });
+          }
+        });
+
+        // Free the names of the terms being updated, so that rows can swap
+        // aliases between them, then claim each row's names in turn.
+        for (const chunk of chunks(updatedIds)) {
+          await tx<AliasRow>(ALIASES).whereIn('term_id', chunk).delete();
+        }
+        const now = new Date();
+        const slugs: string[] = [];
+        for (const [index, row] of rows.entries()) {
+          const term = existing.get(names[index]);
+          const aliases = aliasRows(ids[index], { ...row, relatedTermIds: [] });
+          try {
+            await tx.transaction(async savepoint => {
+              await this.assertNamesAvailable(savepoint, ids[index], aliases);
+              if (!term) {
+                slugs[index] = await this.uniqueSlug(savepoint, row.name);
+                await savepoint<TermRow>(TERMS).insert({
+                  id: ids[index],
+                  slug: slugs[index],
+                  name: row.name,
+                  normalized_name: names[index],
+                  definition: row.definition,
+                  owner_ref: row.ownerRef,
+                  current_revision_id: null,
+                  created_by: authorRef,
+                  created_at: now,
+                  updated_at: now,
+                  deleted_at: null,
+                });
+              } else {
+                slugs[index] = term.slug;
+              }
+              await savepoint<AliasRow>(ALIASES).insert(aliases);
+            });
+          } catch (error) {
+            errors.push(importErrorOf(row, error));
+          }
+        }
+        if (errors.length > 0) {
+          throw new RollbackImport();
+        }
+
+        for (const [index, id] of ids.entries()) {
+          await this.replaceRelations(tx, id, [...related[index]]);
+        }
+
+        for (const [index, row] of rows.entries()) {
+          const term = existing.get(names[index]);
+          const input: TermInput = {
+            name: row.name,
+            definition: row.definition,
+            aliases: row.aliases,
+            relatedTermIds: [...related[index]],
+            ownerRef: row.ownerRef,
+          };
+          const result: TermImportRow = {
+            row: row.row,
+            name: row.name,
+            action: term ? 'update' : 'create',
+            slug: slugs[index],
+            termId: ids[index],
+          };
+          results.push(result);
+
+          if (term) {
+            const current = term.current_revision_id
+              ? await tx<RevisionRow>(REVISIONS)
+                  .where({ id: term.current_revision_id })
+                  .first()
+              : undefined;
+            if (
+              current &&
+              sameContent(JSON.parse(current.snapshot) as TermInput, input)
+            ) {
+              result.action = 'unchanged';
+              continue;
+            }
+          }
+          const revision = await this.appendRevision(
+            tx,
+            ids[index],
+            { input, authorRef },
+            now,
+          );
+          if (term) {
+            await tx<TermRow>(TERMS).where({ id: term.id }).update({
+              name: input.name,
+              normalized_name: names[index],
+              definition: input.definition,
+              owner_ref: input.ownerRef,
+              updated_at: revision.created_at,
+            });
+          }
+        }
+
+        if (dryRun) {
+          throw new RollbackImport();
+        }
+        applied = true;
+      });
+    } catch (error) {
+      if (!(error instanceof RollbackImport)) {
+        if (isDatabaseConflictError(error)) {
+          throw new ConflictError(
+            'Another term already uses one of these names, aliases or slugs',
+          );
+        }
+        throw error;
+      }
+    }
+
+    if (errors.length > 0) {
+      results = [];
+    } else if (!applied) {
+      // A dry run's new IDs were never written.
+      results = results.map(({ termId, ...result }) =>
+        result.action === 'create' ? result : { ...result, termId },
+      );
+    }
+    const count = (action: TermImportRow['action']) =>
+      results.filter(result => result.action === action).length;
+    return {
+      applied,
+      summary: {
+        created: count('create'),
+        updated: count('update'),
+        unchanged: count('unchanged'),
+      },
+      rows: results,
+      errors,
+    };
   }
 
   async createChangeRequest(
