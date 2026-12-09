@@ -8,6 +8,11 @@ import {
 import { CALENDAR_PLUGIN_ID } from '@beverts312/backstage-plugin-calendar-common';
 import { RiCalendarLine } from '@remixicon/react';
 import { CalendarClient, calendarApiRef } from './api';
+import {
+  calendarMonthWidget,
+  entityEventsCard,
+  upcomingEventsWidget,
+} from './extensions';
 import { rootRouteRef } from './routes';
 
 /**
@@ -45,7 +50,13 @@ export const calendarPage = PageBlueprint.make({
 export const calendarPlugin = createFrontendPlugin({
   pluginId: CALENDAR_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [calendarApi, calendarPage],
+  extensions: [
+    calendarApi,
+    calendarPage,
+    upcomingEventsWidget,
+    calendarMonthWidget,
+    entityEventsCard,
+  ],
   routes: {
     root: rootRouteRef,
   },

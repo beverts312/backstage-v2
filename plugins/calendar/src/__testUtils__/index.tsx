@@ -1,4 +1,8 @@
-import { mockApis, renderTestApp } from '@backstage/frontend-test-utils';
+import {
+  mockApis,
+  renderInTestApp,
+  renderTestApp,
+} from '@backstage/frontend-test-utils';
 import userEvent from '@testing-library/user-event';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { convertLegacyRouteRef } from '@backstage/core-compat-api';
@@ -12,6 +16,7 @@ import {
 } from '@beverts312/backstage-plugin-calendar-common';
 import { CalendarApi, calendarApiRef, ListOccurrencesQuery } from '../api';
 import { calendarPlugin } from '../plugin';
+import { rootRouteRef } from '../routes';
 
 export const EVENT_ID = '00000000-0000-4000-8000-000000000001';
 
@@ -129,5 +134,17 @@ export function renderCalendar(
       }),
       catalogApiMock({ entities: [] }),
     ],
+  });
+}
+
+/** Renders a component in a test app with the calendar page mounted. */
+export function renderWithCalendar(element: JSX.Element, api: CalendarApi) {
+  return renderInTestApp(element, {
+    config: { calendar: { categories: CATEGORIES } },
+    mountedRoutes: {
+      '/calendar': rootRouteRef,
+      '/catalog/:namespace/:kind/:name': convertLegacyRouteRef(entityRouteRef),
+    },
+    apis: [[calendarApiRef, api], catalogApiMock({ entities: [] })],
   });
 }

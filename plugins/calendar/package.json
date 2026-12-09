@@ -56,7 +56,8 @@
     "@beverts312/backstage-plugin-calendar-common": "workspace:^",
     "@remixicon/react": "^4.6.0",
     "luxon": "^3.4.3",
-    "react-use": "^17.6.1"
+    "react-use": "^17.6.1",
+    "zod": "^4.0.0"
   },
   "peerDependencies": {
     "react": "^16.13.1 || ^17.0.0 || ^18.0.0"
