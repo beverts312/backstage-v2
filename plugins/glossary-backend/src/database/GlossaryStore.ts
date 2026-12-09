@@ -1,0 +1,616 @@
+import { isDatabaseConflictError } from '@backstage/backend-plugin-api';
+import { ConflictError, InputError, NotFoundError } from '@backstage/errors';
+import {
+  GlossaryTerm,
+  RelatedTermRef,
+  TermAlias,
+  TermInput,
+  TermList,
+  TermRevision,
+  TermRevisionList,
+  normalizeTermName,
+} from '@internal/backstage-plugin-glossary-common';
+import { randomUUID } from 'node:crypto';
+import { Knex } from 'knex';
+import { slugify } from './slugify';
+
+const DEFAULT_LIST_LIMIT = 100;
+const MAX_LIST_LIMIT = 500;
+
+const TERMS = 'glossary_terms';
+const ALIASES = 'glossary_term_aliases';
+const RELATIONS = 'glossary_term_relations';
+const REVISIONS = 'glossary_term_revisions';
+
+const LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('');
+
+/** Who made a change, and how it was approved. */
+export interface TermChangeAuthor {
+  /** The user who wrote the change. */
+  authorRef: string;
+  /** The reviewer, when the change came from an approved change request. */
+  approvedBy?: string | null;
+  changeRequestId?: string | null;
+}
+
+/** Options for creating a term together with its first revision. */
+export interface CreateTermOptions extends TermChangeAuthor {
+  /** Validated term content, as produced by `termInputSchema`. */
+  input: TermInput;
+  /** Defaults to a slug derived from the name, made unique with a suffix. */
+  slug?: string;
+}
+
+/** Options for replacing a term's content. */
+export interface UpdateTermOptions extends TermChangeAuthor {
+  /** Validated term content, as produced by `termInputSchema`. */
+  input: TermInput;
+  /** The revision the change was based on; must be the current revision. */
+  baseRevisionId: string;
+}
+
+/** Options for deleting a term. */
+export interface DeleteTermOptions {
+  /** If set, the delete fails unless this is the current revision. */
+  baseRevisionId?: string;
+}
+
+/** Filters for listing terms. Unset filters match every term. */
+export interface ListTermsOptions {
+  /**
+   * Text to search for: matched against names and aliases after
+   * normalisation, and against the definition ignoring case.
+   */
+  q?: string;
+  /** A letter `a`–`z`, or `#` for names that do not start with one. */
+  letter?: string;
+  ownerRef?: string;
+  limit?: number;
+  offset?: number;
+}
+
+/** Pagination options for listing revisions. */
+export interface ListRevisionsOptions {
+  limit?: number;
+  offset?: number;
+}
+
+/**
+ * Persistence for glossary terms and their revisions. Every create and update
+ * writes a revision. Deleted terms are soft-deleted and treated as missing by
+ * every method; their names, aliases and slug become free for reuse.
+ */
+export interface GlossaryStore {
+  createTerm(options: CreateTermOptions): Promise<GlossaryTerm>;
+  getTerm(id: string): Promise<GlossaryTerm | undefined>;
+  getTermBySlug(slug: string): Promise<GlossaryTerm | undefined>;
+  /** Lists terms sorted by name. */
+  listTerms(options?: ListTermsOptions): Promise<TermList>;
+  updateTerm(id: string, options: UpdateTermOptions): Promise<GlossaryTerm>;
+  deleteTerm(id: string, options?: DeleteTermOptions): Promise<void>;
+  /** Lists a term's revisions, newest first. */
+  listRevisions(
+    termId: string,
+    options?: ListRevisionsOptions,
+  ): Promise<TermRevisionList>;
+  getRevision(
+    termId: string,
+    revisionId: string,
+  ): Promise<TermRevision | undefined>;
+}
+
+type DbTimestamp = Date | string | number;
+
+type TermRow = {
+  id: string;
+  slug: string;
+  name: string;
+  normalized_name: string;
+  definition: string;
+  owner_ref: string;
+  current_revision_id: string | null;
+  created_by: string;
+  created_at: DbTimestamp;
+  updated_at: DbTimestamp;
+  deleted_at: DbTimestamp | null;
+};
+
+type AliasKind = 'name' | TermAlias['kind'];
+
+type AliasRow = {
+  term_id: string;
+  alias: string;
+  kind: AliasKind;
+  normalized_alias: string;
+  position: number;
+};
+
+type RelationRow = {
+  term_id: string;
+  related_term_id: string;
+};
+
+type RevisionRow = {
+  id: string;
+  term_id: string;
+  snapshot: string;
+  author_ref: string;
+  approved_by: string | null;
+  change_request_id: string | null;
+  created_at: DbTimestamp;
+};
+
+function toDate(value: DbTimestamp): Date {
+  return value instanceof Date ? value : new Date(value);
+}
+
+function toIso(value: DbTimestamp): string {
+  return toDate(value).toISOString();
+}
+
+function toRevision(row: RevisionRow): TermRevision {
+  return {
+    id: row.id,
+    termId: row.term_id,
+    snapshot: JSON.parse(row.snapshot) as TermInput,
+    authorRef: row.author_ref,
+    approvedBy: row.approved_by,
+    changeRequestId: row.change_request_id,
+    createdAt: toIso(row.created_at),
+  };
+}
+
+function clampLimit(limit: number | undefined): number {
+  if (limit === undefined) {
+    return DEFAULT_LIST_LIMIT;
+  }
+  return Math.max(0, Math.min(Math.floor(limit), MAX_LIST_LIMIT));
+}
+
+function clampOffset(offset: number | undefined): number {
+  return Math.max(0, Math.floor(offset ?? 0));
+}
+
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, char => `\\${char}`);
+}
+
+/** The name and aliases of a term, as rows of the aliases table. */
+function aliasRows(termId: string, input: TermInput): AliasRow[] {
+  const entries: Array<{ alias: string; kind: AliasKind }> = [
+    { alias: input.name, kind: 'name' },
+    ...input.aliases,
+  ];
+  return entries.map(({ alias, kind }, position) => ({
+    term_id: termId,
+    alias,
+    kind,
+    normalized_alias: normalizeTermName(alias),
+    position,
+  }));
+}
+
+/** A {@link GlossaryStore} backed by the plugin's Knex database. */
+export class DatabaseGlossaryStore implements GlossaryStore {
+  static async create(options: { knex: Knex }): Promise<DatabaseGlossaryStore> {
+    return new DatabaseGlossaryStore(options.knex);
+  }
+
+  private constructor(private readonly knex: Knex) {}
+
+  async createTerm(options: CreateTermOptions): Promise<GlossaryTerm> {
+    const termId = randomUUID();
+    const { input } = options;
+
+    await this.write(async tx => {
+      const aliases = aliasRows(termId, input);
+      await this.assertNamesAvailable(tx, termId, aliases);
+      await this.assertRelatedTerms(tx, termId, input.relatedTermIds);
+      const slug = options.slug ?? (await this.uniqueSlug(tx, input.name));
+
+      const now = new Date();
+      await tx<TermRow>(TERMS).insert({
+        id: termId,
+        slug,
+        name: input.name,
+        normalized_name: normalizeTermName(input.name),
+        definition: input.definition,
+        owner_ref: input.ownerRef,
+        current_revision_id: null,
+        created_by: options.authorRef,
+        created_at: now,
+        updated_at: now,
+        deleted_at: null,
+      });
+      await tx<AliasRow>(ALIASES).insert(aliases);
+      await this.replaceRelations(tx, termId, input.relatedTermIds);
+      await this.appendRevision(tx, termId, options, now);
+    });
+
+    return (await this.getTerm(termId))!;
+  }
+
+  async getTerm(id: string): Promise<GlossaryTerm | undefined> {
+    const row = await this.liveTerms(this.knex).where({ id }).first();
+    return row ? (await this.hydrate([row]))[0] : undefined;
+  }
+
+  async getTermBySlug(slug: string): Promise<GlossaryTerm | undefined> {
+    const row = await this.liveTerms(this.knex).where({ slug }).first();
+    return row ? (await this.hydrate([row]))[0] : undefined;
+  }
+
+  async listTerms(options: ListTermsOptions = {}): Promise<TermList> {
+    const query = this.liveTerms(this.knex);
+
+    if (options.ownerRef !== undefined) {
+      query.where({ owner_ref: options.ownerRef });
+    }
+
+    if (options.letter !== undefined) {
+      const letter = options.letter.toLowerCase();
+      if (letter === '#') {
+        query.whereNotIn(
+          this.knex.raw('substr(normalized_name, 1, 1)') as any,
+          LETTERS,
+        );
+      } else if (LETTERS.includes(letter)) {
+        query.where('normalized_name', 'like', `${letter}%`);
+      } else {
+        throw new InputError(
+          `Invalid letter '${options.letter}'; use a to z, or # for other names`,
+        );
+      }
+    }
+
+    const nameNeedle = normalizeTermName(options.q ?? '');
+    const definitionNeedle = (options.q ?? '').trim().toLowerCase();
+    if (definitionNeedle) {
+      query.where(search => {
+        if (nameNeedle) {
+          search.whereExists(names =>
+            names
+              .select(this.knex.raw('1'))
+              .from(ALIASES)
+              .whereRaw(`${ALIASES}.term_id = ${TERMS}.id`)
+              .andWhereRaw('normalized_alias like ? escape ?', [
+                `%${escapeLike(nameNeedle)}%`,
+                '\\',
+              ]),
+          );
+        }
+        search.orWhereRaw('lower(definition) like ? escape ?', [
+          `%${escapeLike(definitionNeedle)}%`,
+          '\\',
+        ]);
+      });
+    }
+
+    const [{ count }] = await query
+      .clone()
+      .clearSelect()
+      .count<Array<{ count: number | string }>>({ count: '*' });
+    const rows = await query
+      .orderBy([
+        { column: 'normalized_name', order: 'asc' },
+        { column: 'id', order: 'asc' },
+      ])
+      .limit(clampLimit(options.limit))
+      .offset(clampOffset(options.offset));
+
+    return { items: await this.hydrate(rows), totalCount: Number(count) };
+  }
+
+  async updateTerm(
+    id: string,
+    options: UpdateTermOptions,
+  ): Promise<GlossaryTerm> {
+    const { input } = options;
+
+    await this.write(async tx => {
+      const row = await this.requireLiveTerm(tx, id);
+      this.assertBaseRevision(row, options.baseRevisionId);
+
+      const aliases = aliasRows(id, input);
+      await this.assertNamesAvailable(tx, id, aliases);
+      await this.assertRelatedTerms(tx, id, input.relatedTermIds);
+
+      await tx<AliasRow>(ALIASES).where({ term_id: id }).delete();
+      await tx<AliasRow>(ALIASES).insert(aliases);
+      await this.replaceRelations(tx, id, input.relatedTermIds);
+      const revision = await this.appendRevision(tx, id, options);
+
+      await tx<TermRow>(TERMS)
+        .where({ id })
+        .update({
+          name: input.name,
+          normalized_name: normalizeTermName(input.name),
+          definition: input.definition,
+          owner_ref: input.ownerRef,
+          current_revision_id: revision.id,
+          updated_at: revision.created_at,
+        });
+    });
+
+    return (await this.getTerm(id))!;
+  }
+
+  async deleteTerm(id: string, options: DeleteTermOptions = {}): Promise<void> {
+    await this.knex.transaction(async tx => {
+      const row = await this.requireLiveTerm(tx, id);
+      if (options.baseRevisionId !== undefined) {
+        this.assertBaseRevision(row, options.baseRevisionId);
+      }
+      await tx<AliasRow>(ALIASES).where({ term_id: id }).delete();
+      await this.replaceRelations(tx, id, []);
+      const now = new Date();
+      await tx<TermRow>(TERMS)
+        .where({ id })
+        .update({ deleted_at: now, updated_at: now });
+    });
+  }
+
+  async listRevisions(
+    termId: string,
+    options: ListRevisionsOptions = {},
+  ): Promise<TermRevisionList> {
+    await this.requireLiveTerm(this.knex, termId);
+    const query = this.knex<RevisionRow>(REVISIONS).where({ term_id: termId });
+    const [{ count }] = await query
+      .clone()
+      .count<Array<{ count: number | string }>>({ count: '*' });
+    const rows = await query
+      .orderBy([
+        { column: 'created_at', order: 'desc' },
+        { column: 'id', order: 'desc' },
+      ])
+      .limit(clampLimit(options.limit))
+      .offset(clampOffset(options.offset));
+    return { items: rows.map(toRevision), totalCount: Number(count) };
+  }
+
+  async getRevision(
+    termId: string,
+    revisionId: string,
+  ): Promise<TermRevision | undefined> {
+    const term = await this.liveTerms(this.knex)
+      .where({ id: termId })
+      .first('id');
+    if (!term) {
+      return undefined;
+    }
+    const row = await this.knex<RevisionRow>(REVISIONS)
+      .where({ id: revisionId, term_id: termId })
+      .first();
+    return row ? toRevision(row) : undefined;
+  }
+
+  /**
+   * Runs a write in a transaction. A unique-index violation that slipped past
+   * the checks, for example from a concurrent write, becomes a ConflictError.
+   */
+  private async write(fn: (tx: Knex.Transaction) => Promise<void>) {
+    try {
+      await this.knex.transaction(fn);
+    } catch (error) {
+      if (isDatabaseConflictError(error)) {
+        throw new ConflictError(
+          'Another term already uses this name, alias or slug',
+        );
+      }
+      throw error;
+    }
+  }
+
+  private liveTerms(db: Knex | Knex.Transaction) {
+    return db<TermRow>(TERMS).whereNull('deleted_at');
+  }
+
+  private async requireLiveTerm(
+    db: Knex | Knex.Transaction,
+    id: string,
+  ): Promise<TermRow> {
+    const row = await this.liveTerms(db).where({ id }).first();
+    if (!row) {
+      throw new NotFoundError(`Term ${id} not found`);
+    }
+    return row;
+  }
+
+  private assertBaseRevision(row: TermRow, baseRevisionId: string) {
+    if (row.current_revision_id !== baseRevisionId) {
+      throw new ConflictError(
+        `Term ${row.id} has changed since revision ${baseRevisionId}; its current revision is ${row.current_revision_id}`,
+      );
+    }
+  }
+
+  /** Throws if another live term already uses one of the names. */
+  private async assertNamesAvailable(
+    tx: Knex.Transaction,
+    termId: string,
+    aliases: AliasRow[],
+  ) {
+    const taken = await tx<AliasRow>(ALIASES)
+      .join(TERMS, `${TERMS}.id`, `${ALIASES}.term_id`)
+      .whereIn(
+        'normalized_alias',
+        aliases.map(alias => alias.normalized_alias),
+      )
+      .whereNot('term_id', termId)
+      .select<Array<{ normalized_alias: string; name: string }>>(
+        'normalized_alias',
+        `${TERMS}.name as name`,
+      )
+      .first();
+    if (taken) {
+      const alias = aliases.find(
+        a => a.normalized_alias === taken.normalized_alias,
+      )!;
+      throw new ConflictError(
+        `'${alias.alias}' is already the name or an alias of the term '${taken.name}'`,
+      );
+    }
+  }
+
+  /** Throws unless every related term is a live term other than this one. */
+  private async assertRelatedTerms(
+    tx: Knex.Transaction,
+    termId: string,
+    relatedTermIds: string[],
+  ) {
+    if (relatedTermIds.includes(termId)) {
+      throw new InputError('A term cannot be related to itself');
+    }
+    if (relatedTermIds.length === 0) {
+      return;
+    }
+    const found = await this.liveTerms(tx)
+      .whereIn('id', relatedTermIds)
+      .pluck('id');
+    const missing = relatedTermIds.filter(id => !found.includes(id));
+    if (missing.length > 0) {
+      throw new InputError(`Related terms not found: ${missing.join(', ')}`);
+    }
+  }
+
+  /** Replaces a term's relations, keeping both directions in step. */
+  private async replaceRelations(
+    tx: Knex.Transaction,
+    termId: string,
+    relatedTermIds: string[],
+  ) {
+    await tx<RelationRow>(RELATIONS)
+      .where({ term_id: termId })
+      .orWhere({ related_term_id: termId })
+      .delete();
+    if (relatedTermIds.length > 0) {
+      await tx<RelationRow>(RELATIONS).insert(
+        relatedTermIds.flatMap(relatedId => [
+          { term_id: termId, related_term_id: relatedId },
+          { term_id: relatedId, related_term_id: termId },
+        ]),
+      );
+    }
+  }
+
+  private async appendRevision(
+    tx: Knex.Transaction,
+    termId: string,
+    options: CreateTermOptions | UpdateTermOptions,
+    now: Date = new Date(),
+  ): Promise<RevisionRow> {
+    // Keep revision timestamps strictly increasing per term, so that ordering
+    // by created_at is stable even within one millisecond.
+    let createdAt = now;
+    const latest = await tx<RevisionRow>(REVISIONS)
+      .where({ term_id: termId })
+      .max({ created_at: 'created_at' })
+      .first();
+    if (latest?.created_at) {
+      const previous = toDate(latest.created_at).getTime();
+      if (createdAt.getTime() <= previous) {
+        createdAt = new Date(previous + 1);
+      }
+    }
+
+    const { input } = options;
+    const snapshot: TermInput = {
+      name: input.name,
+      definition: input.definition,
+      aliases: input.aliases.map(({ alias, kind }) => ({ alias, kind })),
+      relatedTermIds: [...input.relatedTermIds],
+      ownerRef: input.ownerRef,
+    };
+    const row: RevisionRow = {
+      id: randomUUID(),
+      term_id: termId,
+      snapshot: JSON.stringify(snapshot),
+      author_ref: options.authorRef,
+      approved_by: options.approvedBy ?? null,
+      change_request_id: options.changeRequestId ?? null,
+      created_at: createdAt,
+    };
+    await tx<RevisionRow>(REVISIONS).insert(row);
+    await tx<TermRow>(TERMS)
+      .where({ id: termId })
+      .update({ current_revision_id: row.id });
+    return row;
+  }
+
+  /** The slug for a name, with a numeric suffix if a live term has it. */
+  private async uniqueSlug(tx: Knex.Transaction, name: string) {
+    const base = slugify(name);
+    const taken = new Set(
+      await this.liveTerms(tx)
+        .where(builder =>
+          builder.where({ slug: base }).orWhere('slug', 'like', `${base}-%`),
+        )
+        .pluck('slug'),
+    );
+    if (!taken.has(base)) {
+      return base;
+    }
+    let suffix = 2;
+    while (taken.has(`${base}-${suffix}`)) {
+      suffix += 1;
+    }
+    return `${base}-${suffix}`;
+  }
+
+  /** Adds aliases and related terms to term rows. */
+  private async hydrate(rows: TermRow[]): Promise<GlossaryTerm[]> {
+    if (rows.length === 0) {
+      return [];
+    }
+    const ids = rows.map(row => row.id);
+
+    const aliases = await this.knex<AliasRow>(ALIASES)
+      .whereIn('term_id', ids)
+      .whereNot('kind', 'name')
+      .orderBy([
+        { column: 'term_id', order: 'asc' },
+        { column: 'position', order: 'asc' },
+      ]);
+    const related = await this.knex<RelationRow>(RELATIONS)
+      .join(TERMS, `${TERMS}.id`, `${RELATIONS}.related_term_id`)
+      .whereIn(`${RELATIONS}.term_id`, ids)
+      .whereNull(`${TERMS}.deleted_at`)
+      .orderBy([
+        { column: `${TERMS}.normalized_name`, order: 'asc' },
+        { column: `${TERMS}.id`, order: 'asc' },
+      ])
+      .select<Array<RelatedTermRef & { term_id: string }>>(
+        `${RELATIONS}.term_id as term_id`,
+        `${TERMS}.id as id`,
+        `${TERMS}.slug as slug`,
+        `${TERMS}.name as name`,
+      );
+
+    return rows.map(row => {
+      if (!row.current_revision_id) {
+        throw new Error(`Term ${row.id} has no revision`);
+      }
+      return {
+        id: row.id,
+        slug: row.slug,
+        name: row.name,
+        definition: row.definition,
+        aliases: aliases
+          .filter(alias => alias.term_id === row.id)
+          .map(alias => ({
+            alias: alias.alias,
+            kind: alias.kind as TermAlias['kind'],
+          })),
+        relatedTerms: related
+          .filter(ref => ref.term_id === row.id)
+          .map(({ id, slug, name }) => ({ id, slug, name })),
+        ownerRef: row.owner_ref,
+        currentRevisionId: row.current_revision_id,
+        createdBy: row.created_by,
+        createdAt: toIso(row.created_at),
+        updatedAt: toIso(row.updated_at),
+      };
+    });
+  }
+}
