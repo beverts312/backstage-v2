@@ -1,11 +1,11 @@
-import { Content, EmptyState } from '@backstage/core-components';
+import { Route, Routes } from 'react-router-dom';
+import { GlossaryIndexPage } from '../GlossaryIndexPage';
+import { TermPage } from '../TermPage';
 
+/** The glossary's routes: the index, and a page for each term. */
 export const GlossaryPage = () => (
-  <Content>
-    <EmptyState
-      missing="content"
-      title="No terms yet"
-      description="Glossary terms and their definitions will appear here."
-    />
-  </Content>
+  <Routes>
+    <Route path="/" element={<GlossaryIndexPage />} />
+    <Route path="/:slug" element={<TermPage />} />
+  </Routes>
 );
