@@ -247,14 +247,14 @@ describe('change requests', () => {
       .expect(400);
     expect(proposed.body.error.message).toContain('termId');
 
-    const request = await api
+    const deletion = await api
       .propose(BOB, {
         action: 'delete',
         termId: term.id,
         baseRevisionId: term.currentRevisionId,
       })
       .expect(201);
-    await api.review(DANA, request.body.id, 'approve').expect(200);
+    await api.review(DANA, deletion.body.id, 'approve').expect(200);
     await api.get(BOB, `/terms/${term.id}`).expect(404);
   });
 
