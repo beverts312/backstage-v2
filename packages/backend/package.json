@@ -48,6 +48,7 @@
     "@internal/backstage-plugin-glossary-backend": "workspace:^",
     "@internal/backstage-plugin-pages-backend": "workspace:^",
     "@internal/backstage-plugin-permission-backend-module-app-policy": "workspace:^",
+    "@internal/backstage-plugin-search-backend-module-glossary": "workspace:^",
     "app": "link:../app",
     "better-sqlite3": "^12.0.0",
     "node-gyp": "^10.0.0",

@@ -11,5 +11,6 @@
 export * from './constants';
 export * from './normalize';
 export * from './permissions';
+export * from './plainText';
 export * from './validation';
 export * from './schema/openapi';

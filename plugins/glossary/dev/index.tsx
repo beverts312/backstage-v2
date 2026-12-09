@@ -6,6 +6,7 @@ import {
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
+import searchPlugin from '@backstage/plugin-search/alpha';
 
 import plugin from '../src';
 
@@ -48,5 +49,9 @@ const devPermissions = createFrontendModule({
 });
 
 // The catalog provides the owner filter's groups and the owner links. Run
-// the glossary-backend dev backend alongside for terms.
-createDevApp({ features: [plugin, catalogPlugin, devPermissions] });
+// `yarn start` in plugins/glossary-backend alongside for terms, or in
+// plugins/search-backend-module-glossary for terms and search, which the
+// search page here uses.
+createDevApp({
+  features: [plugin, catalogPlugin, searchPlugin, devPermissions],
+});

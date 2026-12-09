@@ -23,12 +23,15 @@ import {
   Select,
   Text,
 } from '@backstage/ui';
-import { GlossaryTerm } from '@internal/backstage-plugin-glossary-common';
+import {
+  GlossaryTerm,
+  definitionPreview,
+} from '@internal/backstage-plugin-glossary-common';
 import { useEffect, useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import { glossaryApiRef } from '../../api';
 import { newTermRouteRef, reviewsRouteRef, termRouteRef } from '../../routes';
-import { definitionPreview } from '../definitionPreview';
+
 import { useDebouncedValue } from '../useDebouncedValue';
 import { useCreatePermissions } from '../usePermissions';
 
