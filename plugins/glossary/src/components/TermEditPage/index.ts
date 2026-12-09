@@ -1,0 +1,1 @@
+export { TermEditPage } from './TermEditPage';

@@ -147,4 +147,22 @@ describe('GlossaryIndexPage', () => {
       (await screen.findAllByText(/Backend is down/)).length,
     ).toBeGreaterThan(0);
   });
+
+  it('offers New term, or Propose a term without create permission', async () => {
+    const first = renderGlossary('/glossary', mockGlossaryApi());
+    expect(
+      await screen.findByRole('link', { name: 'New term' }),
+    ).toHaveAttribute('href', '/glossary/new');
+    first.unmount();
+
+    renderGlossary('/glossary', mockGlossaryApi(), {
+      deny: ['glossary.term.create'],
+    });
+    expect(
+      await screen.findByRole('link', { name: 'Propose a term' }),
+    ).toHaveAttribute('href', '/glossary/new');
+    expect(
+      screen.queryByRole('link', { name: 'New term' }),
+    ).not.toBeInTheDocument();
+  });
 });

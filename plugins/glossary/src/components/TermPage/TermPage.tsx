@@ -15,13 +15,17 @@ import { ResponseError } from '@backstage/errors';
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
 import { Flex, Tag, TagGroup, Text } from '@backstage/ui';
 import {
+  ChangeRequest,
   GlossaryTerm,
   TermAliasKind,
 } from '@internal/backstage-plugin-glossary-common';
+import { useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import { glossaryApiRef } from '../../api';
 import { rootRouteRef, termRouteRef } from '../../routes';
+import { ProposalSent } from '../ProposalSent';
 import { RevisionHistory, formatTimestamp } from './RevisionHistory';
+import { TermActions } from './TermActions';
 
 const ALIAS_KIND_LABELS: Record<TermAliasKind, string> = {
   acronym: 'Acronym',
@@ -45,14 +49,20 @@ const Field = ({
 
 const TermDetails = ({ term }: { term: GlossaryTerm }) => {
   const termRoute = useRouteRef(termRouteRef);
+  const [proposal, setProposal] = useState<ChangeRequest>();
   return (
     <Flex direction="column" gap="4">
       <Flex justify="between" align="start" gap="3">
         <Text as="h1" variant="title-large">
           {term.name}
         </Text>
-        <RevisionHistory term={term} />
+        <Flex gap="2">
+          <TermActions term={term} onProposalSent={setProposal} />
+          <RevisionHistory term={term} />
+        </Flex>
       </Flex>
+
+      {proposal && <ProposalSent request={proposal} />}
 
       {term.aliases.length > 0 && (
         <TagGroup aria-label="Aliases">

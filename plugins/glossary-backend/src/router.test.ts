@@ -196,6 +196,7 @@ describe('router', () => {
           slug: existing.slug,
           name: existing.name,
         },
+        conflictingAlias: 's.l.o.',
       });
       expect(events.at(-1)).toMatchObject({
         eventId: 'term-create',
@@ -432,6 +433,7 @@ describe('router', () => {
         slug: slo.slug,
         name: slo.name,
       });
+      expect(res.body.conflictingAlias).toBe('SLO');
     });
 
     it('rejects invalid input', async () => {

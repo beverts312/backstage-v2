@@ -39,6 +39,8 @@
     "@backstage/errors": "^1.4.0",
     "@backstage/frontend-plugin-api": "^1.0.0",
     "@backstage/plugin-catalog-react": "^4.0.0",
+    "@backstage/plugin-permission-common": "^0.9.13",
+    "@backstage/plugin-permission-react": "^0.5.7",
     "@backstage/ui": "^0.20.0",
     "@internal/backstage-plugin-glossary-common": "workspace:^",
     "@remixicon/react": "^4.6.0",

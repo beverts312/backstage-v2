@@ -126,6 +126,18 @@ describe('DatabaseGlossaryStore', () => {
         expect([cpp.slug, cSharp.slug]).toEqual(['c-2', 'c-3']);
       });
 
+      it('never uses a reserved slug', async () => {
+        await expect(
+          create({ name: 'New', aliases: [] }),
+        ).resolves.toMatchObject({ slug: 'new-2' });
+        await expect(
+          create({ name: 'Change requests', aliases: [] }),
+        ).resolves.toMatchObject({ slug: 'change-requests-2' });
+        await expect(
+          create({ name: 'Other', aliases: [] }, 'new'),
+        ).rejects.toThrow(InputError);
+      });
+
       it('uses an explicit slug', async () => {
         const term = await create({}, 'slo');
         expect(term.slug).toBe('slo');

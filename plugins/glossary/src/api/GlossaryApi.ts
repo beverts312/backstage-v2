@@ -1,6 +1,9 @@
 import { createApiRef } from '@backstage/frontend-plugin-api';
 import {
+  ChangeRequest,
+  ChangeRequestInput,
   GlossaryTerm,
+  TermInput,
   TermList,
   TermRevisionList,
 } from '@internal/backstage-plugin-glossary-common';
@@ -32,6 +35,23 @@ export interface GlossaryApi {
     termRef: string,
     page?: { limit?: number; offset?: number },
   ): Promise<TermRevisionList>;
+  /** Creates a term directly. Needs `glossary.term.create`. */
+  createTerm(input: TermInput): Promise<GlossaryTerm>;
+  /**
+   * Replaces a term directly. Needs `glossary.term.update`. Fails with a 409
+   * if `baseRevisionId` is no longer the term's current revision.
+   */
+  updateTerm(
+    termRef: string,
+    request: { term: TermInput; baseRevisionId: string },
+  ): Promise<GlossaryTerm>;
+  /** Deletes a term directly. Needs `glossary.term.delete`. */
+  deleteTerm(termRef: string): Promise<void>;
+  /** Proposes creating, changing or deleting a term. */
+  createChangeRequest(input: ChangeRequestInput): Promise<ChangeRequest>;
+  getChangeRequest(id: string): Promise<ChangeRequest>;
+  /** Withdraws an open change request. Only its author may do this. */
+  withdrawChangeRequest(id: string): Promise<ChangeRequest>;
 }
 
 /**

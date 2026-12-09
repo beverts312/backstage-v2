@@ -37,6 +37,12 @@ const CHANGE_REQUESTS = 'glossary_change_requests';
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('');
 
 /**
+ * Slugs that name frontend routes under `/glossary`, such as `/glossary/new`,
+ * and so can never be a term's slug.
+ */
+export const RESERVED_SLUGS = ['new', 'change-requests'];
+
+/**
  * Thrown when a term's name or alias is already the name or an alias of
  * another live term.
  */
@@ -741,6 +747,11 @@ export class DatabaseGlossaryStore implements GlossaryStore {
     const aliases = aliasRows(termId, input);
     await this.assertNamesAvailable(tx, termId, aliases);
     await this.assertRelatedTerms(tx, termId, input.relatedTermIds);
+    if (options.slug !== undefined && RESERVED_SLUGS.includes(options.slug)) {
+      throw new InputError(
+        `'${options.slug}' is reserved and cannot be a slug`,
+      );
+    }
     const slug = options.slug ?? (await this.uniqueSlug(tx, input.name));
 
     const now = new Date();
@@ -998,13 +1009,14 @@ export class DatabaseGlossaryStore implements GlossaryStore {
   /** The slug for a name, with a numeric suffix if a live term has it. */
   private async uniqueSlug(tx: Knex.Transaction, name: string) {
     const base = slugify(name);
-    const taken = new Set(
-      await this.liveTerms(tx)
+    const taken = new Set([
+      ...RESERVED_SLUGS,
+      ...(await this.liveTerms(tx)
         .where(builder =>
           builder.where({ slug: base }).orWhere('slug', 'like', `${base}-%`),
         )
-        .pluck('slug'),
-    );
+        .pluck('slug')),
+    ]);
     if (!taken.has(base)) {
       return base;
     }
