@@ -23,30 +23,8 @@ import {
 import { useState } from 'react';
 import { conflictOf, errorMessage, glossaryApiRef } from '../../api';
 import { editTermRouteRef, rootRouteRef } from '../../routes';
+import { useDialogAction } from '../useDialogAction';
 import { useTermPermissions } from '../usePermissions';
-
-/** Runs an action for a dialog, keeping its error and progress. */
-function useDialogAction() {
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<Error>();
-  const run = async (action: () => Promise<void>) => {
-    setBusy(true);
-    setError(undefined);
-    try {
-      await action();
-    } catch (e) {
-      setError(e as Error);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const onOpenChange = (isOpen: boolean) => {
-    setOpen(isOpen);
-    if (!isOpen) setError(undefined);
-  };
-  return { open, setOpen: onOpenChange, busy, error, run };
-}
 
 const DeleteDialog = ({ term }: { term: GlossaryTerm }) => {
   const glossaryApi = useApi(glossaryApiRef);

@@ -122,6 +122,13 @@ export function mockGlossaryApi(): jest.Mocked<GlossaryApi> {
     createChangeRequest: jest.fn(),
     getChangeRequest: jest.fn(),
     withdrawChangeRequest: jest.fn(),
+    listChangeRequests: jest.fn<
+      ReturnType<GlossaryApi['listChangeRequests']>,
+      any
+    >(async () => ({ items: [], totalCount: 0 })),
+    getTermRevision: jest.fn(),
+    approveChangeRequest: jest.fn(),
+    rejectChangeRequest: jest.fn(),
   };
 }
 

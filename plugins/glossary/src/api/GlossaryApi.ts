@@ -2,9 +2,12 @@ import { createApiRef } from '@backstage/frontend-plugin-api';
 import {
   ChangeRequest,
   ChangeRequestInput,
+  ChangeRequestList,
+  ChangeRequestStatus,
   GlossaryTerm,
   TermInput,
   TermList,
+  TermRevision,
   TermRevisionList,
 } from '@internal/backstage-plugin-glossary-common';
 
@@ -21,7 +24,22 @@ export interface ListTermsQuery {
 }
 
 /**
- * Reads glossary terms from the glossary backend.
+ * Filters for {@link GlossaryApi.listChangeRequests}.
+ *
+ * @public
+ */
+export interface ListChangeRequestsQuery {
+  status?: ChangeRequestStatus;
+  termId?: string;
+  authorRef?: string;
+  reviewable?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+/**
+ * Reads and changes glossary terms and change requests through the
+ * glossary backend.
  *
  * @public
  */
@@ -52,6 +70,22 @@ export interface GlossaryApi {
   getChangeRequest(id: string): Promise<ChangeRequest>;
   /** Withdraws an open change request. Only its author may do this. */
   withdrawChangeRequest(id: string): Promise<ChangeRequest>;
+  /**
+   * Lists change requests, newest first. With `reviewable`, only the open
+   * requests the signed-in user may review.
+   */
+  listChangeRequests(
+    query?: ListChangeRequestsQuery,
+  ): Promise<ChangeRequestList>;
+  /** Gets one revision of a term. */
+  getTermRevision(termRef: string, revisionId: string): Promise<TermRevision>;
+  /**
+   * Approves an open change request and applies it. Fails with a 409 if the
+   * term changed since the request's base revision, or a name now collides.
+   */
+  approveChangeRequest(id: string, comment?: string): Promise<ChangeRequest>;
+  /** Rejects an open change request, with a comment for its author. */
+  rejectChangeRequest(id: string, comment: string): Promise<ChangeRequest>;
 }
 
 /**

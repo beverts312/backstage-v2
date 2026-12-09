@@ -2,7 +2,6 @@ import {
   Content,
   EmptyState,
   Link,
-  MarkdownContent,
   Progress,
   ResponseErrorPanel,
 } from '@backstage/core-components';
@@ -13,109 +12,93 @@ import {
 } from '@backstage/frontend-plugin-api';
 import { ResponseError } from '@backstage/errors';
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
-import { Alert, Badge, Button, Flex, Tag, TagGroup, Text } from '@backstage/ui';
+import { Alert, Badge, Button, Flex, Text } from '@backstage/ui';
 import {
   ChangeRequest,
   ChangeRequestAction,
   ChangeRequestStatus,
   GlossaryTerm,
-  TermInput,
 } from '@internal/backstage-plugin-glossary-common';
-import { ReactNode, useState } from 'react';
+import { useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import useAsyncRetry from 'react-use/esm/useAsyncRetry';
 import { errorMessage, glossaryApiRef } from '../../api';
-import {
-  changeRequestRouteRef,
-  rootRouteRef,
-  termRouteRef,
-} from '../../routes';
+import { changeRequestRouteRef, rootRouteRef } from '../../routes';
+import { ChangeRequestDiff, Field } from '../ChangeRequestDiff';
+import { TermLink, useTermById } from '../TermLink';
 import { formatTimestamp } from '../TermPage/RevisionHistory';
-import { useUserEntityRef } from '../usePermissions';
+import {
+  sameEntityRef,
+  useReviewPermission,
+  useUserEntityRef,
+} from '../usePermissions';
+import { Conversation } from './Conversation';
+import { ReviewActions } from './ReviewActions';
 
-const ACTION_TITLES: Record<ChangeRequestAction, string> = {
+export const ACTION_TITLES: Record<ChangeRequestAction, string> = {
   create: 'Proposed new term',
   update: 'Suggested edit',
   delete: 'Suggested deletion',
 };
 
-const STATUS_LABELS: Record<ChangeRequestStatus, string> = {
+export const STATUS_LABELS: Record<ChangeRequestStatus, string> = {
   open: 'Open',
   approved: 'Approved',
   rejected: 'Rejected',
   withdrawn: 'Withdrawn',
 };
 
-const Field = ({ label, children }: { label: string; children: ReactNode }) => (
-  <Flex direction="column" gap="1">
-    <Text variant="body-small" weight="bold" color="secondary">
-      {label}
-    </Text>
-    <div>{children}</div>
-  </Flex>
-);
-
-/** Fetches a term by id, or undefined if it is gone or hidden. */
-function useTermById(termId: string | null | undefined) {
-  const glossaryApi = useApi(glossaryApiRef);
-  return useAsync(
-    async () =>
-      termId ? glossaryApi.getTerm(termId).catch(() => undefined) : undefined,
-    [glossaryApi, termId],
-  ).value;
+/**
+ * Whether an open request to change a term can no longer be applied: the
+ * term changed since its base revision, or is gone.
+ */
+export function isStale(
+  request: ChangeRequest,
+  term: GlossaryTerm | undefined,
+): boolean {
+  if (request.status !== 'open' || request.action === 'create') {
+    return false;
+  }
+  return (
+    !term ||
+    !request.baseRevisionId ||
+    term.currentRevisionId.toLocaleLowerCase('en-US') !==
+      request.baseRevisionId.toLocaleLowerCase('en-US')
+  );
 }
 
-const TermLink = ({ term }: { term: Pick<GlossaryTerm, 'slug' | 'name'> }) => {
-  const termRoute = useRouteRef(termRouteRef);
+/** The revision a request was based on, as the "before" side of its diff. */
+function useBaseRevision(request: ChangeRequest) {
+  const glossaryApi = useApi(glossaryApiRef);
+  return useAsync(async () => {
+    if (!request.termId || !request.baseRevisionId) {
+      return undefined;
+    }
+    return glossaryApi.getTermRevision(request.termId, request.baseRevisionId);
+  }, [glossaryApi, request.termId, request.baseRevisionId]);
+}
+
+const Changes = ({ request }: { request: ChangeRequest }) => {
+  const base = useBaseRevision(request);
+  if (base.loading) {
+    return <Progress />;
+  }
+  if (base.error) {
+    return (
+      <Alert
+        status="warning"
+        title="Could not load the version this suggestion was based on"
+        description={errorMessage(base.error)}
+      />
+    );
+  }
   return (
-    <Link to={termRoute?.({ slug: term.slug }) ?? term.slug}>{term.name}</Link>
+    <ChangeRequestDiff
+      base={base.value?.snapshot}
+      proposed={request.proposed ?? undefined}
+    />
   );
 };
-
-const RelatedTerm = ({ termId }: { termId: string }) => {
-  const term = useTermById(termId);
-  return term ? <TermLink term={term} /> : <Text>{termId}</Text>;
-};
-
-/** The proposed content, laid out like a term's page. */
-const ProposedTerm = ({ proposed }: { proposed: TermInput }) => (
-  <Flex direction="column" gap="4">
-    <Text as="h2" variant="title-medium">
-      {proposed.name}
-    </Text>
-    {proposed.aliases.length > 0 && (
-      <TagGroup aria-label="Proposed aliases">
-        {proposed.aliases.map(alias => (
-          <Tag
-            key={alias.alias}
-            id={alias.alias}
-            textValue={`${alias.alias} (${alias.kind})`}
-          >
-            {alias.alias}
-            <Text as="span" variant="body-x-small" color="secondary">
-              {` ${alias.kind === 'acronym' ? 'Acronym' : 'Synonym'}`}
-            </Text>
-          </Tag>
-        ))}
-      </TagGroup>
-    )}
-    <MarkdownContent content={proposed.definition} />
-    {proposed.relatedTermIds.length > 0 && (
-      <Field label="Related terms">
-        <Flex gap="3" role="list" aria-label="Proposed related terms">
-          {proposed.relatedTermIds.map(id => (
-            <span role="listitem" key={id}>
-              <RelatedTerm termId={id} />
-            </span>
-          ))}
-        </Flex>
-      </Field>
-    )}
-    <Field label="Owner">
-      <EntityRefLink entityRef={proposed.ownerRef} />
-    </Field>
-  </Flex>
-);
 
 const ChangeRequestDetails = ({
   request,
@@ -126,15 +109,17 @@ const ChangeRequestDetails = ({
 }) => {
   const glossaryApi = useApi(glossaryApiRef);
   const userEntityRef = useUserEntityRef();
-  const term = useTermById(request.termId);
+  const { value: term, loading: termLoading } = useTermById(request.termId);
+  const { canReview } = useReviewPermission(request);
   const [withdrawing, setWithdrawing] = useState(false);
   const [withdrawError, setWithdrawError] = useState<Error>();
 
-  const canWithdraw =
-    request.status === 'open' &&
-    !!userEntityRef &&
-    userEntityRef.toLocaleLowerCase('en-US') ===
-      request.authorRef.toLocaleLowerCase('en-US');
+  const isOpen = request.status === 'open';
+  const isAuthor = sameEntityRef(userEntityRef, request.authorRef);
+  const canWithdraw = isOpen && isAuthor;
+  // The backend does not let authors review their own requests.
+  const showReview = isOpen && canReview && !!userEntityRef && !isAuthor;
+  const stale = !termLoading && isStale(request, term);
 
   const withdraw = async () => {
     setWithdrawing(true);
@@ -149,6 +134,20 @@ const ChangeRequestDetails = ({
     }
   };
 
+  let termLine;
+  if (request.action === 'create') {
+    termLine =
+      request.status === 'approved' && term ? (
+        <>
+          Added to the glossary as <TermLink term={term} />
+        </>
+      ) : undefined;
+  } else {
+    termLine = (
+      <>Term: {term ? <TermLink term={term} /> : 'no longer in the glossary'}</>
+    );
+  }
+
   return (
     <Flex direction="column" gap="5">
       <Flex justify="between" align="start" gap="3">
@@ -159,23 +158,46 @@ const ChangeRequestDetails = ({
             </Text>
             <Badge>{STATUS_LABELS[request.status]}</Badge>
           </Flex>
-          {request.action !== 'create' && (
-            <Text color="secondary">
-              Term:{' '}
-              {term ? <TermLink term={term} /> : 'no longer in the glossary'}
-            </Text>
+          {termLine && <Text color="secondary">{termLine}</Text>}
+        </Flex>
+        <Flex gap="2">
+          {showReview && (
+            <ReviewActions
+              request={request}
+              stale={stale}
+              onReviewed={onChange}
+            />
+          )}
+          {canWithdraw && (
+            <Button
+              variant="secondary"
+              isDisabled={withdrawing}
+              onPress={withdraw}
+            >
+              Withdraw
+            </Button>
           )}
         </Flex>
-        {canWithdraw && (
-          <Button
-            variant="secondary"
-            isDisabled={withdrawing}
-            onPress={withdraw}
-          >
-            Withdraw
-          </Button>
-        )}
       </Flex>
+
+      {stale && (
+        <Alert
+          status="warning"
+          title="This term changed since the suggestion was made"
+          description={
+            term ? (
+              <>
+                The suggestion was based on an older version of{' '}
+                <TermLink term={term} />, so it can no longer be approved. See
+                the term's history for what changed; the author can suggest the
+                change again.
+              </>
+            ) : (
+              'The term has been deleted, so the suggestion can no longer be approved.'
+            )
+          }
+        />
+      )}
 
       {withdrawError && (
         <Alert
@@ -197,36 +219,29 @@ const ChangeRequestDetails = ({
             <EntityRefLink entityRef={request.reviewerRef} />
           </Field>
         )}
-        {request.status !== 'open' && (
+        {!isOpen && (
           <Field label="Closed">
             <Text>{formatTimestamp(request.updatedAt)}</Text>
           </Field>
         )}
       </Flex>
 
-      {request.comment && (
-        <Field label="Comment">
-          <Text>{request.comment}</Text>
-        </Field>
-      )}
-      {request.reviewComment && (
-        <Field label="Review comment">
-          <Text>{request.reviewComment}</Text>
-        </Field>
-      )}
-
-      {request.proposed ? (
-        <Field label="Proposed content">
-          <ProposedTerm proposed={request.proposed} />
+      {request.action === 'delete' ? (
+        <Field label="Term to delete">
+          <Changes request={request} />
         </Field>
       ) : (
-        <Text>This request asks to delete the term.</Text>
+        <Changes request={request} />
       )}
+
+      <Field label="Conversation">
+        <Conversation request={request} />
+      </Field>
     </Flex>
   );
 };
 
-/** A change request, read-only, at `/glossary/change-requests/:id`. */
+/** A change request, with its diff and review actions. */
 export const ChangeRequestPage = () => {
   const { id } = useRouteRefParams(changeRequestRouteRef);
   const glossaryApi = useApi(glossaryApiRef);

@@ -40,7 +40,7 @@ const LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('');
  * Slugs that name frontend routes under `/glossary`, such as `/glossary/new`,
  * and so can never be a term's slug.
  */
-export const RESERVED_SLUGS = ['new', 'change-requests'];
+export const RESERVED_SLUGS = ['new', 'change-requests', 'reviews'];
 
 /**
  * Thrown when a term's name or alias is already the name or an alias of

@@ -8,7 +8,17 @@ Browse the organisation's glossary of terms, acronyms and their definitions.
   letter; filter by owning group. The filters are kept in the URL
   (`?q=`, `?letter=`, `?owner=`, `?page=`), so a filtered list can be shared.
 - `/glossary/:slug`: a term, with its Markdown definition, aliases, related
-  terms, owner and last update. **History** lists its revisions.
+  terms, owner and last update. **History** lists its revisions, and any
+  open suggestions for the term are listed.
+- `/glossary/new` and `/glossary/:slug/edit`: create or edit a term, or, for
+  those who may not change it directly, suggest the change for review.
+- `/glossary/reviews`: **Awaiting my review** lists the open change requests
+  you may approve or reject; **My proposals** lists your own, filtered by
+  status. The index's **Reviews** button shows how many await you.
+- `/glossary/change-requests/:id`: a change request, with a field-level diff
+  against the version it was based on, and its conversation. Reviewers can
+  approve or reject it (rejecting needs a comment); its author can withdraw
+  it. Approve is disabled once the term has changed since the suggestion.
 
 ## API
 

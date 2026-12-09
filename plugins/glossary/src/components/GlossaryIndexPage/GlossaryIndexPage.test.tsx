@@ -1,7 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { GlossaryTerm } from '@internal/backstage-plugin-glossary-common';
-import { makeTerm, mockGlossaryApi, renderGlossary } from '../../__testUtils__';
+import {
+  makeChangeRequest,
+  makeTerm,
+  mockGlossaryApi,
+  renderGlossary,
+} from '../../__testUtils__';
 import { PAGE_SIZE } from './GlossaryIndexPage';
 
 const slo = makeTerm();
@@ -164,5 +169,32 @@ describe('GlossaryIndexPage', () => {
     expect(
       screen.queryByRole('link', { name: 'New term' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('links to the reviews, with the number awaiting review', async () => {
+    const api = mockGlossaryApi();
+    api.listChangeRequests.mockResolvedValue({
+      items: [makeChangeRequest()],
+      totalCount: 3,
+    });
+
+    renderGlossary('/glossary', api);
+
+    const link = await screen.findByRole('link', {
+      name: 'Reviews, 3 awaiting your review',
+    });
+    expect(link).toHaveAttribute('href', '/glossary/reviews');
+    expect(within(link).getByText('3')).toBeInTheDocument();
+    expect(api.listChangeRequests).toHaveBeenCalledWith({
+      reviewable: true,
+      limit: 1,
+    });
+  });
+
+  it('shows no count when nothing awaits review', async () => {
+    renderGlossary('/glossary', mockGlossaryApi());
+    expect(
+      await screen.findByRole('link', { name: 'Reviews' }),
+    ).toHaveAttribute('href', '/glossary/reviews');
   });
 });

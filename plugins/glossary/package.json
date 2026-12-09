@@ -44,6 +44,7 @@
     "@backstage/ui": "^0.20.0",
     "@internal/backstage-plugin-glossary-common": "workspace:^",
     "@remixicon/react": "^4.6.0",
+    "diff": "^8",
     "react-use": "^17.6.1"
   },
   "peerDependencies": {

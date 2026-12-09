@@ -5,7 +5,9 @@ import {
   isResourcePermission,
 } from '@backstage/plugin-permission-common';
 import {
+  ChangeRequest,
   glossaryChangeRequestCreatePermission,
+  glossaryChangeRequestReviewPermission,
   glossaryTermCreatePermission,
   glossaryTermDeletePermission,
   glossaryTermUpdatePermission,
@@ -72,6 +74,35 @@ export function useTermPermissions(termId: string | undefined) {
       canPropose: { permission: glossaryChangeRequestCreatePermission },
     },
     [termId],
+  );
+}
+
+/**
+ * Whether the user may approve or reject a change request: changes to a term
+ * need the review permission for that term, and a new term needs the create
+ * permission. The backend also refuses reviews of the user's own requests.
+ */
+export function useReviewPermission(
+  request: Pick<ChangeRequest, 'action' | 'termId'>,
+) {
+  return useAllowed(
+    {
+      canReview:
+        request.action === 'create'
+          ? { permission: glossaryTermCreatePermission }
+          : {
+              permission: glossaryChangeRequestReviewPermission,
+              resourceRef: request.termId ?? undefined,
+            },
+    },
+    [request.action, request.termId],
+  );
+}
+
+/** Whether two entity refs name the same entity; refs are case-insensitive. */
+export function sameEntityRef(a: string | undefined, b: string | undefined) {
+  return (
+    !!a && !!b && a.toLocaleLowerCase('en-US') === b.toLocaleLowerCase('en-US')
   );
 }
 
