@@ -2,7 +2,10 @@ import {
   coreServices,
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
-import { GLOSSARY_PLUGIN_ID } from '@internal/backstage-plugin-glossary-common';
+import {
+  GLOSSARY_PLUGIN_ID,
+  glossaryPermissions,
+} from '@internal/backstage-plugin-glossary-common';
 import { DatabaseGlossaryStore } from './database/GlossaryStore';
 import { applyDatabaseMigrations } from './database/migrations';
 import { createRouter } from './router';
@@ -17,18 +20,32 @@ export const glossaryPlugin = createBackendPlugin({
   register(env) {
     env.registerInit({
       deps: {
+        auditor: coreServices.auditor,
         database: coreServices.database,
+        httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
+        permissions: coreServices.permissions,
+        permissionsRegistry: coreServices.permissionsRegistry,
       },
-      async init({ database, httpRouter }) {
+      async init({
+        auditor,
+        database,
+        httpAuth,
+        httpRouter,
+        permissions,
+        permissionsRegistry,
+      }) {
         const knex = await database.getClient();
         if (!database.migrations?.skip) {
           await applyDatabaseMigrations(knex);
         }
-        // The store is wired into the REST API in a follow-up change.
-        await DatabaseGlossaryStore.create({ knex });
+        const store = await DatabaseGlossaryStore.create({ knex });
 
-        httpRouter.use(await createRouter());
+        permissionsRegistry.addPermissions(glossaryPermissions);
+
+        httpRouter.use(
+          await createRouter({ store, httpAuth, permissions, auditor }),
+        );
         httpRouter.addAuthPolicy({
           path: '/health',
           allow: 'unauthenticated',

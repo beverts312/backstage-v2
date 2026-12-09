@@ -24,6 +24,21 @@ const REVISIONS = 'glossary_term_revisions';
 
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('');
 
+/**
+ * Thrown when a term's name or alias is already the name or an alias of
+ * another live term.
+ */
+export class TermNameConflictError extends ConflictError {
+  constructor(
+    readonly alias: string,
+    readonly conflictingTerm: RelatedTermRef,
+  ) {
+    super(
+      `'${alias}' is already the name or an alias of the term '${conflictingTerm.name}'`,
+    );
+  }
+}
+
 /** Who made a change, and how it was approved. */
 export interface TermChangeAuthor {
   /** The user who wrote the change. */
@@ -438,8 +453,10 @@ export class DatabaseGlossaryStore implements GlossaryStore {
         aliases.map(alias => alias.normalized_alias),
       )
       .whereNot('term_id', termId)
-      .select<Array<{ normalized_alias: string; name: string }>>(
+      .select<Array<RelatedTermRef & { normalized_alias: string }>>(
         'normalized_alias',
+        `${TERMS}.id as id`,
+        `${TERMS}.slug as slug`,
         `${TERMS}.name as name`,
       )
       .first();
@@ -447,9 +464,11 @@ export class DatabaseGlossaryStore implements GlossaryStore {
       const alias = aliases.find(
         a => a.normalized_alias === taken.normalized_alias,
       )!;
-      throw new ConflictError(
-        `'${alias.alias}' is already the name or an alias of the term '${taken.name}'`,
-      );
+      throw new TermNameConflictError(alias.alias, {
+        id: taken.id,
+        slug: taken.slug,
+        name: taken.name,
+      });
     }
   }
 

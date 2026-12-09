@@ -15,6 +15,8 @@ export * from '../models/ModelError.model';
 export * from '../models/RelatedTermRef.model';
 export * from '../models/TermAlias.model';
 export * from '../models/TermAliasKind.model';
+export * from '../models/TermConflictError.model';
+export * from '../models/TermConflictErrorError.model';
 export * from '../models/TermInput.model';
 export * from '../models/TermList.model';
 export * from '../models/TermRevision.model';
