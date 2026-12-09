@@ -9,6 +9,7 @@ import {
   PolicyQuery,
   PolicyQueryUser,
 } from '@backstage/plugin-permission-node';
+import { calendarPolicy } from './calendarPolicy';
 import { glossaryPolicy } from './glossaryPolicy';
 
 /** Decides one plugin's permissions. */
@@ -40,6 +41,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
     // Until then everyone is allowed, and `pages.admins` changes nothing.
     pages: async () => ({ result: AuthorizeResult.ALLOW }),
     glossary: glossaryPolicy,
+    calendar: calendarPolicy,
   };
 
   constructor(config: Config, private readonly userInfo: UserInfoService) {
