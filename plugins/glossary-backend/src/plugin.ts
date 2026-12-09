@@ -8,6 +8,7 @@ import {
 } from '@internal/backstage-plugin-glossary-common';
 import { DatabaseGlossaryStore } from './database/GlossaryStore';
 import { applyDatabaseMigrations } from './database/migrations';
+import { glossaryTermPermissionResourceRef, isTermOwner } from './permissions';
 import { createRouter } from './router';
 
 /**
@@ -26,7 +27,6 @@ export const glossaryPlugin = createBackendPlugin({
         httpRouter: coreServices.httpRouter,
         permissions: coreServices.permissions,
         permissionsRegistry: coreServices.permissionsRegistry,
-        userInfo: coreServices.userInfo,
       },
       async init({
         auditor,
@@ -35,7 +35,6 @@ export const glossaryPlugin = createBackendPlugin({
         httpRouter,
         permissions,
         permissionsRegistry,
-        userInfo,
       }) {
         const knex = await database.getClient();
         if (!database.migrations?.skip) {
@@ -43,7 +42,12 @@ export const glossaryPlugin = createBackendPlugin({
         }
         const store = await DatabaseGlossaryStore.create({ knex });
 
-        permissionsRegistry.addPermissions(glossaryPermissions);
+        permissionsRegistry.addResourceType({
+          resourceRef: glossaryTermPermissionResourceRef,
+          permissions: glossaryPermissions,
+          rules: [isTermOwner],
+          getResources: ids => store.getTermsByIds(ids),
+        });
 
         httpRouter.use(
           await createRouter({
@@ -51,7 +55,9 @@ export const glossaryPlugin = createBackendPlugin({
             httpAuth,
             permissions,
             auditor,
-            userInfo,
+            termRuleset: permissionsRegistry.getPermissionRuleset(
+              glossaryTermPermissionResourceRef,
+            ),
           }),
         );
         httpRouter.addAuthPolicy({

@@ -13,7 +13,6 @@ const backend = createBackend();
 // Mock auth so the plugin API can be called without signing in.
 backend.add(mockServices.auth.factory());
 backend.add(mockServices.httpAuth.factory());
-backend.add(mockServices.userInfo.factory());
 // Allow every permission, as there is no permission backend here.
 backend.add(
   mockServices.permissions.factory({ result: AuthorizeResult.ALLOW }),

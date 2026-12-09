@@ -12,6 +12,7 @@ import {
   DatabaseGlossaryStore,
   TermNameConflictError,
 } from './GlossaryStore';
+import { GlossaryTermAccess, isTermOwner } from '../permissions';
 import { applyDatabaseMigrations } from './migrations';
 
 jest.setTimeout(60_000);
@@ -277,6 +278,59 @@ describe('DatabaseGlossaryStore', () => {
         await expect(names({ ownerRef: ALICE })).resolves.toEqual([
           'Error budget',
         ]);
+      });
+
+      it('limits terms to the access given, counting only those', async () => {
+        const owners = (...values: string[]) => ({
+          property: 'owner_ref' as const,
+          values,
+        });
+        await expect(names({ access: 'all' })).resolves.toHaveLength(4);
+        await expect(store.listTerms({ access: 'none' })).resolves.toEqual({
+          items: [],
+          totalCount: 0,
+        });
+        await expect(
+          store.listTerms({ access: owners('User:Default/Alice'), limit: 0 }),
+        ).resolves.toMatchObject({ totalCount: 1 });
+        await expect(names({ access: owners() })).resolves.toEqual([]);
+        await expect(
+          names({ access: { not: owners(ALICE) }, q: 'slo' }),
+        ).resolves.toEqual(['Service Level Objective']);
+        await expect(
+          names({ access: { anyOf: [owners(ALICE), owners(SRE)] } }),
+        ).resolves.toHaveLength(4);
+        await expect(
+          names({ access: { allOf: [owners(ALICE, SRE), owners(SRE)] } }),
+        ).resolves.toEqual([
+          '99th percentile',
+          'Service Level Objective',
+          'Toil',
+        ]);
+      });
+
+      it('filters in SQL as the IS_TERM_OWNER rule decides in code', async () => {
+        const { items: all } = await store.listTerms();
+        for (const claims of [[], [ALICE], [SRE.toUpperCase()], [ALICE, SRE]]) {
+          const expected = all
+            .filter(term => isTermOwner.apply(term, { claims }))
+            .map(term => term.name);
+          await expect(
+            names({ access: isTermOwner.toQuery({ claims }) }),
+          ).resolves.toEqual(expected);
+        }
+      });
+
+      it('gets terms by id in the order given', async () => {
+        const { items } = await store.listTerms({ limit: 2 });
+        await expect(
+          store.getTermsByIds([
+            items[1].id,
+            '0d3c1a62-4f51-4d8e-9f0c-1b2a3c4d5e6f',
+            items[0].id,
+          ]),
+        ).resolves.toEqual([items[1], undefined, items[0]]);
+        await expect(store.getTermsByIds([])).resolves.toEqual([]);
       });
     });
 
@@ -776,12 +830,16 @@ describe('DatabaseGlossaryStore', () => {
           aliases: [],
           ownerRef: ALICE,
         });
+        // Pause between requests so each has its own creation time.
+        const tick = () => new Promise(resolve => setTimeout(resolve, 5));
         const first = await proposeUpdate(slo);
+        await tick();
         const second = await proposeUpdate(
           budget,
           { name: 'Error budget', aliases: [] },
           CAROL,
         );
+        await tick();
         const third = await store.createChangeRequest({
           action: 'create',
           proposed: termInput({ name: 'Toil', aliases: [] }),
@@ -807,33 +865,43 @@ describe('DatabaseGlossaryStore', () => {
         ).resolves.toMatchObject({ totalCount: 3, items: [{ id: second.id }] });
 
         // Alice owns the error budget term; Carol wrote both open requests.
+        const ownedBy = (...values: string[]) => ({
+          property: 'owner_ref' as const,
+          values,
+        });
+        const reviewable = (
+          userEntityRef: string,
+          termAccess: GlossaryTermAccess,
+          newTerms: boolean,
+        ) => ids({ reviewableBy: { userEntityRef, termAccess, newTerms } });
+        await expect(reviewable(ALICE, ownedBy(ALICE), false)).resolves.toEqual(
+          [second.id],
+        );
+        await expect(reviewable(ALICE, ownedBy(ALICE), true)).resolves.toEqual([
+          third.id,
+          second.id,
+        ]);
+        await expect(reviewable(ALICE, 'none', true)).resolves.toEqual([
+          third.id,
+        ]);
+        await expect(reviewable(ALICE, 'none', false)).resolves.toEqual([]);
+        await expect(reviewable(ALICE, 'all', false)).resolves.toEqual([
+          second.id,
+        ]);
+        await expect(reviewable(CAROL, 'all', true)).resolves.toEqual([]);
+
+        // Requests for new terms are kept whatever the caller may read.
+        await expect(ids({ readAccess: ownedBy(ALICE) })).resolves.toEqual([
+          third.id,
+          second.id,
+        ]);
+        await expect(ids({ readAccess: 'none' })).resolves.toEqual([third.id]);
         await expect(
-          ids({
-            reviewableBy: {
-              userEntityRef: ALICE,
-              ownershipRefs: [ALICE],
-              canReviewAll: false,
-            },
-          }),
-        ).resolves.toEqual([second.id]);
-        await expect(
-          ids({
-            reviewableBy: {
-              userEntityRef: ALICE,
-              ownershipRefs: [ALICE],
-              canReviewAll: true,
-            },
-          }),
-        ).resolves.toEqual([third.id, second.id]);
-        await expect(
-          ids({
-            reviewableBy: {
-              userEntityRef: CAROL,
-              ownershipRefs: [CAROL],
-              canReviewAll: true,
-            },
-          }),
-        ).resolves.toEqual([]);
+          store.listChangeRequests({ readAccess: { not: ownedBy(ALICE) } }),
+        ).resolves.toMatchObject({
+          totalCount: 2,
+          items: [{ id: third.id }, { id: first.id }],
+        });
       });
     });
   });
