@@ -12,6 +12,7 @@ import * as parser from 'uri-template';
 import { ChangeRequest } from '../models/ChangeRequest.model';
 import { ChangeRequestInput } from '../models/ChangeRequestInput.model';
 import { ChangeRequestList } from '../models/ChangeRequestList.model';
+import { ChangeRequestRejection } from '../models/ChangeRequestRejection.model';
 import { ChangeRequestReview } from '../models/ChangeRequestReview.model';
 import { ChangeRequestStatus } from '../models/ChangeRequestStatus.model';
 import { GetHealth200Response } from '../models/GetHealth200Response.model';
@@ -82,7 +83,7 @@ export type RejectChangeRequest = {
   path: {
     changeRequestId: string;
   };
-  body: ChangeRequestReview;
+  body: ChangeRequestRejection;
 };
 /**
  * @public
@@ -177,7 +178,7 @@ export class DefaultApiClient {
   }
 
   /**
-   * Approve an open change request and apply it to the term. Requires `glossary.changeRequest.review`.
+   * Approve an open change request and apply it to the term, in one transaction. The reviewer must own the term or be allowed `glossary.changeRequest.review`, and may not be the author. Fails with 409, leaving the request open, if the term has changed since the request\'s base revision or a proposed name now collides.
    * @param changeRequestId -
    * @param changeRequestReview -
    */
@@ -287,9 +288,9 @@ export class DefaultApiClient {
   }
 
   /**
-   * Reject an open change request. Requires `glossary.changeRequest.review`.
+   * Reject an open change request, with a comment for the author. The same reviewers as for approval may do this.
    * @param changeRequestId -
-   * @param changeRequestReview -
+   * @param changeRequestRejection -
    */
   public async rejectChangeRequest(
     // @ts-ignore

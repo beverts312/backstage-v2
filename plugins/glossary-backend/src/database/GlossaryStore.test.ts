@@ -1,8 +1,17 @@
 import { TestDatabaseId, TestDatabases } from '@backstage/backend-test-utils';
-import { ConflictError, InputError, NotFoundError } from '@backstage/errors';
+import {
+  ConflictError,
+  InputError,
+  NotAllowedError,
+  NotFoundError,
+} from '@backstage/errors';
 import { TermInput } from '@internal/backstage-plugin-glossary-common';
 import { Knex } from 'knex';
-import { DatabaseGlossaryStore } from './GlossaryStore';
+import {
+  CreateChangeRequestOptions,
+  DatabaseGlossaryStore,
+  TermNameConflictError,
+} from './GlossaryStore';
 import { applyDatabaseMigrations } from './migrations';
 
 jest.setTimeout(60_000);
@@ -484,6 +493,347 @@ describe('DatabaseGlossaryStore', () => {
         await expect(
           store.getRevision(a.id, b.currentRevisionId),
         ).resolves.toBeUndefined();
+      });
+    });
+
+    describe('change requests', () => {
+      const CAROL = 'user:default/carol';
+
+      function proposeUpdate(
+        term: { id: string; currentRevisionId: string },
+        overrides: Partial<TermInput> = {},
+        authorRef = BOB,
+      ) {
+        return store.createChangeRequest({
+          action: 'update',
+          termId: term.id,
+          baseRevisionId: term.currentRevisionId,
+          proposed: termInput(overrides),
+          comment: 'Clarify the definition',
+          authorRef,
+        });
+      }
+
+      it('records a proposal without changing the term', async () => {
+        const term = await create();
+        const request = await proposeUpdate(term, { definition: 'Better.' });
+
+        expect(request).toEqual({
+          id: expect.any(String),
+          termId: term.id,
+          action: 'update',
+          proposed: termInput({ definition: 'Better.' }),
+          baseRevisionId: term.currentRevisionId,
+          status: 'open',
+          authorRef: BOB,
+          comment: 'Clarify the definition',
+          reviewerRef: null,
+          reviewComment: null,
+          createdAt: expect.any(String),
+          updatedAt: expect.any(String),
+        });
+        await expect(store.getChangeRequest(request.id)).resolves.toEqual(
+          request,
+        );
+        await expect(store.getTerm(term.id)).resolves.toEqual(term);
+      });
+
+      it.each([
+        ['create with a term', { action: 'create' as const, termId: 'x' }],
+        [
+          'create without content',
+          { action: 'create' as const, proposed: undefined },
+        ],
+        [
+          'update without a base',
+          { action: 'update' as const, baseRevisionId: undefined },
+        ],
+        ['delete with content', { action: 'delete' as const }],
+      ])('rejects a %s', async (_, overrides) => {
+        const term = await create();
+        const base: CreateChangeRequestOptions = {
+          action: 'update',
+          termId: term.id,
+          baseRevisionId: term.currentRevisionId,
+          proposed: termInput(),
+          authorRef: BOB,
+        };
+        await expect(
+          store.createChangeRequest({ ...base, ...overrides }),
+        ).rejects.toThrow(InputError);
+      });
+
+      it('rejects a stale base, a missing term and a name collision', async () => {
+        const term = await create();
+        await store.updateTerm(term.id, {
+          input: termInput({ definition: 'Edited.' }),
+          baseRevisionId: term.currentRevisionId,
+          authorRef: ALICE,
+        });
+        await expect(proposeUpdate(term)).rejects.toThrow(ConflictError);
+
+        await expect(
+          store.createChangeRequest({
+            action: 'delete',
+            termId: '0d3c1a62-4f51-4d8e-9f0c-1b2a3c4d5e6f',
+            baseRevisionId: term.currentRevisionId,
+            authorRef: BOB,
+          }),
+        ).rejects.toThrow(NotFoundError);
+
+        const error = await store
+          .createChangeRequest({
+            action: 'create',
+            proposed: termInput({
+              name: 'Objective',
+              aliases: [{ alias: 'S.L.O.', kind: 'acronym' }],
+            }),
+            authorRef: BOB,
+          })
+          .catch(e => e);
+        expect(error).toBeInstanceOf(TermNameConflictError);
+        expect(error.conflictingTerm.id).toBe(term.id);
+      });
+
+      it('allows one open request per author per term', async () => {
+        const term = await create();
+        const first = await proposeUpdate(term);
+        await expect(proposeUpdate(term)).rejects.toThrow(
+          'You already have an open change request',
+        );
+        await expect(proposeUpdate(term, {}, CAROL)).resolves.toBeDefined();
+
+        await store.withdrawChangeRequest(first.id, { authorRef: BOB });
+        await expect(proposeUpdate(term)).resolves.toBeDefined();
+      });
+
+      it('enforces one open request per author per term in the database', async () => {
+        const term = await create();
+        const request = await proposeUpdate(term);
+        const row = await knex('glossary_change_requests')
+          .where({ id: request.id })
+          .first();
+        await expect(
+          knex('glossary_change_requests').insert({
+            ...row,
+            id: '0d3c1a62-4f51-4d8e-9f0c-1b2a3c4d5e6f',
+          }),
+        ).rejects.toThrow();
+      });
+
+      it('approves an update, writing a linked revision', async () => {
+        const term = await create();
+        const request = await proposeUpdate(term, { definition: 'Better.' });
+
+        const approved = await store.approveChangeRequest(request.id, {
+          reviewerRef: ALICE,
+          comment: 'Thanks',
+        });
+
+        expect(approved).toMatchObject({
+          status: 'approved',
+          reviewerRef: ALICE,
+          reviewComment: 'Thanks',
+        });
+        const updated = await store.getTerm(term.id);
+        expect(updated?.definition).toBe('Better.');
+        await expect(
+          store.getRevision(term.id, updated!.currentRevisionId),
+        ).resolves.toMatchObject({
+          authorRef: BOB,
+          approvedBy: ALICE,
+          changeRequestId: request.id,
+        });
+      });
+
+      it('approves a new term and links the request to it', async () => {
+        const request = await store.createChangeRequest({
+          action: 'create',
+          proposed: termInput(),
+          authorRef: BOB,
+        });
+        expect(request.termId).toBeNull();
+
+        const approved = await store.approveChangeRequest(request.id, {
+          reviewerRef: ALICE,
+        });
+
+        const term = await store.getTerm(approved.termId!);
+        expect(term).toMatchObject({
+          name: 'Service Level Objective',
+          createdBy: BOB,
+        });
+        await expect(
+          store.getRevision(term!.id, term!.currentRevisionId),
+        ).resolves.toMatchObject({
+          authorRef: BOB,
+          approvedBy: ALICE,
+          changeRequestId: request.id,
+        });
+      });
+
+      it('approves a deletion', async () => {
+        const term = await create();
+        const request = await store.createChangeRequest({
+          action: 'delete',
+          termId: term.id,
+          baseRevisionId: term.currentRevisionId,
+          authorRef: BOB,
+        });
+        await store.approveChangeRequest(request.id, { reviewerRef: ALICE });
+        await expect(store.getTerm(term.id)).resolves.toBeUndefined();
+      });
+
+      it('leaves the request open when approval fails', async () => {
+        const term = await create();
+        const request = await proposeUpdate(term, { definition: 'Better.' });
+        const other = await proposeUpdate(
+          term,
+          { definition: 'Other.' },
+          CAROL,
+        );
+        await store.approveChangeRequest(other.id, { reviewerRef: ALICE });
+
+        await expect(
+          store.approveChangeRequest(request.id, { reviewerRef: ALICE }),
+        ).rejects.toThrow(ConflictError);
+        await expect(store.getChangeRequest(request.id)).resolves.toMatchObject(
+          { status: 'open' },
+        );
+        await expect(store.getTerm(term.id)).resolves.toMatchObject({
+          definition: 'Other.',
+        });
+      });
+
+      it('rolls back a new term whose name was taken after the proposal', async () => {
+        const request = await store.createChangeRequest({
+          action: 'create',
+          proposed: termInput(),
+          authorRef: BOB,
+        });
+        const taken = await create({
+          name: 'Service level objective',
+          aliases: [],
+        });
+
+        const error = await store
+          .approveChangeRequest(request.id, { reviewerRef: ALICE })
+          .catch(e => e);
+        expect(error).toBeInstanceOf(TermNameConflictError);
+        expect(error.conflictingTerm.id).toBe(taken.id);
+        await expect(store.listTerms()).resolves.toMatchObject({
+          totalCount: 1,
+        });
+        await expect(store.getChangeRequest(request.id)).resolves.toMatchObject(
+          { status: 'open', termId: null },
+        );
+      });
+
+      it('rejects and withdraws open requests only', async () => {
+        const term = await create();
+        const rejected = await proposeUpdate(term);
+        await expect(
+          store.rejectChangeRequest(rejected.id, {
+            reviewerRef: ALICE,
+            comment: 'Not accurate',
+          }),
+        ).resolves.toMatchObject({
+          status: 'rejected',
+          reviewerRef: ALICE,
+          reviewComment: 'Not accurate',
+        });
+
+        const withdrawn = await proposeUpdate(term);
+        await expect(
+          store.withdrawChangeRequest(withdrawn.id, { authorRef: CAROL }),
+        ).rejects.toThrow(NotAllowedError);
+        await expect(
+          store.withdrawChangeRequest(withdrawn.id, { authorRef: BOB }),
+        ).resolves.toMatchObject({ status: 'withdrawn', reviewerRef: null });
+
+        for (const id of [rejected.id, withdrawn.id]) {
+          await expect(
+            store.approveChangeRequest(id, { reviewerRef: ALICE }),
+          ).rejects.toThrow(/is (rejected|withdrawn), not open/);
+          await expect(
+            store.rejectChangeRequest(id, { reviewerRef: ALICE }),
+          ).rejects.toThrow(ConflictError);
+          await expect(
+            store.withdrawChangeRequest(id, { authorRef: BOB }),
+          ).rejects.toThrow(ConflictError);
+        }
+        await expect(
+          store.approveChangeRequest('0d3c1a62-4f51-4d8e-9f0c-1b2a3c4d5e6f', {
+            reviewerRef: ALICE,
+          }),
+        ).rejects.toThrow(NotFoundError);
+      });
+
+      it('lists and filters requests, newest first', async () => {
+        const slo = await create();
+        const budget = await create({
+          name: 'Error budget',
+          aliases: [],
+          ownerRef: ALICE,
+        });
+        const first = await proposeUpdate(slo);
+        const second = await proposeUpdate(
+          budget,
+          { name: 'Error budget', aliases: [] },
+          CAROL,
+        );
+        const third = await store.createChangeRequest({
+          action: 'create',
+          proposed: termInput({ name: 'Toil', aliases: [] }),
+          authorRef: CAROL,
+        });
+        await store.rejectChangeRequest(first.id, { reviewerRef: ALICE });
+
+        const ids = async (options = {}) =>
+          (await store.listChangeRequests(options)).items.map(r => r.id);
+
+        await expect(ids()).resolves.toEqual([third.id, second.id, first.id]);
+        await expect(ids({ status: 'open' })).resolves.toEqual([
+          third.id,
+          second.id,
+        ]);
+        await expect(ids({ termId: slo.id })).resolves.toEqual([first.id]);
+        await expect(ids({ authorRef: CAROL })).resolves.toEqual([
+          third.id,
+          second.id,
+        ]);
+        await expect(
+          store.listChangeRequests({ limit: 1, offset: 1 }),
+        ).resolves.toMatchObject({ totalCount: 3, items: [{ id: second.id }] });
+
+        // Alice owns the error budget term; Carol wrote both open requests.
+        await expect(
+          ids({
+            reviewableBy: {
+              userEntityRef: ALICE,
+              ownershipRefs: [ALICE],
+              canReviewAll: false,
+            },
+          }),
+        ).resolves.toEqual([second.id]);
+        await expect(
+          ids({
+            reviewableBy: {
+              userEntityRef: ALICE,
+              ownershipRefs: [ALICE],
+              canReviewAll: true,
+            },
+          }),
+        ).resolves.toEqual([third.id, second.id]);
+        await expect(
+          ids({
+            reviewableBy: {
+              userEntityRef: CAROL,
+              ownershipRefs: [CAROL],
+              canReviewAll: true,
+            },
+          }),
+        ).resolves.toEqual([]);
       });
     });
   });

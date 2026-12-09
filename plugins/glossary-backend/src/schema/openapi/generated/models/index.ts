@@ -2,8 +2,10 @@
 
 export * from '../models/ChangeRequest.model';
 export * from '../models/ChangeRequestAction.model';
+export * from '../models/ChangeRequestConflictError.model';
 export * from '../models/ChangeRequestInput.model';
 export * from '../models/ChangeRequestList.model';
+export * from '../models/ChangeRequestRejection.model';
 export * from '../models/ChangeRequestReview.model';
 export * from '../models/ChangeRequestStatus.model';
 export * from '../models/ErrorError.model';
