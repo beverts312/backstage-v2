@@ -1,0 +1,114 @@
+import { CloudResourceType } from '@beverts312/backstage-plugin-cloud-resources-common';
+
+/** A spec field shown in the details card. */
+export interface DetailField {
+  key: string;
+  label: string;
+}
+
+/**
+ * The fields the details card shows for each type. Reference fields are left
+ * out: they appear as relations in the related resources card.
+ */
+export const DETAIL_FIELDS: Record<CloudResourceType, DetailField[]> = {
+  account: [{ key: 'accountId', label: 'Account ID' }],
+  network: [{ key: 'cidrBlocks', label: 'CIDR blocks' }],
+  subnet: [
+    { key: 'cidrBlock', label: 'CIDR block' },
+    { key: 'zone', label: 'Zone' },
+    { key: 'visibility', label: 'Visibility' },
+  ],
+  bucket: [
+    { key: 'versioning', label: 'Versioning' },
+    { key: 'publicAccess', label: 'Public access' },
+  ],
+  database: [
+    { key: 'engine', label: 'Engine' },
+    { key: 'engineVersion', label: 'Version' },
+    { key: 'tier', label: 'Tier' },
+    { key: 'highAvailability', label: 'High availability' },
+    { key: 'endpoint', label: 'Endpoint' },
+  ],
+  cache: [
+    { key: 'engine', label: 'Engine' },
+    { key: 'engineVersion', label: 'Version' },
+    { key: 'tier', label: 'Tier' },
+    { key: 'endpoint', label: 'Endpoint' },
+  ],
+  queue: [
+    { key: 'fifo', label: 'FIFO' },
+    { key: 'url', label: 'URL' },
+  ],
+  topic: [],
+  cluster: [
+    { key: 'kubernetesVersion', label: 'Kubernetes version' },
+    { key: 'kubernetesClusterName', label: 'Cluster name' },
+    { key: 'endpoint', label: 'Endpoint' },
+  ],
+  function: [{ key: 'runtime', label: 'Runtime' }],
+  registry: [
+    { key: 'format', label: 'Format' },
+    { key: 'url', label: 'URL' },
+    { key: 'visibility', label: 'Visibility' },
+  ],
+  vm: [
+    { key: 'machineType', label: 'Machine type' },
+    { key: 'image', label: 'Image' },
+    { key: 'zone', label: 'Zone' },
+  ],
+  'dns-zone': [
+    { key: 'domain', label: 'Domain' },
+    { key: 'visibility', label: 'Visibility' },
+    { key: 'nameservers', label: 'Nameservers' },
+  ],
+  certificate: [
+    { key: 'domains', label: 'Domains' },
+    { key: 'issuer', label: 'Issuer' },
+    { key: 'expiresAt', label: 'Expires' },
+    { key: 'autoRenew', label: 'Auto-renew' },
+  ],
+  cdn: [{ key: 'domains', label: 'Domains' }],
+  'load-balancer': [
+    { key: 'scheme', label: 'Scheme' },
+    { key: 'layer', label: 'Layer' },
+    { key: 'dnsName', label: 'DNS name' },
+  ],
+  secret: [{ key: 'rotation', label: 'Rotation' }],
+  key: [
+    { key: 'purpose', label: 'Purpose' },
+    { key: 'protection', label: 'Protection' },
+    { key: 'rotation', label: 'Rotation' },
+  ],
+  identity: [
+    { key: 'principal', label: 'Principal' },
+    { key: 'principalType', label: 'Principal type' },
+  ],
+};
+
+/** A field value as text, or `undefined` when there is nothing to show. */
+export function formatValue(value: unknown): string | undefined {
+  if (value === undefined || value === null || value === '') {
+    return undefined;
+  }
+  if (typeof value === 'boolean') {
+    return value ? 'Yes' : 'No';
+  }
+  if (Array.isArray(value)) {
+    return value.length ? value.join(', ') : undefined;
+  }
+  if (typeof value === 'object') {
+    const { enabled, interval } = value as {
+      enabled?: boolean;
+      interval?: string;
+    };
+    if (enabled === false) {
+      return 'Disabled';
+    }
+    return (
+      [enabled ? 'Enabled' : undefined, interval && `every ${interval}`]
+        .filter(Boolean)
+        .join(', ') || undefined
+    );
+  }
+  return String(value);
+}
