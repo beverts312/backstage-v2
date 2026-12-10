@@ -1,4 +1,8 @@
-import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
+import {
+  CatalogFilterBlueprint,
+  EntityCardBlueprint,
+  EntityContentBlueprint,
+} from '@backstage/plugin-catalog-react/alpha';
 import { isCloudResource } from '@beverts312/backstage-plugin-cloud-resources-common';
 
 /**
@@ -32,5 +36,27 @@ export const relatedResourcesCard = EntityCardBlueprint.make({
     type: 'content',
     filter: isCloudResource,
     loader: () => import('./components').then(m => <m.RelatedResourcesCard />),
+  },
+});
+
+/** Resources of an account, grouped by type, on the account's entity page. */
+export const accountContent = EntityContentBlueprint.make({
+  name: 'account',
+  params: {
+    path: '/resources',
+    title: 'Resources',
+    filter: entity => isCloudResource(entity) && entity.spec.type === 'account',
+    loader: () => import('./components').then(m => <m.AccountPage />),
+  },
+});
+
+/** A vendor filter for the catalog index. */
+export const vendorFilter = CatalogFilterBlueprint.make({
+  name: 'vendor',
+  params: {
+    loader: async () => {
+      const { VendorPicker } = await import('./components');
+      return <VendorPicker />;
+    },
   },
 });

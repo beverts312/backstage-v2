@@ -5,6 +5,13 @@ describe('cloudResourcesPlugin', () => {
     expect(cloudResourcesPlugin.pluginId).toBe('cloud-resources');
   });
 
+  it.each([
+    'entity-content:cloud-resources/account',
+    'catalog-filter:cloud-resources/vendor',
+  ] as const)('provides %s', id => {
+    expect(() => cloudResourcesPlugin.getExtension(id)).not.toThrow();
+  });
+
   it.each(['overview', 'details', 'related-resources'] as const)(
     'provides the %s entity card',
     name => {

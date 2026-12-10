@@ -5,6 +5,8 @@ import { ReactNode } from 'react';
 export interface FieldRow {
   label: string;
   value: ReactNode;
+  /** Shown after the value, e.g. a status badge. */
+  badge?: ReactNode;
 }
 
 /** A definition list of label/value rows. */
@@ -27,6 +29,7 @@ export function Fields(props: { rows: FieldRow[] }) {
           </dt>
           <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>
             <Text variant="body-medium">{row.value}</Text>
+            {row.badge && <> {row.badge}</>}
           </dd>
         </div>
       ))}
