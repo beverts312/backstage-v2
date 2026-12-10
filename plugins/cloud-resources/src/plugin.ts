@@ -1,4 +1,5 @@
 import { createFrontendPlugin } from '@backstage/frontend-plugin-api';
+import { detailsCard, overviewCard, relatedResourcesCard } from './extensions';
 import { CLOUD_RESOURCES_PLUGIN_ID } from '@beverts312/backstage-plugin-cloud-resources-common';
 
 /**
@@ -9,5 +10,5 @@ import { CLOUD_RESOURCES_PLUGIN_ID } from '@beverts312/backstage-plugin-cloud-re
 export const cloudResourcesPlugin = createFrontendPlugin({
   pluginId: CLOUD_RESOURCES_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [],
+  extensions: [overviewCard, detailsCard, relatedResourcesCard],
 });

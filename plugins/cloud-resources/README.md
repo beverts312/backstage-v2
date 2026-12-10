@@ -18,6 +18,18 @@ yarn --cwd packages/app add @beverts312/backstage-plugin-cloud-resources
 Apps that use package discovery (`app.packages: all`) pick it up
 automatically.
 
+## Entity cards
+
+Three cards go on the catalog entity overview. Each is filtered to cloud
+resources, so other resources keep the default page. Like any entity card,
+they can be moved or hidden in `app-config.yaml`.
+
+| Extension                                       | Shows                                                                                                                                                    |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entity-card:cloud-resources/overview`          | Vendor, account, region, environment, ID and a console link. The link comes from the vendor registry and falls back to the first `metadata.links` entry. |
+| `entity-card:cloud-resources/details`           | The fields specific to the type, such as a certificate's expiry or a database's engine and version.                                                      |
+| `entity-card:cloud-resources/related-resources` | Lives in, contains, depends on and used by, from the catalog relations.                                                                                  |
+
 ## Development
 
 Run `yarn start` in this package to serve the plugin on its own.
