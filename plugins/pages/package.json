@@ -44,23 +44,41 @@
   },
   "dependencies": {
     "@backstage/core-components": "^0.18.16",
+    "@backstage/errors": "^1.4.0",
     "@backstage/frontend-plugin-api": "^1.0.0",
+    "@backstage/plugin-catalog-react": "^4.0.0",
+    "@backstage/ui": "^0.20.0",
     "@beverts312/backstage-plugin-pages-common": "workspace:^",
-    "@remixicon/react": "^4.6.0"
+    "@remixicon/react": "^4.6.0",
+    "@tiptap/core": "^3.35.1",
+    "@tiptap/extension-code-block-lowlight": "^3.35.1",
+    "@tiptap/extension-image": "^3.35.1",
+    "@tiptap/extension-list": "^3.35.1",
+    "@tiptap/extension-table": "^3.35.1",
+    "@tiptap/extension-text-align": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
+    "@tiptap/react": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
+    "lowlight": "^3.3.0",
+    "react-use": "^17.6.1"
   },
   "peerDependencies": {
-    "react": "^16.13.1 || ^17.0.0 || ^18.0.0"
+    "react": "^16.13.1 || ^17.0.0 || ^18.0.0",
+    "react-router-dom": "^6.30.2"
   },
   "devDependencies": {
     "@backstage/cli": "^0.36.8",
+    "@backstage/core-compat-api": "^0.6.0",
     "@backstage/frontend-defaults": "^0.5.8",
     "@backstage/frontend-dev-utils": "^1.0.0",
     "@backstage/frontend-test-utils": "^1.0.0",
+    "@backstage/plugin-catalog": "^2.1.0",
     "@testing-library/dom": "^10.0.0",
     "@testing-library/jest-dom": "^6.0.0",
     "@testing-library/react": "^16.0.0",
     "@testing-library/user-event": "^14.0.0",
-    "react": "^16.13.1 || ^17.0.0 || ^18.0.0"
+    "react": "^16.13.1 || ^17.0.0 || ^18.0.0",
+    "react-router-dom": "^6.30.2"
   },
   "files": [
     "dist"

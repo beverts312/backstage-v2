@@ -1,13 +1,31 @@
 import {
+  ApiBlueprint,
   createFrontendPlugin,
+  discoveryApiRef,
+  fetchApiRef,
   PageBlueprint,
 } from '@backstage/frontend-plugin-api';
 import { PAGES_PLUGIN_ID } from '@beverts312/backstage-plugin-pages-common';
 import { RiFileTextLine } from '@remixicon/react';
-import { rootRouteRef } from './routes';
+import { PagesClient, pagesApiRef } from './api';
+import { pageRouteRef, rootRouteRef } from './routes';
 
 /**
- * The root page of the pages plugin, also shown as a sidebar item.
+ * The pages API, backed by the pages backend.
+ */
+export const pagesApi = ApiBlueprint.make({
+  params: defineParams =>
+    defineParams({
+      api: pagesApiRef,
+      deps: { discoveryApi: discoveryApiRef, fetchApi: fetchApiRef },
+      factory: ({ discoveryApi, fetchApi }) =>
+        new PagesClient({ discoveryApi, fetchApi }),
+    }),
+});
+
+/**
+ * The pages: the page tree at `/pages`, and each page's read view at
+ * `/pages/:pageId`. Also shown as a sidebar item.
  */
 export const pagesPage = PageBlueprint.make({
   params: {
@@ -27,8 +45,9 @@ export const pagesPage = PageBlueprint.make({
 export const pagesPlugin = createFrontendPlugin({
   pluginId: PAGES_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [pagesPage],
+  extensions: [pagesApi, pagesPage],
   routes: {
     root: rootRouteRef,
+    page: pageRouteRef,
   },
 });
