@@ -1,0 +1,8 @@
+# Layered over the root app-config.yaml by `yarn start` in this package.
+
+app:
+  # Replaces the root list, which configures plugins the dev app leaves out.
+  extensions:
+    - page:catalog:
+        config:
+          path: /catalog

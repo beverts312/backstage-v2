@@ -1,0 +1,541 @@
+# Example cloud resources for the dev backend and its e2e tests: every cloud
+# resource type, across aws, google, cloudflare and github, with account
+# hierarchies and references between resources. Fictional ids and names.
+# See plugins/cloud-resources/docs/field-reference.md.
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: aws-org
+  description: The AWS organization.
+spec:
+  type: account
+  owner: 'group:default/platform'
+  vendor: aws
+  externalId: o-example0001
+  accountId: '111111111111'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: aws-workloads-ou
+  description: Organizational unit for workload accounts.
+spec:
+  type: account
+  owner: 'group:default/platform'
+  vendor: aws
+  parent: aws-org
+  externalId: ou-example-workloads
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: aws-prod
+  description: Production AWS account.
+spec:
+  type: account
+  owner: 'group:default/platform'
+  vendor: aws
+  parent: aws-workloads-ou
+  environment: production
+  externalId: '123456789012'
+  accountId: '123456789012'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: aws-staging
+  description: Staging AWS account.
+spec:
+  type: account
+  owner: 'group:default/platform'
+  vendor: aws
+  parent: aws-workloads-ou
+  environment: staging
+  externalId: '210987654321'
+  accountId: '210987654321'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: google-platform-folder
+  description: Google Cloud folder for platform projects.
+spec:
+  type: account
+  owner: 'group:default/platform'
+  vendor: google
+  externalId: folders/1234567890
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: google-analytics
+  description: Google Cloud project for analytics.
+spec:
+  type: account
+  owner: 'group:default/platform'
+  vendor: google
+  parent: google-platform-folder
+  environment: production
+  externalId: analytics-prod-4821
+  accountId: analytics-prod-4821
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: cloudflare-main
+  description: The Cloudflare account.
+spec:
+  type: account
+  owner: 'group:default/platform'
+  vendor: cloudflare
+  externalId: '0123456789abcdef0123456789abcdef'
+  accountId: '0123456789abcdef0123456789abcdef'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: github-beverts312
+  description: The GitHub organization.
+spec:
+  type: account
+  owner: 'group:default/platform'
+  vendor: github
+  externalId: beverts312
+  accountId: beverts312
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: prod-vpc
+  description: Production VPC.
+spec:
+  type: network
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:ec2:us-east-1:123456789012:vpc/vpc-0a1b2c3d'
+  cidrBlocks:
+    - '10.0.0.0/16'
+  peers:
+    - staging-vpc
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: staging-vpc
+  description: Staging VPC.
+spec:
+  type: network
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-staging
+  region: us-east-1
+  environment: staging
+  externalId: 'arn:aws:ec2:us-east-1:210987654321:vpc/vpc-0e4f5a6b'
+  cidrBlocks:
+    - '10.1.0.0/16'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: prod-private-a
+  description: Private subnet in zone a.
+spec:
+  type: subnet
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  network: prod-vpc
+  cidrBlock: '10.0.1.0/24'
+  zone: us-east-1a
+  visibility: private
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: prod-data-key
+  description: Encrypts production data stores.
+spec:
+  type: key
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:kms:us-east-1:123456789012:key/1234abcd-12ab-34cd-56ef-1234567890ab'
+  purpose: encrypt
+  protection: software
+  rotation:
+    enabled: true
+    interval: '365d'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: prod-assets
+  description: Static assets for the web app.
+spec:
+  type: bucket
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:s3:::example-prod-assets'
+  versioning: true
+  publicAccess: false
+  encryptionKey: prod-data-key
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: orders-db
+  description: Primary orders database.
+spec:
+  type: database
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:rds:us-east-1:123456789012:db:orders'
+  network: prod-vpc
+  engine: postgres
+  engineVersion: '17'
+  tier: db.r6g.large
+  highAvailability: true
+  endpoint: 'orders.cluster-example.us-east-1.rds.amazonaws.com:5432'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: orders-db-password
+  description: Credentials for the orders database. Metadata only.
+spec:
+  type: secret
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:secretsmanager:us-east-1:123456789012:secret:orders-db-password-AbCdEf'
+  rotation:
+    enabled: true
+    interval: '30d'
+  encryptionKey: prod-data-key
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: sessions-cache
+  description: Session store.
+spec:
+  type: cache
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:elasticache:us-east-1:123456789012:replicationgroup:sessions'
+  network: prod-vpc
+  engine: valkey
+  engineVersion: '8'
+  tier: cache.t4g.medium
+  endpoint: 'sessions.example.cache.amazonaws.com:6379'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: order-events-dlq
+  description: Dead letters for order events.
+spec:
+  type: queue
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:sqs:us-east-1:123456789012:order-events-dlq'
+  fifo: false
+  url: 'https://sqs.us-east-1.amazonaws.com/123456789012/order-events-dlq'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: order-events
+  description: Order events to process.
+spec:
+  type: queue
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:sqs:us-east-1:123456789012:order-events'
+  fifo: false
+  deadLetterQueue: order-events-dlq
+  url: 'https://sqs.us-east-1.amazonaws.com/123456789012/order-events'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: order-topic
+  description: Publishes order lifecycle events.
+spec:
+  type: topic
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:sns:us-east-1:123456789012:order-topic'
+  subscribers:
+    - order-events
+    - order-handler
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: order-handler-role
+  description: Execution role of the order handler.
+spec:
+  type: identity
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:iam::123456789012:role/order-handler'
+  principal: 'arn:aws:iam::123456789012:role/order-handler'
+  principalType: role
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: order-handler
+  description: Handles order events.
+spec:
+  type: function
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:lambda:us-east-1:123456789012:function:order-handler'
+  runtime: nodejs22.x
+  triggers:
+    - order-events
+  identity: order-handler-role
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: prod-eks
+  description: Production Kubernetes cluster.
+spec:
+  type: cluster
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:eks:us-east-1:123456789012:cluster/prod'
+  network: prod-vpc
+  kubernetesVersion: '1.31'
+  kubernetesClusterName: prod
+  endpoint: 'https://ABCDEF.gr7.us-east-1.eks.amazonaws.com'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: ecr-orders
+  description: Container images for the orders service.
+spec:
+  type: registry
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:ecr:us-east-1:123456789012:repository/orders'
+  format: docker
+  url: '123456789012.dkr.ecr.us-east-1.amazonaws.com/orders'
+  visibility: private
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: bastion
+  description: Jump host for the production network.
+spec:
+  type: vm
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:ec2:us-east-1:123456789012:instance/i-0123456789abcdef0'
+  subnet: prod-private-a
+  machineType: t3.micro
+  image: ami-0abcdef1234567890
+  zone: us-east-1a
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: prod-alb
+  description: Public entry point for the web app.
+spec:
+  type: load-balancer
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/prod/50dc6c495c0c9188'
+  network: prod-vpc
+  scheme: external
+  layer: l7
+  dnsName: prod-1234567890.us-east-1.elb.amazonaws.com
+  targets:
+    - bastion
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: example-com-cert
+  description: Certificate for example.com.
+spec:
+  type: certificate
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:acm:us-east-1:123456789012:certificate/11111111-2222-3333-4444-555555555555'
+  domains:
+    - example.com
+    - www.example.com
+  issuer: Amazon
+  expiresAt: '2099-01-01'
+  autoRenew: true
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: legacy-cert
+  description: Certificate that was not renewed.
+spec:
+  type: certificate
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:acm:us-east-1:123456789012:certificate/66666666-7777-8888-9999-000000000000'
+  domains:
+    - legacy.example.com
+  issuer: Amazon
+  expiresAt: '2024-01-01'
+  autoRenew: false
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: analytics-exports
+  description: Nightly analytics exports.
+spec:
+  type: bucket
+  owner: 'group:default/platform'
+  vendor: google
+  account: google-analytics
+  region: europe-west1
+  environment: production
+  externalId: analytics-exports-4821
+  versioning: false
+  publicAccess: false
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: analytics-gke
+  description: Analytics Kubernetes cluster.
+spec:
+  type: cluster
+  owner: 'group:default/platform'
+  vendor: google
+  account: google-analytics
+  region: europe-west1
+  environment: production
+  externalId: projects/analytics-prod-4821/locations/europe-west1/clusters/analytics
+  kubernetesVersion: '1.31'
+  kubernetesClusterName: analytics
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: example-com-zone
+  description: DNS zone for example.com.
+spec:
+  type: dns-zone
+  owner: 'group:default/platform'
+  vendor: cloudflare
+  account: cloudflare-main
+  environment: production
+  externalId: abcdef0123456789abcdef0123456789
+  domain: example.com
+  visibility: public
+  nameservers:
+    - ada.ns.cloudflare.com
+    - bob.ns.cloudflare.com
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: assets-cdn
+  description: CDN in front of the static assets.
+spec:
+  type: cdn
+  owner: 'group:default/platform'
+  vendor: cloudflare
+  account: cloudflare-main
+  environment: production
+  externalId: assets.example.com
+  domains:
+    - assets.example.com
+  origins:
+    - prod-assets
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: edge-router
+  description: Routes requests at the edge.
+spec:
+  type: function
+  owner: 'group:default/platform'
+  vendor: cloudflare
+  account: cloudflare-main
+  environment: production
+  externalId: edge-router
+  runtime: workers
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: ghcr-images
+  description: Container images published from GitHub Actions.
+spec:
+  type: registry
+  owner: 'group:default/platform'
+  vendor: github
+  account: github-beverts312
+  externalId: ghcr.io/beverts312
+  format: docker
+  url: ghcr.io/beverts312
+  visibility: public

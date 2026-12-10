@@ -33,6 +33,7 @@
     "@beverts312/backstage-plugin-calendar-backend": "workspace:^",
     "@beverts312/backstage-plugin-calendar-common": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-cloud-resources": "workspace:^",
+    "@beverts312/backstage-plugin-cloud-resources-common": "workspace:^",
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^",
     "@beverts312/backstage-plugin-glossary-common": "workspace:^",
     "@beverts312/backstage-plugin-rss-backend": "workspace:^",

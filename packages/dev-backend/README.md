@@ -10,8 +10,8 @@ provider. **Never deploy it.**
 yarn start   # in this directory; listens on http://localhost:7007
 ```
 
-Then run `yarn start` in `plugins/glossary` or `plugins/calendar` for that
-plugin's dev app, which lets you pick one of these users.
+Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/rss` or
+`plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
 
 ## Users
 
@@ -26,6 +26,11 @@ plugin's dev app, which lets you pick one of these users.
 `examples/catalog.yaml` adds the `developer-portal` and `payments` systems
 and the `payments-api` and `status-page` components, which some example
 events are about.
+
+`examples/cloud-resources.yaml` adds 33 cloud resources for the cloud
+resources plugin: every type, across `aws`, `google`, `cloudflare` and
+`github`, with account hierarchies and references between them. A test
+(`src/seed/cloudResources.test.ts`) runs them through the catalog processor.
 
 A user owns what they and their groups own, as with a real sign-in, so the
 app's permission policy (`plugins/permission-backend-module-app-policy`)
