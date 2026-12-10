@@ -4650,6 +4650,7 @@ __metadata:
     "@tiptap/pm": "npm:^3.35.1"
     "@tiptap/react": "npm:^3.35.1"
     "@tiptap/starter-kit": "npm:^3.35.1"
+    diff: "npm:^9.0.0"
     lowlight: "npm:^3.3.0"
     react: "npm:^16.13.1 || ^17.0.0 || ^18.0.0"
     react-router-dom: "npm:^6.30.2"

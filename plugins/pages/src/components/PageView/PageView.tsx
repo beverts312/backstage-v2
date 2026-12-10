@@ -1,7 +1,7 @@
 import { Content, Progress } from '@backstage/core-components';
 import { useApi, useRouteRefParams } from '@backstage/frontend-plugin-api';
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
-import { Box, Flex, Text } from '@backstage/ui';
+import { Badge, Box, Flex, Text } from '@backstage/ui';
 import {
   Page,
   PageWithContent,
@@ -15,11 +15,17 @@ import { PageActions } from '../PageActions';
 import { PageLoadError } from '../PageLoadError';
 import { PageTree, usePages } from '../PageTree';
 
-/** A timestamp as a short local date and time. */
-export function formatTimestamp(timestamp: string) {
+/**
+ * A timestamp as a local date and time. With `seconds`, revisions saved
+ * moments apart, as autosave does, can be told apart.
+ */
+export function formatTimestamp(
+  timestamp: string,
+  { seconds = false }: { seconds?: boolean } = {},
+) {
   return new Date(timestamp).toLocaleString(undefined, {
     dateStyle: 'medium',
-    timeStyle: 'short',
+    timeStyle: seconds ? 'medium' : 'short',
   });
 }
 
@@ -38,12 +44,12 @@ const Field = ({
   </Flex>
 );
 
-/** Whether the user sees a draft, and of what kind. */
-function draftLabel({ page, isDraft }: PageWithContent) {
-  if (page.status === 'draft') {
-    return 'Draft: not published';
+/** Where the page stands with its readers. */
+export function pageStatusLabel(value: PageWithContent) {
+  if (value.page.status === 'draft') {
+    return 'Draft';
   }
-  return isDraft ? 'Draft: unpublished changes' : undefined;
+  return value.isDraft ? 'Unpublished changes' : 'Published';
 }
 
 const PageDetails = ({
@@ -56,21 +62,23 @@ const PageDetails = ({
   onChanged: () => void;
 }) => {
   const { page, revision } = value;
-  const draft = draftLabel(value);
   return (
     <Flex direction="column" gap="4">
-      <Flex justify="between" align="start" gap="4">
-        <Flex direction="column" gap="1">
+      <Flex
+        justify="between"
+        align="start"
+        gap="4"
+        style={{ flexWrap: 'wrap-reverse' }}
+      >
+        <Flex direction="column" gap="1" style={{ flex: '1 1 20rem' }}>
           <Text as="h1" variant="title-large">
             {revision.title}
           </Text>
-          {draft && (
-            <Text variant="body-small" color="warning">
-              {draft}
-            </Text>
-          )}
+          <Flex>
+            <Badge size="small">{pageStatusLabel(value)}</Badge>
+          </Flex>
         </Flex>
-        <PageActions page={page} pages={pages} onChanged={onChanged} />
+        <PageActions value={value} pages={pages} onChanged={onChanged} />
       </Flex>
       <Flex gap="6">
         <Field label="Owner">

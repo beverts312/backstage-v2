@@ -17,3 +17,15 @@ export const editPageRouteRef = createSubRouteRef({
   parent: rootRouteRef,
   path: '/:pageId/edit',
 });
+
+/** A page's revision history, at `/pages/:pageId/history`. */
+export const historyRouteRef = createSubRouteRef({
+  parent: rootRouteRef,
+  path: '/:pageId/history',
+});
+
+/** One revision in a page's history. */
+export const revisionRouteRef = createSubRouteRef({
+  parent: rootRouteRef,
+  path: '/:pageId/history/:revisionId',
+});

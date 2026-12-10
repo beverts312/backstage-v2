@@ -8,7 +8,13 @@ import {
 import { PAGES_PLUGIN_ID } from '@beverts312/backstage-plugin-pages-common';
 import { RiFileTextLine } from '@remixicon/react';
 import { PagesClient, pagesApiRef } from './api';
-import { editPageRouteRef, pageRouteRef, rootRouteRef } from './routes';
+import {
+  editPageRouteRef,
+  historyRouteRef,
+  pageRouteRef,
+  revisionRouteRef,
+  rootRouteRef,
+} from './routes';
 
 /**
  * The pages API, backed by the pages backend.
@@ -50,5 +56,7 @@ export const pagesPlugin = createFrontendPlugin({
     root: rootRouteRef,
     page: pageRouteRef,
     editPage: editPageRouteRef,
+    history: historyRouteRef,
+    revision: revisionRouteRef,
   },
 });
