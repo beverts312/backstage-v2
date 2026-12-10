@@ -522,6 +522,83 @@ export const spec = {
         },
       },
     },
+    '/pages/{pageId}/assets': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/pageId',
+        },
+      ],
+      post: {
+        operationId: 'UploadAsset',
+        tags: ['Pages'],
+        summary:
+          'Upload a file or image to the page. Requires `pages.page.update`. The size and type limits are set by `pages.assets` in config.',
+        requestBody: {
+          required: true,
+          content: {
+            'multipart/form-data': {
+              schema: {
+                type: 'object',
+                description:
+                  'One `file` field is required. It is checked by the endpoint, which parses the upload itself once access is checked.',
+                properties: {
+                  file: {
+                    type: 'string',
+                    format: 'binary',
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '201': {
+            description: 'The uploaded asset.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/PageAsset',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/assets/{assetId}': {
+      parameters: [
+        {
+          name: 'assetId',
+          in: 'path',
+          required: true,
+          schema: {
+            type: 'string',
+            format: 'uuid',
+          },
+        },
+      ],
+      get: {
+        operationId: 'GetAsset',
+        tags: ['Pages'],
+        summary:
+          'Download an asset. Requires read access to its page. Also accepts the Backstage user cookie, so that `<img>` tags can load it.',
+        responses: {
+          '200': {
+            description:
+              "The asset's bytes, with its MIME type as the Content-Type. Only raster images are served inline; other types are downloads.",
+          },
+          '304': {
+            description: 'The asset has not changed since the given ETag.',
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
   },
   components: {
     parameters: {
@@ -921,6 +998,45 @@ export const spec = {
             items: {
               $ref: '#/components/schemas/PageGrant',
             },
+          },
+        },
+      },
+      PageAsset: {
+        type: 'object',
+        required: [
+          'id',
+          'pageId',
+          'filename',
+          'mimeType',
+          'size',
+          'createdBy',
+          'createdAt',
+        ],
+        properties: {
+          id: {
+            type: 'string',
+            format: 'uuid',
+          },
+          pageId: {
+            type: 'string',
+            format: 'uuid',
+          },
+          filename: {
+            type: 'string',
+          },
+          mimeType: {
+            type: 'string',
+          },
+          size: {
+            type: 'integer',
+            description: 'In bytes.',
+          },
+          createdBy: {
+            type: 'string',
+          },
+          createdAt: {
+            type: 'string',
+            description: 'An ISO 8601 timestamp.',
           },
         },
       },

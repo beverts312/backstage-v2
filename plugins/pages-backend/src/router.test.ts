@@ -76,7 +76,10 @@ function doc(text: string): PageContent {
   };
 }
 
-async function startBackendWithPolicy(policy: Policy) {
+async function startBackendWithPolicy(
+  policy: Policy,
+  assets: { maxSize?: number; allowedTypes?: string[] } = {},
+) {
   const events: Array<{ eventId: string; outcome: string; meta?: object }> = [];
   const auditor = mockServices.auditor.mock({
     createEvent: jest.fn(async ({ eventId, meta }) => ({
@@ -161,9 +164,13 @@ async function startBackendWithPolicy(policy: Policy) {
       auditor.factory,
       permissions.factory,
       userInfo.factory,
+      // Requests without a token are anonymous, so that cookie tests count.
+      mockServices.httpAuth.factory({
+        defaultCredentials: mockCredentials.none(),
+      }),
       catalogServiceMock.factory({ entities: ENTITIES }),
       mockServices.rootConfig.factory({
-        data: { pages: { admins: [ADMINS] } },
+        data: { pages: { admins: [ADMINS], assets } },
       }),
     ],
   });
@@ -192,9 +199,13 @@ async function startBackendWithPolicy(policy: Policy) {
   return { server, events, createPage, publish };
 }
 
-async function startBackend(decide: Decide = () => true) {
-  return startBackendWithPolicy((permission, userRef) =>
-    decide(permission, userRef) ? ALLOW : DENY,
+async function startBackend(
+  decide: Decide = () => true,
+  assets?: Parameters<typeof startBackendWithPolicy>[1],
+) {
+  return startBackendWithPolicy(
+    (permission, userRef) => (decide(permission, userRef) ? ALLOW : DENY),
+    assets,
   );
 }
 
@@ -1151,6 +1162,200 @@ describe('router', () => {
       await request(server)
         .get(`/api/pages/pages/${ids.restricted}`)
         .set('Authorization', DAVE_AUTH)
+        .expect(404);
+    });
+  });
+
+  describe('assets', () => {
+    const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]);
+
+    function upload(
+      server: any,
+      pageId: string,
+      {
+        auth = ALICE_AUTH,
+        data = PNG,
+        filename = 'diagram.png',
+        contentType = 'image/png',
+      } = {},
+    ) {
+      return request(server)
+        .post(`/api/pages/pages/${pageId}/assets`)
+        .set('Authorization', auth)
+        .attach('file', data, { filename, contentType });
+    }
+
+    it('uploads an asset and serves it to readers', async () => {
+      const { server, events, createPage, publish } = await startBackend(
+        aliceEditsBobReads,
+      );
+      const page = await createPage();
+      await publish(page.page.id);
+
+      const res = await upload(server, page.page.id).expect(201);
+      expect(res.body).toEqual({
+        id: expect.any(String),
+        pageId: page.page.id,
+        filename: 'diagram.png',
+        mimeType: 'image/png',
+        size: PNG.length,
+        createdBy: ALICE,
+        createdAt: expect.any(String),
+      });
+      expect(events).toContainEqual({
+        eventId: 'asset-upload',
+        outcome: 'success',
+        meta: expect.objectContaining({
+          pageId: page.page.id,
+          assetId: res.body.id,
+          mimeType: 'image/png',
+        }),
+      });
+
+      const got = await request(server)
+        .get(`/api/pages/assets/${res.body.id}`)
+        .set('Authorization', BOB_AUTH)
+        .buffer(true)
+        .parse((r, cb) => {
+          const chunks: Buffer[] = [];
+          r.on('data', (c: Buffer) => chunks.push(c));
+          r.on('end', () => cb(null, Buffer.concat(chunks)));
+        })
+        .expect(200);
+      expect(Buffer.compare(got.body, PNG)).toBe(0);
+      expect(got.headers).toMatchObject({
+        'content-type': 'image/png',
+        'content-disposition':
+          'inline; filename="diagram.png"; filename*=UTF-8\'\'diagram.png',
+        'x-content-type-options': 'nosniff',
+        'content-security-policy': "default-src 'none'; sandbox",
+        'cache-control': 'private, no-cache',
+      });
+
+      await request(server)
+        .get(`/api/pages/assets/${res.body.id}`)
+        .set('Authorization', BOB_AUTH)
+        .set('If-None-Match', got.headers.etag)
+        .expect(304);
+    });
+
+    it('serves assets with the user cookie, but takes uploads only with a token', async () => {
+      // Anyone signed in may do anything.
+      const { server, createPage, publish } = await startBackend(
+        (_permission, userRef) => userRef !== undefined,
+      );
+      const page = await createPage();
+      await publish(page.page.id);
+      const { body: asset } = await upload(server, page.page.id).expect(201);
+
+      await request(server)
+        .get(`/api/pages/assets/${asset.id}`)
+        .set('Cookie', mockCredentials.limitedUser.cookie(BOB))
+        .expect(200);
+      await request(server)
+        .post(`/api/pages/pages/${page.page.id}/assets`)
+        .set('Cookie', mockCredentials.limitedUser.cookie(ALICE))
+        .attach('file', PNG, { filename: 'a.png', contentType: 'image/png' })
+        .expect(401);
+      await request(server).get(`/api/pages/assets/${asset.id}`).expect(401);
+    });
+
+    it('serves files other than raster images as downloads', async () => {
+      const { server, createPage } = await startBackend();
+      const page = await createPage();
+      const { body: asset } = await upload(server, page.page.id, {
+        data: Buffer.from('a,b\n'),
+        filename: '../../Résumé "final".csv',
+        contentType: 'text/csv; charset=utf-8',
+      }).expect(201);
+      expect(asset).toMatchObject({
+        filename: 'Résumé "final".csv',
+        mimeType: 'text/csv',
+      });
+
+      const res = await request(server)
+        .get(`/api/pages/assets/${asset.id}`)
+        .set('Authorization', ALICE_AUTH)
+        .expect(200);
+      expect(res.headers['content-disposition']).toBe(
+        'attachment; filename="R_sum_ _final_.csv"; ' +
+          "filename*=UTF-8''R%C3%A9sum%C3%A9%20%22final%22.csv",
+      );
+    });
+
+    it('rejects uploads over the limit, of other types or without a file', async () => {
+      const { server, events, createPage } = await startBackend(undefined, {
+        maxSize: 4,
+        allowedTypes: ['image/*'],
+      });
+      const page = await createPage();
+
+      const tooBig = await upload(server, page.page.id).expect(400);
+      expect(tooBig.body.error.message).toMatch(/larger than 4 bytes/);
+      const badType = await upload(server, page.page.id, {
+        data: Buffer.from('<p>'),
+        filename: 'x.html',
+        contentType: 'text/html',
+      }).expect(400);
+      expect(badType.body.error.message).toMatch(
+        /files of type text\/html are not allowed/,
+      );
+      await upload(server, page.page.id, {
+        data: Buffer.from('gif'),
+        filename: 'x.gif',
+        contentType: 'image/gif',
+      }).expect(201);
+      const none = await request(server)
+        .post(`/api/pages/pages/${page.page.id}/assets`)
+        .set('Authorization', ALICE_AUTH)
+        .field('other', 'value')
+        .expect(400);
+      expect(none.body.error.name).toBe('InputError');
+      expect(
+        events.filter(e => e.eventId === 'asset-upload').map(e => e.outcome),
+      ).toEqual(['success']);
+    });
+
+    it('only takes uploads from editors of the page', async () => {
+      const { server, createPage, publish } = await startBackend(
+        aliceEditsBobReads,
+      );
+      const page = await createPage();
+      await upload(server, page.page.id, { auth: BOB_AUTH }).expect(404);
+      await publish(page.page.id);
+      await upload(server, page.page.id, { auth: BOB_AUTH }).expect(403);
+      await upload(server, '00000000-0000-4000-8000-000000000000').expect(404);
+    });
+
+    it('hides assets of pages the caller may not see', async () => {
+      const { server, createPage, publish } = await startBackendWithPolicy(
+        pagesPolicy,
+      );
+      const restricted = await createPage({ visibility: 'restricted' });
+      await publish(restricted.page.id);
+      const draft = await createPage({ title: 'Draft' });
+      const restrictedAsset = (await upload(server, restricted.page.id)).body;
+      const draftAsset = (await upload(server, draft.page.id)).body;
+
+      for (const id of [restrictedAsset.id, draftAsset.id]) {
+        await request(server)
+          .get(`/api/pages/assets/${id}`)
+          .set('Authorization', ALICE_AUTH)
+          .expect(200);
+        const res = await request(server)
+          .get(`/api/pages/assets/${id}`)
+          .set('Authorization', DAVE_AUTH)
+          .expect(404);
+        expect(res.body.error.message).toBe(`Asset ${id} not found`);
+      }
+
+      await request(server)
+        .delete(`/api/pages/pages/${draft.page.id}`)
+        .set('Authorization', ALICE_AUTH)
+        .expect(204);
+      await request(server)
+        .get(`/api/pages/assets/${draftAsset.id}`)
+        .set('Authorization', ALICE_AUTH)
         .expect(404);
     });
   });

@@ -2,6 +2,7 @@ import { isDatabaseConflictError } from '@backstage/backend-plugin-api';
 import { ConflictError, NotFoundError } from '@backstage/errors';
 import {
   Page,
+  PageAsset,
   PageContent,
   PageGrant,
   PageRevision,
@@ -67,6 +68,15 @@ export interface AppendRevisionOptions {
   baseRevisionId?: string;
 }
 
+/** Metadata of an asset to record against a page. */
+export interface CreateAssetOptions {
+  pageId: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+  createdBy: string;
+}
+
 /** Pagination options for listing revisions. */
 export interface ListRevisionsOptions {
   limit?: number;
@@ -117,6 +127,12 @@ export interface PagesStore {
   setGrants(pageId: string, grants: PageGrant[]): Promise<PageGrant[]>;
   /** Live pages with their grants and entity owners, for permission rules. */
   getPageResources(ids: string[]): Promise<PageResource[]>;
+  /** Records an asset's metadata; its bytes are kept by an AssetStorage. */
+  createAsset(options: CreateAssetOptions): Promise<PageAsset>;
+  /** An asset's metadata, if it belongs to a live page. */
+  getAsset(id: string): Promise<PageAsset | undefined>;
+  /** Removes an asset's metadata, and any bytes kept with it. */
+  deleteAsset(id: string): Promise<void>;
 }
 
 type PageRow = {
@@ -146,6 +162,28 @@ type RevisionRow = {
   message: string | null;
   created_at: Date | string | number;
 };
+
+type AssetRow = {
+  id: string;
+  page_id: string;
+  filename: string;
+  mime: string;
+  size: number | string;
+  storage_key: string | null;
+  data: Buffer | null;
+  created_by: string;
+  created_at: Date | string | number;
+};
+
+const ASSET_COLUMNS = [
+  'page_assets.id',
+  'page_assets.page_id',
+  'page_assets.filename',
+  'page_assets.mime',
+  'page_assets.size',
+  'page_assets.created_by',
+  'page_assets.created_at',
+] as const;
 
 const REVISION_SUMMARY_COLUMNS = [
   'id',
@@ -202,6 +240,19 @@ function toRevision(row: RevisionRow): PageRevision {
   return {
     ...toRevisionSummary(row),
     content: JSON.parse(row.content) as PageContent,
+  };
+}
+
+function toAsset(row: Omit<AssetRow, 'data' | 'storage_key'>): PageAsset {
+  return {
+    id: row.id,
+    pageId: row.page_id,
+    filename: row.filename,
+    mimeType: row.mime,
+    // Postgres returns bigint columns as strings.
+    size: Number(row.size),
+    createdBy: row.created_by,
+    createdAt: toIso(row.created_at),
   };
 }
 
@@ -558,6 +609,38 @@ export class DatabasePagesStore implements PagesStore {
         .filter(row => row.page_id === page.id)
         .map(row => row.owner_ref),
     }));
+  }
+
+  async createAsset(options: CreateAssetOptions): Promise<PageAsset> {
+    const id = randomUUID();
+    await this.knex.transaction(async tx => {
+      await this.requireLivePage(tx, options.pageId, 'Page');
+      await tx<AssetRow>('page_assets').insert({
+        id,
+        page_id: options.pageId,
+        filename: options.filename,
+        mime: options.mimeType,
+        size: options.size,
+        storage_key: null,
+        data: null,
+        created_by: options.createdBy,
+        created_at: new Date(),
+      });
+    });
+    return (await this.getAsset(id))!;
+  }
+
+  async getAsset(id: string): Promise<PageAsset | undefined> {
+    const row = await this.knex<AssetRow>('page_assets')
+      .join('pages', 'pages.id', 'page_assets.page_id')
+      .whereNull('pages.deleted_at')
+      .where('page_assets.id', id)
+      .first(...ASSET_COLUMNS);
+    return row ? toAsset(row) : undefined;
+  }
+
+  async deleteAsset(id: string): Promise<void> {
+    await this.knex('page_assets').where({ id }).delete();
   }
 
   private async grantsOf(
