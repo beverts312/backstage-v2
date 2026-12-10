@@ -9,8 +9,11 @@ const PAGE_SIZE = 100;
 /** The most pages the tree loads; more would not be browsable anyway. */
 export const MAX_TREE_PAGES = 2000;
 
-/** Loads every page the user may see, following the list's cursors. */
-export function usePages() {
+/**
+ * Loads every page the user may see, following the list's cursors. Changing
+ * `refreshKey` loads them again.
+ */
+export function usePages(refreshKey?: unknown) {
   const pagesApi = useApi(pagesApiRef);
   return useAsync(async () => {
     const pages: Page[] = [];
@@ -21,5 +24,5 @@ export function usePages() {
       cursor = response.nextCursor;
     } while (cursor && pages.length < MAX_TREE_PAGES);
     return { pages, truncated: cursor !== undefined };
-  }, [pagesApi]);
+  }, [pagesApi, refreshKey]);
 }

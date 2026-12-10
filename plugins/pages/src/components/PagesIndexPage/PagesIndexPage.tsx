@@ -5,12 +5,21 @@ import {
   ResponseErrorPanel,
   WarningPanel,
 } from '@backstage/core-components';
-import { Flex, Text } from '@backstage/ui';
+import { Button, Flex, Text } from '@backstage/ui';
+import { RiAddLine } from '@remixicon/react';
+import { useState } from 'react';
+import { NewPageDialog } from '../PageActions';
 import { MAX_TREE_PAGES, PageTree, usePages } from '../PageTree';
 
 /** All the pages the user may see, as a tree, at `/pages`. */
 export const PagesIndexPage = () => {
   const { value, loading, error } = usePages();
+  const [creating, setCreating] = useState(false);
+  const newPage = (
+    <Button iconStart={<RiAddLine />} onPress={() => setCreating(true)}>
+      New page
+    </Button>
+  );
 
   let body;
   if (error) {
@@ -23,14 +32,18 @@ export const PagesIndexPage = () => {
         missing="content"
         title="No pages yet"
         description="Pages you create or that are shared with you will appear here."
+        action={newPage}
       />
     );
   } else {
     body = (
       <Flex direction="column" gap="3">
-        <Text as="h1" variant="title-large">
-          Pages
-        </Text>
+        <Flex justify="between" align="center">
+          <Text as="h1" variant="title-large">
+            Pages
+          </Text>
+          {newPage}
+        </Flex>
         {value.truncated && (
           <WarningPanel
             severity="info"
@@ -42,5 +55,14 @@ export const PagesIndexPage = () => {
     );
   }
 
-  return <Content>{body}</Content>;
+  return (
+    <Content>
+      {body}
+      <NewPageDialog
+        isOpen={creating}
+        onOpenChange={setCreating}
+        pages={value?.pages ?? []}
+      />
+    </Content>
+  );
 };

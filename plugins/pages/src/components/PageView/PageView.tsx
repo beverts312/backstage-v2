@@ -1,23 +1,18 @@
-import {
-  Content,
-  EmptyState,
-  Link,
-  Progress,
-  ResponseErrorPanel,
-} from '@backstage/core-components';
-import {
-  useApi,
-  useRouteRef,
-  useRouteRefParams,
-} from '@backstage/frontend-plugin-api';
-import { ResponseError } from '@backstage/errors';
+import { Content, Progress } from '@backstage/core-components';
+import { useApi, useRouteRefParams } from '@backstage/frontend-plugin-api';
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
 import { Box, Flex, Text } from '@backstage/ui';
-import { PageWithContent } from '@beverts312/backstage-plugin-pages-common';
+import {
+  Page,
+  PageWithContent,
+} from '@beverts312/backstage-plugin-pages-common';
+import { useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import { pagesApiRef } from '../../api';
 import { PageContentView } from '../../content';
-import { pageRouteRef, rootRouteRef } from '../../routes';
+import { pageRouteRef } from '../../routes';
+import { PageActions } from '../PageActions';
+import { PageLoadError } from '../PageLoadError';
 import { PageTree, usePages } from '../PageTree';
 
 /** A timestamp as a short local date and time. */
@@ -51,20 +46,31 @@ function draftLabel({ page, isDraft }: PageWithContent) {
   return isDraft ? 'Draft: unpublished changes' : undefined;
 }
 
-const PageDetails = ({ value }: { value: PageWithContent }) => {
+const PageDetails = ({
+  value,
+  pages,
+  onChanged,
+}: {
+  value: PageWithContent;
+  pages: Page[];
+  onChanged: () => void;
+}) => {
   const { page, revision } = value;
   const draft = draftLabel(value);
   return (
     <Flex direction="column" gap="4">
-      <Flex direction="column" gap="1">
-        <Text as="h1" variant="title-large">
-          {revision.title}
-        </Text>
-        {draft && (
-          <Text variant="body-small" color="warning">
-            {draft}
+      <Flex justify="between" align="start" gap="4">
+        <Flex direction="column" gap="1">
+          <Text as="h1" variant="title-large">
+            {revision.title}
           </Text>
-        )}
+          {draft && (
+            <Text variant="body-small" color="warning">
+              {draft}
+            </Text>
+          )}
+        </Flex>
+        <PageActions page={page} pages={pages} onChanged={onChanged} />
       </Flex>
       <Flex gap="6">
         <Field label="Owner">
@@ -86,59 +92,48 @@ const PageDetails = ({ value }: { value: PageWithContent }) => {
   );
 };
 
-/** The other pages, beside the one being read. */
-const Sidebar = ({ currentId }: { currentId: string }) => {
-  const { value, error } = usePages();
-  if (error) {
-    return (
-      <Text variant="body-small" color="danger">
-        Could not load the page tree.
-      </Text>
-    );
-  }
-  if (!value) {
-    return null;
-  }
-  return <PageTree pages={value.pages} currentId={currentId} />;
-};
-
 /** A page's read view, at `/pages/:pageId`. */
 export const PageView = () => {
   const { pageId } = useRouteRefParams(pageRouteRef);
   const pagesApi = useApi(pagesApiRef);
-  const rootRoute = useRouteRef(rootRouteRef);
+  // Bumped when the page changes here, to load it and the tree again.
+  const [version, setVersion] = useState(0);
   const { value, loading, error } = useAsync(
     () => pagesApi.getPage(pageId),
-    [pagesApi, pageId],
+    [pagesApi, pageId, version],
   );
+  const tree = usePages(version);
 
   let body;
-  if (
-    error instanceof ResponseError &&
-    (error.statusCode === 404 || error.statusCode === 400)
-  ) {
-    body = (
-      <EmptyState
-        missing="data"
-        title="Page not found"
-        description="This page does not exist, or you do not have access to it."
-        action={<Link to={rootRoute?.() ?? '..'}>Back to all pages</Link>}
-      />
-    );
-  } else if (error) {
-    body = <ResponseErrorPanel error={error} />;
+  if (error) {
+    body = <PageLoadError error={error} />;
   } else if (loading || !value) {
     body = <Progress />;
   } else {
-    body = <PageDetails value={value} />;
+    body = (
+      <PageDetails
+        value={value}
+        pages={tree.value?.pages ?? []}
+        onChanged={() => setVersion(v => v + 1)}
+      />
+    );
+  }
+
+  let sidebar = null;
+  if (tree.error) {
+    sidebar = (
+      <Text variant="body-small" color="danger">
+        Could not load the page tree.
+      </Text>
+    );
+  } else if (tree.value) {
+    sidebar = <PageTree pages={tree.value.pages} currentId={pageId} />;
   }
 
   return (
     <Content>
       <Flex gap="6" align="start">
-        <Box style={{ width: 260, flex: 'none' }}>
-          <Sidebar currentId={pageId} />
-        </Box>
+        <Box style={{ width: 260, flex: 'none' }}>{sidebar}</Box>
         <Box style={{ flex: 1, minWidth: 0 }}>{body}</Box>
       </Flex>
     </Content>
