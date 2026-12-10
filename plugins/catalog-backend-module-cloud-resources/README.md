@@ -23,3 +23,19 @@ backend.add(
 
 Run `yarn start` in this package to start a catalog backend with only this
 module added.
+
+## What it does
+
+For `Resource` entities whose `spec.type` is one of the cloud resource types, the
+processor validates `spec` against the schema for that type. Malformed known
+fields are reported as a processing error on the entity and no relations are
+emitted. Unknown fields and vendors are allowed. Other resources are untouched.
+
+References default to `kind: Resource` and the entity's own namespace, and
+produce these relations:
+
+| Field                                                                                                                            | Relations                             |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `account`                                                                                                                        | `partOf` / `hasPart`                  |
+| `network`, `subnet`, `encryptionKey`, `identity`, `deadLetterQueue`, `parent`, `triggers[]`, `origins[]`, `targets[]`, `peers[]` | `dependsOn` / `dependencyOf`          |
+| `subscribers[]` (topic)                                                                                                          | each subscriber `dependsOn` the topic |
