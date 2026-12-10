@@ -1,0 +1,165 @@
+import { parseEntityRef, stringifyEntityRef } from '@backstage/catalog-model';
+import { z } from 'zod';
+import { CloudResourceType } from './types';
+
+/**
+ * A reference to a catalog entity, normalised to `kind:namespace/name` in
+ * lower case. The kind defaults to `resource` and the namespace to `default`.
+ *
+ * @public
+ */
+export const entityRefSchema = z.string().transform((value, ctx) => {
+  try {
+    return stringifyEntityRef(
+      parseEntityRef(value, { defaultKind: 'resource' }),
+    );
+  } catch (error) {
+    ctx.addIssue({
+      code: 'custom',
+      message: `Invalid entity reference: ${(error as Error).message}`,
+    });
+    return z.NEVER;
+  }
+});
+
+const text = z.string().trim().min(1);
+const refs = z.array(entityRefSchema);
+
+const commonShape = {
+  vendor: text.optional(),
+  account: entityRefSchema.optional(),
+  region: text.optional(),
+  externalId: text.optional(),
+  environment: text.optional(),
+  network: entityRefSchema.optional(),
+};
+
+// Loose so that `owner`, `lifecycle` and other spec keys pass through.
+const resource = <T extends z.core.$ZodLooseShape>(shape: T) =>
+  z.looseObject({ ...commonShape, ...shape });
+
+const rotationSchema = z.object({
+  enabled: z.boolean().optional(),
+  interval: text.optional(),
+});
+
+/**
+ * The fields of every cloud resource type. All are optional.
+ *
+ * @public
+ */
+export const commonFieldsSchema = resource({});
+
+/**
+ * Field schema for each cloud resource type. Every field is optional.
+ *
+ * @public
+ */
+export const cloudResourceSchemas = {
+  account: resource({
+    accountId: text.optional(),
+    parent: entityRefSchema.optional(),
+  }),
+  network: resource({
+    cidrBlocks: z.array(text).optional(),
+    peers: refs.optional(),
+  }),
+  subnet: resource({
+    cidrBlock: text.optional(),
+    zone: text.optional(),
+    visibility: z.enum(['public', 'private']).optional(),
+  }),
+  bucket: resource({
+    versioning: z.boolean().optional(),
+    publicAccess: z.boolean().optional(),
+    encryptionKey: entityRefSchema.optional(),
+  }),
+  database: resource({
+    engine: text.optional(),
+    engineVersion: text.optional(),
+    tier: text.optional(),
+    highAvailability: z.boolean().optional(),
+    endpoint: text.optional(),
+  }),
+  cache: resource({
+    engine: z.enum(['redis', 'valkey', 'memcached']).optional(),
+    engineVersion: text.optional(),
+    tier: text.optional(),
+    endpoint: text.optional(),
+  }),
+  queue: resource({
+    fifo: z.boolean().optional(),
+    deadLetterQueue: entityRefSchema.optional(),
+    url: text.optional(),
+  }),
+  topic: resource({
+    subscribers: refs.optional(),
+  }),
+  cluster: resource({
+    kubernetesVersion: text.optional(),
+    endpoint: text.optional(),
+    kubernetesClusterName: text.optional(),
+  }),
+  function: resource({
+    runtime: text.optional(),
+    triggers: refs.optional(),
+    identity: entityRefSchema.optional(),
+  }),
+  registry: resource({
+    format: text.optional(),
+    url: text.optional(),
+    visibility: z.enum(['public', 'private']).optional(),
+  }),
+  vm: resource({
+    machineType: text.optional(),
+    image: text.optional(),
+    zone: text.optional(),
+    subnet: entityRefSchema.optional(),
+  }),
+  'dns-zone': resource({
+    domain: text.optional(),
+    visibility: z.enum(['public', 'private']).optional(),
+    nameservers: z.array(text).optional(),
+  }),
+  certificate: resource({
+    domains: z.array(text).optional(),
+    issuer: text.optional(),
+    expiresAt: text.optional(),
+    autoRenew: z.boolean().optional(),
+  }),
+  cdn: resource({
+    domains: z.array(text).optional(),
+    origins: refs.optional(),
+  }),
+  'load-balancer': resource({
+    scheme: z.enum(['external', 'internal']).optional(),
+    layer: z.enum(['l4', 'l7']).optional(),
+    dnsName: text.optional(),
+    targets: refs.optional(),
+  }),
+  secret: resource({
+    rotation: rotationSchema.optional(),
+    encryptionKey: entityRefSchema.optional(),
+  }),
+  key: resource({
+    purpose: z.enum(['encrypt', 'sign', 'mac']).optional(),
+    protection: z.enum(['software', 'hsm']).optional(),
+    rotation: rotationSchema.optional(),
+  }),
+  identity: resource({
+    principal: text.optional(),
+    principalType: z
+      .enum(['role', 'service-account', 'managed-identity'])
+      .optional(),
+  }),
+} satisfies Record<CloudResourceType, z.ZodType>;
+
+/**
+ * The parsed spec of a cloud resource of the given type.
+ *
+ * @public
+ */
+export type CloudResourceSpec<T extends CloudResourceType = CloudResourceType> =
+  {
+    [K in T]: z.output<(typeof cloudResourceSchemas)[K]> & { type: K };
+  }[T];

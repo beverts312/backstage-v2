@@ -1,0 +1,151 @@
+import {
+  cloudResourceSchemas,
+  commonFieldsSchema,
+  entityRefSchema,
+} from './schemas';
+import { CLOUD_RESOURCE_TYPES, CloudResourceType } from './types';
+
+describe('entityRefSchema', () => {
+  it('normalises refs and defaults the kind to resource', () => {
+    expect(entityRefSchema.parse('Aws-Prod')).toBe('resource:default/aws-prod');
+    expect(entityRefSchema.parse('key:kms/Main')).toBe('key:kms/main');
+  });
+
+  it('rejects malformed refs', () => {
+    expect(entityRefSchema.safeParse('').success).toBe(false);
+  });
+});
+
+describe('commonFieldsSchema', () => {
+  it('accepts an empty spec and the common fields', () => {
+    expect(commonFieldsSchema.safeParse({}).success).toBe(true);
+    expect(
+      commonFieldsSchema.parse({
+        vendor: 'aws',
+        account: 'aws-prod',
+        region: 'us-east-1',
+        externalId: 'arn:aws:s3:::b',
+        environment: 'production',
+        network: 'prod-vpc',
+      }),
+    ).toMatchObject({
+      account: 'resource:default/aws-prod',
+      network: 'resource:default/prod-vpc',
+    });
+  });
+
+  it('keeps unrelated spec keys', () => {
+    expect(commonFieldsSchema.parse({ owner: 'team-a' })).toEqual({
+      owner: 'team-a',
+    });
+  });
+
+  it('rejects empty strings and bad refs', () => {
+    expect(commonFieldsSchema.safeParse({ region: ' ' }).success).toBe(false);
+    expect(commonFieldsSchema.safeParse({ account: '' }).success).toBe(false);
+  });
+});
+
+const full: Record<CloudResourceType, Record<string, unknown>> = {
+  account: { accountId: '123', parent: 'org' },
+  network: { cidrBlocks: ['10.0.0.0/16'], peers: ['other-vpc'] },
+  subnet: { cidrBlock: '10.0.1.0/24', zone: 'a', visibility: 'private' },
+  bucket: { versioning: true, publicAccess: false, encryptionKey: 'k' },
+  database: {
+    engine: 'postgres',
+    engineVersion: '17',
+    tier: 'db.m5',
+    highAvailability: true,
+    endpoint: 'db:5432',
+  },
+  cache: { engine: 'valkey', engineVersion: '8', tier: 'small', endpoint: 'c' },
+  queue: { fifo: true, deadLetterQueue: 'dlq', url: 'https://q' },
+  topic: { subscribers: ['queue:default/q', 'function:default/f'] },
+  cluster: {
+    kubernetesVersion: '1.31',
+    endpoint: 'https://k',
+    kubernetesClusterName: 'prod',
+  },
+  function: { runtime: 'nodejs22', triggers: ['t'], identity: 'role' },
+  registry: { format: 'docker', url: 'ghcr.io/x', visibility: 'public' },
+  vm: { machineType: 'm5.large', image: 'ami', zone: 'a', subnet: 's' },
+  'dns-zone': {
+    domain: 'example.com',
+    visibility: 'public',
+    nameservers: ['ns1'],
+  },
+  certificate: {
+    domains: ['example.com'],
+    issuer: 'Amazon',
+    expiresAt: '2027-01-01',
+    autoRenew: true,
+  },
+  cdn: { domains: ['example.com'], origins: ['bucket'] },
+  'load-balancer': {
+    scheme: 'external',
+    layer: 'l7',
+    dnsName: 'lb.example.com',
+    targets: ['vm'],
+  },
+  secret: { rotation: { enabled: true, interval: '30d' }, encryptionKey: 'k' },
+  key: {
+    purpose: 'encrypt',
+    protection: 'hsm',
+    rotation: { enabled: false },
+  },
+  identity: { principal: 'arn:aws:iam::1:role/x', principalType: 'role' },
+};
+
+// One bad value per type, for a field specific to it.
+const invalid: Record<CloudResourceType, Record<string, unknown>> = {
+  account: { parent: '' },
+  network: { cidrBlocks: 'not-a-list' },
+  subnet: { visibility: 'hidden' },
+  bucket: { versioning: 'yes' },
+  database: { highAvailability: 'yes' },
+  cache: { engine: 'mongo' },
+  queue: { fifo: 'yes' },
+  topic: { subscribers: 'q' },
+  cluster: { endpoint: '' },
+  function: { triggers: [''] },
+  registry: { visibility: 'internal' },
+  vm: { subnet: '' },
+  'dns-zone': { visibility: 'hidden' },
+  certificate: { autoRenew: 'yes' },
+  cdn: { origins: [1] },
+  'load-balancer': { layer: 'l3' },
+  secret: { rotation: { enabled: 'yes' } },
+  key: { purpose: 'store' },
+  identity: { principalType: 'user' },
+};
+
+describe('cloudResourceSchemas', () => {
+  it('has a schema for every type', () => {
+    expect(Object.keys(cloudResourceSchemas).sort()).toEqual(
+      [...CLOUD_RESOURCE_TYPES].sort(),
+    );
+  });
+
+  describe.each(CLOUD_RESOURCE_TYPES)('%s', type => {
+    const schema = cloudResourceSchemas[type];
+
+    it('accepts a spec with only the type', () => {
+      expect(schema.safeParse({ type }).success).toBe(true);
+    });
+
+    it('accepts every field', () => {
+      const result = schema.safeParse({
+        type,
+        vendor: 'aws',
+        region: 'r',
+        ...full[type],
+      });
+      expect(result.error).toBeUndefined();
+      expect(result.success).toBe(true);
+    });
+
+    it('rejects an invalid field', () => {
+      expect(schema.safeParse({ type, ...invalid[type] }).success).toBe(false);
+    });
+  });
+});
