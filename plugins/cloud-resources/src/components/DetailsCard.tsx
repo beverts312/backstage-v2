@@ -1,7 +1,9 @@
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { Card, CardBody, CardHeader, Text } from '@backstage/ui';
 import { isCloudResource } from '@beverts312/backstage-plugin-cloud-resources-common';
+import { ExpiryBadge } from './ExpiryBadge';
 import { Fields } from './Fields';
+import { getCertificateExpiry } from './certificateExpiry';
 import { DETAIL_FIELDS, formatValue } from './detailFields';
 
 /**
@@ -19,7 +21,17 @@ export function DetailsCard() {
   const spec = entity.spec as Record<string, unknown>;
   const rows = DETAIL_FIELDS[entity.spec.type].flatMap(({ key, label }) => {
     const value = formatValue(spec[key]);
-    return value ? [{ label, value }] : [];
+    const expiry =
+      key === 'expiresAt' ? getCertificateExpiry(spec[key]) : undefined;
+    return value
+      ? [
+          {
+            label,
+            value,
+            badge: expiry && <ExpiryBadge expiry={expiry} />,
+          },
+        ]
+      : [];
   });
   if (!rows.length) {
     return null;

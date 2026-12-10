@@ -159,6 +159,28 @@ describe('DetailsCard', () => {
     expect(screen.getByText('No')).toBeInTheDocument();
   });
 
+  it.each([
+    ['2020-01-01', 'Expired'],
+    [new Date(Date.now() + 5 * 86_400_000).toISOString(), 'Expiring soon'],
+  ])('flags a certificate expiring at %s', async (expiresAt, badge) => {
+    await renderCard(
+      <DetailsCard />,
+      resource({ type: 'certificate', expiresAt }),
+    );
+    expect(screen.getByText(badge)).toBeInTheDocument();
+  });
+
+  it('does not flag a certificate that is valid for a while', async () => {
+    const expiresAt = new Date(Date.now() + 90 * 86_400_000).toISOString();
+    await renderCard(
+      <DetailsCard />,
+      resource({ type: 'certificate', expiresAt }),
+    );
+    expect(screen.getByText(expiresAt)).toBeInTheDocument();
+    expect(screen.queryByText('Expired')).not.toBeInTheDocument();
+    expect(screen.queryByText('Expiring soon')).not.toBeInTheDocument();
+  });
+
   it('shows load balancer scheme and layer', async () => {
     await renderCard(
       <DetailsCard />,
