@@ -1,0 +1,111 @@
+# Cloud Resources field reference
+
+Cloud resources are catalog `Resource` entities whose `spec.type` is one of the
+types below. Resources with any other type are left alone. Every field is
+optional, and keys outside this reference, such as `owner` and `lifecycle`, are
+kept as they are.
+
+The schemas live in `@beverts312/backstage-plugin-cloud-resources-common`
+(`src/schemas.ts`); the processor that checks them and emits relations is in
+`@beverts312/backstage-plugin-catalog-backend-module-cloud-resources`. A
+resource with a malformed known field gets a processing error on its catalog
+entity, and no relations are emitted for it. Example data for every type is in
+[`packages/dev-backend/examples/cloud-resources.yaml`](../../../packages/dev-backend/examples/cloud-resources.yaml).
+
+```yaml
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: orders-db
+spec:
+  type: database
+  owner: team-orders
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: arn:aws:rds:us-east-1:123456789012:db:orders
+  network: prod-vpc
+  engine: postgres
+  engineVersion: '17'
+  highAvailability: true
+```
+
+## Common fields
+
+| Field         | Type                      | Meaning                                                                                                                  |
+| ------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `vendor`      | string                    | `aws`, `google`, `azure`, `cloudflare` or `github` get icons, terminology and console links. Any other value is allowed. |
+| `account`     | reference to an `account` | Where the resource lives.                                                                                                |
+| `region`      | string                    | The region.                                                                                                              |
+| `externalId`  | string                    | The vendor's own id (ARN, self-link, id). Used for the console link.                                                     |
+| `environment` | string                    | For example `production`.                                                                                                |
+| `network`     | reference                 | The network it is attached to.                                                                                           |
+
+Strings must not be empty. References are written as an entity reference. When
+the kind is left out it is `resource`, and the namespace is the entity's own:
+`aws-prod` means `resource:<namespace>/aws-prod`. Other kinds can be written in
+full, e.g. `queue:default/orders`.
+
+## Types
+
+Reference fields are shown as `ref`; the relation they produce is in
+[Relations](#relations).
+
+| Type            | Examples                                                                                            | Fields                                                                                                           |
+| --------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `account`       | AWS account / org / OU, Google project / folder, Azure subscription, GitHub org, Cloudflare account | `accountId`, `parent` (ref → account)                                                                            |
+| `network`       | AWS VPC, Google VPC network, Azure VNet                                                             | `cidrBlocks[]`, `peers[]` (refs)                                                                                 |
+| `subnet`        | AWS subnet, Google subnetwork                                                                       | `cidrBlock`, `zone`, `visibility` (`public` \| `private`)                                                        |
+| `bucket`        | S3, GCS, Azure Blob container, R2                                                                   | `versioning`, `publicAccess`, `encryptionKey` (ref → key)                                                        |
+| `database`      | RDS/Aurora, Cloud SQL, Azure SQL, D1, PlanetScale                                                   | `engine`, `engineVersion`, `tier`, `highAvailability`, `endpoint`                                                |
+| `cache`         | ElastiCache, Memorystore, Upstash                                                                   | `engine` (`redis` \| `valkey` \| `memcached`), `engineVersion`, `tier`, `endpoint`                               |
+| `queue`         | SQS, Service Bus queue, Cloudflare Queues                                                           | `fifo`, `deadLetterQueue` (ref → queue), `url`                                                                   |
+| `topic`         | SNS, Pub/Sub, Kafka topic                                                                           | `subscribers[]` (refs → queue / function)                                                                        |
+| `cluster`       | EKS, GKE, AKS                                                                                       | `kubernetesVersion`, `endpoint`, `kubernetesClusterName`                                                         |
+| `function`      | Lambda, Cloud Functions / Cloud Run, Cloudflare Workers                                             | `runtime`, `triggers[]` (refs → topic / queue / bucket), `identity` (ref)                                        |
+| `registry`      | ECR, Artifact Registry, GHCR                                                                        | `format` (e.g. `docker`, `npm`, `maven`), `url`, `visibility` (`public` \| `private`)                            |
+| `vm`            | EC2, Compute Engine, Azure VM                                                                       | `machineType`, `image`, `zone`, `subnet` (ref)                                                                   |
+| `dns-zone`      | Route 53, Cloud DNS, Cloudflare zone                                                                | `domain`, `visibility` (`public` \| `private`), `nameservers[]`                                                  |
+| `certificate`   | ACM, Google-managed certificate, cert-manager                                                       | `domains[]`, `issuer`, `expiresAt`, `autoRenew`                                                                  |
+| `cdn`           | CloudFront, Cloudflare, Fastly                                                                      | `domains[]`, `origins[]` (refs → bucket / load-balancer / function)                                              |
+| `load-balancer` | ALB/NLB, Cloud Load Balancing                                                                       | `scheme` (`external` \| `internal`), `layer` (`l4` \| `l7`), `dnsName`, `targets[]` (refs)                       |
+| `secret`        | Secrets Manager, Secret Manager, Vault                                                              | `rotation` (`enabled`, `interval`), `encryptionKey` (ref → key)                                                  |
+| `key`           | KMS, Cloud KMS, Key Vault key                                                                       | `purpose` (`encrypt` \| `sign` \| `mac`), `protection` (`software` \| `hsm`), `rotation` (`enabled`, `interval`) |
+| `identity`      | IAM role, service account, managed identity                                                         | `principal`, `principalType` (`role` \| `service-account` \| `managed-identity`)                                 |
+
+Secrets hold metadata only, never values.
+
+The "→ type" notes say what a reference is meant to point at. The processor does
+not check the target's kind or type, and a reference to a resource that is not
+in the catalog yet still produces a relation.
+
+## Relations
+
+The catalog processor turns reference fields into relations on both ends.
+
+| Field                                                                         | Relation from this resource                                                          |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `account`                                                                     | `partOf` the account (and the account `hasPart` this)                                |
+| `network`, `subnet`, `encryptionKey`, `identity`, `deadLetterQueue`, `parent` | `dependsOn` the target (and the target `dependencyOf` this)                          |
+| `triggers[]`, `origins[]`, `targets[]`, `peers[]`                             | `dependsOn` each target (and each target `dependencyOf` this)                        |
+| `subscribers[]` (topic)                                                       | each subscriber `dependsOn` the topic (and the topic `dependencyOf` each subscriber) |
+
+An account's `parent` is a `dependsOn` relation too, so an account page follows
+the `dependsOn` targets that are accounts to find its parent.
+
+The entity page shows these as "Lives in", "Contains", "Depends on" and "Used
+by" on the related resources card.
+
+## Vendors
+
+| `vendor`     | Name         | Account is called   | Console link                                             |
+| ------------ | ------------ | ------------------- | -------------------------------------------------------- |
+| `aws`        | AWS          | AWS account         | From an ARN `externalId`; S3 buckets open the S3 console |
+| `google`     | Google Cloud | Google project      | Projects and buckets, from their id / name               |
+| `azure`      | Azure        | Azure subscription  | From an Azure resource id (`/subscriptions/…`)           |
+| `cloudflare` | Cloudflare   | Cloudflare account  | Accounts                                                 |
+| `github`     | GitHub       | GitHub organization | Organizations                                            |
+
+When no link can be built from `externalId`, the first entry of
+`metadata.links` is used.

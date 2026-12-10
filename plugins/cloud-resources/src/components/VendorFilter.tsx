@@ -4,7 +4,6 @@ import {
   EntityFilter,
 } from '@backstage/plugin-catalog-react';
 import { Entity } from '@backstage/catalog-model';
-import { getVendor } from '@beverts312/backstage-plugin-cloud-resources-common';
 
 /**
  * Narrows the catalog to resources with one of the given `spec.vendor`
@@ -45,7 +44,6 @@ export function VendorPicker() {
       name="vendor"
       path="spec.vendor"
       Filter={VendorFilter}
-      getOptionLabel={vendor => getVendor(vendor).displayName}
     />
   );
 }

@@ -20,8 +20,9 @@ yarn start
 - **Pages**: see [plugins/pages](plugins/pages).
 - **Cloud Resources**: vendor-agnostic cloud resource types (`account`,
   `network`, `bucket`, `database`, …) for catalog `Resource` entities, with
-  pages and cards to view them. In progress. See
-  [plugins/cloud-resources](plugins/cloud-resources/README.md) and
+  cards and an account page to view them, and a catalog vendor filter. See
+  [plugins/cloud-resources](plugins/cloud-resources/README.md), its
+  [field reference](plugins/cloud-resources/docs/field-reference.md) and
   [plugins/catalog-backend-module-cloud-resources](plugins/catalog-backend-module-cloud-resources/README.md).
 - **Company Calendar**: company events managed by calendar admins, with a
   calendar page and cards to show them elsewhere. Add users or groups to

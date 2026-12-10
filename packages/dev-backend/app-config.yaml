@@ -11,6 +11,10 @@ catalog:
       target: ./examples/catalog.yaml
       rules:
         - allow: [System, Component]
+    - type: file
+      target: ./examples/cloud-resources.yaml
+      rules:
+        - allow: [Resource]
 
 glossary:
   admins:

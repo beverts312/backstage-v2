@@ -35,11 +35,19 @@ const RSS_PROJECT = '@beverts312/backstage-plugin-rss';
 const RSS_E2E_CONFIG = '../../plugins/rss/e2e-tests/app-config.yaml';
 const RSS_APP_URL = 'http://localhost:3003';
 
+/** The cloud resources plugin's, likewise, with its own dev backend. */
+const CLOUD_RESOURCES_PROJECT = '@beverts312/backstage-plugin-cloud-resources';
+const CLOUD_RESOURCES_E2E_CONFIG =
+  '../../plugins/cloud-resources/e2e-tests/app-config.yaml';
+const CLOUD_RESOURCES_APP_URL = 'http://localhost:3004';
+
 /** The base URL of each plugin project with its own dev app. */
 const DEV_APP_URLS: Record<string, string> = {
   [GLOSSARY_PROJECT]: process.env.PLAYWRIGHT_GLOSSARY_URL ?? GLOSSARY_APP_URL,
   [CALENDAR_PROJECT]: process.env.PLAYWRIGHT_CALENDAR_URL ?? CALENDAR_APP_URL,
   [RSS_PROJECT]: process.env.PLAYWRIGHT_RSS_URL ?? RSS_APP_URL,
+  [CLOUD_RESOURCES_PROJECT]:
+    process.env.PLAYWRIGHT_CLOUD_RESOURCES_URL ?? CLOUD_RESOURCES_APP_URL,
 };
 
 /**
@@ -101,6 +109,18 @@ export default defineConfig({
         {
           command: `yarn workspace ${RSS_PROJECT} start --config e2e-tests/app-config.yaml`,
           url: RSS_APP_URL,
+          reuseExistingServer: true,
+          timeout: 120_000,
+        },
+        {
+          command: `yarn workspace dev-backend start --config ${CLOUD_RESOURCES_E2E_CONFIG}`,
+          port: 7011,
+          reuseExistingServer: true,
+          timeout: 120_000,
+        },
+        {
+          command: `yarn workspace ${CLOUD_RESOURCES_PROJECT} start --config e2e-tests/app-config.yaml`,
+          url: CLOUD_RESOURCES_APP_URL,
           reuseExistingServer: true,
           timeout: 120_000,
         },
