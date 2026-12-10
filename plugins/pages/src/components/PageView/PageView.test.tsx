@@ -1,7 +1,7 @@
-import { PageContent } from '@beverts312/backstage-plugin-pages-common';
 import { screen, waitFor, within } from '@testing-library/react';
 import {
   makePage,
+  RICH_CONTENT as RICH,
   makePageWithContent,
   mockPagesApi,
   renderPages,
@@ -9,120 +9,6 @@ import {
 } from '../../__testUtils__';
 
 const PAGE_ID = '11111111-1111-4111-8111-111111111111';
-
-/** A document using every kind of node and mark the content schema allows. */
-const RICH: PageContent = {
-  type: 'doc',
-  content: [
-    {
-      type: 'heading',
-      attrs: { level: 2 },
-      content: [{ type: 'text', text: 'Getting started' }],
-    },
-    {
-      type: 'paragraph',
-      attrs: { textAlign: 'center' },
-      content: [
-        { type: 'text', text: 'Bold', marks: [{ type: 'bold' }] },
-        { type: 'text', text: ' and ' },
-        { type: 'text', text: 'italic', marks: [{ type: 'italic' }] },
-        { type: 'text', text: ' with ' },
-        { type: 'text', text: 'code', marks: [{ type: 'code' }] },
-        { type: 'text', text: ' and a ' },
-        {
-          type: 'text',
-          text: 'link',
-          marks: [{ type: 'link', attrs: { href: 'https://example.com' } }],
-        },
-      ],
-    },
-    {
-      type: 'bulletList',
-      content: [
-        {
-          type: 'listItem',
-          content: [
-            { type: 'paragraph', content: [{ type: 'text', text: 'One' }] },
-          ],
-        },
-      ],
-    },
-    {
-      type: 'orderedList',
-      attrs: { start: 3 },
-      content: [
-        {
-          type: 'listItem',
-          content: [
-            { type: 'paragraph', content: [{ type: 'text', text: 'Three' }] },
-          ],
-        },
-      ],
-    },
-    {
-      type: 'taskList',
-      content: [
-        {
-          type: 'taskItem',
-          attrs: { checked: true },
-          content: [
-            { type: 'paragraph', content: [{ type: 'text', text: 'Done' }] },
-          ],
-        },
-      ],
-    },
-    {
-      type: 'blockquote',
-      content: [
-        { type: 'paragraph', content: [{ type: 'text', text: 'Quoted' }] },
-      ],
-    },
-    {
-      type: 'codeBlock',
-      attrs: { language: 'typescript' },
-      content: [{ type: 'text', text: 'const answer = 42;' }],
-    },
-    { type: 'horizontalRule' },
-    {
-      type: 'table',
-      content: [
-        {
-          type: 'tableRow',
-          content: [
-            {
-              type: 'tableHeader',
-              content: [
-                {
-                  type: 'paragraph',
-                  content: [{ type: 'text', text: 'Name' }],
-                },
-              ],
-            },
-          ],
-        },
-        {
-          type: 'tableRow',
-          content: [
-            {
-              type: 'tableCell',
-              content: [
-                { type: 'paragraph', content: [{ type: 'text', text: 'API' }] },
-              ],
-            },
-          ],
-        },
-      ],
-    },
-    {
-      type: 'image',
-      attrs: { src: 'https://example.com/diagram.png', alt: 'Diagram' },
-    },
-    {
-      type: 'image',
-      attrs: { assetId: '22222222-2222-4222-8222-222222222222', alt: 'Upload' },
-    },
-  ],
-};
 
 describe('PageView', () => {
   it('shows the page with its content rendered by Tiptap', async () => {

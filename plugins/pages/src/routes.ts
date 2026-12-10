@@ -11,3 +11,9 @@ export const pageRouteRef = createSubRouteRef({
   parent: rootRouteRef,
   path: '/:pageId',
 });
+
+/** A page's editor, at `/pages/:pageId/edit`. */
+export const editPageRouteRef = createSubRouteRef({
+  parent: rootRouteRef,
+  path: '/:pageId/edit',
+});

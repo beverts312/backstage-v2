@@ -33,3 +33,34 @@ export function buildPageTree(pages: Page[]): PageTreeNode[] {
 function isAncestor(node: PageTreeNode, of: PageTreeNode): boolean {
   return node === of || node.children.some(child => isAncestor(child, of));
 }
+
+/** A page that another page can be placed under. */
+export interface ParentOption {
+  id: string;
+  /** The page's title after those of its ancestors, such as `Ops / Runbook`. */
+  label: string;
+}
+
+/**
+ * The pages in tree order, as places to put a page. When `movingId` is set,
+ * that page and the pages under it are left out, since a page cannot be
+ * moved under itself.
+ */
+export function parentOptions(
+  pages: Page[],
+  movingId?: string,
+): ParentOption[] {
+  const options: ParentOption[] = [];
+  const visit = (nodes: PageTreeNode[], path: string[]) => {
+    for (const { page, children } of nodes) {
+      if (page.id === movingId) {
+        continue;
+      }
+      const titles = [...path, page.title];
+      options.push({ id: page.id, label: titles.join(' / ') });
+      visit(children, titles);
+    }
+  };
+  visit(buildPageTree(pages), []);
+  return options;
+}

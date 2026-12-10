@@ -62,6 +62,16 @@ const css = `
 .${PAGE_CONTENT_CLASS} ul[data-type='taskList'] li { display: flex; gap: var(--bui-space-2); }
 .${PAGE_CONTENT_CLASS} ul[data-type='taskList'] li > label { flex: none; position: relative; }
 .${PAGE_CONTENT_CLASS} ul[data-type='taskList'] li > div { flex: 1; }
+.${PAGE_CONTENT_CLASS} .ProseMirror[contenteditable='true'] { min-height: 320px; }
+.${PAGE_CONTENT_CLASS} p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--bui-fg-secondary);
+  pointer-events: none;
+}
+.${PAGE_CONTENT_CLASS} .selectedCell { background: var(--bui-bg-neutral-2); }
+.${PAGE_CONTENT_CLASS} .ProseMirror-selectednode { outline: 2px solid var(--bui-border-2); }
 `;
 
 /** Styles for page content, scoped to {@link PAGE_CONTENT_CLASS}. */

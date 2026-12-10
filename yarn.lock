@@ -4642,9 +4642,11 @@ __metadata:
     "@tiptap/core": "npm:^3.35.1"
     "@tiptap/extension-code-block-lowlight": "npm:^3.35.1"
     "@tiptap/extension-image": "npm:^3.35.1"
+    "@tiptap/extension-link": "npm:^3.35.1"
     "@tiptap/extension-list": "npm:^3.35.1"
     "@tiptap/extension-table": "npm:^3.35.1"
     "@tiptap/extension-text-align": "npm:^3.35.1"
+    "@tiptap/extensions": "npm:^3.35.1"
     "@tiptap/pm": "npm:^3.35.1"
     "@tiptap/react": "npm:^3.35.1"
     "@tiptap/starter-kit": "npm:^3.35.1"
@@ -12294,7 +12296,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tiptap/extension-link@npm:3.35.1":
+"@tiptap/extension-link@npm:3.35.1, @tiptap/extension-link@npm:^3.35.1":
   version: 3.35.1
   resolution: "@tiptap/extension-link@npm:3.35.1"
   dependencies:
@@ -12398,7 +12400,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tiptap/extensions@npm:3.35.1":
+"@tiptap/extensions@npm:3.35.1, @tiptap/extensions@npm:^3.35.1":
   version: 3.35.1
   resolution: "@tiptap/extensions@npm:3.35.1"
   peerDependencies:
