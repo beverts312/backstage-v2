@@ -5,7 +5,7 @@ import {
 } from '@backstage/core-components';
 import { useRouteRef } from '@backstage/frontend-plugin-api';
 import { ResponseError } from '@backstage/errors';
-import { rootRouteRef } from '../../routes';
+import { pageRouteRef, rootRouteRef } from '../../routes';
 
 /**
  * Why a page could not be loaded. A page the user may not see is reported
@@ -27,4 +27,26 @@ export const PageLoadError = ({ error }: { error: Error }) => {
     );
   }
   return <ResponseErrorPanel error={error} />;
+};
+
+/** Shown in place of a view of a page the user may read but not change. */
+export const PageNotAllowed = ({
+  pageId,
+  title,
+}: {
+  pageId: string;
+  /** What the user may not do, such as "You can't edit this page". */
+  title: string;
+}) => {
+  const pageRoute = useRouteRef(pageRouteRef);
+  return (
+    <EmptyState
+      missing="data"
+      title={title}
+      description="Ask the page's owner for access."
+      action={
+        <Link to={pageRoute?.({ pageId }) ?? '..'}>Back to the page</Link>
+      }
+    />
+  );
 };

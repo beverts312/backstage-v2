@@ -28,7 +28,20 @@ describe('PageView', () => {
     expect(screen.getByText('sre')).toBeInTheDocument();
     expect(screen.getByText('payments')).toBeInTheDocument();
 
-    const content = await screen.findByTestId('page-content');
+    // The content is rendered again, in a new element, once uploaded
+    // images' URLs are known: wait for that, so that the checks below see
+    // the final render.
+    await waitFor(() =>
+      expect(
+        within(screen.getByTestId('page-content')).getByRole('img', {
+          name: 'Upload',
+        }),
+      ).toHaveAttribute(
+        'src',
+        'http://localhost:7007/api/pages/assets/22222222-2222-4222-8222-222222222222',
+      ),
+    );
+    const content = screen.getByTestId('page-content');
     const view = within(content);
     expect(
       view.getByRole('heading', { level: 2, name: 'Getting started' }),
@@ -56,12 +69,6 @@ describe('PageView', () => {
     expect(view.getByRole('img', { name: 'Diagram' })).toHaveAttribute(
       'src',
       'https://example.com/diagram.png',
-    );
-    await waitFor(() =>
-      expect(view.getByRole('img', { name: 'Upload' })).toHaveAttribute(
-        'src',
-        'http://localhost:7007/api/pages/assets/22222222-2222-4222-8222-222222222222',
-      ),
     );
     // Read only: nothing in the content can be edited.
     expect(content.querySelector('[contenteditable="true"]')).toBeNull();

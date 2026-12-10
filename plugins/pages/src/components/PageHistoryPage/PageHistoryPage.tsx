@@ -37,7 +37,8 @@ import {
 } from '../../history';
 import { historyRouteRef, pageRouteRef, revisionRouteRef } from '../../routes';
 import { errorMessage } from '../PageActions/errorMessage';
-import { PageLoadError } from '../PageLoadError';
+import { PageLoadError, PageNotAllowed } from '../PageLoadError';
+import { usePagePermissions } from '../../permissions';
 import { formatTimestamp } from '../PageView';
 
 /** Badges for what a revision is to its page. */
@@ -140,10 +141,13 @@ const SelectedRevision = ({
   previous,
   onRestore,
   onPublished,
+  canPublish,
 }: {
   page: Page;
   summary: PageRevisionSummary | undefined;
   previous: PageRevisionSummary | null | undefined;
+  /** Whether the user may publish the page. */
+  canPublish: boolean;
   onRestore: () => void;
   onPublished: () => void;
 }) => {
@@ -226,7 +230,7 @@ const SelectedRevision = ({
               Restore
             </Button>
           )}
-          {revision.id !== page.publishedRevisionId && (
+          {canPublish && revision.id !== page.publishedRevisionId && (
             <Button onPress={publish} isPending={publishing}>
               Publish this revision
             </Button>
@@ -283,12 +287,20 @@ export const PageHistoryPage = () => {
   const selectedId = revisionId ?? page?.latestRevisionId;
   const revisions = useRevisions(pageId, selectedId, version);
   const summary = revisions.items.find(item => item.id === selectedId);
+  const permissions = usePagePermissions(pageId, pageState.value);
 
   let body;
   if (pageState.error) {
     body = <PageLoadError error={pageState.error} />;
-  } else if (!page || !selectedId) {
+  } else if (!page || !selectedId || permissions.loading) {
     body = <Progress />;
+  } else if (!permissions.canUpdate) {
+    body = (
+      <PageNotAllowed
+        pageId={pageId}
+        title="You can't see this page's history"
+      />
+    );
   } else {
     body = (
       <Flex direction="column" gap="4">
@@ -324,6 +336,7 @@ export const PageHistoryPage = () => {
                 page={page}
                 summary={summary}
                 previous={revisions.previous}
+                canPublish={permissions.canPublish}
                 onRestore={() => setRestoring(true)}
                 onPublished={() => setVersion(v => v + 1)}
               />

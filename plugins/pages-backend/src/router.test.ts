@@ -1120,5 +1120,38 @@ describe('router', () => {
         .expect(404);
       expect(await listTitles(server, DAVE_AUTH)).toEqual(['Public']);
     });
+
+    it("lets a group's members read a restricted page shared with it", async () => {
+      const { server, ids } = await setup();
+      await request(server)
+        .get(`/api/pages/pages/${ids.restricted}`)
+        .set('Authorization', BOB_AUTH)
+        .expect(404);
+
+      await request(server)
+        .put(`/api/pages/pages/${ids.restricted}/grants`)
+        .set('Authorization', ALICE_AUTH)
+        .send({ grants: [{ principalRef: TEAM_A, role: 'viewer' }] })
+        .expect(200);
+
+      // Bob is in team A: he may read the published page, but not edit it.
+      const res = await request(server)
+        .get(`/api/pages/pages/${ids.restricted}`)
+        .set('Authorization', BOB_AUTH)
+        .expect(200);
+      expect(res.body.page.title).toBe('Restricted');
+      expect(res.body.isDraft).toBe(false);
+      expect(await listTitles(server, BOB_AUTH)).toContain('Restricted');
+      await request(server)
+        .patch(`/api/pages/pages/${ids.restricted}`)
+        .set('Authorization', BOB_AUTH)
+        .send({ title: 'Hijacked' })
+        .expect(403);
+      // Dave is not in the group, so the page stays hidden from him.
+      await request(server)
+        .get(`/api/pages/pages/${ids.restricted}`)
+        .set('Authorization', DAVE_AUTH)
+        .expect(404);
+    });
   });
 });

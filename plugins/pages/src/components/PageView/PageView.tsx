@@ -74,8 +74,11 @@ const PageDetails = ({
           <Text as="h1" variant="title-large">
             {revision.title}
           </Text>
-          <Flex>
+          <Flex gap="1">
             <Badge size="small">{pageStatusLabel(value)}</Badge>
+            {page.visibility === 'restricted' && (
+              <Badge size="small">Restricted</Badge>
+            )}
           </Flex>
         </Flex>
         <PageActions value={value} pages={pages} onChanged={onChanged} />
