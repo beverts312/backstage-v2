@@ -184,4 +184,76 @@ describe('page actions', () => {
     });
     expect(await screen.findByLabelText('Page content')).toBeInTheDocument();
   });
+
+  it('publishes the latest revision and shows the page as published', async () => {
+    const { api, page } = setup();
+    api.getPage.mockResolvedValueOnce(
+      makePageWithContent({ id: PAGE_ID, title: 'Runbook' }, undefined, true),
+    );
+    api.publishPage.mockResolvedValue(page);
+    renderPages(`/pages/${PAGE_ID}`, api);
+
+    expect(await screen.findByText('Unpublished changes')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Publish' }));
+
+    expect(api.publishPage).toHaveBeenCalledWith(PAGE_ID);
+    expect(await screen.findByText('Published')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull();
+  });
+
+  it('unpublishes the page after asking', async () => {
+    const { api, page } = setup();
+    api.unpublishPage.mockResolvedValue({
+      ...page,
+      status: 'draft',
+      publishedRevisionId: null,
+    });
+    renderPages(`/pages/${PAGE_ID}`, api);
+
+    const dialog = await openAction('Unpublish');
+    api.getPage.mockResolvedValue(
+      makePageWithContent(
+        { id: PAGE_ID, status: 'draft', publishedRevisionId: null },
+        undefined,
+        true,
+      ),
+    );
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Unpublish' }),
+    );
+
+    expect(api.unpublishPage).toHaveBeenCalledWith(PAGE_ID);
+    expect(await screen.findByText('Draft')).toBeVisible();
+  });
+
+  it('offers unpublishing only for published pages', async () => {
+    const { api } = setup();
+    api.getPage.mockResolvedValue(
+      makePageWithContent(
+        { id: PAGE_ID, status: 'draft', publishedRevisionId: null },
+        undefined,
+        true,
+      ),
+    );
+    renderPages(`/pages/${PAGE_ID}`, api);
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'More actions' }),
+    );
+    expect(
+      await screen.findByRole('menuitem', { name: 'History' }),
+    ).toBeVisible();
+    expect(screen.queryByRole('menuitem', { name: 'Unpublish' })).toBeNull();
+  });
+
+  it('links to the history', async () => {
+    const { api } = setup();
+    renderPages(`/pages/${PAGE_ID}`, api);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'More actions' }),
+    );
+    expect(
+      await screen.findByRole('menuitem', { name: 'History' }),
+    ).toHaveAttribute('href', `/pages/${PAGE_ID}/history`);
+  });
 });

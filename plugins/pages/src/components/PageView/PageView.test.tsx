@@ -67,23 +67,30 @@ describe('PageView', () => {
     expect(content.querySelector('[contenteditable="true"]')).toBeNull();
   });
 
-  it('labels drafts', async () => {
-    const api = mockPagesApi();
-    api.getPage.mockResolvedValueOnce(
+  it.each([
+    [
+      'Draft',
       makePageWithContent(
         { status: 'draft', publishedRevisionId: null },
         undefined,
         true,
       ),
-    );
-    const { unmount } = renderPages(`/pages/${PAGE_ID}`, api);
-    expect(await screen.findByText('Draft: not published')).toBeVisible();
-    unmount();
-
-    api.getPage.mockResolvedValueOnce(makePageWithContent({}, undefined, true));
-    renderPages(`/pages/${PAGE_ID}`, api);
-    expect(await screen.findByText('Draft: unpublished changes')).toBeVisible();
-  });
+      true,
+    ],
+    ['Unpublished changes', makePageWithContent({}, undefined, true), true],
+    ['Published', makePageWithContent(), false],
+  ])(
+    'shows the status %s, and a Publish button when there is something to publish',
+    async (status, value, canPublish) => {
+      const api = mockPagesApi();
+      api.getPage.mockResolvedValue(value);
+      renderPages(`/pages/${PAGE_ID}`, api);
+      expect(await screen.findByText(status)).toBeVisible();
+      expect(!!screen.queryByRole('button', { name: 'Publish' })).toBe(
+        canPublish,
+      );
+    },
+  );
 
   it('marks the page in the tree beside it', async () => {
     const api = mockPagesApi();
