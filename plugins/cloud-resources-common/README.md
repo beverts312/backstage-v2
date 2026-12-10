@@ -7,3 +7,16 @@ Shared contract for the Cloud Resources plugin, used by
 ## Exports
 
 - **Constants** (`constants.ts`): `CLOUD_RESOURCES_PLUGIN_ID`.
+- **Types** (`types.ts`): `CLOUD_RESOURCE_TYPES` (the `spec.type` allow-list),
+  `CloudResourceType`, `isCloudResourceType`.
+- **Schemas** (`schemas.ts`): zod schemas for the `spec` of each type
+  (`cloudResourceSchemas`), the common fields (`commonFieldsSchema`) and entity
+  references (`entityRefSchema`). Every field is optional, and keys outside the
+  schema, such as `owner`, are kept.
+- **Vendors** (`vendors.ts`): `CLOUD_VENDORS` (`aws`, `google`, `azure`,
+  `cloudflare`, `github`), `getVendor` and `getResourceTerm`. Each vendor has a
+  display name, an icon id, per-type terms and a `consoleUrl` builder. Unknown
+  `spec.vendor` values are allowed and get a generic fallback.
+- **Entity helpers** (`entity.ts`): `isCloudResource(entity)` and
+  `getCloudResourceSpec(entity)`, which parses the spec against its type's
+  schema and returns the data or the validation error.
