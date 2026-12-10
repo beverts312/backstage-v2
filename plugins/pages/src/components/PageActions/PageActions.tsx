@@ -20,6 +20,8 @@ import { RiEditLine, RiMore2Fill, RiUploadCloud2Line } from '@remixicon/react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { pagesApiRef } from '../../api';
+import { usePagePermissions } from '../../permissions';
+import { SharePageDialog } from '../../sharing';
 import { editPageRouteRef, historyRouteRef, rootRouteRef } from '../../routes';
 import { DeletePageDialog } from './DeletePageDialog';
 import { MovePageDialog } from './MovePageDialog';
@@ -27,7 +29,7 @@ import { errorMessage } from './errorMessage';
 import { NewPageDialog } from './NewPageDialog';
 import { UnpublishDialog } from './UnpublishDialog';
 
-type OpenDialog = 'new' | 'move' | 'delete' | 'unpublish';
+type OpenDialog = 'new' | 'move' | 'share' | 'delete' | 'unpublish';
 
 /** Whether the page has a revision readers do not see yet. */
 export function hasUnpublishedChanges({ page, isDraft }: PageWithContent) {
@@ -36,7 +38,8 @@ export function hasUnpublishedChanges({ page, isDraft }: PageWithContent) {
 
 /**
  * Editing actions for a page: edit, publish, see its history, add a
- * subpage, move, unpublish and delete.
+ * subpage, move, share, unpublish and delete. Each shows only to users the
+ * permission policy allows; the backend checks them again.
  */
 export const PageActions = ({
   value,
@@ -51,6 +54,8 @@ export const PageActions = ({
   onChanged: () => void;
 }) => {
   const { page } = value;
+  // Asked again whenever the page is reloaded, as sharing may change them.
+  const permissions = usePagePermissions(page.id, value);
   const pagesApi = useApi(pagesApiRef);
   const alertApi = useApi(alertApiRef);
   const editRoute = useRouteRef(editPageRouteRef);
@@ -79,9 +84,46 @@ export const PageActions = ({
     }
   };
 
+  const menuItems = [
+    permissions.canUpdate && (
+      <MenuItem
+        key="history"
+        id="history"
+        href={historyRoute?.({ pageId: page.id }) ?? 'history'}
+      >
+        History
+      </MenuItem>
+    ),
+    permissions.canCreate && (
+      <MenuItem key="new" id="new">
+        New subpage
+      </MenuItem>
+    ),
+    permissions.canUpdate && (
+      <MenuItem key="move" id="move">
+        Move
+      </MenuItem>
+    ),
+    permissions.canManageAccess && (
+      <MenuItem key="share" id="share">
+        Share
+      </MenuItem>
+    ),
+    permissions.canPublish && page.status === 'published' && (
+      <MenuItem key="unpublish" id="unpublish">
+        Unpublish
+      </MenuItem>
+    ),
+    permissions.canDelete && (
+      <MenuItem key="delete" id="delete" color="danger">
+        Delete
+      </MenuItem>
+    ),
+  ].filter(Boolean);
+
   return (
     <Flex gap="2" align="center">
-      {hasUnpublishedChanges(value) && (
+      {permissions.canPublish && hasUnpublishedChanges(value) && (
         <Button
           iconStart={<RiUploadCloud2Line />}
           onPress={publish}
@@ -90,48 +132,44 @@ export const PageActions = ({
           Publish
         </Button>
       )}
-      <ButtonLink
-        variant="secondary"
-        iconStart={<RiEditLine />}
-        href={editRoute?.({ pageId: page.id }) ?? 'edit'}
-      >
-        Edit
-      </ButtonLink>
-      <MenuTrigger>
-        <ButtonIcon
+      {permissions.canUpdate && (
+        <ButtonLink
           variant="secondary"
-          aria-label="More actions"
-          icon={<RiMore2Fill />}
-        />
-        <Menu
-          onAction={key => {
-            if (key !== 'history') {
-              setOpen(key as OpenDialog);
-            }
-          }}
+          iconStart={<RiEditLine />}
+          href={editRoute?.({ pageId: page.id }) ?? 'edit'}
         >
-          <MenuItem
-            id="history"
-            href={historyRoute?.({ pageId: page.id }) ?? 'history'}
+          Edit
+        </ButtonLink>
+      )}
+      {menuItems.length > 0 && (
+        <MenuTrigger>
+          <ButtonIcon
+            variant="secondary"
+            aria-label="More actions"
+            icon={<RiMore2Fill />}
+          />
+          <Menu
+            onAction={key => {
+              if (key !== 'history') {
+                setOpen(key as OpenDialog);
+              }
+            }}
           >
-            History
-          </MenuItem>
-          <MenuItem id="new">New subpage</MenuItem>
-          <MenuItem id="move">Move</MenuItem>
-          {page.status === 'published' && (
-            <MenuItem id="unpublish">Unpublish</MenuItem>
-          )}
-          <MenuItem id="delete" color="danger">
-            Delete
-          </MenuItem>
-        </Menu>
-      </MenuTrigger>
+            {menuItems}
+          </Menu>
+        </MenuTrigger>
+      )}
       <NewPageDialog {...dialogProps('new')} pages={pages} parentId={page.id} />
       <MovePageDialog
         {...dialogProps('move')}
         page={page}
         pages={pages}
         onMoved={onChanged}
+      />
+      <SharePageDialog
+        {...dialogProps('share')}
+        page={page}
+        onShared={onChanged}
       />
       <UnpublishDialog
         {...dialogProps('unpublish')}

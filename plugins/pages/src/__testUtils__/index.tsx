@@ -1,4 +1,6 @@
-import { renderTestApp } from '@backstage/frontend-test-utils';
+import { mockApis, renderTestApp } from '@backstage/frontend-test-utils';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
+import { catalogApiMock } from '@backstage/plugin-catalog-react/testUtils';
 import { convertLegacyRouteRef } from '@backstage/core-compat-api';
 import { ResponseError } from '@backstage/errors';
 import { entityRouteRef } from '@backstage/plugin-catalog-react';
@@ -107,7 +109,46 @@ export function mockPagesApi(): jest.Mocked<PagesApi> {
 }
 
 /** Renders the pages plugin in a test app at `path`. */
-export function renderPages(path: string, api: PagesApi) {
+/** Options for {@link renderPages}. */
+export interface PagesTestOptions {
+  /** Names of the permissions to deny, such as `pages.page.update`. */
+  deny?: string[];
+  /** Called with the name of each permission the plugin asks about. */
+  onAuthorize?: (permissionName: string) => void;
+}
+
+/** The catalog's users and groups in tests. */
+export const CATALOG_ENTITIES = [
+  {
+    apiVersion: 'backstage.io/v1alpha1',
+    kind: 'Group',
+    metadata: { name: 'sre', title: 'Site Reliability' },
+    spec: { type: 'team', children: [] },
+  },
+  {
+    apiVersion: 'backstage.io/v1alpha1',
+    kind: 'Group',
+    metadata: { name: 'platform' },
+    spec: { type: 'team', children: [] },
+  },
+  {
+    apiVersion: 'backstage.io/v1alpha1',
+    kind: 'User',
+    metadata: { name: 'alice' },
+    spec: { profile: { displayName: 'Alice Adams' } },
+  },
+];
+
+/**
+ * Renders the pages plugin in a test app at `path`, with the given pages
+ * API, a catalog holding {@link CATALOG_ENTITIES}, and every permission
+ * allowed except those in `deny`.
+ */
+export function renderPages(
+  path: string,
+  api: PagesApi,
+  { deny = [], onAuthorize }: PagesTestOptions = {},
+) {
   return renderTestApp({
     features: [pagesPlugin],
     initialRouteEntries: [path],
@@ -115,7 +156,18 @@ export function renderPages(path: string, api: PagesApi) {
     mountedRoutes: {
       '/catalog/:namespace/:kind/:name': convertLegacyRouteRef(entityRouteRef),
     },
-    apis: [[pagesApiRef, api]],
+    apis: [
+      [pagesApiRef, api],
+      mockApis.permission({
+        authorize: request => {
+          onAuthorize?.(request.permission.name);
+          return deny.includes(request.permission.name)
+            ? AuthorizeResult.DENY
+            : AuthorizeResult.ALLOW;
+        },
+      }),
+      catalogApiMock({ entities: CATALOG_ENTITIES }),
+    ],
   });
 }
 

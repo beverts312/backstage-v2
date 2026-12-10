@@ -1,1 +1,1 @@
-export { PageLoadError } from './PageLoadError';
+export { PageLoadError, PageNotAllowed } from './PageLoadError';

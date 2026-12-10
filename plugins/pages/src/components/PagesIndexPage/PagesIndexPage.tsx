@@ -10,12 +10,14 @@ import { RiAddLine } from '@remixicon/react';
 import { useState } from 'react';
 import { NewPageDialog } from '../PageActions';
 import { MAX_TREE_PAGES, PageTree, usePages } from '../PageTree';
+import { useCreatePermission } from '../../permissions';
 
 /** All the pages the user may see, as a tree, at `/pages`. */
 export const PagesIndexPage = () => {
   const { value, loading, error } = usePages();
   const [creating, setCreating] = useState(false);
-  const newPage = (
+  const { canCreate } = useCreatePermission();
+  const newPage = canCreate && (
     <Button iconStart={<RiAddLine />} onPress={() => setCreating(true)}>
       New page
     </Button>
@@ -31,8 +33,12 @@ export const PagesIndexPage = () => {
       <EmptyState
         missing="content"
         title="No pages yet"
-        description="Pages you create or that are shared with you will appear here."
-        action={newPage}
+        description={
+          canCreate
+            ? 'Pages you create or that are shared with you will appear here.'
+            : 'Pages shared with you will appear here.'
+        }
+        action={newPage || undefined}
       />
     );
   } else {
