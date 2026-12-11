@@ -23,6 +23,7 @@ export const NewPageDialog = ({
   onOpenChange,
   pages,
   parentId: initialParentId = null,
+  entityRef,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
@@ -30,6 +31,8 @@ export const NewPageDialog = ({
   pages: Page[];
   /** The parent to start with. */
   parentId?: string | null;
+  /** The catalog entity to attach the page to. */
+  entityRef?: string;
 }) => {
   const pagesApi = useApi(pagesApiRef);
   const editRoute = useRouteRef(editPageRouteRef);
@@ -58,6 +61,7 @@ export const NewPageDialog = ({
       const { page } = await pagesApi.createPage({
         title: title.trim(),
         parentId: parentId ?? undefined,
+        ...(entityRef ? { entityRef } : {}),
       });
       onOpenChange(false);
       navigate(editRoute?.({ pageId: page.id }) ?? page.id);
