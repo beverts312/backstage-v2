@@ -6,6 +6,7 @@ import {
   identityApiRef,
   PageBlueprint,
 } from '@backstage/frontend-plugin-api';
+import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import { PAGES_PLUGIN_ID } from '@beverts312/backstage-plugin-pages-common';
 import { RiFileTextLine } from '@remixicon/react';
 import { PagesClient, pagesApiRef } from './api';
@@ -49,6 +50,23 @@ export const pagesPage = PageBlueprint.make({
 });
 
 /**
+ * A Pages tab on catalog entity pages, listing the pages attached to the
+ * entity. Shown for every kind of entity; set `filter` in the extension's
+ * config to show it for fewer.
+ */
+export const entityPagesContent = EntityContentBlueprint.make({
+  name: 'pages',
+  params: {
+    path: '/pages',
+    title: 'Pages',
+    loader: () =>
+      import('./components/EntityPagesContent').then(m => (
+        <m.EntityPagesContent />
+      )),
+  },
+});
+
+/**
  * Frontend plugin for creating and managing content pages.
  *
  * @public
@@ -56,7 +74,7 @@ export const pagesPage = PageBlueprint.make({
 export const pagesPlugin = createFrontendPlugin({
   pluginId: PAGES_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [pagesApi, pagesPage],
+  extensions: [pagesApi, pagesPage, entityPagesContent],
   routes: {
     root: rootRouteRef,
     page: pageRouteRef,
