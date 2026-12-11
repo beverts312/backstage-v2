@@ -1,4 +1,5 @@
 import { Config } from '@backstage/config';
+import { INLINE_ASSET_MIME_TYPES } from '@beverts312/backstage-plugin-pages-common';
 
 /** Limits on uploaded assets. */
 export interface AssetLimits {
@@ -70,16 +71,7 @@ export function isAllowedType(limits: AssetLimits, mimeType: string): boolean {
   );
 }
 
-/** Image types that browsers render without running scripts. */
-const INLINE_TYPES = new Set([
-  'image/png',
-  'image/jpeg',
-  'image/gif',
-  'image/webp',
-  'image/avif',
-]);
-
 /** Whether an asset is served for display rather than as a download. */
 export function isInlineType(mimeType: string): boolean {
-  return INLINE_TYPES.has(normalizeMimeType(mimeType));
+  return INLINE_ASSET_MIME_TYPES.includes(normalizeMimeType(mimeType));
 }

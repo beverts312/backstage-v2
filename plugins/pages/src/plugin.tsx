@@ -3,6 +3,7 @@ import {
   createFrontendPlugin,
   discoveryApiRef,
   fetchApiRef,
+  identityApiRef,
   PageBlueprint,
 } from '@backstage/frontend-plugin-api';
 import { PAGES_PLUGIN_ID } from '@beverts312/backstage-plugin-pages-common';
@@ -23,9 +24,13 @@ export const pagesApi = ApiBlueprint.make({
   params: defineParams =>
     defineParams({
       api: pagesApiRef,
-      deps: { discoveryApi: discoveryApiRef, fetchApi: fetchApiRef },
-      factory: ({ discoveryApi, fetchApi }) =>
-        new PagesClient({ discoveryApi, fetchApi }),
+      deps: {
+        discoveryApi: discoveryApiRef,
+        fetchApi: fetchApiRef,
+        identityApi: identityApiRef,
+      },
+      factory: ({ discoveryApi, fetchApi, identityApi }) =>
+        new PagesClient({ discoveryApi, fetchApi, identityApi }),
     }),
 });
 

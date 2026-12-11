@@ -1,5 +1,6 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import {
+  doc,
   makePage,
   RICH_CONTENT as RICH,
   makePageWithContent,
@@ -98,6 +99,82 @@ describe('PageView', () => {
       );
     },
   );
+
+  it('shows uploaded images once the backend has set the user cookie', async () => {
+    const api = mockPagesApi();
+    let issue: (value: { expiresAt: string }) => void = () => {};
+    api.issueAssetCookie.mockReturnValue(
+      new Promise(resolve => {
+        issue = resolve;
+      }),
+    );
+    // Saved by the editor with the image's URL, which needs the cookie.
+    api.getPage.mockResolvedValue(
+      makePageWithContent(
+        {},
+        {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'Getting started' }],
+            },
+            {
+              type: 'image',
+              attrs: {
+                assetId: '22222222-2222-4222-8222-222222222222',
+                src: 'http://localhost:7007/api/pages/assets/22222222-2222-4222-8222-222222222222',
+                alt: 'Upload',
+              },
+            },
+          ],
+        },
+      ),
+    );
+    renderPages(`/pages/${PAGE_ID}`, api);
+
+    const content = await screen.findByTestId('page-content');
+    await waitFor(() => expect(api.issueAssetCookie).toHaveBeenCalled());
+    // Not loaded yet: without the cookie the backend would refuse it.
+    expect(
+      within(content).getByRole('img', { name: 'Upload' }),
+    ).not.toHaveAttribute('src');
+    expect(within(content).getByText('Getting started')).toBeVisible();
+
+    await act(async () => issue({ expiresAt: '2099-01-01T00:00:00.000Z' }));
+    await waitFor(() =>
+      expect(
+        within(screen.getByTestId('page-content')).getByRole('img', {
+          name: 'Upload',
+        }),
+      ).toHaveAttribute(
+        'src',
+        'http://localhost:7007/api/pages/assets/22222222-2222-4222-8222-222222222222',
+      ),
+    );
+  });
+
+  it('shows uploaded images even if the cookie could not be set', async () => {
+    const api = mockPagesApi();
+    api.issueAssetCookie.mockRejectedValue(new Error('offline'));
+    api.getPage.mockResolvedValue(makePageWithContent({}, RICH));
+    renderPages(`/pages/${PAGE_ID}`, api);
+    await waitFor(() =>
+      expect(
+        within(screen.getByTestId('page-content')).getByRole('img', {
+          name: 'Upload',
+        }),
+      ).toHaveAttribute('src'),
+    );
+  });
+
+  it('asks for no cookie when the page has no uploaded images', async () => {
+    const api = mockPagesApi();
+    api.getPage.mockResolvedValue(makePageWithContent({}, doc('Plain')));
+    renderPages(`/pages/${PAGE_ID}`, api);
+    expect(await screen.findByText('Plain')).toBeVisible();
+    expect(api.issueAssetCookie).not.toHaveBeenCalled();
+  });
 
   it('marks the page in the tree beside it', async () => {
     const api = mockPagesApi();

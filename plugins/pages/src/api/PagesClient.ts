@@ -1,4 +1,8 @@
-import { DiscoveryApi, FetchApi } from '@backstage/frontend-plugin-api';
+import {
+  DiscoveryApi,
+  FetchApi,
+  IdentityApi,
+} from '@backstage/frontend-plugin-api';
 import { ResponseError } from '@backstage/errors';
 import {
   CreatePageRequest,
@@ -8,13 +12,24 @@ import {
   ListRevisionsResponse,
   PAGES_PLUGIN_ID,
   Page,
+  PageAsset,
   PageGrant,
   PageRevision,
   PageWithContent,
   SavePageContentRequest,
   UpdatePageRequest,
 } from '@beverts312/backstage-plugin-pages-common';
-import { PagesApi } from './PagesApi';
+import { PagesApi, UploadAssetOptions } from './PagesApi';
+
+/** Where every backend plugin issues the Backstage user cookie. */
+const COOKIE_PATH = '/.backstage/auth/v1/cookie';
+
+/** Used when the backend does not issue cookies, so none is needed. */
+const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+
+function abortError(): Error {
+  return new DOMException('The upload was cancelled', 'AbortError');
+}
 
 type Query = Record<string, string | number | undefined>;
 
@@ -28,10 +43,20 @@ const enc = encodeURIComponent;
 export class PagesClient implements PagesApi {
   private readonly discoveryApi: DiscoveryApi;
   private readonly fetchApi: FetchApi;
+  private readonly identityApi?: Pick<IdentityApi, 'getCredentials'>;
 
-  constructor(options: { discoveryApi: DiscoveryApi; fetchApi: FetchApi }) {
+  /**
+   * @param options - `identityApi` lets uploads report progress, which
+   *   `fetch` cannot; without it uploads go through `fetchApi`.
+   */
+  constructor(options: {
+    discoveryApi: DiscoveryApi;
+    fetchApi: FetchApi;
+    identityApi?: Pick<IdentityApi, 'getCredentials'>;
+  }) {
     this.discoveryApi = options.discoveryApi;
     this.fetchApi = options.fetchApi;
+    this.identityApi = options.identityApi;
   }
 
   listPages(query: ListPagesQuery = {}): Promise<ListPagesResponse> {
@@ -114,6 +139,82 @@ export class PagesClient implements PagesApi {
   async getAssetUrl(assetId: string): Promise<string> {
     const baseUrl = await this.discoveryApi.getBaseUrl(PAGES_PLUGIN_ID);
     return `${baseUrl}/assets/${enc(assetId)}`;
+  }
+
+  async uploadAsset(
+    pageId: string,
+    file: File,
+    options: UploadAssetOptions = {},
+  ): Promise<PageAsset> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(PAGES_PLUGIN_ID);
+    const url = `${baseUrl}/pages/${enc(pageId)}/assets`;
+    const body = new FormData();
+    body.append('file', file, file.name);
+
+    if (!this.identityApi) {
+      const response = await this.fetchApi.fetch(url, {
+        method: 'POST',
+        body,
+        signal: options.signal,
+      });
+      if (!response.ok) {
+        throw await ResponseError.fromResponse(response);
+      }
+      options.onProgress?.(1);
+      return response.json();
+    }
+
+    const { token } = await this.identityApi.getCredentials();
+    const response = await new Promise<Response>((resolve, reject) => {
+      const { signal, onProgress } = options;
+      if (signal?.aborted) {
+        reject(abortError());
+        return;
+      }
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', url);
+      if (token) {
+        xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      }
+      xhr.upload.onprogress = event => {
+        if (event.lengthComputable && event.total > 0) {
+          onProgress?.(event.loaded / event.total);
+        }
+      };
+      xhr.onload = () =>
+        resolve(
+          new Response(xhr.responseText, {
+            status: xhr.status,
+            statusText: xhr.statusText,
+            headers: {
+              'Content-Type': xhr.getResponseHeader('Content-Type') ?? '',
+            },
+          }),
+        );
+      xhr.onerror = () => reject(new Error(`Could not upload ${file.name}`));
+      xhr.onabort = () => reject(abortError());
+      signal?.addEventListener('abort', () => xhr.abort(), { once: true });
+      xhr.send(body);
+    });
+    if (!response.ok) {
+      throw await ResponseError.fromResponse(response);
+    }
+    options.onProgress?.(1);
+    return response.json();
+  }
+
+  async issueAssetCookie(): Promise<{ expiresAt: string }> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(PAGES_PLUGIN_ID);
+    const response = await this.fetchApi.fetch(`${baseUrl}${COOKIE_PATH}`, {
+      credentials: 'include',
+    });
+    if (response.status === 404) {
+      return { expiresAt: new Date(Date.now() + ONE_YEAR_MS).toISOString() };
+    }
+    if (!response.ok) {
+      throw await ResponseError.fromResponse(response);
+    }
+    return response.json();
   }
 
   private async request<T>(

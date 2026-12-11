@@ -1,3 +1,4 @@
+import { Progress } from '@backstage/core-components';
 import { useApi, useRouteRef } from '@backstage/frontend-plugin-api';
 import { Button, Flex, Text, TextField } from '@backstage/ui';
 import {
@@ -12,10 +13,14 @@ import {
   PAGE_CONTENT_CLASS,
   PageContentStyles,
   createPagesExtensions,
+  useAssetCookie,
+  useContentWithAssets,
 } from '../content';
 import { pageRouteRef } from '../routes';
+import { AssetUploadList } from './AssetUploadList';
 import { ConflictDialog } from './ConflictDialog';
 import { EditorToolbar } from './EditorToolbar';
+import { useAssetUploads } from './useAssetUploads';
 import { AutosaveStatus, isSavable, useAutosave } from './useAutosave';
 import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
 
@@ -73,11 +78,13 @@ const StatusLine = ({
   );
 };
 
-/**
- * Edits a page's title and content, saving a new draft revision a moment
- * after each change.
- */
-export const PageEditor = ({ initial }: { initial: PageWithContent }) => {
+/** The files in a paste or drop, if it carries any. */
+function filesOf(data: DataTransfer | null | undefined): File[] {
+  return data ? [...data.files] : [];
+}
+
+/** The editor, once the page's content is ready to show. */
+const LoadedPageEditor = ({ initial }: { initial: PageWithContent }) => {
   const pagesApi = useApi(pagesApiRef);
   const pageRoute = useRouteRef(pageRouteRef);
   const navigate = useNavigate();
@@ -102,6 +109,10 @@ export const PageEditor = ({ initial }: { initial: PageWithContent }) => {
       }),
     [],
   );
+  // Lets uploaded images load; set before any upload finishes.
+  useAssetCookie();
+  // The handlers below are set up once, so they reach uploads through this.
+  const uploadRef = useRef<(files: File[], pos?: number) => void>(() => {});
   const editor = useEditor({
     extensions,
     content: initial.revision.content,
@@ -109,6 +120,27 @@ export const PageEditor = ({ initial }: { initial: PageWithContent }) => {
     shouldRerenderOnTransaction: false,
     editorProps: {
       attributes: { 'aria-label': 'Page content' },
+      handlePaste: (_view, event) => {
+        const files = filesOf(event.clipboardData);
+        if (files.length === 0) {
+          return false;
+        }
+        uploadRef.current(files);
+        return true;
+      },
+      handleDrop: (view, event, _slice, moved) => {
+        const files = filesOf(event.dataTransfer);
+        if (moved || files.length === 0) {
+          return false;
+        }
+        event.preventDefault();
+        const at = view.posAtCoords({
+          left: event.clientX,
+          top: event.clientY,
+        });
+        uploadRef.current(files, at?.pos);
+        return true;
+      },
     },
     onUpdate: ({ editor: e }) =>
       change({
@@ -116,6 +148,9 @@ export const PageEditor = ({ initial }: { initial: PageWithContent }) => {
         content: e.getJSON() as PageContent,
       }),
   });
+
+  const uploads = useAssetUploads(editor, pageId);
+  uploadRef.current = uploads.upload;
 
   const changeTitle = (next: string) => {
     setTitle(next);
@@ -133,7 +168,10 @@ export const PageEditor = ({ initial }: { initial: PageWithContent }) => {
   }, [status]);
   // Changes that will not be saved on their own if the user leaves.
   useUnsavedChangesGuard(
-    titleMissing || status === 'error' || status === 'conflict',
+    titleMissing ||
+      status === 'error' ||
+      status === 'conflict' ||
+      uploads.uploading,
   );
 
   const done = async () => {
@@ -169,7 +207,9 @@ export const PageEditor = ({ initial }: { initial: PageWithContent }) => {
         <Flex direction="column" align="end" gap="2">
           <Button
             onPress={done}
-            isDisabled={titleMissing || status === 'conflict'}
+            isDisabled={
+              titleMissing || status === 'conflict' || uploads.uploading
+            }
             isPending={status === 'saving'}
           >
             Done
@@ -183,6 +223,11 @@ export const PageEditor = ({ initial }: { initial: PageWithContent }) => {
         onRetry={() => autosave.flush()}
         onResolve={() => setConflictOpen(true)}
       />
+      <AssetUploadList
+        uploads={uploads.uploads}
+        onRetry={uploads.retry}
+        onDismiss={uploads.dismiss}
+      />
       <div
         style={{
           border: '1px solid var(--bui-border-1)',
@@ -195,7 +240,7 @@ export const PageEditor = ({ initial }: { initial: PageWithContent }) => {
             borderBottom: '1px solid var(--bui-border-1)',
           }}
         >
-          <EditorToolbar editor={editor} />
+          <EditorToolbar editor={editor} onUpload={uploads.upload} />
         </div>
         <div style={{ padding: 'var(--bui-space-4)' }}>
           <PageContentStyles />
@@ -213,5 +258,21 @@ export const PageEditor = ({ initial }: { initial: PageWithContent }) => {
         onTakeTheirs={takeTheirs}
       />
     </Flex>
+  );
+};
+
+/**
+ * Edits a page's title and content, saving a new draft revision a moment
+ * after each change. Waits until images already on the page can load.
+ */
+export const PageEditor = ({ initial }: { initial: PageWithContent }) => {
+  const content = useContentWithAssets(initial.revision.content);
+  if (!content) {
+    return <Progress />;
+  }
+  return (
+    <LoadedPageEditor
+      initial={{ ...initial, revision: { ...initial.revision, content } }}
+    />
   );
 };
