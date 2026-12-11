@@ -1,3 +1,4 @@
+import { File as NodeFile } from 'node:buffer';
 import { mockApis } from '@backstage/frontend-test-utils';
 import { ResponseError } from '@backstage/errors';
 import { PagesClient } from './PagesClient';
@@ -138,5 +139,184 @@ describe('PagesClient', () => {
   it('builds asset URLs', async () => {
     const { client } = setup();
     await expect(client.getAssetUrl('a1')).resolves.toBe(`${BASE}/assets/a1`);
+  });
+
+  describe('uploadAsset', () => {
+    const ASSET = { id: 'a1', filename: 'x.png' };
+
+    /** A stand-in for XMLHttpRequest that the test finishes by hand. */
+    class FakeXhr {
+      static last: FakeXhr | undefined;
+      method?: string;
+      url?: string;
+      headers: Record<string, string> = {};
+      body?: FormData;
+      status = 0;
+      statusText = '';
+      responseText = '';
+      aborted = false;
+      upload: { onprogress?: (event: Partial<ProgressEvent>) => void } = {};
+      onload?: () => void;
+      onerror?: () => void;
+      onabort?: () => void;
+      constructor() {
+        FakeXhr.last = this;
+      }
+      open(method: string, url: string) {
+        this.method = method;
+        this.url = url;
+      }
+      setRequestHeader(name: string, value: string) {
+        this.headers[name] = value;
+      }
+      getResponseHeader(name: string) {
+        return name === 'Content-Type' ? 'application/json' : null;
+      }
+      send(body: FormData) {
+        this.body = body;
+      }
+      abort() {
+        this.aborted = true;
+        this.onabort?.();
+      }
+      respond(status: number, body: unknown) {
+        this.status = status;
+        this.responseText = JSON.stringify(body);
+        this.onload?.();
+      }
+    }
+
+    const original = global.XMLHttpRequest;
+    beforeEach(() => {
+      FakeXhr.last = undefined;
+      (global as any).XMLHttpRequest = FakeXhr;
+    });
+    afterEach(() => {
+      global.XMLHttpRequest = original;
+    });
+
+    function xhrClient({ token }: { token?: string } = { token: 'secret' }) {
+      return new PagesClient({
+        discoveryApi: mockApis.discovery({ baseUrl: 'http://localhost:7007' }),
+        fetchApi: { fetch: jest.fn() } as any,
+        identityApi: { getCredentials: async () => ({ token }) },
+      });
+    }
+
+    /** Waits for the client to send the request. */
+    async function sent(): Promise<FakeXhr> {
+      for (let i = 0; i < 10 && !FakeXhr.last?.body; i++) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+      return FakeXhr.last!;
+    }
+
+    // jsdom's File is not a Blob to the FormData (undici) the test environment
+    // uses, so build the file from Node's own File class.
+    const file = () =>
+      new NodeFile(['png'], 'x.png', { type: 'image/png' }) as unknown as File;
+
+    it('sends the file with the user token and reports progress', async () => {
+      const onProgress = jest.fn();
+      const result = xhrClient().uploadAsset('p/1', file(), { onProgress });
+      const xhr = await sent();
+
+      expect(xhr.method).toBe('POST');
+      expect(xhr.url).toBe(`${BASE}/pages/p%2F1/assets`);
+      expect(xhr.headers).toEqual({ Authorization: 'Bearer secret' });
+      expect((xhr.body!.get('file') as File).name).toBe('x.png');
+
+      xhr.upload.onprogress!({ lengthComputable: true, loaded: 1, total: 4 });
+      xhr.upload.onprogress!({ lengthComputable: false, loaded: 2, total: 0 });
+      xhr.respond(201, ASSET);
+      await expect(result).resolves.toEqual(ASSET);
+      expect(onProgress.mock.calls).toEqual([[0.25], [1]]);
+    });
+
+    it('sends no Authorization header without a token', async () => {
+      const result = xhrClient({}).uploadAsset('p1', file());
+      const xhr = await sent();
+      expect(xhr.headers).toEqual({});
+      xhr.respond(201, ASSET);
+      await result;
+    });
+
+    it('throws a ResponseError for an error response', async () => {
+      const result = xhrClient().uploadAsset('p1', file());
+      (await sent()).respond(400, {
+        error: { name: 'InputError', message: 'Too big' },
+        request: { method: 'POST', url: '/pages/p1/assets' },
+        response: { statusCode: 400 },
+      });
+      const error = await result.catch(e => e);
+      expect(error).toBeInstanceOf(ResponseError);
+      expect(error.body.error.message).toBe('Too big');
+    });
+
+    it('fails on network errors', async () => {
+      const result = xhrClient().uploadAsset('p1', file());
+      (await sent()).onerror!();
+      await expect(result).rejects.toThrow('Could not upload x.png');
+    });
+
+    it('can be cancelled', async () => {
+      const controller = new AbortController();
+      const result = xhrClient().uploadAsset('p1', file(), {
+        signal: controller.signal,
+      });
+      const settled = result.catch(e => e);
+      const xhr = await sent();
+      controller.abort();
+      expect(xhr.aborted).toBe(true);
+      await expect(settled).resolves.toMatchObject({ name: 'AbortError' });
+
+      controller.abort();
+      await expect(
+        xhrClient().uploadAsset('p1', file(), { signal: controller.signal }),
+      ).rejects.toMatchObject({ name: 'AbortError' });
+    });
+
+    it('uses fetch without an identity API', async () => {
+      const { client, fetch } = setup(jsonResponse(ASSET, 201));
+      const onProgress = jest.fn();
+      await expect(
+        client.uploadAsset('p1', file(), { onProgress }),
+      ).resolves.toEqual(ASSET);
+      expect(fetch).toHaveBeenCalledWith(`${BASE}/pages/p1/assets`, {
+        method: 'POST',
+        body: expect.any(FormData),
+        signal: undefined,
+      });
+      expect(onProgress).toHaveBeenCalledWith(1);
+    });
+  });
+
+  describe('issueAssetCookie', () => {
+    it('asks the backend for the user cookie', async () => {
+      const { client, fetch } = setup(
+        jsonResponse({ expiresAt: '2026-12-11T12:00:00.000Z' }),
+      );
+      await expect(client.issueAssetCookie()).resolves.toEqual({
+        expiresAt: '2026-12-11T12:00:00.000Z',
+      });
+      expect(fetch).toHaveBeenCalledWith(`${BASE}/.backstage/auth/v1/cookie`, {
+        credentials: 'include',
+      });
+    });
+
+    it('needs no cookie when the backend issues none', async () => {
+      const { client } = setup(new Response('', { status: 404 }));
+      const { expiresAt } = await client.issueAssetCookie();
+      expect(Date.parse(expiresAt)).toBeGreaterThan(
+        Date.now() + 300 * 24 * 60 * 60 * 1000,
+      );
+    });
+
+    it('throws for other errors', async () => {
+      const { client } = setup(jsonResponse({}, 500));
+      await expect(client.issueAssetCookie()).rejects.toBeInstanceOf(
+        ResponseError,
+      );
+    });
   });
 });

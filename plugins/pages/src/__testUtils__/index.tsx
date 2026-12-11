@@ -105,6 +105,12 @@ export function mockPagesApi(): jest.Mocked<PagesApi> {
     getAssetUrl: jest.fn<ReturnType<PagesApi['getAssetUrl']>, any>(
       async id => `http://localhost:7007/api/pages/assets/${id}`,
     ),
+    uploadAsset: jest.fn(),
+    issueAssetCookie: jest.fn<ReturnType<PagesApi['issueAssetCookie']>, any>(
+      async () => ({
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      }),
+    ),
   };
 }
 

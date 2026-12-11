@@ -53,3 +53,17 @@ export const MAX_GRANTS_PER_PAGE = 200;
  * @public
  */
 export const MAX_CONTENT_NODES = 50_000;
+
+/**
+ * Asset types that are shown as images: raster formats browsers render
+ * without running scripts. Other assets are offered as downloads.
+ *
+ * @public
+ */
+export const INLINE_ASSET_MIME_TYPES: readonly string[] = [
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+  'image/avif',
+];

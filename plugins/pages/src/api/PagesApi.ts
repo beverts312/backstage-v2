@@ -6,6 +6,7 @@ import {
   ListPagesResponse,
   ListRevisionsResponse,
   Page,
+  PageAsset,
   PageGrant,
   PageRevision,
   PageWithContent,
@@ -63,6 +64,30 @@ export interface PagesApi {
   putGrants(pageId: string, grants: PageGrant[]): Promise<GetGrantsResponse>;
   /** The URL an uploaded asset is served from. */
   getAssetUrl(assetId: string): Promise<string>;
+  /** Uploads a file to a page. Requires permission to edit the page. */
+  uploadAsset(
+    pageId: string,
+    file: File,
+    options?: UploadAssetOptions,
+  ): Promise<PageAsset>;
+  /**
+   * Has the pages backend set the Backstage user cookie, which lets the
+   * browser load asset URLs in `<img>` tags and links. Resolves to when the
+   * cookie expires.
+   */
+  issueAssetCookie(): Promise<{ expiresAt: string }>;
+}
+
+/**
+ * Options for {@link PagesApi.uploadAsset}.
+ *
+ * @public
+ */
+export interface UploadAssetOptions {
+  /** Called as the file is sent, with the fraction sent so far, 0 to 1. */
+  onProgress?: (fraction: number) => void;
+  /** Cancels the upload, rejecting with an AbortError. */
+  signal?: AbortSignal;
 }
 
 /**

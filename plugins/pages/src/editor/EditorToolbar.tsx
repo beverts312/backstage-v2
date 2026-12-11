@@ -10,6 +10,7 @@ import {
   RiAlignCenter,
   RiAlignLeft,
   RiAlignRight,
+  RiAttachment2,
   RiArrowGoBackLine,
   RiArrowGoForwardLine,
   RiBold,
@@ -19,6 +20,7 @@ import {
   RiH1,
   RiH2,
   RiH3,
+  RiImageAddLine,
   RiItalic,
   RiLink,
   RiListCheck2,
@@ -30,7 +32,7 @@ import {
   RiUnderline,
 } from '@remixicon/react';
 import { Editor, useEditorState } from '@tiptap/react';
-import { ReactElement, useState } from 'react';
+import { ReactElement, useRef, useState } from 'react';
 import { LinkDialog } from './LinkDialog';
 
 const Toggle = ({
@@ -88,8 +90,55 @@ const Separator = () => (
   />
 );
 
+/** A button that opens the file picker and passes on the chosen files. */
+const UploadAction = ({
+  label,
+  icon,
+  accept,
+  onFiles,
+}: {
+  label: string;
+  icon: ReactElement;
+  accept?: string;
+  onFiles: (files: File[]) => void;
+}) => {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <Action
+        label={label}
+        icon={icon}
+        onPress={() => input.current?.click()}
+      />
+      <input
+        ref={input}
+        type="file"
+        multiple
+        accept={accept}
+        hidden
+        data-testid={`${label} input`}
+        onChange={event => {
+          const files = [...(event.target.files ?? [])];
+          // Let the same file be chosen again.
+          event.target.value = '';
+          if (files.length > 0) {
+            onFiles(files);
+          }
+        }}
+      />
+    </>
+  );
+};
+
 /** Formatting controls for the page editor. */
-export const EditorToolbar = ({ editor }: { editor: Editor }) => {
+export const EditorToolbar = ({
+  editor,
+  onUpload,
+}: {
+  editor: Editor;
+  /** Uploads files to the page and inserts them at the cursor. */
+  onUpload?: (files: File[]) => void;
+}) => {
   const [linkOpen, setLinkOpen] = useState(false);
   const state = useEditorState({
     editor,
@@ -303,6 +352,22 @@ export const EditorToolbar = ({ editor }: { editor: Editor }) => {
           </MenuItem>
         </Menu>
       </MenuTrigger>
+      {onUpload && (
+        <>
+          <Separator />
+          <UploadAction
+            label="Insert image"
+            icon={<RiImageAddLine />}
+            accept="image/*"
+            onFiles={onUpload}
+          />
+          <UploadAction
+            label="Attach file"
+            icon={<RiAttachment2 />}
+            onFiles={onUpload}
+          />
+        </>
+      )}
       <LinkDialog
         editor={editor}
         isOpen={linkOpen}
