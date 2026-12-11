@@ -1,3 +1,4 @@
+import { File as NodeFile } from 'node:buffer';
 import { mockApis } from '@backstage/frontend-test-utils';
 import { ResponseError } from '@backstage/errors';
 import { PagesClient } from './PagesClient';
@@ -210,7 +211,10 @@ describe('PagesClient', () => {
       return FakeXhr.last!;
     }
 
-    const file = () => new File(['png'], 'x.png', { type: 'image/png' });
+    // jsdom's File is not a Blob to the FormData (undici) the test environment
+    // uses, so build the file from Node's own File class.
+    const file = () =>
+      new NodeFile(['png'], 'x.png', { type: 'image/png' }) as unknown as File;
 
     it('sends the file with the user token and reports progress', async () => {
       const onProgress = jest.fn();
