@@ -5,6 +5,7 @@ import {
   PageContent,
 } from '@beverts312/backstage-plugin-pages-common';
 import { Knex } from 'knex';
+import { DatabaseAssetStorage } from '../assets/AssetStorage';
 import { CreatePageOptions, DatabasePagesStore } from './PagesStore';
 import { applyDatabaseMigrations } from './migrations';
 
@@ -515,6 +516,68 @@ describe('DatabasePagesStore', () => {
           entityOwnerRefs: [],
         });
         await expect(store.getPageResources([])).resolves.toEqual([]);
+      });
+    });
+
+    describe('assets', () => {
+      const assetOptions = (pageId: string) => ({
+        pageId,
+        filename: 'diagram.png',
+        mimeType: 'image/png',
+        size: 4,
+        createdBy: USER,
+      });
+
+      it('records asset metadata and keeps bytes in the database', async () => {
+        const page = await store.createPage(pageOptions());
+        const asset = await store.createAsset(assetOptions(page.id));
+        expect(asset).toEqual({
+          id: expect.any(String),
+          pageId: page.id,
+          filename: 'diagram.png',
+          mimeType: 'image/png',
+          size: 4,
+          createdBy: USER,
+          createdAt: expect.any(String),
+        });
+        await expect(store.getAsset(asset.id)).resolves.toEqual(asset);
+
+        const storage = new DatabaseAssetStorage(knex);
+        await expect(storage.get(asset)).resolves.toBeUndefined();
+        await storage.put(asset, Buffer.from([1, 2, 3, 4]));
+        const data = await storage.get(asset);
+        expect(data && [...data]).toEqual([1, 2, 3, 4]);
+      });
+
+      it('refuses assets for missing pages', async () => {
+        await expect(
+          store.createAsset(
+            assetOptions('00000000-0000-4000-8000-000000000000'),
+          ),
+        ).rejects.toThrow(NotFoundError);
+        await expect(
+          new DatabaseAssetStorage(knex).put(
+            {
+              ...assetOptions('00000000-0000-4000-8000-000000000000'),
+              id: '00000000-0000-4000-8000-000000000001',
+              createdAt: new Date().toISOString(),
+            },
+            Buffer.from('x'),
+          ),
+        ).rejects.toThrow('has no metadata row');
+      });
+
+      it('hides assets of deleted pages and deletes assets', async () => {
+        const page = await store.createPage(pageOptions());
+        const kept = await store.createPage(pageOptions({ slug: 'kept' }));
+        const asset = await store.createAsset(assetOptions(page.id));
+        const other = await store.createAsset(assetOptions(kept.id));
+
+        await store.deletePage(page.id);
+        await expect(store.getAsset(asset.id)).resolves.toBeUndefined();
+
+        await store.deleteAsset(other.id);
+        await expect(store.getAsset(other.id)).resolves.toBeUndefined();
       });
     });
   });

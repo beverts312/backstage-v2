@@ -15,6 +15,7 @@ export type GetHealth = {
 import { CreatePageRequest } from '../models/CreatePageRequest.model';
 import { GrantList } from '../models/GrantList.model';
 import { Page } from '../models/Page.model';
+import { PageAsset } from '../models/PageAsset.model';
 import { PageList } from '../models/PageList.model';
 import { PageRevision } from '../models/PageRevision.model';
 import { PageStatus } from '../models/PageStatus.model';
@@ -40,6 +41,15 @@ export type DeletePage = {
     pageId: string;
   };
   response: void | Error | Error;
+};
+/**
+ * @public
+ */
+export type GetAsset = {
+  path: {
+    assetId: string;
+  };
+  response: void | void | Error;
 };
 /**
  * @public
@@ -155,6 +165,15 @@ export type UpdatePage = {
   body: UpdatePageRequest;
   response: Page | Error | Error;
 };
+/**
+ * @public
+ */
+export type UploadAsset = {
+  path: {
+    pageId: string;
+  };
+  response: PageAsset | Error;
+};
 
 export type EndpointMap = {
   '#get|/health': GetHealth;
@@ -162,6 +181,8 @@ export type EndpointMap = {
   '#post|/pages': CreatePage;
 
   '#_delete|/pages/{pageId}': DeletePage;
+
+  '#get|/assets/{assetId}': GetAsset;
 
   '#get|/pages/{pageId}/grants': GetGrants;
 
@@ -184,4 +205,6 @@ export type EndpointMap = {
   '#post|/pages/{pageId}/unpublish': UnpublishPage;
 
   '#patch|/pages/{pageId}': UpdatePage;
+
+  '#post|/pages/{pageId}/assets': UploadAsset;
 };

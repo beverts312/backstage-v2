@@ -7,6 +7,8 @@ import {
   PAGES_PLUGIN_ID,
   pagesPermissions,
 } from '@beverts312/backstage-plugin-pages-common';
+import { DatabaseAssetStorage } from './assets/AssetStorage';
+import { readAssetLimits } from './assets/config';
 import { DatabasePagesStore } from './database/PagesStore';
 import { applyDatabaseMigrations } from './database/migrations';
 import { EntityOwners, readEntityOwnersSchedule } from './entityOwners';
@@ -90,11 +92,18 @@ export const pagesPlugin = createBackendPlugin({
               pagePermissionResourceRef,
             ),
             admins: config.getOptionalStringArray('pages.admins') ?? [],
+            assetStorage: new DatabaseAssetStorage(knex),
+            assetLimits: readAssetLimits(config),
           }),
         );
         httpRouter.addAuthPolicy({
           path: '/health',
           allow: 'unauthenticated',
+        });
+        // Lets <img> tags load assets with the Backstage user cookie.
+        httpRouter.addAuthPolicy({
+          path: '/assets',
+          allow: 'user-cookie',
         });
       },
     });

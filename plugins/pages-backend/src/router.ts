@@ -35,7 +35,15 @@ import {
   createConditionTransformer,
 } from '@backstage/plugin-permission-node';
 import express from 'express';
+import multer from 'multer';
 import { z } from 'zod';
+import { AssetStorage } from './assets/AssetStorage';
+import {
+  AssetLimits,
+  isAllowedType,
+  isInlineType,
+  normalizeMimeType,
+} from './assets/config';
 import { PagesStore } from './database/PagesStore';
 import { EntityOwners } from './entityOwners';
 import {
@@ -66,6 +74,33 @@ export interface RouterOptions {
    * they do not own.
    */
   admins: string[];
+  assetStorage: AssetStorage;
+  assetLimits: AssetLimits;
+}
+
+/** The longest filename kept for an asset. */
+const MAX_FILENAME_LENGTH = 255;
+
+/** The base name of an uploaded file, without control characters. */
+function cleanFilename(name: string): string {
+  const base = name
+    .split(/[\\/]/)
+    .pop()!
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .trim()
+    .slice(0, MAX_FILENAME_LENGTH);
+  return base || 'file';
+}
+
+/** A Content-Disposition header that survives any filename. */
+function contentDisposition(type: 'inline' | 'attachment', filename: string) {
+  const ascii = filename.replace(/[^\x20-\x7e]|["\\]/g, '_');
+  const encoded = encodeURIComponent(filename).replace(
+    /['()*]/g,
+    c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  return `${type}; filename="${ascii}"; filename*=UTF-8''${encoded}`;
 }
 
 /** Turns a failed zod parse into an InputError naming each bad field. */
@@ -122,10 +157,15 @@ export async function createRouter(
     userInfo,
     entityOwners,
     pageRuleset,
+    assetStorage,
+    assetLimits,
   } = options;
   const admins = options.admins.map(ref => ref.toLowerCase());
   const router = await createOpenApiRouter({
     middleware: [express.json()],
+    // Uploads are parsed by the upload route itself, with size limits and
+    // only after the caller's access is checked.
+    validatorOptions: { fileUploader: false },
   });
   const toPageFilter = createConditionTransformer(pageRuleset);
 
@@ -623,6 +663,131 @@ export async function createRouter(
       () => store.setGrants(page.id, grants),
     );
     res.json({ grants: saved });
+  });
+
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    // Browsers send filenames as UTF-8.
+    defParamCharset: 'utf8',
+    limits: { fileSize: assetLimits.maxSize, files: 1, fields: 0 },
+  }).single('file');
+
+  /** Parses the multipart body, turning multer's errors into input errors. */
+  function parseUpload(req: express.Request, res: express.Response) {
+    return new Promise<Express.Multer.File>((resolve, reject) => {
+      // multer is typed against another copy of the Express types.
+      upload(req as any, res as any, error => {
+        if (error instanceof multer.MulterError) {
+          reject(
+            new InputError(
+              error.code === 'LIMIT_FILE_SIZE'
+                ? `Invalid request: file is larger than ${assetLimits.maxSize} bytes`
+                : `Invalid request: ${error.message}`,
+            ),
+          );
+        } else if (error) {
+          reject(new InputError(`Invalid request: ${error.message}`));
+        } else if (!req.file) {
+          reject(new InputError('Invalid request: file is required'));
+        } else {
+          resolve(req.file);
+        }
+      });
+    });
+  }
+
+  router.post('/pages/:pageId/assets', async (req, res) => {
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    // Check access before reading the body, so that callers who may not
+    // edit the page cannot make the backend buffer uploads.
+    const page = await pageFor(
+      credentials,
+      pagesPageUpdatePermission,
+      req.params.pageId,
+    );
+    const file = await parseUpload(req, res);
+    const mimeType = normalizeMimeType(file.mimetype);
+    if (!isAllowedType(assetLimits, mimeType)) {
+      throw new InputError(
+        `Invalid request: files of type ${
+          mimeType || '(none)'
+        } are not allowed`,
+      );
+    }
+    const filename = cleanFilename(file.originalname);
+
+    const asset = await audited(
+      req,
+      'asset-upload',
+      { pageId: page.id, filename, mimeType, size: String(file.size) },
+      async () => {
+        const created = await store.createAsset({
+          pageId: page.id,
+          filename,
+          mimeType,
+          size: file.size,
+          createdBy: credentials.principal.userEntityRef,
+        });
+        try {
+          await assetStorage.put(created, file.buffer);
+        } catch (error) {
+          await store.deleteAsset(created.id);
+          throw error;
+        }
+        return created;
+      },
+      created => ({ assetId: created.id }),
+    );
+    res.status(201).json(asset);
+  });
+
+  router.get('/assets/:assetId', async (req, res) => {
+    // Limited access lets the user cookie in, for <img> tags; the
+    // `user-cookie` auth policy on /assets allows it past the barrier.
+    const credentials = await httpAuth.credentials(req, {
+      allow: ['user', 'service'],
+      allowLimitedAccess: true,
+    });
+    const assetId = req.params.assetId.toLowerCase();
+    const missing = () => new NotFoundError(`Asset ${assetId} not found`);
+    const asset = await store.getAsset(assetId);
+    if (!asset) {
+      throw missing();
+    }
+    try {
+      await visiblePage(credentials, asset.pageId);
+    } catch (error) {
+      // Do not reveal that the asset exists.
+      if (error instanceof NotFoundError) {
+        throw missing();
+      }
+      throw error;
+    }
+    const data = await assetStorage.get(asset);
+    if (!data) {
+      throw missing();
+    }
+
+    res.set({
+      'Content-Type': asset.mimeType,
+      'Content-Disposition': contentDisposition(
+        isInlineType(asset.mimeType) ? 'inline' : 'attachment',
+        asset.filename,
+      ),
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Cross-Origin-Resource-Policy': 'same-site',
+      // Assets never change, but access to them can: revalidate each time.
+      'Cache-Control': 'private, no-cache',
+      ETag: `"${asset.id}"`,
+    });
+    // `fresh` compares the request's If-None-Match with the ETag set above.
+    if (req.fresh) {
+      res.status(304).end();
+      return;
+    }
+    res.set('Content-Length', String(data.length));
+    res.end(data);
   });
 
   return router;

@@ -8,6 +8,7 @@ export * from '../models/GetHealth200Response.model';
 export * from '../models/GrantList.model';
 export * from '../models/ModelError.model';
 export * from '../models/Page.model';
+export * from '../models/PageAsset.model';
 export * from '../models/PageContent.model';
 export * from '../models/PageGrant.model';
 export * from '../models/PageList.model';

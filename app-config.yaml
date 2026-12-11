@@ -265,6 +265,12 @@ permission:
 # plugin, e.g. `- group:default/admins`.
 pages:
   admins: []
+  # Limits on files and images uploaded to pages. These are the defaults
+  # except for the type list, which by default also has PDF, CSV, Markdown,
+  # JSON, ZIP and Office documents.
+  # assets:
+  #   maxSize: 10485760 # bytes
+  #   allowedTypes: [image/png, image/jpeg, image/gif, image/webp, text/plain]
 glossary:
   admins: []
 calendar:

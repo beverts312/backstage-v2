@@ -11,3 +11,4 @@ export {
   pageRules,
 } from './permissions';
 export type { PageAccess, PageFilter, PageResource } from './permissions';
+export type { AssetStorage } from './assets/AssetStorage';
