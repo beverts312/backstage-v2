@@ -20,6 +20,10 @@ glossary:
   admins:
     - group:default/glossary-admins
 
+pages:
+  admins:
+    - group:default/pages-admins
+
 calendar:
   admins:
     - group:default/calendar-admins
@@ -54,6 +58,12 @@ rss:
 
 search:
   collators:
+    pages:
+      # Index published pages quickly, so they can be searched soon after.
+      schedule:
+        frequency: { seconds: 10 }
+        timeout: { minutes: 1 }
+        initialDelay: { seconds: 3 }
     glossary:
       # Index new terms quickly, so they can be searched soon after approval.
       schedule:
