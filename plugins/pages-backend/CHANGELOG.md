@@ -1,5 +1,20 @@
 # @beverts312/backstage-plugin-pages-backend
 
+## 0.5.0
+
+### Minor Changes
+
+- [#100](https://github.com/beverts312/backstage-v2/pull/100) [`c866e56`](https://github.com/beverts312/backstage-v2/commit/c866e56fa586266a2b19fbfbc328ef9da3cb2896) Thanks [@beverts312](https://github.com/beverts312)! - Add Google Cloud Storage as a place to keep uploaded assets. Set
+  `pages.assets.storage.type` to `gcs` and `pages.assets.storage.gcs.bucket`;
+  the backend reaches the bucket with Application Default Credentials. Uploads
+  stay in the database by default, and existing uploads are not moved when the
+  setting changes.
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-pages-common@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes
