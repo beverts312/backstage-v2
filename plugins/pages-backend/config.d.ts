@@ -25,6 +25,38 @@ export interface Config {
        * else is served as a download.
        */
       allowedTypes?: string[];
+      /**
+       * Where the bytes of uploads are kept. Defaults to the plugin's
+       * database. Changing it does not move existing uploads.
+       */
+      storage?: {
+        /**
+         * `database` keeps uploads in the `page_assets` table. `gcs` keeps
+         * them in a Google Cloud Storage bucket, reached with Application
+         * Default Credentials.
+         */
+        type?: 'database' | 'gcs';
+        /**
+         * Settings for the `gcs` type.
+         */
+        gcs?: {
+          /**
+           * The bucket. It can stay private: uploads are only served through
+           * the pages backend, which checks access to the page.
+           */
+          bucket?: string;
+          /**
+           * The start of each object's name, which ends with the asset's ID.
+           * Defaults to `pages/assets/`; use `/` for the bucket root.
+           */
+          prefix?: string;
+          /**
+           * The Google Cloud project, if it cannot be found from the
+           * environment.
+           */
+          projectId?: string;
+        };
+      };
     };
     /**
      * The copy of catalog entity owners kept for pages attached to entities.

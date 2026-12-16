@@ -4612,6 +4612,7 @@ __metadata:
     "@backstage/plugin-permission-node": "npm:^0.11.6"
     "@backstage/repo-tools": "npm:^0.19.3"
     "@beverts312/backstage-plugin-pages-common": "workspace:^"
+    "@google-cloud/storage": "npm:^7.0.0"
     "@types/express": "npm:^4.17.6"
     "@types/multer": "npm:^2.0.0"
     "@types/supertest": "npm:^7.0.0"

@@ -7,7 +7,7 @@ import {
   PAGES_PLUGIN_ID,
   pagesPermissions,
 } from '@beverts312/backstage-plugin-pages-common';
-import { DatabaseAssetStorage } from './assets/AssetStorage';
+import { createAssetStorage } from './assets/createAssetStorage';
 import { readAssetLimits } from './assets/config';
 import { DatabasePagesStore } from './database/PagesStore';
 import { applyDatabaseMigrations } from './database/migrations';
@@ -92,7 +92,7 @@ export const pagesPlugin = createBackendPlugin({
               pagePermissionResourceRef,
             ),
             admins: config.getOptionalStringArray('pages.admins') ?? [],
-            assetStorage: new DatabaseAssetStorage(knex),
+            assetStorage: createAssetStorage({ config, knex }),
             assetLimits: readAssetLimits(config),
           }),
         );

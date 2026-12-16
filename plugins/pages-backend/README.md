@@ -60,9 +60,37 @@ to anyone who can read its page; it also accepts the Backstage user cookie, so
 display; other types are served as downloads, and every asset is sent with
 `X-Content-Type-Options: nosniff` and a sandboxing Content-Security-Policy.
 
-Bytes are kept in the plugin database. Storage goes through the exported
-`AssetStorage` interface, so that object stores such as S3 can be added later;
-there is no way to plug one in yet.
+By default the bytes are kept in the plugin database. To keep them in a Google
+Cloud Storage bucket instead:
+
+```yaml
+pages:
+  assets:
+    storage:
+      type: gcs
+      gcs:
+        bucket: my-company-backstage-pages
+        # Optional. Objects are named `<prefix><asset id>`; defaults to
+        # `pages/assets/`, and `/` uses the bucket root.
+        prefix: pages/assets/
+        # Optional, if the project cannot be found from the environment.
+        projectId: my-company-project
+```
+
+The backend reaches the bucket with [Application Default
+Credentials](https://cloud.google.com/docs/authentication/application-default-credentials),
+such as Workload Identity on GKE, a service account on the host or
+`GOOGLE_APPLICATION_CREDENTIALS`. That identity needs
+`storage.objects.create` and `storage.objects.get` on the bucket, which
+`roles/storage.objectUser` includes. The bucket can stay private: files are only
+served through `GET /api/pages/assets/:assetId`, which checks access to the
+page.
+
+Switching storage does not move existing uploads: an asset stored in the
+database is no longer found once `gcs` is set, and the other way round. Copy
+the bytes over first (each asset's object is named after its ID) or start
+with the setting you will keep. The `AssetStorage` interface is exported for
+other stores, but there is no way to plug one in yet.
 
 ## API
 
