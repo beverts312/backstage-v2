@@ -56,6 +56,7 @@
     "@beverts312/backstage-plugin-pages-backend": "workspace:^",
     "@beverts312/backstage-plugin-rss-backend": "workspace:^",
     "@beverts312/backstage-plugin-search-backend-module-glossary": "workspace:^",
+    "@beverts312/backstage-plugin-search-backend-module-pages": "workspace:^",
     "@internal/backstage-plugin-permission-backend-module-app-policy": "workspace:^",
     "app": "link:../app",
     "better-sqlite3": "^12.0.0",
