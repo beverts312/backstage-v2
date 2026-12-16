@@ -1,5 +1,35 @@
 # @beverts312/backstage-plugin-pages-backend
 
+## 0.4.0
+
+### Minor Changes
+
+- [#95](https://github.com/beverts312/backstage-v2/pull/95) [`39b5a6c`](https://github.com/beverts312/backstage-v2/commit/39b5a6cb5a8561ecee95309d60fc05c9e5b6264b) Thanks [@beverts312](https://github.com/beverts312)! - Add asset uploads: `POST /pages/:pageId/assets` takes a multipart `file` from
+  editors of the page, and `GET /assets/:assetId` serves it to anyone who can
+  read the page, also with the Backstage user cookie so `<img>` tags work. Size
+  and type limits are set by `pages.assets.maxSize` and
+  `pages.assets.allowedTypes`. Bytes are kept in the database, behind a new
+  `AssetStorage` interface.
+
+### Patch Changes
+
+- [#99](https://github.com/beverts312/backstage-v2/pull/99) [`0663b1d`](https://github.com/beverts312/backstage-v2/commit/0663b1d6fb9bad0dfb684000a762b0ad136a7d2a) Thanks [@beverts312](https://github.com/beverts312)! - Document the pages plugin: READMEs for the frontend and backend packages, the
+  `pages.*` options in `app-config.yaml`, example pages in the dev backend, a dev
+  app with a user picker, and Playwright tests for creating, editing,
+  publishing, sharing and searching a page as two users.
+
+- [#97](https://github.com/beverts312/backstage-v2/pull/97) [`5d5483a`](https://github.com/beverts312/backstage-v2/commit/5d5483aa652e3a86e617e90b34e7f04503d1c7fe) Thanks [@beverts312](https://github.com/beverts312)! - Add a Pages tab to catalog entity pages (`entity-content:pages/pages`, at
+  `/pages`), listing the pages attached to the entity as a tree. The entity's
+  owners, and members of `pages.admins`, get a New page button that creates a
+  page attached to the entity. The tab shows for every kind of entity; set
+  `filter` in its config to show it for fewer.
+
+  `pages.admins` is now visible to the frontend, which uses it to offer admins
+  the New page button on entities they do not own.
+
+- Updated dependencies [[`ad103be`](https://github.com/beverts312/backstage-v2/commit/ad103be91fd16fc52fa586762e2dc9413fc96aad)]:
+  - @beverts312/backstage-plugin-pages-common@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes
