@@ -1,5 +1,22 @@
 # @beverts312/backstage-plugin-pages-common
 
+## 0.4.0
+
+### Minor Changes
+
+- [#96](https://github.com/beverts312/backstage-v2/pull/96) [`ad103be`](https://github.com/beverts312/backstage-v2/commit/ad103be91fd16fc52fa586762e2dc9413fc96aad) Thanks [@beverts312](https://github.com/beverts312)! - The page editor uploads images and files: paste or drop them into the page,
+  or use the new Insert image and Attach file buttons. Images are inserted as
+  images, other files as download links, each where it was pasted or dropped
+  once the upload finishes. Uploads show their progress and can be cancelled;
+  failed uploads show the backend's reason and can be retried.
+
+  Before showing uploaded images, the read view and the editor have the pages
+  backend set the Backstage user cookie, and keep it fresh, so that `<img>`
+  tags can load them. `PagesApi` gains `uploadAsset` and `issueAssetCookie`,
+  and `PagesClient` takes an optional `identityApi`, which lets uploads report
+  progress. pages-common exports `INLINE_ASSET_MIME_TYPES`, the asset types
+  shown as images.
+
 ## 0.3.0
 
 No changes in this release.
