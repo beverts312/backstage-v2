@@ -65,6 +65,7 @@ backend.add(import('@backstage/plugin-search-backend-module-techdocs'));
 backend.add(
   import('@beverts312/backstage-plugin-search-backend-module-glossary'),
 );
+backend.add(import('@beverts312/backstage-plugin-search-backend-module-pages'));
 
 // kubernetes plugin
 backend.add(import('@backstage/plugin-kubernetes-backend'));

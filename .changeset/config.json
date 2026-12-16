@@ -23,7 +23,8 @@
     [
       "@beverts312/backstage-plugin-pages",
       "@beverts312/backstage-plugin-pages-backend",
-      "@beverts312/backstage-plugin-pages-common"
+      "@beverts312/backstage-plugin-pages-common",
+      "@beverts312/backstage-plugin-search-backend-module-pages"
     ],
     [
       "@beverts312/backstage-plugin-calendar",

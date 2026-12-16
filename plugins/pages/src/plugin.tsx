@@ -17,6 +17,7 @@ import {
   revisionRouteRef,
   rootRouteRef,
 } from './routes';
+import { pagesSearchResultListItem, pagesSearchResultType } from './search';
 
 /**
  * The pages API, backed by the pages backend.
@@ -74,7 +75,13 @@ export const entityPagesContent = EntityContentBlueprint.make({
 export const pagesPlugin = createFrontendPlugin({
   pluginId: PAGES_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [pagesApi, pagesPage, entityPagesContent],
+  extensions: [
+    pagesApi,
+    pagesPage,
+    entityPagesContent,
+    pagesSearchResultListItem,
+    pagesSearchResultType,
+  ],
   routes: {
     root: rootRouteRef,
     page: pageRouteRef,
