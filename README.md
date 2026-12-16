@@ -17,7 +17,14 @@ yarn start
   [plugins/glossary](plugins/glossary/README.md),
   [plugins/glossary-backend](plugins/glossary-backend/README.md) and
   [plugins/search-backend-module-glossary](plugins/search-backend-module-glossary/README.md).
-- **Pages**: see [plugins/pages](plugins/pages).
+- **Pages** (`/pages`): wiki-style pages and pages attached to catalog
+  entities, written in a rich text editor, with drafts and publishing,
+  version history, sharing with users and groups, file uploads and search.
+  Add groups to `pages.admins` in `app-config.yaml` to let them manage every
+  page. See [plugins/pages](plugins/pages/README.md),
+  [plugins/pages-backend](plugins/pages-backend/README.md),
+  [plugins/pages-common](plugins/pages-common/README.md) and
+  [plugins/search-backend-module-pages](plugins/search-backend-module-pages/README.md).
 - **Cloud Resources**: vendor-agnostic cloud resource types (`account`,
   `network`, `bucket`, `database`, …) for catalog `Resource` entities, with
   cards and an account page to view them, and a catalog vendor filter. See

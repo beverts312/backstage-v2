@@ -41,6 +41,11 @@ const CLOUD_RESOURCES_E2E_CONFIG =
   '../../plugins/cloud-resources/e2e-tests/app-config.yaml';
 const CLOUD_RESOURCES_APP_URL = 'http://localhost:3004';
 
+/** The pages plugin's, likewise, with its own dev backend. */
+const PAGES_PROJECT = '@beverts312/backstage-plugin-pages';
+const PAGES_E2E_CONFIG = '../../plugins/pages/e2e-tests/app-config.yaml';
+const PAGES_APP_URL = 'http://localhost:3005';
+
 /** The base URL of each plugin project with its own dev app. */
 const DEV_APP_URLS: Record<string, string> = {
   [GLOSSARY_PROJECT]: process.env.PLAYWRIGHT_GLOSSARY_URL ?? GLOSSARY_APP_URL,
@@ -48,6 +53,7 @@ const DEV_APP_URLS: Record<string, string> = {
   [RSS_PROJECT]: process.env.PLAYWRIGHT_RSS_URL ?? RSS_APP_URL,
   [CLOUD_RESOURCES_PROJECT]:
     process.env.PLAYWRIGHT_CLOUD_RESOURCES_URL ?? CLOUD_RESOURCES_APP_URL,
+  [PAGES_PROJECT]: process.env.PLAYWRIGHT_PAGES_URL ?? PAGES_APP_URL,
 };
 
 /**
@@ -121,6 +127,18 @@ export default defineConfig({
         {
           command: `yarn workspace ${CLOUD_RESOURCES_PROJECT} start --config e2e-tests/app-config.yaml`,
           url: CLOUD_RESOURCES_APP_URL,
+          reuseExistingServer: true,
+          timeout: 120_000,
+        },
+        {
+          command: `yarn workspace dev-backend start --config ${PAGES_E2E_CONFIG}`,
+          port: 7012,
+          reuseExistingServer: true,
+          timeout: 120_000,
+        },
+        {
+          command: `yarn workspace ${PAGES_PROJECT} start --config ../../app-config.yaml --config e2e-tests/app-config.yaml`,
+          url: PAGES_APP_URL,
           reuseExistingServer: true,
           timeout: 120_000,
         },

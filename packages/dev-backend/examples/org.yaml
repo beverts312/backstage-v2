@@ -24,6 +24,16 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
+  name: pages-admins
+  title: Pages admins
+  description: Listed under `pages.admins`, so they may do anything with any page.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
   name: sre
   title: Site Reliability Engineering
 spec:
@@ -46,7 +56,7 @@ metadata:
 spec:
   profile:
     displayName: Ada Admin
-  memberOf: [glossary-admins, calendar-admins]
+  memberOf: [glossary-admins, calendar-admins, pages-admins]
 ---
 apiVersion: backstage.io/v1alpha1
 kind: User

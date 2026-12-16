@@ -1,8 +1,8 @@
 # dev-backend
 
 A backend for working on the app's plugins locally and for e2e tests. It runs
-the real catalog, permission policy, search, glossary and calendar plugins,
-but signs
+the real catalog, permission policy, search, glossary, calendar and pages
+plugins, but signs
 in with mock tokens, so you can act as any user below without an identity
 provider. **Never deploy it.**
 
@@ -10,18 +10,18 @@ provider. **Never deploy it.**
 yarn start   # in this directory; listens on http://localhost:7007
 ```
 
-Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/rss` or
-`plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
+Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`,
+`plugins/rss` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
 
 ## Users
 
 `examples/org.yaml` is loaded into the catalog:
 
-| User                 | Groups                               | In the glossary                                 | In the calendar                                    |
-| -------------------- | ------------------------------------ | ----------------------------------------------- | -------------------------------------------------- |
-| `user:default/admin` | `glossary-admins`, `calendar-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event |
-| `user:default/alice` | `sre`                                | owns the SRE terms, so may edit and review them | may only see events                                |
-| `user:default/bob`   | none                                 | may only suggest changes                        | may only see events                                |
+| User                 | Groups                                               | In the glossary                                 | In the calendar                                    | In pages                                                             |
+| -------------------- | ---------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- |
+| `user:default/admin` | `glossary-admins`, `calendar-admins`, `pages-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             |
+| `user:default/alice` | `sre`                                                | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them |
+| `user:default/bob`   | none                                                 | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     |
 
 `examples/catalog.yaml` adds the `developer-portal` and `payments` systems
 and the `payments-api` and `status-page` components, which some example
@@ -60,5 +60,12 @@ moved to Thursday, a release, a training and an office closure in the next
 two weeks, and a launch ten days ago. The calendar's categories (`holiday`,
 `all-hands`, `release`, `training`) are set in `app-config.yaml`.
 
-Search uses the in-memory Lunr engine. Glossary terms are indexed every 10
-seconds, so new terms can be searched soon after they are added.
+Pages are seeded from `src/seed/pagesData.ts`, created by Alice: an
+engineering handbook with an onboarding checklist, an on-call guide and a
+draft postmortem template; a runbook attached to the `status-page` component
+(shown on its Pages tab); and a restricted planning page shared with the SRE
+group, which Bob cannot see.
+
+Search uses the in-memory Lunr engine. Glossary terms and published pages are
+indexed every 10 seconds, so new ones can be searched soon after they are
+added or published.
