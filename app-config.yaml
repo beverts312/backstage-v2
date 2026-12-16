@@ -272,6 +272,11 @@ pages:
   # assets:
   #   maxSize: 10485760 # bytes
   #   allowedTypes: [image/png, image/jpeg, image/gif, image/webp, text/plain]
+  #   # Keep uploads in a Google Cloud Storage bucket instead of the database.
+  #   storage:
+  #     type: gcs
+  #     gcs:
+  #       bucket: my-company-backstage-pages
   # How often the owners of entities that have pages are copied from the
   # catalog, which decides who may change those pages.
   # entityOwners:
