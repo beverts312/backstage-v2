@@ -10,19 +10,26 @@ const PAGE_SIZE = 100;
 export const MAX_TREE_PAGES = 2000;
 
 /**
- * Loads every page the user may see, following the list's cursors. Changing
- * `refreshKey` loads them again.
+ * Loads every page the user may see, following the list's cursors, or only
+ * those attached to `entityRef`. Changing `refreshKey` loads them again.
  */
-export function usePages(refreshKey?: unknown) {
+export function usePages(
+  refreshKey?: unknown,
+  { entityRef }: { entityRef?: string } = {},
+) {
   const pagesApi = useApi(pagesApiRef);
   return useAsync(async () => {
     const pages: Page[] = [];
     let cursor: string | undefined;
     do {
-      const response = await pagesApi.listPages({ limit: PAGE_SIZE, cursor });
+      const response = await pagesApi.listPages({
+        limit: PAGE_SIZE,
+        cursor,
+        ...(entityRef ? { entityRef } : {}),
+      });
       pages.push(...response.items);
       cursor = response.nextCursor;
     } while (cursor && pages.length < MAX_TREE_PAGES);
     return { pages, truncated: cursor !== undefined };
-  }, [pagesApi, refreshKey]);
+  }, [pagesApi, refreshKey, entityRef]);
 }

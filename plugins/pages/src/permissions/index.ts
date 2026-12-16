@@ -3,3 +3,4 @@ export {
   usePagePermissions,
   type PagePermissions,
 } from './usePagePermissions';
+export { useCanAttach } from './useCanAttach';

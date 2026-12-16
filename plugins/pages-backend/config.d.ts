@@ -5,6 +5,8 @@ export interface Config {
     /**
      * Group entity refs whose members may do anything with any page. The
      * pages backend also lets them attach pages to entities they do not own.
+     * The frontend reads it too, to offer them that.
+     * @visibility frontend
      */
     admins?: string[];
     /**
