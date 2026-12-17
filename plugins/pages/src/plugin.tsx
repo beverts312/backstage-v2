@@ -10,6 +10,7 @@ import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import { PAGES_PLUGIN_ID } from '@beverts312/backstage-plugin-pages-common';
 import { RiFileTextLine } from '@remixicon/react';
 import { PagesClient, pagesApiRef } from './api';
+import { pagesFeedWidget } from './extensions';
 import {
   editPageRouteRef,
   historyRouteRef,
@@ -81,6 +82,7 @@ export const pagesPlugin = createFrontendPlugin({
     entityPagesContent,
     pagesSearchResultListItem,
     pagesSearchResultType,
+    pagesFeedWidget,
   ],
   routes: {
     root: rootRouteRef,

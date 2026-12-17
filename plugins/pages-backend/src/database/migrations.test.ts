@@ -9,6 +9,7 @@ const TABLES = [
   'page_grants',
   'page_assets',
   'page_entity_owners',
+  'page_labels',
 ];
 
 describe('migrations', () => {

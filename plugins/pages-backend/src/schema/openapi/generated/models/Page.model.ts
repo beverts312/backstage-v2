@@ -18,8 +18,13 @@ export interface Page {
   ownerRef: string;
   visibility: PageVisibility;
   status: PageStatus;
+  labels: Array<string>;
   latestRevisionId: string;
   publishedRevisionId: string | null;
+  /**
+   * An ISO 8601 timestamp, set while the page is published.
+   */
+  publishedAt: string | null;
   createdBy: string;
   /**
    * An ISO 8601 timestamp.

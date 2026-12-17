@@ -67,3 +67,17 @@ export const INLINE_ASSET_MIME_TYPES: readonly string[] = [
   'image/webp',
   'image/avif',
 ];
+
+/**
+ * Maximum length of a page label.
+ *
+ * @public
+ */
+export const MAX_LABEL_LENGTH = 40;
+
+/**
+ * Maximum number of labels on a page.
+ *
+ * @public
+ */
+export const MAX_LABELS_PER_PAGE = 20;

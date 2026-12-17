@@ -2,6 +2,7 @@ import { createApiRef } from '@backstage/frontend-plugin-api';
 import {
   CreatePageRequest,
   GetGrantsResponse,
+  ListLabelsResponse,
   ListPagesQuery,
   ListPagesResponse,
   ListRevisionsResponse,
@@ -20,8 +21,13 @@ import {
  * @public
  */
 export interface PagesApi {
-  /** Lists the pages the user may see, sorted by title. */
+  /**
+   * Lists the pages the user may see, sorted by title unless `sort` says
+   * otherwise.
+   */
   listPages(query?: ListPagesQuery): Promise<ListPagesResponse>;
+  /** Lists the labels pages can carry, and which the user may set. */
+  listLabels(): Promise<ListLabelsResponse>;
   /**
    * Gets a page with the revision the user should see: the latest draft for
    * editors, otherwise the published revision.

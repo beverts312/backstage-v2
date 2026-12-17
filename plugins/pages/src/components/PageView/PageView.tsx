@@ -85,6 +85,11 @@ const PageDetails = ({
             {page.visibility === 'restricted' && (
               <Badge size="small">Restricted</Badge>
             )}
+            {page.labels.map(label => (
+              <Badge key={label} size="small">
+                {label}
+              </Badge>
+            ))}
           </Flex>
           <Flex gap="4" align="center" style={{ flexWrap: 'wrap' }}>
             <Field label="Owner">

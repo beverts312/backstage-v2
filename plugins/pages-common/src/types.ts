@@ -1,6 +1,8 @@
 import { parseEntityRef, stringifyEntityRef } from '@backstage/catalog-model';
 import { z } from 'zod';
 import {
+  MAX_LABEL_LENGTH,
+  MAX_LABELS_PER_PAGE,
   MAX_REVISION_MESSAGE_LENGTH,
   MAX_SLUG_LENGTH,
   MAX_TITLE_LENGTH,
@@ -142,6 +144,31 @@ const idSchema = z.uuid();
 const timestampSchema = z.iso.datetime({ offset: true });
 
 /**
+ * A page label: lowercase letters, digits and single hyphens.
+ *
+ * @public
+ */
+export const labelSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(1)
+  .max(MAX_LABEL_LENGTH)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+    message: 'Labels use lowercase letters, digits and single hyphens',
+  });
+
+/**
+ * A set of labels on a page. Duplicates are dropped.
+ *
+ * @public
+ */
+export const labelsSchema = z
+  .array(labelSchema)
+  .max(MAX_LABELS_PER_PAGE)
+  .transform(labels => [...new Set(labels)]);
+
+/**
  * A page's metadata, without its content.
  *
  * @public
@@ -155,8 +182,11 @@ export const pageSchema = z.object({
   ownerRef: z.string(),
   visibility: pageVisibilitySchema,
   status: pageStatusSchema,
+  labels: z.array(z.string()),
   latestRevisionId: idSchema,
   publishedRevisionId: idSchema.nullable(),
+  /** When the current revision was published, if the page is. */
+  publishedAt: timestampSchema.nullable(),
   createdBy: z.string(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,

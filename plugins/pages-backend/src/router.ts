@@ -46,6 +46,7 @@ import {
 } from './assets/config';
 import { PagesStore } from './database/PagesStore';
 import { EntityOwners } from './entityOwners';
+import { Labels } from './labels';
 import {
   PageAccess,
   PageFilter,
@@ -74,6 +75,8 @@ export interface RouterOptions {
    * they do not own.
    */
   admins: string[];
+  /** Who may set which labels. */
+  labels: Labels;
   assetStorage: AssetStorage;
   assetLimits: AssetLimits;
 }
@@ -157,6 +160,7 @@ export async function createRouter(
     userInfo,
     entityOwners,
     pageRuleset,
+    labels,
     assetStorage,
     assetLimits,
   } = options;
@@ -359,6 +363,43 @@ export async function createRouter(
     }
   }
 
+  /** The pages the caller may see: readable, and published unless editable. */
+  async function visibleAccess(
+    credentials: BackstageCredentials,
+  ): Promise<PageAccess> {
+    const [read, edit] = await Promise.all([
+      pageAccess(credentials, pagesPageReadPermission),
+      pageAccess(credentials, pagesPageUpdatePermission),
+    ]);
+    // A page that was never published is only visible to its editors.
+    return bothAccess(read, eitherAccess(edit, { rule: 'published' }));
+  }
+
+  /** The lowercase entity refs the user owns through; none for services. */
+  async function ownershipClaims(
+    credentials: BackstageCredentials,
+  ): Promise<string[]> {
+    if ((credentials.principal as { type: string }).type !== 'user') {
+      return [];
+    }
+    const { ownershipEntityRefs } = await userInfo.getUserInfo(
+      credentials as BackstageCredentials<BackstageUserPrincipal>,
+    );
+    return ownershipEntityRefs.map(ref => ref.toLowerCase());
+  }
+
+  /** Throws unless the caller may change a page's labels as asked. */
+  async function assertCanSetLabels(
+    credentials: BackstageCredentials,
+    before: string[],
+    after: string[],
+  ) {
+    if (!labels.anyProtected([...before, ...after])) {
+      return;
+    }
+    labels.assertCanChange(before, after, await ownershipClaims(credentials));
+  }
+
   router.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
@@ -370,14 +411,12 @@ export async function createRouter(
       parentId: query.parentId === 'root' ? null : query.parentId,
       entityRef: query.entityRef,
       status: query.status,
+      labels: query.labels,
+      match: query.match,
+      sort: query.sort,
     };
 
-    const [read, edit] = await Promise.all([
-      pageAccess(credentials, pagesPageReadPermission),
-      pageAccess(credentials, pagesPageUpdatePermission),
-    ]);
-    // A page that was never published is only visible to its editors.
-    const visible = bothAccess(read, eitherAccess(edit, { rule: 'published' }));
+    const visible = await visibleAccess(credentials);
 
     // One extra page tells whether there is a next page.
     const offset = decodeCursor(query.cursor);
@@ -396,6 +435,17 @@ export async function createRouter(
     });
   });
 
+  router.get('/labels', async (req, res) => {
+    const credentials = await httpAuth.credentials(req);
+    const [inUse, claims] = await Promise.all([
+      visibleAccess(credentials).then(visible =>
+        store.listLabelsInUse(visible),
+      ),
+      ownershipClaims(credentials),
+    ]);
+    res.json({ items: labels.list(inUse, claims) });
+  });
+
   router.post('/pages', async (req, res) => {
     const credentials = await httpAuth.credentials(req, { allow: ['user'] });
     const [decision] = await permissions.authorize(
@@ -407,6 +457,7 @@ export async function createRouter(
     }
     const input = parseOrThrow(createPageRequestSchema, req.body);
     const userRef = credentials.principal.userEntityRef;
+    await assertCanSetLabels(credentials, [], input.labels ?? []);
 
     const parentId = input.parentId
       ? (await visiblePage(credentials, input.parentId)).page.id
@@ -428,6 +479,7 @@ export async function createRouter(
           entityRef: input.entityRef ?? null,
           ownerRef: input.ownerRef ?? userRef,
           visibility: input.visibility,
+          labels: input.labels,
           content: input.content ?? EMPTY_PAGE_CONTENT,
           createdBy: userRef,
         }),
@@ -459,6 +511,9 @@ export async function createRouter(
         pagesPageManageAccessPermission,
         current,
       );
+    }
+    if (input.labels !== undefined) {
+      await assertCanSetLabels(credentials, current.labels, input.labels);
     }
     const parentId = input.parentId
       ? (await visiblePage(credentials, input.parentId)).page.id

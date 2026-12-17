@@ -87,6 +87,36 @@ export const spec = {
             },
           },
           {
+            name: 'labels',
+            in: 'query',
+            description:
+              'Only pages with these labels, as a comma-separated list.',
+            schema: {
+              type: 'string',
+            },
+          },
+          {
+            name: 'match',
+            in: 'query',
+            description: 'Whether pages need `any` or `all` of the `labels`.',
+            schema: {
+              type: 'string',
+              enum: ['any', 'all'],
+              default: 'any',
+            },
+          },
+          {
+            name: 'sort',
+            in: 'query',
+            description:
+              '`title` (the default), or `published` for the most recently published first.',
+            schema: {
+              type: 'string',
+              enum: ['title', 'published'],
+              default: 'title',
+            },
+          },
+          {
             name: 'limit',
             in: 'query',
             schema: {
@@ -150,6 +180,29 @@ export const spec = {
           },
           '409': {
             $ref: '#/components/responses/ErrorResponse',
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/labels': {
+      get: {
+        operationId: 'ListLabels',
+        tags: ['Pages'],
+        summary:
+          'List the labels pages can carry: the protected labels from `pages.labels`, and the standard labels in use on pages the caller may see. `canSet` tells whether the caller may add or remove each one.',
+        responses: {
+          '200': {
+            description: 'The labels.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/LabelList',
+                },
+              },
+            },
           },
           default: {
             $ref: '#/components/responses/ErrorResponse',
@@ -718,8 +771,10 @@ export const spec = {
           'ownerRef',
           'visibility',
           'status',
+          'labels',
           'latestRevisionId',
           'publishedRevisionId',
+          'publishedAt',
           'createdBy',
           'createdAt',
           'updatedAt',
@@ -753,6 +808,12 @@ export const spec = {
           status: {
             $ref: '#/components/schemas/PageStatus',
           },
+          labels: {
+            type: 'array',
+            items: {
+              type: 'string',
+            },
+          },
           latestRevisionId: {
             type: 'string',
             format: 'uuid',
@@ -761,6 +822,12 @@ export const spec = {
             type: 'string',
             format: 'uuid',
             nullable: true,
+          },
+          publishedAt: {
+            type: 'string',
+            nullable: true,
+            description:
+              'An ISO 8601 timestamp, set while the page is published.',
           },
           createdBy: {
             type: 'string',
@@ -897,6 +964,9 @@ export const spec = {
           visibility: {
             $ref: '#/components/schemas/PageVisibility',
           },
+          labels: {
+            $ref: '#/components/schemas/PageLabels',
+          },
           content: {
             $ref: '#/components/schemas/PageContent',
           },
@@ -926,6 +996,54 @@ export const spec = {
           },
           visibility: {
             $ref: '#/components/schemas/PageVisibility',
+          },
+          labels: {
+            $ref: '#/components/schemas/PageLabels',
+          },
+        },
+      },
+      PageLabels: {
+        type: 'array',
+        maxItems: 20,
+        description:
+          'Lowercase letters, digits and single hyphens. Protected labels can only be added or removed by their owner.',
+        items: {
+          type: 'string',
+          maxLength: 40,
+        },
+      },
+      PageLabel: {
+        type: 'object',
+        required: ['name', 'protected', 'canSet'],
+        properties: {
+          name: {
+            type: 'string',
+          },
+          protected: {
+            type: 'boolean',
+          },
+          ownerRef: {
+            type: 'string',
+            description: 'The user or group that owns a protected label.',
+          },
+          description: {
+            type: 'string',
+          },
+          canSet: {
+            type: 'boolean',
+            description: 'Whether the caller may add or remove the label.',
+          },
+        },
+      },
+      LabelList: {
+        type: 'object',
+        required: ['items'],
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/PageLabel',
+            },
           },
         },
       },

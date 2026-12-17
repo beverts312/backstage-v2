@@ -37,6 +37,25 @@ describe('PagesClient', () => {
     );
   });
 
+  it('sends the labels filter as a comma-separated list', async () => {
+    const { client, fetch } = setup(jsonResponse({ items: [] }));
+    await client.listPages({
+      labels: ['news', 'ops'],
+      match: 'all',
+      sort: 'published',
+    });
+    expect(fetch).toHaveBeenCalledWith(
+      `${BASE}/pages?match=all&sort=published&labels=news%2Cops`,
+      { method: 'GET' },
+    );
+  });
+
+  it('lists the labels', async () => {
+    const { client, fetch } = setup(jsonResponse({ items: [] }));
+    await expect(client.listLabels()).resolves.toEqual({ items: [] });
+    expect(fetch).toHaveBeenCalledWith(`${BASE}/labels`, { method: 'GET' });
+  });
+
   it('sends JSON bodies', async () => {
     const { client, fetch } = setup();
     await client.savePageContent('p1', {

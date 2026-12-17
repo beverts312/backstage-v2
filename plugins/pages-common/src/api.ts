@@ -7,6 +7,7 @@ import {
   PageRevision,
   PageRevisionSummary,
   entityRefSchema,
+  labelsSchema,
   pageGrantSchema,
   pageStatusSchema,
   pageTitleSchema,
@@ -31,6 +32,8 @@ export const createPageRequestSchema = z.object({
   /** Defaults to the creating user. */
   ownerRef: principalRefSchema.optional(),
   visibility: pageVisibilitySchema.default('public'),
+  /** Labels to put on the page. Protected labels need their owner. */
+  labels: labelsSchema.optional(),
   /** Defaults to an empty document. */
   content: pageContentSchema.optional(),
 });
@@ -50,6 +53,8 @@ export const updatePageRequestSchema = z
     parentId: z.uuid().nullable().optional(),
     ownerRef: principalRefSchema.optional(),
     visibility: pageVisibilitySchema.optional(),
+    /** Replaces the page's labels. */
+    labels: labelsSchema.optional(),
   })
   .refine(body => Object.values(body).some(value => value !== undefined), {
     message: 'At least one field must be updated',
@@ -85,11 +90,31 @@ export const listPagesQuerySchema = z.object({
   parentId: z.union([z.uuid(), z.literal('root')]).optional(),
   entityRef: entityRefSchema.optional(),
   status: pageStatusSchema.optional(),
+  /** Only pages with these labels, as a comma-separated list. */
+  labels: z
+    .string()
+    .optional()
+    .transform(value =>
+      value
+        ?.split(',')
+        .map(label => label.trim().toLowerCase())
+        .filter(label => label !== ''),
+    ),
+  /** Whether pages need any or all of `labels`. Defaults to `any`. */
+  match: z.enum(['any', 'all']).default('any'),
+  /** `title` (the default) or `published`, newest published first. */
+  sort: z.enum(['title', 'published']).default('title'),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   cursor: z.string().min(1).optional(),
 });
 /** @public */
-export type ListPagesQuery = z.input<typeof listPagesQuerySchema>;
+export type ListPagesQuery = Omit<
+  z.input<typeof listPagesQuerySchema>,
+  'labels'
+> & {
+  /** Only pages with these labels. */
+  labels?: string[];
+};
 
 /**
  * Body of a request to replace a page's access grants.
@@ -148,4 +173,29 @@ export type ListRevisionsResponse = {
  */
 export type GetGrantsResponse = {
   grants: PageGrant[];
+};
+
+/**
+ * A label pages can carry. Protected labels can only be set by their owner.
+ *
+ * @public
+ */
+export type PageLabel = {
+  name: string;
+  protected: boolean;
+  /** The user or group that owns a protected label. */
+  ownerRef?: string;
+  description?: string;
+  /** Whether the caller may add or remove the label. */
+  canSet: boolean;
+};
+
+/**
+ * Response of listing the labels: the protected labels from config, and the
+ * standard labels in use on pages the caller can see.
+ *
+ * @public
+ */
+export type ListLabelsResponse = {
+  items: PageLabel[];
 };

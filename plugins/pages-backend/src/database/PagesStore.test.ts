@@ -66,8 +66,10 @@ describe('DatabasePagesStore', () => {
           ownerRef: USER,
           visibility: 'public',
           status: 'draft',
+          labels: [],
           latestRevisionId: expect.any(String),
           publishedRevisionId: null,
+          publishedAt: null,
           createdBy: USER,
           createdAt: expect.any(String),
           updatedAt: expect.any(String),
@@ -149,6 +151,63 @@ describe('DatabasePagesStore', () => {
         await expect(
           store.getPageBySlug(null, 'child'),
         ).resolves.toBeUndefined();
+      });
+    });
+
+    describe('labels', () => {
+      it('stores, replaces and filters labels', async () => {
+        const a = await store.createPage(
+          pageOptions({ title: 'A', slug: 'a', labels: ['news', 'ops'] }),
+        );
+        const b = await store.createPage(
+          pageOptions({ title: 'B', slug: 'b', labels: ['news'] }),
+        );
+        await store.createPage(pageOptions({ title: 'C', slug: 'c' }));
+        expect(a.labels).toEqual(['news', 'ops']);
+
+        const ids = async (options: Parameters<typeof store.listPages>[0]) =>
+          (await store.listPages(options)).map(p => p.id);
+        expect(await ids({ labels: ['news'] })).toEqual([a.id, b.id]);
+        expect(await ids({ labels: ['ops', 'missing'] })).toEqual([a.id]);
+        expect(await ids({ labels: ['news', 'ops'], match: 'all' })).toEqual([
+          a.id,
+        ]);
+
+        const updated = await store.updatePage(a.id, { labels: ['ops'] });
+        expect(updated.labels).toEqual(['ops']);
+        expect(await ids({ labels: ['news'] })).toEqual([b.id]);
+        expect(await store.listLabelsInUse()).toEqual(['news', 'ops']);
+      });
+
+      it('drops the labels of deleted pages from those in use', async () => {
+        const page = await store.createPage(pageOptions({ labels: ['gone'] }));
+        await store.deletePage(page.id);
+        expect(await store.listLabelsInUse()).toEqual([]);
+      });
+
+      it('sorts by when pages were published, newest first', async () => {
+        const a = await store.createPage(
+          pageOptions({ title: 'A', slug: 'a' }),
+        );
+        const b = await store.createPage(
+          pageOptions({ title: 'B', slug: 'b' }),
+        );
+        const draft = await store.createPage(
+          pageOptions({ title: 'C', slug: 'c' }),
+        );
+        await store.setPublishedRevision(a.id, a.latestRevisionId);
+        await new Promise(resolve => setTimeout(resolve, 5));
+        const published = await store.setPublishedRevision(
+          b.id,
+          b.latestRevisionId,
+        );
+        expect(published.publishedAt).toEqual(expect.any(String));
+
+        const sorted = await store.listPages({ sort: 'published' });
+        expect(sorted.map(p => p.id)).toEqual([b.id, a.id, draft.id]);
+
+        const unpublished = await store.setPublishedRevision(b.id, null);
+        expect(unpublished.publishedAt).toBeNull();
       });
     });
 

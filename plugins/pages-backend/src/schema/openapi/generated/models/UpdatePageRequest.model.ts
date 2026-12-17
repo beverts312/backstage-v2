@@ -17,4 +17,8 @@ export interface UpdatePageRequest {
   parentId?: string | null;
   ownerRef?: string;
   visibility?: PageVisibility;
+  /**
+   * Lowercase letters, digits and single hyphens. Protected labels can only be added or removed by their owner.
+   */
+  labels?: Array<string>;
 }

@@ -266,6 +266,12 @@ permission:
 pages:
   # Groups whose members may do anything with any page.
   admins: []
+  # Labels only their owner can add to a page or remove, e.g.
+  #   - name: announcement
+  #     ownerRef: group:default/communications
+  #     description: Shown in the company announcements feed
+  # Any other label is standard: anyone who can edit a page can set it.
+  labels: []
   # Limits on files and images uploaded to pages. These are the defaults
   # except for the type list, which by default also has PDF, CSV, Markdown,
   # JSON, ZIP and Office documents.

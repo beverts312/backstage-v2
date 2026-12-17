@@ -70,6 +70,7 @@ describe('permission-aware controls', () => {
       'History',
       'New subpage',
       'Move',
+      'Labels',
       'Share',
       'Unpublish',
       'Delete',
@@ -82,7 +83,12 @@ describe('permission-aware controls', () => {
     });
     expect(await screen.findByRole('link', { name: 'Edit' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull();
-    expect(await menuItems()).toEqual(['History', 'New subpage', 'Move']);
+    expect(await menuItems()).toEqual([
+      'History',
+      'New subpage',
+      'Move',
+      'Labels',
+    ]);
   });
 
   it('shows a reader no actions', async () => {

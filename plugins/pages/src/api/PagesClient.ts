@@ -7,6 +7,7 @@ import { ResponseError } from '@backstage/errors';
 import {
   CreatePageRequest,
   GetGrantsResponse,
+  ListLabelsResponse,
   ListPagesQuery,
   ListPagesResponse,
   ListRevisionsResponse,
@@ -60,7 +61,17 @@ export class PagesClient implements PagesApi {
   }
 
   listPages(query: ListPagesQuery = {}): Promise<ListPagesResponse> {
-    return this.request('GET', '/pages', { query: query as Query });
+    const { labels, ...rest } = query;
+    return this.request('GET', '/pages', {
+      query: {
+        ...rest,
+        ...(labels?.length ? { labels: labels.join(',') } : {}),
+      } as Query,
+    });
+  }
+
+  listLabels(): Promise<ListLabelsResponse> {
+    return this.request('GET', '/labels');
   }
 
   getPage(pageId: string): Promise<PageWithContent> {

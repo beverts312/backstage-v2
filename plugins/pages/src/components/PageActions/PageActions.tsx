@@ -24,12 +24,13 @@ import { usePagePermissions } from '../../permissions';
 import { SharePageDialog } from '../../sharing';
 import { editPageRouteRef, historyRouteRef, rootRouteRef } from '../../routes';
 import { DeletePageDialog } from './DeletePageDialog';
+import { LabelsDialog } from './LabelsDialog';
 import { MovePageDialog } from './MovePageDialog';
 import { errorMessage } from './errorMessage';
 import { NewPageDialog } from './NewPageDialog';
 import { UnpublishDialog } from './UnpublishDialog';
 
-type OpenDialog = 'new' | 'move' | 'share' | 'delete' | 'unpublish';
+type OpenDialog = 'new' | 'move' | 'labels' | 'share' | 'delete' | 'unpublish';
 
 /** Whether the page has a revision readers do not see yet. */
 export function hasUnpublishedChanges({ page, isDraft }: PageWithContent) {
@@ -104,6 +105,11 @@ export const PageActions = ({
         Move
       </MenuItem>
     ),
+    permissions.canUpdate && (
+      <MenuItem key="labels" id="labels">
+        Labels
+      </MenuItem>
+    ),
     permissions.canManageAccess && (
       <MenuItem key="share" id="share">
         Share
@@ -165,6 +171,11 @@ export const PageActions = ({
         page={page}
         pages={pages}
         onMoved={onChanged}
+      />
+      <LabelsDialog
+        {...dialogProps('labels')}
+        page={page}
+        onSaved={onChanged}
       />
       <SharePageDialog
         {...dialogProps('share')}

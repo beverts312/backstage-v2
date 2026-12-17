@@ -10,6 +10,22 @@ export interface Config {
      */
     admins?: string[];
     /**
+     * Protected labels. Only the owner of a protected label can add it to a
+     * page or remove it. Any other label is standard: anyone who can edit a
+     * page can set it. Labels are lowercase letters, digits and hyphens.
+     */
+    labels?: Array<{
+      /** The label's name. */
+      name: string;
+      /**
+       * The user or group that owns the label, as an entity ref. Members of
+       * a group own what the group owns.
+       */
+      ownerRef: string;
+      /** What the label is for, shown when picking labels. */
+      description?: string;
+    }>;
+    /**
      * Files and images uploaded to pages.
      */
     assets?: {

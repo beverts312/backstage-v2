@@ -28,6 +28,7 @@ export interface CreatePageOptions {
   ownerRef: string;
   visibility: PageVisibility;
   content: PageContent;
+  labels?: string[];
   createdBy: string;
   /** Message for the first revision. */
   message?: string | null;
@@ -39,6 +40,12 @@ export interface ListPagesOptions {
   parentId?: string | null;
   entityRef?: string;
   status?: PageStatus;
+  /** Only pages with these labels. */
+  labels?: string[];
+  /** Whether pages need any or all of `labels`. Defaults to `any`. */
+  match?: 'any' | 'all';
+  /** `title` by default, or `published`: newest published first. */
+  sort?: 'title' | 'published';
   /** Only pages the access allows. Defaults to all pages. */
   access?: PageAccess;
   limit?: number;
@@ -53,6 +60,8 @@ export interface UpdatePageOptions {
   parentId?: string | null;
   ownerRef?: string;
   visibility?: PageVisibility;
+  /** Replaces the page's labels. */
+  labels?: string[];
 }
 
 /** Options for appending a revision to a page. */
@@ -96,6 +105,8 @@ export interface PagesStore {
   ): Promise<Page | undefined>;
   listPages(options?: ListPagesOptions): Promise<Page[]>;
   updatePage(id: string, options: UpdatePageOptions): Promise<Page>;
+  /** The distinct labels on the live pages the access allows. */
+  listLabelsInUse(access?: PageAccess): Promise<string[]>;
   appendRevision(
     pageId: string,
     options: AppendRevisionOptions,
@@ -146,6 +157,7 @@ type PageRow = {
   status: PageStatus;
   latest_revision_id: string | null;
   published_revision_id: string | null;
+  published_at: Date | string | number | null;
   created_by: string;
   created_at: Date | string | number;
   updated_at: Date | string | number;
@@ -202,7 +214,7 @@ function toIso(value: Date | string | number): string {
   return toDate(value).toISOString();
 }
 
-function toPage(row: PageRow): Page {
+function toPage(row: PageRow, labels: string[] = []): Page {
   if (!row.latest_revision_id) {
     throw new Error(`Page ${row.id} has no revision`);
   }
@@ -215,8 +227,10 @@ function toPage(row: PageRow): Page {
     ownerRef: row.owner_ref,
     visibility: row.visibility,
     status: row.status,
+    labels,
     latestRevisionId: row.latest_revision_id,
     publishedRevisionId: row.published_revision_id,
+    publishedAt: row.published_at ? toIso(row.published_at) : null,
     createdBy: row.created_by,
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
@@ -299,6 +313,7 @@ export class DatabasePagesStore implements PagesStore {
           status: 'draft',
           latest_revision_id: null,
           published_revision_id: null,
+          published_at: null,
           created_by: options.createdBy,
           created_at: now,
           updated_at: now,
@@ -315,6 +330,7 @@ export class DatabasePagesStore implements PagesStore {
         await tx<PageRow>('pages')
           .where({ id: pageId })
           .update({ latest_revision_id: revisionId });
+        await this.writeLabels(tx, pageId, options.labels ?? []);
       });
     } catch (error) {
       if (isDatabaseConflictError(error)) {
@@ -328,7 +344,7 @@ export class DatabasePagesStore implements PagesStore {
 
   async getPage(id: string): Promise<Page | undefined> {
     const row = await this.livePages(this.knex).where({ id }).first();
-    return row ? toPage(row) : undefined;
+    return row ? (await this.withLabels(this.knex, [row]))[0] : undefined;
   }
 
   async getPageBySlug(
@@ -342,7 +358,7 @@ export class DatabasePagesStore implements PagesStore {
       query.where({ parent_id: parentId });
     }
     const row = await query.first();
-    return row ? toPage(row) : undefined;
+    return row ? (await this.withLabels(this.knex, [row]))[0] : undefined;
   }
 
   async listPages(options: ListPagesOptions = {}): Promise<Page[]> {
@@ -358,17 +374,41 @@ export class DatabasePagesStore implements PagesStore {
     if (options.status !== undefined) {
       query.where({ status: options.status });
     }
+    if (options.labels?.length) {
+      // Any: one label matches. All: every label matches.
+      const matches = (sub: Knex.QueryBuilder, labels: string[]) =>
+        sub
+          .select('pl.page_id')
+          .from('page_labels as pl')
+          .whereRaw('?? = ??', ['pl.page_id', 'pages.id'])
+          .whereIn('pl.label', labels);
+      if (options.match === 'all') {
+        for (const label of new Set(options.labels)) {
+          query.whereExists(sub => matches(sub, [label]));
+        }
+      } else {
+        query.whereExists(sub => matches(sub, options.labels!));
+      }
+    }
     if (options.access !== undefined) {
       applyPageAccess(query, options.access, 'pages');
     }
-    const rows = await query
-      .orderBy([
+    if (options.sort === 'published') {
+      // Unpublished pages last, which `nulls: 'last'` does not do on SQLite.
+      query
+        .orderByRaw('pages.published_at is null')
+        .orderBy('published_at', 'desc')
+        .orderBy('id', 'asc');
+    } else {
+      query.orderBy([
         { column: 'title', order: 'asc' },
         { column: 'id', order: 'asc' },
-      ])
+      ]);
+    }
+    const rows = await query
       .limit(clampLimit(options.limit))
       .offset(Math.max(0, options.offset ?? 0));
-    return rows.map(toPage);
+    return this.withLabels(this.knex, rows);
   }
 
   async updatePage(id: string, options: UpdatePageOptions): Promise<Page> {
@@ -391,6 +431,9 @@ export class DatabasePagesStore implements PagesStore {
         }
 
         await tx<PageRow>('pages').where({ id }).update(update);
+        if (options.labels !== undefined) {
+          await this.writeLabels(tx, id, options.labels);
+        }
       });
     } catch (error) {
       if (isDatabaseConflictError(error)) {
@@ -475,6 +518,7 @@ export class DatabasePagesStore implements PagesStore {
         .where({ id: pageId })
         .update({
           published_revision_id: revisionId,
+          published_at: revisionId === null ? null : new Date(),
           status: revisionId === null ? 'draft' : 'published',
           updated_at: new Date(),
         });
@@ -588,8 +632,9 @@ export class DatabasePagesStore implements PagesStore {
     if (ids.length === 0) {
       return [];
     }
-    const pages = (await this.livePages(this.knex).whereIn('id', ids)).map(
-      toPage,
+    const pages = await this.withLabels(
+      this.knex,
+      await this.livePages(this.knex).whereIn('id', ids),
     );
     const live = pages.map(page => page.id);
     const [grants, owners] = await Promise.all([
@@ -655,6 +700,55 @@ export class DatabasePagesStore implements PagesStore {
       principalRef: row.principal_ref,
       role: row.role,
     }));
+  }
+
+  async listLabelsInUse(access?: PageAccess): Promise<string[]> {
+    const query = this.knex('page_labels as pl')
+      .join('pages', 'pages.id', 'pl.page_id')
+      .whereNull('pages.deleted_at');
+    if (access !== undefined) {
+      applyPageAccess(query, access, 'pages');
+    }
+    const rows = await query.distinct('pl.label').orderBy('pl.label');
+    return rows.map(row => row.label);
+  }
+
+  /** Turns rows into pages, with their labels sorted. */
+  private async withLabels(
+    db: Knex | Knex.Transaction,
+    rows: PageRow[],
+  ): Promise<Page[]> {
+    if (rows.length === 0) {
+      return [];
+    }
+    const labels = await db('page_labels')
+      .whereIn(
+        'page_id',
+        rows.map(row => row.id),
+      )
+      .orderBy('label')
+      .select('page_id', 'label');
+    return rows.map(row =>
+      toPage(
+        row,
+        labels.filter(l => l.page_id === row.id).map(l => l.label),
+      ),
+    );
+  }
+
+  /** Replaces the labels of a page. */
+  private async writeLabels(
+    tx: Knex.Transaction,
+    pageId: string,
+    labels: string[],
+  ) {
+    await tx('page_labels').where({ page_id: pageId }).delete();
+    const unique = [...new Set(labels)];
+    if (unique.length > 0) {
+      await tx('page_labels').insert(
+        unique.map(label => ({ page_id: pageId, label })),
+      );
+    }
   }
 
   private livePages(db: Knex | Knex.Transaction) {

@@ -24,8 +24,10 @@ export function makePage(overrides: Partial<Page> = {}): Page {
     ownerRef: 'group:default/sre',
     visibility: 'public',
     status: 'published',
+    labels: [],
     latestRevisionId: `rev-${id}`,
     publishedRevisionId: `rev-${id}`,
+    publishedAt: '2026-11-02T10:00:00.000Z',
     createdBy: 'user:default/alice',
     createdAt: '2026-11-01T10:00:00.000Z',
     updatedAt: '2026-11-02T10:00:00.000Z',
@@ -88,6 +90,9 @@ export async function responseError(
 export function mockPagesApi(): jest.Mocked<PagesApi> {
   return {
     listPages: jest.fn<ReturnType<PagesApi['listPages']>, any>(async () => ({
+      items: [],
+    })),
+    listLabels: jest.fn<ReturnType<PagesApi['listLabels']>, any>(async () => ({
       items: [],
     })),
     getPage: jest.fn(),

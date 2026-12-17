@@ -70,7 +70,11 @@ describe('savePageContentRequestSchema', () => {
 
 describe('listPagesQuerySchema', () => {
   it('coerces and defaults the limit', () => {
-    expect(listPagesQuerySchema.parse({})).toEqual({ limit: 50 });
+    expect(listPagesQuerySchema.parse({})).toEqual({
+      limit: 50,
+      match: 'any',
+      sort: 'title',
+    });
     expect(listPagesQuerySchema.parse({ limit: '10' }).limit).toBe(10);
   });
 
@@ -81,10 +85,49 @@ describe('listPagesQuerySchema', () => {
     },
   );
 
+  it('splits and normalises the labels filter', () => {
+    expect(
+      listPagesQuerySchema.parse({ labels: 'News, ops,,' }).labels,
+    ).toEqual(['news', 'ops']);
+    expect(listPagesQuerySchema.parse({ match: 'all' }).match).toBe('all');
+    expect(listPagesQuerySchema.safeParse({ sort: 'newest' }).success).toBe(
+      false,
+    );
+  });
+
   it('accepts root as parent', () => {
     expect(listPagesQuerySchema.parse({ parentId: 'root' }).parentId).toBe(
       'root',
     );
+  });
+});
+
+describe('labels', () => {
+  it('lowercases and deduplicates labels on create and update', () => {
+    expect(
+      createPageRequestSchema.parse({
+        title: 'A',
+        labels: ['News', 'news', ' ops '],
+      }).labels,
+    ).toEqual(['news', 'ops']);
+    expect(updatePageRequestSchema.parse({ labels: [] }).labels).toEqual([]);
+  });
+
+  it.each([['has space'], ['-lead'], ['x'.repeat(41)], ['']])(
+    'rejects the label %j',
+    label => {
+      expect(
+        createPageRequestSchema.safeParse({ title: 'A', labels: [label] })
+          .success,
+      ).toBe(false);
+    },
+  );
+
+  it('rejects too many labels', () => {
+    const labels = Array.from({ length: 21 }, (_, i) => `label-${i}`);
+    expect(
+      createPageRequestSchema.safeParse({ title: 'A', labels }).success,
+    ).toBe(false);
   });
 });
 

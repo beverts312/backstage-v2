@@ -48,6 +48,53 @@ latest revision what readers see. Editing afterwards saves a new draft that
 readers do not see until it is published again. **Unpublish** (in the **⋮**
 menu) hides the page from readers again.
 
+## Labels and the home page feed
+
+**Labels**, in the **⋮** menu, tag a page, for example `news` or
+`announcement`. They show as badges on the page. There are two kinds:
+
+- **standard** labels are free-form: anyone who can edit a page can add or
+  remove them, including new ones;
+- **protected** labels are declared under `pages.labels` in
+  `app-config.yaml` with an owner, a user or group. Only the owner can add one
+  to a page or remove it, so a protected label can be trusted. Everyone can
+  see them.
+
+```yaml
+pages:
+  labels:
+    - name: announcement
+      ownerRef: group:default/communications
+      description: Shown in the company announcements feed
+```
+
+Existing pages have no labels. The pages plugin also provides a home page
+widget with the newest published pages that carry the labels you choose. Add
+it to the home page layout and configure it under `app.extensions`:
+
+```yaml
+app:
+  extensions:
+    - home-page-widget:pages/feed:
+        config:
+          labels: [announcement]
+          match: any # or `all`, to need every label
+          count: 5
+          showOwner: true
+          showDate: true
+    - page:home:
+        config:
+          defaultConfig:
+            - component: PagesFeed
+              column: 0
+              row: 2
+              width: 4
+              height: 5
+```
+
+Only published pages the viewer may read are listed. To feed from labels only
+some people can set, use a protected label.
+
 ## Sharing and permissions
 
 A page is `public` (anyone signed in can read it once published) or

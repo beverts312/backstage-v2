@@ -12,6 +12,7 @@ import { readAssetLimits } from './assets/config';
 import { DatabasePagesStore } from './database/PagesStore';
 import { applyDatabaseMigrations } from './database/migrations';
 import { EntityOwners, readEntityOwnersSchedule } from './entityOwners';
+import { Labels, readProtectedLabels } from './labels';
 import { pagePermissionResourceRef, pageRules } from './permissions';
 import { createRouter } from './router';
 
@@ -92,6 +93,7 @@ export const pagesPlugin = createBackendPlugin({
               pagePermissionResourceRef,
             ),
             admins: config.getOptionalStringArray('pages.admins') ?? [],
+            labels: new Labels(readProtectedLabels(config)),
             assetStorage: createAssetStorage({ config, knex }),
             assetLimits: readAssetLimits(config),
           }),

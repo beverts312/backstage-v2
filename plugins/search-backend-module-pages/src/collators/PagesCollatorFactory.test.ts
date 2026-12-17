@@ -41,6 +41,7 @@ function makeFixture(
       ownerRef: 'group:default/platform',
       visibility: 'public',
       status: 'published',
+      labels: [],
       latestRevisionId: `00000000-0000-4000-9000-${String(n).padStart(
         12,
         '0',
@@ -49,6 +50,7 @@ function makeFixture(
         12,
         '0',
       )}`,
+      publishedAt: '2026-11-02T10:00:00.000Z',
       createdBy: 'user:default/alice',
       createdAt: '2026-11-01T10:00:00.000Z',
       updatedAt: '2026-11-02T10:00:00.000Z',

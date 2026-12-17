@@ -170,7 +170,19 @@ async function startBackendWithPolicy(
       }),
       catalogServiceMock.factory({ entities: ENTITIES }),
       mockServices.rootConfig.factory({
-        data: { pages: { admins: [ADMINS], assets } },
+        data: {
+          pages: {
+            admins: [ADMINS],
+            assets,
+            labels: [
+              {
+                name: 'release-notes',
+                ownerRef: TEAM_A,
+                description: 'Shown in the release feed',
+              },
+            ],
+          },
+        },
       }),
     ],
   });
@@ -519,6 +531,141 @@ describe('router', () => {
         .get('/api/pages/pages?cursor=garbage')
         .set('Authorization', BOB_AUTH)
         .expect(400);
+    });
+  });
+
+  describe('labels', () => {
+    it('lets anyone set standard labels, lowercased and deduplicated', async () => {
+      const { server, createPage } = await startBackend();
+      const { page } = await createPage({
+        labels: ['News', 'news', 'ops'],
+      });
+      expect(page.labels).toEqual(['news', 'ops']);
+
+      const res = await request(server)
+        .patch(`/api/pages/pages/${page.id}`)
+        .set('Authorization', ALICE_AUTH)
+        .send({ labels: ['ops', 'infra'] })
+        .expect(200);
+      expect(res.body.labels).toEqual(['infra', 'ops']);
+    });
+
+    it('rejects invalid labels', async () => {
+      const { server } = await startBackend();
+      await request(server)
+        .post('/api/pages/pages')
+        .set('Authorization', ALICE_AUTH)
+        .send({ title: 'Runbook', labels: ['Not a label!'] })
+        .expect(400);
+    });
+
+    it('only lets the owner add a protected label', async () => {
+      const { server, createPage } = await startBackend();
+      await request(server)
+        .post('/api/pages/pages')
+        .set('Authorization', ALICE_AUTH)
+        .send({ title: 'Runbook', labels: ['release-notes'] })
+        .expect(403);
+
+      // Bob is in team-a, which owns the label.
+      const { page } = await createPage(
+        { labels: ['release-notes', 'ops'] },
+        BOB_AUTH,
+      );
+      expect(page.labels).toEqual(['ops', 'release-notes']);
+    });
+
+    it('only lets the owner remove a protected label', async () => {
+      const { server, createPage } = await startBackend();
+      const { page } = await createPage(
+        { labels: ['release-notes'] },
+        BOB_AUTH,
+      );
+
+      // Alice may edit the page, but not remove the label.
+      await request(server)
+        .patch(`/api/pages/pages/${page.id}`)
+        .set('Authorization', ALICE_AUTH)
+        .send({ labels: [] })
+        .expect(403);
+      // She may change other labels while it stays.
+      const kept = await request(server)
+        .patch(`/api/pages/pages/${page.id}`)
+        .set('Authorization', ALICE_AUTH)
+        .send({ labels: ['release-notes', 'ops'] })
+        .expect(200);
+      expect(kept.body.labels).toEqual(['ops', 'release-notes']);
+
+      await request(server)
+        .patch(`/api/pages/pages/${page.id}`)
+        .set('Authorization', BOB_AUTH)
+        .send({ labels: ['ops'] })
+        .expect(200);
+    });
+
+    it('lists protected labels and the labels in use', async () => {
+      const { server, createPage } = await startBackend();
+      await createPage({ labels: ['ops'] });
+
+      const res = await request(server)
+        .get('/api/pages/labels')
+        .set('Authorization', ALICE_AUTH)
+        .expect(200);
+      expect(res.body.items).toEqual([
+        { name: 'ops', protected: false, canSet: true },
+        {
+          name: 'release-notes',
+          protected: true,
+          ownerRef: TEAM_A,
+          description: 'Shown in the release feed',
+          canSet: false,
+        },
+      ]);
+
+      const bob = await request(server)
+        .get('/api/pages/labels')
+        .set('Authorization', BOB_AUTH)
+        .expect(200);
+      expect(bob.body.items[1].canSet).toBe(true);
+    });
+
+    it('filters and sorts a feed of published pages', async () => {
+      const { server, createPage, publish } = await startBackend();
+      const first = await createPage({ title: 'First', labels: ['news'] });
+      const second = await createPage({
+        title: 'Second',
+        labels: ['news', 'ops'],
+      });
+      const draft = await createPage({ title: 'Draft', labels: ['news'] });
+      await createPage({ title: 'Other', labels: ['ops'] });
+      await publish(first.page.id);
+      await publish(second.page.id);
+
+      const titles = async (query: string, auth = BOB_AUTH) =>
+        (
+          await request(server)
+            .get(`/api/pages/pages?${query}`)
+            .set('Authorization', auth)
+            .expect(200)
+        ).body.items.map((p: { title: string }) => p.title);
+
+      // Newest published first, then drafts.
+      expect(await titles('labels=news&sort=published')).toEqual([
+        'Second',
+        'First',
+        'Draft',
+      ]);
+      expect(await titles('labels=news%2Cops&match=all')).toEqual(['Second']);
+      expect(await titles('labels=ops&sort=published')).toEqual([
+        'Second',
+        'Other',
+      ]);
+      expect(draft.page.publishedAt).toBeNull();
+      const published = await request(server)
+        .get(`/api/pages/pages/${second.page.id}`)
+        .set('Authorization', BOB_AUTH)
+        .expect(200);
+      expect(published.body.page.publishedAt).toEqual(expect.any(String));
     });
   });
 

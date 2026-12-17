@@ -14,6 +14,7 @@ export type GetHealth = {
 };
 import { CreatePageRequest } from '../models/CreatePageRequest.model';
 import { GrantList } from '../models/GrantList.model';
+import { LabelList } from '../models/LabelList.model';
 import { Page } from '../models/Page.model';
 import { PageAsset } from '../models/PageAsset.model';
 import { PageList } from '../models/PageList.model';
@@ -82,11 +83,20 @@ export type GetRevision = {
 /**
  * @public
  */
+export type ListLabels = {
+  response: LabelList | Error;
+};
+/**
+ * @public
+ */
 export type ListPages = {
   query: {
     parentId?: string;
     entityRef?: string;
     status?: PageStatus;
+    labels?: string;
+    match?: 'any' | 'all';
+    sort?: 'title' | 'published';
     limit?: number;
     cursor?: string;
   };
@@ -189,6 +199,8 @@ export type EndpointMap = {
   '#get|/pages/{pageId}': GetPage;
 
   '#get|/pages/{pageId}/revisions/{revisionId}': GetRevision;
+
+  '#get|/labels': ListLabels;
 
   '#get|/pages': ListPages;
 
