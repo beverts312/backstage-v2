@@ -92,4 +92,7 @@ backend.add(import('@beverts312/backstage-plugin-calendar-backend'));
 // rss feed plugin; see plugins/rss
 backend.add(import('@beverts312/backstage-plugin-rss-backend'));
 
+// gcs plugin: serves Google Cloud Storage buckets over HTTP; see plugins/gcs-backend
+backend.add(import('@beverts312/backstage-plugin-gcs-backend'));
+
 backend.start();

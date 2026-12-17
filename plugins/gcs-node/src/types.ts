@@ -1,0 +1,136 @@
+import { Readable } from 'stream';
+
+/** What Cloud Storage knows about an object. Keys are relative to the handle's prefix. @public */
+export interface GcsObjectInfo {
+  key: string;
+  size: number;
+  contentType: string;
+  /** Changes whenever the object's bytes change. */
+  etag: string;
+  updated: Date;
+  cacheControl?: string;
+  metadata: Record<string, string>;
+}
+
+/** @public */
+export interface GcsPutOptions {
+  contentType: string;
+  cacheControl?: string;
+  metadata?: Record<string, string>;
+}
+
+/** @public */
+export interface GcsReadOptions {
+  /** An inclusive byte range. */
+  range?: { start: number; end: number };
+}
+
+/** @public */
+export interface GcsListOptions {
+  /** A folder below the handle's prefix. */
+  prefix?: string;
+  maxResults?: number;
+  pageToken?: string;
+}
+
+/** @public */
+export interface GcsListResult {
+  objects: GcsObjectInfo[];
+  /** The folders directly below the listed prefix, each ending in `/`. */
+  prefixes: string[];
+  nextPageToken?: string;
+}
+
+/**
+ * A configured bucket, confined to a prefix. Every key is checked: it cannot
+ * climb out of the prefix, whatever a caller passes in.
+ *
+ * @public
+ */
+export interface GcsBucket {
+  readonly name: string;
+  /** The folder every key lives in: empty, or ending in `/`. */
+  readonly prefix: string;
+  /** The same bucket, confined to a folder below this one. */
+  withPrefix(prefix: string): GcsBucket;
+  /**
+   * Writes an object, replacing any existing one. Throws `InputError` for a
+   * content type the bucket does not allow and `ObjectTooLargeError` above
+   * the bucket's `maxBytes`; a stream is cut off and nothing is stored.
+   */
+  put(
+    key: string,
+    body: Buffer | Readable,
+    options: GcsPutOptions,
+  ): Promise<GcsObjectInfo>;
+  /** The object's details, or undefined if there is no such object. */
+  head(key: string): Promise<GcsObjectInfo | undefined>;
+  /** All of an object's bytes. Throws `NotFoundError` if there are none. */
+  download(key: string): Promise<Buffer>;
+  /**
+   * Streams an object. A missing object makes the stream fail with
+   * `NotFoundError`, so call `head` first if you need to know up front.
+   */
+  read(key: string, options?: GcsReadOptions): Promise<Readable>;
+  /** Deletes an object. Deleting a missing object is not an error. */
+  delete(key: string): Promise<void>;
+  /** Lists one folder level. */
+  list(options?: GcsListOptions): Promise<GcsListResult>;
+}
+
+/**
+ * Access to the buckets in `gcs.buckets`.
+ *
+ * @public
+ */
+export interface GcsService {
+  /** Throws `NotFoundError` for a bucket that is not configured. */
+  bucket(name: string): GcsBucket;
+  /** The names of the configured buckets. */
+  listBuckets(): string[];
+}
+
+/** The part of `@google-cloud/storage` that the service uses. @internal */
+export interface StorageFileLike {
+  save(
+    data: Buffer,
+    options: {
+      resumable: boolean;
+      contentType: string;
+      metadata?: Record<string, unknown>;
+    },
+  ): Promise<void>;
+  createWriteStream(options: {
+    resumable: boolean;
+    contentType: string;
+    metadata?: Record<string, unknown>;
+  }): NodeJS.WritableStream;
+  createReadStream(options?: {
+    start?: number;
+    end?: number;
+    validation?: boolean | 'crc32c' | 'md5';
+  }): Readable;
+  getMetadata(): Promise<[Record<string, unknown>, unknown?]>;
+  download(): Promise<[Buffer]>;
+  delete(options?: { ignoreNotFound?: boolean }): Promise<unknown>;
+  metadata?: Record<string, unknown>;
+}
+
+/** @internal */
+export interface StorageBucketLike {
+  file(name: string): StorageFileLike;
+  getFiles(options: {
+    prefix: string;
+    delimiter: string;
+    autoPaginate: false;
+    maxResults?: number;
+    pageToken?: string;
+  }): Promise<
+    [StorageFileLike[], { pageToken?: string } | null, { prefixes?: string[] }?]
+  >;
+}
+
+/** @internal */
+export interface StorageLike {
+  bucket(name: string): StorageBucketLike;
+}

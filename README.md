@@ -54,6 +54,7 @@ The plugins are published to npm and versioned separately from the app:
 | Pages            | `@beverts312/backstage-plugin-pages`, `@beverts312/backstage-plugin-pages-backend`, `@beverts312/backstage-plugin-pages-common`                                                                         |
 | Cloud Resources  | `@beverts312/backstage-plugin-cloud-resources`, `@beverts312/backstage-plugin-catalog-backend-module-cloud-resources`, `@beverts312/backstage-plugin-cloud-resources-common`                            |
 | Company Calendar | `@beverts312/backstage-plugin-calendar`, `@beverts312/backstage-plugin-calendar-backend`, `@beverts312/backstage-plugin-calendar-common`                                                                |
+| Cloud Storage    | `@beverts312/backstage-plugin-gcs-backend`, `@beverts312/backstage-plugin-gcs-node`                                                                                                                     |
 | RSS Feeds        | `@beverts312/backstage-plugin-rss`, `@beverts312/backstage-plugin-rss-backend`, `@beverts312/backstage-plugin-rss-common`                                                                               |
 
 The app (`packages/app`, `packages/backend`, `packages/dev-backend`) and
