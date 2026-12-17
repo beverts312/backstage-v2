@@ -1,5 +1,12 @@
 # @beverts312/backstage-plugin-search-backend-module-pages
 
+## 0.5.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-pages-common@0.5.1
+
 ## 0.5.0
 
 ### Patch Changes

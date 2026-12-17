@@ -1,5 +1,13 @@
 # @beverts312/backstage-plugin-pages
 
+## 0.5.1
+
+### Patch Changes
+
+- [`e31cc4c`](https://github.com/beverts312/backstage-v2/commit/e31cc4cfb6398771a0d4fdade683706fe5cb015a) Thanks [@beverts312](https://github.com/beverts312)! - Show a page's owner, attachment and last-updated time inline with its title, status and actions.
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-pages-common@0.5.1
+
 ## 0.5.0
 
 ### Patch Changes
