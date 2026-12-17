@@ -36,11 +36,13 @@ const Field = ({
   label: string;
   children: React.ReactNode;
 }) => (
-  <Flex direction="column" gap="1">
+  <Flex gap="1" align="center">
     <Text variant="body-small" weight="bold" color="secondary">
-      {label}
+      {label}:
     </Text>
-    <div>{children}</div>
+    <Text variant="body-small" as="span">
+      {children}
+    </Text>
   </Flex>
 );
 
@@ -66,11 +68,15 @@ const PageDetails = ({
     <Flex direction="column" gap="4">
       <Flex
         justify="between"
-        align="start"
+        align="center"
         gap="4"
-        style={{ flexWrap: 'wrap-reverse' }}
+        style={{ flexWrap: 'wrap' }}
       >
-        <Flex direction="column" gap="1" style={{ flex: '1 1 20rem' }}>
+        <Flex
+          align="center"
+          gap="4"
+          style={{ flex: '1 1 20rem', flexWrap: 'wrap' }}
+        >
           <Text as="h1" variant="title-large">
             {revision.title}
           </Text>
@@ -80,23 +86,21 @@ const PageDetails = ({
               <Badge size="small">Restricted</Badge>
             )}
           </Flex>
+          <Flex gap="4" align="center" style={{ flexWrap: 'wrap' }}>
+            <Field label="Owner">
+              <EntityRefLink entityRef={page.ownerRef} />
+            </Field>
+            {page.entityRef && (
+              <Field label="Attached to">
+                <EntityRefLink entityRef={page.entityRef} />
+              </Field>
+            )}
+            <Field label="Last updated">
+              {formatTimestamp(revision.createdAt)}
+            </Field>
+          </Flex>
         </Flex>
         <PageActions value={value} pages={pages} onChanged={onChanged} />
-      </Flex>
-      <Flex gap="6">
-        <Field label="Owner">
-          <EntityRefLink entityRef={page.ownerRef} />
-        </Field>
-        {page.entityRef && (
-          <Field label="Attached to">
-            <EntityRefLink entityRef={page.entityRef} />
-          </Field>
-        )}
-        <Field label="Last updated">
-          <Text variant="body-medium">
-            {formatTimestamp(revision.createdAt)}
-          </Text>
-        </Field>
       </Flex>
       <PageContentView content={revision.content} />
     </Flex>
