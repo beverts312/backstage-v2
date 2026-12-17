@@ -1,5 +1,13 @@
 # @beverts312/backstage-plugin-pages
 
+## 0.6.1
+
+### Patch Changes
+
+- [#105](https://github.com/beverts312/backstage-v2/pull/105) [`0da7554`](https://github.com/beverts312/backstage-v2/commit/0da7554b94248f5515ea38c682605a0960ee2748) Thanks [@beverts312](https://github.com/beverts312)! - Export `PagesFeed` and `PagesFeedProps`, so home pages that do not use `@backstage/plugin-home` can render the feed of labelled pages directly.
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-pages-common@0.6.1
+
 ## 0.6.0
 
 ### Minor Changes
