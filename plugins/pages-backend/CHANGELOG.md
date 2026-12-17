@@ -1,5 +1,23 @@
 # @beverts312/backstage-plugin-pages-backend
 
+## 0.6.0
+
+### Minor Changes
+
+- [`4c0a814`](https://github.com/beverts312/backstage-v2/commit/4c0a814b85546e3acf35939092cb95472b32cff5) Thanks [@beverts312](https://github.com/beverts312)! - Add page labels and a home page feed. Labels are standard (anyone who can
+  edit a page sets them) or protected (declared in `pages.labels`, and only
+  their owner, a user or group, can add or remove them). Pages list can filter by
+  `labels` with `match=any|all` and sort by `published`, and pages now report
+  `labels` and `publishedAt`. The pages plugin adds a `PagesFeed` home page
+  widget with the newest published pages that carry the configured labels, and a
+  **Labels** action on pages. Existing pages start with no labels. Adds a
+  migration for the `page_labels` table and `pages.published_at`.
+
+### Patch Changes
+
+- Updated dependencies [[`4c0a814`](https://github.com/beverts312/backstage-v2/commit/4c0a814b85546e3acf35939092cb95472b32cff5)]:
+  - @beverts312/backstage-plugin-pages-common@0.6.0
+
 ## 0.5.1
 
 ### Patch Changes
