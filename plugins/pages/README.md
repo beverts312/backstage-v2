@@ -95,6 +95,18 @@ app:
 Only published pages the viewer may read are listed. To feed from labels only
 some people can set, use a protected label.
 
+### Custom home pages
+
+On a home page that does not use `@backstage/plugin-home`, render the feed
+yourself with `PagesFeed`, which takes the same options as props. Disable the
+widget extension (`home-page-widget:pages/feed: false`) so it is not installed.
+
+```tsx
+import { PagesFeed } from '@beverts312/backstage-plugin-pages';
+
+<PagesFeed labels={['homepage']} count={4} />;
+```
+
 ## Sharing and permissions
 
 A page is `public` (anyone signed in can read it once published) or
