@@ -12,6 +12,8 @@ export * from './entity';
 export * from './filters';
 export * from './format';
 export * from './fs';
+export * from './github';
+export * from './markdown';
 export * from './mappings';
 export {
   allocateEntityNames,
