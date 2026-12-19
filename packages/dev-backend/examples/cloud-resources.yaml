@@ -158,6 +158,40 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Resource
 metadata:
+  name: prod-private-b
+  description: Private subnet in zone b.
+spec:
+  type: subnet
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  network: prod-vpc
+  cidrBlock: '10.0.2.0/24'
+  zone: us-east-1b
+  visibility: private
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: prod-public-a
+  description: Public subnet in zone a, for the load balancer.
+spec:
+  type: subnet
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  network: prod-vpc
+  cidrBlock: '10.0.101.0/24'
+  zone: us-east-1a
+  visibility: public
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
   name: prod-data-key
   description: Encrypts production data stores.
 spec:
@@ -205,6 +239,9 @@ spec:
   environment: production
   externalId: 'arn:aws:rds:us-east-1:123456789012:db:orders'
   network: prod-vpc
+  subnets:
+    - prod-private-a
+    - prod-private-b
   engine: postgres
   engineVersion: '17'
   tier: db.r6g.large
@@ -243,6 +280,9 @@ spec:
   environment: production
   externalId: 'arn:aws:elasticache:us-east-1:123456789012:replicationgroup:sessions'
   network: prod-vpc
+  subnets:
+    - prod-private-a
+    - prod-private-b
   engine: valkey
   engineVersion: '8'
   tier: cache.t4g.medium
@@ -327,6 +367,9 @@ spec:
   region: us-east-1
   environment: production
   externalId: 'arn:aws:lambda:us-east-1:123456789012:function:order-handler'
+  network: prod-vpc
+  subnets:
+    - prod-private-a
   runtime: nodejs22.x
   triggers:
     - order-events
@@ -346,6 +389,9 @@ spec:
   environment: production
   externalId: 'arn:aws:eks:us-east-1:123456789012:cluster/prod'
   network: prod-vpc
+  subnets:
+    - prod-private-a
+    - prod-private-b
   kubernetesVersion: '1.31'
   kubernetesClusterName: prod
   endpoint: 'https://ABCDEF.gr7.us-east-1.eks.amazonaws.com'
@@ -399,6 +445,8 @@ spec:
   environment: production
   externalId: 'arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/prod/50dc6c495c0c9188'
   network: prod-vpc
+  subnets:
+    - prod-public-a
   scheme: external
   layer: l7
   dnsName: prod-1234567890.us-east-1.elb.amazonaws.com

@@ -26,6 +26,9 @@ spec:
   environment: production
   externalId: arn:aws:rds:us-east-1:123456789012:db:orders
   network: prod-vpc
+  subnets:
+    - prod-private-a
+    - prod-private-b
   engine: postgres
   engineVersion: '17'
   highAvailability: true
@@ -40,7 +43,7 @@ spec:
 | `region`      | string                    | The region.                                                                                                              |
 | `externalId`  | string                    | The vendor's own id (ARN, self-link, id). Used for the console link.                                                     |
 | `environment` | string                    | For example `production`.                                                                                                |
-| `network`     | reference                 | The network it is attached to.                                                                                           |
+| `network`     | reference                 | The network it is attached to. Set it on every `subnet`: diagrams nest subnets in their network through it.              |
 
 Strings must not be empty. References are written as an entity reference. When
 the kind is left out it is `resource`, and the namespace is the entity's own:
@@ -58,18 +61,18 @@ Reference fields are shown as `ref`; the relation they produce is in
 | `network`       | AWS VPC, Google VPC network, Azure VNet                                                             | `cidrBlocks[]`, `peers[]` (refs)                                                                                 |
 | `subnet`        | AWS subnet, Google subnetwork                                                                       | `cidrBlock`, `zone`, `visibility` (`public` \| `private`)                                                        |
 | `bucket`        | S3, GCS, Azure Blob container, R2                                                                   | `versioning`, `publicAccess`, `encryptionKey` (ref → key)                                                        |
-| `database`      | RDS/Aurora, Cloud SQL, Azure SQL, D1, PlanetScale                                                   | `engine`, `engineVersion`, `tier`, `highAvailability`, `endpoint`                                                |
-| `cache`         | ElastiCache, Memorystore, Upstash                                                                   | `engine` (`redis` \| `valkey` \| `memcached`), `engineVersion`, `tier`, `endpoint`                               |
+| `database`      | RDS/Aurora, Cloud SQL, Azure SQL, D1, PlanetScale                                                   | `engine`, `engineVersion`, `tier`, `highAvailability`, `endpoint`, `subnets[]` (refs → subnet)                   |
+| `cache`         | ElastiCache, Memorystore, Upstash                                                                   | `engine` (`redis` \| `valkey` \| `memcached`), `engineVersion`, `tier`, `endpoint`, `subnets[]` (refs → subnet)  |
 | `queue`         | SQS, Service Bus queue, Cloudflare Queues                                                           | `fifo`, `deadLetterQueue` (ref → queue), `url`                                                                   |
 | `topic`         | SNS, Pub/Sub, Kafka topic                                                                           | `subscribers[]` (refs → queue / function)                                                                        |
-| `cluster`       | EKS, GKE, AKS                                                                                       | `kubernetesVersion`, `endpoint`, `kubernetesClusterName`                                                         |
-| `function`      | Lambda, Cloud Functions / Cloud Run, Cloudflare Workers                                             | `runtime`, `triggers[]` (refs → topic / queue / bucket), `identity` (ref)                                        |
+| `cluster`       | EKS, GKE, AKS                                                                                       | `kubernetesVersion`, `endpoint`, `kubernetesClusterName`, `subnets[]` (refs → subnet)                            |
+| `function`      | Lambda, Cloud Functions / Cloud Run, Cloudflare Workers                                             | `runtime`, `triggers[]` (refs → topic / queue / bucket), `identity` (ref), `subnets[]` (refs → subnet)           |
 | `registry`      | ECR, Artifact Registry, GHCR                                                                        | `format` (e.g. `docker`, `npm`, `maven`), `url`, `visibility` (`public` \| `private`)                            |
 | `vm`            | EC2, Compute Engine, Azure VM                                                                       | `machineType`, `image`, `zone`, `subnet` (ref)                                                                   |
 | `dns-zone`      | Route 53, Cloud DNS, Cloudflare zone                                                                | `domain`, `visibility` (`public` \| `private`), `nameservers[]`                                                  |
 | `certificate`   | ACM, Google-managed certificate, cert-manager                                                       | `domains[]`, `issuer`, `expiresAt`, `autoRenew`                                                                  |
 | `cdn`           | CloudFront, Cloudflare, Fastly                                                                      | `domains[]`, `origins[]` (refs → bucket / load-balancer / function)                                              |
-| `load-balancer` | ALB/NLB, Cloud Load Balancing                                                                       | `scheme` (`external` \| `internal`), `layer` (`l4` \| `l7`), `dnsName`, `targets[]` (refs)                       |
+| `load-balancer` | ALB/NLB, Cloud Load Balancing                                                                       | `scheme` (`external` \| `internal`), `layer` (`l4` \| `l7`), `dnsName`, `targets[]` (refs), `subnets[]` (refs)   |
 | `secret`        | Secrets Manager, Secret Manager, Vault                                                              | `rotation` (`enabled`, `interval`), `encryptionKey` (ref → key)                                                  |
 | `key`           | KMS, Cloud KMS, Key Vault key                                                                       | `purpose` (`encrypt` \| `sign` \| `mac`), `protection` (`software` \| `hsm`), `rotation` (`enabled`, `interval`) |
 | `identity`      | IAM role, service account, managed identity                                                         | `principal`, `principalType` (`role` \| `service-account` \| `managed-identity`)                                 |
@@ -88,7 +91,7 @@ The catalog processor turns reference fields into relations on both ends.
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `account`                                                                     | `partOf` the account (and the account `hasPart` this)                                |
 | `network`, `subnet`, `encryptionKey`, `identity`, `deadLetterQueue`, `parent` | `dependsOn` the target (and the target `dependencyOf` this)                          |
-| `triggers[]`, `origins[]`, `targets[]`, `peers[]`                             | `dependsOn` each target (and each target `dependencyOf` this)                        |
+| `triggers[]`, `origins[]`, `targets[]`, `peers[]`, `subnets[]`                | `dependsOn` each target (and each target `dependencyOf` this)                        |
 | `subscribers[]` (topic)                                                       | each subscriber `dependsOn` the topic (and the topic `dependencyOf` each subscriber) |
 
 An account's `parent` is a `dependsOn` relation too, so an account page follows
@@ -96,6 +99,33 @@ the `dependsOn` targets that are accounts to find its parent.
 
 The entity page shows these as "Lives in", "Contains", "Depends on" and "Used
 by" on the related resources card.
+
+Use `subnets[]` on a database, cache, cluster, function (VPC connector) or load
+balancer to say which subnets it runs in, as `subnet` does for a `vm`. Keep
+`network` set as well: it still says which network the resource is in when the
+subnets are not in the catalog.
+
+## Edge kinds
+
+The catalog relations above say only that one resource depends on another.
+`getResourceEdges(entity)` in the common package gives each reference a kind,
+for diagrams. It reads the entity's spec, so it needs no extra catalog data,
+and it returns nothing for an invalid resource.
+
+| Field                    | Edge                               | Kind              |
+| ------------------------ | ---------------------------------- | ----------------- |
+| `account`, `parent`      | the account → this resource        | `contains`        |
+| `network`, `subnet`      | this resource → the network/subnet | `attached-to`     |
+| `subnets[]`              | this resource → each subnet        | `attached-to`     |
+| `targets[]`, `origins[]` | this resource → each target/origin | `routes-to`       |
+| `peers[]`                | this network → each peer           | `peers-with`      |
+| `triggers[]`             | each trigger → this function       | `triggers`        |
+| `subscribers[]`          | this topic → each subscriber       | `publishes-to`    |
+| `encryptionKey`          | this resource → the key            | `encrypted-by`    |
+| `identity`               | this resource → the identity       | `runs-as`         |
+| `deadLetterQueue`        | this queue → the dead-letter queue | `dead-letters-to` |
+
+The fields and their kinds are exported as `RESOURCE_EDGE_FIELDS`.
 
 ## Vendors
 

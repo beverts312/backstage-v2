@@ -80,12 +80,14 @@ export const cloudResourceSchemas = {
     tier: text.optional(),
     highAvailability: z.boolean().optional(),
     endpoint: text.optional(),
+    subnets: refs.optional(),
   }),
   cache: resource({
     engine: z.enum(['redis', 'valkey', 'memcached']).optional(),
     engineVersion: text.optional(),
     tier: text.optional(),
     endpoint: text.optional(),
+    subnets: refs.optional(),
   }),
   queue: resource({
     fifo: z.boolean().optional(),
@@ -99,11 +101,13 @@ export const cloudResourceSchemas = {
     kubernetesVersion: text.optional(),
     endpoint: text.optional(),
     kubernetesClusterName: text.optional(),
+    subnets: refs.optional(),
   }),
   function: resource({
     runtime: text.optional(),
     triggers: refs.optional(),
     identity: entityRefSchema.optional(),
+    subnets: refs.optional(),
   }),
   registry: resource({
     format: text.optional(),
@@ -136,6 +140,7 @@ export const cloudResourceSchemas = {
     layer: z.enum(['l4', 'l7']).optional(),
     dnsName: text.optional(),
     targets: refs.optional(),
+    subnets: refs.optional(),
   }),
   secret: resource({
     rotation: rotationSchema.optional(),

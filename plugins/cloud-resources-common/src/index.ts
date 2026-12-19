@@ -5,6 +5,7 @@
  */
 
 export * from './constants';
+export * from './edges';
 export * from './entity';
 export * from './schemas';
 export * from './types';

@@ -99,6 +99,7 @@ describe('CloudResourcesProcessor', () => {
       ['origins', 'cdn'],
       ['targets', 'load-balancer'],
       ['peers', 'network'],
+      ['subnets', 'database'],
     ])('emits dependsOn / dependencyOf for each of %s', async (field, type) => {
       const { relations } = await run(resource({ type, [field]: ['a', 'b'] }));
       expect(relations).toEqual([

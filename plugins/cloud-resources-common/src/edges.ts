@@ -1,0 +1,165 @@
+import {
+  Entity,
+  getCompoundEntityRef,
+  parseEntityRef,
+  stringifyEntityRef,
+} from '@backstage/catalog-model';
+import { getCloudResourceSpec } from './entity';
+
+/**
+ * The kinds of edge between cloud resources, used to draw diagrams. Each
+ * reference field maps to exactly one kind; see {@link RESOURCE_EDGE_FIELDS}.
+ *
+ * - `contains`: an account holds a resource, or a parent account holds a child.
+ * - `attached-to`: a resource is placed in a network or subnet (a subnet in
+ *   its network, too).
+ * - `routes-to`: traffic flows from a load balancer or CDN to its targets.
+ * - `peers-with`: networks are peered.
+ * - `triggers`: an event source invokes a function.
+ * - `publishes-to`: a topic delivers to a subscriber.
+ * - `encrypted-by`: data is encrypted with a key.
+ * - `runs-as`: a workload acts as an identity.
+ * - `dead-letters-to`: a queue sends failed messages to another queue.
+ *
+ * @public
+ */
+export const RESOURCE_EDGE_KINDS = [
+  'contains',
+  'attached-to',
+  'routes-to',
+  'peers-with',
+  'triggers',
+  'publishes-to',
+  'encrypted-by',
+  'runs-as',
+  'dead-letters-to',
+] as const;
+
+/**
+ * A kind of edge between cloud resources.
+ *
+ * @public
+ */
+export type ResourceEdgeKind = (typeof RESOURCE_EDGE_KINDS)[number];
+
+/**
+ * How a reference field becomes an edge.
+ *
+ * @public
+ */
+export interface ResourceEdgeField {
+  /** The `spec` field holding the reference. */
+  field: string;
+  /** Whether the field holds a list of references. */
+  list: boolean;
+  kind: ResourceEdgeKind;
+  /**
+   * Which way the edge points. `out` goes from the resource to the referenced
+   * entity; `in` goes from the referenced entity to the resource.
+   */
+  direction: 'out' | 'in';
+}
+
+/**
+ * Every reference field of the cloud resource types and the edge it produces,
+ * in the order edges are returned.
+ *
+ * @public
+ */
+export const RESOURCE_EDGE_FIELDS: readonly ResourceEdgeField[] = [
+  { field: 'account', list: false, kind: 'contains', direction: 'in' },
+  { field: 'network', list: false, kind: 'attached-to', direction: 'out' },
+  { field: 'subnet', list: false, kind: 'attached-to', direction: 'out' },
+  { field: 'subnets', list: true, kind: 'attached-to', direction: 'out' },
+  {
+    field: 'encryptionKey',
+    list: false,
+    kind: 'encrypted-by',
+    direction: 'out',
+  },
+  { field: 'identity', list: false, kind: 'runs-as', direction: 'out' },
+  {
+    field: 'deadLetterQueue',
+    list: false,
+    kind: 'dead-letters-to',
+    direction: 'out',
+  },
+  { field: 'parent', list: false, kind: 'contains', direction: 'in' },
+  { field: 'triggers', list: true, kind: 'triggers', direction: 'in' },
+  { field: 'origins', list: true, kind: 'routes-to', direction: 'out' },
+  { field: 'targets', list: true, kind: 'routes-to', direction: 'out' },
+  { field: 'peers', list: true, kind: 'peers-with', direction: 'out' },
+  { field: 'subscribers', list: true, kind: 'publishes-to', direction: 'out' },
+];
+
+/**
+ * A typed, directed edge between two entities, from {@link getResourceEdges}.
+ *
+ * @public
+ */
+export interface ResourceEdge {
+  kind: ResourceEdgeKind;
+  /** Entity ref of the source, as `kind:namespace/name`. */
+  source: string;
+  /** Entity ref of the target, as `kind:namespace/name`. */
+  target: string;
+  /** The `spec` field of the resource the edge comes from. */
+  field: string;
+}
+
+/**
+ * The typed edges declared by a cloud resource's reference fields. Returns an
+ * empty list for entities that are not cloud resources or whose spec is
+ * invalid, matching the relations the catalog emits.
+ *
+ * References default to `kind: Resource` and the entity's own namespace. The
+ * referenced entity does not have to exist in the catalog.
+ *
+ * @public
+ */
+export function getResourceEdges(entity: Entity): ResourceEdge[] {
+  if (!getCloudResourceSpec(entity)?.success) {
+    return [];
+  }
+  const self = getCompoundEntityRef(entity);
+  const selfRef = stringifyEntityRef(self);
+  const spec = entity.spec as Record<string, unknown>;
+  const toRef = (value: unknown) =>
+    stringifyEntityRef(
+      parseEntityRef(value as string, {
+        defaultKind: 'resource',
+        defaultNamespace: self.namespace,
+      }),
+    );
+
+  const edges: ResourceEdge[] = [];
+  for (const { field, list, kind, direction } of RESOURCE_EDGE_FIELDS) {
+    const value = spec[field];
+    if (value === undefined) {
+      continue;
+    }
+    // Fields outside a type's schema are not validated, so skip anything that
+    // is not a reference rather than throw.
+    let values: unknown[] = [value];
+    if (list) {
+      values = Array.isArray(value) ? value : [];
+    }
+    for (const item of values) {
+      if (typeof item !== 'string' || !item.trim()) {
+        continue;
+      }
+      let other: string;
+      try {
+        other = toRef(item);
+      } catch {
+        continue;
+      }
+      edges.push(
+        direction === 'out'
+          ? { kind, source: selfRef, target: other, field }
+          : { kind, source: other, target: selfRef, field },
+      );
+    }
+  }
+  return edges;
+}

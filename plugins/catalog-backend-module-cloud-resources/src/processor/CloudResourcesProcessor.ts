@@ -6,6 +6,7 @@ import {
   RELATION_PART_OF,
   getCompoundEntityRef,
   parseEntityRef,
+  stringifyEntityRef,
 } from '@backstage/catalog-model';
 import {
   CatalogProcessor,
@@ -13,35 +14,23 @@ import {
   LocationSpec,
   processingResult,
 } from '@backstage/plugin-catalog-node';
-import { getCloudResourceSpec } from '@beverts312/backstage-plugin-cloud-resources-common';
-
-/** Fields whose value is a reference the resource depends on. */
-const DEPENDS_ON_FIELDS = [
-  'network',
-  'subnet',
-  'encryptionKey',
-  'identity',
-  'deadLetterQueue',
-  'parent',
-] as const;
-
-/** List fields whose values are references the resource depends on. */
-const DEPENDS_ON_LIST_FIELDS = [
-  'triggers',
-  'origins',
-  'targets',
-  'peers',
-] as const;
+import {
+  getCloudResourceSpec,
+  getResourceEdges,
+} from '@beverts312/backstage-plugin-cloud-resources-common';
 
 /**
- * Validates cloud resource entities and emits relations from their reference
- * fields:
+ * Validates cloud resource entities and emits relations from the typed edges
+ * of their reference fields (`getResourceEdges`):
  *
  * - `spec.account` → `partOf` / `hasPart`
- * - `network`, `subnet`, `encryptionKey`, `identity`, `deadLetterQueue`,
- *   `parent`, `triggers[]`, `origins[]`, `targets[]` and `peers[]` →
- *   `dependsOn` / `dependencyOf`
  * - `topic.subscribers[]` → each subscriber `dependsOn` the topic
+ * - every other reference field (`network`, `subnet`, `subnets[]`,
+ *   `encryptionKey`, `identity`, `deadLetterQueue`, `parent`, `triggers[]`,
+ *   `origins[]`, `targets[]` and `peers[]`) → the resource `dependsOn` the
+ *   referenced entity
+ *
+ * Each relation is emitted on both ends (`dependencyOf`, `hasPart`).
  *
  * Only `Resource` entities with a cloud resource `spec.type` are touched.
  * References default to `kind: Resource` and the entity's own namespace.
@@ -76,38 +65,26 @@ export class CloudResourcesProcessor implements CatalogProcessor {
     }
 
     const self = getCompoundEntityRef(entity);
-    // Parsed here rather than taken from the validated spec, which would
-    // resolve refs in the `default` namespace instead of the entity's own.
-    const spec = entity.spec as Record<string, unknown>;
-    const ref = (value: unknown) =>
-      parseEntityRef(value as string, {
-        defaultKind: 'resource',
-        defaultNamespace: self.namespace,
-      });
+    const selfRef = stringifyEntityRef(self);
     const relate = (source: typeof self, type: string, target: typeof self) =>
       emit(processingResult.relation({ source, type, target }));
-    const dependsOn = (dependent: typeof self, dependency: typeof self) => {
+
+    for (const edge of getResourceEdges(entity)) {
+      // The entity the field references, whichever way the edge points.
+      const other = parseEntityRef(
+        edge.source === selfRef ? edge.target : edge.source,
+      );
+      if (edge.field === 'account') {
+        relate(self, RELATION_PART_OF, other);
+        relate(other, RELATION_HAS_PART, self);
+        continue;
+      }
+      // A topic's subscribers depend on it; otherwise the resource depends on
+      // what it references.
+      const [dependent, dependency] =
+        edge.kind === 'publishes-to' ? [other, self] : [self, other];
       relate(dependent, RELATION_DEPENDS_ON, dependency);
       relate(dependency, RELATION_DEPENDENCY_OF, dependent);
-    };
-
-    if (spec.account !== undefined) {
-      const account = ref(spec.account);
-      relate(self, RELATION_PART_OF, account);
-      relate(account, RELATION_HAS_PART, self);
-    }
-    for (const field of DEPENDS_ON_FIELDS) {
-      if (spec[field] !== undefined) {
-        dependsOn(self, ref(spec[field]));
-      }
-    }
-    for (const field of DEPENDS_ON_LIST_FIELDS) {
-      for (const value of (spec[field] as unknown[] | undefined) ?? []) {
-        dependsOn(self, ref(value));
-      }
-    }
-    for (const value of (spec.subscribers as unknown[] | undefined) ?? []) {
-      dependsOn(ref(value), self);
     }
 
     return entity;
