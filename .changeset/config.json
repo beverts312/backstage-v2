@@ -39,6 +39,10 @@
     [
       "@beverts312/backstage-plugin-gcs-backend",
       "@beverts312/backstage-plugin-gcs-node"
+    ],
+    [
+      "@beverts312/backstage-plugin-s3-backend",
+      "@beverts312/backstage-plugin-s3-node"
     ]
   ],
   "linked": [],
