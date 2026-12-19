@@ -68,14 +68,16 @@ describe('allocateEntityNames', () => {
     ).toBe('my-name');
   });
 
-  it('adds a hash when a name is taken, whatever the discovery order', () => {
+  it('adds the type, then a hash, when a name is taken, whatever the order', () => {
     const a = resource({ externalId: 'arn:a' });
-    const b = resource({ externalId: 'arn:b' });
-    const forward = allocateEntityNames([a, b]);
-    const backward = allocateEntityNames([b, a]);
+    const b = resource({ externalId: 'arn:b', type: 'queue' });
+    const c = resource({ externalId: 'arn:c', type: 'queue' });
+    const forward = allocateEntityNames([a, b, c]);
+    const backward = allocateEntityNames([c, b, a]);
     expect(forward).toEqual(backward);
     expect(forward.get('aws:arn:a')).toBe('prod-orders');
-    expect(forward.get('aws:arn:b')).toMatch(/^prod-orders-[0-9a-f]{6}$/);
+    expect(forward.get('aws:arn:b')).toBe('prod-orders-queue');
+    expect(forward.get('aws:arn:c')).toMatch(/^prod-orders-queue-[0-9a-f]{6}$/);
   });
 
   it('does not reuse a name an existing file holds', () => {

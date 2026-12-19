@@ -19,7 +19,8 @@
     "role": "node-library",
     "pluginId": "cloud-resources-import",
     "pluginPackages": [
-      "@beverts312/backstage-plugin-cloud-resources-import"
+      "@beverts312/backstage-plugin-cloud-resources-import",
+      "@beverts312/backstage-plugin-cloud-resources-import-cloudflare"
     ]
   },
   "scripts": {
