@@ -27,7 +27,13 @@ export function Fields(props: { rows: FieldRow[] }) {
               {row.label}
             </Text>
           </dt>
-          <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>
+          <dd
+            style={{
+              margin: 0,
+              overflowWrap: 'anywhere',
+              whiteSpace: 'pre-line',
+            }}
+          >
             <Text variant="body-medium">{row.value}</Text>
             {row.badge && <> {row.badge}</>}
           </dd>

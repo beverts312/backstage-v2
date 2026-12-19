@@ -24,6 +24,9 @@ export const CLOUD_RESOURCE_TYPES = [
   'secret',
   'key',
   'identity',
+  'gateway',
+  'firewall',
+  'private-endpoint',
 ] as const;
 
 /**

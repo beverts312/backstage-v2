@@ -4,6 +4,8 @@ import { CloudResourceType } from '@beverts312/backstage-plugin-cloud-resources-
 export interface DetailField {
   key: string;
   label: string;
+  /** Formats the value instead of {@link formatValue}. */
+  format?: (value: unknown) => string | undefined;
 }
 
 /**
@@ -83,7 +85,47 @@ export const DETAIL_FIELDS: Record<CloudResourceType, DetailField[]> = {
     { key: 'principal', label: 'Principal' },
     { key: 'principalType', label: 'Principal type' },
   ],
+  gateway: [
+    { key: 'gatewayType', label: 'Gateway type' },
+    { key: 'publicIps', label: 'Public IPs' },
+  ],
+  firewall: [{ key: 'rules', label: 'Rules', format: formatFirewallRules }],
+  'private-endpoint': [{ key: 'dnsName', label: 'DNS name' }],
 };
+
+interface FirewallRule {
+  direction?: 'ingress' | 'egress';
+  action?: 'allow' | 'deny';
+  protocol?: string;
+  ports?: string;
+  cidrBlocks?: string[];
+  description?: string;
+}
+
+/**
+ * Firewall rules as text, one per line, e.g. "allow ingress tcp port 443 from
+ * 0.0.0.0/0 (HTTPS)".
+ */
+export function formatFirewallRules(value: unknown): string | undefined {
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
+  const lines = (value as FirewallRule[]).flatMap(rule => {
+    const peer = rule.direction === 'egress' ? 'to' : 'from';
+    const line = [
+      rule.action,
+      rule.direction,
+      rule.protocol,
+      rule.ports && `port ${rule.ports}`,
+      rule.cidrBlocks?.length && `${peer} ${rule.cidrBlocks.join(', ')}`,
+      rule.description && `(${rule.description})`,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    return line ? [line] : [];
+  });
+  return lines.length ? lines.join('\n') : undefined;
+}
 
 /** A field value as text, or `undefined` when there is nothing to show. */
 export function formatValue(value: unknown): string | undefined {

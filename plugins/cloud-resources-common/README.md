@@ -23,6 +23,6 @@ Shared contract for the Cloud Resources plugin, used by
 - **Edges** (`edges.ts`): `getResourceEdges(entity)` returns the typed,
   directed edges declared by a resource's reference fields (`contains`,
   `attached-to`, `routes-to`, `peers-with`, `triggers`, `publishes-to`,
-  `encrypted-by`, `runs-as`, `dead-letters-to`), for diagrams.
+  `encrypted-by`, `runs-as`, `dead-letters-to`, `protects`), for diagrams.
   `RESOURCE_EDGE_FIELDS` lists which field produces which kind, and the
   catalog processor derives its relations from the same edges.

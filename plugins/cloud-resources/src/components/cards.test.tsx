@@ -190,6 +190,43 @@ describe('DetailsCard', () => {
     expect(screen.getByText('l7')).toBeInTheDocument();
   });
 
+  it('lists firewall rules, one per line', async () => {
+    await renderCard(
+      <DetailsCard />,
+      resource({
+        type: 'firewall',
+        rules: [
+          {
+            direction: 'ingress',
+            action: 'allow',
+            protocol: 'tcp',
+            ports: '443',
+            cidrBlocks: ['0.0.0.0/0'],
+            description: 'HTTPS',
+          },
+          { direction: 'egress', protocol: 'all', cidrBlocks: ['10.0.0.0/16'] },
+        ],
+      }),
+    );
+    const value = screen.getByText('Rules').closest('dt')?.nextElementSibling;
+    expect(value?.textContent).toBe(
+      'allow ingress tcp port 443 from 0.0.0.0/0 (HTTPS)\negress all to 10.0.0.0/16',
+    );
+  });
+
+  it('shows gateway and private endpoint fields', async () => {
+    await renderCard(
+      <DetailsCard />,
+      resource({
+        type: 'gateway',
+        gatewayType: 'nat',
+        publicIps: ['203.0.113.10', '203.0.113.11'],
+      }),
+    );
+    expect(screen.getByText('nat')).toBeInTheDocument();
+    expect(screen.getByText('203.0.113.10, 203.0.113.11')).toBeInTheDocument();
+  });
+
   it('describes rotation', async () => {
     await renderCard(
       <DetailsCard />,

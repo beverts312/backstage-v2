@@ -15,9 +15,23 @@ import {
   processingResult,
 } from '@backstage/plugin-catalog-node';
 import {
+  ResourceEdgeKind,
   getCloudResourceSpec,
   getResourceEdges,
 } from '@beverts312/backstage-plugin-cloud-resources-common';
+
+/**
+ * Edge kinds where the target depends on the source: a child account on its
+ * parent, a function on its trigger, a subscriber on its topic and a protected
+ * resource on its firewall. For every other kind the source depends on the
+ * target.
+ */
+const TARGET_DEPENDS_ON_SOURCE = new Set<ResourceEdgeKind>([
+  'contains',
+  'triggers',
+  'publishes-to',
+  'protects',
+]);
 
 /**
  * Validates cloud resource entities and emits relations from the typed edges
@@ -25,10 +39,11 @@ import {
  *
  * - `spec.account` → `partOf` / `hasPart`
  * - `topic.subscribers[]` → each subscriber `dependsOn` the topic
+ * - `firewall.appliesTo[]` → each protected resource `dependsOn` the firewall
  * - every other reference field (`network`, `subnet`, `subnets[]`,
- *   `encryptionKey`, `identity`, `deadLetterQueue`, `parent`, `triggers[]`,
- *   `origins[]`, `targets[]` and `peers[]`) → the resource `dependsOn` the
- *   referenced entity
+ *   `networks[]`, `encryptionKey`, `identity`, `deadLetterQueue`, `parent`,
+ *   `triggers[]`, `origins[]`, `targets[]`, `peers[]` and `service`) → the
+ *   resource `dependsOn` the referenced entity
  *
  * Each relation is emitted on both ends (`dependencyOf`, `hasPart`).
  *
@@ -66,23 +81,22 @@ export class CloudResourcesProcessor implements CatalogProcessor {
 
     const self = getCompoundEntityRef(entity);
     const selfRef = stringifyEntityRef(self);
+    const compound = (ref: string) =>
+      ref === selfRef ? self : parseEntityRef(ref);
     const relate = (source: typeof self, type: string, target: typeof self) =>
       emit(processingResult.relation({ source, type, target }));
 
     for (const edge of getResourceEdges(entity)) {
-      // The entity the field references, whichever way the edge points.
-      const other = parseEntityRef(
-        edge.source === selfRef ? edge.target : edge.source,
-      );
+      const source = compound(edge.source);
+      const target = compound(edge.target);
       if (edge.field === 'account') {
-        relate(self, RELATION_PART_OF, other);
-        relate(other, RELATION_HAS_PART, self);
+        relate(target, RELATION_PART_OF, source);
+        relate(source, RELATION_HAS_PART, target);
         continue;
       }
-      // A topic's subscribers depend on it; otherwise the resource depends on
-      // what it references.
-      const [dependent, dependency] =
-        edge.kind === 'publishes-to' ? [other, self] : [self, other];
+      const [dependent, dependency] = TARGET_DEPENDS_ON_SOURCE.has(edge.kind)
+        ? [target, source]
+        : [source, target];
       relate(dependent, RELATION_DEPENDS_ON, dependency);
       relate(dependency, RELATION_DEPENDENCY_OF, dependent);
     }

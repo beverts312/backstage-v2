@@ -38,6 +38,15 @@ const commonShape = {
 const resource = <T extends z.core.$ZodLooseShape>(shape: T) =>
   z.looseObject({ ...commonShape, ...shape });
 
+const firewallRuleSchema = z.object({
+  direction: z.enum(['ingress', 'egress']).optional(),
+  action: z.enum(['allow', 'deny']).optional(),
+  protocol: text.optional(),
+  ports: text.optional(),
+  cidrBlocks: z.array(text).optional(),
+  description: text.optional(),
+});
+
 const rotationSchema = z.object({
   enabled: z.boolean().optional(),
   interval: text.optional(),
@@ -156,6 +165,21 @@ export const cloudResourceSchemas = {
     principalType: z
       .enum(['role', 'service-account', 'managed-identity'])
       .optional(),
+  }),
+  gateway: resource({
+    gatewayType: z.enum(['internet', 'nat', 'vpn', 'transit']).optional(),
+    networks: refs.optional(),
+    subnet: entityRefSchema.optional(),
+    publicIps: z.array(text).optional(),
+  }),
+  firewall: resource({
+    rules: z.array(firewallRuleSchema).optional(),
+    appliesTo: refs.optional(),
+  }),
+  'private-endpoint': resource({
+    service: entityRefSchema.optional(),
+    subnet: entityRefSchema.optional(),
+    dnsName: text.optional(),
   }),
 } satisfies Record<CloudResourceType, z.ZodType>;
 

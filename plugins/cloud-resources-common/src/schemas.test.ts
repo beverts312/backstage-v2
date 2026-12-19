@@ -108,6 +108,30 @@ const full: Record<CloudResourceType, Record<string, unknown>> = {
     rotation: { enabled: false },
   },
   identity: { principal: 'arn:aws:iam::1:role/x', principalType: 'role' },
+  gateway: {
+    gatewayType: 'nat',
+    networks: ['vpc'],
+    subnet: 'public-a',
+    publicIps: ['203.0.113.10'],
+  },
+  firewall: {
+    rules: [
+      {
+        direction: 'ingress',
+        action: 'allow',
+        protocol: 'tcp',
+        ports: '443',
+        cidrBlocks: ['0.0.0.0/0'],
+        description: 'HTTPS',
+      },
+    ],
+    appliesTo: ['lb'],
+  },
+  'private-endpoint': {
+    service: 'api',
+    subnet: 'private-a',
+    dnsName: 'api.internal',
+  },
 };
 
 // One bad value per type, for a field specific to it.
@@ -131,6 +155,9 @@ const invalid: Record<CloudResourceType, Record<string, unknown>> = {
   secret: { rotation: { enabled: 'yes' } },
   key: { purpose: 'store' },
   identity: { principalType: 'user' },
+  gateway: { gatewayType: 'egress' },
+  firewall: { rules: [{ direction: 'both' }] },
+  'private-endpoint': { service: '' },
 };
 
 describe('cloudResourceSchemas', () => {

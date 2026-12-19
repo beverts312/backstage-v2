@@ -12,13 +12,15 @@ import { getCloudResourceSpec } from './entity';
  *
  * - `contains`: an account holds a resource, or a parent account holds a child.
  * - `attached-to`: a resource is placed in a network or subnet (a subnet in
- *   its network, too).
- * - `routes-to`: traffic flows from a load balancer or CDN to its targets.
+ *   its network, and a gateway in the networks it connects, too).
+ * - `routes-to`: traffic flows from a load balancer or CDN to its targets, or
+ *   from a private endpoint to its service.
  * - `peers-with`: networks are peered.
  * - `triggers`: an event source invokes a function.
  * - `publishes-to`: a topic delivers to a subscriber.
  * - `encrypted-by`: data is encrypted with a key.
  * - `runs-as`: a workload acts as an identity.
+ * - `protects`: a firewall filters traffic to a resource or network.
  * - `dead-letters-to`: a queue sends failed messages to another queue.
  *
  * @public
@@ -33,6 +35,7 @@ export const RESOURCE_EDGE_KINDS = [
   'encrypted-by',
   'runs-as',
   'dead-letters-to',
+  'protects',
 ] as const;
 
 /**
@@ -71,6 +74,7 @@ export const RESOURCE_EDGE_FIELDS: readonly ResourceEdgeField[] = [
   { field: 'network', list: false, kind: 'attached-to', direction: 'out' },
   { field: 'subnet', list: false, kind: 'attached-to', direction: 'out' },
   { field: 'subnets', list: true, kind: 'attached-to', direction: 'out' },
+  { field: 'networks', list: true, kind: 'attached-to', direction: 'out' },
   {
     field: 'encryptionKey',
     list: false,
@@ -90,6 +94,8 @@ export const RESOURCE_EDGE_FIELDS: readonly ResourceEdgeField[] = [
   { field: 'targets', list: true, kind: 'routes-to', direction: 'out' },
   { field: 'peers', list: true, kind: 'peers-with', direction: 'out' },
   { field: 'subscribers', list: true, kind: 'publishes-to', direction: 'out' },
+  { field: 'service', list: false, kind: 'routes-to', direction: 'out' },
+  { field: 'appliesTo', list: true, kind: 'protects', direction: 'out' },
 ];
 
 /**

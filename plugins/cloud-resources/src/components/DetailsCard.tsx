@@ -19,20 +19,22 @@ export function DetailsCard() {
     return null;
   }
   const spec = entity.spec as Record<string, unknown>;
-  const rows = DETAIL_FIELDS[entity.spec.type].flatMap(({ key, label }) => {
-    const value = formatValue(spec[key]);
-    const expiry =
-      key === 'expiresAt' ? getCertificateExpiry(spec[key]) : undefined;
-    return value
-      ? [
-          {
-            label,
-            value,
-            badge: expiry && <ExpiryBadge expiry={expiry} />,
-          },
-        ]
-      : [];
-  });
+  const rows = DETAIL_FIELDS[entity.spec.type].flatMap(
+    ({ key, label, format = formatValue }) => {
+      const value = format(spec[key]);
+      const expiry =
+        key === 'expiresAt' ? getCertificateExpiry(spec[key]) : undefined;
+      return value
+        ? [
+            {
+              label,
+              value,
+              badge: expiry && <ExpiryBadge expiry={expiry} />,
+            },
+          ]
+        : [];
+    },
+  );
   if (!rows.length) {
     return null;
   }
