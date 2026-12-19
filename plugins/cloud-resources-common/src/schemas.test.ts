@@ -57,16 +57,29 @@ const full: Record<CloudResourceType, Record<string, unknown>> = {
     tier: 'db.m5',
     highAvailability: true,
     endpoint: 'db:5432',
+    subnets: ['subnet-a', 'subnet-b'],
   },
-  cache: { engine: 'valkey', engineVersion: '8', tier: 'small', endpoint: 'c' },
+  cache: {
+    engine: 'valkey',
+    engineVersion: '8',
+    tier: 'small',
+    endpoint: 'c',
+    subnets: ['subnet-a'],
+  },
   queue: { fifo: true, deadLetterQueue: 'dlq', url: 'https://q' },
   topic: { subscribers: ['queue:default/q', 'function:default/f'] },
   cluster: {
     kubernetesVersion: '1.31',
     endpoint: 'https://k',
     kubernetesClusterName: 'prod',
+    subnets: ['subnet-a'],
   },
-  function: { runtime: 'nodejs22', triggers: ['t'], identity: 'role' },
+  function: {
+    runtime: 'nodejs22',
+    triggers: ['t'],
+    identity: 'role',
+    subnets: ['subnet-a'],
+  },
   registry: { format: 'docker', url: 'ghcr.io/x', visibility: 'public' },
   vm: { machineType: 'm5.large', image: 'ami', zone: 'a', subnet: 's' },
   'dns-zone': {
@@ -86,6 +99,7 @@ const full: Record<CloudResourceType, Record<string, unknown>> = {
     layer: 'l7',
     dnsName: 'lb.example.com',
     targets: ['vm'],
+    subnets: ['subnet-a'],
   },
   secret: { rotation: { enabled: true, interval: '30d' }, encryptionKey: 'k' },
   key: {
@@ -147,5 +161,24 @@ describe('cloudResourceSchemas', () => {
     it('rejects an invalid field', () => {
       expect(schema.safeParse({ type, ...invalid[type] }).success).toBe(false);
     });
+  });
+});
+
+describe('subnets', () => {
+  it.each([
+    'database',
+    'cache',
+    'cluster',
+    'function',
+    'load-balancer',
+  ] as const)('normalises the refs on a %s and rejects bad ones', type => {
+    const schema = cloudResourceSchemas[type];
+    expect(
+      schema.parse({ type, subnets: ['private-a', 'resource:net/b'] }).subnets,
+    ).toEqual(['resource:default/private-a', 'resource:net/b']);
+    expect(schema.safeParse({ type, subnets: [''] }).success).toBe(false);
+    expect(schema.safeParse({ type, subnets: 'private-a' }).success).toBe(
+      false,
+    );
   });
 });

@@ -117,7 +117,7 @@ test.describe('cloud resources', () => {
     await expect(
       page.getByRole('link', { name: 'analytics-exports', exact: true }),
     ).toBeVisible();
-    await expect(page.getByText('All Resources (33)')).toBeVisible();
+    await expect(page.getByText('All Resources (35)')).toBeVisible();
 
     await page.getByRole('textbox', { name: 'Vendor' }).click();
     await expect(page.getByRole('option', { name: 'aws' })).toBeVisible();
