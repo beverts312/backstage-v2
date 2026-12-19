@@ -87,6 +87,7 @@ describe('CloudResourcesProcessor', () => {
       ['deadLetterQueue', 'queue', 'dlq'],
       ['parent', 'account', 'org'],
       ['service', 'private-endpoint', 'orders-api'],
+      ['cluster', 'container-service', 'ecs-prod'],
     ])('emits dependsOn / dependencyOf for %s', async (field, type, target) => {
       const { relations } = await run(resource({ type, [field]: target }));
       expect(relations).toEqual([
@@ -102,6 +103,7 @@ describe('CloudResourcesProcessor', () => {
       ['peers', 'network'],
       ['subnets', 'database'],
       ['networks', 'gateway'],
+      ['backends', 'api-gateway'],
     ])('emits dependsOn / dependencyOf for each of %s', async (field, type) => {
       const { relations } = await run(resource({ type, [field]: ['a', 'b'] }));
       expect(relations).toEqual([
@@ -124,6 +126,16 @@ describe('CloudResourcesProcessor', () => {
         'resource:default/self dependencyOf queue:default/orders',
         'function:default/handler dependsOn resource:default/self',
         'resource:default/self dependencyOf function:default/handler',
+      ]);
+    });
+
+    it('makes stream consumers depend on the stream', async () => {
+      const { relations } = await run(
+        resource({ type: 'stream', consumers: ['order-handler'] }),
+      );
+      expect(relations).toEqual([
+        'resource:default/order-handler dependsOn resource:default/self',
+        'resource:default/self dependencyOf resource:default/order-handler',
       ]);
     });
 

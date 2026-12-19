@@ -132,6 +132,38 @@ const full: Record<CloudResourceType, Record<string, unknown>> = {
     subnet: 'private-a',
     dnsName: 'api.internal',
   },
+  'api-gateway': {
+    protocol: 'http',
+    endpoint: 'https://api.example.com',
+    domains: ['api.example.com'],
+    backends: ['fn'],
+  },
+  stream: {
+    engine: 'kinesis',
+    partitions: 4,
+    retention: '24h',
+    consumers: ['fn'],
+    encryptionKey: 'k',
+  },
+  'container-service': {
+    image: 'ghcr.io/x/web:1.0',
+    desiredCount: 0,
+    cluster: 'ecs',
+    subnets: ['private-a'],
+    identity: 'role',
+  },
+  warehouse: {
+    engine: 'bigquery',
+    endpoint: 'bigquery.googleapis.com',
+    encryptionKey: 'k',
+    subnets: ['private-a'],
+  },
+  filesystem: {
+    protocol: 'nfs',
+    throughput: 'elastic',
+    encryptionKey: 'k',
+    subnets: ['private-a'],
+  },
 };
 
 // One bad value per type, for a field specific to it.
@@ -158,6 +190,11 @@ const invalid: Record<CloudResourceType, Record<string, unknown>> = {
   gateway: { gatewayType: 'egress' },
   firewall: { rules: [{ direction: 'both' }] },
   'private-endpoint': { service: '' },
+  'api-gateway': { backends: 'fn' },
+  stream: { partitions: 1.5 },
+  'container-service': { desiredCount: -1 },
+  warehouse: { engine: '' },
+  filesystem: { protocol: 'nfs4' },
 };
 
 describe('cloudResourceSchemas', () => {

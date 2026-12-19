@@ -543,6 +543,67 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Resource
 metadata:
+  name: orders-api
+  description: Public HTTP API for orders.
+spec:
+  type: api-gateway
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:apigateway:us-east-1::/apis/a1b2c3d4e5'
+  protocol: http
+  endpoint: 'https://a1b2c3d4e5.execute-api.us-east-1.amazonaws.com'
+  domains:
+    - api.example.com
+  backends:
+    - order-handler
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: order-stream
+  description: Order change events for downstream consumers.
+spec:
+  type: stream
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:kinesis:us-east-1:123456789012:stream/orders'
+  engine: kinesis
+  partitions: 4
+  retention: 24h
+  consumers:
+    - order-handler
+  encryptionKey: prod-data-key
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shared-files
+  description: Shared file system for the cluster.
+spec:
+  type: filesystem
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:elasticfilesystem:us-east-1:123456789012:file-system/fs-0123abcd'
+  network: prod-vpc
+  subnets:
+    - prod-private-a
+    - prod-private-b
+  protocol: nfs
+  throughput: elastic
+  encryptionKey: prod-data-key
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
   name: example-com-cert
   description: Certificate for example.com.
 spec:
@@ -610,6 +671,37 @@ spec:
   externalId: projects/analytics-prod-4821/locations/europe-west1/clusters/analytics
   kubernetesVersion: '1.31'
   kubernetesClusterName: analytics
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: analytics-dashboard
+  description: Internal analytics dashboard, on Cloud Run.
+spec:
+  type: container-service
+  owner: 'group:default/platform'
+  vendor: google
+  account: google-analytics
+  region: europe-west1
+  environment: production
+  externalId: projects/analytics-prod-4821/locations/europe-west1/services/dashboard
+  image: 'europe-west1-docker.pkg.dev/analytics-prod-4821/apps/dashboard:2.3.1'
+  desiredCount: 1
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: analytics-warehouse
+  description: Analytics data warehouse, loaded from the nightly exports.
+spec:
+  type: warehouse
+  owner: 'group:default/platform'
+  vendor: google
+  account: google-analytics
+  region: europe-west1
+  environment: production
+  externalId: analytics-prod-4821:analytics
+  engine: bigquery
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource

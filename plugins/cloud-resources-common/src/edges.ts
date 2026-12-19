@@ -12,12 +12,15 @@ import { getCloudResourceSpec } from './entity';
  *
  * - `contains`: an account holds a resource, or a parent account holds a child.
  * - `attached-to`: a resource is placed in a network or subnet (a subnet in
- *   its network, and a gateway in the networks it connects, too).
- * - `routes-to`: traffic flows from a load balancer or CDN to its targets, or
- *   from a private endpoint to its service.
+ *   its network, and a gateway in the networks it connects, too), or a
+ *   container service runs on a cluster.
+ * - `routes-to`: traffic flows from a load balancer or CDN to its targets,
+ *   from an API gateway to its backends, or from a private endpoint to its
+ *   service.
  * - `peers-with`: networks are peered.
  * - `triggers`: an event source invokes a function.
- * - `publishes-to`: a topic delivers to a subscriber.
+ * - `publishes-to`: a topic delivers to a subscriber, or a stream to a
+ *   consumer.
  * - `encrypted-by`: data is encrypted with a key.
  * - `runs-as`: a workload acts as an identity.
  * - `protects`: a firewall filters traffic to a resource or network.
@@ -75,6 +78,7 @@ export const RESOURCE_EDGE_FIELDS: readonly ResourceEdgeField[] = [
   { field: 'subnet', list: false, kind: 'attached-to', direction: 'out' },
   { field: 'subnets', list: true, kind: 'attached-to', direction: 'out' },
   { field: 'networks', list: true, kind: 'attached-to', direction: 'out' },
+  { field: 'cluster', list: false, kind: 'attached-to', direction: 'out' },
   {
     field: 'encryptionKey',
     list: false,
@@ -96,6 +100,8 @@ export const RESOURCE_EDGE_FIELDS: readonly ResourceEdgeField[] = [
   { field: 'subscribers', list: true, kind: 'publishes-to', direction: 'out' },
   { field: 'service', list: false, kind: 'routes-to', direction: 'out' },
   { field: 'appliesTo', list: true, kind: 'protects', direction: 'out' },
+  { field: 'backends', list: true, kind: 'routes-to', direction: 'out' },
+  { field: 'consumers', list: true, kind: 'publishes-to', direction: 'out' },
 ];
 
 /**
