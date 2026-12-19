@@ -35,6 +35,10 @@
       "@beverts312/backstage-plugin-rss",
       "@beverts312/backstage-plugin-rss-backend",
       "@beverts312/backstage-plugin-rss-common"
+    ],
+    [
+      "@beverts312/backstage-plugin-gcs-backend",
+      "@beverts312/backstage-plugin-gcs-node"
     ]
   ],
   "linked": [],

@@ -52,6 +52,7 @@
     "@backstage/plugin-user-settings-backend": "^0.4.9",
     "@beverts312/backstage-plugin-calendar-backend": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-cloud-resources": "workspace:^",
+    "@beverts312/backstage-plugin-gcs-backend": "workspace:^",
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^",
     "@beverts312/backstage-plugin-pages-backend": "workspace:^",
     "@beverts312/backstage-plugin-rss-backend": "workspace:^",
