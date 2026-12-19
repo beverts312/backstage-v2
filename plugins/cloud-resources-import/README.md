@@ -14,6 +14,7 @@ backend plugin share:
 - the mapping registry: which fields the importer owns for each vendor and type
 - building entities from discovered resources
 - running the providers, and the plan of what to change in the entity repo
+- reading the entity repo and publishing a plan as a pull request on GitHub
 
 See the epic, [#165](https://github.com/beverts312/backstage-v2/issues/165),
 for the packages that build on it.
@@ -157,6 +158,41 @@ A file this config created is deleted when its resource wasn't found, except:
 If a run would delete more than `deletion.maxDeletePercent` of a vendor's
 files, `planImport` throws a `MassDeletionError`. Pass
 `allowMassDelete: true` when that's expected.
+
+## Publishing to GitHub
+
+```ts
+import {
+  formatPlanMarkdown,
+  publishPlan,
+  readGithubRepoFiles,
+} from '@beverts312/backstage-plugin-cloud-resources-import';
+import { Octokit } from '@octokit/rest';
+
+const client = new Octokit({ auth: process.env.GITHUB_TOKEN });
+const { files, sha } = await readGithubRepoFiles({ client, repo: config.repo });
+const plan = planImport({ config, discovery, files });
+const result = await publishPlan({ client, config, plan, baseSha: sha });
+// { status: 'created' | 'updated' | 'unchanged' | 'closed' | 'nothing-to-do', … }
+```
+
+`client` can be any Octokit (or anything with Octokit's `request` method), so
+the CLI can use a token and the backend plugin can use Backstage's GitHub
+integration (including GitHub Apps).
+
+- **One PR per config.** The branch `cloud-import/<name>` is reset each run to
+  one commit on top of the base branch, made with the Git Data API (no `git`
+  needed). The open PR from that branch is updated, or a new one is opened.
+- **No churn.** When the branch already holds exactly this change on the
+  same base, it isn't touched, so reviews and CI aren't restarted.
+- **Empty plans** close the open PR with a comment and delete the branch.
+- **The PR body** (`formatPlanMarkdown`) has the totals, a table by vendor
+  and type, the deletions, type changes and failed scopes, and the full plan
+  in a collapsed block, kept under GitHub's size limit.
+- Pass the `sha` from `readGithubRepoFiles` as `baseSha`, so the commit is
+  based on the same files the plan was made from.
+- A token needs `contents: write` and `pull-requests: write` on the entity
+  repo.
 
 ## Entity names
 
