@@ -68,6 +68,8 @@ describe('getResourceEdges', () => {
     ['encryptionKey', 'bucket', 'key', 'r:self encrypted-by r:key'],
     ['identity', 'function', 'role', 'r:self runs-as r:role'],
     ['deadLetterQueue', 'queue', 'dlq', 'r:self dead-letters-to r:dlq'],
+    ['subnet', 'gateway', 'public-a', 'r:self attached-to r:public-a'],
+    ['service', 'private-endpoint', 'api', 'r:self routes-to r:api'],
   ])('maps %s on a %s', async (field, type, target, expected) => {
     expect(show(resource({ type, [field]: target }))).toEqual([
       expected.replace(/r:/g, 'resource:default/'),
@@ -91,6 +93,8 @@ describe('getResourceEdges', () => {
       'r:self publishes-to r:a',
       'r:self publishes-to r:b',
     ],
+    ['networks', 'gateway', 'r:self attached-to r:a', 'r:self attached-to r:b'],
+    ['appliesTo', 'firewall', 'r:self protects r:a', 'r:self protects r:b'],
   ])('maps each of %s on a %s', (field, type, ...expected) => {
     expect(show(resource({ type, [field]: ['a', 'b'] }))).toEqual(
       expected.map(e => e.replace(/r:/g, 'resource:default/')),

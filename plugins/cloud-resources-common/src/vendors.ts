@@ -45,6 +45,9 @@ const aws: VendorDefinition = {
     secret: 'Secrets Manager secret',
     key: 'KMS key',
     identity: 'IAM role',
+    gateway: 'VPC gateway',
+    firewall: 'Security group',
+    'private-endpoint': 'VPC endpoint',
   },
   consoleUrl(externalId, type) {
     const match = AWS_ARN.exec(externalId);
@@ -84,6 +87,9 @@ const google: VendorDefinition = {
     secret: 'Secret Manager secret',
     key: 'Cloud KMS key',
     identity: 'Service account',
+    gateway: 'Cloud NAT or VPN gateway',
+    firewall: 'VPC firewall rule',
+    'private-endpoint': 'Private Service Connect endpoint',
   },
   consoleUrl(externalId, type) {
     if (type === 'account') {
@@ -122,6 +128,9 @@ const azure: VendorDefinition = {
     secret: 'Key Vault secret',
     key: 'Key Vault key',
     identity: 'Managed identity',
+    gateway: 'NAT or VPN gateway',
+    firewall: 'Network security group',
+    'private-endpoint': 'Private endpoint',
   },
   consoleUrl(externalId) {
     return externalId.startsWith('/subscriptions/')
@@ -142,6 +151,7 @@ const cloudflare: VendorDefinition = {
     function: 'Worker',
     'dns-zone': 'Zone',
     cdn: 'Zone',
+    firewall: 'WAF ruleset',
   },
   consoleUrl(externalId, type) {
     return type === 'account'

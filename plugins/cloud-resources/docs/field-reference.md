@@ -55,29 +55,38 @@ full, e.g. `queue:default/orders`.
 Reference fields are shown as `ref`; the relation they produce is in
 [Relations](#relations).
 
-| Type            | Examples                                                                                            | Fields                                                                                                           |
-| --------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `account`       | AWS account / org / OU, Google project / folder, Azure subscription, GitHub org, Cloudflare account | `accountId`, `parent` (ref → account)                                                                            |
-| `network`       | AWS VPC, Google VPC network, Azure VNet                                                             | `cidrBlocks[]`, `peers[]` (refs)                                                                                 |
-| `subnet`        | AWS subnet, Google subnetwork                                                                       | `cidrBlock`, `zone`, `visibility` (`public` \| `private`)                                                        |
-| `bucket`        | S3, GCS, Azure Blob container, R2                                                                   | `versioning`, `publicAccess`, `encryptionKey` (ref → key)                                                        |
-| `database`      | RDS/Aurora, Cloud SQL, Azure SQL, D1, PlanetScale                                                   | `engine`, `engineVersion`, `tier`, `highAvailability`, `endpoint`, `subnets[]` (refs → subnet)                   |
-| `cache`         | ElastiCache, Memorystore, Upstash                                                                   | `engine` (`redis` \| `valkey` \| `memcached`), `engineVersion`, `tier`, `endpoint`, `subnets[]` (refs → subnet)  |
-| `queue`         | SQS, Service Bus queue, Cloudflare Queues                                                           | `fifo`, `deadLetterQueue` (ref → queue), `url`                                                                   |
-| `topic`         | SNS, Pub/Sub, Kafka topic                                                                           | `subscribers[]` (refs → queue / function)                                                                        |
-| `cluster`       | EKS, GKE, AKS                                                                                       | `kubernetesVersion`, `endpoint`, `kubernetesClusterName`, `subnets[]` (refs → subnet)                            |
-| `function`      | Lambda, Cloud Functions / Cloud Run, Cloudflare Workers                                             | `runtime`, `triggers[]` (refs → topic / queue / bucket), `identity` (ref), `subnets[]` (refs → subnet)           |
-| `registry`      | ECR, Artifact Registry, GHCR                                                                        | `format` (e.g. `docker`, `npm`, `maven`), `url`, `visibility` (`public` \| `private`)                            |
-| `vm`            | EC2, Compute Engine, Azure VM                                                                       | `machineType`, `image`, `zone`, `subnet` (ref)                                                                   |
-| `dns-zone`      | Route 53, Cloud DNS, Cloudflare zone                                                                | `domain`, `visibility` (`public` \| `private`), `nameservers[]`                                                  |
-| `certificate`   | ACM, Google-managed certificate, cert-manager                                                       | `domains[]`, `issuer`, `expiresAt`, `autoRenew`                                                                  |
-| `cdn`           | CloudFront, Cloudflare, Fastly                                                                      | `domains[]`, `origins[]` (refs → bucket / load-balancer / function)                                              |
-| `load-balancer` | ALB/NLB, Cloud Load Balancing                                                                       | `scheme` (`external` \| `internal`), `layer` (`l4` \| `l7`), `dnsName`, `targets[]` (refs), `subnets[]` (refs)   |
-| `secret`        | Secrets Manager, Secret Manager, Vault                                                              | `rotation` (`enabled`, `interval`), `encryptionKey` (ref → key)                                                  |
-| `key`           | KMS, Cloud KMS, Key Vault key                                                                       | `purpose` (`encrypt` \| `sign` \| `mac`), `protection` (`software` \| `hsm`), `rotation` (`enabled`, `interval`) |
-| `identity`      | IAM role, service account, managed identity                                                         | `principal`, `principalType` (`role` \| `service-account` \| `managed-identity`)                                 |
+| Type               | Examples                                                                                            | Fields                                                                                                                  |
+| ------------------ | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `account`          | AWS account / org / OU, Google project / folder, Azure subscription, GitHub org, Cloudflare account | `accountId`, `parent` (ref → account)                                                                                   |
+| `network`          | AWS VPC, Google VPC network, Azure VNet                                                             | `cidrBlocks[]`, `peers[]` (refs)                                                                                        |
+| `subnet`           | AWS subnet, Google subnetwork                                                                       | `cidrBlock`, `zone`, `visibility` (`public` \| `private`)                                                               |
+| `bucket`           | S3, GCS, Azure Blob container, R2                                                                   | `versioning`, `publicAccess`, `encryptionKey` (ref → key)                                                               |
+| `database`         | RDS/Aurora, Cloud SQL, Azure SQL, D1, PlanetScale                                                   | `engine`, `engineVersion`, `tier`, `highAvailability`, `endpoint`, `subnets[]` (refs → subnet)                          |
+| `cache`            | ElastiCache, Memorystore, Upstash                                                                   | `engine` (`redis` \| `valkey` \| `memcached`), `engineVersion`, `tier`, `endpoint`, `subnets[]` (refs → subnet)         |
+| `queue`            | SQS, Service Bus queue, Cloudflare Queues                                                           | `fifo`, `deadLetterQueue` (ref → queue), `url`                                                                          |
+| `topic`            | SNS, Pub/Sub, Kafka topic                                                                           | `subscribers[]` (refs → queue / function)                                                                               |
+| `cluster`          | EKS, GKE, AKS                                                                                       | `kubernetesVersion`, `endpoint`, `kubernetesClusterName`, `subnets[]` (refs → subnet)                                   |
+| `function`         | Lambda, Cloud Functions / Cloud Run, Cloudflare Workers                                             | `runtime`, `triggers[]` (refs → topic / queue / bucket), `identity` (ref), `subnets[]` (refs → subnet)                  |
+| `registry`         | ECR, Artifact Registry, GHCR                                                                        | `format` (e.g. `docker`, `npm`, `maven`), `url`, `visibility` (`public` \| `private`)                                   |
+| `vm`               | EC2, Compute Engine, Azure VM                                                                       | `machineType`, `image`, `zone`, `subnet` (ref)                                                                          |
+| `dns-zone`         | Route 53, Cloud DNS, Cloudflare zone                                                                | `domain`, `visibility` (`public` \| `private`), `nameservers[]`                                                         |
+| `certificate`      | ACM, Google-managed certificate, cert-manager                                                       | `domains[]`, `issuer`, `expiresAt`, `autoRenew`                                                                         |
+| `cdn`              | CloudFront, Cloudflare, Fastly                                                                      | `domains[]`, `origins[]` (refs → bucket / load-balancer / function)                                                     |
+| `load-balancer`    | ALB/NLB, Cloud Load Balancing                                                                       | `scheme` (`external` \| `internal`), `layer` (`l4` \| `l7`), `dnsName`, `targets[]` (refs), `subnets[]` (refs)          |
+| `secret`           | Secrets Manager, Secret Manager, Vault                                                              | `rotation` (`enabled`, `interval`), `encryptionKey` (ref → key)                                                         |
+| `key`              | KMS, Cloud KMS, Key Vault key                                                                       | `purpose` (`encrypt` \| `sign` \| `mac`), `protection` (`software` \| `hsm`), `rotation` (`enabled`, `interval`)        |
+| `identity`         | IAM role, service account, managed identity                                                         | `principal`, `principalType` (`role` \| `service-account` \| `managed-identity`)                                        |
+| `gateway`          | Internet / NAT / VPN / Transit Gateway, Cloud NAT, Cloud VPN, Azure NAT / VPN gateway               | `gatewayType` (`internet` \| `nat` \| `vpn` \| `transit`), `networks[]` (refs → network), `subnet` (ref), `publicIps[]` |
+| `firewall`         | Security group, VPC firewall rule, network security group, Cloudflare WAF                           | `rules[]` (see below), `appliesTo[]` (refs)                                                                             |
+| `private-endpoint` | VPC endpoint (PrivateLink), Private Service Connect, Azure private endpoint                         | `service` (ref), `subnet` (ref), `dnsName`                                                                              |
 
 Secrets hold metadata only, never values.
+
+A firewall rule has `direction` (`ingress` \| `egress`), `action` (`allow` \|
+`deny`), `protocol`, `ports` (e.g. `443` or `8000-8100`), `cidrBlocks[]` (the
+source for ingress, the destination for egress) and `description`. All are
+optional. `appliesTo[]` lists what the firewall protects: instances, load
+balancers, clusters, or a whole network.
 
 The "→ type" notes say what a reference is meant to point at. The processor does
 not check the target's kind or type, and a reference to a resource that is not
@@ -87,12 +96,13 @@ in the catalog yet still produces a relation.
 
 The catalog processor turns reference fields into relations on both ends.
 
-| Field                                                                         | Relation from this resource                                                          |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `account`                                                                     | `partOf` the account (and the account `hasPart` this)                                |
-| `network`, `subnet`, `encryptionKey`, `identity`, `deadLetterQueue`, `parent` | `dependsOn` the target (and the target `dependencyOf` this)                          |
-| `triggers[]`, `origins[]`, `targets[]`, `peers[]`, `subnets[]`                | `dependsOn` each target (and each target `dependencyOf` this)                        |
-| `subscribers[]` (topic)                                                       | each subscriber `dependsOn` the topic (and the topic `dependencyOf` each subscriber) |
+| Field                                                                                    | Relation from this resource                                                           |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `account`                                                                                | `partOf` the account (and the account `hasPart` this)                                 |
+| `network`, `subnet`, `encryptionKey`, `identity`, `deadLetterQueue`, `parent`, `service` | `dependsOn` the target (and the target `dependencyOf` this)                           |
+| `triggers[]`, `origins[]`, `targets[]`, `peers[]`, `subnets[]`, `networks[]`             | `dependsOn` each target (and each target `dependencyOf` this)                         |
+| `subscribers[]` (topic)                                                                  | each subscriber `dependsOn` the topic (and the topic `dependencyOf` each subscriber)  |
+| `appliesTo[]` (firewall)                                                                 | each protected resource `dependsOn` the firewall (and the firewall `dependencyOf` it) |
 
 An account's `parent` is a `dependsOn` relation too, so an account page follows
 the `dependsOn` targets that are accounts to find its parent.
@@ -112,18 +122,21 @@ The catalog relations above say only that one resource depends on another.
 for diagrams. It reads the entity's spec, so it needs no extra catalog data,
 and it returns nothing for an invalid resource.
 
-| Field                    | Edge                               | Kind              |
-| ------------------------ | ---------------------------------- | ----------------- |
-| `account`, `parent`      | the account → this resource        | `contains`        |
-| `network`, `subnet`      | this resource → the network/subnet | `attached-to`     |
-| `subnets[]`              | this resource → each subnet        | `attached-to`     |
-| `targets[]`, `origins[]` | this resource → each target/origin | `routes-to`       |
-| `peers[]`                | this network → each peer           | `peers-with`      |
-| `triggers[]`             | each trigger → this function       | `triggers`        |
-| `subscribers[]`          | this topic → each subscriber       | `publishes-to`    |
-| `encryptionKey`          | this resource → the key            | `encrypted-by`    |
-| `identity`               | this resource → the identity       | `runs-as`         |
-| `deadLetterQueue`        | this queue → the dead-letter queue | `dead-letters-to` |
+| Field                    | Edge                                    | Kind              |
+| ------------------------ | --------------------------------------- | ----------------- |
+| `account`, `parent`      | the account → this resource             | `contains`        |
+| `network`, `subnet`      | this resource → the network/subnet      | `attached-to`     |
+| `subnets[]`              | this resource → each subnet             | `attached-to`     |
+| `networks[]`             | this gateway → each network it connects | `attached-to`     |
+| `targets[]`, `origins[]` | this resource → each target/origin      | `routes-to`       |
+| `service`                | this private endpoint → the service     | `routes-to`       |
+| `peers[]`                | this network → each peer                | `peers-with`      |
+| `triggers[]`             | each trigger → this function            | `triggers`        |
+| `subscribers[]`          | this topic → each subscriber            | `publishes-to`    |
+| `encryptionKey`          | this resource → the key                 | `encrypted-by`    |
+| `identity`               | this resource → the identity            | `runs-as`         |
+| `deadLetterQueue`        | this queue → the dead-letter queue      | `dead-letters-to` |
+| `appliesTo[]`            | this firewall → each protected resource | `protects`        |
 
 The fields and their kinds are exported as `RESOURCE_EDGE_FIELDS`.
 

@@ -86,6 +86,7 @@ describe('CloudResourcesProcessor', () => {
       ['identity', 'function', 'fn-role'],
       ['deadLetterQueue', 'queue', 'dlq'],
       ['parent', 'account', 'org'],
+      ['service', 'private-endpoint', 'orders-api'],
     ])('emits dependsOn / dependencyOf for %s', async (field, type, target) => {
       const { relations } = await run(resource({ type, [field]: target }));
       expect(relations).toEqual([
@@ -100,6 +101,7 @@ describe('CloudResourcesProcessor', () => {
       ['targets', 'load-balancer'],
       ['peers', 'network'],
       ['subnets', 'database'],
+      ['networks', 'gateway'],
     ])('emits dependsOn / dependencyOf for each of %s', async (field, type) => {
       const { relations } = await run(resource({ type, [field]: ['a', 'b'] }));
       expect(relations).toEqual([
@@ -122,6 +124,16 @@ describe('CloudResourcesProcessor', () => {
         'resource:default/self dependencyOf queue:default/orders',
         'function:default/handler dependsOn resource:default/self',
         'resource:default/self dependencyOf function:default/handler',
+      ]);
+    });
+
+    it('makes the resources a firewall applies to depend on it', async () => {
+      const { relations } = await run(
+        resource({ type: 'firewall', appliesTo: ['prod-alb'] }),
+      );
+      expect(relations).toEqual([
+        'resource:default/prod-alb dependsOn resource:default/self',
+        'resource:default/self dependencyOf resource:default/prod-alb',
       ]);
     });
 

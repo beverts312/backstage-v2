@@ -456,6 +456,93 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Resource
 metadata:
+  name: prod-igw
+  description: Internet gateway for the production VPC.
+spec:
+  type: gateway
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:ec2:us-east-1:123456789012:internet-gateway/igw-0f1e2d3c'
+  gatewayType: internet
+  networks:
+    - prod-vpc
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: prod-nat
+  description: Outbound internet access for the private subnets.
+spec:
+  type: gateway
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:ec2:us-east-1:123456789012:natgateway/nat-0a9b8c7d'
+  gatewayType: nat
+  networks:
+    - prod-vpc
+  subnet: prod-public-a
+  publicIps:
+    - '203.0.113.10'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: prod-alb-sg
+  description: Lets HTTPS in to the load balancer, and lets it reach the VPC.
+spec:
+  type: firewall
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:ec2:us-east-1:123456789012:security-group/sg-0123abcd'
+  network: prod-vpc
+  rules:
+    - direction: ingress
+      action: allow
+      protocol: tcp
+      ports: '443'
+      cidrBlocks:
+        - '0.0.0.0/0'
+      description: HTTPS from anywhere
+    - direction: egress
+      action: allow
+      protocol: tcp
+      ports: '8080'
+      cidrBlocks:
+        - '10.0.0.0/16'
+      description: To the app
+  appliesTo:
+    - prod-alb
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: ecr-endpoint
+  description: Private access to ECR from the production VPC.
+spec:
+  type: private-endpoint
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:ec2:us-east-1:123456789012:vpc-endpoint/vpce-0abc1234'
+  network: prod-vpc
+  subnet: prod-private-a
+  service: ecr-orders
+  dnsName: 'vpce-0abc1234.api.ecr.us-east-1.vpce.amazonaws.com'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
   name: example-com-cert
   description: Certificate for example.com.
 spec:

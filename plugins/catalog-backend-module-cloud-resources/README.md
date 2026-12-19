@@ -34,8 +34,12 @@ emitted. Unknown fields and vendors are allowed. Other resources are untouched.
 References default to `kind: Resource` and the entity's own namespace, and
 produce these relations:
 
-| Field                                                                                                                            | Relations                             |
-| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `account`                                                                                                                        | `partOf` / `hasPart`                  |
-| `network`, `subnet`, `encryptionKey`, `identity`, `deadLetterQueue`, `parent`, `triggers[]`, `origins[]`, `targets[]`, `peers[]` | `dependsOn` / `dependencyOf`          |
-| `subscribers[]` (topic)                                                                                                          | each subscriber `dependsOn` the topic |
+| Field                                                                                                                                                                  | Relations                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `account`                                                                                                                                                              | `partOf` / `hasPart`                             |
+| `network`, `subnet`, `subnets[]`, `networks[]`, `encryptionKey`, `identity`, `deadLetterQueue`, `parent`, `triggers[]`, `origins[]`, `targets[]`, `peers[]`, `service` | `dependsOn` / `dependencyOf`                     |
+| `subscribers[]` (topic)                                                                                                                                                | each subscriber `dependsOn` the topic            |
+| `appliesTo[]` (firewall)                                                                                                                                               | each protected resource `dependsOn` the firewall |
+
+The relations come from the typed edges of `getResourceEdges` in
+`@beverts312/backstage-plugin-cloud-resources-common`.
