@@ -94,6 +94,12 @@ export interface ImportLogger {
 export interface DiscoveryContext {
   logger: ImportLogger;
   signal?: AbortSignal;
+  /**
+   * The types to discover: the source's `types`, or every type of the
+   * provider that isn't opt-in. Resources of other types are dropped, so
+   * this is for skipping API calls, not for correctness.
+   */
+  types: CloudResourceType[];
 }
 
 /**

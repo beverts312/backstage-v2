@@ -1,13 +1,17 @@
 /**
  * Core of the cloud resources importer: the provider interface, config,
- * entity naming and mapping from discovered resources to entities.
+ * entity naming, mapping from discovered resources to entities, and the plan
+ * of what to change in the entity repo.
  *
  * @packageDocumentation
  */
 
 export * from './config';
+export * from './discovery';
 export * from './entity';
 export * from './filters';
+export * from './format';
+export * from './fs';
 export * from './mappings';
 export {
   allocateEntityNames,
@@ -15,4 +19,6 @@ export {
   resourceKey,
   slugify,
 } from './naming';
+export * from './plan';
+export * from './repo';
 export * from './types';

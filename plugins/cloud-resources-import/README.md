@@ -13,6 +13,7 @@ backend plugin share:
 - entity names and how they stay stable
 - the mapping registry: which fields the importer owns for each vendor and type
 - building entities from discovered resources
+- running the providers, and the plan of what to change in the entity repo
 
 See the epic, [#165](https://github.com/beverts312/backstage-v2/issues/165),
 for the packages that build on it.
@@ -94,6 +95,68 @@ export const exampleProvider: CloudProvider = {
   in `types`.
 - **Newer types.** Mappings for types that the installed
   `cloud-resources-common` doesn't know are skipped with a warning.
+
+## Running an import
+
+```ts
+import {
+  discoverResources,
+  formatPlan,
+  parseImportConfig,
+  planImport,
+  readRepoFiles,
+  applyPlanToDirectory,
+} from '@beverts312/backstage-plugin-cloud-resources-import';
+
+const config = parseImportConfig(rawConfig);
+const discovery = await discoverResources({ config, providers, logger });
+const files = await readRepoFiles(checkoutDir, config.repo.path);
+const plan = planImport({ config, discovery, files });
+console.log(formatPlan(plan));
+await applyPlanToDirectory(plan, checkoutDir);
+```
+
+`discoverResources` runs each source through its provider, one scope at a
+time. A scope that fails is recorded and the run carries on. Excluded
+resources, and types the source doesn't cover, are dropped.
+
+`planImport` compares what was found with the files under `repo.path`. The
+plan is plain JSON: the files to create, update and delete (with the field
+changes of each update), and the failed scopes, kept files, skipped resources
+and warnings. `formatPlan` turns it into text, and `summarizePlan` counts
+changes by vendor and type.
+
+### New and changed resources
+
+- A **new resource** gets a file at
+  `<path>/<vendor>/<account>/<type>/<name>.yaml`, with its owner, system,
+  environment and lifecycle from the tag mapping and defaults.
+- On a **re-import**, only the managed fields of a file are set or removed.
+  Every other field, the key order and comments stay as they are, and the
+  file's path and entity name never change. With nothing changed in the
+  cloud, the plan is empty.
+- When a resource's **type changes** (for example a Cloud Run service moving
+  from `function` to `container-service`), `spec.type` is changed in place,
+  and the fields the old type's mapping wrote are removed.
+- Files written by hand, files another config imported, files marked
+  `import: ignore` and files with more than one entity are never changed.
+  Their entity names are still taken, and references to them resolve.
+- A file that isn't valid YAML stops the run (`RepoParseError`), so the
+  importer never creates a second file for a resource it can't see.
+
+### Deletions
+
+A file this config created is deleted when its resource wasn't found, except:
+
+- when any scope of its vendor failed: nothing of that vendor is deleted
+- when its type wasn't discovered, for example because the source lists
+  `types`
+- when its vendor has no source in the config
+- when it's marked `import: ignore`
+
+If a run would delete more than `deletion.maxDeletePercent` of a vendor's
+files, `planImport` throws a `MassDeletionError`. Pass
+`allowMassDelete: true` when that's expected.
 
 ## Entity names
 

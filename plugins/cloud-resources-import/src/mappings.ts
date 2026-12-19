@@ -1,4 +1,7 @@
-import { isCloudResourceType } from '@beverts312/backstage-plugin-cloud-resources-common';
+import {
+  CloudResourceType,
+  isCloudResourceType,
+} from '@beverts312/backstage-plugin-cloud-resources-common';
 import { SourceConfig } from './config';
 import { ImportLogger, ResourceMapping } from './types';
 
@@ -33,7 +36,7 @@ export interface MappingRegistry {
    * The types to discover for a source: the source's `types`, or else every
    * type that isn't opt-in.
    */
-  typesFor(source: SourceConfig): string[];
+  typesFor(source: SourceConfig): CloudResourceType[];
 }
 
 const keyOf = (vendor: string, type: string) =>
@@ -90,7 +93,9 @@ export function createMappingRegistry(
           );
         }
       }
-      return source.types.filter(type => known.has(type));
+      return source.types.filter(type =>
+        known.has(type),
+      ) as CloudResourceType[];
     },
   };
 }

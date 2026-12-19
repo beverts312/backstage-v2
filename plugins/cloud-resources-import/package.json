@@ -2,7 +2,7 @@
   "name": "@beverts312/backstage-plugin-cloud-resources-import",
   "version": "0.1.0",
   "license": "Apache-2.0",
-  "description": "Core of the cloud resources importer: provider interface, config, naming and entity mapping",
+  "description": "Core of the cloud resources importer: provider interface, config, naming, entity mapping and import plans",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "publishConfig": {
@@ -33,6 +33,7 @@
   "dependencies": {
     "@backstage/catalog-model": "^1.10.3",
     "@beverts312/backstage-plugin-cloud-resources-common": "workspace:^",
+    "yaml": "^2.0.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {
