@@ -1,0 +1,44 @@
+{
+  "name": "@beverts312/backstage-plugin-cloud-resources-import",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "description": "Core of the cloud resources importer: provider interface, config, naming and entity mapping",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "publishConfig": {
+    "access": "public",
+    "main": "dist/index.cjs.js",
+    "types": "dist/index.d.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/beverts312/backstage-v2",
+    "directory": "plugins/cloud-resources-import"
+  },
+  "backstage": {
+    "role": "node-library",
+    "pluginId": "cloud-resources-import",
+    "pluginPackages": [
+      "@beverts312/backstage-plugin-cloud-resources-import"
+    ]
+  },
+  "scripts": {
+    "build": "backstage-cli package build",
+    "lint": "backstage-cli package lint",
+    "test": "backstage-cli package test",
+    "clean": "backstage-cli package clean",
+    "prepack": "backstage-cli package prepack",
+    "postpack": "backstage-cli package postpack"
+  },
+  "dependencies": {
+    "@backstage/catalog-model": "^1.10.3",
+    "@beverts312/backstage-plugin-cloud-resources-common": "workspace:^",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.36.8"
+  },
+  "files": [
+    "dist"
+  ]
+}

@@ -1,0 +1,114 @@
+# cloud-resources-import
+
+The core of the cloud resources importer. The importer discovers resources in
+cloud vendors and writes them as `Resource` entity YAML, one file per resource,
+to a Git repository that the catalog reads. People add owners, systems and
+other metadata to those files, and later imports keep their edits.
+
+This package has no cloud SDKs. It holds what the providers, the CLI and the
+backend plugin share:
+
+- the `CloudProvider` interface that each vendor's provider implements
+- the importer config and its schema
+- entity names and how they stay stable
+- the mapping registry: which fields the importer owns for each vendor and type
+- building entities from discovered resources
+
+See the epic, [#165](https://github.com/beverts312/backstage-v2/issues/165),
+for the packages that build on it.
+
+## Config
+
+The CLI reads the config from `cloud-import.yaml`; the backend plugin will read
+the same shape from app-config. Check it with `parseImportConfig`, which fills
+in defaults and throws an `ImportConfigError` that lists every problem.
+
+```yaml
+name: prod-clouds # lower case and dashes; goes in the source annotation
+repo:
+  owner: beverts312
+  name: catalog
+  branch: main # default
+  path: cloud-resources # default; the folder the files live under
+defaults:
+  owner: group:default/platform # required
+  namespace: default # default
+  lifecycle: production
+mapping: # tags that set fields people own, on new files only
+  owner: { tag: team, prefix: 'group:default/' }
+  environment: { tag: env, values: { prod: production } }
+  system: { tag: system }
+exclude: # for every source; each rule's fields must all match
+  - tags: { backstage-import: 'false' }
+  - { type: bucket, name: '*-logs' }
+deletion:
+  maxDeletePercent: 25 # default
+sources:
+  - vendor: cloudflare
+    accounts: ['abc123'] # provider options; the provider checks them
+    types: [dns-zone, bucket] # default: every type that isn't opt-in
+```
+
+## Providers
+
+A provider discovers one vendor's resources:
+
+```ts
+import { CloudProvider } from '@beverts312/backstage-plugin-cloud-resources-import';
+
+export const exampleProvider: CloudProvider = {
+  vendor: 'example',
+  mappings: [
+    { vendor: 'example', type: 'bucket', managedFields: ['versioning'] },
+  ],
+  async scopes(source) {
+    return [{ id: 'account-1' }];
+  },
+  async *discover(source, scope, { logger, signal }) {
+    yield {
+      vendor: 'example',
+      type: 'bucket',
+      externalId: 'bucket-1',
+      name: 'orders',
+      accountAlias: 'prod',
+      account: { externalId: 'account-1' },
+      spec: { versioning: true },
+      references: { encryptionKey: { externalId: 'key-1' } },
+      tags: { team: 'orders' },
+    };
+  },
+};
+```
+
+- **References are vendor ids.** A provider writes `{ externalId }`, and the
+  importer turns it into the target's entity name once every resource has
+  one. A reference to a resource that wasn't found is left out and reported.
+- **Managed fields.** Each mapping lists the spec fields the importer owns
+  for that vendor and type, on top of `type`, `vendor`, `externalId`,
+  `account` and `region`. A provider that returns any other field is a bug,
+  and `buildEntity` throws a `MappingError`.
+- **Scopes.** `scopes` lists what a source covers (for example account and
+  region), and `discover` runs once per scope. A scope that throws is
+  reported, and nothing in it is deleted.
+- **Opt-in types** (`optIn: true`) are imported only when a source lists them
+  in `types`.
+- **Newer types.** Mappings for types that the installed
+  `cloud-resources-common` doesn't know are skipped with a warning.
+
+## Entity names
+
+A resource is identified by its vendor and `externalId`, never by its file or
+entity name. A new resource is named `<account alias>-<name>` (accounts:
+`<vendor>-<name>`), in lower case with dashes. A name longer than 63
+characters, or one that is already taken, gets a short hash of the vendor id.
+Once a file exists its name is kept, even when the resource is renamed in the
+cloud, so references people add don't break.
+
+## Annotations
+
+| Annotation                                       | Meaning                                                                |
+| ------------------------------------------------ | ---------------------------------------------------------------------- |
+| `cloud-resources.beverts312.io/managed-by`       | `importer` on files the importer created. Only these are ever deleted. |
+| `cloud-resources.beverts312.io/source`           | The `name` of the config that imported the file.                       |
+| `cloud-resources.beverts312.io/import`           | Set to `ignore` to freeze a file: it is never updated or deleted.      |
+| `cloud-resources.beverts312.io/unmanaged-fields` | Comma-separated managed fields that a person has taken over.           |
