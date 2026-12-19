@@ -4489,6 +4489,17 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-cloud-resources-import@workspace:plugins/cloud-resources-import":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-cloud-resources-import@workspace:plugins/cloud-resources-import"
+  dependencies:
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/cli": "npm:^0.36.8"
+    "@beverts312/backstage-plugin-cloud-resources-common": "workspace:^"
+    zod: "npm:^4.0.0"
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-cloud-resources@workspace:^, @beverts312/backstage-plugin-cloud-resources@workspace:plugins/cloud-resources":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-cloud-resources@workspace:plugins/cloud-resources"
