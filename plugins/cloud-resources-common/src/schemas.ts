@@ -23,6 +23,7 @@ export const entityRefSchema = z.string().transform((value, ctx) => {
 });
 
 const text = z.string().trim().min(1);
+const count = z.number().int().nonnegative();
 const refs = z.array(entityRefSchema);
 
 const commonShape = {
@@ -180,6 +181,38 @@ export const cloudResourceSchemas = {
     service: entityRefSchema.optional(),
     subnet: entityRefSchema.optional(),
     dnsName: text.optional(),
+  }),
+  'api-gateway': resource({
+    protocol: text.optional(),
+    endpoint: text.optional(),
+    domains: z.array(text).optional(),
+    backends: refs.optional(),
+  }),
+  stream: resource({
+    engine: text.optional(),
+    partitions: count.optional(),
+    retention: text.optional(),
+    consumers: refs.optional(),
+    encryptionKey: entityRefSchema.optional(),
+  }),
+  'container-service': resource({
+    image: text.optional(),
+    desiredCount: count.optional(),
+    cluster: entityRefSchema.optional(),
+    subnets: refs.optional(),
+    identity: entityRefSchema.optional(),
+  }),
+  warehouse: resource({
+    engine: text.optional(),
+    endpoint: text.optional(),
+    encryptionKey: entityRefSchema.optional(),
+    subnets: refs.optional(),
+  }),
+  filesystem: resource({
+    protocol: z.enum(['nfs', 'smb']).optional(),
+    throughput: text.optional(),
+    encryptionKey: entityRefSchema.optional(),
+    subnets: refs.optional(),
   }),
 } satisfies Record<CloudResourceType, z.ZodType>;
 

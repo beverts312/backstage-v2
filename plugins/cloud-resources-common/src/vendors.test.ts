@@ -46,6 +46,13 @@ describe('getResourceTerm', () => {
     expect(getResourceTerm('azure', 'account')).toBe('Azure subscription');
   });
 
+  it('calls Cloud Run services container services', () => {
+    expect(getResourceTerm('google', 'container-service')).toBe(
+      'Cloud Run service',
+    );
+    expect(getResourceTerm('google', 'function')).toBe('Cloud Run function');
+  });
+
   it('falls back to the type name', () => {
     expect(getResourceTerm(undefined, 'dns-zone')).toBe('dns-zone');
     expect(getResourceTerm('unknown', 'vm')).toBe('vm');

@@ -91,6 +91,28 @@ export const DETAIL_FIELDS: Record<CloudResourceType, DetailField[]> = {
   ],
   firewall: [{ key: 'rules', label: 'Rules', format: formatFirewallRules }],
   'private-endpoint': [{ key: 'dnsName', label: 'DNS name' }],
+  'api-gateway': [
+    { key: 'protocol', label: 'Protocol' },
+    { key: 'endpoint', label: 'Endpoint' },
+    { key: 'domains', label: 'Domains' },
+  ],
+  stream: [
+    { key: 'engine', label: 'Engine' },
+    { key: 'partitions', label: 'Partitions' },
+    { key: 'retention', label: 'Retention' },
+  ],
+  'container-service': [
+    { key: 'image', label: 'Image' },
+    { key: 'desiredCount', label: 'Desired count' },
+  ],
+  warehouse: [
+    { key: 'engine', label: 'Engine' },
+    { key: 'endpoint', label: 'Endpoint' },
+  ],
+  filesystem: [
+    { key: 'protocol', label: 'Protocol' },
+    { key: 'throughput', label: 'Throughput' },
+  ],
 };
 
 interface FirewallRule {

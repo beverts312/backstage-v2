@@ -227,6 +227,15 @@ describe('DetailsCard', () => {
     expect(screen.getByText('203.0.113.10, 203.0.113.11')).toBeInTheDocument();
   });
 
+  it('shows numeric fields, including zero', async () => {
+    await renderCard(
+      <DetailsCard />,
+      resource({ type: 'container-service', image: 'web:1', desiredCount: 0 }),
+    );
+    expect(screen.getByText('Desired count')).toBeInTheDocument();
+    expect(screen.getByText('0')).toBeInTheDocument();
+  });
+
   it('describes rotation', async () => {
     await renderCard(
       <DetailsCard />,

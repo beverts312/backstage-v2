@@ -48,6 +48,11 @@ const aws: VendorDefinition = {
     gateway: 'VPC gateway',
     firewall: 'Security group',
     'private-endpoint': 'VPC endpoint',
+    'api-gateway': 'API Gateway API',
+    stream: 'Kinesis data stream',
+    'container-service': 'ECS service',
+    warehouse: 'Redshift cluster',
+    filesystem: 'EFS file system',
   },
   consoleUrl(externalId, type) {
     const match = AWS_ARN.exec(externalId);
@@ -78,7 +83,7 @@ const google: VendorDefinition = {
     cache: 'Memorystore instance',
     topic: 'Pub/Sub topic',
     cluster: 'GKE cluster',
-    function: 'Cloud Run service',
+    function: 'Cloud Run function',
     registry: 'Artifact Registry repository',
     vm: 'Compute Engine instance',
     'dns-zone': 'Cloud DNS zone',
@@ -90,6 +95,11 @@ const google: VendorDefinition = {
     gateway: 'Cloud NAT or VPN gateway',
     firewall: 'VPC firewall rule',
     'private-endpoint': 'Private Service Connect endpoint',
+    'api-gateway': 'API Gateway',
+    stream: 'Managed Kafka topic',
+    'container-service': 'Cloud Run service',
+    warehouse: 'BigQuery dataset',
+    filesystem: 'Filestore instance',
   },
   consoleUrl(externalId, type) {
     if (type === 'account') {
@@ -131,6 +141,11 @@ const azure: VendorDefinition = {
     gateway: 'NAT or VPN gateway',
     firewall: 'Network security group',
     'private-endpoint': 'Private endpoint',
+    'api-gateway': 'API Management service',
+    stream: 'Event Hub',
+    'container-service': 'Container App',
+    warehouse: 'Synapse workspace',
+    filesystem: 'Azure file share',
   },
   consoleUrl(externalId) {
     return externalId.startsWith('/subscriptions/')
@@ -152,6 +167,7 @@ const cloudflare: VendorDefinition = {
     'dns-zone': 'Zone',
     cdn: 'Zone',
     firewall: 'WAF ruleset',
+    'container-service': 'Container',
   },
   consoleUrl(externalId, type) {
     return type === 'account'

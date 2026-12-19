@@ -27,6 +27,11 @@ export const CLOUD_RESOURCE_TYPES = [
   'gateway',
   'firewall',
   'private-endpoint',
+  'api-gateway',
+  'stream',
+  'container-service',
+  'warehouse',
+  'filesystem',
 ] as const;
 
 /**

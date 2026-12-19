@@ -1,8 +1,8 @@
 import { CLOUD_RESOURCE_TYPES, isCloudResourceType } from './types';
 
 describe('isCloudResourceType', () => {
-  it('lists the 22 types', () => {
-    expect(CLOUD_RESOURCE_TYPES).toHaveLength(22);
+  it('lists the 27 types', () => {
+    expect(CLOUD_RESOURCE_TYPES).toHaveLength(27);
   });
 
   it.each(CLOUD_RESOURCE_TYPES)('accepts %s', type => {
