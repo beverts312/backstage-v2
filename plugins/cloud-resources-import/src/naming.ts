@@ -73,7 +73,8 @@ export function baseEntityName(resource: DiscoveredResource): string {
  *
  * Names already in the repo are kept, keyed by {@link resourceKey}: a
  * resource is never renamed once its file exists. A new resource whose name
- * is taken gets a short hash of its vendor id. New resources are named in
+ * is taken gets its type added (`prod-orders-queue`), and if that is taken
+ * too, a short hash of its vendor id. New resources are named in
  * order of their key, so the result does not depend on discovery order.
  *
  * @param resources - the resources found in this run
@@ -101,9 +102,12 @@ export function allocateEntityNames(
     }
     let name = baseEntityName(resource);
     if (taken.has(name)) {
-      name = withSuffix(name, shortHash(key));
-      for (let i = 2; taken.has(name); i++) {
-        name = withSuffix(name, shortHash(`${key}#${i}`));
+      // Same-named resources of different types are common, e.g. an
+      // `orders` database and an `orders` queue: try the type first.
+      const typed = withSuffix(name, resource.type);
+      name = typed;
+      for (let i = 1; taken.has(name); i++) {
+        name = withSuffix(typed, shortHash(i === 1 ? key : `${key}#${i}`));
       }
     }
     names.set(key, name);

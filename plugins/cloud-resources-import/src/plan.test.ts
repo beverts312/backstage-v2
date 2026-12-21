@@ -380,7 +380,7 @@ spec:
         [bucket],
         [{ path: 'cloud-resources/hand/db.yaml', content: component }],
       );
-      expect(result.changes[0].name).toMatch(/^prod-orders-[0-9a-f]{6}$/);
+      expect(result.changes[0].name).toBe('prod-orders-bucket');
     });
 
     it('stops on files it cannot parse', () => {

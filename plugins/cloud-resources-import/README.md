@@ -199,7 +199,8 @@ integration (including GitHub Apps).
 A resource is identified by its vendor and `externalId`, never by its file or
 entity name. A new resource is named `<account alias>-<name>` (accounts:
 `<vendor>-<name>`), in lower case with dashes. A name longer than 63
-characters, or one that is already taken, gets a short hash of the vendor id.
+characters gets a short hash of the vendor id. A name that is already taken
+gets the type added (`prod-orders-queue`), and a hash if that is taken too.
 Once a file exists its name is kept, even when the resource is renamed in the
 cloud, so references people add don't break.
 
