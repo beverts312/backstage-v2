@@ -69,7 +69,9 @@ backend.add(import('@beverts312/backstage-plugin-hue-backend'));
 backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-hue'));
 backend.add(hueFixturesPlugin);
 
-// For the Ubiquiti plugins
+backend.add(
+  import('@beverts312/backstage-plugin-catalog-backend-module-ubiquiti'),
+);
 backend.add(unifiFixturesPlugin);
 backend.add(githubFixturesPlugin);
 

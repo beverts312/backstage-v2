@@ -63,6 +63,7 @@
       "@beverts312/backstage-plugin-places-common"
     ],
     [
+      "@beverts312/backstage-plugin-catalog-backend-module-ubiquiti",
       "@beverts312/backstage-plugin-ubiquiti-common",
       "@beverts312/backstage-plugin-ubiquiti-node"
     ]

@@ -39,6 +39,7 @@
     "@beverts312/backstage-plugin-catalog-backend-module-cloud-resources": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-hue": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-places": "workspace:^",
+    "@beverts312/backstage-plugin-catalog-backend-module-ubiquiti": "workspace:^",
     "@beverts312/backstage-plugin-catalog-repo-node": "workspace:^",
     "@beverts312/backstage-plugin-cloud-resources-common": "workspace:^",
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^",

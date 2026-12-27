@@ -5,4 +5,11 @@
  */
 export { ubiquitiServiceRef } from './serviceRef';
 export { createUbiquitiService } from './createUbiquitiService';
+export {
+  getUbiquitiAssociationsPath,
+  readUbiquitiAssociations,
+} from './associations';
+export type { UbiquitiAssociation, UbiquitiAssociations } from './associations';
+export { readUbiquitiCatalogRepo } from './catalogRepo';
+export type { UbiquitiCatalogRepo } from './catalogRepo';
 export type { UbiquitiConsole, UbiquitiService } from './types';
