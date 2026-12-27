@@ -3,12 +3,15 @@ import {
   mockServices,
   ServiceFactoryTester,
 } from '@backstage/backend-test-utils';
-import { HueTargetRef } from '@beverts312/backstage-plugin-hue-common';
+import {
+  HueEvent,
+  HueTargetRef,
+} from '@beverts312/backstage-plugin-hue-common';
 import { createHueService } from './createHueService';
 import { hueServiceRef } from './serviceRef';
 import { FAKE_HUE, FakeHueBridge, RunningFakeHueBridge } from './testUtils';
 import { issueCertificate } from './__testUtils__/certificates';
-import { HueEvent, HueService } from './types';
+import { HueService } from './types';
 
 const target = (resourceId: string): HueTargetRef => ({
   bridge: 'home',

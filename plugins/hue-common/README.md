@@ -2,7 +2,7 @@
 
 Shared contract for the Philips Hue plugins.
 
-- **Types**: `HueResource` (a bridge, light, accessory, room or zone),
+- **Types**: `HueEvent`, `HueResource` (a bridge, light, accessory, room or zone),
   `HueState`, `HueStateChange` and `HueCapabilities`.
 - **`normalizeHueStateChange`**: checks a change. Setting a brightness, color
   or temperature turns a light on, and turning it off ignores the rest.
@@ -10,6 +10,9 @@ Shared contract for the Philips Hue plugins.
   permissions, and `huePermissions`.
 - **Color conversion**: `hexToXy` and `xyToHex` between `#rrggbb` and the CIE
   xy colors Hue uses, and `kelvinToMirek` and `mirekToKelvin`.
+- **API client**: `DefaultApiClient`, generated from the spec in
+  [hue-backend](../hue-backend/README.md). Run `yarn generate` there after
+  changing it.
 
 A color only sets hue and saturation. `#800000` and `#ff0000` are the same red;
 how bright it is comes from `brightness`.

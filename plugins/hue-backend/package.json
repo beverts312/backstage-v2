@@ -1,0 +1,60 @@
+{
+  "name": "@beverts312/backstage-plugin-hue-backend",
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "description": "Backend for the Philips Hue plugin: an API to read and control lights, and live updates",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "publishConfig": {
+    "access": "public",
+    "main": "dist/index.cjs.js",
+    "types": "dist/index.d.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/beverts312/backstage-v2",
+    "directory": "plugins/hue-backend"
+  },
+  "backstage": {
+    "role": "backend-plugin",
+    "pluginId": "hue",
+    "pluginPackages": [
+      "@beverts312/backstage-plugin-hue-backend",
+      "@beverts312/backstage-plugin-hue-common",
+      "@beverts312/backstage-plugin-hue-node"
+    ]
+  },
+  "scripts": {
+    "start": "backstage-cli package start",
+    "build": "backstage-cli package build",
+    "lint": "backstage-cli package lint",
+    "test": "backstage-cli package test",
+    "clean": "backstage-cli package clean",
+    "prepack": "backstage-cli package prepack",
+    "postpack": "backstage-cli package postpack",
+    "generate": "backstage-repo-tools package schema openapi generate --server --client-package plugins/hue-common"
+  },
+  "dependencies": {
+    "@backstage/backend-defaults": "^0.19.0",
+    "@backstage/backend-openapi-utils": "^0.7.4",
+    "@backstage/backend-plugin-api": "^1.12.0",
+    "@backstage/errors": "^1.4.0",
+    "@backstage/plugin-permission-common": "^0.9.13",
+    "@backstage/plugin-signals-node": "^0.2.7",
+    "@beverts312/backstage-plugin-hue-common": "workspace:^",
+    "@beverts312/backstage-plugin-hue-node": "workspace:^",
+    "express": "^4.14.0"
+  },
+  "devDependencies": {
+    "@backstage/backend-test-utils": "^1.12.0",
+    "@backstage/cli": "^0.36.8",
+    "@backstage/repo-tools": "^0.19.3",
+    "@types/express": "^4.17.6",
+    "@types/supertest": "^7.0.0",
+    "supertest": "^7.0.0",
+    "yaml": "^2.0.0"
+  },
+  "files": [
+    "dist"
+  ]
+}

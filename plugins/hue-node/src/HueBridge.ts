@@ -8,6 +8,7 @@ import {
 } from '@backstage/errors';
 import {
   hexToXy,
+  HueEvent,
   HueResource,
   HueState,
   HueStateChange,
@@ -20,7 +21,7 @@ import { ClipClient } from './ClipClient';
 import { CommandQueue, TooManyRequestsError } from './CommandQueue';
 import { HueBridgeConfig } from './config';
 import { HueCommandError } from './errors';
-import { HueBridgeStatus, HueEvent } from './types';
+import { HueBridgeStatus } from './types';
 
 const CONNECT_WAIT_MS = 5_000;
 const MIN_RETRY_MS = 1_000;

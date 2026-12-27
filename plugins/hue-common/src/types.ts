@@ -85,3 +85,17 @@ export interface HueStateChange {
   /** Kelvin. A light uses the closest value it supports. */
   temperature?: number;
 }
+
+/**
+ * Something that changed on a bridge, whoever changed it:
+ *
+ * - `state`: the state of these lights, rooms and zones
+ * - `resources`: something was added, removed, renamed or moved
+ * - `connection`: the bridge was connected or lost
+ *
+ * @public
+ */
+export type HueEvent =
+  | { type: 'state'; bridge: string; resourceIds: string[] }
+  | { type: 'resources'; bridge: string }
+  | { type: 'connection'; bridge: string; connected: boolean };
