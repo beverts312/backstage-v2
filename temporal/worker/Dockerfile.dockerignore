@@ -6,6 +6,7 @@
 !.yarn/releases
 !packages/*/package.json
 !plugins/*/package.json
+!plugins/catalog-repo-node/src
 !plugins/cloud-resources-common/src
 !plugins/cloud-resources-import*/src
 !temporal/worker
