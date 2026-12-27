@@ -16,11 +16,11 @@ Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`
 
 `examples/org.yaml` is loaded into the catalog:
 
-| User                 | Groups                                                             | In the glossary                                 | In the calendar                                    | In pages                                                             | With Hue lights                           |
-| -------------------- | ------------------------------------------------------------------ | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------- |
-| `user:default/admin` | `glossary-admins`, `calendar-admins`, `pages-admins`, `hue-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             | an admin (`hue.admins`), may control them |
-| `user:default/alice` | `sre`                                                              | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | may only see them                         |
-| `user:default/bob`   | none                                                               | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                         |
+| User                 | Groups                                                                                | In the glossary                                 | In the calendar                                    | In pages                                                             | With Hue lights                           | With UniFi networks                                         |
+| -------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------- |
+| `user:default/admin` | `glossary-admins`, `calendar-admins`, `pages-admins`, `hue-admins`, `ubiquiti-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             | an admin (`hue.admins`), may control them | an admin (`ubiquiti.admins`), may also import and associate |
+| `user:default/alice` | `sre`, `ubiquiti-readers`                                                             | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | may only see them                         | a reader (`ubiquiti.readers`), may only see clients         |
+| `user:default/bob`   | none                                                                                  | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                         | may not see clients                                         |
 
 `examples/catalog.yaml` adds the `developer-portal` and `payments` systems
 and the `payments-api` and `status-page` components, which some example
@@ -106,3 +106,39 @@ curl -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/admin"}' \
   -d '{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}' \
   http://localhost:7007/api/mcp-actions/v1
 ```
+
+## Fake UniFi console and GitHub
+
+These are for the Ubiquiti plugins
+([#203](https://github.com/beverts312/backstage-v2/issues/203)). The backend and
+pages that use them come later, so for now you can only call them directly.
+
+The console runs at `/fixtures/unifi`, and is the `home` console in
+`app-config.yaml`. It has what is described in
+[ubiquiti-node](../../plugins/ubiquiti-node/README.md#without-a-console):
+
+```sh
+curl -H 'X-API-KEY: fake-api-key' \
+  http://localhost:7007/fixtures/unifi/proxy/network/integration/v1/sites/51000000-0000-4000-8000-000000000001/clients
+```
+
+GitHub runs at `/fixtures/github`, and is the only one in
+`integrations.github`, so nothing here can open a real pull request. It has one
+repo, `https://github.example/example/catalog`, with
+`examples/catalog-repo.yaml` as `entities/home.yaml`. These are for trying to
+associate entities with a site:
+
+| Entity                                        | Has a file in the repo | Client on the console |
+| --------------------------------------------- | ---------------------- | --------------------- |
+| `resource:default/media-player`               | yes                    | Media player          |
+| `resource:default/doorbell`                   | yes                    | Doorbell              |
+| `resource:default/hue-bridge-home` (from Hue) | no                     | Hue Bridge            |
+
+A pull request's link shows what it changes. To merge number 100:
+
+```sh
+curl -X PUT -H 'Authorization: Bearer fake-token' \
+  http://localhost:7007/fixtures/github/repos/example/catalog/pulls/100/merge
+```
+
+Both start over when the backend does.

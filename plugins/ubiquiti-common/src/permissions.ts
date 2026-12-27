@@ -1,0 +1,43 @@
+import { createPermission } from '@backstage/plugin-permission-common';
+
+/**
+ * Permission to see the clients that are connected to a site.
+ *
+ * @public
+ */
+export const ubiquitiClientReadPermission = createPermission({
+  name: 'ubiquiti.client.read',
+  attributes: { action: 'read' },
+});
+
+/**
+ * Permission to import clients into the catalog, by pull request.
+ *
+ * @public
+ */
+export const ubiquitiClientImportPermission = createPermission({
+  name: 'ubiquiti.client.import',
+  attributes: { action: 'create' },
+});
+
+/**
+ * Permission to associate catalog entities with a site, or undo that, by pull
+ * request.
+ *
+ * @public
+ */
+export const ubiquitiEntityAssociatePermission = createPermission({
+  name: 'ubiquiti.entity.associate',
+  attributes: { action: 'update' },
+});
+
+/**
+ * All permissions defined by the Ubiquiti plugin.
+ *
+ * @public
+ */
+export const ubiquitiPermissions = [
+  ubiquitiClientReadPermission,
+  ubiquitiClientImportPermission,
+  ubiquitiEntityAssociatePermission,
+];

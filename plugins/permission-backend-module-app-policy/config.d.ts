@@ -26,4 +26,16 @@ export interface Config {
      */
     admins?: string[];
   };
+  ubiquiti?: {
+    /**
+     * User or group entity refs whose members may see the clients that are
+     * connected to a UniFi site.
+     */
+    readers?: string[];
+    /**
+     * User or group entity refs whose members may see connected clients,
+     * import them into the catalog and associate entities with a site.
+     */
+    admins?: string[];
+  };
 }

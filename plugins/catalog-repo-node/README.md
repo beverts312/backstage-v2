@@ -70,3 +70,23 @@ Any other Octokit client works too, or anything with its `request` method.
 order, formatting and other entities in the file stay as they are. An entity
 written in a less common layout, such as `metadata: { name: tv }`, still gets
 the right content, but its file may be reformatted.
+
+## Without GitHub
+
+`FakeGithub` behaves like GitHub for one repo, for tests and local development.
+It is a `client` itself, and also works over HTTP in the place of GitHub's API:
+
+```ts
+import { FakeGithub } from '@beverts312/backstage-plugin-catalog-repo-node/testUtils';
+
+const github = new FakeGithub({ 'entities/tv.yaml': 'kind: Resource' });
+await publishPullRequest({ client: github, ... });
+github.merge(100); // the first pull request's number
+github.filesOn('main');
+
+const server = await github.listen(); // use server.url as `apiBaseUrl`
+await server.close();
+```
+
+Over HTTP, the token is `fake-token`.
+[`packages/dev-backend`](../../packages/dev-backend/README.md) runs one.

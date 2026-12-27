@@ -78,6 +78,33 @@ Node.js already trusts, such as one from Let's Encrypt. If the certificate
 changes, the console shows as unavailable with the reason until you update the
 config. Verification cannot be turned off.
 
+## Without a console
+
+`FakeUnifiConsole` behaves like a console, for tests and local development. It
+has two sites, with the IDs of everything in `FAKE_UNIFI`:
+
+- **Home** (`default`): a router, a switch, two access points, of which one is
+  offline, and five clients. Two are wired, two are wireless, of which one has a
+  randomized MAC address, and one is on VPN.
+- **Cabin** (`cabin01`): a router, and no clients.
+
+```ts
+import {
+  FAKE_UNIFI,
+  FakeUnifiConsole,
+} from '@beverts312/backstage-plugin-ubiquiti-node/testUtils';
+
+const fake = new FakeUnifiConsole();
+const server = await fake.listen(); // use server.url as `host`
+fake.renameSite(FAKE_UNIFI.home, 'House');
+fake.disconnectClient(FAKE_UNIFI.phone);
+await server.close(); // the console is offline
+```
+
+The API key is `FAKE_UNIFI.apiKey`. A console over `http://` is only allowed on
+`localhost`. [`packages/dev-backend`](../../packages/dev-backend/README.md) runs
+one.
+
 > This follows Ubiquiti's API specs for Network 9.1 to 11.1, and has not been
 > tried with a real console yet. That is
 > [#194](https://github.com/beverts312/backstage-v2/issues/194).

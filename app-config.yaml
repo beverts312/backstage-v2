@@ -307,6 +307,12 @@ calendar:
 hue:
   # Users and groups who may control Philips Hue lights.
   admins: []
+ubiquiti:
+  # Users and groups who may see the clients connected to a UniFi site.
+  readers: []
+  # Users and groups who may also import clients into the catalog and associate
+  # entities with a site.
+  admins: []
 rss:
   # How long a fetched feed is served from cache.
   cacheTtlMinutes: 15

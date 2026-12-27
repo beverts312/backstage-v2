@@ -32,6 +32,12 @@ import {
   pagesPageReadPermission,
   pagesPageUpdatePermission,
 } from '@beverts312/backstage-plugin-pages-common';
+import {
+  ubiquitiClientImportPermission,
+  ubiquitiClientReadPermission,
+  ubiquitiEntityAssociatePermission,
+  ubiquitiPermissions,
+} from '@beverts312/backstage-plugin-ubiquiti-common';
 import { AppPermissionPolicy } from './AppPermissionPolicy';
 
 const ADMINS = 'group:default/admins';
@@ -266,6 +272,66 @@ describe('hue rules', () => {
   it('has a rule for every hue permission', async () => {
     for (const permission of huePermissions) {
       await expect(policy.handle({ permission })).resolves.toEqual(DENY);
+    }
+  });
+});
+
+describe('ubiquiti rules', () => {
+  const READERS = 'group:default/team-a';
+  const { ALLOW, DENY } = AuthorizeResult;
+  const policy = createPolicy({
+    ubiquiti: { readers: [READERS], admins: [ADMINS] },
+  });
+  const decide = async (
+    permission: (typeof ubiquitiPermissions)[number],
+    appPolicy = policy,
+  ) => {
+    const [ofAdmin, ofReader, ofOther, ofNobody] = await Promise.all(
+      [admin, teamMember, alice, undefined].map(user =>
+        appPolicy.handle({ permission }, user),
+      ),
+    );
+    return {
+      admin: ofAdmin.result,
+      reader: ofReader.result,
+      other: ofOther.result,
+      nobody: ofNobody.result,
+    };
+  };
+
+  it('lets readers and admins see clients', async () => {
+    expect(await decide(ubiquitiClientReadPermission)).toEqual({
+      admin: ALLOW, // though not listed as a reader
+      reader: ALLOW,
+      other: DENY,
+      nobody: DENY,
+    });
+  });
+
+  it.each([ubiquitiClientImportPermission, ubiquitiEntityAssociatePermission])(
+    'lets only admins use $name',
+    async permission => {
+      expect(await decide(permission)).toEqual({
+        admin: ALLOW,
+        reader: DENY,
+        other: DENY,
+        nobody: DENY,
+      });
+    },
+  );
+
+  it.each([
+    ['nothing is configured', {}],
+    ['both lists are empty', { ubiquiti: { readers: [], admins: [] } }],
+    ['only other plugins have admins', { hue: { admins: [ADMINS, READERS] } }],
+  ])('denies everyone everything when %s', async (_, config) => {
+    for (const permission of ubiquitiPermissions) {
+      expect(await decide(permission, createPolicy(config))).toEqual({
+        admin: DENY,
+        reader: DENY,
+        other: DENY,
+        nobody: DENY,
+      });
     }
   });
 });

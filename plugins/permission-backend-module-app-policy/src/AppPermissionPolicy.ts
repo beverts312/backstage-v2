@@ -13,6 +13,7 @@ import { calendarPolicy } from './calendarPolicy';
 import { glossaryPolicy } from './glossaryPolicy';
 import { huePolicy } from './huePolicy';
 import { pagesPolicy } from './pagesPolicy';
+import { ubiquitiPolicy } from './ubiquitiPolicy';
 
 /** Decides one plugin's permissions. */
 type PluginPolicy = (
@@ -28,6 +29,8 @@ export interface PolicyContext {
   ownershipEntityRefs(): Promise<string[]>;
   /** Whether the user is in one of the groups in `<plugin>.admins`. */
   isAdmin(plugin: string): Promise<boolean>;
+  /** Whether the user is in one of the groups in `<plugin>.readers`. */
+  isReader(plugin: string): Promise<boolean>;
 }
 
 /**
@@ -37,20 +40,22 @@ export interface PolicyContext {
  * @public
  */
 export class AppPermissionPolicy implements PermissionPolicy {
-  private readonly admins: Map<string, string[]>;
+  /** The groups in each setting, such as `pages.admins`. */
+  private readonly groups: Map<string, string[]>;
   private readonly plugins: Record<string, PluginPolicy> = {
     pages: pagesPolicy,
     glossary: glossaryPolicy,
     calendar: calendarPolicy,
     hue: huePolicy,
+    ubiquiti: ubiquitiPolicy,
   };
 
   constructor(config: Config, private readonly userInfo: UserInfoService) {
-    this.admins = new Map(
-      ['pages', 'glossary', 'calendar', 'hue'].map(plugin => [
-        plugin,
-        config.getOptionalStringArray(`${plugin}.admins`) ?? [],
-      ]),
+    this.groups = new Map(
+      [
+        ...Object.keys(this.plugins).map(plugin => `${plugin}.admins`),
+        'ubiquiti.readers',
+      ].map(key => [key, config.getOptionalStringArray(key) ?? []]),
     );
   }
 
@@ -77,17 +82,19 @@ export class AppPermissionPolicy implements PermissionPolicy {
         .then(info => info.ownershipEntityRefs);
       return refs;
     };
+    const isIn = async (key: string) => {
+      const groups = this.groups.get(key) ?? [];
+      if (!user || groups.length === 0) {
+        return false;
+      }
+      const owned = await ownershipEntityRefs();
+      return groups.some(group => owned.includes(group.toLowerCase()));
+    };
     return {
       user,
       ownershipEntityRefs,
-      isAdmin: async plugin => {
-        const groups = this.admins.get(plugin) ?? [];
-        if (!user || groups.length === 0) {
-          return false;
-        }
-        const owned = await ownershipEntityRefs();
-        return groups.some(group => owned.includes(group.toLowerCase()));
-      },
+      isAdmin: plugin => isIn(`${plugin}.admins`),
+      isReader: plugin => isIn(`${plugin}.readers`),
     };
   }
 }

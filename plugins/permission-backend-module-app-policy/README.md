@@ -25,6 +25,9 @@ calendar:
 hue:
   admins:
     - group:default/home
+ubiquiti:
+  admins:
+    - group:default/home
 ```
 
 ## Rules
@@ -59,3 +62,14 @@ hue:
 
   With no `hue.admins`, nobody can control lights. The state of lights can
   hint at whether someone is home, so think about who can sign in.
+
+- `ubiquiti.*`:
+
+  | permission                                            | admin | reader | anyone else |
+  | ----------------------------------------------------- | ----- | ------ | ----------- |
+  | `ubiquiti.client.read`                                | allow | allow  | deny        |
+  | `ubiquiti.client.import`, `ubiquiti.entity.associate` | allow | deny   | deny        |
+
+  Readers are the users and groups listed under `ubiquiti.readers`. With
+  neither setting, everything is denied, even to signed-in users: the list of
+  clients shows who is home and what they own.

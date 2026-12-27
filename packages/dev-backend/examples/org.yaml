@@ -44,6 +44,26 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
+  name: ubiquiti-admins
+  title: Ubiquiti admins
+  description: Listed under `ubiquiti.admins`, so they may import clients.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: ubiquiti-readers
+  title: Ubiquiti readers
+  description: Listed under `ubiquiti.readers`, so they may see clients.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
   name: sre
   title: Site Reliability Engineering
 spec:
@@ -66,7 +86,14 @@ metadata:
 spec:
   profile:
     displayName: Ada Admin
-  memberOf: [glossary-admins, calendar-admins, pages-admins, hue-admins]
+  memberOf:
+    [
+      glossary-admins,
+      calendar-admins,
+      pages-admins,
+      hue-admins,
+      ubiquiti-admins,
+    ]
 ---
 apiVersion: backstage.io/v1alpha1
 kind: User
@@ -75,7 +102,7 @@ metadata:
 spec:
   profile:
     displayName: Alice Owner
-  memberOf: [sre]
+  memberOf: [sre, ubiquiti-readers]
 ---
 apiVersion: backstage.io/v1alpha1
 kind: User
