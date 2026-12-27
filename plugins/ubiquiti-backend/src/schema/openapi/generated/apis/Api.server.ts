@@ -12,8 +12,19 @@ import { GetHealth200Response } from '../models/GetHealth200Response.model';
 export type GetHealth = {
   response: GetHealth200Response;
 };
+import { UbiquitiConnectedClientList } from '../models/UbiquitiConnectedClientList.model';
 import { UbiquitiDeviceList } from '../models/UbiquitiDeviceList.model';
 
+/**
+ * @public
+ */
+export type ListClients = {
+  path: {
+    console: string;
+    site: string;
+  };
+  response: UbiquitiConnectedClientList | Error;
+};
 /**
  * @public
  */
@@ -27,6 +38,8 @@ export type ListDevices = {
 
 export type EndpointMap = {
   '#get|/health': GetHealth;
+
+  '#get|/consoles/{console}/sites/{site}/clients': ListClients;
 
   '#get|/consoles/{console}/sites/{site}/devices': ListDevices;
 };

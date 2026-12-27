@@ -1,7 +1,7 @@
 # ubiquiti-backend
 
 The backend of the Ubiquiti UniFi plugin. It lets users see the live status of
-the sites on the consoles in the app config.
+the sites on the consoles in the app config, and the clients that are connected.
 
 ## Installation
 
@@ -16,9 +16,10 @@ connect a console. Without one, the plugin does nothing.
 ## Permissions
 
 `ubiquiti.device.read` is to see the live status of devices, with their IP
-addresses and firmware versions. It is a basic permission.
+addresses and firmware versions. `ubiquiti.client.read` is to see the clients
+that are connected to a site. Both are basic permissions.
 
-**Your permission policy decides who has it.** Backstage's default policy
+**Your permission policy decides who has them.** Backstage's default policy
 allows everything to everyone who is signed in. In this repository, only members
 of these groups do:
 
@@ -38,9 +39,26 @@ catalog can see those.
 | Method and path                                | Permission             | Does                                   |
 | ---------------------------------------------- | ---------------------- | -------------------------------------- |
 | `GET /consoles/{console}/sites/{site}/devices` | `ubiquiti.device.read` | The devices of a site and their status |
+| `GET /consoles/{console}/sites/{site}/clients` | `ubiquiti.client.read` | The clients that are connected now     |
 
 An unknown console or site gives a 404. A console that is offline or refuses the
 API key gives a 503, and the log has the reason.
+
+### Clients in the catalog
+
+Each client has a `catalog.status`, by its MAC address:
+
+| Status            | Means                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| `in-catalog`      | An entity has it as `ubiquiti.beverts312.io/client-mac`, or in the site's associations file   |
+| `in-pull-request` | An open pull request in the catalog repo, from a branch that starts with `ubiquiti/`, adds it |
+| `not-in-catalog`  | Neither                                                                                       |
+| `unknown`         | No entity was found, but the catalog repo can't be read. The log has the reason               |
+
+`entityRef` is missing for an entity that the caller may not read, so they learn
+that the client is in the catalog, but not as what. The catalog repo is read at
+most every 30 seconds. It is the one in `ubiquiti.catalogRepo`; without that,
+only the annotation counts.
 
 The spec is in `src/schema/openapi.yaml`. After changing it, run `yarn generate`
 to update the server types here and the client in

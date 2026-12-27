@@ -8,6 +8,7 @@ export { setEntityAnnotations } from './annotations';
 export {
   closePullRequest,
   getBranchSha,
+  listOpenPullRequests,
   publishPullRequest,
   readGithubRepoFiles,
 } from './github';
@@ -19,6 +20,7 @@ export type {
   GithubClient,
   GithubRepo,
   GithubRepoFiles,
+  OpenPullRequest,
   PublishPullRequestOptions,
   PublishPullRequestResult,
   RepoFile,

@@ -4,7 +4,7 @@ info:
   version: '1'
   description: >-
     The Ubiquiti UniFi plugin API: the live status of the sites on the
-    configured consoles.
+    configured consoles, and the clients that are connected to them.
   license:
     name: UNLICENSED
 servers:
@@ -47,6 +47,25 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UbiquitiDeviceList'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /consoles/{console}/sites/{site}/clients:
+    parameters:
+      - $ref: '#/components/parameters/console'
+      - $ref: '#/components/parameters/site'
+    get:
+      operationId: ListClients
+      tags: [Sites]
+      summary: >-
+        List the clients that are connected to a site now, and whether each is
+        in the catalog.
+      responses:
+        '200':
+          description: The clients.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UbiquitiConnectedClientList'
         default:
           $ref: '#/components/responses/ErrorResponse'
 components:
@@ -134,3 +153,66 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/UbiquitiDeviceStatus'
+    UbiquitiClientCatalogStatus:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [in-catalog, in-pull-request, not-in-catalog, unknown]
+          description: >-
+            `unknown` if no entity was found, but the catalog repo could not be
+            read to be sure.
+        entityRef:
+          type: string
+          description: >-
+            The entity for a client that is `in-catalog`. Missing if the caller
+            may not read it.
+        pullRequestUrl:
+          type: string
+          description: >-
+            The open pull request that adds a client that is `in-pull-request`.
+    UbiquitiConnectedClient:
+      type: object
+      additionalProperties: false
+      required: [id, name, type, hasRandomizedMacAddress, catalog]
+      properties:
+        id:
+          type: string
+          description: UniFi's ID.
+        name:
+          type: string
+        type:
+          type: string
+          enum: [wired, wireless, vpn, teleport, other]
+        macAddress:
+          type: string
+          description: >-
+            In lower case, with colons. Missing for VPN and Teleport clients.
+        hasRandomizedMacAddress:
+          type: boolean
+          description: >-
+            Whether the client made up its MAC address, so it may have another
+            one next time.
+        ipAddress:
+          type: string
+        connectedAt:
+          type: string
+          description: ISO 8601.
+        deviceRef:
+          type: string
+          description: >-
+            The entity of the switch, access point or router it is connected
+            to. Missing if there is none that the caller may read.
+        catalog:
+          $ref: '#/components/schemas/UbiquitiClientCatalogStatus'
+    UbiquitiConnectedClientList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UbiquitiConnectedClient'

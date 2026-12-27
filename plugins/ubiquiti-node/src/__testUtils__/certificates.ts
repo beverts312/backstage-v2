@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import { md, pki } from 'node-forge';
 
 export interface TestCertificate {
@@ -13,7 +14,8 @@ export function issueCertificate(
   const keys = pki.rsa.generateKeyPair(2048);
   const certificate = pki.createCertificate();
   certificate.publicKey = keys.publicKey;
-  certificate.serialNumber = `00${Math.random().toString(16).slice(2, 14)}`;
+  // Not `00` first: with another `00` after it, Node.js rejects the certificate.
+  certificate.serialNumber = `01${randomBytes(8).toString('hex')}`;
   certificate.validity.notBefore = new Date(Date.now() - 3600_000);
   certificate.validity.notAfter = new Date(Date.now() + 3600_000);
   certificate.setSubject([{ name: 'commonName', value: name }]);

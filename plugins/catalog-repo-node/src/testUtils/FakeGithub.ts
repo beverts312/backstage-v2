@@ -11,6 +11,14 @@ class HttpError extends Error {
     super(message);
   }
 }
+/** One page of a list, as GitHub gives it. */
+const pageOf = <T>(items: T[], p: Record<string, any>): T[] => {
+  const size = Number(p.per_page ?? 30);
+  const start = (Number(p.page ?? 1) - 1) * size;
+  return items.slice(start, start + size);
+};
+const blobSha = (content: string) =>
+  `blob:${Buffer.from(content).toString('base64')}`;
 const notFound = () => new HttpError(404, 'Not Found');
 
 /** Options for a {@link FakeGithub}. @public */
@@ -34,6 +42,8 @@ export interface FakePullRequest {
   title: string;
   body: string;
   html_url: string;
+  /** Set it to make the pull request look like one from a fork. */
+  fromFork?: boolean;
 }
 
 /** A fake GitHub that is listening. @public */
@@ -57,6 +67,7 @@ const ROUTES = [
   'DELETE /repos/{owner}/{repo}/git/refs/{ref}',
   'GET /repos/{owner}/{repo}/pulls',
   'POST /repos/{owner}/{repo}/pulls',
+  'GET /repos/{owner}/{repo}/pulls/{pull_number}/files',
   'PATCH /repos/{owner}/{repo}/pulls/{pull_number}',
   'PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge',
   'POST /repos/{owner}/{repo}/issues/{issue_number}/comments',
@@ -212,7 +223,7 @@ export class FakeGithub implements GithubClient {
             tree: [...files].map(([path, content]) => ({
               path,
               type: 'blob',
-              sha: `blob:${Buffer.from(content).toString('base64')}`,
+              sha: blobSha(content),
             })),
           },
         };
@@ -260,11 +271,36 @@ export class FakeGithub implements GithubClient {
         return { data: {} };
       case 'GET /repos/{owner}/{repo}/pulls':
         return {
-          data: this.pulls.filter(
-            pr =>
-              pr.state === p.state &&
-              `${p.owner}:${pr.head}` === p.head &&
-              pr.base === p.base,
+          data: pageOf(
+            this.pulls.filter(
+              pr =>
+                pr.state === p.state &&
+                (!p.head || `${p.owner}:${pr.head}` === p.head) &&
+                pr.base === p.base,
+            ),
+            p,
+          ).map(pr => ({
+            ...pr,
+            head: { ref: pr.head, repo: { id: pr.fromFork ? 2 : 1 } },
+            base: { ref: pr.base, repo: { id: 1 } },
+          })),
+        };
+      case 'GET /repos/{owner}/{repo}/pulls/{pull_number}/files':
+        return {
+          data: pageOf(
+            this.changesOf(this.pullRequest(p.pull_number)).map(
+              ({ path, before, after }) => {
+                let status = 'modified';
+                if (before === undefined) status = 'added';
+                if (after === undefined) status = 'removed';
+                return {
+                  filename: path,
+                  status,
+                  sha: blobSha(after ?? before ?? ''),
+                };
+              },
+            ),
+            p,
           ),
         };
       case 'POST /repos/{owner}/{repo}/pulls': {
@@ -350,17 +386,25 @@ export class FakeGithub implements GithubClient {
   private describe(pr: FakePullRequest): string {
     const state = pr.merged ? 'merged' : pr.state;
     const lines = [`#${pr.number} ${pr.title} (${state})`, '', pr.body];
-    const head = this.commits.get(this.refs.get(`heads/${pr.head}`) ?? '');
-    if (head) {
-      const before = this.trees.get(this.commits.get(head.parents[0])!.tree)!;
-      const after = this.trees.get(head.tree)!;
-      for (const path of new Set([...before.keys(), ...after.keys()])) {
-        if (before.get(path) !== after.get(path)) {
-          lines.push('', `--- ${path}`, after.get(path) ?? '(deleted)');
-        }
-      }
+    for (const { path, after } of this.changesOf(pr)) {
+      lines.push('', `--- ${path}`, after ?? '(deleted)');
     }
     return `${lines.join('\n')}\n`;
+  }
+
+  /** The files a pull request changes. None if its branch is gone. */
+  private changesOf(pr: FakePullRequest) {
+    const head = this.commits.get(this.refs.get(`heads/${pr.head}`) ?? '');
+    if (!head) return [];
+    const before = this.trees.get(this.commits.get(head.parents[0])!.tree)!;
+    const after = this.trees.get(head.tree)!;
+    return [...new Set([...before.keys(), ...after.keys()])]
+      .map(path => ({
+        path,
+        before: before.get(path),
+        after: after.get(path),
+      }))
+      .filter(change => change.before !== change.after);
   }
 }
 

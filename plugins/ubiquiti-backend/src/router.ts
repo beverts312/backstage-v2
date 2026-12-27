@@ -9,12 +9,16 @@ import {
   BasicPermission,
 } from '@backstage/plugin-permission-common';
 import {
+  isRandomizedMacAddress,
+  ubiquitiClientReadPermission,
+  UbiquitiConnectedClient,
   UbiquitiDevice,
   ubiquitiDeviceReadPermission,
   UbiquitiDeviceStatus,
 } from '@beverts312/backstage-plugin-ubiquiti-common';
 import { UbiquitiService } from '@beverts312/backstage-plugin-ubiquiti-node';
 import express from 'express';
+import { ClientMatcher } from './ClientMatcher';
 import { createOpenApiRouter } from './schema/openapi';
 
 const toStatus = (device: UbiquitiDevice): UbiquitiDeviceStatus => ({
@@ -30,6 +34,7 @@ const toStatus = (device: UbiquitiDevice): UbiquitiDeviceStatus => ({
 export interface RouterOptions {
   httpAuth: HttpAuthService;
   logger: LoggerService;
+  matcher: ClientMatcher;
   permissions: PermissionsService;
   ubiquiti: UbiquitiService;
 }
@@ -37,7 +42,7 @@ export interface RouterOptions {
 export async function createRouter(
   options: RouterOptions,
 ): Promise<express.Router> {
-  const { httpAuth, logger, permissions, ubiquiti } = options;
+  const { httpAuth, logger, matcher, permissions, ubiquiti } = options;
   const router = await createOpenApiRouter({ middleware: [express.json()] });
 
   async function authorize(req: express.Request, permission: BasicPermission) {
@@ -48,6 +53,7 @@ export async function createRouter(
     if (result !== AuthorizeResult.ALLOW) {
       throw new NotAllowedError(`Needs the permission ${permission.name}`);
     }
+    return credentials;
   }
 
   /** Reads a console. The log says why that failed, and the caller only that. */
@@ -78,6 +84,42 @@ export async function createRouter(
       ubiquiti.listDevices({ console, site }),
     );
     res.json({ items: devices.map(toStatus) });
+  });
+
+  router.get('/consoles/:console/sites/:site/clients', async (req, res) => {
+    const credentials = await authorize(
+      req as express.Request,
+      ubiquitiClientReadPermission,
+    );
+    const { console, site } = req.params;
+    const [clients, devices] = await read(
+      console,
+      Promise.all([
+        ubiquiti.listClients({ console, site }),
+        ubiquiti.listDevices({ console, site }),
+      ]),
+    );
+    const matches = await matcher.match({
+      site: { console, site },
+      clients,
+      devices,
+      credentials,
+    });
+    const items = clients.map(
+      (client, i): UbiquitiConnectedClient => ({
+        id: client.id,
+        name: client.name,
+        type: client.type,
+        macAddress: client.macAddress,
+        hasRandomizedMacAddress:
+          client.macAddress !== undefined &&
+          isRandomizedMacAddress(client.macAddress),
+        ipAddress: client.ipAddress,
+        connectedAt: client.connectedAt,
+        ...matches[i],
+      }),
+    );
+    res.json({ items });
   });
 
   return router;

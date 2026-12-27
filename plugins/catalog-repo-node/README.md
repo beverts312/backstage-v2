@@ -54,6 +54,8 @@ should say in the body who asked.
 - **Pass the `sha` the files were read at.** The commit goes on top of it. If
   someone changed the same file since then, GitHub merges both or shows a
   conflict, so their change is not lost.
+- `listOpenPullRequests` gives the open pull requests from branches with a given
+  prefix, and the YAML files they add or change.
 - `closePullRequest` closes a branch's pull request and deletes the branch.
 
 ## Credentials
