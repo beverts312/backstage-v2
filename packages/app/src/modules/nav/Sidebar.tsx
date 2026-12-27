@@ -7,7 +7,9 @@ import {
   SidebarSpace,
 } from '@backstage/core-components';
 import { NavContentBlueprint } from '@backstage/plugin-app-react';
+import { CollapsibleSidebarSection } from './CollapsibleSidebarSection';
 import { SidebarLogo } from './SidebarLogo';
+import AppsIcon from '@material-ui/icons/Apps';
 import MenuIcon from '@material-ui/icons/Menu';
 import SearchIcon from '@material-ui/icons/Search';
 import { SidebarSearchModal } from '@backstage/plugin-search';
@@ -24,6 +26,8 @@ export const SidebarContent = NavContentBlueprint.make({
       // Skipped items
       nav.take('page:search'); // Using search modal instead
       nav.take('page:notifications'); // Using NotificationsSidebarItem manually instead
+      nav.take('page:catalog-graph'); // Still reachable from entity pages
+      nav.take('page:catalog-import'); // Still reachable at /catalog-import
 
       return (
         <Sidebar>
@@ -38,6 +42,12 @@ export const SidebarContent = NavContentBlueprint.make({
             {nav.take('page:scaffolder')}
             <SidebarDivider />
             <SidebarScrollWrapper>
+              <CollapsibleSidebarSection title="Workspace" icon={AppsIcon}>
+                {nav.take('page:calendar')}
+                {nav.take('page:glossary')}
+                {nav.take('page:rss')}
+                {nav.take('page:pages')}
+              </CollapsibleSidebarSection>
               {nav.rest({ sortBy: 'title' })}
             </SidebarScrollWrapper>
           </SidebarGroup>
