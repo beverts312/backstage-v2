@@ -102,13 +102,17 @@ The plugin families are versioned independently of each other.
 
 ### How a release happens
 
-1. When PRs with changesets merge to `main`, the
-   [Release workflow](.github/workflows/release.yml) opens or updates a
-   **chore: version packages** PR. That PR bumps versions, updates each
-   package's `CHANGELOG.md` and removes the consumed changesets.
-2. Merging that PR runs the workflow again. It builds the plugins, publishes
-   the changed packages to npm (`yarn release`), pushes `<package>@<version>`
-   tags and creates a GitHub release for each.
+The [Release workflow](.github/workflows/release.yml) only runs on demand, from
+`main`: Actions → Release → Run workflow. A release takes two runs:
+
+1. Once PRs with changesets have merged to `main`, run the workflow. It opens
+   or updates a **chore: version packages** PR. That PR bumps versions, updates
+   each package's `CHANGELOG.md` and removes the consumed changesets.
+2. Merge that PR, then run the workflow again before merging more changesets.
+   It builds the plugins, publishes the changed packages to npm
+   (`yarn release`), pushes `<package>@<version>` tags and creates a GitHub
+   release for each. If new changesets are pending, the run updates the
+   version PR instead of publishing.
 
 PRs opened with the workflow's `GITHUB_TOKEN` don't trigger other workflows,
 so CI does not run on the version PR. It only changes versions and changelogs.

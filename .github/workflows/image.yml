@@ -2,12 +2,11 @@ name: Image
 
 # Builds the backend image (which also serves the frontend) and pushes it to
 # GitHub Container Registry, so the host only has to pull and run it.
+# Runs on demand: Actions → Image → Run workflow.
 # See
 # https://github.com/beverts312/catalog/blob/main/docs/backstage-v2-deploy.md
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
