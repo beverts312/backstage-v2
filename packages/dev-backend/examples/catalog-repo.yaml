@@ -1,0 +1,21 @@
+# The example catalog repo's `entities/home.yaml`. The fake GitHub starts with
+# it (src/seed/githubFixtures.ts), so these entities have a file in that repo.
+# Both are also clients on the fake UniFi console.
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: media-player
+  title: Media player
+spec:
+  type: appliance
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: doorbell
+  title: Doorbell
+spec:
+  type: appliance
+  owner: group:default/platform

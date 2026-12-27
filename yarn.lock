@@ -5062,10 +5062,11 @@ __metadata:
   resolution: "@beverts312/backstage-plugin-ubiquiti-common@workspace:plugins/ubiquiti-common"
   dependencies:
     "@backstage/cli": "npm:^0.36.8"
+    "@backstage/plugin-permission-common": "npm:^0.9.13"
   languageName: unknown
   linkType: soft
 
-"@beverts312/backstage-plugin-ubiquiti-node@workspace:plugins/ubiquiti-node":
+"@beverts312/backstage-plugin-ubiquiti-node@workspace:^, @beverts312/backstage-plugin-ubiquiti-node@workspace:plugins/ubiquiti-node":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-ubiquiti-node@workspace:plugins/ubiquiti-node"
   dependencies:
@@ -6451,6 +6452,7 @@ __metadata:
     "@beverts312/backstage-plugin-hue-common": "workspace:^"
     "@beverts312/backstage-plugin-pages-backend": "workspace:^"
     "@beverts312/backstage-plugin-pages-common": "workspace:^"
+    "@beverts312/backstage-plugin-ubiquiti-common": "workspace:^"
   languageName: unknown
   linkType: soft
 
@@ -18158,7 +18160,9 @@ __metadata:
     "@backstage/backend-test-utils": "npm:^1.12.0"
     "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config": "npm:^1.3.11"
     "@backstage/errors": "npm:^1.4.0"
+    "@backstage/integration": "npm:^2.3.0"
     "@backstage/plugin-catalog-backend": "npm:^4.0.3"
     "@backstage/plugin-catalog-backend-module-scaffolder-entity-model": "npm:^0.2.26"
     "@backstage/plugin-catalog-node": "npm:^3.0.0"
@@ -18173,6 +18177,7 @@ __metadata:
     "@beverts312/backstage-plugin-catalog-backend-module-cloud-resources": "workspace:^"
     "@beverts312/backstage-plugin-catalog-backend-module-hue": "workspace:^"
     "@beverts312/backstage-plugin-catalog-backend-module-places": "workspace:^"
+    "@beverts312/backstage-plugin-catalog-repo-node": "workspace:^"
     "@beverts312/backstage-plugin-cloud-resources-common": "workspace:^"
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^"
     "@beverts312/backstage-plugin-glossary-common": "workspace:^"
@@ -18184,10 +18189,12 @@ __metadata:
     "@beverts312/backstage-plugin-rss-backend": "workspace:^"
     "@beverts312/backstage-plugin-search-backend-module-glossary": "workspace:^"
     "@beverts312/backstage-plugin-search-backend-module-pages": "workspace:^"
+    "@beverts312/backstage-plugin-ubiquiti-node": "workspace:^"
     "@internal/backstage-plugin-permission-backend-module-app-policy": "workspace:^"
     "@types/luxon": "npm:^3.0.0"
     better-sqlite3: "npm:^12.0.0"
     luxon: "npm:^3.4.3"
+    yaml: "npm:^2.0.0"
   languageName: unknown
   linkType: soft
 

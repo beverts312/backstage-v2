@@ -8,9 +8,22 @@ backend:
       - hue
       - scaffolder
 
+integrations:
+  # Replaces the root config's, so nothing here can write to a real repo. This
+  # one is served by packages/dev-backend itself (src/seed/githubFixtures.ts).
+  github:
+    - host: github.example
+      apiBaseUrl: http://localhost:7007/fixtures/github
+      token: fake-token
+
 catalog:
   # Replaces the root locations, which need a GitHub token.
   locations:
+    # In the fake GitHub's catalog repo.
+    - type: url
+      target: https://github.example/example/catalog/blob/main/entities/home.yaml
+      rules:
+        - allow: [Resource]
     - type: file
       target: ./examples/org.yaml
       rules:
@@ -102,3 +115,14 @@ hue:
       host: http://localhost:7007/fixtures/hue
       bridgeId: ecb5fafffe000001
       applicationKey: fake-application-key
+
+ubiquiti:
+  readers:
+    - group:default/ubiquiti-readers
+  admins:
+    - group:default/ubiquiti-admins
+  # A fake console, served by packages/dev-backend itself (src/seed/unifiFixtures.ts).
+  consoles:
+    - name: home
+      host: http://localhost:7007/fixtures/unifi
+      apiKey: fake-api-key

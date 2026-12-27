@@ -39,6 +39,7 @@
     "@beverts312/backstage-plugin-catalog-backend-module-cloud-resources": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-hue": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-places": "workspace:^",
+    "@beverts312/backstage-plugin-catalog-repo-node": "workspace:^",
     "@beverts312/backstage-plugin-cloud-resources-common": "workspace:^",
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^",
     "@beverts312/backstage-plugin-glossary-common": "workspace:^",
@@ -50,12 +51,16 @@
     "@beverts312/backstage-plugin-rss-backend": "workspace:^",
     "@beverts312/backstage-plugin-search-backend-module-glossary": "workspace:^",
     "@beverts312/backstage-plugin-search-backend-module-pages": "workspace:^",
+    "@beverts312/backstage-plugin-ubiquiti-node": "workspace:^",
     "@internal/backstage-plugin-permission-backend-module-app-policy": "workspace:^",
     "better-sqlite3": "^12.0.0",
     "luxon": "^3.4.3"
   },
   "devDependencies": {
     "@backstage/cli": "^0.36.8",
-    "@types/luxon": "^3.0.0"
+    "@backstage/config": "^1.3.11",
+    "@backstage/integration": "^2.3.0",
+    "@types/luxon": "^3.0.0",
+    "yaml": "^2.0.0"
   }
 }

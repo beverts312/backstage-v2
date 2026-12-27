@@ -1,4 +1,4 @@
-import { FakeGithub } from './__testUtils__/FakeGithub';
+import { FakeGithub } from './testUtils/FakeGithub';
 import {
   closePullRequest,
   publishPullRequest,

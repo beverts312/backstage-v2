@@ -1,18 +1,21 @@
 /*
  * A backend for working on the app's plugins locally and for e2e tests. It
  * runs the real catalog, permission policy, search, scaffolder, signals,
- * glossary, calendar, pages and rss plugins, and a fake Hue bridge, but signs in with mock tokens, so any user in examples/org.yaml can be used
- * without an identity provider. See the README. Never deploy it.
+ * glossary, calendar, pages and rss plugins, and a fake Hue bridge, UniFi
+ * console and GitHub, but signs in with mock tokens, so any user in
+ * examples/org.yaml can be used without an identity provider. See the README. Never deploy it.
  */
 
 import { createBackend } from '@backstage/backend-defaults';
 import { mockServices } from '@backstage/backend-test-utils';
 import { devHttpAuthServiceFactory } from './httpAuth';
 import { calendarSeedModule } from './seed/seedCalendar';
+import { githubFixturesPlugin } from './seed/githubFixtures';
 import { hueFixturesPlugin } from './seed/hueFixtures';
 import { rssFixturesPlugin } from './seed/rssFixtures';
 import { glossarySeedModule } from './seed/seedGlossary';
 import { pagesSeedModule } from './seed/seedPages';
+import { unifiFixturesPlugin } from './seed/unifiFixtures';
 import { catalogUserInfoServiceFactory } from './userInfo';
 
 const backend = createBackend();
@@ -65,5 +68,9 @@ backend.add(rssFixturesPlugin);
 backend.add(import('@beverts312/backstage-plugin-hue-backend'));
 backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-hue'));
 backend.add(hueFixturesPlugin);
+
+// For the Ubiquiti plugins
+backend.add(unifiFixturesPlugin);
+backend.add(githubFixturesPlugin);
 
 backend.start();
