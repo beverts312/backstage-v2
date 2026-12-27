@@ -70,6 +70,7 @@ backend.add(import('@beverts312/backstage-plugin-hue-backend'));
 backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-hue'));
 backend.add(hueFixturesPlugin);
 
+backend.add(import('@beverts312/backstage-plugin-govee-backend'));
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-govee'),
 );

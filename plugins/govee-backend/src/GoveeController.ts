@@ -16,6 +16,8 @@ import {
 } from '@backstage/plugin-permission-common';
 import {
   GoveeLight,
+  GoveeLightList,
+  GoveeLightWithState,
   GoveeState,
   GoveeStateChange,
   goveeStateControlPermission,
@@ -24,10 +26,6 @@ import {
 import { GoveeService } from '@beverts312/backstage-plugin-govee-node';
 
 type AuditorRequest = Parameters<AuditorService['createEvent']>[0]['request'];
-
-export interface GoveeLightWithState extends GoveeLight {
-  state: GoveeState;
-}
 
 /**
  * What users may do with lights: the Govee service with permission checks and
@@ -43,6 +41,34 @@ export class GoveeController {
       permissions: PermissionsService;
     },
   ) {}
+
+  /** Leaves out a state that Govee does not give, but not the light. */
+  async list(credentials: BackstageCredentials): Promise<GoveeLightList> {
+    await this.authorize(credentials, goveeStateReadPermission);
+    const { govee, logger } = this.options;
+    try {
+      const lights = await govee.listLights();
+      const reasons = new Set<string>();
+      const items = await Promise.all(
+        lights.map(async (light): Promise<GoveeLightWithState> => {
+          let state: GoveeState;
+          try {
+            state = await govee.getState(light.deviceId);
+          } catch (error) {
+            reasons.add((error as Error).message);
+            return light;
+          }
+          return { ...light, state };
+        }),
+      );
+      reasons.forEach(reason =>
+        logger.warn(`Listed Govee lights without their state: ${reason}`),
+      );
+      return { configured: govee.isConfigured(), items };
+    } catch (error) {
+      throw this.toPublic(error);
+    }
+  }
 
   async get(
     credentials: BackstageCredentials,
