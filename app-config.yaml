@@ -18,6 +18,10 @@ app:
         config:
           path: /
 
+    # Their lights are on the lights plugin's page, /lights.
+    - page:govee: false
+    - page:hue: false
+
     # The home page layout is fixed, see packages/app/src/modules/home.
     # - page:home:
     #     config:

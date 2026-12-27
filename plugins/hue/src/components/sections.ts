@@ -2,7 +2,7 @@ import {
   HueResourceList,
   HueResourceWithState,
 } from '@beverts312/backstage-plugin-hue-common';
-import { keyOf } from '../../useHueResources';
+import { keyOf } from '../useHueResources';
 
 export interface HueSection {
   key: string;

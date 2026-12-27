@@ -8,3 +8,5 @@ export type { LightClient, LightSnapshot } from './LightStore';
 export type { LightTexts } from './types';
 export { useLight } from './useLight';
 export { useLiveReload } from './useLiveReload';
+export { LightsSectionBlueprint } from './LightsSectionBlueprint';
+export type { LightsSectionProps } from './LightsSectionBlueprint';

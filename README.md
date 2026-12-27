@@ -47,7 +47,10 @@ yarn start
   [plugins/catalog-backend-module-places](plugins/catalog-backend-module-places/README.md),
   [plugins/places-react](plugins/places-react/README.md) for showing live data on
   the plans, and the [field reference](plugins/places-common/README.md#fields).
-- **Govee** (`/govee`): see and control Govee lights from Backstage, software
+- **Lights** (`/lights`): the Philips Hue and Govee lights on one page, with
+  one filter. See [plugins/lights](plugins/lights/README.md), and
+  [plugins/hue](plugins/hue/README.md) to set up Hue.
+- **Govee**: see and control Govee lights from Backstage, software
   templates and AI agents, through Govee's cloud. Add users or groups to
   `govee.admins` in `app-config.yaml` to let them control the lights. See
   [plugins/govee](plugins/govee/README.md), which has a guide from getting an API
@@ -104,7 +107,7 @@ The plugins are published to npm and versioned separately from the app:
 | RSS Feeds              | `@beverts312/backstage-plugin-rss`, `@beverts312/backstage-plugin-rss-backend`, `@beverts312/backstage-plugin-rss-common`                                                                                                                                                                                     |
 | Philips Hue            | `@beverts312/backstage-plugin-hue`, `@beverts312/backstage-plugin-hue-backend`, `@beverts312/backstage-plugin-hue-common`, `@beverts312/backstage-plugin-hue-node`, `@beverts312/backstage-plugin-catalog-backend-module-hue`                                                                                 |
 | Govee                  | `@beverts312/backstage-plugin-govee`, `@beverts312/backstage-plugin-govee-backend`, `@beverts312/backstage-plugin-govee-common`, `@beverts312/backstage-plugin-govee-node`, `@beverts312/backstage-plugin-catalog-backend-module-govee`                                                                       |
-| Lights                 | `@beverts312/backstage-plugin-lights-common`, `@beverts312/backstage-plugin-lights-react`                                                                                                                                                                                                                     |
+| Lights                 | `@beverts312/backstage-plugin-lights`, `@beverts312/backstage-plugin-lights-common`, `@beverts312/backstage-plugin-lights-react`                                                                                                                                                                              |
 | Places                 | `@beverts312/backstage-plugin-places`, `@beverts312/backstage-plugin-catalog-backend-module-places`, `@beverts312/backstage-plugin-places-common`                                                                                                                                                             |
 | Ubiquiti UniFi         | `@beverts312/backstage-plugin-ubiquiti`, `@beverts312/backstage-plugin-ubiquiti-backend`, `@beverts312/backstage-plugin-ubiquiti-common`, `@beverts312/backstage-plugin-ubiquiti-node`, `@beverts312/backstage-plugin-catalog-backend-module-ubiquiti`                                                        |
 

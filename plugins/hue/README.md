@@ -89,8 +89,10 @@ zones by name, and names link to the entities.
 
 ![The lights page](docs/page.png)
 
-It is in the sidebar as Lights, for everyone who is signed in. To leave it out,
-or change its path or title:
+It is in the sidebar as Hue lights, for everyone who is signed in. With the
+[lights](../lights/README.md) plugin, the same lights are also a section
+(`lights-section:hue`) of its page. To leave this page out, or change its path or
+title:
 
 ```yaml
 app:

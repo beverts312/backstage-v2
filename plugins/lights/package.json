@@ -1,0 +1,75 @@
+{
+  "name": "@beverts312/backstage-plugin-lights",
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "description": "One page with the lights of all light plugins in Backstage",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "package.json": [
+        "package.json"
+      ]
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/beverts312/backstage-v2",
+    "directory": "plugins/lights"
+  },
+  "backstage": {
+    "role": "frontend-plugin",
+    "pluginId": "lights",
+    "pluginPackages": [
+      "@beverts312/backstage-plugin-lights",
+      "@beverts312/backstage-plugin-lights-common",
+      "@beverts312/backstage-plugin-lights-react"
+    ]
+  },
+  "sideEffects": false,
+  "scripts": {
+    "start": "backstage-cli package start --config ../../app-config.yaml --config dev/app-config.yaml",
+    "build": "backstage-cli package build",
+    "lint": "backstage-cli package lint",
+    "test": "backstage-cli package test",
+    "clean": "backstage-cli package clean",
+    "prepack": "backstage-cli package prepack",
+    "postpack": "backstage-cli package postpack"
+  },
+  "dependencies": {
+    "@backstage/core-components": "^0.18.16",
+    "@backstage/frontend-plugin-api": "^1.0.0",
+    "@backstage/ui": "^0.20.0",
+    "@beverts312/backstage-plugin-lights-react": "workspace:^",
+    "@remixicon/react": "^4.6.0"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0"
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.36.8",
+    "@backstage/frontend-dev-utils": "^1.0.0",
+    "@backstage/frontend-test-utils": "^1.0.0",
+    "@backstage/plugin-app-react": "^0.3.0",
+    "@backstage/plugin-catalog": "^2.1.0",
+    "@backstage/plugin-signals": "^0.0.37",
+    "@backstage/plugin-signals-react": "^0.0.28",
+    "@beverts312/backstage-plugin-govee": "workspace:^",
+    "@beverts312/backstage-plugin-hue": "workspace:^",
+    "@testing-library/dom": "^10.0.0",
+    "@testing-library/jest-dom": "^6.0.0",
+    "@testing-library/react": "^16.0.0",
+    "@testing-library/user-event": "^14.0.0",
+    "react": "^18.0.0"
+  },
+  "files": [
+    "dist"
+  ]
+}

@@ -5851,6 +5851,34 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-lights@workspace:^, @beverts312/backstage-plugin-lights@workspace:plugins/lights":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-lights@workspace:plugins/lights"
+  dependencies:
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/core-components": "npm:^0.18.16"
+    "@backstage/frontend-dev-utils": "npm:^1.0.0"
+    "@backstage/frontend-plugin-api": "npm:^1.0.0"
+    "@backstage/frontend-test-utils": "npm:^1.0.0"
+    "@backstage/plugin-app-react": "npm:^0.3.0"
+    "@backstage/plugin-catalog": "npm:^2.1.0"
+    "@backstage/plugin-signals": "npm:^0.0.37"
+    "@backstage/plugin-signals-react": "npm:^0.0.28"
+    "@backstage/ui": "npm:^0.20.0"
+    "@beverts312/backstage-plugin-govee": "workspace:^"
+    "@beverts312/backstage-plugin-hue": "workspace:^"
+    "@beverts312/backstage-plugin-lights-react": "workspace:^"
+    "@remixicon/react": "npm:^4.6.0"
+    "@testing-library/dom": "npm:^10.0.0"
+    "@testing-library/jest-dom": "npm:^6.0.0"
+    "@testing-library/react": "npm:^16.0.0"
+    "@testing-library/user-event": "npm:^14.0.0"
+    react: "npm:^18.0.0"
+  peerDependencies:
+    react: ^18.0.0
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-pages-backend@workspace:^, @beverts312/backstage-plugin-pages-backend@workspace:plugins/pages-backend":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-pages-backend@workspace:plugins/pages-backend"
@@ -16643,6 +16671,7 @@ __metadata:
     "@beverts312/backstage-plugin-glossary": "workspace:^"
     "@beverts312/backstage-plugin-govee": "workspace:^"
     "@beverts312/backstage-plugin-hue": "workspace:^"
+    "@beverts312/backstage-plugin-lights": "workspace:^"
     "@beverts312/backstage-plugin-pages": "workspace:^"
     "@beverts312/backstage-plugin-places": "workspace:^"
     "@beverts312/backstage-plugin-rss": "workspace:^"

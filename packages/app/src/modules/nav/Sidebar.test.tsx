@@ -9,7 +9,7 @@ import searchPlugin from '@backstage/plugin-search/alpha';
 import userSettingsPlugin from '@backstage/plugin-user-settings/alpha';
 import calendarPlugin from '@beverts312/backstage-plugin-calendar';
 import glossaryPlugin from '@beverts312/backstage-plugin-glossary';
-import huePlugin from '@beverts312/backstage-plugin-hue';
+import lightsPlugin from '@beverts312/backstage-plugin-lights';
 import pagesPlugin from '@beverts312/backstage-plugin-pages';
 import rssPlugin from '@beverts312/backstage-plugin-rss';
 import { navModule } from '.';
@@ -27,7 +27,7 @@ describe('SidebarContent', () => {
         catalogImportPlugin,
         calendarPlugin,
         glossaryPlugin,
-        huePlugin,
+        lightsPlugin,
         pagesPlugin,
         rssPlugin,
       ],

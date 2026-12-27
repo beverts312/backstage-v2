@@ -28,6 +28,7 @@
     "role": "web-library",
     "pluginId": "lights",
     "pluginPackages": [
+      "@beverts312/backstage-plugin-lights",
       "@beverts312/backstage-plugin-lights-common",
       "@beverts312/backstage-plugin-lights-react"
     ]

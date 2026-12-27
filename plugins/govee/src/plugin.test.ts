@@ -6,6 +6,9 @@ describe('goveePlugin', () => {
     expect(() => goveePlugin.getExtension('api:govee')).not.toThrow();
     expect(() => goveePlugin.getExtension('page:govee')).not.toThrow();
     expect(() =>
+      goveePlugin.getExtension('lights-section:govee'),
+    ).not.toThrow();
+    expect(() =>
       goveePlugin.getExtension('entity-card:govee/controls'),
     ).not.toThrow();
   });

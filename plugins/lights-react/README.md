@@ -46,5 +46,7 @@ function MyControls({ id }: { id: string }) {
   503 and a 404. For a 429 it shows the backend's message.
 - **`useLiveReload`** reloads after messages on a signals channel, and every 30
   seconds while the page is visible. `useLight` already uses it.
+- **`LightsSectionBlueprint`** adds a section with your lights to the page of the
+  [lights](../lights/README.md#adding-a-section) plugin.
 
 The types are in [lights-common](../lights-common/README.md).

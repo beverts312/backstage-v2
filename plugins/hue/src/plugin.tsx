@@ -10,6 +10,7 @@ import {
   HUE_PLUGIN_ID,
   isHueControllable,
 } from '@beverts312/backstage-plugin-hue-common';
+import { LightsSectionBlueprint } from '@beverts312/backstage-plugin-lights-react';
 import { RiLightbulbLine } from '@remixicon/react';
 import { HueClient, hueApiRef } from './api';
 import { rootRouteRef } from './routes';
@@ -29,10 +30,19 @@ export const hueApi = ApiBlueprint.make({
 export const huePage = PageBlueprint.make({
   params: {
     path: '/hue',
-    title: 'Lights',
+    title: 'Hue lights',
     icon: <RiLightbulbLine size={20} />,
     routeRef: rootRouteRef,
     loader: () => import('./components/HuePage').then(m => <m.HuePage />),
+  },
+});
+
+/** All lights on the page of the lights plugin, in apps that have it. */
+export const lightsSection = LightsSectionBlueprint.make({
+  params: {
+    title: 'Philips Hue',
+    loader: () =>
+      import('./components/HueLightsSection').then(m => m.HueLightsSection),
   },
 });
 
@@ -54,6 +64,6 @@ export const controlsCard = EntityCardBlueprint.make({
 export const huePlugin = createFrontendPlugin({
   pluginId: HUE_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [hueApi, huePage, controlsCard],
+  extensions: [hueApi, huePage, lightsSection, controlsCard],
   routes: { root: rootRouteRef },
 });
