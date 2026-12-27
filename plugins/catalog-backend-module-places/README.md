@@ -1,7 +1,9 @@
 # @beverts312/backstage-plugin-catalog-backend-module-places
 
 Adds the `Place` kind, for buildings and rooms, to the Backstage catalog, and
-lets you put any entity in one.
+lets you put any entity in one. To see them on a floor plan, also install
+[the frontend plugin](../places/README.md), which has a guide to adding your
+first building.
 
 ## Installation
 

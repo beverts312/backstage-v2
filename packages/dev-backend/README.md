@@ -11,6 +11,7 @@ yarn start   # in this directory; listens on http://localhost:7007
 
 Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`,
 `plugins/rss`, `plugins/hue` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
+`plugins/places` has a dev app too, without users to pick.
 
 ## Users
 

@@ -37,4 +37,6 @@ export interface FloorPlanProps {
   rooms: FloorPlanRoom[];
   /** What is on the floor but in no room, in the floor's coordinates. */
   items?: FloorPlanItem[];
+  /** Refs of the rooms and items to point out. */
+  highlighted?: string[];
 }

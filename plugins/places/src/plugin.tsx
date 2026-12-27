@@ -7,6 +7,7 @@ import {
   PLACES_PLUGIN_ID,
   isPlace,
 } from '@beverts312/backstage-plugin-places-common';
+import { isInPlace } from './api';
 
 /** The address, size and rooms of a building, or the building of a room. */
 export const overviewCard = EntityCardBlueprint.make({
@@ -18,6 +19,17 @@ export const overviewCard = EntityCardBlueprint.make({
       import('./components/PlaceOverviewCard').then(m => (
         <m.PlaceOverviewCard />
       )),
+  },
+});
+
+/** Which places an entity of any kind is in, on the floor plan. */
+export const locatedInCard = EntityCardBlueprint.make({
+  name: 'located-in',
+  params: {
+    type: 'content',
+    filter: isInPlace,
+    loader: () =>
+      import('./components/LocatedInCard').then(m => <m.LocatedInCard />),
   },
 });
 
@@ -34,12 +46,13 @@ export const planContent = EntityContentBlueprint.make({
 });
 
 /**
- * Frontend plugin that shows buildings and rooms on their entity pages.
+ * Frontend plugin that shows buildings and rooms on their entity pages, and
+ * where things are on theirs.
  *
  * @public
  */
 export const placesPlugin = createFrontendPlugin({
   pluginId: PLACES_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [overviewCard, planContent],
+  extensions: [overviewCard, locatedInCard, planContent],
 });

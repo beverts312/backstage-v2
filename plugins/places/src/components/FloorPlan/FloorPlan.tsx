@@ -130,7 +130,7 @@ function Target(props: {
 }
 
 function Plan(props: FloorPlanProps & { bounds: Bounds }) {
-  const { label, rooms, items = [], bounds } = props;
+  const { label, rooms, items = [], highlighted = [], bounds } = props;
   const { ref, width } = useElementWidth(640);
   const size = { width, height: heightFor(bounds, width) };
   const plan = usePanZoom(bounds, size);
@@ -327,7 +327,11 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
           >
             <path
               d={pathOf(room.pixels)}
-              fill={room.ref === active ? COLORS.activeRoom : COLORS.room}
+              fill={
+                room.ref === active || highlighted.includes(room.ref)
+                  ? COLORS.activeRoom
+                  : COLORS.room
+              }
             />
           </Target>
         ))}
@@ -416,7 +420,7 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
 
         {markers.map(({ key, item, label: itemLabel, marker }) => {
           const Icon = getItemIcon(item.ref, item.type);
-          const isActive = key === active;
+          const isActive = key === active || highlighted.includes(item.ref);
           return (
             <Target
               key={key}

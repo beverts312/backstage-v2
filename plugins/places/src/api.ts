@@ -1,6 +1,7 @@
 import {
   Entity,
   RELATION_HAS_PART,
+  RELATION_PART_OF,
   stringifyEntityRef,
 } from '@backstage/catalog-model';
 import {
@@ -11,8 +12,10 @@ import {
   BuildingSpec,
   PLACE_KIND,
   PlaceItem,
+  PlaceSpec,
   RoomSpec,
   getPlaceSpec,
+  isPlace,
 } from '@beverts312/backstage-plugin-places-common';
 import { FloorPlanItem, FloorPlanRoom } from './components/FloorPlan';
 
@@ -50,9 +53,8 @@ const byTitle = (a: { title: string }, b: { title: string }) =>
 /** The rooms of a building, by title. Makes one request. */
 export async function getRooms(
   catalogApi: CatalogApi,
-  building: Entity,
+  buildingRef: string,
 ): Promise<RoomEntity[]> {
-  const buildingRef = stringifyEntityRef(building);
   const { items } = await catalogApi.getEntities({
     filter: {
       kind: PLACE_KIND,
@@ -146,7 +148,7 @@ export async function getBuildingContents(
   spec: BuildingSpec,
   hrefOf: HrefOf,
 ): Promise<BuildingContents> {
-  const rooms = await getRooms(catalogApi, building);
+  const rooms = await getRooms(catalogApi, stringifyEntityRef(building));
   const roomContents = rooms.map(room =>
     getContents(room.entity, room.spec.contents),
   );
@@ -222,4 +224,148 @@ export async function getRoomContents(
     openings: spec.openings,
     items: describe(contents),
   };
+}
+
+const placesOf = (entity: Entity) =>
+  (entity.relations ?? [])
+    .filter(
+      ({ type, targetRef }) =>
+        type === RELATION_PART_OF && targetRef.startsWith('place:'),
+    )
+    .map(({ targetRef }) => targetRef);
+
+/** Whether something is in a place. Not for rooms, which have a building. */
+export const isInPlace = (entity: Entity) =>
+  !isPlace(entity) && placesOf(entity).length > 0;
+
+/** A place that something is in. */
+export interface EntityLocation {
+  ref: string;
+  /** From the building to the place. Floors and missing places have no link. */
+  path: { title: string; href?: string }[];
+  isMissing?: boolean;
+  /** The floor it is on, if the place is on the plan. */
+  plan?: { rooms: FloorPlanRoom[]; items: FloorPlanItem[] };
+  /** Whether it is itself on the plan, and not just its room. */
+  isPlaced?: boolean;
+}
+
+/** Entities by ref, with the parsed spec of those that are places. */
+async function getPlaces(catalogApi: CatalogApi, refs: string[]) {
+  const { items } = refs.length
+    ? await catalogApi.getEntitiesByRefs({
+        entityRefs: refs,
+        fields: ['apiVersion', 'kind', 'metadata', 'spec'],
+      })
+    : { items: [] };
+  const places = new Map<string, { title: string; spec: PlaceSpec }>();
+  items.forEach((entity, i) => {
+    const parsed = entity && getPlaceSpec(entity);
+    if (parsed?.success) {
+      places.set(refs[i], { title: titleOf(entity!), spec: parsed.data });
+    }
+  });
+  return places;
+}
+
+/**
+ * Every place that something is in. Makes two requests, and one more for each
+ * building.
+ */
+export async function getLocations(
+  catalogApi: CatalogApi,
+  entity: Entity,
+  hrefOf: HrefOf,
+): Promise<EntityLocation[]> {
+  const selfRef = stringifyEntityRef(entity);
+  const refs = [...new Set(placesOf(entity))];
+  const places = await getPlaces(catalogApi, refs);
+  const buildingOf = (ref: string) => {
+    const spec = places.get(ref)?.spec;
+    return spec?.type === 'room' ? spec.parent : ref;
+  };
+  const buildingRefs = [
+    ...new Set(refs.filter(ref => places.has(ref)).map(buildingOf)),
+  ];
+  const [buildings, rooms] = await Promise.all([
+    getPlaces(
+      catalogApi,
+      buildingRefs.filter(ref => !places.has(ref)),
+    ),
+    Promise.all(
+      buildingRefs.map(
+        async ref => [ref, await getRooms(catalogApi, ref)] as const,
+      ),
+    ).then(entries => new Map(entries)),
+  ]);
+
+  const type = entity.spec?.type;
+  const locations = refs.map((ref): EntityLocation => {
+    const place = places.get(ref);
+    if (!place) {
+      const { primaryTitle } = entityPresentationSnapshot(ref);
+      return { ref, path: [{ title: primaryTitle }], isMissing: true };
+    }
+    const { spec } = place;
+    const buildingRef = buildingOf(ref);
+    const building = places.get(buildingRef) ?? buildings.get(buildingRef);
+    const listed = spec.contents.find(item => item.ref === selfRef);
+    const item: FloorPlanItem = {
+      ...listed,
+      ref: selfRef,
+      title: titleOf(entity),
+      type: typeof type === 'string' ? type : undefined,
+    };
+    const floorId =
+      spec.type === 'room'
+        ? spec.floor
+        : spec.contents.find(({ ref: other }) => other === selfRef)?.floor;
+    const floor =
+      building?.spec.type === 'building'
+        ? building.spec.floors.find(({ id }) => id === floorId)
+        : undefined;
+
+    const isDrawn =
+      floor &&
+      (spec.type === 'room' ? spec.outline : listed?.position) !== undefined;
+    return {
+      ref,
+      path: [
+        {
+          title:
+            building?.title ??
+            entityPresentationSnapshot(buildingRef).primaryTitle,
+          href: building && hrefOf(buildingRef),
+        },
+        ...(floor ? [{ title: floor.title ?? floor.id }] : []),
+        ...(spec.type === 'room'
+          ? [{ title: place.title, href: hrefOf(ref) }]
+          : []),
+      ],
+      isPlaced: Boolean(listed?.position),
+      plan: isDrawn
+        ? {
+            rooms: (rooms.get(buildingRef) ?? [])
+              .filter(room => room.spec.floor === floorId)
+              .map(room => ({
+                ref: room.ref,
+                title: room.title,
+                href: hrefOf(room.ref),
+                outline: room.spec.outline,
+                openings: room.spec.openings,
+                items: room.ref === ref ? [item] : [],
+              })),
+            items: spec.type === 'building' ? [item] : [],
+          }
+        : undefined,
+    };
+  });
+
+  // A room says more than just its building.
+  const buildingsOfRooms = new Set(
+    refs.filter(ref => buildingOf(ref) !== ref).map(buildingOf),
+  );
+  return locations.filter(
+    ({ ref, isPlaced }) => isPlaced || !buildingsOfRooms.has(ref),
+  );
 }
