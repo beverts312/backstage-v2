@@ -128,7 +128,9 @@ catalog:
     pullRequestBranchName: backstage-integration
   # How often each entity and location is reprocessed, which rereads it from
   # GitHub. The default of 100-150 seconds runs into GitHub's rate limit.
-  processingInterval: { minutes: 30 }
+  # In minutes because packages/dev-backend overrides that key; `hours` here
+  # would be added to its value.
+  processingInterval: { minutes: 180 }
   rules:
     - allow: [Component, System, API, Resource, Location]
   providers:
@@ -141,7 +143,7 @@ catalog:
         filters:
           allowForks: false
         schedule:
-          frequency: { minutes: 30 }
+          frequency: { hours: 3 }
           timeout: { minutes: 3 }
   # Catalog data lives in https://github.com/beverts312/catalog. Each folder
   # gets its own location so its rules only admit the kinds that belong there.
