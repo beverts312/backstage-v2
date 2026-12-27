@@ -1,0 +1,5 @@
+# Temporal server settings that can change while it runs. The server doesn't
+# start without this file. The database allows ids up to 255 characters.
+limit.maxIDLength:
+  - value: 255
+    constraints: {}

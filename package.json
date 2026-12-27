@@ -40,7 +40,8 @@
   },
   "workspaces": [
     "packages/*",
-    "plugins/*"
+    "plugins/*",
+    "temporal/worker"
   ],
   "devDependencies": {
     "@backstage/cli": "^0.36.8",

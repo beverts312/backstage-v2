@@ -1,0 +1,12 @@
+# Lets the Temporal worker read entities from the catalog, and nothing else.
+# Opt in with `--config app-config.temporal.yaml`; see temporal/README.md.
+backend:
+  auth:
+    externalAccess:
+      - type: static
+        options:
+          token: ${TEMPORAL_WORKER_TOKEN}
+          subject: temporal-worker
+        accessRestrictions:
+          - plugin: catalog
+            permission: catalog.entity.read

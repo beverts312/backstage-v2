@@ -1,0 +1,142 @@
+# Temporal
+
+[Temporal](https://docs.temporal.io) and a worker that runs jobs for
+Backstage. It runs on Apple Silicon Macs and on amd64 Linux with the same
+commands, and needs only Docker with Compose.
+
+## Start
+
+```sh
+cd temporal
+cp .env.example .env # and fill it in
+docker compose up -d --build
+```
+
+The UI is at <http://localhost:8233>, and Temporal itself at
+`localhost:7233`. Neither has a sign-in, so both are only open to this
+machine. Don't expose them: whoever can start a workflow can change every repo
+the worker's `GITHUB_TOKEN` can.
+
+After pulling new code, run `docker compose up -d --build` again. To stop, run
+`docker compose down`; add `-v` to also delete Temporal's data.
+
+## Workflows
+
+Nothing starts workflows yet. Run them by hand from the UI (**Start
+Workflow**), with the task queue `backstage` and a JSON input.
+
+### `entityRepoWorkflow`
+
+Clones the GitHub repo of an entity, runs an action in it, publishes what
+changed, and deletes the clone, also when it fails or is cancelled.
+
+```json
+{
+  "entity": "resource:default/github-backstage-v2",
+  "action": "write-files",
+  "params": { "files": [{ "path": "docs/hello.md", "content": "Hello\n" }] },
+  "publish": { "mode": "pull-request", "title": "docs: say hello" }
+}
+```
+
+| Field        | Meaning                                                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entity`     | An entity ref (see [Entity refs](#entity-refs)), or a whole entity as JSON                                                                                                  |
+| `action`     | One of the actions in `worker/src/actions/registry.ts`                                                                                                                      |
+| `params`     | The action's parameters                                                                                                                                                     |
+| `baseBranch` | The branch to clone and change. Default: the repo's default branch                                                                                                          |
+| `publish`    | `mode` is `pull-request` (default), `push` (to `baseBranch`) or `none`, a dry run that returns the diff summary. `title` and `body` are for the commit and the pull request |
+
+The repo comes from the `github.com/project-slug` annotation, or else a
+github.com `backstage.io/source-location`. That covers components and the
+catalog's `github-repo` resources alike.
+
+A pull request comes from the branch `backstage/<action>/<workflow id>`.
+Running again with the same workflow id replaces that branch and updates its
+open pull request.
+
+### `cloudResourcesImportWorkflow`
+
+Runs the [cloud resources importer](../plugins/cloud-resources-import/README.md)
+and opens or updates its pull request.
+
+```json
+{ "config": "cloudflare", "dryRun": true }
+```
+
+`config` is a file in [config/imports](config/imports), without `.yaml`.
+Changes to those files apply to the next run, without a restart. `dryRun` returns the totals without a pull
+request. `allowMassDelete` skips the limit on deletions. Don't run two imports
+of one config at once, as they share a branch.
+
+Only Cloudflare has a provider so far. Add new ones to `providers` in
+`worker/src/index.ts`.
+
+Backstage's own importer
+([#163](https://github.com/beverts312/backstage-v2/issues/163)) isn't built
+yet. `cloudResourcesImport.configs` is empty in `app-config.production.yaml`,
+to keep it off in production when it is.
+
+## Adding jobs
+
+**An action** is enough for one step in one repo. Write a `RepoAction` like
+[writeFiles.ts](worker/src/actions/writeFiles.ts) and add it to the registry.
+It gets the clone's folder and changes files there; committing and publishing
+are done for it. An action can run code from the repo, but that code then runs
+next to the worker's tokens, so only do it for repos you trust.
+
+**A workflow** can have more steps. Use `withEntityRepo`:
+
+```ts
+export async function upgradeWorkflow(entity: string) {
+  return withEntityRepo(
+    { entity, name: 'upgrade', publish: { title: 'chore: upgrade' } },
+    async repo => {
+      const { upgrade, format } = proxyActivities<Activities>(
+        checkoutActivityOptions(repo.taskQueue),
+      );
+      await upgrade({ dir: repo.dir });
+      await format({ dir: repo.dir });
+    },
+  );
+}
+```
+
+- Use `checkoutActivityOptions(repo.taskQueue)` for every activity that needs
+  `repo.dir`. The clone is only on that worker.
+- The function starts over from a fresh clone, up to three times in all, if
+  the worker goes away or the base branch moves under a direct push. So its
+  steps must be fine to repeat.
+- Wrap slow activities in `withHeartbeat`, so they can be cancelled.
+- Export the workflow from `worker/src/workflows/index.ts`, and add its
+  activities to `worker/src/activities/index.ts`.
+
+## Entity refs
+
+To look up entities by ref, the worker needs to reach Backstage. Without that,
+pass the whole entity.
+
+1. Make a token: `openssl rand -hex 32`.
+2. In `deploy/.env`, set `TEMPORAL_WORKER_TOKEN` to it, and add
+   `--config app-config.temporal.yaml` to `BACKSTAGE_EXTRA_ARGS`. The token can
+   only read catalog entities. This needs a Backstage image built after that
+   file was added.
+3. In `temporal/.env`, set `BACKSTAGE_TOKEN` to the same token, and
+   `BACKSTAGE_URL`:
+   - Docker Desktop on a Mac, same machine: `http://host.docker.internal:7007`
+   - Linux, or another machine: Backstage's public URL. On Linux the worker
+     can't reach a port that is only open on `127.0.0.1`, which is how
+     `deploy/docker-compose.prod.yml` opens it.
+
+## Development
+
+From the repo root:
+
+```sh
+yarn workspace @internal/temporal-worker test
+yarn workspace @internal/temporal-worker bundle # what the image runs
+```
+
+Upgrade the `@temporalio/*` packages together. Upgrade the server with
+`TEMPORAL_VERSION` in `docker-compose.yml`, one minor version at a time; the
+database is upgraded on the next start.
