@@ -59,6 +59,10 @@
       "@beverts312/backstage-plugin-hue-node"
     ],
     [
+      "@beverts312/backstage-plugin-lights-common",
+      "@beverts312/backstage-plugin-lights-react"
+    ],
+    [
       "@beverts312/backstage-plugin-catalog-backend-module-places",
       "@beverts312/backstage-plugin-places",
       "@beverts312/backstage-plugin-places-common"

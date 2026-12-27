@@ -16,10 +16,11 @@ import {
   HueResourceWithState,
   hueStateControlPermission,
 } from '@beverts312/backstage-plugin-hue-common';
+import { LightLoadError } from '@beverts312/backstage-plugin-lights-react';
 import { CSSProperties, ReactNode, useId, useMemo, useState } from 'react';
 import { keyOf, useHueResources } from '../../useHueResources';
 import { HueControls } from '../HueControls';
-import { LoadError } from '../LoadError';
+import { HUE_TEXTS } from '../texts';
 import { HueSection, toSections } from './sections';
 
 const GRID: CSSProperties = {
@@ -113,7 +114,7 @@ export function HuePage() {
     return (
       <Content>
         {error ? (
-          <LoadError error={error} />
+          <LightLoadError error={error} texts={HUE_TEXTS} />
         ) : (
           <div role="status" aria-label="Loading">
             <Skeleton height={160} />
@@ -138,7 +139,7 @@ export function HuePage() {
   return (
     <Content>
       <Flex direction="column" gap="6">
-        {error && <LoadError error={error} />}
+        {error && <LightLoadError error={error} texts={HUE_TEXTS} />}
         {offline.map(({ name }) => (
           <Alert
             key={name}

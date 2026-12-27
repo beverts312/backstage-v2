@@ -10,13 +10,14 @@ import {
 import {
   getHueTarget,
   HUE_BRIDGE_ANNOTATION,
+  HUE_SIGNALS_CHANNEL,
   HueEvent,
   HueResourceList,
   HueTargetRef,
 } from '@beverts312/backstage-plugin-hue-common';
+import { useLiveReload } from '@beverts312/backstage-plugin-lights-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { hueApiRef } from './api';
-import { useLiveReload } from './useLiveReload';
 
 export const keyOf = ({ bridge, resourceId }: HueTargetRef) =>
   `${bridge}/${resourceId}`;
@@ -91,6 +92,10 @@ export function useHueResources(): HueResources {
     reload();
     return ignorePending;
   }, [reload, ignorePending]);
-  useLiveReload(reload, changesTheList);
+  useLiveReload({
+    channel: HUE_SIGNALS_CHANNEL,
+    concerns: changesTheList,
+    reload,
+  });
   return resources;
 }

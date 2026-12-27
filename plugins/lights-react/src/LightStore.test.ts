@@ -1,16 +1,10 @@
-import { HueResourceWithState } from '@beverts312/backstage-plugin-hue-common';
 import {
-  applyChange,
-  HueTargetSnapshot,
-  HueTargetStore,
-  mergeChanges,
-} from './HueTargetStore';
+  LightStateChange,
+  LightWithState,
+} from '@beverts312/backstage-plugin-lights-common';
+import { LightSnapshot, LightStore } from './LightStore';
 
-const target = { bridge: 'home', resourceId: 'lamp' };
-const lamp = (brightness: number, on = true): HueResourceWithState => ({
-  ...target,
-  type: 'light',
-  name: 'Lamp',
+const lamp = (brightness: number, on = true): LightWithState => ({
   capabilities: { brightness: true, color: true },
   state: { on, brightness, reachable: true },
 });
@@ -26,72 +20,38 @@ function deferred<T>() {
 }
 
 function setup() {
-  const gets: ReturnType<typeof deferred<HueResourceWithState>>[] = [];
-  const changes: ReturnType<typeof deferred<HueResourceWithState>>[] = [];
-  const api = {
-    getResource: jest.fn(() => {
+  const gets: ReturnType<typeof deferred<LightWithState>>[] = [];
+  const changes: ReturnType<typeof deferred<LightWithState>>[] = [];
+  const client = {
+    load: jest.fn(() => {
       gets.push(deferred());
       return gets[gets.length - 1].promise;
     }),
-    changeState: jest.fn((_target: object, _change: object) => {
+    change: jest.fn((_change: LightStateChange) => {
       changes.push(deferred());
       return changes[changes.length - 1].promise;
     }),
   };
-  let shown: HueTargetSnapshot = {};
-  const onUpdate = jest.fn((snapshot: HueTargetSnapshot) => {
+  let shown: LightSnapshot = {};
+  const onUpdate = jest.fn((snapshot: LightSnapshot) => {
     shown = snapshot;
   });
-  const store = new HueTargetStore(api, target, onUpdate);
-  const sent = () => api.changeState.mock.calls.map(([, change]) => change);
+  const store = new LightStore(client, onUpdate);
+  const sent = () => client.change.mock.calls.map(([change]) => change);
   return {
-    api,
     gets,
     changes,
     store,
     sent,
     onUpdate,
     shown: () => shown,
-    brightness: () => shown.resource?.state?.brightness,
+    brightness: () => shown.light?.state?.brightness,
   };
 }
 
 const flush = () => jest.advanceTimersByTimeAsync(0);
 
-describe('mergeChanges', () => {
-  it.each([
-    [{ brightness: 1 }, { brightness: 2 }, { brightness: 2 }],
-    [
-      { brightness: 1 },
-      { color: '#ff0000' },
-      { brightness: 1, color: '#ff0000' },
-    ],
-    [{ color: '#ff0000' }, { temperature: 2700 }, { temperature: 2700 }],
-    [{ temperature: 2700 }, { color: '#ff0000' }, { color: '#ff0000' }],
-    [{ brightness: 1 }, { on: false }, { on: false }],
-    [{ on: false }, { brightness: 1 }, { on: true, brightness: 1 }],
-    [{ on: false }, { on: true }, { on: true }],
-  ])('merges %j and %j', (first, second, merged) => {
-    expect(mergeChanges(first, second)).toEqual(merged);
-  });
-});
-
-describe('applyChange', () => {
-  const state = { on: false, brightness: 5, color: '#ff0000', reachable: true };
-  it('turns the light on for any other change', () => {
-    expect(applyChange(state, { temperature: 2700 })).toEqual({
-      on: true,
-      brightness: 5,
-      temperature: 2700,
-      reachable: true,
-    });
-  });
-  it('remembers the rest when turned off', () => {
-    expect(applyChange({ ...state, on: true }, { on: false })).toEqual(state);
-  });
-});
-
-describe('HueTargetStore', () => {
+describe('LightStore', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
@@ -104,7 +64,7 @@ describe('HueTargetStore', () => {
     return context;
   }
 
-  it('shows a change at once, then what the bridge says', async () => {
+  it('shows a change at once, then what the light says', async () => {
     const { store, changes, brightness } = await loaded();
     store.change({ brightness: 20 });
     expect(brightness()).toBe(20);
@@ -121,7 +81,7 @@ describe('HueTargetStore', () => {
     expect(sent()).toEqual([{ brightness: 49 }]);
     changes[0].resolve(lamp(49));
     await flush();
-    // Not back to 49, though that is what the bridge said.
+    // Not back to 49, though that is what the light said.
     expect(brightness()).toBe(30);
     expect(sent()).toHaveLength(1);
     await jest.advanceTimersByTimeAsync(100);
@@ -193,12 +153,12 @@ describe('HueTargetStore', () => {
     gets[1].reject(new Error('offline'));
     await flush();
     expect(shown()).toMatchObject({ loadError: { message: 'offline' } });
-    expect(shown().resource).toBeUndefined();
+    expect(shown().light).toBeUndefined();
     store.load();
     gets[2].resolve(lamp(3));
     await flush();
     expect(shown().loadError).toBeUndefined();
-    expect(shown().resource).toEqual(lamp(3));
+    expect(shown().light).toEqual(lamp(3));
   });
 
   it('says nothing once stopped', async () => {

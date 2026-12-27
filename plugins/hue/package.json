@@ -54,6 +54,7 @@
     "@backstage/plugin-signals-react": "^0.0.28",
     "@backstage/ui": "^0.20.0",
     "@beverts312/backstage-plugin-hue-common": "workspace:^",
+    "@beverts312/backstage-plugin-lights-react": "workspace:^",
     "@remixicon/react": "^4.6.0"
   },
   "peerDependencies": {
