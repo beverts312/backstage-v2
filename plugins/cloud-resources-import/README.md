@@ -145,6 +145,20 @@ changes by vendor and type.
 - A file that isn't valid YAML stops the run (`RepoParseError`), so the
   importer never creates a second file for a resource it can't see.
 
+### DNS records
+
+`planImport` sets the `targets` of `A`, `AAAA` and `CNAME` records
+(`dns-record`) by comparing the host names in their `values` with the `dnsName`,
+`endpoint` and `domains` of other resources. It looks at what the run found and
+at the entities under `repo.path`, so a Cloudflare record can point at an AWS
+load balancer that another config imported. IP addresses, and host names that
+more than one resource has, aren't matched. Providers must have `targets` in the
+`managedFields` of `dns-record`.
+
+A record's name for exclude rules is its domain and type, so
+`{ type: dns-record, name: '_* CNAME' }` leaves out certificate validation
+records.
+
 ### Deletions
 
 A file this config created is deleted when its resource wasn't found, except:

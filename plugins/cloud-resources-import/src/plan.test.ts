@@ -16,6 +16,12 @@ const mappings: ResourceMapping[] = [
   { vendor: 'aws', type: 'function', managedFields: ['runtime'] },
   { vendor: 'aws', type: 'container-service', managedFields: ['image'] },
   { vendor: 'aws', type: 'queue', managedFields: ['fifo'] },
+  { vendor: 'aws', type: 'load-balancer', managedFields: ['dnsName'] },
+  {
+    vendor: 'aws',
+    type: 'dns-record',
+    managedFields: ['recordType', 'values', 'targets'],
+  },
 ];
 
 const config = parseImportConfig({
@@ -497,5 +503,31 @@ spec:
       expect(() => run()).toThrow(/delete 10 of 13 aws files \(77%\)/);
       expect(run(true).changes).toHaveLength(10);
     });
+  });
+});
+
+it('points DNS records at the resources behind their host names', () => {
+  const result = plan([
+    {
+      vendor: 'aws',
+      type: 'load-balancer',
+      externalId: 'lb',
+      name: 'web',
+      accountAlias: 'prod',
+      spec: { dnsName: 'web-1.elb.amazonaws.com' },
+    },
+    {
+      vendor: 'aws',
+      type: 'dns-record',
+      externalId: 'zone/www/CNAME',
+      name: 'www.example.com CNAME',
+      accountAlias: 'prod',
+      spec: { recordType: 'CNAME', values: ['web-1.elb.amazonaws.com'] },
+    },
+  ]);
+  expect(result.changes[0]).toMatchObject({
+    name: 'prod-www-example-com-cname',
+    content: expect.stringContaining('targets:\n    - prod-web\n'),
+    unresolved: [],
   });
 });

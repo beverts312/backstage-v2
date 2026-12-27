@@ -10,12 +10,13 @@ import { getCloudResourceSpec } from './entity';
  * The kinds of edge between cloud resources, used to draw diagrams. Each
  * reference field maps to exactly one kind; see {@link RESOURCE_EDGE_FIELDS}.
  *
- * - `contains`: an account holds a resource, or a parent account holds a child.
+ * - `contains`: an account holds a resource, a parent account holds a child, or
+ *   a DNS zone holds a record.
  * - `attached-to`: a resource is placed in a network or subnet (a subnet in
  *   its network, and a gateway in the networks it connects, too), or a
  *   container service runs on a cluster.
- * - `routes-to`: traffic flows from a load balancer or CDN to its targets,
- *   from an API gateway to its backends, or from a private endpoint to its
+ * - `routes-to`: traffic flows from a load balancer, CDN or DNS record to its
+ *   targets, from an API gateway to its backends, or from a private endpoint to its
  *   service.
  * - `peers-with`: networks are peered.
  * - `triggers`: an event source invokes a function.
@@ -93,6 +94,7 @@ export const RESOURCE_EDGE_FIELDS: readonly ResourceEdgeField[] = [
     direction: 'out',
   },
   { field: 'parent', list: false, kind: 'contains', direction: 'in' },
+  { field: 'dnsZone', list: false, kind: 'contains', direction: 'in' },
   { field: 'triggers', list: true, kind: 'triggers', direction: 'in' },
   { field: 'origins', list: true, kind: 'routes-to', direction: 'out' },
   { field: 'targets', list: true, kind: 'routes-to', direction: 'out' },

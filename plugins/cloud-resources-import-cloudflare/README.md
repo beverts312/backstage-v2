@@ -4,19 +4,36 @@ The Cloudflare provider for the
 [cloud resources importer](../cloud-resources-import/README.md). It discovers
 these resources in each Cloudflare account:
 
-| Cloudflare  | Type       | Fields the importer owns                         |
-| ----------- | ---------- | ------------------------------------------------ |
-| Account     | `account`  | `accountId`                                      |
-| Zone        | `dns-zone` | `domain`, `visibility` (`public`), `nameservers` |
-| R2 bucket   | `bucket`   | `region` (the bucket's location hint)            |
-| D1 database | `database` | `engine` (`sqlite`)                              |
-| Queue       | `queue`    | `deadLetterQueue`                                |
-| Worker      | `function` | `triggers` (the queues it consumes)              |
+| Cloudflare         | Type         | Fields the importer owns                                                 |
+| ------------------ | ------------ | ------------------------------------------------------------------------ |
+| Account            | `account`    | `accountId`                                                              |
+| Zone               | `dns-zone`   | `domain`, `visibility` (`public`), `nameservers`                         |
+| DNS record, opt-in | `dns-record` | `dnsZone`, `domain`, `recordType`, `values`, `ttl`, `proxied`, `targets` |
+| R2 bucket          | `bucket`     | `region` (the bucket's location hint)                                    |
+| D1 database        | `database`   | `engine` (`sqlite`)                                                      |
+| Queue              | `queue`      | `deadLetterQueue`                                                        |
+| Worker             | `function`   | `triggers` (the queues it consumes)                                      |
 
 Every resource also gets `vendor`, `externalId` and `account`. Zones, D1
 databases and queues use Cloudflare's ids. R2 buckets and Workers have no id,
 so their `externalId` is `<account id>/r2/<bucket>` and
 `<account id>/workers/<script>`.
+
+### DNS records
+
+`dns-record` is opt-in, as zones can have hundreds of records and each one gets
+a file. To import them, add `dns-record` to the source's `types`, along with
+every other type you want, and give the token DNS Read.
+
+- Records with the same name and type are one resource, for example all of a
+  domain's `MX` records. Its `externalId` is `<zone id>/dns/<name>/<type>`, so
+  it stays the same when a record is deleted and made again.
+- `values` holds the records' contents, with the priority of `MX` records in
+  front. That includes `TXT` records, so check that yours hold nothing that
+  shouldn't be in the entity repo.
+- `ttl` is left out when it's automatic.
+- `targets` are the resources a record points at. See
+  [DNS records](../cloud-resources-import/README.md#dns-records).
 
 ## Setup
 
@@ -36,6 +53,7 @@ these permissions, for the types you import:
 - D1: Read
 - Queues: Read
 - Workers Scripts: Read
+- DNS: Read, for `dns-record`
 
 ## Source options
 
@@ -47,7 +65,7 @@ sources:
       - 0123456789abcdef0123456789abcdef
       # alias prefixes the account's entity names; defaults to its name
       - { id: fedcba9876543210fedcba9876543210, alias: marketing }
-    types: [dns-zone, bucket] # default: all of the types above
+    types: [dns-zone, bucket] # default: all of the types above but opt-in ones
 ```
 
 Each account is one scope. If a call for an account fails, for example

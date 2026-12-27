@@ -70,6 +70,7 @@ import {
 import {
   GetHostedZoneCommand,
   ListHostedZonesCommand,
+  ListResourceRecordSetsCommand,
   Route53Client,
 } from '@aws-sdk/client-route-53';
 import {
@@ -1017,6 +1018,113 @@ it('imports buckets, zones and distributions once per account', async () => {
     references: { origins: [{ externalId: 'arn:aws:s3:::site' }] },
   });
   expect(s3.commandCalls(ListBucketsCommand)).toHaveLength(1);
+});
+
+it('imports the record sets of hosted zones', async () => {
+  const zone = 'arn:aws:route53:::hostedzone/Z1';
+  route53
+    .on(ListHostedZonesCommand)
+    .resolves({
+      HostedZones: [
+        { Id: '/hostedzone/Z1', Name: 'example.com.', CallerReference: 'x' },
+      ],
+    })
+    .on(ListResourceRecordSetsCommand)
+    .resolvesOnce({
+      ResourceRecordSets: [
+        { Name: 'example.com.', Type: 'SOA', TTL: 900, ResourceRecords: [] },
+        { Name: 'example.com.', Type: 'NS', TTL: 900, ResourceRecords: [] },
+        {
+          Name: 'example.com.',
+          Type: 'MX',
+          TTL: 300,
+          ResourceRecords: [
+            { Value: '20 mx2.example.net.' },
+            { Value: '10 mx1.example.net.' },
+          ],
+        },
+        {
+          Name: '\\052.example.com.',
+          Type: 'A',
+          AliasTarget: {
+            HostedZoneId: 'Z35',
+            DNSName: 'dualstack.web-1.us-east-1.elb.amazonaws.com.',
+            EvaluateTargetHealth: false,
+          },
+        },
+      ],
+      IsTruncated: true,
+      NextRecordName: 'api.example.com.',
+      NextRecordType: 'CNAME',
+      NextRecordIdentifier: 'eu/1',
+      MaxItems: 4,
+    })
+    .resolvesOnce({
+      ResourceRecordSets: [
+        {
+          Name: 'api.example.com.',
+          Type: 'CNAME',
+          SetIdentifier: 'eu/1',
+          Weight: 0,
+          TTL: 60,
+          ResourceRecords: [{ Value: 'eu.example.net.' }],
+        },
+        { Name: 'dev.example.com.', Type: 'NS', TTL: 60, ResourceRecords: [] },
+        {
+          Name: 'site.example.com.',
+          Type: 'A',
+          AliasTarget: {
+            HostedZoneId: 'Z3',
+            DNSName: 's3-website-us-east-1.amazonaws.com.',
+            EvaluateTargetHealth: false,
+          },
+        },
+      ],
+      IsTruncated: false,
+      MaxItems: 4,
+    });
+
+  const { byId } = await scan(['dns-record']);
+  expect([...byId.keys()].sort()).toEqual([
+    `${zone}/recordset/*.example.com/A`,
+    `${zone}/recordset/api.example.com/CNAME/eu%2F1`,
+    `${zone}/recordset/dev.example.com/NS`,
+    `${zone}/recordset/example.com/MX`,
+    `${zone}/recordset/site.example.com/A`,
+  ]);
+  expect(byId.get(`${zone}/recordset/example.com/MX`)).toMatchObject({
+    name: 'example.com MX',
+    spec: {
+      domain: 'example.com',
+      recordType: 'MX',
+      values: ['10 mx1.example.net', '20 mx2.example.net'],
+      ttl: 300,
+    },
+    references: { dnsZone: { externalId: zone } },
+  });
+  expect(byId.get(`${zone}/recordset/*.example.com/A`)?.spec).toMatchObject({
+    values: ['dualstack.web-1.us-east-1.elb.amazonaws.com'],
+    ttl: undefined,
+  });
+  expect(
+    byId.get(`${zone}/recordset/api.example.com/CNAME/eu%2F1`),
+  ).toMatchObject({
+    name: 'api.example.com CNAME eu/1',
+    spec: { routingPolicy: 'weighted', values: ['eu.example.net'] },
+  });
+  expect(
+    byId.get(`${zone}/recordset/site.example.com/A`)?.references,
+  ).toMatchObject({
+    targets: [{ externalId: 'arn:aws:s3:::site.example.com' }],
+  });
+  const calls = route53.commandCalls(ListResourceRecordSetsCommand);
+  expect(calls).toHaveLength(2);
+  expect(calls[1].args[0].input).toEqual({
+    HostedZoneId: '/hostedzone/Z1',
+    StartRecordName: 'api.example.com.',
+    StartRecordType: 'CNAME',
+    StartRecordIdentifier: 'eu/1',
+  });
 });
 
 it('has a scanner for every mapping, and the other way around', () => {

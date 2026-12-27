@@ -39,6 +39,7 @@ const aws: VendorDefinition = {
     registry: 'ECR repository',
     vm: 'EC2 instance',
     'dns-zone': 'Route 53 hosted zone',
+    'dns-record': 'Route 53 record',
     certificate: 'ACM certificate',
     cdn: 'CloudFront distribution',
     'load-balancer': 'Elastic Load Balancer',
@@ -62,6 +63,14 @@ const aws: VendorDefinition = {
     const [, service, region, resource] = match;
     if (type === 'bucket' && service === 's3') {
       return `https://s3.console.aws.amazon.com/s3/buckets/${resource}`;
+    }
+    if (type === 'dns-record') {
+      // Records have no ARN of their own, so link to their zone's records.
+      const zone = /^hostedzone\/([^/]+)/.exec(resource)?.[1];
+      return (
+        zone &&
+        `https://console.aws.amazon.com/route53/v2/hostedzones#ListRecordSets/${zone}`
+      );
     }
     const query = new URLSearchParams({ arn: externalId });
     return `https://${
@@ -87,6 +96,7 @@ const google: VendorDefinition = {
     registry: 'Artifact Registry repository',
     vm: 'Compute Engine instance',
     'dns-zone': 'Cloud DNS zone',
+    'dns-record': 'Cloud DNS record set',
     certificate: 'Managed certificate',
     'load-balancer': 'Cloud Load Balancer',
     secret: 'Secret Manager secret',
@@ -139,6 +149,7 @@ const azure: VendorDefinition = {
     registry: 'Container registry',
     vm: 'Virtual machine',
     'dns-zone': 'DNS zone',
+    'dns-record': 'DNS record set',
     certificate: 'Certificate',
     cdn: 'Front Door profile',
     'load-balancer': 'Load balancer',
@@ -172,6 +183,7 @@ const cloudflare: VendorDefinition = {
     queue: 'Queue',
     function: 'Worker',
     'dns-zone': 'Zone',
+    'dns-record': 'DNS record',
     cdn: 'Zone',
     firewall: 'WAF ruleset',
     'container-service': 'Container',

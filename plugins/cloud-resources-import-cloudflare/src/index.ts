@@ -9,6 +9,7 @@ export {
   CLOUDFLARE_MAPPINGS,
   cloudflareSourceSchema,
   createCloudflareProvider,
+  dnsRecordId,
   r2BucketId,
   workerId,
 } from './provider';

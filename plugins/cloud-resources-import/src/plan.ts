@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { Document } from 'yaml';
 import { ImportConfig } from './config';
 import { DiscoveryResult } from './discovery';
+import { linkDnsRecords } from './dnsLinks';
 import { ImportedEntity, UnresolvedReference, buildEntity } from './entity';
 import { ownedFieldDefaults } from './filters';
 import { MappingRegistry } from './mappings';
@@ -261,7 +262,10 @@ export function planImport(options: PlanImportOptions): ImportPlan {
   const changes: PlannedChange[] = [];
   const skipped: SkippedItem[] = [];
   const seen = new Set<string>();
-  const resources = [...discovery.resources].sort((a, b) => {
+  const resources = linkDnsRecords(
+    discovery.resources,
+    index.byKey.values(),
+  ).sort((a, b) => {
     const ka = resourceKey(a.vendor, a.externalId);
     const kb = resourceKey(b.vendor, b.externalId);
     return ka < kb ? -1 : Number(ka > kb);

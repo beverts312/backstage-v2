@@ -83,6 +83,17 @@ describe('aws consoleUrl', () => {
     );
   });
 
+  it('links DNS records to the records of their zone', () => {
+    expect(
+      consoleUrl(
+        'arn:aws:route53:::hostedzone/Z1/recordset/www.example.com/A',
+        'dns-record',
+      ),
+    ).toBe(
+      'https://console.aws.amazon.com/route53/v2/hostedzones#ListRecordSets/Z1',
+    );
+  });
+
   it('returns undefined for values that are not ARNs', () => {
     expect(consoleUrl('123456789012', 'account')).toBeUndefined();
   });

@@ -135,6 +135,17 @@ export const cloudResourceSchemas = {
     visibility: z.enum(['public', 'private']).optional(),
     nameservers: z.array(text).optional(),
   }),
+  // One record set: every value a name has for one record type.
+  'dns-record': resource({
+    dnsZone: entityRefSchema.optional(),
+    domain: text.optional(),
+    recordType: text.optional(),
+    values: z.array(text).optional(),
+    ttl: count.optional(),
+    proxied: z.boolean().optional(),
+    routingPolicy: text.optional(),
+    targets: refs.optional(),
+  }),
   certificate: resource({
     domains: z.array(text).optional(),
     issuer: text.optional(),

@@ -63,6 +63,7 @@ export const READ_ONLY_POLICY = {
         'rds:DescribeDBInstances',
         'route53:GetHostedZone',
         'route53:ListHostedZones',
+        'route53:ListResourceRecordSets',
         's3:GetBucketPublicAccessBlock',
         's3:GetBucketTagging',
         's3:GetBucketVersioning',

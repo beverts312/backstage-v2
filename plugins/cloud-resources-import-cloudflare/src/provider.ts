@@ -23,6 +23,20 @@ export const CLOUDFLARE_MAPPINGS: ResourceMapping[] = [
     type: 'dns-zone',
     managedFields: ['domain', 'visibility', 'nameservers'],
   },
+  {
+    vendor: VENDOR,
+    type: 'dns-record',
+    managedFields: [
+      'dnsZone',
+      'domain',
+      'recordType',
+      'values',
+      'ttl',
+      'proxied',
+      'targets',
+    ],
+    optIn: true,
+  },
   { vendor: VENDOR, type: 'bucket', managedFields: [] },
   { vendor: VENDOR, type: 'database', managedFields: ['engine'] },
   { vendor: VENDOR, type: 'queue', managedFields: ['deadLetterQueue'] },
@@ -64,8 +78,8 @@ export interface CloudflareProviderOptions {
   /**
    * A read-only API token. Defaults to the `CLOUDFLARE_API_TOKEN`
    * environment variable when a run starts. It needs Account Settings Read,
-   * Zone Read, Workers R2 Storage Read, D1 Read, Queues Read and Workers
-   * Scripts Read, for the types you import.
+   * Zone Read, Workers R2 Storage Read, D1 Read, Queues Read, Workers
+   * Scripts Read and DNS Read, for the types you import.
    */
   apiToken?: string;
   /** For tests and proxies. */
@@ -84,6 +98,24 @@ interface Zone {
   id: string;
   name: string;
   name_servers?: string[];
+}
+
+interface DnsRecord {
+  name: string;
+  type: string;
+  content?: string;
+  /** 1 means automatic. */
+  ttl?: number;
+  proxied?: boolean;
+  priority?: number;
+  data?: {
+    priority?: number;
+    weight?: number;
+    port?: number;
+    target?: string;
+  };
+  /** Each is `name:value`, or only a name. */
+  tags?: string[];
 }
 
 interface R2Bucket {
@@ -146,7 +178,63 @@ export const workerId = (accountId: string, name: string) =>
   `${accountId}/workers/${name}`;
 
 /**
- * Discovers Cloudflare accounts, zones, R2 buckets, D1 databases, Queues and
+ * The `externalId` of a DNS record. Cloudflare has a record for each value,
+ * with an id that changes when it is made again, so this names the whole set.
+ *
+ * @public
+ */
+export const dnsRecordId = (zoneId: string, name: string, type: string) =>
+  `${zoneId}/dns/${name}/${type}`;
+
+/** A record's value as in a zone file, with the priority Cloudflare splits off. */
+function recordValue({ type, content = '', priority, data }: DnsRecord) {
+  if (type === 'MX' && priority !== undefined) return `${priority} ${content}`;
+  if (type === 'SRV' && data?.target) {
+    return [data.priority ?? priority, data.weight, data.port, data.target]
+      .filter(part => part !== undefined)
+      .join(' ');
+  }
+  return content;
+}
+
+/** A zone's records, with the values of each name and type together. */
+function recordSets(zone: Zone, records: DnsRecord[]) {
+  const sets = new Map<string, DnsRecord[]>();
+  for (const record of records) {
+    const id = dnsRecordId(zone.id, record.name, record.type);
+    sets.set(id, [...(sets.get(id) ?? []), record]);
+  }
+  return [...sets].map(([externalId, set]) => {
+    const { name, type, ttl } = set[0];
+    const values = set.map(recordValue).filter(Boolean).sort();
+    const tags = set
+      .flatMap(record => record.tags ?? [])
+      .map(tag => {
+        const [key, ...value] = tag.split(':');
+        return [key, value.join(':')];
+      });
+    return {
+      type: 'dns-record' as const,
+      externalId,
+      name: `${name} ${type}`,
+      spec: {
+        domain: name,
+        recordType: type,
+        ...(values.length ? { values } : {}),
+        ...(ttl && ttl !== 1 ? { ttl } : {}),
+        // Only these can be proxied.
+        ...(['A', 'AAAA', 'CNAME'].includes(type)
+          ? { proxied: set.some(record => record.proxied) }
+          : {}),
+      },
+      references: { dnsZone: { externalId: zone.id } },
+      ...(tags.length ? { tags: Object.fromEntries(tags) } : {}),
+    };
+  });
+}
+
+/**
+ * Discovers Cloudflare accounts, zones, DNS records, R2 buckets, D1 databases, Queues and
  * Workers. Each account is one scope. Workers get `triggers[]` from the
  * queues they consume, and queues get their `deadLetterQueue`.
  *
@@ -223,10 +311,13 @@ export function createCloudflareProvider(
         } satisfies DiscoveredResource;
       }
 
+      const needZones = types.has('dns-zone') || types.has('dns-record');
+      const zones = needZones
+        ? await api.list<Zone>('/zones', {
+            query: { 'account.id': accountId },
+          })
+        : [];
       if (types.has('dns-zone')) {
-        const zones = await api.list<Zone>('/zones', {
-          query: { 'account.id': accountId },
-        });
         for (const zone of zones) {
           yield {
             ...base,
@@ -241,6 +332,17 @@ export function createCloudflareProvider(
                 : {}),
             },
           } satisfies DiscoveredResource;
+        }
+      }
+
+      if (types.has('dns-record')) {
+        for (const zone of zones) {
+          const records = await api.list<DnsRecord>(
+            `/zones/${encodeURIComponent(zone.id)}/dns_records`,
+          );
+          for (const set of recordSets(zone, records)) {
+            yield { ...base, ...set } satisfies DiscoveredResource;
+          }
         }
       }
 

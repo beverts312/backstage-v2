@@ -62,6 +62,7 @@ describe('getResourceEdges', () => {
   it.each([
     ['account', 'database', 'aws-prod', 'r:aws-prod contains r:self'],
     ['parent', 'account', 'org', 'r:org contains r:self'],
+    ['dnsZone', 'dns-record', 'zone', 'r:zone contains r:self'],
     ['network', 'subnet', 'vpc', 'r:self attached-to r:vpc'],
     ['network', 'database', 'vpc', 'r:self attached-to r:vpc'],
     ['subnet', 'vm', 'private-a', 'r:self attached-to r:private-a'],
@@ -85,6 +86,7 @@ describe('getResourceEdges', () => {
       'r:self routes-to r:a',
       'r:self routes-to r:b',
     ],
+    ['targets', 'dns-record', 'r:self routes-to r:a', 'r:self routes-to r:b'],
     ['origins', 'cdn', 'r:self routes-to r:a', 'r:self routes-to r:b'],
     ['peers', 'network', 'r:self peers-with r:a', 'r:self peers-with r:b'],
     ['triggers', 'function', 'r:a triggers r:self', 'r:b triggers r:self'],

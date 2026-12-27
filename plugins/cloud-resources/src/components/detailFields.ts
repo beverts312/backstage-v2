@@ -63,6 +63,14 @@ export const DETAIL_FIELDS: Record<CloudResourceType, DetailField[]> = {
     { key: 'visibility', label: 'Visibility' },
     { key: 'nameservers', label: 'Nameservers' },
   ],
+  'dns-record': [
+    { key: 'domain', label: 'Domain' },
+    { key: 'recordType', label: 'Record type' },
+    { key: 'values', label: 'Values', format: formatLines },
+    { key: 'ttl', label: 'TTL (seconds)' },
+    { key: 'proxied', label: 'Proxied' },
+    { key: 'routingPolicy', label: 'Routing policy' },
+  ],
   certificate: [
     { key: 'domains', label: 'Domains' },
     { key: 'issuer', label: 'Issuer' },
@@ -147,6 +155,11 @@ export function formatFirewallRules(value: unknown): string | undefined {
     return line ? [line] : [];
   });
   return lines.length ? lines.join('\n') : undefined;
+}
+
+/** A list as text, one per line, for values that can hold commas. */
+export function formatLines(value: unknown): string | undefined {
+  return Array.isArray(value) && value.length ? value.join('\n') : undefined;
 }
 
 /** A field value as text, or `undefined` when there is nothing to show. */

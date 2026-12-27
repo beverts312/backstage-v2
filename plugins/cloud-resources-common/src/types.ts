@@ -18,6 +18,7 @@ export const CLOUD_RESOURCE_TYPES = [
   'registry',
   'vm',
   'dns-zone',
+  'dns-record',
   'certificate',
   'cdn',
   'load-balancer',

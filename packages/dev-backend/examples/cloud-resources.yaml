@@ -724,6 +724,28 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Resource
 metadata:
+  name: assets-example-com-cname
+  description: Points assets.example.com at the CDN.
+spec:
+  type: dns-record
+  owner: 'group:default/platform'
+  vendor: cloudflare
+  account: cloudflare-main
+  environment: production
+  externalId: abcdef0123456789abcdef0123456789/dns/assets.example.com/CNAME
+  dnsZone: example-com-zone
+  domain: assets.example.com
+  recordType: CNAME
+  values:
+    - assets.example.net
+  ttl: 300
+  proxied: true
+  targets:
+    - assets-cdn
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
   name: assets-cdn
   description: CDN in front of the static assets.
 spec:

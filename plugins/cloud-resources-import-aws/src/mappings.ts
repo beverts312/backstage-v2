@@ -37,6 +37,19 @@ export const AWS_MAPPINGS: ResourceMapping[] = [
   aws('function', ['runtime', 'triggers', 'identity', 'network', 'subnets']),
   aws('registry', ['format', 'url', 'visibility']),
   aws('dns-zone', ['domain', 'visibility', 'nameservers']),
+  aws(
+    'dns-record',
+    [
+      'dnsZone',
+      'domain',
+      'recordType',
+      'values',
+      'ttl',
+      'routingPolicy',
+      'targets',
+    ],
+    true,
+  ),
   aws('certificate', ['domains', 'issuer', 'autoRenew', 'expiresAt']),
   aws('cdn', ['domains', 'origins']),
   aws('load-balancer', [

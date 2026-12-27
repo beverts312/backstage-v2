@@ -144,6 +144,27 @@ describe('DetailsCard', () => {
     expect(screen.queryByText('Tier')).not.toBeInTheDocument();
   });
 
+  it('shows DNS record fields', async () => {
+    await renderCard(
+      <DetailsCard />,
+      resource({
+        type: 'dns-record',
+        domain: 'example.com',
+        recordType: 'TXT',
+        values: ['a, b', 'c'],
+        ttl: 300,
+      }),
+    );
+    expect(screen.getByText('TXT')).toBeInTheDocument();
+    expect(screen.getByText('TTL (seconds)')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        (_, element) =>
+          element?.children.length === 0 && element.textContent === 'a, b\nc',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('shows certificate expiry and domains', async () => {
     await renderCard(
       <DetailsCard />,

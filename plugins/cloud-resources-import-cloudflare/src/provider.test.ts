@@ -231,6 +231,109 @@ describe('createCloudflareProvider', () => {
     expect(requests[2].searchParams.get('account.id')).toBe(ACCOUNT);
   });
 
+  it('imports the DNS records of each zone when asked to', async () => {
+    const { fetchFn, requests } = fakeCloudflare({
+      ...standardRoutes(),
+      '/zones/z1/dns_records': paged([
+        [
+          {
+            id: 'r1',
+            name: 'www.example.com',
+            type: 'CNAME',
+            content: 'd1.cloudfront.net',
+            ttl: 1,
+            proxied: true,
+            tags: ['team:web', 'temporary'],
+          },
+          {
+            id: 'r2',
+            name: 'example.com',
+            type: 'MX',
+            content: 'mx2.example.net',
+            priority: 20,
+            ttl: 300,
+            proxied: false,
+          },
+        ],
+        [
+          {
+            id: 'r3',
+            name: 'example.com',
+            type: 'MX',
+            content: 'mx1.example.net',
+            priority: 10,
+            ttl: 300,
+            proxied: false,
+          },
+          {
+            id: 'r4',
+            name: '_sip._tcp.example.com',
+            type: 'SRV',
+            content: '5 5060 sip.example.net',
+            priority: 10,
+            data: {
+              priority: 10,
+              weight: 5,
+              port: 5060,
+              target: 'sip.example.net',
+            },
+            ttl: 1,
+          },
+        ],
+      ]),
+      '/zones/z2/dns_records': paged([[]]),
+    });
+    const provider = createCloudflareProvider({
+      apiToken: 'test-token',
+      fetch: fetchFn,
+    });
+    const base = {
+      vendor: 'cloudflare',
+      accountAlias: 'ops-team-s-account',
+      account: { externalId: ACCOUNT },
+      type: 'dns-record',
+      references: { dnsZone: { externalId: 'z1' } },
+    };
+    expect(await discoverAll(provider, ['dns-record'])).toEqual([
+      {
+        ...base,
+        externalId: 'z1/dns/www.example.com/CNAME',
+        name: 'www.example.com CNAME',
+        spec: {
+          domain: 'www.example.com',
+          recordType: 'CNAME',
+          values: ['d1.cloudfront.net'],
+          proxied: true,
+        },
+        tags: { team: 'web', temporary: '' },
+      },
+      {
+        ...base,
+        externalId: 'z1/dns/example.com/MX',
+        name: 'example.com MX',
+        spec: {
+          domain: 'example.com',
+          recordType: 'MX',
+          values: ['10 mx1.example.net', '20 mx2.example.net'],
+          ttl: 300,
+        },
+      },
+      {
+        ...base,
+        externalId: 'z1/dns/_sip._tcp.example.com/SRV',
+        name: '_sip._tcp.example.com SRV',
+        spec: {
+          domain: '_sip._tcp.example.com',
+          recordType: 'SRV',
+          values: ['10 5 5060 sip.example.net'],
+        },
+      },
+    ]);
+    expect(requests.map(r => r.pathname)).toContain(
+      '/client/v4/zones/z2/dns_records',
+    );
+  });
+
   it('uses the configured accounts and aliases', async () => {
     const { fetchFn, requests } = fakeCloudflare(standardRoutes());
     const provider = createCloudflareProvider({

@@ -18,6 +18,7 @@ organization, and these resources in each of its accounts:
 | Lambda function                               | `function`      | `runtime`, `triggers` (queues and tables), `identity`, `network`, `subnets`                     |
 | ECR repository                                | `registry`      | `format`, `url`, `visibility`                                                                   |
 | Route 53 hosted zone                          | `dns-zone`      | `domain`, `visibility`, `nameservers`                                                           |
+| Route 53 record set, opt-in                   | `dns-record`    | `dnsZone`, `domain`, `recordType`, `values`, `ttl`, `routingPolicy`, `targets`                  |
 | ACM certificate                               | `certificate`   | `domains`, `issuer`, `autoRenew`, `expiresAt` (only without renewal)                            |
 | CloudFront distribution                       | `cdn`           | `domains`, `origins` (buckets)                                                                  |
 | Application, Network or Gateway Load Balancer | `load-balancer` | `scheme`, `layer`, `dnsName`, `targets`, `network`, `subnets`                                   |
@@ -28,7 +29,25 @@ organization, and these resources in each of its accounts:
 
 Every resource also gets `vendor`, `externalId`, `account` and, unless it is
 global, `region`. The `externalId` is the ARN, except for accounts, units and
-the organization, which use their id.
+the organization, which use their id, and Route 53 records, which have no ARN:
+theirs is `<zone ARN>/recordset/<name>/<type>`, with the set identifier at the
+end if there is one.
+
+### DNS records
+
+`dns-record` is opt-in, as zones can have hundreds of records and each one gets
+a file. To import them, add `dns-record` to the source's `types`, along with
+every other type you want.
+
+- An alias has the name it points at in `values`, and no `ttl`.
+- `values` includes those of `TXT` records, so check that yours hold nothing
+  that shouldn't be in the entity repo.
+- A zone's own `NS` and `SOA` records are left out. The zone has its
+  `nameservers`.
+- `targets` are the resources a record points at. See
+  [DNS records](../cloud-resources-import/README.md#dns-records).
+- A role of your own needs `route53:ListResourceRecordSets`, which is now in
+  `READ_ONLY_POLICY`.
 
 ## Setup
 
