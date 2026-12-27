@@ -5,6 +5,7 @@ backend:
     # The root config's, without auth, which this backend doesn't have.
     pluginSources:
       - catalog
+      - govee
       - hue
       - scaffolder
 

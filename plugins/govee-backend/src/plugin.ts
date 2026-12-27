@@ -2,12 +2,15 @@ import {
   coreServices,
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
+import { actionsRegistryServiceRef } from '@backstage/backend-plugin-api/alpha';
+import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { signalsServiceRef } from '@backstage/plugin-signals-node';
 import {
   GOVEE_PLUGIN_ID,
   goveePermissions,
 } from '@beverts312/backstage-plugin-govee-common';
 import { goveeServiceRef } from '@beverts312/backstage-plugin-govee-node';
+import { registerGoveeActions } from './actions';
 import { GoveeController } from './GoveeController';
 import { createRouter } from './router';
 import { publishGoveeSignals } from './signals';
@@ -23,8 +26,10 @@ export const goveePlugin = createBackendPlugin({
   register(env) {
     env.registerInit({
       deps: {
+        actionsRegistry: actionsRegistryServiceRef,
         auditor: coreServices.auditor,
         auth: coreServices.auth,
+        catalog: catalogServiceRef,
         govee: goveeServiceRef,
         httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
@@ -35,8 +40,10 @@ export const goveePlugin = createBackendPlugin({
         signals: signalsServiceRef,
       },
       async init({
+        actionsRegistry,
         auditor,
         auth,
+        catalog,
         govee,
         httpAuth,
         httpRouter,
@@ -55,6 +62,7 @@ export const goveePlugin = createBackendPlugin({
           logger,
           permissions,
         });
+        registerGoveeActions({ actionsRegistry, catalog, controller });
         httpRouter.use(await createRouter({ controller, httpAuth }));
         httpRouter.addAuthPolicy({ path: '/health', allow: 'unauthenticated' });
 
