@@ -3,9 +3,9 @@ import {
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
 import { mockServices, startTestBackend } from '@backstage/backend-test-utils';
-import { API_KEY, COLOR, StubGovee } from './__testUtils__/StubGovee';
 import { createGoveeService } from './createGoveeService';
 import { goveeServiceRef } from './serviceRef';
+import { FAKE_GOVEE, FakeGovee } from './testUtils';
 import { GoveeService } from './types';
 
 describe('createGoveeService', () => {
@@ -16,20 +16,19 @@ describe('createGoveeService', () => {
     });
     expect(govee.isConfigured()).toBe(false);
     expect(await govee.listLights()).toEqual([]);
-    await expect(govee.getState(COLOR)).rejects.toMatchObject({
+    await expect(govee.getState(FAKE_GOVEE.colorLight)).rejects.toMatchObject({
       name: 'NotFoundError',
     });
     govee.stop();
   });
 
   it('is a service that tells every listener about changes', async () => {
-    const stub = new StubGovee();
-    const apiUrl = await stub.listen();
+    const fake = await new FakeGovee().listen();
     let govee!: GoveeService;
     const backend = await startTestBackend({
       features: [
         mockServices.rootConfig.factory({
-          data: { govee: { apiKey: API_KEY, apiUrl } },
+          data: { govee: { apiKey: FAKE_GOVEE.apiKey, apiUrl: fake.url } },
         }),
         createBackendPlugin({
           pluginId: 'test',
@@ -53,15 +52,15 @@ describe('createGoveeService', () => {
       });
       govee.subscribe(listener);
       govee.subscribe(stopped)();
-      await govee.setState(COLOR, { on: false });
+      await govee.setState(FAKE_GOVEE.colorLight, { on: false });
       expect(listener).toHaveBeenCalledWith({
         type: 'state',
-        deviceIds: [COLOR],
+        deviceIds: [FAKE_GOVEE.colorLight],
       });
       expect(stopped).not.toHaveBeenCalled();
     } finally {
       await backend.stop();
-      await stub.close();
+      await fake.close();
     }
     await expect(govee.listLights()).rejects.toThrow(/has stopped/);
   });
