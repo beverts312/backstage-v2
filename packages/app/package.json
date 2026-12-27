@@ -48,6 +48,7 @@
     "@beverts312/backstage-plugin-calendar": "workspace:^",
     "@beverts312/backstage-plugin-cloud-resources": "workspace:^",
     "@beverts312/backstage-plugin-glossary": "workspace:^",
+    "@beverts312/backstage-plugin-hue": "workspace:^",
     "@beverts312/backstage-plugin-pages": "workspace:^",
     "@beverts312/backstage-plugin-rss": "workspace:^",
     "@material-ui/core": "^4.12.2",
