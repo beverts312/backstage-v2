@@ -12,6 +12,11 @@ Shared contract for the Ubiquiti UniFi plugins.
 - **`normalizeMacAddress`**: use it before comparing MAC addresses.
 - **Annotations**: `ubiquiti.beverts312.io/site` for the site an entity belongs
   to, and `ubiquiti.beverts312.io/client-mac` for the client it stands for.
+- **Permissions**: `ubiquiti.client.read` to see connected clients,
+  `ubiquiti.client.import` to import them into the catalog, and
+  `ubiquiti.entity.associate` to associate entities with a site. An app's
+  permission policy has to decide who has them: Backstage's default policy
+  allows everything.
 
 To read a network from a backend plugin, see
 [ubiquiti-node](../ubiquiti-node/README.md).

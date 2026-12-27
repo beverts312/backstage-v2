@@ -10,6 +10,12 @@ export {
 } from './constants';
 export { getUbiquitiDeviceType } from './deviceType';
 export { normalizeMacAddress } from './macAddress';
+export {
+  ubiquitiClientImportPermission,
+  ubiquitiClientReadPermission,
+  ubiquitiEntityAssociatePermission,
+  ubiquitiPermissions,
+} from './permissions';
 export type {
   UbiquitiClient,
   UbiquitiClientType,
