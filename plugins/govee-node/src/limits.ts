@@ -23,8 +23,11 @@ export interface GoveeLimits {
 
 /**
  * The command limits are Govee's. It also allows 30 state requests a minute
- * for each light. Some sources have a limit of 10,000 requests a day for the
- * account, so states stay well under that and leave room for commands.
+ * for each light, and 30 requests a minute for the list. Its reference has no
+ * limit for a day, but other sources say 10,000 for the account. States stay
+ * well under that, and leave room for commands.
+ *
+ * See https://developer.govee.com/reference/control-you-devices
  */
 export const DEFAULT_LIMITS: GoveeLimits = {
   light: { perSecond: 2, burst: 6 },

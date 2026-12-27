@@ -31,8 +31,8 @@ lights has to do that itself.
 - Only lights are listed. Other devices, groups from the app, and lights that
   Govee's cloud can't control are left out.
 - Temperatures a light cannot show become the closest one it can.
-- A waiting change is merged with a later one for the same light, so a slider can
-  send every value.
+- A waiting change is merged with a later one for the same light, so a slider
+  can send every value.
 - **Govee does not tell about changes made elsewhere**, such as in the app. They
   are noticed when a plugin asks for the state and the last one is too old.
 - After a change, `getState` gives what was asked for. Govee itself takes a few
@@ -54,7 +54,8 @@ govee:
 ```
 
 Ask for a key in the Govee Home app: open the settings from your profile, and
-choose **Apply for API Key**. Govee sends it by email.
+choose **Apply for API Key**. Govee sends it by email. **A new key disables the
+ones you had**, so update everything that uses them.
 
 **The key can control every device in the account**, not only lights, so keep it
 secret. This library only sends commands to lights.
@@ -70,7 +71,8 @@ Govee limits how often it can be asked. This library stays within that:
 - The list of lights is kept for 5 minutes.
 - A state is kept for at least 30 seconds. With more than two lights that is
   longer, about 11 seconds for each light, so that all states together take at
-  most 8,000 requests a day. Some sources have a limit of 10,000 for the account.
+  most 8,000 requests a day. Govee's reference has no limit for a day, but other
+  sources say 10,000 for the account.
 - A light gets at most 2 commands a second, after a burst of 6. Each thing that
   is set, such as the color and the brightness, is a command.
 - When Govee has had too many requests, it is asked again after the time it
@@ -78,8 +80,10 @@ Govee limits how often it can be asked. This library stays within that:
 
 Run a single backend instance. Each one counts only its own requests.
 
-## Not checked with a real account
+## Not checked with real lights
 
-Govee's API was taken from what other open source clients do and measured.
+This follows
+[Govee's API reference](https://developer.govee.com/reference/get-you-devices),
+but has only been used with a fake API.
 [#230](https://github.com/beverts312/backstage-v2/issues/230) is to check it
 with real lights.
