@@ -1,14 +1,17 @@
 import { Entity } from '@backstage/catalog-model';
 import { EntityRefLink, useEntity } from '@backstage/plugin-catalog-react';
-import { Text } from '@backstage/ui';
+import { usePermission } from '@backstage/plugin-permission-react';
+import { Button, Text } from '@backstage/ui';
 import {
   getUbiquitiSiteOf,
   isUbiquitiSite,
   UBIQUITI_DEVICE_MAC_ANNOTATION,
   UbiquitiDeviceType,
+  ubiquitiEntityAssociatePermission,
   UbiquitiSiteRef,
 } from '@beverts312/backstage-plugin-ubiquiti-common';
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
+import { AssociateDialog, RemoveDialog } from './AssociateDialog';
 import { DeviceStatuses, useDeviceStatuses } from '../useDeviceStatuses';
 import { useSiteMembers } from '../useSiteMembers';
 import {
@@ -22,6 +25,9 @@ import {
   Rows,
   StatusError,
 } from './parts';
+
+const titleOf = (ref: string, entity?: Entity) =>
+  entity?.metadata.title ?? entity?.metadata.name ?? ref;
 
 const typeOf = (entity: Entity) =>
   String(entity.spec?.type).replace('ubiquiti-', '') as UbiquitiDeviceType;
@@ -145,8 +151,14 @@ export function UbiquitiSiteDevicesCard() {
   ) : null;
 }
 
-function Associated(props: { entity: Entity }) {
-  const { value: members, error } = useSiteMembers(props.entity);
+function Associated(props: { entity: Entity; site: UbiquitiSiteRef }) {
+  const { entity: siteEntity, site } = props;
+  const { value: members, error } = useSiteMembers(siteEntity);
+  const { allowed: canAssociate } = usePermission({
+    permission: ubiquitiEntityAssociatePermission,
+  });
+  const [isAdding, setIsAdding] = useState(false);
+  const [removing, setRemoving] = useState<{ ref: string; title: string }>();
   let body: ReactNode = loading;
   if (error) {
     body = <CatalogError error={error} />;
@@ -160,36 +172,85 @@ function Associated(props: { entity: Entity }) {
     body = (
       <ul style={LIST}>
         {members.associated.map(({ ref, entity }) => (
-          <li key={ref} style={LIST_ITEM}>
+          <li key={ref} style={{ ...LIST_ITEM, alignItems: 'center' }}>
             {entity ? (
-              <>
-                <EntityRefLink entityRef={entity} />
-                <Text color="secondary">
+              <span>
+                <EntityRefLink entityRef={entity} hideIcon />
+                <Text as="p" variant="body-small" color="secondary">
                   {String(entity.spec?.type ?? entity.kind)}
                 </Text>
-              </>
+              </span>
             ) : (
-              <>
+              <span>
                 <Text>{ref}</Text>
-                <Text color="warning">Not in the catalog</Text>
-              </>
+                <Text as="p" variant="body-small" color="warning">
+                  Not in the catalog
+                </Text>
+              </span>
+            )}
+            {canAssociate && (
+              <Button
+                variant="tertiary"
+                size="small"
+                aria-label={`Remove ${titleOf(ref, entity)} from this site`}
+                onPress={() =>
+                  setRemoving({ ref, title: titleOf(ref, entity) })
+                }
+              >
+                Remove
+              </Button>
             )}
           </li>
         ))}
       </ul>
     );
   }
-  return <InfoCard title="Associated entities">{body}</InfoCard>;
+  return (
+    <InfoCard
+      title="Associated entities"
+      action={
+        canAssociate && (
+          <Button
+            variant="secondary"
+            size="small"
+            onPress={() => setIsAdding(true)}
+          >
+            Associate entities
+          </Button>
+        )
+      }
+    >
+      {body}
+      {isAdding && (
+        <AssociateDialog
+          site={site}
+          siteEntity={siteEntity}
+          onClose={() => setIsAdding(false)}
+        />
+      )}
+      {removing && (
+        <RemoveDialog
+          site={site}
+          siteEntity={siteEntity}
+          entity={removing}
+          onClose={() => setRemoving(undefined)}
+        />
+      )}
+    </InfoCard>
+  );
 }
 
 /**
  * Entity page card with the other entities that belong to a UniFi site. One
- * that is no longer in the catalog is shown as missing. Renders nothing for
- * other entities.
+ * that is no longer in the catalog is shown as missing. Users who may associate
+ * entities can add and remove them. Renders nothing for other entities.
  *
  * @public
  */
 export function UbiquitiSiteAssociatedCard() {
   const { entity } = useEntity();
-  return isUbiquitiSite(entity) ? <Associated entity={entity} /> : null;
+  const site = getUbiquitiSiteOf(entity);
+  return site && isUbiquitiSite(entity) ? (
+    <Associated entity={entity} site={site} />
+  ) : null;
 }

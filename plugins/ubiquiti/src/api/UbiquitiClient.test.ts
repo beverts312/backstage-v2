@@ -57,6 +57,24 @@ describe('UbiquitiClient', () => {
     ]);
   });
 
+  it('previews and makes associations', async () => {
+    const { client, fetch } = setup(200, {});
+    const changes = [
+      { entityRef: 'resource:default/tv', action: 'associate' as const },
+    ];
+    await client.previewAssociation(HOME, changes);
+    await client.associateEntities(HOME, changes);
+    const base = 'http://test/api/ubiquiti/consoles/home/sites/my%20site';
+    const request = expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ changes }),
+    });
+    expect(fetch.mock.calls).toEqual([
+      [`${base}/associations/preview`, request],
+      [`${base}/associations`, request],
+    ]);
+  });
+
   it("throws the backend's errors", async () => {
     const { client } = setup(503, {
       error: { name: 'ServiceUnavailableError', message: 'offline' },

@@ -1,26 +1,20 @@
 import { useApi } from '@backstage/frontend-plugin-api';
-import {
-  Alert,
-  Button,
-  Combobox,
-  Dialog,
-  DialogBody,
-  DialogFooter,
-  DialogHeader,
-  Flex,
-  Link,
-  Text,
-  TextField,
-} from '@backstage/ui';
+import { Alert, Button, Combobox, Flex, Text, TextField } from '@backstage/ui';
 import {
   UbiquitiImportFile,
   UbiquitiImportProblem,
   UbiquitiImportResult,
   UbiquitiSiteRef,
 } from '@beverts312/backstage-plugin-ubiquiti-common';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { ubiquitiApiRef } from '../../api';
 import { messageOf } from '../parts';
+import {
+  FileContent,
+  PullRequestDialog,
+  resultStep,
+  useRequest,
+} from '../PullRequestDialog';
 import { ImportableClient } from './clients';
 import { toEntityName, withoutDuplicates } from './entityName';
 import { useGroups } from './useGroups';
@@ -115,37 +109,6 @@ function EntryFields(props: {
   );
 }
 
-function Files(props: { files: UbiquitiImportFile[] }) {
-  return (
-    <>
-      {props.files.map(({ path, content }) => (
-        <figure key={path} style={{ margin: 0 }}>
-          <figcaption style={{ overflowWrap: 'anywhere' }}>
-            <Text variant="body-small" weight="bold">
-              {path}
-            </Text>
-          </figcaption>
-          <pre
-            // Can be scrolled, so it has to be reachable by keyboard.
-            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-            tabIndex={0}
-            aria-label={path}
-            style={{
-              margin: 0,
-              padding: 'var(--bui-space-3)',
-              overflow: 'auto',
-              background: 'var(--bui-bg-neutral-2)',
-              borderRadius: 'var(--bui-radius-2)',
-            }}
-          >
-            {content}
-          </pre>
-        </figure>
-      ))}
-    </>
-  );
-}
-
 /**
  * Asks for the names and owner of clients, shows the files for them, and
  * opens a pull request that adds those to the catalog repo.
@@ -167,24 +130,7 @@ export function ImportDialog(props: {
   /** Set while they are shown. */
   const [files, setFiles] = useState<UbiquitiImportFile[]>();
   const [result, setResult] = useState<UbiquitiImportResult>();
-  const [error, setError] = useState<{ title: string; message: string }>();
-  const [isBusy, setIsBusy] = useState(false);
-
-  // The button that led to another step is gone, and the focus with it.
-  const content = useRef<HTMLDivElement>(null);
-  let step = 'names';
-  if (result) {
-    step = 'result';
-  } else if (files) {
-    step = 'files';
-  }
-  const lastStep = useRef(step);
-  useEffect(() => {
-    if (lastStep.current !== step) {
-      lastStep.current = step;
-      content.current?.focus();
-    }
-  }, [step]);
+  const { isBusy, failure, run, forget: forgetFailure } = useRequest();
 
   const owner = chosenOwner ?? groups?.own ?? '';
   const count = entries.length === 1 ? '1 client' : `${entries.length} clients`;
@@ -213,18 +159,6 @@ export function ImportDialog(props: {
     forget(({ macAddress }) => macAddress === entry.client.macAddress);
   };
 
-  const send = async (title: string, action: () => Promise<void>) => {
-    setIsBusy(true);
-    setError(undefined);
-    try {
-      await action();
-    } catch (e) {
-      setError({ title, message: messageOf(e as Error) });
-    } finally {
-      setIsBusy(false);
-    }
-  };
-
   const imports = () =>
     entries.map(({ client, name, title }) => ({
       macAddress: client.macAddress,
@@ -235,7 +169,7 @@ export function ImportDialog(props: {
     }));
 
   const preview = () =>
-    send('Could not make a preview', async () => {
+    run('Could not make a preview', async () => {
       const response = await ubiquitiApi.previewImport(site, imports());
       setProblems(response.problems);
       if (!response.problems.length) {
@@ -244,10 +178,22 @@ export function ImportDialog(props: {
     });
 
   const openPullRequest = () =>
-    send('Could not open the pull request', async () => {
+    run('Could not open the pull request', async () => {
       setResult(await ubiquitiApi.importClients(site, imports()));
       onImported();
     });
+
+  if (result) {
+    return (
+      <PullRequestDialog
+        {...resultStep({
+          result,
+          what: `adds ${count}`,
+          onClose,
+        })}
+      />
+    );
+  }
 
   const problemCount = new Set(problems.map(p => p.macAddress)).size;
   let title = `Import ${count}`;
@@ -336,7 +282,9 @@ export function ImportDialog(props: {
           A pull request adds these to the catalog repo. They are in the catalog
           once it is merged.
         </Text>
-        <Files files={files} />
+        {files.map(({ path, content }) => (
+          <FileContent key={path} path={path} content={content} />
+        ))}
       </>
     );
     actions = (
@@ -346,7 +294,7 @@ export function ImportDialog(props: {
           isDisabled={isBusy}
           onPress={() => {
             setFiles(undefined);
-            setError(undefined);
+            forgetFailure();
           }}
         >
           Back
@@ -358,51 +306,15 @@ export function ImportDialog(props: {
     );
   }
 
-  if (result) {
-    title =
-      result.status === 'created'
-        ? 'Pull request opened'
-        : 'The pull request was already open';
-    body = (
-      <Text role="status">
-        <Link href={result.pullRequestUrl} target="_blank">
-          See the pull request
-        </Link>{' '}
-        that adds {count}. After it is merged, it can take a few minutes until
-        they are in the catalog.
-      </Text>
-    );
-    actions = (
-      <Button variant="primary" onPress={onClose}>
-        Done
-      </Button>
-    );
-  }
-
   return (
-    <Dialog isOpen onOpenChange={open => !open && onClose()} width={640}>
-      <DialogHeader>{title}</DialogHeader>
-      <DialogBody>
-        <Flex
-          ref={content}
-          tabIndex={-1}
-          direction="column"
-          gap="4"
-          style={{ outline: 'none' }}
-        >
-          {error && (
-            <Alert
-              status="danger"
-              icon
-              role="alert"
-              title={error.title}
-              description={error.message}
-            />
-          )}
-          {body}
-        </Flex>
-      </DialogBody>
-      <DialogFooter>{actions}</DialogFooter>
-    </Dialog>
+    <PullRequestDialog
+      title={title}
+      step={files ? 'files' : 'names'}
+      failure={failure}
+      actions={actions}
+      onClose={onClose}
+    >
+      {body}
+    </PullRequestDialog>
   );
 }

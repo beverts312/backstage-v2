@@ -2,7 +2,7 @@
 
 Shows Ubiquiti UniFi sites, routers, switches and access points on their entity
 pages, with their live status. Connected clients can be imported into the
-catalog by pull request. Built on the new frontend system.
+catalog, and existing entities associated with a site, by pull request. Built on the new frontend system.
 
 ![A site](docs/site.png)
 
@@ -26,8 +26,8 @@ Apps that use package discovery (`app.packages: all`) pick up the frontend
 plugin automatically.
 
 Then [connect a console](../ubiquiti-node/README.md#connecting-a-console), and
-[say who may see the live status and import clients](../ubiquiti-backend/README.md#permissions).
-Importing also needs a [catalog repo](../ubiquiti-backend/README.md).
+[say who may see the live status, import clients and associate entities](../ubiquiti-backend/README.md#permissions).
+Importing and associating also need a [catalog repo](../ubiquiti-backend/README.md).
 
 ## Cards
 
@@ -44,7 +44,25 @@ Importing also needs a [catalog repo](../ubiquiti-backend/README.md).
 
 They are on the entities that
 [catalog-backend-module-ubiquiti](../catalog-backend-module-ubiquiti/README.md)
-provides. Its README also explains how to associate other entities with a site.
+provides.
+
+### Associating entities
+
+Users with `ubiquiti.entity.associate` can change which other entities belong to
+a site, on its **Associated entities** card:
+
+- **Associate entities** searches the catalog. Pick up to 50 of any kind, also
+  ones that another plugin provides. UniFi sites and devices can't be picked.
+- **Remove** takes one out of the site.
+
+![Changes to associate two entities](docs/associate.png)
+
+Both show the changes first, and whether each entity is recorded in its own file
+or in the site's associations file. The
+[backend's README](../ubiquiti-backend/README.md#associating-entities) says
+which. The card changes when the pull request is merged and the catalog has read
+the files again. An entity that was put in the site in another way, such as by
+hand in another repo, can only be removed there.
 
 ## Clients
 
@@ -69,6 +87,10 @@ At most 50 can be imported at a time. Some clients are different:
   imported.
 - If the catalog repo can't be read, clients that aren't in the catalog can't be
   imported, as they may already be in a pull request.
+
+A client that is in the catalog under another name doesn't have to be imported:
+**Link to existing entity** gives that entity the client's MAC address, and
+associates it with the site. This needs `ubiquiti.entity.associate`.
 
 ## Development
 

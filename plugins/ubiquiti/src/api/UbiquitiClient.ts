@@ -2,6 +2,9 @@ import { ResponseError } from '@backstage/errors';
 import { DiscoveryApi, FetchApi } from '@backstage/frontend-plugin-api';
 import {
   DefaultApiClient,
+  UbiquitiAssociationChange,
+  UbiquitiAssociationPreview,
+  UbiquitiAssociationResult,
   UbiquitiClientImport,
   UbiquitiConnectedClientList,
   UbiquitiDeviceList,
@@ -78,6 +81,30 @@ export class UbiquitiClient implements UbiquitiApi {
       await this.client.importClients({
         path: { console, site },
         body: { clients },
+      }),
+    );
+  }
+
+  async previewAssociation(
+    { console, site }: UbiquitiSiteRef,
+    changes: UbiquitiAssociationChange[],
+  ): Promise<UbiquitiAssociationPreview> {
+    return bodyOf(
+      await this.client.previewAssociation({
+        path: { console, site },
+        body: { changes },
+      }),
+    );
+  }
+
+  async associateEntities(
+    { console, site }: UbiquitiSiteRef,
+    changes: UbiquitiAssociationChange[],
+  ): Promise<UbiquitiAssociationResult> {
+    return bodyOf(
+      await this.client.associateEntities({
+        path: { console, site },
+        body: { changes },
       }),
     );
   }
