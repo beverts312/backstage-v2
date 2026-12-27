@@ -59,6 +59,10 @@
       "@beverts312/backstage-plugin-hue-node"
     ],
     [
+      "@beverts312/backstage-plugin-govee-common",
+      "@beverts312/backstage-plugin-govee-node"
+    ],
+    [
       "@beverts312/backstage-plugin-lights-common",
       "@beverts312/backstage-plugin-lights-react"
     ],
