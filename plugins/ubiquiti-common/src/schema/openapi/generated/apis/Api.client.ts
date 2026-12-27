@@ -168,7 +168,7 @@ export class DefaultApiClient {
   }
 
   /**
-   * Open a pull request on the catalog repo that adds an entity for each client. Refused if a preview would have problems.
+   * Add an entity for each client to the catalog repo, by pull request or directly. Refused if a preview would have problems.
    * @param console - The &#x60;name&#x60; of a console in &#x60;ubiquiti.consoles&#x60;.
    * @param site - UniFi\&#39;s internal reference for the site, such as &#x60;default&#x60;.
    * @param ubiquitiImportRequest -

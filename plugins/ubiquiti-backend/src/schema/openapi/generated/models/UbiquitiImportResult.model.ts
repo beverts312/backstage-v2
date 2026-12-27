@@ -9,13 +9,23 @@
  */
 export interface UbiquitiImportResult {
   /**
-   * `already-open` if the same import was sent before, and its pull request is still open.
+   * `already-open` if the same import was sent before, and its pull request is still open. `committed` if it was a direct one.
    */
   status: UbiquitiImportResultStatusEnum;
-  pullRequestUrl: string;
+  /**
+   * Missing if it was `committed`.
+   */
+  pullRequestUrl?: string;
+  /**
+   * Of one that was `committed`.
+   */
+  commitUrl?: string;
 }
 
 /**
  * @public
  */
-export type UbiquitiImportResultStatusEnum = 'created' | 'already-open';
+export type UbiquitiImportResultStatusEnum =
+  | 'created'
+  | 'already-open'
+  | 'committed';

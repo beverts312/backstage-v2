@@ -96,6 +96,10 @@ describe('ubiquitiPlugin', () => {
       /** Entities that only the plugin itself may read. */
       hidden?: string[];
       audit?: object[];
+      /** Gets the refs of what the catalog is asked to read again. */
+      refresh?: (ref: string) => Promise<void>;
+      /** In the app config. */
+      locations?: Array<{ type: string; target: string }>;
     } = {},
   ) {
     const {
@@ -103,6 +107,8 @@ describe('ubiquitiPlugin', () => {
       entities = [],
       hidden = [],
       audit = [],
+      refresh = async () => {},
+      locations = [],
       repo,
     } = options;
     const all = catalogServiceMock({ entities });
@@ -117,6 +123,7 @@ describe('ubiquitiPlugin', () => {
         mockServices.rootConfig.factory({
           data: options.config ?? {
             integrations: repo?.integrations,
+            catalog: { locations },
             ubiquiti: {
               catalogRepo: repo?.catalogRepo,
               consoles: [
@@ -130,6 +137,7 @@ describe('ubiquitiPlugin', () => {
           getEntitiesByRefs: (query, caller) =>
             as(caller).getEntitiesByRefs(query),
           getEntityByRef: (ref, caller) => as(caller).getEntityByRef(ref),
+          refreshEntity: refresh,
         }).factory,
         mockServices.auditor.mock({
           createEvent: async ({ eventId, meta }: any) => ({
@@ -500,6 +508,7 @@ describe('ubiquitiPlugin', () => {
           ok: true,
           console: 'home',
           site: 'default',
+          direct: false,
           clients: [
             { macAddress: DOORBELL_MAC, name: 'front-door' },
             { macAddress: MEDIA_PLAYER_MAC, name: 'tv' },
@@ -507,6 +516,124 @@ describe('ubiquitiPlugin', () => {
           ...body,
         },
       ]);
+    });
+
+    describe('directly', () => {
+      const allowDirect = [...allow, 'ubiquiti.client.import-direct'];
+      const location = (name: string, spec: object): Entity => ({
+        ...resource(name),
+        kind: 'Location',
+        spec: spec as Entity['spec'],
+      });
+      const sendDirect = (
+        app: Awaited<ReturnType<typeof start>>,
+        ...clients: object[]
+      ) => app.post(IMPORTS).send({ clients, direct: true });
+
+      it('commits what it previewed, and has the catalog read it', async () => {
+        const audit: any[] = [];
+        const refreshed: string[] = [];
+        const repoUrl = 'https://github.example/me/catalog/blob/main/';
+        const app = await setup({
+          audit,
+          allow: allowDirect,
+          refresh: async ref => {
+            refreshed.push(ref);
+          },
+          // One that has found nothing yet is not in the catalog.
+          locations: [
+            { type: 'url', target: `${repoUrl}ubiquiti/**/*.yaml` },
+            { type: 'url', target: 'https://github.example/me/x' },
+            { type: 'file', target: './a.yaml' },
+          ],
+          entities: [
+            location('one', { type: 'url', target: `${repoUrl}a/*.yaml` }),
+            location('many', { type: 'url', targets: ['x', `${repoUrl}b`] }),
+            location('other', {
+              type: 'url',
+              target: 'https://github.example/me/catalog-2/blob/main/a.yaml',
+            }),
+          ],
+        });
+        const clients = [{ ...doorbell, system: 'network' }, player];
+        const preview = await send(app, PREVIEW, ...clients);
+        const { status, body } = await sendDirect(app, ...clients);
+        const sha = github.refs.get('heads/main')!;
+        expect([status, body]).toEqual([
+          200,
+          {
+            status: 'committed',
+            commitUrl: `https://github.com/me/catalog/commit/${sha}`,
+          },
+        ]);
+        expect(github.pulls).toEqual([]);
+        expect(github.filesOn('main')).toEqual({
+          'entities/a.yaml': 'a: 1',
+          ...Object.fromEntries(
+            preview.body.files.map((f: any) => [f.path, f.content]),
+          ),
+        });
+        const { message } = github.commits.get(sha)!;
+        expect(message).toMatch(/^Add 2 network clients from UniFi site/);
+        expect(message).toContain('`user:default/mock`');
+        expect(refreshed.sort()).toEqual([
+          expect.stringMatching(/^location:default\/generated-\w{40}$/),
+          'location:default/many',
+          'location:default/one',
+        ]);
+        expect(audit).toEqual([
+          expect.objectContaining({ ok: true, direct: true, ...body }),
+        ]);
+
+        // The second of two clicks finds the first.
+        const again = await sendDirect(app, doorbell);
+        expect(again.status).toBe(400);
+        expect(again.body.error.message).toContain('already in the catalog');
+      });
+
+      it('needs both permissions', async () => {
+        for (const only of allowDirect) {
+          const app = await setup({ allow: [only] });
+          const main = github.refs.get('heads/main');
+          expect((await sendDirect(app, doorbell)).status).toBe(403);
+          expect(github.refs.get('heads/main')).toBe(main);
+        }
+      });
+
+      it('leaves a client that is in a pull request', async () => {
+        const app = await setup({ allow: allowDirect });
+        await send(app, IMPORTS, doorbell);
+        const { status, body } = await sendDirect(app, doorbell);
+        expect(status).toBe(400);
+        expect(body.error.message).toContain('/me/catalog/pull/100');
+      });
+
+      it('says when the branch only takes pull requests', async () => {
+        const app = await setup({ allow: allowDirect });
+        github.protectedBranches.add('main');
+        const { status, body } = await sendDirect(app, doorbell);
+        expect([status, body.error.message]).toEqual([
+          409,
+          "The branch 'main' does not accept direct commits: Changes must be made through a pull request.",
+        ]);
+        expect((await send(app, IMPORTS, doorbell)).status).toBe(200);
+      });
+
+      it('has worked when the catalog can not be refreshed', async () => {
+        const app = await setup({
+          allow: allowDirect,
+          refresh: async () => {
+            throw new Error('Not now');
+          },
+          entities: [
+            location('one', {
+              type: 'url',
+              target: 'https://github.example/me/catalog/blob/main/a.yaml',
+            }),
+          ],
+        });
+        expect((await sendDirect(app, doorbell)).body.status).toBe('committed');
+      });
     });
 
     it('opens one pull request when sent twice, or by two at once', async () => {

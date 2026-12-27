@@ -1,6 +1,7 @@
 import { FakeGithub } from './testUtils/FakeGithub';
 import {
   closePullRequest,
+  commitToBaseBranch,
   listOpenPullRequests,
   publishPullRequest,
   readGithubRepoFiles,
@@ -48,6 +49,72 @@ describe('readGithubRepoFiles', () => {
     await expect(readGithubRepoFiles({ client, repo })).rejects.toThrow(
       /too big/,
     );
+  });
+});
+
+describe('commitToBaseBranch', () => {
+  const changes = [
+    { path: 'entities/new.yaml', content: 'new: 1\n' },
+    { path: 'entities/b.yml', content: null },
+  ];
+  const commit = (
+    client: FakeGithub,
+    baseSha = client.refs.get('heads/main')!,
+  ) =>
+    commitToBaseBranch({ client, repo, changes, baseSha, message: 'Add new' });
+
+  it('puts one commit on the base branch, without a pull request', async () => {
+    const client = start();
+    const before = client.refs.get('heads/main');
+    const { sha, url } = await commit(client);
+    expect(client.refs.get('heads/main')).toBe(sha);
+    expect(url).toBe(`https://github.com/o/r/commit/${sha}`);
+    expect(client.commits.get(sha)).toMatchObject({
+      parents: [before],
+      message: 'Add new',
+    });
+    expect(client.filesOn('main')).toEqual({
+      'entities/a.yaml': 'a: 1\n',
+      'entities/new.yaml': 'new: 1\n',
+      'entities/notes.md': 'notes',
+      'users/me.yaml': 'me: 1\n',
+    });
+    expect(client.pulls).toEqual([]);
+    expect([...client.refs.keys()]).toEqual(['heads/main']);
+  });
+
+  it('keeps what was committed since the files were read', async () => {
+    const client = start();
+    const old = client.refs.get('heads/main')!;
+    const { sha } = await commit(client);
+    await expect(commit(client, old)).rejects.toThrow(
+      expect.objectContaining({
+        name: 'ConflictError',
+        message: "The branch 'main' has just changed. Try again",
+      }),
+    );
+    expect(client.refs.get('heads/main')).toBe(sha);
+  });
+
+  it('says when the branch only takes pull requests', async () => {
+    const client = start();
+    client.protectedBranches.add('main');
+    await expect(commit(client)).rejects.toThrow(
+      /'main' does not accept direct commits: Changes must be made through/,
+    );
+  });
+
+  it('needs a change', async () => {
+    const client = start();
+    await expect(
+      commitToBaseBranch({
+        client,
+        repo,
+        changes: [],
+        baseSha: 'x',
+        message: '',
+      }),
+    ).rejects.toThrow(/at least one change/);
   });
 });
 

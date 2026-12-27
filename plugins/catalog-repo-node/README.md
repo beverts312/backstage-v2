@@ -1,8 +1,7 @@
 # catalog-repo-node
 
 A node library for backend plugins that change the entity YAML in a catalog
-repo. Changes are always proposed as a pull request on GitHub. The base branch
-is never written to.
+repo on GitHub, by pull request or with a commit to the base branch.
 
 ## Opening a pull request
 
@@ -56,6 +55,9 @@ should say in the body who asked.
   conflict, so their change is not lost.
 - `listOpenPullRequests` gives the open pull requests from branches with a given
   prefix, and the YAML files they add or change.
+- `commitToBaseBranch` puts changes on the base branch in one commit instead. It
+  is never forced: if the branch has changed since `sha`, or only takes pull
+  requests, it throws a `ConflictError`.
 - `closePullRequest` closes a branch's pull request and deletes the branch.
 
 ## Credentials

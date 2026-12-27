@@ -80,22 +80,31 @@ export function PullRequestDialog(props: {
           {children}
         </Flex>
       </DialogBody>
-      <DialogFooter>{actions}</DialogFooter>
+      {/* There can be three buttons, which is too many for a phone. */}
+      <DialogFooter style={{ flexWrap: 'wrap' }}>{actions}</DialogFooter>
     </Dialog>
   );
 }
 
+const RESULT_TITLES = {
+  created: 'Pull request opened',
+  'already-open': 'The pull request was already open',
+  committed: 'Imported',
+};
+
 /** The last step, as props for the dialog, so that it stays the same one. */
 export const resultStep = (options: {
-  result: { status: 'created' | 'already-open'; pullRequestUrl: string };
-  /** What the pull request does, after "that". */
+  result: {
+    status: keyof typeof RESULT_TITLES;
+    pullRequestUrl?: string;
+    /** When it was done without a pull request. */
+    commitUrl?: string;
+  };
+  /** What the pull request or commit does, after "that". */
   what: string;
   onClose: () => void;
 }) => ({
-  title:
-    options.result.status === 'created'
-      ? 'Pull request opened'
-      : 'The pull request was already open',
+  title: RESULT_TITLES[options.result.status],
   step: 'result',
   actions: (
     <Button variant="primary" onPress={options.onClose}>
@@ -104,11 +113,16 @@ export const resultStep = (options: {
   ),
   children: (
     <Text role="status">
-      <Link href={options.result.pullRequestUrl} target="_blank">
-        See the pull request
+      <Link
+        href={options.result.commitUrl ?? options.result.pullRequestUrl}
+        target="_blank"
+      >
+        {options.result.commitUrl ? 'See the commit' : 'See the pull request'}
       </Link>{' '}
-      that {options.what}. After it is merged, it can take a few minutes until
-      the catalog shows that.
+      that {options.what}.{' '}
+      {options.result.commitUrl
+        ? 'It can take a few minutes until the catalog shows that.'
+        : 'After it is merged, it can take a few minutes until the catalog shows that.'}
     </Text>
   ),
   onClose: options.onClose,

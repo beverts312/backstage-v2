@@ -18,7 +18,8 @@ Shared contract for the Ubiquiti UniFi plugins.
   makes.
 - **Permissions**: `ubiquiti.device.read` to see the live status of devices,
   `ubiquiti.client.read` to see connected clients,
-  `ubiquiti.client.import` to import them into the catalog, and
+  `ubiquiti.client.import` to import them into the catalog,
+  `ubiquiti.client.import-direct` to do that without a pull request, and
   `ubiquiti.entity.associate` to associate entities with a site. An app's
   permission policy has to decide who has them: Backstage's default policy
   allows everything.

@@ -88,7 +88,8 @@ const NUMBERS = ['pull_number', 'issue_number'];
 /**
  * Just enough of GitHub for one repo, in memory: the parts of its git data,
  * contents and pulls APIs that this library and Backstage's `UrlReader` use
- * to read files, also with a glob, and open pull requests. It has the given files on `main`.
+ * to read files, also with a glob, open pull requests and commit to a branch.
+ * It has the given files on `main`.
  *
  * It can be used as the `client` itself. To put it in the place of GitHub in
  * a backend, mount `handler`, or use `listen` for a server of its own, and set
@@ -107,6 +108,8 @@ export class FakeGithub implements GithubClient {
   comments: { issue: number; body: string }[] = [];
   calls: string[] = [];
   truncated = false;
+  /** Branches that can only be changed by pull request. */
+  protectedBranches = new Set<string>();
   private readonly token: string;
   private readonly url: string;
 
@@ -280,13 +283,31 @@ export class FakeGithub implements GithubClient {
         }
         return { data: { sha: this.putTree(files) } };
       }
-      case 'POST /repos/{owner}/{repo}/git/commits':
-        return { data: { sha: this.putCommit(p.tree, p.parents, p.message) } };
+      case 'POST /repos/{owner}/{repo}/git/commits': {
+        const commit = this.putCommit(p.tree, p.parents, p.message);
+        return {
+          data: {
+            sha: commit,
+            html_url: `${this.url}/${p.owner}/${p.repo}/commit/${commit}`,
+          },
+        };
+      }
       case 'POST /repos/{owner}/{repo}/git/refs':
         this.refs.set(p.ref.replace(/^refs\//, ''), p.sha);
         return { data: {} };
       case 'PATCH /repos/{owner}/{repo}/git/refs/{ref}':
-        if (!p.force) throw new Error('expected a forced update');
+        if (this.protectedBranches.has(p.ref.replace(/^heads\//, ''))) {
+          throw new HttpError(
+            422,
+            'Changes must be made through a pull request.',
+          );
+        }
+        if (
+          !p.force &&
+          !this.commits.get(p.sha)?.parents.includes(this.refs.get(p.ref)!)
+        ) {
+          throw new HttpError(422, 'Update is not a fast forward');
+        }
         this.refs.set(p.ref, p.sha);
         return { data: {} };
       case 'DELETE /repos/{owner}/{repo}/git/refs/{ref}':
@@ -374,6 +395,12 @@ export class FakeGithub implements GithubClient {
       response.end(this.describe(this.pullRequest(Number(page[1]))));
       return;
     }
+    const commit = url.pathname.match(/^\/[^/]+\/[^/]+\/commit\/(\w+)$/);
+    if (request.method === 'GET' && commit) {
+      response.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
+      response.end(this.describeCommit(commit[1]));
+      return;
+    }
 
     const [, token] =
       request.headers.authorization?.match(/^(?:token|bearer) (.+)$/i) ?? [];
@@ -416,18 +443,31 @@ export class FakeGithub implements GithubClient {
   /** What a pull request says and changes, to read in a browser. */
   private describe(pr: FakePullRequest): string {
     const state = pr.merged ? 'merged' : pr.state;
-    const lines = [`#${pr.number} ${pr.title} (${state})`, '', pr.body];
-    for (const { path, after } of this.changesOf(pr)) {
-      lines.push('', `--- ${path}`, after ?? '(deleted)');
-    }
-    return `${lines.join('\n')}\n`;
+    return textOf(
+      [`#${pr.number} ${pr.title} (${state})`, '', pr.body],
+      this.changesOf(pr),
+    );
+  }
+
+  /** What a commit says and changes, to read in a browser. */
+  private describeCommit(id: string): string {
+    const commit = this.commits.get(id);
+    if (!commit) throw notFound();
+    return textOf([commit.message], this.changesIn(id));
   }
 
   /** The files a pull request changes. None if its branch is gone. */
-  private changesOf(pr: FakePullRequest) {
-    const head = this.commits.get(this.refs.get(`heads/${pr.head}`) ?? '');
+  private changesOf(pr: FakePullRequest): Change[] {
+    return this.changesIn(this.refs.get(`heads/${pr.head}`) ?? '');
+  }
+
+  /** The files a commit changes. */
+  private changesIn(id: string): Change[] {
+    const head = this.commits.get(id);
     if (!head) return [];
-    const before = this.trees.get(this.commits.get(head.parents[0])!.tree)!;
+    const parent = this.commits.get(head.parents[0]);
+    const before =
+      this.trees.get(parent?.tree ?? '') ?? new Map<string, string>();
     const after = this.trees.get(head.tree)!;
     return [...new Set([...before.keys(), ...after.keys()])]
       .map(path => ({
@@ -437,6 +477,21 @@ export class FakeGithub implements GithubClient {
       }))
       .filter(change => change.before !== change.after);
   }
+}
+
+interface Change {
+  path: string;
+  before?: string;
+  after?: string;
+}
+
+function textOf(lines: string[], changes: Change[]): string {
+  const files = changes.flatMap(({ path, after }) => [
+    '',
+    `--- ${path}`,
+    after ?? '(deleted)',
+  ]);
+  return `${[...lines, ...files].join('\n')}\n`;
 }
 
 async function readBody(request: IncomingMessage): Promise<object> {

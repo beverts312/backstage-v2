@@ -1,6 +1,8 @@
 import { useApi } from '@backstage/frontend-plugin-api';
 import { Alert, Button, Combobox, Flex, Text, TextField } from '@backstage/ui';
+import { usePermission } from '@backstage/plugin-permission-react';
 import {
+  ubiquitiClientImportDirectPermission,
   UbiquitiImportFile,
   UbiquitiImportProblem,
   UbiquitiImportResult,
@@ -19,6 +21,7 @@ import { ImportableClient } from './clients';
 import { toEntityName, withoutDuplicates } from './entityName';
 import { useGroups } from './useGroups';
 import { usePlaces } from './usePlaces';
+import { useSystems } from './useSystems';
 
 const DEFAULT_TYPE = 'network-device';
 
@@ -26,6 +29,8 @@ interface Entry {
   client: ImportableClient;
   name: string;
   title: string;
+  /** The ref of the system that it is part of. */
+  system?: string;
   /** The ref of the building or room that it is in. */
   place?: string;
 }
@@ -41,15 +46,21 @@ function toEntries(clients: ImportableClient[]): Entry[] {
   }));
 }
 
+interface Option {
+  id: string;
+  label: string;
+}
+
 function EntryFields(props: {
   entry: Entry;
   problems: UbiquitiImportProblem[];
-  places: Array<{ id: string; label: string }>;
+  systems: Option[];
+  places: Option[];
   onChange: (patch: Partial<Omit<Entry, 'client'>>) => void;
   onRemove: () => void;
 }) {
-  const { entry, problems, places, onChange, onRemove } = props;
-  const { client, name, title, place } = entry;
+  const { entry, problems, systems, places, onChange, onRemove } = props;
+  const { client, name, title, system, place } = entry;
   const id = useId();
   const problemWith = (field: UbiquitiImportProblem['field']) =>
     problems.find(problem => problem.field === field)?.message;
@@ -107,6 +118,20 @@ function EntryFields(props: {
             value={title}
             onChange={value => onChange({ title: value })}
           />
+          {systems.length > 0 && (
+            <Combobox
+              label="System"
+              placeholder="None"
+              options={systems}
+              search
+              selectedKey={system ?? null}
+              onSelectionChange={key =>
+                onChange({ system: key ? String(key) : undefined })
+              }
+              validationBehavior="aria"
+              validate={() => problemWith('system')}
+            />
+          )}
           {places.length > 0 && (
             <Combobox
               label="Place"
@@ -128,8 +153,8 @@ function EntryFields(props: {
 }
 
 /**
- * Asks for the names and owner of clients, shows the files for them, and
- * opens a pull request that adds those to the catalog repo.
+ * Asks for the names and owner of clients, shows the files for them, and adds
+ * those to the catalog repo: by pull request, or directly for those who may.
  */
 export function ImportDialog(props: {
   site: UbiquitiSiteRef;
@@ -140,7 +165,12 @@ export function ImportDialog(props: {
   const { site, clients, onClose, onImported } = props;
   const ubiquitiApi = useApi(ubiquitiApiRef);
   const { value: groups, error: groupsError } = useGroups();
+  const { value: systems = [], error: systemsError } = useSystems();
   const { value: places = [], error: placesError } = usePlaces();
+
+  const { allowed: canCommit } = usePermission({
+    permission: ubiquitiClientImportDirectPermission,
+  });
 
   const [entries, setEntries] = useState(() => toEntries(clients));
   const [chosenOwner, setChosenOwner] = useState<string>();
@@ -149,6 +179,8 @@ export function ImportDialog(props: {
   /** Set while they are shown. */
   const [files, setFiles] = useState<UbiquitiImportFile[]>();
   const [result, setResult] = useState<UbiquitiImportResult>();
+  /** Which of the two ways to import was chosen last. */
+  const [isCommitting, setIsCommitting] = useState(false);
   const { isBusy, failure, run, forget: forgetFailure } = useRequest();
 
   const owner = chosenOwner ?? groups?.own ?? '';
@@ -177,12 +209,13 @@ export function ImportDialog(props: {
   };
 
   const imports = () =>
-    entries.map(({ client, name, title, place }) => ({
+    entries.map(({ client, name, title, system, place }) => ({
       macAddress: client.macAddress,
       name: name.trim(),
       ...(title.trim() && { title: title.trim() }),
       type: type.trim(),
       owner,
+      ...(system && { system }),
       ...(place && { place }),
     }));
 
@@ -195,11 +228,23 @@ export function ImportDialog(props: {
       }
     });
 
-  const openPullRequest = () =>
-    run('Could not open the pull request', async () => {
+  const openPullRequest = () => {
+    setIsCommitting(false);
+    return run('Could not open the pull request', async () => {
       setResult(await ubiquitiApi.importClients(site, imports()));
       onImported();
     });
+  };
+
+  const commit = () => {
+    setIsCommitting(true);
+    return run('Could not import directly', async () => {
+      setResult(
+        await ubiquitiApi.importClients(site, imports(), { direct: true }),
+      );
+      onImported();
+    });
+  };
 
   if (result) {
     return (
@@ -224,6 +269,16 @@ export function ImportDialog(props: {
           role="alert"
           title="Could not get the groups"
           description={messageOf(groupsError)}
+        />
+      )}
+      {systemsError && (
+        <Alert
+          status="warning"
+          icon
+          title="Could not get the systems"
+          description={`You can import without them. ${messageOf(
+            systemsError,
+          )}`}
         />
       )}
       {placesError && (
@@ -274,6 +329,7 @@ export function ImportDialog(props: {
         <EntryFields
           key={entry.client.id}
           entry={entry}
+          systems={systems}
           places={places}
           problems={problems.filter(
             ({ macAddress }) => macAddress === entry.client.macAddress,
@@ -308,6 +364,8 @@ export function ImportDialog(props: {
         <Text>
           A pull request adds these to the catalog repo. They are in the catalog
           once it is merged.
+          {canCommit &&
+            ' You can also import directly, which commits them without a pull request.'}
         </Text>
         {files.map(({ path, content }) => (
           <FileContent key={path} path={path} content={content} />
@@ -326,7 +384,22 @@ export function ImportDialog(props: {
         >
           Back
         </Button>
-        <Button variant="primary" onPress={openPullRequest} isPending={isBusy}>
+        {canCommit && (
+          <Button
+            variant="secondary"
+            onPress={commit}
+            isPending={isBusy && isCommitting}
+            isDisabled={isBusy && !isCommitting}
+          >
+            Import directly
+          </Button>
+        )}
+        <Button
+          variant="primary"
+          onPress={openPullRequest}
+          isPending={isBusy && !isCommitting}
+          isDisabled={isBusy && isCommitting}
+        >
           Open pull request
         </Button>
       </>

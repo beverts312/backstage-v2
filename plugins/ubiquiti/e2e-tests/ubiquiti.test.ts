@@ -130,6 +130,31 @@ test.describe('ubiquiti', () => {
     await expect(removeButton(page, "Jane's phone")).toBeVisible();
   });
 
+  test('an admin imports a client into a system, without a pull request', async ({
+    page,
+  }) => {
+    await signInAs(page, 'Ada Admin', `${SITE}/clients`);
+    const row = page.getByRole('row', { name: 'Doorbell' });
+    await row.getByRole('checkbox').click({ force: true });
+    await page.getByRole('button', { name: /^Import/ }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox', { name: 'Name' }).fill('front-door');
+    await dialog.getByRole('combobox', { name: 'System' }).click();
+    const system = page.getByRole('option').first();
+    await system.click();
+    await dialog.getByRole('button', { name: 'Preview' }).click();
+    await expect(dialog.getByText(/system: system:default/)).toBeVisible();
+    await dialog.getByRole('button', { name: 'Import directly' }).click();
+    await expect(dialog.getByText('Imported', { exact: true })).toBeVisible();
+    const url = await dialog
+      .getByRole('link', { name: 'See the commit' })
+      .getAttribute('href');
+    const commit = await page.request.get(url!);
+    expect(await commit.text()).toContain('ubiquiti/home-default/front-door');
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await expectSoon(page, row.getByRole('link', { name: 'Doorbell' }));
+  });
+
   test('an admin associates two entities, and removes one', async ({
     page,
   }) => {

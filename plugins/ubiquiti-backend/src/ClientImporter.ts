@@ -18,6 +18,7 @@ import {
   UbiquitiClientImport,
   UbiquitiImportFile,
   UbiquitiImportProblem,
+  UbiquitiImportResult,
   UbiquitiSiteRef,
 } from '@beverts312/backstage-plugin-ubiquiti-common';
 import { UBIQUITI_BRANCH_PREFIX } from '@beverts312/backstage-plugin-ubiquiti-node';
@@ -27,8 +28,8 @@ import {
   CatalogRepoEditor,
   CatalogRepoSnapshot,
   code,
-  PullRequestResult,
 } from './CatalogRepoEditor';
+import { CatalogRefresher } from './CatalogRefresher';
 import { findExistingRefs } from './catalogRefs';
 import { findAnnotatedEntities } from './ClientMatcher';
 import { entityRefsIn, macAddressesIn } from './repoFiles';
@@ -44,6 +45,13 @@ export interface ImportOptions {
   credentials: BackstageCredentials;
 }
 
+interface PublishOptions extends ImportOptions {
+  /** The ref of who asks for it. */
+  user: string;
+  /** Commits to the base branch, without a pull request. */
+  direct?: boolean;
+}
+
 interface PreparedImport {
   files: UbiquitiImportFile[];
   problems: UbiquitiImportProblem[];
@@ -55,8 +63,8 @@ interface PreparedImport {
 }
 
 /**
- * Adds connected clients to the catalog, by pull request on the catalog repo.
- * Does not check permissions.
+ * Adds connected clients to the catalog repo, by pull request or directly. Does
+ * not check permissions.
  */
 export class ClientImporter {
   constructor(
@@ -64,6 +72,7 @@ export class ClientImporter {
       auth: AuthService;
       catalog: CatalogService;
       editor: CatalogRepoEditor;
+      refresher: CatalogRefresher;
     },
   ) {}
 
@@ -72,24 +81,22 @@ export class ClientImporter {
     return this.prepare(options);
   }
 
-  /** Opens one pull request for all of them, or none if there is a problem. */
-  import(
-    options: ImportOptions & {
-      /** The ref of who asks for it. */
-      user: string;
-    },
-  ): Promise<PullRequestResult> {
+  /**
+   * Opens one pull request or makes one commit for all of them, or neither if
+   * there is a problem.
+   */
+  import(options: PublishOptions): Promise<UbiquitiImportResult> {
     return this.options.editor.inTurn(() => this.publish(options));
   }
 
   private async publish(
-    options: ImportOptions & { user: string },
-  ): Promise<PullRequestResult> {
-    const { site, imports } = options;
+    options: PublishOptions,
+  ): Promise<UbiquitiImportResult> {
+    const { site, imports, direct } = options;
     const { files, problems, branch, openUrl, snapshot } = await this.prepare(
       options,
     );
-    if (openUrl && files.length === imports.length) {
+    if (!direct && openUrl && files.length === imports.length) {
       return { status: 'already-open', pullRequestUrl: openUrl };
     }
     if (problems.length) {
@@ -108,12 +115,18 @@ export class ClientImporter {
       imports.length === 1
         ? imports[0].name
         : `${imports.length} network clients`;
-    return this.options.editor.publish(snapshot, {
-      branch,
+    const change = {
       changes: files.map(({ path, content }) => ({ path, content })),
       title: `Add ${what} from UniFi site ${site.console}-${site.site}`,
       body: describe(options),
-    });
+    };
+    const { editor, refresher } = this.options;
+    if (direct) {
+      const { commitUrl } = await editor.commit(snapshot, change);
+      await refresher.refresh(editor.repo.url);
+      return { status: 'committed', commitUrl };
+    }
+    return editor.publish(snapshot, { branch, ...change });
   }
 
   private async prepare(options: ImportOptions): Promise<PreparedImport> {

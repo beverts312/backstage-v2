@@ -10,4 +10,8 @@ import { UbiquitiClientImport } from '../models/UbiquitiClientImport.model';
  */
 export interface UbiquitiImportRequest {
   clients: Array<UbiquitiClientImport>;
+  /**
+   * Whether to commit to the base branch, without a pull request. Needs the permission `ubiquiti.client.import-direct` too. A preview is the same either way.
+   */
+  direct?: boolean;
 }

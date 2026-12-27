@@ -22,12 +22,24 @@ export const ubiquitiClientReadPermission = createPermission({
 });
 
 /**
- * Permission to import clients into the catalog, by pull request.
+ * Permission to import clients into the catalog, by pull request. To do it
+ * without one also needs {@link ubiquitiClientImportDirectPermission}.
  *
  * @public
  */
 export const ubiquitiClientImportPermission = createPermission({
   name: 'ubiquiti.client.import',
+  attributes: { action: 'create' },
+});
+
+/**
+ * Permission to commit imported clients to the base branch of the catalog repo,
+ * without a pull request.
+ *
+ * @public
+ */
+export const ubiquitiClientImportDirectPermission = createPermission({
+  name: 'ubiquiti.client.import-direct',
   attributes: { action: 'create' },
 });
 
@@ -51,5 +63,6 @@ export const ubiquitiPermissions = [
   ubiquitiDeviceReadPermission,
   ubiquitiClientReadPermission,
   ubiquitiClientImportPermission,
+  ubiquitiClientImportDirectPermission,
   ubiquitiEntityAssociatePermission,
 ];

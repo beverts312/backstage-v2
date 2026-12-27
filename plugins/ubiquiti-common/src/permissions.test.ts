@@ -8,6 +8,7 @@ describe('ubiquitiPermissions', () => {
       ['ubiquiti.device.read', 'basic', 'read'],
       ['ubiquiti.client.read', 'basic', 'read'],
       ['ubiquiti.client.import', 'basic', 'create'],
+      ['ubiquiti.client.import-direct', 'basic', 'create'],
       ['ubiquiti.entity.associate', 'basic', 'update'],
     ]);
   });

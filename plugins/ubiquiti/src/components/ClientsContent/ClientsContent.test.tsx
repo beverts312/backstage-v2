@@ -16,6 +16,7 @@ import {
   UbiquitiClientImport,
   UbiquitiConnectedClient,
   UbiquitiImportPreview,
+  UbiquitiImportResult,
   UbiquitiSiteRef,
 } from '@beverts312/backstage-plugin-ubiquiti-common';
 import { screen, waitFor, within } from '@testing-library/react';
@@ -26,6 +27,7 @@ import { UbiquitiClientsContent } from './ClientsContent';
 
 const SITE = { console: 'home', site: 'default' };
 const PULL_REQUEST = 'https://github.test/org/catalog/pull/7';
+const COMMIT = 'https://github.test/org/catalog/commit/abc';
 const ACCESS_POINT = 'resource:default/ubiquiti-access-point-00005e005303';
 const SWITCH = 'resource:default/ubiquiti-switch-00005e005302';
 
@@ -65,6 +67,12 @@ const place = (name: string, title: string, spec: object): Entity => ({
   kind: 'Place',
   metadata: { namespace: 'default', name, title },
   spec: { owner: 'home', ...spec } as Entity['spec'],
+});
+const system = (name: string, title?: string): Entity => ({
+  apiVersion: 'backstage.io/v1alpha1',
+  kind: 'System',
+  metadata: { namespace: 'default', name, title },
+  spec: { owner: 'home' },
 });
 const PLACES = [
   place('house-hall', 'Hall', { type: 'room', parent: 'house' }),
@@ -123,11 +131,22 @@ async function render(
   options: {
     allowed?: boolean;
     error?: Error;
+    /** May only import by pull request. */
+    onlyPullRequests?: boolean;
     places?: Entity[];
-    placesError?: Error;
+    systems?: Entity[];
+    /** For these kinds, the catalog fails. */
+    failing?: string[];
   } = {},
 ) {
-  const { allowed = true, error, places = [], placesError } = options;
+  const {
+    allowed = true,
+    error,
+    onlyPullRequests = false,
+    places = [],
+    systems = [],
+    failing = [],
+  } = options;
   const api = {
     listDevices: jest.fn(),
     previewAssociation: jest.fn(),
@@ -152,10 +171,14 @@ async function render(
       }),
     ),
     importClients: jest.fn(
-      async (_site: UbiquitiSiteRef, _clients: UbiquitiClientImport[]) => ({
-        status: 'created' as const,
-        pullRequestUrl: PULL_REQUEST,
-      }),
+      async (
+        _site: UbiquitiSiteRef,
+        _clients: UbiquitiClientImport[],
+        { direct }: { direct?: boolean } = {},
+      ): Promise<UbiquitiImportResult> =>
+        direct
+          ? { status: 'committed', commitUrl: COMMIT }
+          : { status: 'created', pullRequestUrl: PULL_REQUEST },
     ),
   };
   const catalogApi = catalogApiMock({
@@ -165,17 +188,17 @@ async function render(
       group('home', 'Household'),
       group('admins', 'Admins'),
       ...places,
+      ...systems,
     ],
   });
-  if (placesError) {
-    const getEntities = catalogApi.getEntities.bind(catalogApi);
-    catalogApi.getEntities = async (request, ...rest) => {
-      if ((request?.filter as { kind?: string })?.kind === 'Place') {
-        throw placesError;
-      }
-      return getEntities(request, ...rest);
-    };
-  }
+  const getEntities = catalogApi.getEntities.bind(catalogApi);
+  catalogApi.getEntities = async (request, ...rest) => {
+    const { kind = '' } = (request?.filter ?? {}) as { kind?: string };
+    if (failing.includes(kind)) {
+      throw new Error(`No ${kind} today`);
+    }
+    return getEntities(request, ...rest);
+  };
   await renderInTestApp(
     // Permission decisions are kept in the cache.
     <SWRConfig value={{ provider: () => new Map() }}>
@@ -184,7 +207,14 @@ async function render(
           [ubiquitiApiRef, api],
           [catalogApiRef, catalogApi],
           mockApis.permission({
-            authorize: allowed ? AuthorizeResult.ALLOW : AuthorizeResult.DENY,
+            authorize: ({ permission }) =>
+              allowed &&
+              !(
+                onlyPullRequests &&
+                permission.name === 'ubiquiti.client.import-direct'
+              )
+                ? AuthorizeResult.ALLOW
+                : AuthorizeResult.DENY,
           }),
           mockApis.identity({
             userEntityRef: 'user:default/ada',
@@ -553,6 +583,84 @@ describe('import', () => {
     });
   });
 
+  it('can put each client in a system', async () => {
+    const { importClients, previewImport } = await render({
+      systems: [system('network', 'Home network'), system('alarm')],
+    });
+    const dialog = await startImport('Doorbell', 'Printer');
+    const field = await within(
+      dialog.getByRole('group', { name: 'Doorbell' }),
+    ).findByRole('combobox', { name: /System/ });
+    await userEvent.click(field);
+    expect(
+      (await screen.findAllByRole('option')).map(o => o.textContent),
+    ).toEqual(['alarm', 'Home network']);
+    await userEvent.click(screen.getByRole('option', { name: 'alarm' }));
+    previewImport.mockResolvedValueOnce({
+      files: [],
+      problems: [
+        {
+          macAddress: '00:00:5e:00:53:11',
+          field: 'system',
+          message: 'The system is gone',
+        },
+      ],
+    });
+    await userEvent.click(dialog.getByRole('button', { name: 'Preview' }));
+    await dialog.findByText('There is a problem with 1 client');
+    expect(field).toHaveAccessibleDescription(/The system is gone/);
+    await userEvent.click(field);
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'Home network' }),
+    );
+    expect(dialog.queryByText(/problem/)).not.toBeInTheDocument();
+    await userEvent.click(dialog.getByRole('button', { name: 'Preview' }));
+    await userEvent.click(
+      await dialog.findByRole('button', { name: 'Open pull request' }),
+    );
+    await dialog.findByText('Pull request opened');
+    expect(importClients.mock.calls[0][1].map(c => c.system)).toEqual([
+      'system:default/network',
+      undefined,
+    ]);
+  });
+
+  it('can import without a pull request', async () => {
+    const { importClients, listClients } = await render();
+    const dialog = await startImport('Doorbell');
+    await userEvent.click(dialog.getByRole('button', { name: 'Preview' }));
+    const direct = await dialog.findByRole('button', {
+      name: 'Import directly',
+    });
+    importClients.mockRejectedValueOnce(
+      await failure(409, "The branch 'main' does not accept direct commits"),
+    );
+    await userEvent.click(direct);
+    expect(await dialog.findByRole('alert')).toHaveTextContent(
+      /Could not import directly.*does not accept direct commits/,
+    );
+    await userEvent.click(direct);
+    expect(
+      await dialog.findByRole('link', { name: /See the commit/ }),
+    ).toHaveAttribute('href', COMMIT);
+    expect(dialog.getByText('Imported')).toBeInTheDocument();
+    expect(dialog.queryByText(/merged/)).not.toBeInTheDocument();
+    expect(importClients).toHaveBeenLastCalledWith(SITE, [expect.anything()], {
+      direct: true,
+    });
+    expect(listClients).toHaveBeenCalledTimes(2);
+  });
+
+  it('only offers a pull request to those who may not commit', async () => {
+    await render({ onlyPullRequests: true });
+    const dialog = await startImport('Doorbell');
+    await userEvent.click(dialog.getByRole('button', { name: 'Preview' }));
+    await dialog.findByRole('button', { name: 'Open pull request' });
+    expect(
+      dialog.queryByRole('button', { name: 'Import directly' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('does not ask for a place when there are none', async () => {
     await render();
     const dialog = await startImport('Doorbell');
@@ -561,10 +669,11 @@ describe('import', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('can import when the places can not be read', async () => {
-    await render({ placesError: new Error('No places today') });
+  it('can import when the places and systems can not be read', async () => {
+    await render({ failing: ['Place', 'System'] });
     const dialog = await startImport('Doorbell');
-    expect(await dialog.findByText(/No places today/)).toBeInTheDocument();
+    expect(await dialog.findByText(/No Place today/)).toBeInTheDocument();
+    expect(await dialog.findByText(/No System today/)).toBeInTheDocument();
     await userEvent.click(dialog.getByRole('button', { name: 'Preview' }));
     expect(
       await dialog.findByRole('button', { name: 'Open pull request' }),

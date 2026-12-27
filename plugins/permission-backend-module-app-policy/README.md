@@ -73,6 +73,7 @@ ubiquiti:
   | ----------------------------------------------------- | ----- | ------ | ----------- |
   | `ubiquiti.device.read`, `ubiquiti.client.read`        | allow | allow  | deny        |
   | `ubiquiti.client.import`, `ubiquiti.entity.associate` | allow | deny   | deny        |
+  | `ubiquiti.client.import-direct`                       | allow | deny   | deny        |
 
   Readers are the users and groups listed under `ubiquiti.readers`. With
   neither setting, everything is denied, even to signed-in users: the list of

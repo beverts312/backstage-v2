@@ -18,8 +18,10 @@ connect a console. Without one, the plugin does nothing.
 `ubiquiti.device.read` is to see the live status of devices, with their IP
 addresses and firmware versions. `ubiquiti.client.read` is to see the clients
 that are connected to a site, and `ubiquiti.client.import` to add them to the
-catalog by pull request. `ubiquiti.entity.associate` is to associate existing
-entities with a site, also by pull request. All are basic permissions.
+catalog by pull request. `ubiquiti.client.import-direct` is to also do that
+without one, with a commit to the base branch. `ubiquiti.entity.associate` is to
+associate existing entities with a site, also by pull request. All are basic
+permissions.
 
 **Your permission policy decides who has them.** Backstage's default policy
 allows everything to everyone who is signed in. In this repository, readers
@@ -43,7 +45,7 @@ catalog can see those.
 | `GET /consoles/{console}/sites/{site}/devices`               | `ubiquiti.device.read`      | The devices of a site and their status                            |
 | `GET /consoles/{console}/sites/{site}/clients`               | `ubiquiti.client.read`      | The clients that are connected now                                |
 | `POST /consoles/{console}/sites/{site}/imports/preview`      | `ubiquiti.client.import`    | The files an import would add, and what is wrong with it          |
-| `POST /consoles/{console}/sites/{site}/imports`              | `ubiquiti.client.import`    | Open a pull request that adds the clients                         |
+| `POST /consoles/{console}/sites/{site}/imports`              | `ubiquiti.client.import`    | Add the clients, by pull request or directly                      |
 | `POST /consoles/{console}/sites/{site}/associations/preview` | `ubiquiti.entity.associate` | What associating entities would change, and what is wrong with it |
 | `POST /consoles/{console}/sites/{site}/associations`         | `ubiquiti.entity.associate` | Open a pull request that associates entities, or undoes that      |
 
@@ -80,7 +82,11 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/jso
 ```
 
 - There is **one pull request for the whole selection**, or none if anything is
-  wrong with it. The base branch is never written to.
+  wrong with it. The base branch isn't written to.
+- With `"direct": true` next to `clients`, there is **one commit on the base
+  branch** instead. This needs `ubiquiti.client.import-direct` too. It is never
+  forced. If the branch only takes pull requests, it gives a 409. The catalog is
+  asked to read its locations in the repo again at once.
 - A client has to be connected now, by wire or wirelessly, and not already be in
   the catalog, the repo or an open pull request. Its name has to be free in all
   three, and its owner, system and place have to be in the catalog.
@@ -88,8 +94,8 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/jso
   [places plugin](../places/README.md), such as `place:default/home-office`, and
   becomes the entity's `places.beverts312.io/located-in` annotation.
 - Sending the same import again gives the pull request that is already open.
-- GitHub shows the token's account as the author, so the pull request says who
-  asked for it. Only users can import, not other services.
+- GitHub shows the token's account as the author, so the pull request or commit
+  says who asked for it. Only users can import, not other services.
 - Every attempt is an audit event, `ubiquiti.client-import`, with the user, the
   clients and the outcome. That includes refused ones.
 - Without `ubiquiti.catalogRepo`, these give a 501. If GitHub fails, they give a
