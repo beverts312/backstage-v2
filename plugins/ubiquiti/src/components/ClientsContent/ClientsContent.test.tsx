@@ -60,6 +60,19 @@ const group = (name: string, displayName: string): Entity => ({
   metadata: { namespace: 'default', name },
   spec: { type: 'team', profile: { displayName }, children: [] },
 });
+const place = (name: string, title: string, spec: object): Entity => ({
+  apiVersion: 'places.beverts312.io/v1alpha1',
+  kind: 'Place',
+  metadata: { namespace: 'default', name, title },
+  spec: { owner: 'home', ...spec } as Entity['spec'],
+});
+const PLACES = [
+  place('house-hall', 'Hall', { type: 'room', parent: 'house' }),
+  place('cabin', 'Cabin', { type: 'building' }),
+  place('house', 'House', { type: 'building' }),
+  // Of another plugin that has the same kind.
+  { ...place('shop', 'Shop', {}), apiVersion: 'example.com/v1' },
+];
 
 const client = (
   n: number,
@@ -106,8 +119,15 @@ const failure = (status: number, message: string) =>
     ),
   );
 
-async function render(options: { allowed?: boolean; error?: Error } = {}) {
-  const { allowed = true, error } = options;
+async function render(
+  options: {
+    allowed?: boolean;
+    error?: Error;
+    places?: Entity[];
+    placesError?: Error;
+  } = {},
+) {
+  const { allowed = true, error, places = [], placesError } = options;
   const api = {
     listDevices: jest.fn(),
     previewAssociation: jest.fn(),
@@ -138,23 +158,31 @@ async function render(options: { allowed?: boolean; error?: Error } = {}) {
       }),
     ),
   };
+  const catalogApi = catalogApiMock({
+    entities: [
+      accessPoint,
+      site,
+      group('home', 'Household'),
+      group('admins', 'Admins'),
+      ...places,
+    ],
+  });
+  if (placesError) {
+    const getEntities = catalogApi.getEntities.bind(catalogApi);
+    catalogApi.getEntities = async (request, ...rest) => {
+      if ((request?.filter as { kind?: string })?.kind === 'Place') {
+        throw placesError;
+      }
+      return getEntities(request, ...rest);
+    };
+  }
   await renderInTestApp(
     // Permission decisions are kept in the cache.
     <SWRConfig value={{ provider: () => new Map() }}>
       <TestApiProvider
         apis={[
           [ubiquitiApiRef, api],
-          [
-            catalogApiRef,
-            catalogApiMock({
-              entities: [
-                accessPoint,
-                site,
-                group('home', 'Household'),
-                group('admins', 'Admins'),
-              ],
-            }),
-          ],
+          [catalogApiRef, catalogApi],
           mockApis.permission({
             authorize: allowed ? AuthorizeResult.ALLOW : AuthorizeResult.DENY,
           }),
@@ -465,6 +493,82 @@ describe('import', () => {
       await dialog.findByRole('button', { name: 'Open pull request' }),
     );
     expect(await dialog.findByText('Pull request opened')).toBeInTheDocument();
+  });
+
+  it('can put each client in a place', async () => {
+    const { previewImport, importClients } = await render({ places: PLACES });
+    const dialog = await startImport('Doorbell', 'Printer', 'Phone');
+    const placeOf = async (name: string) =>
+      within(dialog.getByRole('group', { name })).findByRole('combobox', {
+        name: /Place/,
+      });
+    const choose = async (name: string, option: string) => {
+      await userEvent.click(await placeOf(name));
+      await userEvent.click(
+        await screen.findByRole('option', { name: option }),
+      );
+    };
+    await userEvent.click(await placeOf('Doorbell'));
+    expect(
+      (await screen.findAllByRole('option')).map(o => o.textContent),
+    ).toEqual(['Cabin', 'House', 'House / Hall']);
+    await userEvent.click(screen.getByRole('option', { name: 'House / Hall' }));
+    await choose('Printer', 'Cabin');
+    // It can be taken back.
+    await choose('Phone', 'Cabin');
+    await userEvent.clear(await placeOf('Phone'));
+    await userEvent.tab(); // closes the list
+
+    previewImport.mockResolvedValueOnce({
+      files: [],
+      problems: [
+        {
+          macAddress: '00:00:5e:00:53:12',
+          field: 'place',
+          message: 'The place is gone',
+        },
+      ],
+    });
+    await userEvent.click(dialog.getByRole('button', { name: 'Preview' }));
+    await dialog.findByText('There is a problem with 1 client');
+    expect(await placeOf('Printer')).toHaveAccessibleDescription(
+      /The place is gone/,
+    );
+    await choose('Printer', 'House');
+    expect(dialog.queryByText(/problem/)).not.toBeInTheDocument();
+
+    await userEvent.click(dialog.getByRole('button', { name: 'Preview' }));
+    await userEvent.click(
+      await dialog.findByRole('button', { name: 'Open pull request' }),
+    );
+    await dialog.findByText('Pull request opened');
+    expect(
+      Object.fromEntries(
+        importClients.mock.calls[0][1].map(c => [c.title, c.place]),
+      ),
+    ).toEqual({
+      Doorbell: 'place:default/house-hall',
+      Printer: 'place:default/house',
+      Phone: undefined,
+    });
+  });
+
+  it('does not ask for a place when there are none', async () => {
+    await render();
+    const dialog = await startImport('Doorbell');
+    expect(
+      dialog.queryByRole('combobox', { name: /Place/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('can import when the places can not be read', async () => {
+    await render({ placesError: new Error('No places today') });
+    const dialog = await startImport('Doorbell');
+    expect(await dialog.findByText(/No places today/)).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole('button', { name: 'Preview' }));
+    expect(
+      await dialog.findByRole('button', { name: 'Open pull request' }),
+    ).toBeInTheDocument();
   });
 
   it('works by keyboard', async () => {

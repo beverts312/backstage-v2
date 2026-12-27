@@ -11,7 +11,7 @@ import { UbiquitiImportProblem } from '../models/UbiquitiImportProblem.model';
  */
 export interface UbiquitiImportPreview {
   /**
-   * One for each client, except those whose name, owner or system is not valid.
+   * One for each client, except those whose name, owner, system or place is not valid.
    */
   files: Array<UbiquitiImportFile>;
   problems: Array<UbiquitiImportProblem>;

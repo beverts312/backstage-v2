@@ -18,6 +18,7 @@ import {
 import { ImportableClient } from './clients';
 import { toEntityName, withoutDuplicates } from './entityName';
 import { useGroups } from './useGroups';
+import { usePlaces } from './usePlaces';
 
 const DEFAULT_TYPE = 'network-device';
 
@@ -25,6 +26,8 @@ interface Entry {
   client: ImportableClient;
   name: string;
   title: string;
+  /** The ref of the building or room that it is in. */
+  place?: string;
 }
 
 function toEntries(clients: ImportableClient[]): Entry[] {
@@ -41,11 +44,12 @@ function toEntries(clients: ImportableClient[]): Entry[] {
 function EntryFields(props: {
   entry: Entry;
   problems: UbiquitiImportProblem[];
-  onChange: (patch: Partial<Pick<Entry, 'name' | 'title'>>) => void;
+  places: Array<{ id: string; label: string }>;
+  onChange: (patch: Partial<Omit<Entry, 'client'>>) => void;
   onRemove: () => void;
 }) {
-  const { entry, problems, onChange, onRemove } = props;
-  const { client, name, title } = entry;
+  const { entry, problems, places, onChange, onRemove } = props;
+  const { client, name, title, place } = entry;
   const id = useId();
   const problemWith = (field: UbiquitiImportProblem['field']) =>
     problems.find(problem => problem.field === field)?.message;
@@ -103,6 +107,20 @@ function EntryFields(props: {
             value={title}
             onChange={value => onChange({ title: value })}
           />
+          {places.length > 0 && (
+            <Combobox
+              label="Place"
+              placeholder="None"
+              options={places}
+              search
+              selectedKey={place ?? null}
+              onSelectionChange={key =>
+                onChange({ place: key ? String(key) : undefined })
+              }
+              validationBehavior="aria"
+              validate={() => problemWith('place')}
+            />
+          )}
         </div>
       </Flex>
     </div>
@@ -122,6 +140,7 @@ export function ImportDialog(props: {
   const { site, clients, onClose, onImported } = props;
   const ubiquitiApi = useApi(ubiquitiApiRef);
   const { value: groups, error: groupsError } = useGroups();
+  const { value: places = [], error: placesError } = usePlaces();
 
   const [entries, setEntries] = useState(() => toEntries(clients));
   const [chosenOwner, setChosenOwner] = useState<string>();
@@ -144,12 +163,10 @@ export function ImportDialog(props: {
         other.client.id === entry.client.id ? { ...other, ...patch } : other,
       ),
     );
-    if (patch.name !== undefined) {
-      forget(
-        ({ macAddress, field }) =>
-          macAddress === entry.client.macAddress && field === 'name',
-      );
-    }
+    forget(
+      ({ macAddress, field }) =>
+        macAddress === entry.client.macAddress && field in patch,
+    );
   };
 
   const leaveOut = (entry: Entry) => {
@@ -160,12 +177,13 @@ export function ImportDialog(props: {
   };
 
   const imports = () =>
-    entries.map(({ client, name, title }) => ({
+    entries.map(({ client, name, title, place }) => ({
       macAddress: client.macAddress,
       name: name.trim(),
       ...(title.trim() && { title: title.trim() }),
       type: type.trim(),
       owner,
+      ...(place && { place }),
     }));
 
   const preview = () =>
@@ -208,6 +226,14 @@ export function ImportDialog(props: {
           description={messageOf(groupsError)}
         />
       )}
+      {placesError && (
+        <Alert
+          status="warning"
+          icon
+          title="Could not get the places"
+          description={`You can import without them. ${messageOf(placesError)}`}
+        />
+      )}
       {problems.length > 0 && (
         <Alert
           status="danger"
@@ -248,6 +274,7 @@ export function ImportDialog(props: {
         <EntryFields
           key={entry.client.id}
           entry={entry}
+          places={places}
           problems={problems.filter(
             ({ macAddress }) => macAddress === entry.client.macAddress,
           )}

@@ -84,8 +84,14 @@ test.describe('ubiquiti', () => {
     await page.getByRole('button', { name: /^Import/ }).click();
 
     const dialog = page.getByRole('dialog');
-    await dialog.getByRole('combobox', { name: 'Owner' }).click();
-    await page.getByRole('option', { name: 'Ubiquiti admins' }).click();
+    await expect(dialog.getByRole('combobox', { name: 'Owner' })).toHaveValue(
+      'Ubiquiti admins',
+    );
+    await dialog
+      .getByRole('combobox', { name: 'Place' })
+      .first()
+      .fill('office');
+    await page.getByRole('option', { name: 'Example house / Office' }).click();
     // Another entity has the name of the first one's.
     const name = dialog.getByRole('textbox', { name: 'Name' }).first();
     await name.fill('nas');
@@ -98,7 +104,7 @@ test.describe('ubiquiti', () => {
     await expect(
       dialog.getByText('ubiquiti/home-default/bridge.yaml').first(),
     ).toBeVisible();
-    await openAndMerge(page, dialog);
+    const backend = await openAndMerge(page, dialog);
 
     await expectSoon(
       page,
@@ -108,6 +114,18 @@ test.describe('ubiquiti', () => {
       page,
       row("Jane's phone").getByRole('link', { name: "Jane's phone" }),
     );
+    const response = await page.request.get(
+      `${backend}/api/catalog/entities/by-name/resource/default/bridge`,
+      {
+        headers: {
+          authorization: 'Bearer mock-user-token:{"sub":"user:default/admin"}',
+        },
+      },
+    );
+    expect((await response.json()).relations).toContainEqual({
+      type: 'partOf',
+      targetRef: 'place:default/example-house-office',
+    });
     await page.getByRole('link', { name: 'Overview', exact: true }).click();
     await expect(removeButton(page, "Jane's phone")).toBeVisible();
   });
