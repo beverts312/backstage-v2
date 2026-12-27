@@ -1,4 +1,5 @@
 import {
+  HueEvent,
   HueResource,
   HueState,
   HueStateChange,
@@ -14,20 +15,6 @@ export interface HueBridgeStatus {
   /** Why the bridge is offline. */
   error?: string;
 }
-
-/**
- * Something that changed on a bridge, whoever changed it:
- *
- * - `state`: the state of these lights, rooms and zones
- * - `resources`: something was added, removed, renamed or moved
- * - `connection`: the bridge was connected or lost
- *
- * @public
- */
-export type HueEvent =
-  | { type: 'state'; bridge: string; resourceIds: string[] }
-  | { type: 'resources'; bridge: string }
-  | { type: 'connection'; bridge: string; connected: boolean };
 
 /**
  * The configured Hue bridges. One connection to each is shared by every

@@ -1,0 +1,67 @@
+# hue-backend
+
+The backend of the Philips Hue plugin. It lets users see and control the lights
+of the bridges in the app config, and tells open pages when something changes.
+
+## Installation
+
+```ts
+// packages/backend/src/index.ts
+backend.add(import('@beverts312/backstage-plugin-hue-backend'));
+```
+
+For live updates, also install `@backstage/plugin-signals-backend`.
+
+[hue-node](../hue-node/README.md#connecting-a-bridge) explains how to connect a
+bridge. Without one, the plugin does nothing.
+
+## Permissions
+
+`hue.state.read` is to see lights, and `hue.state.control` to change them. Both
+are basic permissions.
+
+**Your permission policy decides who has them.** Backstage's default policy
+allows everything to everyone who is signed in. In this repository, signed-in
+users may see lights, and only members of `hue.admins` may control them:
+
+```yaml
+hue:
+  admins:
+    - group:default/home
+```
+
+Every attempt to change a light is an audit event, `hue.state-change`, with the
+user, the light, the change and the outcome. That includes refused ones.
+
+## API
+
+| Method and path                          | Permission          | Does                                            |
+| ---------------------------------------- | ------------------- | ----------------------------------------------- |
+| `GET /resources`                         | `hue.state.read`    | Every bridge, and what is on the connected ones |
+| `GET /bridges/{bridge}/resources/{id}`   | `hue.state.read`    | One device, room or zone, with its state        |
+| `PATCH /bridges/{bridge}/resources/{id}` | `hue.state.control` | Change the state of a light, room or zone       |
+
+```sh
+curl -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"brightness": 40, "color": "#ff8800"}' \
+  http://localhost:7007/api/hue/bridges/home/resources/$ID
+```
+
+Only users can change lights, not other services. A change that is not valid,
+or not something the light can do, gives a 400. A light that the bridge cannot
+reach gives a 502, and a bridge that is offline a 503.
+
+The spec is in `src/schema/openapi.yaml`. After changing it, run `yarn generate`
+to update the server types here and the client in
+`@beverts312/backstage-plugin-hue-common`.
+
+## Live updates
+
+When something changes, whoever changed it, the plugin sends a `HueEvent` on the
+`hue` signals channel (`HUE_SIGNALS_CHANNEL`). Every signed-in user gets it, so
+it names the lights that changed but not their state. Get that from the API.
+
+## Development
+
+`yarn start` in [`packages/dev-backend`](../../packages/dev-backend/README.md)
+runs this plugin with a fake bridge, mock users and the permission policy.

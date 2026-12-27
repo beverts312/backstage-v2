@@ -58,6 +58,7 @@ backend.add(calendarSeedModule);
 backend.add(import('@beverts312/backstage-plugin-rss-backend'));
 backend.add(rssFixturesPlugin);
 
+backend.add(import('@beverts312/backstage-plugin-hue-backend'));
 backend.add(hueFixturesPlugin);
 
 backend.start();

@@ -82,3 +82,11 @@ curl -X PUT -H 'hue-application-key: fake-application-key' \
   -d '{"on":{"on":true}}' \
   http://localhost:7007/fixtures/hue/clip/v2/resource/light/11000000-0000-4000-8000-000000000004
 ```
+
+The API is at `/api/hue`. This turns the plug on as the admin:
+
+```sh
+curl -X PATCH -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/admin"}' \
+  -H 'Content-Type: application/json' -d '{"on":true}' \
+  http://localhost:7007/api/hue/bridges/home/resources/de000000-0000-4000-8000-000000000004
+```

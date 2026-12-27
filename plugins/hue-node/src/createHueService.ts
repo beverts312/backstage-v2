@@ -1,10 +1,13 @@
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { Config } from '@backstage/config';
 import { NotFoundError } from '@backstage/errors';
-import { HueTargetRef } from '@beverts312/backstage-plugin-hue-common';
+import {
+  HueEvent,
+  HueTargetRef,
+} from '@beverts312/backstage-plugin-hue-common';
 import { readHueConfig } from './config';
 import { HueBridge } from './HueBridge';
-import { HueEvent, HueService } from './types';
+import { HueService } from './types';
 
 /**
  * Connects to the bridges in `hue.bridges`. Plugins should use

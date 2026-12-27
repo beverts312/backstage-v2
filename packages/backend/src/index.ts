@@ -98,4 +98,7 @@ backend.add(import('@beverts312/backstage-plugin-gcs-backend'));
 // s3 plugin: serves Amazon S3 buckets over HTTP; see plugins/s3-backend
 backend.add(import('@beverts312/backstage-plugin-s3-backend'));
 
+// hue plugin: Philips Hue lights; see plugins/hue-backend
+backend.add(import('@beverts312/backstage-plugin-hue-backend'));
+
 backend.start();
