@@ -1,0 +1,13 @@
+# govee-common
+
+Shared contract for the Govee plugins.
+
+- **Types**: `GoveeLight`, `GoveeState`, `GoveeStateChange`,
+  `GoveeCapabilities` and `GoveeEvent`. State has the same shape as in
+  [lights-common](../lights-common/README.md).
+- **Color conversion**: `hexToGoveeRgb` and `goveeRgbToHex`, between `#rrggbb`
+  and the numbers Govee uses. A color only sets the tint, as brightness is
+  separate.
+
+To read and control lights from a backend plugin, see
+[govee-node](../govee-node/README.md).
