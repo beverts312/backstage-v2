@@ -93,6 +93,8 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/jso
   503, and the log has the reason.
 
 Your catalog has to have the folder as a location for merged clients to show up.
+[Choose a catalog repo](../ubiquiti/README.md#3-choose-a-catalog-repo) has the
+config, and what the token needs.
 
 ### Associating entities
 

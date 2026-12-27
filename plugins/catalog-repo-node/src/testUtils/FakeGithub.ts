@@ -19,6 +19,9 @@ const pageOf = <T>(items: T[], p: Record<string, any>): T[] => {
 };
 const blobSha = (content: string) =>
   `blob:${Buffer.from(content).toString('base64')}`;
+/** The URL of a repo in the API. `apiUrl` is only known over HTTP. */
+const apiUrlOf = (p: Record<string, any>) =>
+  `${p.apiUrl ?? 'https://api.github.com'}/repos/${p.owner}/${p.repo}`;
 const notFound = () => new HttpError(404, 'Not Found');
 
 /** Options for a {@link FakeGithub}. @public */
@@ -56,6 +59,7 @@ export interface RunningFakeGithub {
 /** The requests it knows, as Octokit writes them. */
 const ROUTES = [
   'GET /repos/{owner}/{repo}/git/ref/{ref}',
+  'GET /repos/{owner}/{repo}/commits/{ref}/status',
   'GET /repos/{owner}/{repo}/git/commits/{commit_sha}',
   'GET /repos/{owner}/{repo}/git/trees/{tree_sha}',
   'GET /repos/{owner}/{repo}/git/blobs/{file_sha}',
@@ -84,7 +88,7 @@ const NUMBERS = ['pull_number', 'issue_number'];
 /**
  * Just enough of GitHub for one repo, in memory: the parts of its git data,
  * contents and pulls APIs that this library and Backstage's `UrlReader` use
- * to read files and open pull requests. It has the given files on `main`.
+ * to read files, also with a glob, and open pull requests. It has the given files on `main`.
  *
  * It can be used as the `client` itself. To put it in the place of GitHub in
  * a backend, mount `handler`, or use `listen` for a server of its own, and set
@@ -204,6 +208,19 @@ export class FakeGithub implements GithubClient {
         if (!target) throw notFound();
         return { data: { object: { sha: target } } };
       }
+      // What `UrlReader` starts from, to find files with a glob.
+      case 'GET /repos/{owner}/{repo}/commits/{ref}/status': {
+        const target =
+          this.refs.get(`heads/${p.ref}`) ??
+          (this.commits.has(p.ref) ? p.ref : undefined);
+        if (!target) throw notFound();
+        return {
+          data: {
+            sha: target,
+            repository: { trees_url: `${apiUrlOf(p)}/git/trees{/sha}` },
+          },
+        };
+      }
       case 'GET /repos/{owner}/{repo}/git/commits/{commit_sha}': {
         const c = this.commits.get(p.commit_sha);
         if (!c) throw notFound();
@@ -215,7 +232,10 @@ export class FakeGithub implements GithubClient {
         };
       }
       case 'GET /repos/{owner}/{repo}/git/trees/{tree_sha}': {
-        const files = this.trees.get(p.tree_sha);
+        // GitHub takes a commit here too.
+        const files = this.trees.get(
+          this.commits.get(p.tree_sha)?.tree ?? p.tree_sha,
+        );
         if (!files) throw notFound();
         return {
           data: {
@@ -224,6 +244,9 @@ export class FakeGithub implements GithubClient {
               path,
               type: 'blob',
               sha: blobSha(content),
+              url: `${apiUrlOf(p)}/git/blobs/${encodeURIComponent(
+                blobSha(content),
+              )}`,
             })),
           },
         };
@@ -357,6 +380,13 @@ export class FakeGithub implements GithubClient {
     if (token !== this.token) {
       throw new HttpError(401, 'Bad credentials');
     }
+    // Express takes the path that this is mounted at off `url`.
+    const { originalUrl = '' } = request as { originalUrl?: string };
+    const mountedAt = originalUrl.slice(
+      0,
+      Math.max(0, originalUrl.length - (request.url ?? '').length),
+    );
+    const apiUrl = `http://${request.headers.host}${mountedAt}`;
     for (const { route, method, pattern } of ROUTES) {
       const match = request.method === method && url.pathname.match(pattern);
       if (match) {
@@ -369,6 +399,7 @@ export class FakeGithub implements GithubClient {
               NUMBERS.includes(key) ? Number(value) : decodeURIComponent(value),
             ]),
           ),
+          apiUrl,
         });
         if (/[.]raw\b/.test(request.headers.accept ?? '')) {
           response.end(Buffer.from(data.content, 'base64'));

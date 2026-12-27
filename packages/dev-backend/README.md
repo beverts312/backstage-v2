@@ -145,4 +145,5 @@ curl -X PUT -H 'Authorization: Bearer fake-token' \
   http://localhost:7007/fixtures/github/repos/example/catalog/pulls/100/merge
 ```
 
-Both start over when the backend does.
+An import that was merged is in the catalog within a few minutes. Both start over
+when the backend does.

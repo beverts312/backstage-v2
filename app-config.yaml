@@ -244,6 +244,10 @@ catalog:
       rules:
         - allow: [Resource]
     - type: url
+      target: https://github.com/beverts312/catalog/blob/main/ubiquiti/**/*.{yaml,yml}
+      rules:
+        - allow: [Resource]
+    - type: url
       target: https://github.com/beverts312/catalog/blob/main/places/*.{yaml,yml}
       rules:
         - allow: [Place]
@@ -314,6 +318,12 @@ ubiquiti:
   # Users and groups who may also import clients into the catalog and associate
   # entities with a site.
   admins: []
+  # Where the pull requests for that go. Imported clients are in `ubiquiti`,
+  # which is one of `catalog.locations`. `ubiquiti-associations` must not be, as
+  # it has no entities.
+  catalogRepo:
+    url: https://github.com/beverts312/catalog
+  # To connect a console, see plugins/ubiquiti-node/README.md.
 rss:
   # How long a fetched feed is served from cache.
   cacheTtlMinutes: 15

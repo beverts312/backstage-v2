@@ -46,6 +46,13 @@ yarn start
   first building,
   [plugins/catalog-backend-module-places](plugins/catalog-backend-module-places/README.md)
   and the [field reference](plugins/places-common/README.md#fields).
+- **Ubiquiti UniFi**: the sites, routers, switches and access points of your
+  UniFi consoles in the catalog, with their live status and connected clients.
+  Import clients into the catalog, or associate entities with a site, by pull
+  request. See [plugins/ubiquiti](plugins/ubiquiti/README.md), which has a guide
+  from connecting a console to the first import,
+  [plugins/ubiquiti-backend](plugins/ubiquiti-backend/README.md) and
+  [plugins/catalog-backend-module-ubiquiti](plugins/catalog-backend-module-ubiquiti/README.md).
 
 `packages/dev-backend` runs these plugins with example data and mock users, for
 working on them without signing in through Google.

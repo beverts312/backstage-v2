@@ -1,0 +1,35 @@
+# Layered over the dev app's and dev backend's config by the root
+# playwright.config.ts, so the e2e tests have their own ports and never reuse
+# a running `yarn start` (or the other plugins' e2e servers).
+app:
+  baseUrl: http://localhost:3008
+backend:
+  baseUrl: http://localhost:7015
+  listen:
+    port: 7015
+  cors:
+    origin: http://localhost:3008
+
+catalog:
+  # Shows soon what a merged pull request changed.
+  processingInterval: { seconds: 5 }
+
+# The same fakes as in packages/dev-backend/app-config.yaml, on this backend's
+# port. They are served by the dev backend itself.
+integrations:
+  github:
+    - host: github.example
+      apiBaseUrl: http://localhost:7015/fixtures/github
+      token: fake-token
+ubiquiti:
+  consoles:
+    - name: home
+      host: http://localhost:7015/fixtures/unifi
+      apiKey: fake-api-key
+# For the bridge, which the tests associate with the site.
+hue:
+  bridges:
+    - name: home
+      host: http://localhost:7015/fixtures/hue
+      bridgeId: ecb5fafffe000001
+      applicationKey: fake-application-key
