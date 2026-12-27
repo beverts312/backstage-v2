@@ -1,0 +1,275 @@
+# A house for the places plugin, with two floors of 30 by 24 feet, and things
+# in it. Some are lights on the fake Hue bridge, which are generated, so can
+# only be put in a room from here.
+---
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: example-house
+  title: Example house
+  description: A house with most of what a place can have.
+spec:
+  type: building
+  category: house
+  owner: group:default/platform
+  address:
+    street: 1 Example Street
+    city: Springfield
+    region: IL
+    postalCode: '00000'
+    country: US
+  units: ft
+  floors:
+    - id: ground
+      title: Ground floor
+    - id: upstairs
+      title: Upstairs
+  contents:
+    - ref: water-meter
+      floor: ground
+      position: { x: 29, y: 25 }
+    # In the house, but not on the plan.
+    - ref: solar-panels
+---
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: example-house-living-room
+  title: Living room
+spec:
+  type: room
+  category: living room
+  owner: group:default/platform
+  parent: example-house
+  floor: ground
+  outline: { x: 0, y: 0, width: 18, depth: 14 }
+  openings:
+    - { type: window, from: [3, 0], to: [9, 0] }
+    - { type: window, from: [0, 4], to: [0, 9] }
+    - { type: door, from: [12, 14], to: [15, 14] }
+  contents:
+    - ref: sofa
+      position: { x: 9, y: 10 }
+      size: { width: 7, depth: 3 }
+---
+# Not a rectangle, so it is given by its corners.
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: example-house-kitchen
+  title: Kitchen
+spec:
+  type: room
+  category: kitchen
+  owner: group:default/platform
+  parent: example-house
+  floor: ground
+  outline:
+    points: [[18, 0], [30, 0], [30, 24], [17, 24], [17, 14], [18, 14]]
+  openings:
+    - { type: window, from: [21, 0], to: [27, 0] }
+    - { type: door, from: [17, 18], to: [17, 21] }
+    - { type: door, from: [30, 16], to: [30, 19] }
+  contents:
+    - ref: fridge
+      position: { x: 11, y: 2 }
+      size: { width: 3, depth: 3 }
+    # A smart plug on the Hue bridge.
+    - ref: hue-light-000000000004
+      position: { x: 12, y: 8 }
+---
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: example-house-hall
+  title: Hall
+spec:
+  type: room
+  owner: group:default/platform
+  parent: example-house
+  floor: ground
+  outline: { x: 11, y: 14, width: 6, depth: 10 }
+  openings:
+    - { type: door, from: [12.5, 24], to: [15.5, 24] }
+  contents:
+    - ref: thermostat
+      position: { x: 0.5, y: 6 }
+---
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: example-house-office
+  title: Office
+spec:
+  type: room
+  category: office
+  owner: group:default/platform
+  parent: example-house
+  floor: ground
+  outline: { x: 0, y: 14, width: 11, depth: 10 }
+  openings:
+    - { type: door, from: [11, 17], to: [11, 20] }
+    - { type: window, from: [3, 24], to: [8, 24] }
+  contents:
+    - ref: desk
+      position: { x: 1.5, y: 5 }
+      size: { width: 5, depth: 2.5 }
+      rotation: 90
+    # The next three are on the Hue bridge.
+    - ref: hue-light-000000000002
+      position: { x: 1.5, y: 3.5 }
+    - ref: hue-light-000000000003
+      position: { x: 5.5, y: 5 }
+    - ref: hue-accessory-000000000006
+      position: { x: 10.5, y: 2 }
+    # Also says that it is here itself. It is only here once.
+    - ref: nas
+      position: { x: 9.5, y: 9 }
+---
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: example-house-bedroom
+  title: Bedroom
+spec:
+  type: room
+  category: bedroom
+  owner: group:default/platform
+  parent: example-house
+  floor: upstairs
+  outline: { x: 0, y: 0, width: 18, depth: 14 }
+  openings:
+    - { type: window, from: [6, 0], to: [12, 0] }
+    - { type: door, from: [13, 14], to: [16, 14] }
+  contents:
+    - ref: bed
+      position: { x: 9, y: 4 }
+      size: { width: 6, depth: 7 }
+---
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: example-house-bathroom
+  title: Bathroom
+spec:
+  type: room
+  category: bathroom
+  owner: group:default/platform
+  parent: example-house
+  floor: upstairs
+  outline: { x: 18, y: 0, width: 12, depth: 14 }
+  openings:
+    - { type: window, from: [30, 5], to: [30, 8] }
+    - { type: door, from: [18, 9], to: [18, 11.5] }
+---
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: example-house-landing
+  title: Landing
+spec:
+  type: room
+  owner: group:default/platform
+  parent: example-house
+  floor: upstairs
+  outline: { x: 0, y: 14, width: 30, depth: 10 }
+---
+# Nobody has measured it, so it is listed and not drawn.
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: example-house-garage
+  title: Garage
+spec:
+  type: room
+  category: garage
+  owner: group:default/platform
+  parent: example-house
+  contents:
+    - ref: hue-light-000000000005
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: desk
+  title: Desk
+spec:
+  type: furniture
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: sofa
+  title: Sofa
+spec:
+  type: furniture
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: bed
+  title: Bed
+spec:
+  type: furniture
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: fridge
+  title: Fridge
+spec:
+  type: appliance
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: thermostat
+  title: Thermostat
+spec:
+  type: appliance
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: water-meter
+  title: Water meter
+spec:
+  type: meter
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: solar-panels
+  title: Solar panels
+spec:
+  type: power
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: nas
+  title: NAS
+  annotations:
+    places.beverts312.io/located-in: example-house-office
+spec:
+  type: server
+  owner: group:default/platform
+---
+# Only says so itself, so it is in the office but not on the plan.
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: printer
+  title: Printer
+  annotations:
+    places.beverts312.io/located-in: example-house-office
+spec:
+  type: printer
+  owner: group:default/platform

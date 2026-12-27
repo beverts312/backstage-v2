@@ -24,6 +24,10 @@ catalog:
       rules:
         - allow: [Resource]
     - type: file
+      target: ./examples/places.yaml
+      rules:
+        - allow: [Place, Resource]
+    - type: file
       target: ./examples/hue-template.yaml
       rules:
         - allow: [Template]

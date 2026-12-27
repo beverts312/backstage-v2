@@ -31,6 +31,10 @@ resources plugin: every type, across `aws`, `google`, `cloudflare` and
 `github`, with account hierarchies and references between them. A test
 (`src/seed/cloudResources.test.ts`) runs them through the catalog processor.
 
+`examples/places.yaml` adds a two-floor house with eight rooms, and things in
+them, including lights on the fake Hue bridge below. A test
+(`src/seed/places.test.ts`) checks that everything is where it can be.
+
 A user owns what they and their groups own, as with a real sign-in, so the
 app's permission policy (`plugins/permission-backend-module-app-policy`)
 decides as it would in production.

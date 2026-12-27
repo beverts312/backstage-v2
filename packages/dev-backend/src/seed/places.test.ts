@@ -1,0 +1,111 @@
+import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
+import { parseEntityYaml } from '@backstage/plugin-catalog-node';
+import {
+  BuildingSpec,
+  Point,
+  RoomSpec,
+  getArea,
+  getPlaceSpec,
+  isBuilding,
+  isPointInPolygon,
+  isRoom,
+  roomToFloor,
+} from '@beverts312/backstage-plugin-places-common';
+import { FAKE_HUE } from '@beverts312/backstage-plugin-hue-node/testUtils';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
+
+const location = {
+  type: 'file',
+  target: resolve(__dirname, '../../examples/places.yaml'),
+};
+
+const entities = [
+  ...parseEntityYaml(readFileSync(location.target), location),
+].map((result): Entity => {
+  if (result.type !== 'entity') {
+    throw new Error(`Not an entity: ${JSON.stringify(result)}`);
+  }
+  return result.entity;
+});
+
+function specOf(entity: Entity) {
+  const result = getPlaceSpec(entity);
+  if (!result?.success) {
+    throw new Error(`${entity.metadata.name}: ${result?.errors.join('; ')}`);
+  }
+  return result.data;
+}
+
+describe('places seed data', () => {
+  const house = specOf(entities.find(isBuilding)!) as BuildingSpec;
+  const rooms = entities.filter(isRoom).map(entity => ({
+    name: entity.metadata.name,
+    ...(specOf(entity) as RoomSpec),
+  }));
+  const drawn = rooms.flatMap(room =>
+    room.outline ? [{ ...room, outline: room.outline }] : [],
+  );
+
+  it('only has rooms on floors of the house', () => {
+    const floors = house.floors.map(({ id }) => id);
+    expect(floors).toHaveLength(2);
+    for (const room of drawn) {
+      expect(floors).toContain(room.floor);
+    }
+    expect(rooms.length).toBeGreaterThan(drawn.length);
+  });
+
+  it('has rooms that fill each floor', () => {
+    for (const { id } of house.floors) {
+      const areas = drawn
+        .filter(({ floor }) => floor === id)
+        .map(({ outline }) => getArea(outline));
+      expect(areas.reduce((a, b) => a + b)).toBe(30 * 24);
+    }
+  });
+
+  it('has openings in walls, and items in their rooms', () => {
+    const isOnWall = (outline: Point[], ...points: Point[]) =>
+      outline.some((a, i) => {
+        const b = outline[(i + 1) % outline.length];
+        // A line has no inside, so this is whether they are on it.
+        return points.every(point => isPointInPolygon(point, [a, b]));
+      });
+    for (const { name, outline, openings, contents } of drawn) {
+      for (const { from, to } of openings) {
+        expect([name, from, isOnWall(outline, from, to)]).toEqual([
+          name,
+          from,
+          true,
+        ]);
+      }
+      for (const { ref, position } of contents) {
+        expect([
+          ref,
+          position && isPointInPolygon(roomToFloor(position, outline), outline),
+        ]).toEqual([ref, true]);
+      }
+    }
+  });
+
+  it('only refers to resources here or on the fake Hue bridge', () => {
+    const known = new Set([
+      ...entities.map(entity => stringifyEntityRef(entity)),
+      ...[
+        FAKE_HUE.colorLight,
+        FAKE_HUE.whiteLight,
+        FAKE_HUE.plug,
+        FAKE_HUE.unreachableLight,
+      ].map(id => `resource:default/hue-light-${id.split('-').pop()}`),
+      `resource:default/hue-accessory-${FAKE_HUE.dimmerSwitch
+        .split('-')
+        .pop()}`,
+    ]);
+    const refs = [house, ...rooms].flatMap(({ contents }) =>
+      contents.map(({ ref }) => ref),
+    );
+    expect(refs.filter(ref => !known.has(ref))).toEqual([]);
+    expect(refs.some(ref => ref.includes('hue-light'))).toBe(true);
+  });
+});
