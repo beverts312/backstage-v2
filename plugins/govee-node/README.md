@@ -139,5 +139,5 @@ the same time. `govee-node` does not use local control yet
 This follows
 [Govee's API reference](https://developer.govee.com/reference/get-you-devices),
 but has only been used with a fake API.
-[#230](https://github.com/beverts312/backstage-v2/issues/230) is to check it
-with real lights.
+[Checking real lights](docs/real-lights.md) has the steps to try it with real
+ones.
