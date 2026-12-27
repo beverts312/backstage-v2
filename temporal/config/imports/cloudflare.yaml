@@ -11,13 +11,13 @@ defaults:
   owner: user:bailey
 sources:
   - vendor: cloudflare
-    # Every default type, plus dns-record, which is opt-in. Types that aren't
+    # Every default type but bucket, as R2 isn't enabled on the account, plus
+    # dns-record, which is opt-in. Types that aren't
     # listed aren't imported, so add new ones here.
     types:
       - account
       - dns-zone
       - dns-record
-      - bucket
       - database
       - queue
       - function
