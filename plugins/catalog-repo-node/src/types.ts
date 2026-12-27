@@ -97,6 +97,27 @@ export interface PublishPullRequestResult {
   url: string;
 }
 
+/** Options for `commitToBaseBranch`. @public */
+export interface CommitToBaseBranchOptions {
+  client: GithubClient;
+  repo: Omit<GithubRepo, 'path'>;
+  /** At least one. */
+  changes: FileChange[];
+  /**
+   * The base branch commit the changes were made from, from
+   * `readGithubRepoFiles`. Nothing is changed if the branch has moved on.
+   */
+  baseSha: string;
+  message: string;
+  logger?: CatalogRepoLogger;
+}
+
+/** The commit that `commitToBaseBranch` made. @public */
+export interface CommitToBaseBranchResult {
+  sha: string;
+  url: string;
+}
+
 /** Options for `closePullRequest`. @public */
 export interface ClosePullRequestOptions {
   client: GithubClient;

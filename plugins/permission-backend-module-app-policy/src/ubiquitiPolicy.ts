@@ -18,8 +18,8 @@ const deny: PolicyDecision = { result: AuthorizeResult.DENY };
  *
  * - members of `ubiquiti.readers` may see the live status of devices, and
  *   connected clients;
- * - members of `ubiquiti.admins` may too, and may also import clients and
- *   associate entities with a site;
+ * - members of `ubiquiti.admins` may too, and may also import clients, by
+ *   pull request or directly, and associate entities with a site;
  * - nobody else may do anything, as clients show who is home and what they
  *   own.
  */

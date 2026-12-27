@@ -27,6 +27,7 @@ export {
 export { getUbiquitiDeviceType } from './deviceType';
 export { isRandomizedMacAddress, normalizeMacAddress } from './macAddress';
 export {
+  ubiquitiClientImportDirectPermission,
   ubiquitiClientImportPermission,
   ubiquitiClientReadPermission,
   ubiquitiDeviceReadPermission,

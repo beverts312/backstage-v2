@@ -38,6 +38,7 @@ import {
   pagesPageUpdatePermission,
 } from '@beverts312/backstage-plugin-pages-common';
 import {
+  ubiquitiClientImportDirectPermission,
   ubiquitiClientImportPermission,
   ubiquitiClientReadPermission,
   ubiquitiDeviceReadPermission,
@@ -332,17 +333,18 @@ describe('ubiquiti rules', () => {
     },
   );
 
-  it.each([ubiquitiClientImportPermission, ubiquitiEntityAssociatePermission])(
-    'lets only admins use $name',
-    async permission => {
-      expect(await decide(permission)).toEqual({
-        admin: ALLOW,
-        reader: DENY,
-        other: DENY,
-        nobody: DENY,
-      });
-    },
-  );
+  it.each([
+    ubiquitiClientImportPermission,
+    ubiquitiClientImportDirectPermission,
+    ubiquitiEntityAssociatePermission,
+  ])('lets only admins use $name', async permission => {
+    expect(await decide(permission)).toEqual({
+      admin: ALLOW,
+      reader: DENY,
+      other: DENY,
+      nobody: DENY,
+    });
+  });
 
   it.each([
     ['nothing is configured', {}],

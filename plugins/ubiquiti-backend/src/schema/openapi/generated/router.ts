@@ -164,13 +164,13 @@ export const spec = {
         operationId: 'ImportClients',
         tags: ['Sites'],
         summary:
-          'Open a pull request on the catalog repo that adds an entity for each client. Refused if a preview would have problems.',
+          'Add an entity for each client to the catalog repo, by pull request or directly. Refused if a preview would have problems.',
         requestBody: {
           $ref: '#/components/requestBodies/UbiquitiImport',
         },
         responses: {
           '200': {
-            description: 'The pull request.',
+            description: 'The pull request or commit.',
             content: {
               'application/json': {
                 schema: {
@@ -547,6 +547,11 @@ export const spec = {
               $ref: '#/components/schemas/UbiquitiClientImport',
             },
           },
+          direct: {
+            type: 'boolean',
+            description:
+              'Whether to commit to the base branch, without a pull request. Needs the permission `ubiquiti.client.import-direct` too. A preview is the same either way.',
+          },
         },
       },
       UbiquitiImportFile: {
@@ -611,16 +616,21 @@ export const spec = {
       UbiquitiImportResult: {
         type: 'object',
         additionalProperties: false,
-        required: ['status', 'pullRequestUrl'],
+        required: ['status'],
         properties: {
           status: {
             type: 'string',
-            enum: ['created', 'already-open'],
+            enum: ['created', 'already-open', 'committed'],
             description:
-              '`already-open` if the same import was sent before, and its pull request is still open.',
+              '`already-open` if the same import was sent before, and its pull request is still open. `committed` if it was a direct one.',
           },
           pullRequestUrl: {
             type: 'string',
+            description: 'Missing if it was `committed`.',
+          },
+          commitUrl: {
+            type: 'string',
+            description: 'Of one that was `committed`.',
           },
         },
       },

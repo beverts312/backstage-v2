@@ -76,11 +76,12 @@ export class UbiquitiClient implements UbiquitiApi {
   async importClients(
     { console, site }: UbiquitiSiteRef,
     clients: UbiquitiClientImport[],
+    options: { direct?: boolean } = {},
   ): Promise<UbiquitiImportResult> {
     return bodyOf(
       await this.client.importClients({
         path: { console, site },
-        body: { clients },
+        body: { clients, ...(options.direct && { direct: true }) },
       }),
     );
   }

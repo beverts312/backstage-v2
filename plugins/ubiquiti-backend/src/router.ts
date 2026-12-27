@@ -12,6 +12,7 @@ import {
 } from '@backstage/plugin-permission-common';
 import {
   isRandomizedMacAddress,
+  ubiquitiClientImportDirectPermission,
   ubiquitiClientImportPermission,
   ubiquitiClientReadPermission,
   UbiquitiConnectedClient,
@@ -171,12 +172,12 @@ export async function createRouter(
 
   router.post('/consoles/:console/sites/:site/imports', async (req, res) => {
     const request = req as express.Request;
-    // The pull request says who asked for it, so it has to be a person.
+    // The pull request or commit says who asked for it, so it has to be a person.
     const credentials = await httpAuth.credentials(request, {
       allow: ['user'],
     });
     const { console, site } = req.params;
-    const imports = req.body.clients;
+    const { clients: imports, direct = false } = req.body;
     const event = await auditor.createEvent({
       eventId: 'client-import',
       severityLevel: 'medium',
@@ -184,11 +185,15 @@ export async function createRouter(
       meta: {
         console,
         site,
+        direct,
         clients: imports.map(({ macAddress, name }) => ({ macAddress, name })),
       },
     });
     try {
       await check(credentials, ubiquitiClientImportPermission);
+      if (direct) {
+        await check(credentials, ubiquitiClientImportDirectPermission);
+      }
       const connected = await read(
         console,
         ubiquiti.listClients({ console, site }),
@@ -198,6 +203,7 @@ export async function createRouter(
         imports,
         connected,
         credentials,
+        direct,
         user: credentials.principal.userEntityRef,
       });
       await event.success({ meta: { ...result } });

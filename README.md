@@ -48,8 +48,8 @@ yarn start
   and the [field reference](plugins/places-common/README.md#fields).
 - **Ubiquiti UniFi**: the sites, routers, switches and access points of your
   UniFi consoles in the catalog, with their live status and connected clients.
-  Import clients into the catalog, or associate entities with a site, by pull
-  request. See [plugins/ubiquiti](plugins/ubiquiti/README.md), which has a guide
+  Import clients into the catalog by pull request or directly, or associate
+  entities with a site. See [plugins/ubiquiti](plugins/ubiquiti/README.md), which has a guide
   from connecting a console to the first import,
   [plugins/ubiquiti-backend](plugins/ubiquiti-backend/README.md) and
   [plugins/catalog-backend-module-ubiquiti](plugins/catalog-backend-module-ubiquiti/README.md).

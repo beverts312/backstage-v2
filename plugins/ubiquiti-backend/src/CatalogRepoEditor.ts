@@ -1,10 +1,12 @@
 import { LoggerService } from '@backstage/backend-plugin-api';
 import {
+  ConflictError,
   NotImplementedError,
   ServiceUnavailableError,
 } from '@backstage/errors';
 import { ScmIntegrationRegistry } from '@backstage/integration';
 import {
+  commitToBaseBranch,
   createGithubClient,
   FileChange,
   GithubClient,
@@ -36,7 +38,7 @@ export interface PullRequestResult {
   pullRequestUrl: string;
 }
 
-/** Changes the catalog repo by pull request. Does not check permissions. */
+/** Changes the catalog repo, by pull request or directly. Does not check permissions. */
 export class CatalogRepoEditor {
   /** Files by SHA, which never change. Reading a whole repo takes many calls. */
   private readonly blobs = new Map<string, Promise<{ data: any }>>();
@@ -116,7 +118,30 @@ export class CatalogRepoEditor {
     };
   }
 
-  /** The log says why GitHub failed, and the caller only that it did. */
+  /** Changes the base branch, without a pull request. */
+  async commit(
+    snapshot: CatalogRepoSnapshot,
+    options: { changes: FileChange[]; title: string; body: string },
+  ): Promise<{ commitUrl: string }> {
+    const { changes, title, body } = options;
+    const { url } = await this.github('commit to the catalog repo', () =>
+      commitToBaseBranch({
+        client: snapshot.client,
+        repo: this.repo,
+        baseSha: snapshot.base.sha,
+        changes,
+        message: `${title}\n\n${body}`,
+        logger: this.options.logger,
+      }),
+    );
+    this.options.catalogRepo.forget();
+    return { commitUrl: url };
+  }
+
+  /**
+   * The log says why GitHub failed, and the caller only that it did. Unless it
+   * is a conflict, which the caller can do something about.
+   */
   private async github<T>(what: string, action: () => Promise<T>): Promise<T> {
     try {
       return await action();
@@ -124,6 +149,9 @@ export class CatalogRepoEditor {
       this.options.logger.error(
         `Could not ${what} on ${this.repo.url}: ${(error as Error).message}`,
       );
+      if (error instanceof ConflictError) {
+        throw error;
+      }
       throw new ServiceUnavailableError(`Could not ${what}. Try again later.`);
     }
   }

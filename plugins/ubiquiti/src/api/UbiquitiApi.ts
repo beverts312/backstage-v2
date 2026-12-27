@@ -39,12 +39,14 @@ export interface UbiquitiApi {
   ): Promise<UbiquitiImportPreview>;
 
   /**
-   * Opens a pull request that adds the clients to the catalog repo. Needs
-   * `ubiquiti.client.import`.
+   * Adds the clients to the catalog repo, by pull request. Needs
+   * `ubiquiti.client.import`. With `direct`, commits them to the base branch
+   * instead, which needs `ubiquiti.client.import-direct` too.
    */
   importClients(
     site: UbiquitiSiteRef,
     clients: UbiquitiClientImport[],
+    options?: { direct?: boolean },
   ): Promise<UbiquitiImportResult>;
 
   /**

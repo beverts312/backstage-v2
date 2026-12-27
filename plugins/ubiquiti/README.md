@@ -2,7 +2,7 @@
 
 Shows Ubiquiti UniFi sites, routers, switches and access points on their entity
 pages, with their live status. Connected clients can be imported into the
-catalog, and existing entities associated with a site, by pull request. Built on the new frontend system.
+catalog, by pull request or directly, and existing entities associated with a site. Built on the new frontend system.
 
 ![A site](docs/site.png)
 
@@ -68,7 +68,8 @@ associating.
 
 ### 3. Choose a catalog repo
 
-Everything that this plugin adds goes through a pull request on one GitHub repo:
+Everything that this plugin adds goes to one GitHub repo. It opens pull requests,
+and admins can also import clients without one:
 
 ```yaml
 ubiquiti:
@@ -90,9 +91,10 @@ catalog:
 ```
 
 The token needs to write to that repo: **Contents** and **Pull requests** for a
-fine-grained token, or the `repo` scope for a classic one. It is never used to
-write to the base branch, but a token can't be limited to that, so protect the
-branch too.
+fine-grained token, or the `repo` scope for a classic one. It only writes to
+the base branch when someone chooses **Import directly**. To never allow that,
+protect the branch. If it is protected and you do want it, the token's account
+has to be able to bypass that.
 
 | In the repo                                   | Has                                                         | A catalog location |
 | --------------------------------------------- | ----------------------------------------------------------- | ------------------ |
@@ -109,8 +111,8 @@ are.** Use a private repo if that shouldn't be public.
 
 ### 4. Import a client
 
-Open a site, choose **Clients**, select one and choose **Import**. Merge the
-pull request that this opens. The client is in the catalog when Backstage has
+Open a site, choose **Clients**, select one and choose **Import**. After the
+preview, open a pull request and merge it, or choose **Import directly**. The client is in the catalog when Backstage has
 read the folder again, which takes a few minutes.
 
 ## Cards
@@ -161,9 +163,13 @@ Users with `ubiquiti.client.import` can add clients to the catalog:
 2. Set an owner and a type for all of them, and check their names. With the
    [places plugin](../places/README.md), you can also choose the building or room
    that each one is in. It is then listed there, and has a **Located in** card.
+   If the catalog has systems, you can choose one for each client too.
 3. **Preview** shows the files, or marks what is wrong with a client.
 4. **Open pull request** adds the files to the catalog repo. If that fails,
    everything stays as it was, to try again.
+5. Users with `ubiquiti.client.import-direct`, such as admins, can choose
+   **Import directly** instead. That commits the files to the base branch, and
+   has the catalog read them soon.
 
 At most 50 can be imported at a time. Some clients are different:
 

@@ -1,5 +1,5 @@
 /**
- * Node library to change the entity YAML in a catalog repo by pull request.
+ * Node library to change the entity YAML in a catalog repo, by pull request or directly.
  *
  * @packageDocumentation
  */
@@ -7,6 +7,7 @@ export { createGithubClient } from './client';
 export { setEntityAnnotations } from './annotations';
 export {
   closePullRequest,
+  commitToBaseBranch,
   getBranchSha,
   listOpenPullRequests,
   publishPullRequest,
@@ -16,6 +17,8 @@ export type {
   CatalogRepoLogger,
   ClosePullRequestOptions,
   ClosePullRequestResult,
+  CommitToBaseBranchOptions,
+  CommitToBaseBranchResult,
   FileChange,
   GithubClient,
   GithubRepo,

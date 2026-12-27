@@ -1,7 +1,10 @@
-import { InputError } from '@backstage/errors';
+import { ConflictError, InputError } from '@backstage/errors';
 import {
   ClosePullRequestOptions,
   ClosePullRequestResult,
+  CommitToBaseBranchOptions,
+  CommitToBaseBranchResult,
+  FileChange,
   GithubClient,
   GithubRepo,
   GithubRepoFiles,
@@ -205,12 +208,40 @@ export async function readGithubRepoFiles(options: {
   return { files: await readBlobs(client, repo, wanted), sha };
 }
 
+/** Makes the tree of a commit with changes on top. Returns its SHA. */
+async function createTree(
+  client: GithubClient,
+  repo: Repo,
+  baseSha: string,
+  changes: FileChange[],
+): Promise<string> {
+  const coords = coordsOf(repo);
+  const { data: baseCommit } = await client.request(
+    'GET /repos/{owner}/{repo}/git/commits/{commit_sha}',
+    { ...coords, commit_sha: baseSha },
+  );
+  const { data: tree } = await client.request(
+    'POST /repos/{owner}/{repo}/git/trees',
+    {
+      ...coords,
+      base_tree: baseCommit.tree.sha,
+      tree: changes.map(({ path, content }) => ({
+        path,
+        mode: '100644',
+        type: 'blob',
+        ...(content === null ? { sha: null } : { content }),
+      })),
+    },
+  );
+  return tree.sha;
+}
+
 /**
  * Put changes in a pull request.
  *
  * The branch is reset to one commit on top of `baseSha`, made with the Git
  * Data API (no `git` needed). The open pull request from that branch is
- * updated, or a new one is opened. The base branch is never written to.
+ * updated, or a new one is opened. This never writes to the base branch.
  *
  * @public
  */
@@ -230,23 +261,7 @@ export async function publishPullRequest(
   const coords = coordsOf(repo);
   const open = await findOpenPullRequest(client, repo, branch);
 
-  const { data: baseCommit } = await client.request(
-    'GET /repos/{owner}/{repo}/git/commits/{commit_sha}',
-    { ...coords, commit_sha: baseSha },
-  );
-  const { data: tree } = await client.request(
-    'POST /repos/{owner}/{repo}/git/trees',
-    {
-      ...coords,
-      base_tree: baseCommit.tree.sha,
-      tree: changes.map(({ path, content }) => ({
-        path,
-        mode: '100644',
-        type: 'blob',
-        ...(content === null ? { sha: null } : { content }),
-      })),
-    },
-  );
+  const treeSha = await createTree(client, repo, baseSha, changes);
 
   const current = await findBranchSha(client, repo, branch);
 
@@ -259,7 +274,7 @@ export async function publishPullRequest(
       { ...coords, commit_sha: current },
     );
     same =
-      head.tree.sha === tree.sha &&
+      head.tree.sha === treeSha &&
       head.parents.length === 1 &&
       head.parents[0].sha === baseSha;
   }
@@ -270,7 +285,7 @@ export async function publishPullRequest(
       {
         ...coords,
         message: options.commitMessage ?? title,
-        tree: tree.sha,
+        tree: treeSha,
         parents: [baseSha],
       },
     );
@@ -311,6 +326,56 @@ export async function publishPullRequest(
   );
   logger?.info(`Opened ${created.html_url}`);
   return { status: 'created', number: created.number, url: created.html_url };
+}
+
+/**
+ * Put changes on the base branch in one commit, without a pull request.
+ *
+ * Never forced. Throws a `ConflictError`, and changes nothing, when the branch
+ * has moved on from `baseSha`, or its rules don't allow it.
+ *
+ * @public
+ */
+export async function commitToBaseBranch(
+  options: CommitToBaseBranchOptions,
+): Promise<CommitToBaseBranchResult> {
+  const { client, repo, changes, baseSha, message, logger } = options;
+  if (changes.length === 0) {
+    throw new InputError('A commit needs at least one change');
+  }
+  const coords = coordsOf(repo);
+  const { data: commit } = await client.request(
+    'POST /repos/{owner}/{repo}/git/commits',
+    {
+      ...coords,
+      message,
+      tree: await createTree(client, repo, baseSha, changes),
+      parents: [baseSha],
+    },
+  );
+  try {
+    await client.request('PATCH /repos/{owner}/{repo}/git/refs/{ref}', {
+      ...coords,
+      ref: `heads/${repo.branch}`,
+      sha: commit.sha,
+      force: false,
+    });
+  } catch (e) {
+    // GitHub answers both with the same status.
+    if ((e as { status?: number }).status !== 422) throw e;
+    if ((await getBranchSha({ client, repo })) !== baseSha) {
+      throw new ConflictError(
+        `The branch '${repo.branch}' has just changed. Try again`,
+      );
+    }
+    throw new ConflictError(
+      `The branch '${repo.branch}' does not accept direct commits: ${
+        (e as Error).message
+      }`,
+    );
+  }
+  logger?.info(`Committed ${commit.html_url}`);
+  return { sha: commit.sha, url: commit.html_url };
 }
 
 /**
