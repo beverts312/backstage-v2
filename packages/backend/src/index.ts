@@ -45,6 +45,11 @@ backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-cloud-resources'),
 );
 
+// Adds buildings and rooms (the Place kind); see plugins/catalog-backend-module-places
+backend.add(
+  import('@beverts312/backstage-plugin-catalog-backend-module-places'),
+);
+
 // permission plugin
 backend.add(import('@backstage/plugin-permission-backend'));
 // The app's permission policy; see plugins/permission-backend-module-app-policy

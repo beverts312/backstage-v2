@@ -243,6 +243,10 @@ catalog:
       target: https://github.com/beverts312/catalog/blob/main/cloudflare/**/*.{yaml,yml}
       rules:
         - allow: [Resource]
+    - type: url
+      target: https://github.com/beverts312/catalog/blob/main/places/*.{yaml,yml}
+      rules:
+        - allow: [Place]
 
     ## Uncomment these lines to add more example data
     # - type: url

@@ -26,6 +26,9 @@ backend.add(import('@backstage/plugin-catalog-backend'));
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-cloud-resources'),
 );
+backend.add(
+  import('@beverts312/backstage-plugin-catalog-backend-module-places'),
+);
 
 backend.add(
   import('@backstage/plugin-catalog-backend-module-scaffolder-entity-model'),
