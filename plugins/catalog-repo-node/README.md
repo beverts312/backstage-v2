@@ -1,0 +1,72 @@
+# catalog-repo-node
+
+A node library for backend plugins that change the entity YAML in a catalog
+repo. Changes are always proposed as a pull request on GitHub. The base branch
+is never written to.
+
+## Opening a pull request
+
+```ts
+import {
+  createGithubClient,
+  publishPullRequest,
+  readGithubRepoFiles,
+  setEntityAnnotations,
+} from '@beverts312/backstage-plugin-catalog-repo-node';
+
+const repo = {
+  owner: 'beverts312',
+  name: 'catalog',
+  branch: 'main',
+  path: 'entities', // the folder to read; '' for the whole repo
+};
+const client = await createGithubClient({
+  integrations: ScmIntegrations.fromConfig(config),
+  repoUrl: 'https://github.com/beverts312/catalog',
+});
+
+const { files, sha } = await readGithubRepoFiles({ client, repo });
+const file = files.find(({ path }) => path === 'entities/tv.yaml')!;
+const content = setEntityAnnotations(
+  file.content,
+  { kind: 'Resource', namespace: 'default', name: 'tv' },
+  { 'example.com/room': 'living-room' }, // null removes an annotation
+);
+
+const { status, url } = await publishPullRequest({
+  client,
+  repo,
+  branch: 'my-plugin/tv',
+  changes: [{ path: file.path, content }], // null content deletes a file
+  baseSha: sha,
+  title: 'Say which room the TV is in',
+  body: 'Asked for by user:default/jane.',
+});
+```
+
+**The library does not check permissions.** Everything is done with the
+backend's credentials, so a plugin has to check what a user may change, and
+should say in the body who asked.
+
+- **`branch` is reset each time**, so use one that nothing else writes to.
+  Publishing to it again updates its open pull request, and does nothing if
+  that already has the same changes.
+- **Pass the `sha` the files were read at.** The commit goes on top of it. If
+  someone changed the same file since then, GitHub merges both or shows a
+  conflict, so their change is not lost.
+- `closePullRequest` closes a branch's pull request and deletes the branch.
+
+## Credentials
+
+`createGithubClient` uses `integrations.github`, with a token or a GitHub App.
+It needs `contents: write` and `pull-requests: write` on the repo. An app's
+token lasts an hour, so make a client for each piece of work.
+
+Any other Octokit client works too, or anything with its `request` method.
+
+## Editing annotations
+
+`setEntityAnnotations` edits only the lines of the annotations. Comments, key
+order, formatting and other entities in the file stay as they are. An entity
+written in a less common layout, such as `metadata: { name: tv }`, still gets
+the right content, but its file may be reformatted.

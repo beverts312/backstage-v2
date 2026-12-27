@@ -1,0 +1,55 @@
+import { ConfigReader } from '@backstage/config';
+import { issueCertificate } from './__testUtils__/certificates';
+import { readUbiquitiConfig } from './config';
+
+const { cert } = issueCertificate('unifi.local');
+const home = {
+  name: 'home',
+  host: '192.0.2.1',
+  certificate: cert,
+  apiKey: 'key',
+};
+const read = (...consoles: object[]) =>
+  readUbiquitiConfig(new ConfigReader({ ubiquiti: { consoles } } as any));
+
+describe('readUbiquitiConfig', () => {
+  it('needs no config', () => {
+    expect(readUbiquitiConfig(new ConfigReader({}))).toEqual([]);
+    expect(readUbiquitiConfig(new ConfigReader({ ubiquiti: {} }))).toEqual([]);
+  });
+
+  it('reads a console', () => {
+    expect(read(home)).toEqual([
+      {
+        name: 'home',
+        url: 'https://192.0.2.1',
+        certificate: expect.stringContaining('BEGIN CERTIFICATE'),
+        apiKey: 'key',
+      },
+    ]);
+  });
+
+  it('allows http for this machine', () => {
+    expect(
+      read({ ...home, host: 'http://localhost:7007/fixtures/unifi/' })[0].url,
+    ).toBe('http://localhost:7007/fixtures/unifi');
+  });
+
+  it.each([
+    [{ name: 'My Home' }, /ubiquiti.consoles\[0\].name/],
+    [{ host: 'http://192.0.2.1' }, /only allowed for this machine/],
+    [{ host: 'http://localhost.example.com' }, /only allowed for this machine/],
+    [{ host: 'ftp://192.0.2.1' }, /must be only a host/],
+    [{ host: 'user:pass@192.0.2.1' }, /must be only a host/],
+    [{ host: 'not a host' }, /not a host/],
+    [{ certificate: 'nope' }, /not a PEM certificate/],
+    [{ apiKey: undefined }, /apiKey/],
+    [{ apiKey: 'two\nlines' }, /apiKey: not an API key$/],
+  ])('rejects %j', (change, message) => {
+    expect(() => read({ ...home, ...change })).toThrow(message);
+  });
+
+  it('rejects two consoles with one name', () => {
+    expect(() => read(home, home)).toThrow(/listed twice/);
+  });
+});

@@ -1,16 +1,9 @@
+import type { RepoFile } from '@beverts312/backstage-plugin-catalog-repo-node';
 import { Document, isMap, parseAllDocuments } from 'yaml';
 import { IMPORT_ANNOTATIONS, MANAGED_BY_IMPORTER } from './entity';
 import { resourceKey } from './naming';
 
-/**
- * A file in the entity repo. Paths are relative to the repo root and use `/`.
- *
- * @public
- */
-export interface RepoFile {
-  path: string;
-  content: string;
-}
+export type { RepoFile };
 
 /**
  * An entity found in the repo.
