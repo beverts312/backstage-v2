@@ -212,3 +212,36 @@ describe('FloorPlanList', () => {
     ).toHaveTextContent('Water meterSolar panelsNot on the plan');
   });
 });
+
+it('counts items in a room that is too small for them, until zoomed in', async () => {
+  const [office, kitchen] = plan.rooms;
+  const items = Array.from({ length: 80 }, (_, i) => ({
+    ref: `resource:default/item-${i}`,
+    title: `Item ${i}`,
+    position: { x: 1 + (i % 9), y: 1 + Math.floor(i / 9) },
+  }));
+  const full = { ...office, items };
+  const { rerender } = render(
+    <MemoryRouter>
+      <FloorPlan label="Floor" rooms={[full, kitchen]} />
+    </MemoryRouter>,
+  );
+  expect(
+    screen.getByRole('link', { name: 'Office, 80 items' }),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole('img', { name: /^Item 0,/ })).toBeNull();
+
+  const zoomIn = screen.getByRole('button', { name: 'Zoom in' });
+  await userEvent.click(zoomIn);
+  await userEvent.click(zoomIn);
+  expect(screen.getByRole('img', { name: /^Item 0,/ })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Office' })).toBeInTheDocument();
+
+  // A room on its own always has them.
+  rerender(
+    <MemoryRouter>
+      <FloorPlan key="alone" label="Office" rooms={[full]} />
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole('img', { name: /^Item 0,/ })).toBeInTheDocument();
+});

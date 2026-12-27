@@ -1,0 +1,211 @@
+import { Entity } from '@backstage/catalog-model';
+import { useApi } from '@backstage/frontend-plugin-api';
+import {
+  EntityRefLink,
+  catalogApiRef,
+  useEntity,
+} from '@backstage/plugin-catalog-react';
+import {
+  Alert,
+  Card,
+  CardBody,
+  CardHeader,
+  Link,
+  Skeleton,
+  Text,
+} from '@backstage/ui';
+import {
+  BuildingSpec,
+  Point,
+  RoomSpec,
+  getPlaceSpec,
+} from '@beverts312/backstage-plugin-places-common';
+import { ReactNode } from 'react';
+import useAsync from 'react-use/lib/useAsync';
+import { getRooms } from '../../api';
+import { InvalidPlace } from '../InvalidPlace';
+import { addressLines, formatArea, mapUrl } from './format';
+
+/** Label and value. Those without a value are left out. */
+type Row = [label: string, value: ReactNode];
+
+function Rows(props: { rows: Row[] }) {
+  return (
+    <dl
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'max-content 1fr',
+        gap: '8px 16px',
+        margin: 0,
+      }}
+    >
+      {props.rows
+        .filter(([, value]) => value !== undefined)
+        .map(([label, value]) => (
+          <div key={label} style={{ display: 'contents' }}>
+            <dt>
+              <Text variant="body-small" color="secondary">
+                {label}
+              </Text>
+            </dt>
+            <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>
+              <Text>{value}</Text>
+            </dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+
+const loading = <Skeleton width={80} height={16} />;
+
+function LoadError(props: { error?: Error; title: string }) {
+  return props.error ? (
+    <Alert
+      status="danger"
+      icon
+      role="alert"
+      title={props.title}
+      description={props.error.message}
+      mb="3"
+    />
+  ) : null;
+}
+
+function BuildingOverview(props: { entity: Entity; spec: BuildingSpec }) {
+  const { entity, spec } = props;
+  const catalogApi = useApi(catalogApiRef);
+  const { value: rooms, error } = useAsync(
+    () => getRooms(catalogApi, entity),
+    [catalogApi, entity],
+  );
+
+  const lines = spec.address ? addressLines(spec.address) : [];
+  const outlines = (rooms ?? [])
+    .map(room => room.spec.outline)
+    .filter((outline): outline is Point[] => Boolean(outline));
+  const unmeasured = (rooms ?? []).length - outlines.length;
+  const pending = error ? undefined : loading;
+  let area: ReactNode = pending;
+  if (rooms) {
+    area = outlines.length
+      ? `${formatArea(outlines, spec.units)}${
+          unmeasured
+            ? ` (${unmeasured} of ${rooms.length} rooms not measured)`
+            : ''
+        }`
+      : undefined;
+  }
+
+  return (
+    <>
+      <LoadError error={error} title="Could not load the rooms" />
+      <Rows
+        rows={[
+          [
+            'Address',
+            spec.address && lines.length > 0 ? (
+              <>
+                {lines.map((line, i) => (
+                  <span key={i} style={{ display: 'block' }}>
+                    {line}
+                  </span>
+                ))}
+                <Link href={mapUrl(spec.address)} target="_blank">
+                  Open map
+                </Link>
+              </>
+            ) : undefined,
+          ],
+          ['Category', spec.category],
+          [
+            'Floors',
+            spec.floors.length
+              ? spec.floors.map(({ id, title }) => title ?? id).join(', ')
+              : undefined,
+          ],
+          ['Rooms', rooms ? rooms.length : pending],
+          ['Area', area],
+        ]}
+      />
+    </>
+  );
+}
+
+function RoomOverview(props: { spec: RoomSpec }) {
+  const { spec } = props;
+  const catalogApi = useApi(catalogApiRef);
+  const {
+    value: building,
+    error,
+    loading: isLoading,
+  } = useAsync(async () => {
+    const entity = await catalogApi.getEntityByRef(spec.parent);
+    const parsed = entity && getPlaceSpec(entity);
+    return parsed?.success && parsed.data.type === 'building'
+      ? parsed.data
+      : undefined;
+  }, [catalogApi, spec.parent]);
+
+  const floor = building?.floors.find(({ id }) => id === spec.floor);
+  let floorTitle = floor?.title ?? spec.floor;
+  if (building && spec.floor !== undefined && !floor) {
+    floorTitle = `${spec.floor} (not in the building)`;
+  }
+
+  let area: ReactNode;
+  if (spec.outline) {
+    // Its units are the building's.
+    area = building ? formatArea([spec.outline], building.units) : undefined;
+    if (isLoading) {
+      area = loading;
+    }
+  }
+
+  return (
+    <>
+      <LoadError error={error} title="Could not load the building" />
+      <Rows
+        rows={[
+          [
+            'Building',
+            <>
+              <EntityRefLink entityRef={spec.parent} />
+              {!isLoading && !error && !building && ' (not in the catalog)'}
+            </>,
+          ],
+          ['Floor', floorTitle],
+          ['Category', spec.category],
+          ['Area', area],
+        ]}
+      />
+    </>
+  );
+}
+
+/** Where a building is and how big it is, or which building a room is in. */
+export function PlaceOverviewCard() {
+  const { entity } = useEntity();
+  const parsed = getPlaceSpec(entity);
+  if (!parsed) {
+    return null;
+  }
+  let body = <></>;
+  if (!parsed.success) {
+    body = <InvalidPlace errors={parsed.errors} />;
+  } else if (parsed.data.type === 'building') {
+    body = <BuildingOverview entity={entity} spec={parsed.data} />;
+  } else {
+    body = <RoomOverview spec={parsed.data} />;
+  }
+  return (
+    <Card>
+      <CardHeader>
+        <Text as="h3" variant="title-x-small">
+          {entity.spec?.type === 'room' ? 'Room' : 'Building'}
+        </Text>
+      </CardHeader>
+      <CardBody>{body}</CardBody>
+    </Card>
+  );
+}

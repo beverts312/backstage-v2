@@ -2,6 +2,7 @@ import { ButtonIcon, Flex, Text } from '@backstage/ui';
 import {
   Bounds,
   Point,
+  getArea,
   getBounds,
   roomToFloor,
 } from '@beverts312/backstage-plugin-places-common';
@@ -38,6 +39,8 @@ const COLORS = {
   text: 'var(--bui-fg-primary)',
 };
 const ICON = 16;
+/** In square pixels, so that markers cover up to half of a room. */
+const SPACE_PER_MARKER = 2 * MARKER * MARKER;
 
 type DrawnRoom = FloorPlanRoom & { outline: Point[] };
 
@@ -45,6 +48,8 @@ interface PlacedItem {
   /** Unique, also if the same thing is in two rooms. */
   key: string;
   item: FloorPlanItem;
+  /** The ref of the room it is in. */
+  room?: string;
   label: string;
   /** In the floor's coordinates. */
   position: Point;
@@ -144,7 +149,7 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
     .filter((room): room is DrawnRoom => Boolean(room.outline))
     .map(room => ({ ...room, pixels: room.outline.map(toPixels) }));
 
-  const placed = useMemo(() => {
+  const everything = useMemo(() => {
     const place = (
       item: FloorPlanItem,
       position: Point | undefined,
@@ -155,7 +160,12 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
             {
               key: `${room?.ref ?? ''} ${item.ref}`,
               item,
-              label: room ? `${item.title}, in ${room.title}` : item.title,
+              room: room?.ref,
+              label: [
+                item.title,
+                ...(room ? [`in ${room.title}`] : []),
+                ...(item.isMissing ? ['not in the catalog'] : []),
+              ].join(', '),
               position,
             },
           ]
@@ -175,6 +185,25 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
       ...items.flatMap(item => place(item, item.position)),
     ];
   }, [rooms, items]);
+
+  // How many items are in each room that has no space for them at this zoom.
+  // A room on its own shows them anyway, as there is nowhere else to go.
+  const counts = useMemo(() => {
+    const drawn = rooms.filter(({ outline }) => outline);
+    return new Map(
+      (drawn.length > 1 ? drawn : []).flatMap(({ ref: room, outline }) => {
+        const count = everything.filter(item => item.room === room).length;
+        const space = getArea(outline!) * scale * scale;
+        return count > 1 && count * SPACE_PER_MARKER > space
+          ? [[room, count] as const]
+          : [];
+      }),
+    );
+  }, [rooms, everything, scale]);
+  const placed = useMemo(
+    () => everything.filter(({ room }) => !room || !counts.has(room)),
+    [everything, counts],
+  );
 
   // How far each marker is from its item. It depends on the zoom only, so
   // markers stay put while panning.
@@ -209,7 +238,23 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
   const roomLabels = drawnRooms.flatMap(room => {
     const box = placeLabel(room.pixels, textWidth(room.title));
     const text = box && fitText(room.title, box.width);
-    return box && text ? [{ ref: room.ref, box, text }] : [];
+    if (!box || !text) {
+      return [];
+    }
+    const lines = [{ ref: room.ref, box, text }];
+    const count = counts.get(room.ref);
+    if (count) {
+      const available = Math.max(...room.pixels.map(({ x }) => x)) - box.x;
+      lines.push({
+        ref: `${room.ref} count`,
+        box: { ...box, y: box.y + LINE_HEIGHT },
+        text:
+          textWidth(`${count} items`) <= available
+            ? `${count} items`
+            : String(count),
+      });
+    }
+    return lines;
   });
   // Names of items, where there is space for them.
   const taken: Box[] = [
@@ -259,7 +304,11 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
           <Target
             key={room.ref}
             href={room.href}
-            label={room.title}
+            label={
+              counts.has(room.ref)
+                ? `${room.title}, ${counts.get(room.ref)} items`
+                : room.title
+            }
             onActive={activate(room.ref)}
             onFocus={() => {
               const box = getBounds(room.pixels)!;
@@ -383,6 +432,7 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
                 fill={isActive ? COLORS.activeRoom : COLORS.background}
                 stroke={isActive ? COLORS.active : COLORS.detail}
                 strokeWidth={isActive ? 2.5 : 1}
+                strokeDasharray={item.isMissing ? '3 3' : undefined}
               />
               <Icon
                 x={marker.x - ICON / 2}
