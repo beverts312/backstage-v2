@@ -4651,6 +4651,30 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-hue-common@workspace:^, @beverts312/backstage-plugin-hue-common@workspace:plugins/hue-common":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-hue-common@workspace:plugins/hue-common"
+  dependencies:
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/errors": "npm:^1.4.0"
+  languageName: unknown
+  linkType: soft
+
+"@beverts312/backstage-plugin-hue-node@workspace:plugins/hue-node":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-hue-node@workspace:plugins/hue-node"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config": "npm:^1.3.11"
+    "@backstage/errors": "npm:^1.4.0"
+    "@beverts312/backstage-plugin-hue-common": "workspace:^"
+    "@types/node-forge": "npm:^1.3.0"
+    node-forge: "npm:^1.3.1"
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-pages-backend@workspace:^, @beverts312/backstage-plugin-pages-backend@workspace:plugins/pages-backend":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-pages-backend@workspace:plugins/pages-backend"
@@ -25884,6 +25908,13 @@ __metadata:
   version: 1.4.4
   resolution: "node-forge@npm:1.4.4"
   checksum: 10c0/91916e521451b6d4b469213a8f17900d42cb13d49063a8401b6cf5456a4aec973917d8f41ee84edcf55b8f7f0ad77ba1852c01e3de59e023a2e1318f3973531f
+  languageName: node
+  linkType: hard
+
+"node-forge@npm:^1.3.1":
+  version: 1.4.5
+  resolution: "node-forge@npm:1.4.5"
+  checksum: 10c0/aaa5fd994f1f576b300a51cae025a05a2e6af0ba7d9222c2e81e9ca17fb51cd055dde5f9cdd06275512f737370cf41efcac3d4848aafca491793aa7f80ac66f3
   languageName: node
   linkType: hard
 
