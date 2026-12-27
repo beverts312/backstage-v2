@@ -83,7 +83,10 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/jso
   wrong with it. The base branch is never written to.
 - A client has to be connected now, by wire or wirelessly, and not already be in
   the catalog, the repo or an open pull request. Its name has to be free in all
-  three, and its owner and system have to be in the catalog.
+  three, and its owner, system and place have to be in the catalog.
+- `place` is optional. It is the ref of a building or room from the
+  [places plugin](../places/README.md), such as `place:default/home-office`, and
+  becomes the entity's `places.beverts312.io/located-in` annotation.
 - Sending the same import again gives the pull request that is already open.
 - GitHub shows the token's account as the author, so the pull request says who
   asked for it. Only users can import, not other services.

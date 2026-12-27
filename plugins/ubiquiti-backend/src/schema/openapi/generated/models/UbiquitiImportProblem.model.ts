@@ -26,4 +26,5 @@ export type UbiquitiImportProblemFieldEnum =
   | 'macAddress'
   | 'name'
   | 'owner'
-  | 'system';
+  | 'system'
+  | 'place';

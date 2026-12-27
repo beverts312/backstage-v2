@@ -376,7 +376,13 @@ describe('ubiquitiPlugin', () => {
       kind: 'System',
       spec: { owner: 'home' },
     };
-    const known = [group('home'), system];
+    const room: Entity = {
+      ...resource('hall'),
+      apiVersion: 'places.beverts312.io/v1alpha1',
+      kind: 'Place',
+      spec: { type: 'room', owner: 'home', parent: 'house' },
+    };
+    const known = [group('home'), system, room];
     const doorbell = {
       macAddress: DOORBELL_MAC,
       name: 'front-door',
@@ -427,7 +433,12 @@ describe('ubiquitiPlugin', () => {
       const app = await setup({ audit });
       const main = github.refs.get('heads/main');
       const clients = [
-        { ...doorbell, description: 'By the door', system: 'network' },
+        {
+          ...doorbell,
+          description: 'By the door',
+          system: 'network',
+          place: 'hall',
+        },
         player,
       ];
       const preview = await send(app, PREVIEW, ...clients);
@@ -465,6 +476,7 @@ describe('ubiquitiPlugin', () => {
             'ubiquiti.beverts312.io/site':
               'resource:default/ubiquiti-site-home-default',
             'ubiquiti.beverts312.io/client-mac': DOORBELL_MAC,
+            'places.beverts312.io/located-in': 'place:default/hall',
           },
         },
         spec: {
@@ -473,6 +485,9 @@ describe('ubiquitiPlugin', () => {
           system: 'system:default/network',
         },
       });
+      expect(
+        github.filesOn(pull.head)['ubiquiti/home-default/tv.yaml'],
+      ).not.toContain('located-in');
       expect(pull.title).toBe(
         'Add 2 network clients from UniFi site home-default',
       );
@@ -589,6 +604,8 @@ describe('ubiquitiPlugin', () => {
       [{ owner: 'system:network' }, 'owner', /must be a group or user/],
       [{ system: 'nothing' }, 'system', /'system:default\/nothing' is not in/],
       [{ system: 'a b' }, 'system', /must be the name of a system/],
+      [{ place: 'attic' }, 'place', /'place:default\/attic' is not in/],
+      [{ place: 'system:network' }, 'place', /name of a building or room/],
       [{ macAddress: '00:00:5e:00:53:99' }, 'macAddress', /not connected/],
     ])('refuses %j, and opens nothing', async (change, field, message) => {
       const audit: any[] = [];
