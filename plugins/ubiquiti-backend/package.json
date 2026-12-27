@@ -47,6 +47,7 @@
     "@backstage/plugin-catalog-node": "^3.0.0",
     "@backstage/plugin-permission-common": "^0.9.13",
     "@beverts312/backstage-plugin-catalog-repo-node": "workspace:^",
+    "@beverts312/backstage-plugin-places-common": "workspace:^",
     "@beverts312/backstage-plugin-ubiquiti-common": "workspace:^",
     "@beverts312/backstage-plugin-ubiquiti-node": "workspace:^",
     "diff": "^9.0.0",

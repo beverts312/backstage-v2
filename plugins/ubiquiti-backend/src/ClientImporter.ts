@@ -9,6 +9,7 @@ import {
 } from '@backstage/catalog-model';
 import { InputError } from '@backstage/errors';
 import { CatalogService } from '@backstage/plugin-catalog-node';
+import { LOCATED_IN_ANNOTATION } from '@beverts312/backstage-plugin-places-common';
 import {
   getUbiquitiSiteEntityRef,
   UBIQUITI_CLIENT_MAC_ANNOTATION,
@@ -121,9 +122,10 @@ export class ClientImporter {
     const { repo } = editor;
     const own = await auth.getOwnServiceCredentials();
 
-    const refs = imports.map(({ owner, system }) => ({
+    const refs = imports.map(({ owner, system, place }) => ({
       owner: toRef(owner, 'group', ['group', 'user']),
       system: system ? toRef(system, 'system', ['system']) : undefined,
+      place: place ? toRef(place, 'place', ['place']) : undefined,
     }));
     const nameRefs = imports.map(({ name }) =>
       validator.isValidEntityName(name)
@@ -137,7 +139,7 @@ export class ClientImporter {
       findExistingRefs(catalog, nameRefs, own),
       findExistingRefs(
         catalog,
-        refs.flatMap(({ owner, system }) => [owner, system]),
+        refs.flatMap(({ owner, system, place }) => [owner, system, place]),
         credentials,
       ),
       editor.read(),
@@ -160,7 +162,7 @@ export class ClientImporter {
     const problems: UbiquitiImportProblem[] = [];
     imports.forEach((entry, i) => {
       const { macAddress } = entry;
-      const { owner, system } = refs[i];
+      const { owner, system, place } = refs[i];
       const nameRef = nameRefs[i];
       const report = (
         field: UbiquitiImportProblem['field'],
@@ -228,8 +230,19 @@ export class ClientImporter {
         report('system', `The system '${system}' is not in the catalog`);
       }
 
-      if (nameRef && owner && (system || !entry.system)) {
-        const content = toYaml(site, { ...entry, owner, system });
+      if (entry.place && !place) {
+        report('place', 'The place must be the name of a building or room');
+      } else if (place && !known.has(place)) {
+        report('place', `The place '${place}' is not in the catalog`);
+      }
+
+      if (
+        nameRef &&
+        owner &&
+        (system || !entry.system) &&
+        (place || !entry.place)
+      ) {
+        const content = toYaml(site, { ...entry, owner, system, place });
         files.push({ macAddress, path, content });
       }
     });
@@ -271,7 +284,8 @@ function toRef(
 }
 
 function toYaml(site: UbiquitiSiteRef, entry: UbiquitiClientImport): string {
-  const { name, title, description, macAddress, type, owner, system } = entry;
+  const { name, title, description, macAddress, type, owner, system, place } =
+    entry;
   const document = new Document({
     apiVersion: 'backstage.io/v1alpha1',
     kind: 'Resource',
@@ -282,6 +296,7 @@ function toYaml(site: UbiquitiSiteRef, entry: UbiquitiClientImport): string {
       annotations: {
         [UBIQUITI_SITE_ANNOTATION]: getUbiquitiSiteEntityRef(site),
         [UBIQUITI_CLIENT_MAC_ANNOTATION]: macAddress,
+        ...(place && { [LOCATED_IN_ANNOTATION]: place }),
       },
     },
     spec: { type, owner, ...(system && { system }) },

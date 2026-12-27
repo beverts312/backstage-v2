@@ -158,7 +158,9 @@ that is connected now, and whether it is in the catalog.
 Users with `ubiquiti.client.import` can add clients to the catalog:
 
 1. Select some, and choose **Import**.
-2. Set an owner and a type for all of them, and check their names.
+2. Set an owner and a type for all of them, and check their names. With the
+   [places plugin](../places/README.md), you can also choose the building or room
+   that each one is in. It is then listed there, and has a **Located in** card.
 3. **Preview** shows the files, or marks what is wrong with a client.
 4. **Open pull request** adds the files to the catalog repo. If that fails,
    everything stays as it was, to try again.

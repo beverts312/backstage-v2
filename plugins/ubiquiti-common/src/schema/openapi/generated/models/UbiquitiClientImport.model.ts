@@ -30,4 +30,8 @@ export interface UbiquitiClientImport {
    * The ref of a system.
    */
   system?: string;
+  /**
+   * The ref of the building or room that the client is in, from the places plugin.
+   */
+  place?: string;
 }

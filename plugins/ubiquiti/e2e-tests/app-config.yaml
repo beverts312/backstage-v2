@@ -11,8 +11,9 @@ backend:
     origin: http://localhost:3008
 
 catalog:
-  # Shows soon what a merged pull request changed.
-  processingInterval: { seconds: 5 }
+  # Shows soon what a merged pull request changed. This is merged with the root
+  # config's, so the minutes there have to be set too.
+  processingInterval: { minutes: 0, seconds: 5 }
 
 # The same fakes as in packages/dev-backend/app-config.yaml, on this backend's
 # port. They are served by the dev backend itself.

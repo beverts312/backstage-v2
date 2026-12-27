@@ -526,6 +526,12 @@ export const spec = {
             maxLength: 300,
             description: 'The ref of a system.',
           },
+          place: {
+            type: 'string',
+            maxLength: 300,
+            description:
+              'The ref of the building or room that the client is in, from the places plugin.',
+          },
         },
       },
       UbiquitiImportRequest: {
@@ -572,7 +578,7 @@ export const spec = {
           },
           field: {
             type: 'string',
-            enum: ['macAddress', 'name', 'owner', 'system'],
+            enum: ['macAddress', 'name', 'owner', 'system', 'place'],
             description:
               "What to change. For `macAddress`, the client can't be imported.",
           },
@@ -589,7 +595,7 @@ export const spec = {
           files: {
             type: 'array',
             description:
-              'One for each client, except those whose name, owner or system is not valid.',
+              'One for each client, except those whose name, owner, system or place is not valid.',
             items: {
               $ref: '#/components/schemas/UbiquitiImportFile',
             },
