@@ -1,0 +1,6 @@
+# The example catalog repo's `ubiquiti-associations/home-default.yaml`. The fake
+# GitHub starts with it (src/seed/githubFixtures.ts). The NAS is in
+# examples/places.yaml, so it has no file in that repo.
+site: resource:default/ubiquiti-site-home-default
+entities:
+  - ref: resource:default/nas

@@ -36,5 +36,31 @@ export interface Config {
        */
       apiKey: string;
     }>;
+
+    /**
+     * The GitHub repo with your catalog's entities. It is read and changed
+     * with the credentials in `integrations.github`.
+     */
+    catalogRepo?: {
+      /**
+       * The repo's URL, such as `https://github.com/me/catalog`.
+       * @visibility backend
+       */
+      url: string;
+
+      /**
+       * The default is `main`.
+       * @visibility backend
+       */
+      branch?: string;
+
+      /**
+       * The folder with a file for each site, which lists the entities that
+       * are associated with it but can't be annotated. The default is
+       * `ubiquiti-associations`.
+       * @visibility backend
+       */
+      associationsPath?: string;
+    };
   };
 }

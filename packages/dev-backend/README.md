@@ -110,8 +110,10 @@ curl -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/admin"}' \
 ## Fake UniFi console and GitHub
 
 These are for the Ubiquiti plugins
-([#203](https://github.com/beverts312/backstage-v2/issues/203)). The backend and
-pages that use them come later, so for now you can only call them directly.
+([#203](https://github.com/beverts312/backstage-v2/issues/203)). The console's
+sites and devices are in the catalog, such as
+`/catalog/default/resource/ubiquiti-site-home-default`. The clients are not
+shown anywhere yet.
 
 The console runs at `/fixtures/unifi`, and is the `home` console in
 `app-config.yaml`. It has what is described in
@@ -125,8 +127,9 @@ curl -H 'X-API-KEY: fake-api-key' \
 GitHub runs at `/fixtures/github`, and is the only one in
 `integrations.github`, so nothing here can open a real pull request. It has one
 repo, `https://github.example/example/catalog`, with
-`examples/catalog-repo.yaml` as `entities/home.yaml`. These are for trying to
-associate entities with a site:
+`examples/catalog-repo.yaml` as `entities/home.yaml`, and
+`examples/ubiquiti-associations.yaml`, which associates the NAS with the home
+site. These are for trying to associate more:
 
 | Entity                                        | Has a file in the repo | Client on the console |
 | --------------------------------------------- | ---------------------- | --------------------- |
