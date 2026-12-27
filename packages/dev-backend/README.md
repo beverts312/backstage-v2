@@ -114,8 +114,7 @@ These are for the Ubiquiti plugins
 ([#203](https://github.com/beverts312/backstage-v2/issues/203)). The console's
 sites and devices are in the catalog, such as
 `/catalog/default/resource/ubiquiti-site-home-default`. For their live
-status, run `yarn start` in `plugins/ubiquiti`. The clients are not shown
-anywhere yet.
+status, and to import clients, run `yarn start` in `plugins/ubiquiti`.
 
 The console runs at `/fixtures/unifi`, and is the `home` console in
 `app-config.yaml`. It has what is described in

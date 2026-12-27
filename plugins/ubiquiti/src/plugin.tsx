@@ -4,7 +4,10 @@ import {
   discoveryApiRef,
   fetchApiRef,
 } from '@backstage/frontend-plugin-api';
-import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
+import {
+  EntityCardBlueprint,
+  EntityContentBlueprint,
+} from '@backstage/plugin-catalog-react/alpha';
 import {
   isUbiquitiDevice,
   isUbiquitiSite,
@@ -54,6 +57,18 @@ export const siteAssociatedCard = EntityCardBlueprint.make({
   },
 });
 
+/** The clients that are connected to a site, to see and import. */
+export const siteClientsContent = EntityContentBlueprint.make({
+  name: 'clients',
+  params: {
+    path: '/clients',
+    title: 'Clients',
+    filter: isUbiquitiSite,
+    loader: () =>
+      import('./components').then(m => <m.UbiquitiClientsContent />),
+  },
+});
+
 /** The live status of a router, switch or access point. */
 export const deviceCard = EntityCardBlueprint.make({
   name: 'device',
@@ -78,6 +93,7 @@ export const ubiquitiPlugin = createFrontendPlugin({
     siteOverviewCard,
     siteDevicesCard,
     siteAssociatedCard,
+    siteClientsContent,
     deviceCard,
   ],
 });
