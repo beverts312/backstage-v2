@@ -108,6 +108,21 @@ curl -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/admin"}' \
   http://localhost:7007/api/mcp-actions/v1
 ```
 
+## Fake Govee account
+
+A fake of Govee's cloud runs at `/fixtures/govee`, and is the account in
+`app-config.yaml`. It has the lights described in
+[govee-node](../../plugins/govee-node/README.md#without-an-account), and starts
+over when the backend does. Nothing shows them yet: that is part of
+[#237](https://github.com/beverts312/backstage-v2/issues/237). This turns the
+hallway light on, as the Govee Home app would:
+
+```sh
+curl -H 'Govee-API-Key: fake-api-key' \
+  -d '{"requestId":"1","payload":{"sku":"H6000","device":"AA:BB:CC:DD:EE:FF:00:03","capability":{"type":"devices.capabilities.on_off","instance":"powerSwitch","value":1}}}' \
+  http://localhost:7007/fixtures/govee/router/api/v1/device/control
+```
+
 ## Fake UniFi console and GitHub
 
 These are for the Ubiquiti plugins

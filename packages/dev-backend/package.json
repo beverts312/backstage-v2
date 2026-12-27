@@ -44,6 +44,7 @@
     "@beverts312/backstage-plugin-cloud-resources-common": "workspace:^",
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^",
     "@beverts312/backstage-plugin-glossary-common": "workspace:^",
+    "@beverts312/backstage-plugin-govee-node": "workspace:^",
     "@beverts312/backstage-plugin-hue-backend": "workspace:^",
     "@beverts312/backstage-plugin-hue-node": "workspace:^",
     "@beverts312/backstage-plugin-pages-backend": "workspace:^",

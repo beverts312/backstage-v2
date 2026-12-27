@@ -9,7 +9,11 @@ import { GoveeLimits } from './limits';
 export interface ApiCapability {
   type: string;
   instance: string;
-  parameters?: { range?: { min: number; max: number } };
+  parameters?: {
+    dataType?: string;
+    range?: { min: number; max: number; precision?: number };
+    options?: Array<{ name: string; value: number }>;
+  };
 }
 export interface ApiDevice {
   /** The model. */

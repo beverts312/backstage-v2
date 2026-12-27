@@ -80,6 +80,35 @@ Govee limits how often it can be asked. This library stays within that:
 
 Run a single backend instance. Each one counts only its own requests.
 
+## Without an account
+
+`FakeGovee` behaves like Govee, for tests and local development. Its account has
+a color light with local control, a color light without, a white light, a color
+light without power, a thermometer and a group, whose IDs are in `FAKE_GOVEE`.
+
+```ts
+import {
+  FAKE_GOVEE,
+  FakeGovee,
+} from '@beverts312/backstage-plugin-govee-node/testUtils';
+
+const fake = new FakeGovee({ rateLimit: false, stateDelayMs: 0 });
+const cloud = await fake.listen(); // use cloud.url as `apiUrl`
+fake.changeLight(FAKE_GOVEE.whiteLight, { powerSwitch: 1 }); // the Govee app
+fake.refuseRequests(1, { retryAfterSeconds: 2 });
+await cloud.close();
+```
+
+By default it has Govee's limits, and takes 1.5 seconds to know the state after
+a change. A `govee.apiUrl` over `http://` is only allowed on `localhost`.
+[`packages/dev-backend`](../../packages/dev-backend/README.md) runs one.
+
+`fake.listenLocal({ replyPort })` also makes the color light listen for local
+control over UDP, on this machine. A real light always uses ports 4001 to 4003.
+Here `scanPort` and `commandPort` are free ones unless given, so tests can run at
+the same time. `govee-node` does not use local control yet
+([#227](https://github.com/beverts312/backstage-v2/issues/227)).
+
 ## Not checked with real lights
 
 This follows

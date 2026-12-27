@@ -5433,7 +5433,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@beverts312/backstage-plugin-govee-node@workspace:plugins/govee-node":
+"@beverts312/backstage-plugin-govee-node@workspace:^, @beverts312/backstage-plugin-govee-node@workspace:plugins/govee-node":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-govee-node@workspace:plugins/govee-node"
   dependencies:
@@ -19497,6 +19497,7 @@ __metadata:
     "@beverts312/backstage-plugin-cloud-resources-common": "workspace:^"
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^"
     "@beverts312/backstage-plugin-glossary-common": "workspace:^"
+    "@beverts312/backstage-plugin-govee-node": "workspace:^"
     "@beverts312/backstage-plugin-hue-backend": "workspace:^"
     "@beverts312/backstage-plugin-hue-node": "workspace:^"
     "@beverts312/backstage-plugin-pages-backend": "workspace:^"

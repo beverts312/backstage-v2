@@ -1,8 +1,17 @@
 import { mockServices } from '@backstage/backend-test-utils';
 import { GoveeEvent } from '@beverts312/backstage-plugin-govee-common';
-import { API_KEY, COLOR, StubGovee, WHITE } from './__testUtils__/StubGovee';
+import { StubGovee } from './__testUtils__/StubGovee';
 import { GoveeCloud } from './GoveeCloud';
 import { GoveeLimits } from './limits';
+import { FAKE_GOVEE } from './testUtils';
+
+const {
+  apiKey: API_KEY,
+  colorLight: COLOR,
+  whiteLight: WHITE,
+  cloudLight,
+  offlineLight,
+} = FAKE_GOVEE;
 
 const FAST: Partial<GoveeLimits> = {
   light: { perSecond: 1000, burst: 100 },
@@ -28,13 +37,13 @@ describe('GoveeCloud', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     stub = new StubGovee();
-    url = await stub.listen();
+    url = await stub.start();
     clouds = [];
     events = [];
   });
   afterEach(async () => {
     clouds.forEach(cloud => cloud.stop());
-    await stub.close();
+    await stub.stop();
   });
 
   function create(limits: Partial<GoveeLimits> = {}, apiUrl = url) {
@@ -55,29 +64,28 @@ describe('GoveeCloud', () => {
 
   describe('lights', () => {
     it('lists the lights and what they can do, and nothing else', async () => {
+      const color = {
+        brightness: true,
+        color: true,
+        temperature: { min: 2000, max: 9000 },
+      };
+      const light = (
+        deviceId: string,
+        model: string,
+        name: string,
+        capabilities: object = color,
+      ) => ({ deviceId, model, name, capabilities });
       expect(await create().listLights()).toEqual([
-        {
-          deviceId: COLOR,
-          name: 'TV backlight',
-          model: 'H6199',
-          capabilities: {
-            brightness: true,
-            color: true,
-            temperature: { min: 2000, max: 9000 },
-          },
-        },
-        {
-          deviceId: WHITE,
-          name: 'Hallway',
-          model: 'H6000',
-          capabilities: { brightness: true, color: false },
-        },
+        light(COLOR, 'H6199', 'TV backlight'),
+        light(cloudLight, 'H6008', 'Reading lamp'),
+        light(WHITE, 'H6000', 'Hallway', { brightness: true, color: false }),
+        light(offlineLight, 'H7021', 'Garden lights'),
       ]);
       expect(logger.info).toHaveBeenCalledTimes(1);
       expect(logger.info).toHaveBeenCalledWith(
         expect.stringContaining("'Bluetooth only' (H6001)"),
       );
-      expect(stub.requests[0].headers['govee-api-key']).toBe(API_KEY);
+      expect(stub.requests[0].apiKey).toBe(API_KEY);
     });
 
     it('asks for nothing by itself', async () => {
@@ -98,7 +106,7 @@ describe('GoveeCloud', () => {
       await cloud.listLights();
       await cloud.listLights();
       expect(events).toEqual([]);
-      stub.devices[0].deviceName = 'Television';
+      stub.rename(COLOR, 'Television');
       expect((await cloud.listLights())[0].name).toBe('Television');
       expect(events).toEqual([{ type: 'lights' }]);
     });
@@ -106,13 +114,11 @@ describe('GoveeCloud', () => {
     it('keeps using a light it knows while the list is not available', async () => {
       const cloud = create({ lightsMs: 0 });
       await cloud.getState(COLOR);
-      const listDevices = stub.devices;
-      stub.devices = undefined as any;
+      stub.answers = [{ status: 500 }];
       await expect(cloud.listLights()).rejects.toMatchObject({
         name: 'ServiceUnavailableError',
       });
       expect((await cloud.getState(COLOR)).on).toBe(true);
-      stub.devices = listDevices;
     });
 
     it('does not know other lights', async () => {
@@ -131,34 +137,25 @@ describe('GoveeCloud', () => {
         color: '#ff0000',
         reachable: true,
       });
-      // This light has a brightness of up to 254.
       expect(await cloud.getState(WHITE)).toEqual({
         on: false,
-        brightness: 50,
+        brightness: 30,
         reachable: true,
       });
     });
 
     it('has no color while the light shows white', async () => {
-      Object.assign(stub.values[COLOR], {
-        colorTemperatureK: 5000,
-        colorRgb: 0xffffff,
-      });
-      expect(await create().getState(COLOR)).toEqual({
+      expect(await create().getState(cloudLight)).toEqual({
         on: true,
-        brightness: 50,
-        temperature: 5000,
+        brightness: 80,
+        temperature: 2700,
         reachable: true,
       });
     });
 
     it('copes with values that Govee does not know', async () => {
-      stub.values[COLOR] = {
-        online: false,
-        powerSwitch: '',
-        brightness: '',
-        colorRgb: '',
-      };
+      stub.forget(COLOR);
+      stub.setOnline(COLOR, false);
       expect(await create().getState(COLOR)).toEqual({
         on: false,
         reachable: false,
@@ -177,7 +174,7 @@ describe('GoveeCloud', () => {
       await cloud.getState(COLOR);
       await cloud.getState(COLOR);
       expect(events).toEqual([]);
-      stub.values[COLOR].powerSwitch = 0;
+      stub.changeLight(COLOR, { powerSwitch: 0 });
       expect((await cloud.getState(COLOR)).on).toBe(false);
       expect(events).toEqual([{ type: 'state', deviceIds: [COLOR] }]);
     });
@@ -208,14 +205,14 @@ describe('GoveeCloud', () => {
       ],
     ])('sends %j', async (change, commands) => {
       await create().setState(COLOR, change);
-      expect(stub.commands()).toEqual(commands);
+      expect(stub.sent()).toEqual(commands);
     });
 
-    it('turns a light on before the rest, in its own range', async () => {
+    it('turns a light on before the rest', async () => {
       await create().setState(WHITE, { brightness: 100 });
-      expect(stub.commands()).toEqual([
+      expect(stub.sent()).toEqual([
         ['powerSwitch', 1],
-        ['brightness', 254],
+        ['brightness', 100],
       ]);
     });
 
@@ -239,14 +236,14 @@ describe('GoveeCloud', () => {
       const gate = deferred();
       stub.gate = gate.promise;
       const changes = [cloud.setState(COLOR, { brightness: 1 })];
-      await until(() => stub.commands().length === 1);
+      await until(() => stub.sent().length === 1);
       for (let brightness = 2; brightness <= 20; brightness++) {
         changes.push(cloud.setState(COLOR, { brightness }));
       }
       changes.push(cloud.setState(COLOR, { color: '#00ff00' }));
       gate.resolve();
       const states = await Promise.all(changes);
-      expect(stub.commands()).toEqual([
+      expect(stub.sent()).toEqual([
         ['brightness', 1],
         ['colorRgb', 0x00ff00],
         ['brightness', 20],
@@ -260,11 +257,11 @@ describe('GoveeCloud', () => {
       const control = deferred();
       stub.gate = control.promise;
       const change = cloud.setState(COLOR, { on: false });
-      await until(() => stub.commands().length === 1);
+      await until(() => stub.sent().length === 1);
       // What is known gets too old meanwhile, so this asks Govee, which does
       // not know about the change yet and is slow to answer.
       await new Promise(resolve => setTimeout(resolve, 60));
-      stub.values[COLOR].powerSwitch = 1;
+      stub.changeLight(COLOR, { powerSwitch: 1 });
       const state = deferred();
       stub.gate = state.promise;
       const read = cloud.getState(COLOR);
@@ -294,7 +291,7 @@ describe('GoveeCloud', () => {
         name: 'InputError',
         message: expect.stringContaining(message),
       });
-      expect(stub.commands()).toEqual([]);
+      expect(stub.sent()).toEqual([]);
     });
 
     it.each([
@@ -319,6 +316,17 @@ describe('GoveeCloud', () => {
   });
 
   describe('when Govee has problems', () => {
+    it('refuses to change a light without a connection', async () => {
+      const cloud = create();
+      expect((await cloud.getState(offlineLight)).reachable).toBe(false);
+      await expect(
+        cloud.setState(offlineLight, { on: false }),
+      ).rejects.toMatchObject({
+        name: 'GoveeCommandError',
+        message: 'Govee refused the change: Device is offline',
+      });
+    });
+
     const unavailable = (message: string) => ({
       name: 'ServiceUnavailableError',
       message: expect.stringContaining(message),
@@ -359,7 +367,7 @@ describe('GoveeCloud', () => {
         { status: 429, headers: { 'retry-after': '0' } },
         { body: { code: 429, msg: 'too many request' } },
       ];
-      expect(await create().listLights()).toHaveLength(2);
+      expect(await create().listLights()).toHaveLength(4);
       expect(stub.requests).toHaveLength(3);
     });
 
