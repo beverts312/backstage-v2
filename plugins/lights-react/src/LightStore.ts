@@ -5,8 +5,8 @@ import {
   mergeLightStateChanges,
 } from '@beverts312/backstage-plugin-lights-common';
 
-/** The least time between two changes, so a slider drag sends a few of them. */
-const CHANGE_INTERVAL_MS = 100;
+/** So a slider drag sends a few changes. */
+const DEFAULT_CHANGE_INTERVAL_MS = 100;
 
 /**
  * Reads and changes one light, or one group of lights.
@@ -46,6 +46,8 @@ export class LightStore<TLight extends LightWithState> {
   private sending?: LightStateChange;
   private queued?: LightStateChange;
   private busy = false;
+  /** When the next change may be sent. */
+  private nextChangeAt = -Infinity;
   private loading = false;
   private stale = false;
   private stopped = false;
@@ -54,6 +56,8 @@ export class LightStore<TLight extends LightWithState> {
     private readonly client: LightClient<TLight>,
     private readonly onUpdate: (snapshot: LightSnapshot<TLight>) => void,
     private light?: TLight,
+    /** The least time between two changes. */
+    private readonly changeIntervalMs = DEFAULT_CHANGE_INTERVAL_MS,
   ) {}
 
   /** Nothing is reported after this. A change being dragged is still sent. */
@@ -98,6 +102,10 @@ export class LightStore<TLight extends LightWithState> {
     }
     this.busy = true;
     while (this.queued) {
+      const wait = this.nextChangeAt - performance.now();
+      if (wait > 0) {
+        await new Promise(resolve => setTimeout(resolve, wait));
+      }
       this.sending = this.queued;
       this.queued = undefined;
       try {
@@ -108,11 +116,9 @@ export class LightStore<TLight extends LightWithState> {
         this.queued = undefined;
         this.stale = true;
       }
+      this.nextChangeAt = performance.now() + this.changeIntervalMs;
       this.sending = undefined;
       this.update();
-      if (this.queued) {
-        await new Promise(resolve => setTimeout(resolve, CHANGE_INTERVAL_MS));
-      }
     }
     this.busy = false;
     if (this.stale) {

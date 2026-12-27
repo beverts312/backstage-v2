@@ -38,6 +38,17 @@ export function LightLoadError(props: { error: Error; texts: LightTexts }) {
       />
     );
   }
+  if (status === 429) {
+    return (
+      <Alert
+        status="warning"
+        icon
+        role="status"
+        title="Too many requests"
+        description={messageOf(error)}
+      />
+    );
+  }
   return (
     <Alert
       status="danger"

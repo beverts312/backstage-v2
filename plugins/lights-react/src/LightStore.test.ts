@@ -19,7 +19,7 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-function setup() {
+function setup(changeIntervalMs?: number) {
   const gets: ReturnType<typeof deferred<LightWithState>>[] = [];
   const changes: ReturnType<typeof deferred<LightWithState>>[] = [];
   const client = {
@@ -36,7 +36,7 @@ function setup() {
   const onUpdate = jest.fn((snapshot: LightSnapshot) => {
     shown = snapshot;
   });
-  const store = new LightStore(client, onUpdate);
+  const store = new LightStore(client, onUpdate, undefined, changeIntervalMs);
   const sent = () => client.change.mock.calls.map(([change]) => change);
   return {
     gets,
@@ -55,8 +55,8 @@ describe('LightStore', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
-  async function loaded() {
-    const context = setup();
+  async function loaded(changeIntervalMs?: number) {
+    const context = setup(changeIntervalMs);
     context.store.load();
     context.gets[0].resolve(lamp(50));
     await flush();
@@ -89,6 +89,31 @@ describe('LightStore', () => {
     changes[1].resolve(lamp(30));
     await flush();
     expect(brightness()).toBe(30);
+  });
+
+  it('can wait longer between changes', async () => {
+    const { store, changes, sent } = await loaded(500);
+    store.change({ brightness: 40 });
+    store.change({ brightness: 30 });
+    changes[0].resolve(lamp(40));
+    await jest.advanceTimersByTimeAsync(499);
+    expect(sent()).toHaveLength(1);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(sent()).toEqual([{ brightness: 40 }, { brightness: 30 }]);
+  });
+
+  it('also waits when a light answers before the next change', async () => {
+    const { store, changes, sent, brightness } = await loaded();
+    store.change({ brightness: 40 });
+    changes[0].resolve(lamp(40));
+    await flush();
+    store.change({ brightness: 39 });
+    await jest.advanceTimersByTimeAsync(50);
+    store.change({ brightness: 38 });
+    expect(brightness()).toBe(38);
+    expect(sent()).toHaveLength(1);
+    await jest.advanceTimersByTimeAsync(50);
+    expect(sent()).toEqual([{ brightness: 40 }, { brightness: 38 }]);
   });
 
   it('rolls back a failed change, and what came after it', async () => {
