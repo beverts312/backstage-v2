@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-gcs-node",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "Apache-2.0",
   "description": "Node library for backend plugins that read and write Google Cloud Storage buckets",
   "main": "src/index.ts",
