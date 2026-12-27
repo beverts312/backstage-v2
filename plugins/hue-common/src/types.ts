@@ -1,3 +1,9 @@
+import {
+  LightCapabilities,
+  LightState,
+  LightStateChange,
+} from '@beverts312/backstage-plugin-lights-common';
+
 /**
  * What a Hue resource is. A `light` is any device that can be switched,
  * including smart plugs. An `accessory` is any other device, such as a switch
@@ -28,12 +34,7 @@ export interface HueTargetRef {
  *
  * @public
  */
-export interface HueCapabilities {
-  brightness: boolean;
-  color: boolean;
-  /** The range of white light in kelvin, if it can be set. */
-  temperature?: { min: number; max: number };
-}
+export type HueCapabilities = LightCapabilities;
 
 /**
  * A device, room or zone. This says what it is, not whether it is on.
@@ -58,17 +59,7 @@ export interface HueResource extends HueTargetRef {
  *
  * @public
  */
-export interface HueState {
-  on: boolean;
-  /** 1 to 100. Missing if it cannot be dimmed, or for a group that is off. */
-  brightness?: number;
-  /** `#rrggbb`. Missing when the light shows white by temperature. */
-  color?: string;
-  /** Kelvin. Missing when the light shows a color. */
-  temperature?: number;
-  /** False when the bridge cannot reach it, e.g. it has no power. */
-  reachable: boolean;
-}
+export type HueState = LightState;
 
 /**
  * A change to make. What is left out stays as it is, except that setting a
@@ -76,15 +67,7 @@ export interface HueState {
  *
  * @public
  */
-export interface HueStateChange {
-  on?: boolean;
-  /** 1 to 100. */
-  brightness?: number;
-  /** `#rrggbb`. Sets the hue and saturation; brightness is separate. */
-  color?: string;
-  /** Kelvin. A light uses the closest value it supports. */
-  temperature?: number;
-}
+export type HueStateChange = LightStateChange;
 
 /**
  * Something that changed on a bridge, whoever changed it:

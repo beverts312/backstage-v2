@@ -1,9 +1,5 @@
 import { useApiHolder } from '@backstage/frontend-plugin-api';
 import { signalApiRef } from '@backstage/plugin-signals-react';
-import {
-  HUE_SIGNALS_CHANNEL,
-  HueEvent,
-} from '@beverts312/backstage-plugin-hue-common';
 import { useEffect } from 'react';
 
 /** For when signals are not installed, or one was missed. */
@@ -13,17 +9,22 @@ const POLL_INTERVAL_MS = 30_000;
 const CATCH_UP_DELAY_MS = 2_000;
 
 /**
- * Calls `reload` for each Hue event that `concerns` accepts, and now and then
- * while the page is visible. Both must be stable.
+ * Calls `reload` for each message on a signals channel that `concerns`
+ * accepts, and now and then while the page is visible. Both functions must be
+ * stable. Without the signals plugin, it only does the latter.
+ *
+ * @public
  */
-export function useLiveReload(
-  reload: () => void,
-  concerns: (event: HueEvent) => boolean,
-) {
+export function useLiveReload<TEvent>(options: {
+  channel: string;
+  concerns: (event: TEvent) => boolean;
+  reload: () => void;
+}) {
+  const { channel, concerns, reload } = options;
   const signals = useApiHolder().get(signalApiRef);
   useEffect(() => {
-    const subscription = signals?.subscribe(HUE_SIGNALS_CHANNEL, message => {
-      if (concerns(message as HueEvent)) {
+    const subscription = signals?.subscribe(channel, message => {
+      if (concerns(message as TEvent)) {
         reload();
       }
     });
@@ -42,5 +43,5 @@ export function useLiveReload(
       clearInterval(timer);
       document.removeEventListener('visibilitychange', reloadIfVisible);
     };
-  }, [signals, reload, concerns]);
+  }, [signals, channel, reload, concerns]);
 }

@@ -1,81 +1,59 @@
 import {
-  HueResourceWithState,
-  HueState,
-  HueStateChange,
-  HueTargetRef,
-} from '@beverts312/backstage-plugin-hue-common';
-import { HueApi } from './api';
+  applyLightStateChange,
+  LightStateChange,
+  LightWithState,
+  mergeLightStateChanges,
+} from '@beverts312/backstage-plugin-lights-common';
 
 /** The least time between two changes, so a slider drag sends a few of them. */
 const CHANGE_INTERVAL_MS = 100;
 
-/** What to show for a light, room or zone. */
-export interface HueTargetSnapshot {
-  /** With the state as it will be once the changes being made are done. */
-  resource?: HueResourceWithState;
-  /** Why the resource could not be loaded. */
-  loadError?: Error;
-  /** Why the last change failed. It is no longer in `resource`. */
-  changeError?: Error;
-}
-
-/** One change that does what `first` and then `second` would. */
-export function mergeChanges(
-  first: HueStateChange | undefined,
-  second: HueStateChange,
-): HueStateChange {
-  if (second.on === false) {
-    return { on: false };
-  }
-  const merged = { ...first, ...second };
-  if (merged.on === false) {
-    // Setting anything else turns the light on again.
-    merged.on = true;
-  }
-  if (second.color) {
-    delete merged.temperature;
-  } else if (second.temperature) {
-    delete merged.color;
-  }
-  return merged;
-}
-
-/** The state after a change, if all of it is supported. */
-export function applyChange(state: HueState, change: HueStateChange): HueState {
-  if (change.on === false) {
-    return { ...state, on: false };
-  }
-  const next: HueState = { ...state, ...change, on: true };
-  if (change.color) {
-    delete next.temperature;
-  } else if (change.temperature) {
-    delete next.color;
-  }
-  return next;
+/**
+ * Reads and changes one light, or one group of lights.
+ *
+ * @public
+ */
+export interface LightClient<TLight extends LightWithState = LightWithState> {
+  load(): Promise<TLight>;
+  /** Gives the light with its new state. */
+  change(change: LightStateChange): Promise<TLight>;
 }
 
 /**
- * The state of one light, room or zone, and changes to it.
+ * What to show for a light, or a group of lights.
+ *
+ * @public
+ */
+export interface LightSnapshot<TLight extends LightWithState = LightWithState> {
+  /** With the state as it will be once the changes being made are done. */
+  light?: TLight;
+  /** Why the light could not be loaded. */
+  loadError?: Error;
+  /** Why the last change failed. It is no longer in `light`. */
+  changeError?: Error;
+}
+
+/**
+ * The state of one light or group, and changes to it.
  *
  * A change shows at once. One request is made at a time, and changes made
  * meanwhile are merged into the next, so a slider can be dragged freely and
  * its last position always wins.
  */
-export class HueTargetStore {
+export class LightStore<TLight extends LightWithState> {
   private loadError?: Error;
   private changeError?: Error;
-  private sending?: HueStateChange;
-  private queued?: HueStateChange;
+  private sending?: LightStateChange;
+  private queued?: LightStateChange;
   private busy = false;
   private loading = false;
   private stale = false;
   private stopped = false;
 
   constructor(
-    private readonly api: Pick<HueApi, 'getResource' | 'changeState'>,
-    private readonly target: HueTargetRef,
-    private readonly onUpdate: (snapshot: HueTargetSnapshot) => void,
-    private resource?: HueResourceWithState,
+    private readonly client: LightClient<TLight>,
+    private readonly onUpdate: (snapshot: LightSnapshot<TLight>) => void,
+    private light?: TLight,
   ) {}
 
   /** Nothing is reported after this. A change being dragged is still sent. */
@@ -92,10 +70,10 @@ export class HueTargetStore {
     this.loading = true;
     while (this.stale && !this.busy && !this.stopped) {
       this.stale = false;
-      let resource: HueResourceWithState | undefined;
+      let light: TLight | undefined;
       let error: Error | undefined;
       try {
-        resource = await this.api.getResource(this.target);
+        light = await this.client.load();
       } catch (e) {
         error = e as Error;
       }
@@ -103,7 +81,7 @@ export class HueTargetStore {
         // This may be from before the change, so get it again after.
         this.stale = true;
       } else if (!this.stale) {
-        this.resource = resource;
+        this.light = light;
         this.loadError = error;
         this.update();
       }
@@ -111,8 +89,8 @@ export class HueTargetStore {
     this.loading = false;
   }
 
-  async change(change: HueStateChange): Promise<void> {
-    this.queued = mergeChanges(this.queued, change);
+  async change(change: LightStateChange): Promise<void> {
+    this.queued = mergeLightStateChanges(this.queued, change);
     this.changeError = undefined;
     this.update();
     if (this.busy) {
@@ -123,7 +101,7 @@ export class HueTargetStore {
       this.sending = this.queued;
       this.queued = undefined;
       try {
-        this.resource = await this.api.changeState(this.target, this.sending);
+        this.light = await this.client.change(this.sending);
         this.loadError = undefined;
       } catch (error) {
         this.changeError = error as Error;
@@ -146,14 +124,14 @@ export class HueTargetStore {
     if (this.stopped) {
       return;
     }
-    let resource = this.resource;
+    let light = this.light;
     for (const change of [this.sending, this.queued]) {
-      if (change && resource?.state) {
-        resource = { ...resource, state: applyChange(resource.state, change) };
+      if (change && light?.state) {
+        light = { ...light, state: applyLightStateChange(light.state, change) };
       }
     }
     this.onUpdate({
-      resource,
+      light,
       loadError: this.loadError,
       changeError: this.changeError,
     });

@@ -1,4 +1,5 @@
 import { HueStateChange } from '@beverts312/backstage-plugin-hue-common';
+import { mergeLightStateChanges } from '@beverts312/backstage-plugin-lights-common';
 
 /** The bridge had too many requests; the command should be sent again. */
 export class TooManyRequestsError extends Error {}
@@ -33,25 +34,6 @@ export const DEFAULT_LIMITS: QueueLimits = {
   maxAttempts: 4,
 };
 
-/** Both changes are normalized, so an `on: false` has nothing else. */
-function mergeChanges(
-  older: HueStateChange,
-  newer: HueStateChange,
-): HueStateChange {
-  if (!newer.on) {
-    return newer;
-  }
-  const { color, temperature, ...rest } = older;
-  const replacesColor =
-    newer.color !== undefined || newer.temperature !== undefined;
-  return {
-    ...rest,
-    ...(color !== undefined && !replacesColor ? { color } : {}),
-    ...(temperature !== undefined && !replacesColor ? { temperature } : {}),
-    ...newer,
-  };
-}
-
 /**
  * Sends commands to one bridge, one at a time and no faster than it allows.
  *
@@ -80,7 +62,7 @@ export class CommandQueue {
       this.jobs.push({
         ...command,
         change: waiting
-          ? mergeChanges(waiting.change, command.change)
+          ? mergeLightStateChanges(waiting.change, command.change)
           : command.change,
         attempts: waiting?.attempts ?? 0,
         waiters: [...(waiting?.waiters ?? []), { resolve, reject }],
@@ -151,7 +133,7 @@ export class CommandQueue {
     this.jobs[index] = {
       ...newer,
       attempts,
-      change: mergeChanges(job.change, newer.change),
+      change: mergeLightStateChanges(job.change, newer.change),
       waiters: [...job.waiters, ...newer.waiters],
     };
   }
