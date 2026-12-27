@@ -1,0 +1,83 @@
+import {
+  ApiBlueprint,
+  createFrontendPlugin,
+  discoveryApiRef,
+  fetchApiRef,
+} from '@backstage/frontend-plugin-api';
+import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
+import {
+  isUbiquitiDevice,
+  isUbiquitiSite,
+  UBIQUITI_PLUGIN_ID,
+} from '@beverts312/backstage-plugin-ubiquiti-common';
+import { UbiquitiClient, ubiquitiApiRef } from './api';
+
+/** The Ubiquiti API, backed by the Ubiquiti backend. */
+export const ubiquitiApi = ApiBlueprint.make({
+  params: defineParams =>
+    defineParams({
+      api: ubiquitiApiRef,
+      deps: { discoveryApi: discoveryApiRef, fetchApi: fetchApiRef },
+      factory: ({ discoveryApi, fetchApi }) =>
+        new UbiquitiClient({ discoveryApi, fetchApi }),
+    }),
+});
+
+/** The console and number of devices of a site. */
+export const siteOverviewCard = EntityCardBlueprint.make({
+  name: 'site-overview',
+  params: {
+    type: 'info',
+    filter: isUbiquitiSite,
+    loader: () =>
+      import('./components').then(m => <m.UbiquitiSiteOverviewCard />),
+  },
+});
+
+/** The devices of a site, with their live status. */
+export const siteDevicesCard = EntityCardBlueprint.make({
+  name: 'site-devices',
+  params: {
+    filter: isUbiquitiSite,
+    loader: () =>
+      import('./components').then(m => <m.UbiquitiSiteDevicesCard />),
+  },
+});
+
+/** The other entities that belong to a site. */
+export const siteAssociatedCard = EntityCardBlueprint.make({
+  name: 'site-associated',
+  params: {
+    filter: isUbiquitiSite,
+    loader: () =>
+      import('./components').then(m => <m.UbiquitiSiteAssociatedCard />),
+  },
+});
+
+/** The live status of a router, switch or access point. */
+export const deviceCard = EntityCardBlueprint.make({
+  name: 'device',
+  params: {
+    type: 'info',
+    filter: isUbiquitiDevice,
+    loader: () => import('./components').then(m => <m.UbiquitiDeviceCard />),
+  },
+});
+
+/**
+ * Frontend plugin that shows Ubiquiti UniFi sites and devices on their entity
+ * pages.
+ *
+ * @public
+ */
+export const ubiquitiPlugin = createFrontendPlugin({
+  pluginId: UBIQUITI_PLUGIN_ID,
+  info: { packageJson: () => import('../package.json') },
+  extensions: [
+    ubiquitiApi,
+    siteOverviewCard,
+    siteDevicesCard,
+    siteAssociatedCard,
+    deviceCard,
+  ],
+});

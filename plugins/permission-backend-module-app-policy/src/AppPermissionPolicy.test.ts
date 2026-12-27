@@ -35,6 +35,7 @@ import {
 import {
   ubiquitiClientImportPermission,
   ubiquitiClientReadPermission,
+  ubiquitiDeviceReadPermission,
   ubiquitiEntityAssociatePermission,
   ubiquitiPermissions,
 } from '@beverts312/backstage-plugin-ubiquiti-common';
@@ -299,14 +300,17 @@ describe('ubiquiti rules', () => {
     };
   };
 
-  it('lets readers and admins see clients', async () => {
-    expect(await decide(ubiquitiClientReadPermission)).toEqual({
-      admin: ALLOW, // though not listed as a reader
-      reader: ALLOW,
-      other: DENY,
-      nobody: DENY,
-    });
-  });
+  it.each([ubiquitiDeviceReadPermission, ubiquitiClientReadPermission])(
+    'lets readers and admins use $name',
+    async permission => {
+      expect(await decide(permission)).toEqual({
+        admin: ALLOW, // though not listed as a reader
+        reader: ALLOW,
+        other: DENY,
+        nobody: DENY,
+      });
+    },
+  );
 
   it.each([ubiquitiClientImportPermission, ubiquitiEntityAssociatePermission])(
     'lets only admins use $name',

@@ -1,6 +1,17 @@
 import { createPermission } from '@backstage/plugin-permission-common';
 
 /**
+ * Permission to see the live status of a site's routers, switches and access
+ * points, with their IP addresses and firmware versions.
+ *
+ * @public
+ */
+export const ubiquitiDeviceReadPermission = createPermission({
+  name: 'ubiquiti.device.read',
+  attributes: { action: 'read' },
+});
+
+/**
  * Permission to see the clients that are connected to a site.
  *
  * @public
@@ -37,6 +48,7 @@ export const ubiquitiEntityAssociatePermission = createPermission({
  * @public
  */
 export const ubiquitiPermissions = [
+  ubiquitiDeviceReadPermission,
   ubiquitiClientReadPermission,
   ubiquitiClientImportPermission,
   ubiquitiEntityAssociatePermission,

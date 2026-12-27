@@ -16,7 +16,8 @@ Shared contract for the Ubiquiti UniFi plugins.
 - **Entity names**: `getUbiquitiSiteEntityRef` and others, for the entities that
   [catalog-backend-module-ubiquiti](../catalog-backend-module-ubiquiti/README.md)
   makes.
-- **Permissions**: `ubiquiti.client.read` to see connected clients,
+- **Permissions**: `ubiquiti.device.read` to see the live status of devices,
+  `ubiquiti.client.read` to see connected clients,
   `ubiquiti.client.import` to import them into the catalog, and
   `ubiquiti.entity.associate` to associate entities with a site. An app's
   permission policy has to decide who has them: Backstage's default policy

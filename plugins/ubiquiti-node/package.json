@@ -32,6 +32,8 @@
     "role": "node-library",
     "pluginId": "ubiquiti",
     "pluginPackages": [
+      "@beverts312/backstage-plugin-ubiquiti",
+      "@beverts312/backstage-plugin-ubiquiti-backend",
       "@beverts312/backstage-plugin-ubiquiti-common",
       "@beverts312/backstage-plugin-ubiquiti-node"
     ]

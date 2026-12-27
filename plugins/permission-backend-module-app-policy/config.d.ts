@@ -28,8 +28,8 @@ export interface Config {
   };
   ubiquiti?: {
     /**
-     * User or group entity refs whose members may see the clients that are
-     * connected to a UniFi site.
+     * User or group entity refs whose members may see the live status of the
+     * devices on a UniFi site, and the clients that are connected to it.
      */
     readers?: string[];
     /**

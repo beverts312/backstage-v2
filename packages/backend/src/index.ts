@@ -107,7 +107,8 @@ backend.add(import('@beverts312/backstage-plugin-s3-backend'));
 backend.add(import('@beverts312/backstage-plugin-hue-backend'));
 backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-hue'));
 
-// Ubiquiti UniFi sites and devices; see plugins/catalog-backend-module-ubiquiti
+// ubiquiti plugin: Ubiquiti UniFi networks; see plugins/ubiquiti-backend
+backend.add(import('@beverts312/backstage-plugin-ubiquiti-backend'));
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-ubiquiti'),
 );
