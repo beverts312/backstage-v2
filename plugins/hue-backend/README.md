@@ -96,8 +96,32 @@ steps:
   has it, and MCP clients are told.
 - A dry run of a template skips `hue:set-state`.
 
-[An example template](../../packages/dev-backend/examples/hue-template.yaml)
-picks the lights with `MultiEntityPicker`.
+There are [two example templates](../hue/README.md#3-add-a-template): one sets
+lights that are picked with `MultiEntityPicker`, and one shows the result of a
+template on a light.
+
+### From an MCP client
+
+Install `@backstage/plugin-mcp-actions-backend`. The server is at
+`/api/mcp-actions/v1`, and the tools are `hue.get-state` and `hue.set-state`.
+
+To change lights, the client has to sign in as a user. That takes the
+`@backstage/plugin-auth` frontend plugin, and this config:
+
+```yaml
+auth:
+  clientIdMetadataDocuments:
+    enabled: true
+```
+
+The client then opens Backstage, where you approve it, and can do what you can.
+**That goes for every action in `pluginSources`, not only lights**, so think about
+it before you turn it on for a Backstage that is on the internet. It is off in
+this repository.
+[Backstage's documentation](https://backstage.io/docs/ai/mcp-actions) has how to
+limit the clients, and how to set them up.
+
+With a static token, a client can see lights but not change them.
 
 ## Live updates
 
