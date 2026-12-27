@@ -1,7 +1,6 @@
-import dgram, { Socket } from 'dgram';
 import { FAKE_GOVEE, FakeGovee, RunningFakeGovee } from '../testUtils';
 
-const { colorLight, offlineLight, whiteLight } = FAKE_GOVEE;
+const { offlineLight, whiteLight } = FAKE_GOVEE;
 
 describe('FakeGovee', () => {
   let close: Array<() => Promise<unknown>>;
@@ -87,88 +86,6 @@ describe('FakeGovee', () => {
       const refused = statuses.filter(({ status }) => status === 429);
       expect(refused.length).toBeGreaterThanOrEqual(2);
       expect(refused.length).toBeLessThan(5);
-    });
-  });
-
-  describe('local control', () => {
-    let client: Socket;
-    let received: any[];
-    let light: Awaited<ReturnType<FakeGovee['listenLocal']>>;
-    let fake: FakeGovee;
-
-    beforeEach(async () => {
-      fake = new FakeGovee();
-      received = [];
-      client = dgram.createSocket('udp4');
-      client.on('message', message =>
-        received.push(JSON.parse(message.toString())),
-      );
-      await new Promise<void>(resolve => {
-        client.bind(0, '127.0.0.1', resolve);
-      });
-      close.push(
-        () =>
-          new Promise<void>(resolve => {
-            client.close(resolve);
-          }),
-      );
-      light = await fake.listenLocal({ replyPort: client.address().port });
-      close.push(light.close);
-    });
-    const send = (cmd: string, data: object, port = light.commandPort) =>
-      client.send(JSON.stringify({ msg: { cmd, data } }), port, light.host);
-    const reply = async () => {
-      while (!received.length) {
-        await new Promise(resolve => setTimeout(resolve, 2));
-      }
-      return received.shift().msg;
-    };
-
-    it('can be found', async () => {
-      send('scan', { account_topic: 'reserve' }, light.scanPort);
-      expect(await reply()).toEqual({
-        cmd: 'scan',
-        data: expect.objectContaining({
-          ip: light.host,
-          device: colorLight,
-          sku: 'H6199',
-        }),
-      });
-    });
-
-    it('can be changed, which only shows when asked', async () => {
-      send('turn', { value: 0 });
-      send('brightness', { value: 20 });
-      send('colorwc', { color: { r: 1, g: 2, b: 3 }, colorTemInKelvin: 0 });
-      send('devStatus', {});
-      expect(await reply()).toEqual({
-        cmd: 'devStatus',
-        data: {
-          onOff: 0,
-          brightness: 20,
-          color: { r: 1, g: 2, b: 3 },
-          colorTemInKelvin: 0,
-        },
-      });
-      send('colorwc', {
-        color: { r: 0, g: 0, b: 0 },
-        colorTemInKelvin: 4000,
-      });
-      send('devStatus', {});
-      expect((await reply()).data.colorTemInKelvin).toBe(4000);
-      expect(received).toEqual([]);
-    });
-
-    it('says nothing without power, or to nonsense', async () => {
-      fake.setOnline(colorLight, false);
-      send('devStatus', {});
-      await new Promise(resolve => setTimeout(resolve, 30));
-      fake.setOnline(colorLight, true);
-      client.send('nonsense', light.commandPort, light.host);
-      send('devStatus', {});
-      await reply();
-      await new Promise(resolve => setTimeout(resolve, 30));
-      expect(received).toEqual([]);
     });
   });
 });

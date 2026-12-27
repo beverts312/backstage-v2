@@ -7,9 +7,9 @@ import { ApiDevice } from '../CloudApi';
  */
 export const FAKE_GOVEE = {
   apiKey: 'fake-api-key',
-  /** Color and white light, which also has local control. */
+  /** Color and white light, which shows a color. */
   colorLight: 'AA:BB:CC:DD:EE:FF:00:01',
-  /** Color and white light, only through the cloud. */
+  /** Color and white light, which shows white. */
   cloudLight: 'AA:BB:CC:DD:EE:FF:00:02',
   /** White light: on, off and brightness only. */
   whiteLight: 'AA:BB:CC:DD:EE:FF:00:03',

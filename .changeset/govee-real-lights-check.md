@@ -1,4 +1,4 @@
 ---
 ---
 
-A script and checklist to try real Govee lights. Neither is published.
+A script that shows what real Govee lights support, and the decision to use only Govee's cloud. Neither is published.
