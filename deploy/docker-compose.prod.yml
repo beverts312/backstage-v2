@@ -29,6 +29,10 @@ services:
     # Only reachable from this machine; public traffic comes via ngrok.
     ports:
       - '127.0.0.1:7007:7007'
+    # Config for this machine only, such as a Hue bridge; see .env.example.
+    volumes:
+      - ./local:/app/local:ro
+    command: node packages/backend --config app-config.yaml --config app-config.production.yaml ${BACKSTAGE_EXTRA_ARGS:-}
     environment:
       BACKSTAGE_BASE_URL: ${BACKSTAGE_BASE_URL:?set BACKSTAGE_BASE_URL}
       POSTGRES_HOST: postgres
@@ -39,6 +43,7 @@ services:
       AUTH_GOOGLE_CLIENT_SECRET: ${AUTH_GOOGLE_CLIENT_SECRET:?set AUTH_GOOGLE_CLIENT_SECRET}
       AUTH_GOOGLE_ALLOWED_DOMAIN: ${AUTH_GOOGLE_ALLOWED_DOMAIN:?set AUTH_GOOGLE_ALLOWED_DOMAIN}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      HUE_APPLICATION_KEY: ${HUE_APPLICATION_KEY:-}
 
   ngrok:
     image: ngrok/ngrok:latest
