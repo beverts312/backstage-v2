@@ -3,7 +3,10 @@
 # the production stack on this machine with it. Never touches git: pull or
 # switch branches yourself first.
 #
-#   ./deploy/deploy-local.sh
+#   ./deploy/deploy-local.sh [--recreate]
+#
+# --recreate skips the build and only recreates the Backstage container from
+# the current image, e.g. to pick up changes to .env or local/.
 #
 # The image gets a unique tag, which is saved as BACKSTAGE_IMAGE in .env once
 # Backstage is ready. If it doesn't become ready, the previous image is
@@ -18,6 +21,14 @@ ready_timeout=180
 
 log() { printf '\n==> %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+recreate=false
+for arg in "$@"; do
+  case "$arg" in
+    --recreate) recreate=true ;;
+    *) die "unknown argument: $arg (usage: deploy-local.sh [--recreate])" ;;
+  esac
+done
 
 # An exported BACKSTAGE_IMAGE would win over .env, and break the rollback.
 unset BACKSTAGE_IMAGE
@@ -39,6 +50,17 @@ cd "$repo_dir"
 
 [[ -f $env_file ]] || die "$env_file is missing; copy .env.example"
 docker info >/dev/null 2>&1 || die "Docker isn't running"
+
+if $recreate; then
+  log "Recreating the Backstage container"
+  if ! { compose up -d --force-recreate backstage && wait_until_ready; }; then
+    compose logs --tail 50 backstage >&2 || true
+    die "Backstage didn't become ready; production may be down"
+  fi
+  log "Backstage is running at http://localhost:7007"
+  exit 0
+fi
+
 command -v node >/dev/null || die "node isn't on the PATH"
 
 # The host build must use the same Node major version as the image.
