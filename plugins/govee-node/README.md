@@ -63,6 +63,31 @@ secret. This library only sends commands to lights.
 Without `govee.apiKey`, the plugin does nothing. A bad config stops the backend
 from starting.
 
+Lights are only controlled through the cloud. The **LAN Control** setting of a
+light in the Govee Home app is not used yet
+([#227](https://github.com/beverts312/backstage-v2/issues/227)).
+
+### With Docker
+
+With [`deploy/docker-compose.prod.yml`](../../deploy/docker-compose.prod.yml),
+put the config in `deploy/local/`, which git ignores:
+
+```yaml
+# deploy/local/app-config.local.yaml
+govee:
+  apiKey: ${GOVEE_API_KEY}
+  admins:
+    - group:default/home
+```
+
+```sh
+# deploy/.env
+BACKSTAGE_EXTRA_ARGS=--config local/app-config.local.yaml
+GOVEE_API_KEY=<the key>
+```
+
+If you already have that file, for a Hue bridge for example, add `govee` to it.
+
 ## Request limits
 
 Govee limits how often it can be asked. This library stays within that:

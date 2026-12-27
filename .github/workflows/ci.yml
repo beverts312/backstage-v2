@@ -56,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        plugin: [hue, ubiquiti]
+        plugin: [hue, govee, ubiquiti]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

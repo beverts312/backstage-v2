@@ -46,6 +46,11 @@ yarn start
   first building,
   [plugins/catalog-backend-module-places](plugins/catalog-backend-module-places/README.md)
   and the [field reference](plugins/places-common/README.md#fields).
+- **Govee** (`/govee`): see and control Govee lights from Backstage, software
+  templates and AI agents, through Govee's cloud. Add users or groups to
+  `govee.admins` in `app-config.yaml` to let them control the lights. See
+  [plugins/govee](plugins/govee/README.md), which has a guide from getting an API
+  key to a template that sets your lights.
 - **Ubiquiti UniFi**: the sites, routers, switches and access points of your
   UniFi consoles in the catalog, with their live status and connected clients.
   Import clients into the catalog, or associate entities with a site, by pull
