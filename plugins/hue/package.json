@@ -66,6 +66,7 @@
     "@backstage/plugin-app-react": "^0.3.0",
     "@backstage/plugin-catalog": "^2.1.0",
     "@backstage/plugin-permission-common": "^0.9.13",
+    "@backstage/plugin-scaffolder": "^1.41.0",
     "@backstage/plugin-signals": "^0.0.37",
     "@playwright/test": "^1.32.3",
     "@testing-library/dom": "^10.0.0",

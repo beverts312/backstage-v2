@@ -51,6 +51,33 @@ const HUE_PROJECT = '@beverts312/backstage-plugin-hue';
 const HUE_E2E_CONFIG = '../../plugins/hue/e2e-tests/app-config.yaml';
 const HUE_APP_URL = 'http://localhost:3006';
 
+/** Needs no credentials or other servers, so CI starts it too. */
+const HUE_SERVERS = [
+  {
+    command: `yarn workspace dev-backend start --config ${HUE_E2E_CONFIG}`,
+    port: 7013,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+  {
+    command: `yarn workspace ${HUE_PROJECT} start --config e2e-tests/app-config.yaml`,
+    url: HUE_APP_URL,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+];
+
+/**
+ * `E2E_ONLY=hue` starts only what the hue plugin's tests need, e.g. in CI. Run
+ * them with `--project=@beverts312/backstage-plugin-hue`.
+ */
+function webServers<T>(all: T[]) {
+  if (process.env.E2E_ONLY === 'hue') {
+    return HUE_SERVERS;
+  }
+  return process.env.CI ? [] : all;
+}
+
 /** The base URL of each plugin project with its own dev app. */
 const DEV_APP_URLS: Record<string, string> = {
   [GLOSSARY_PROJECT]: process.env.PLAYWRIGHT_GLOSSARY_URL ?? GLOSSARY_APP_URL,
@@ -73,94 +100,81 @@ export default defineConfig({
   },
 
   // Run your local dev server before starting the tests
-  webServer: process.env.CI
-    ? []
-    : [
-        {
-          command: 'yarn start app',
-          url: 'http://localhost:3000',
-          reuseExistingServer: true,
-          timeout: 120_000,
-        },
-        {
-          command: 'yarn start backend',
-          port: 7007,
-          reuseExistingServer: true,
-          timeout: 60_000,
-        },
-        {
-          command: `yarn workspace dev-backend start --config ${GLOSSARY_E2E_CONFIG}`,
-          port: 7008,
-          reuseExistingServer: true,
-          timeout: 120_000,
-        },
-        {
-          command: `yarn workspace ${GLOSSARY_PROJECT} start --config ../../app-config.yaml --config e2e-tests/app-config.yaml`,
-          url: GLOSSARY_APP_URL,
-          reuseExistingServer: true,
-          timeout: 120_000,
-        },
-        {
-          command: `yarn workspace dev-backend start --config ${CALENDAR_E2E_CONFIG}`,
-          port: 7009,
-          reuseExistingServer: true,
-          timeout: 120_000,
-        },
-        {
-          command: `yarn workspace ${CALENDAR_PROJECT} start --config e2e-tests/app-config.yaml`,
-          url: CALENDAR_APP_URL,
-          reuseExistingServer: true,
-          timeout: 120_000,
-        },
-        {
-          command: `yarn workspace dev-backend start --config ${RSS_E2E_CONFIG}`,
-          port: 7010,
-          reuseExistingServer: true,
-          timeout: 120_000,
-        },
-        {
-          command: `yarn workspace ${RSS_PROJECT} start --config e2e-tests/app-config.yaml`,
-          url: RSS_APP_URL,
-          reuseExistingServer: true,
-          timeout: 120_000,
-        },
-        {
-          command: `yarn workspace dev-backend start --config ${CLOUD_RESOURCES_E2E_CONFIG}`,
-          port: 7011,
-          reuseExistingServer: true,
-          timeout: 120_000,
-        },
-        {
-          command: `yarn workspace ${CLOUD_RESOURCES_PROJECT} start --config e2e-tests/app-config.yaml`,
-          url: CLOUD_RESOURCES_APP_URL,
-          reuseExistingServer: true,
-          timeout: 120_000,
-        },
-        {
-          command: `yarn workspace dev-backend start --config ${PAGES_E2E_CONFIG}`,
-          port: 7012,
-          reuseExistingServer: true,
-          timeout: 120_000,
-        },
-        {
-          command: `yarn workspace ${PAGES_PROJECT} start --config ../../app-config.yaml --config e2e-tests/app-config.yaml`,
-          url: PAGES_APP_URL,
-          reuseExistingServer: true,
-          timeout: 120_000,
-        },
-        {
-          command: `yarn workspace dev-backend start --config ${HUE_E2E_CONFIG}`,
-          port: 7013,
-          reuseExistingServer: true,
-          timeout: 120_000,
-        },
-        {
-          command: `yarn workspace ${HUE_PROJECT} start --config e2e-tests/app-config.yaml`,
-          url: HUE_APP_URL,
-          reuseExistingServer: true,
-          timeout: 120_000,
-        },
-      ],
+  webServer: webServers([
+    {
+      command: 'yarn start app',
+      url: 'http://localhost:3000',
+      reuseExistingServer: true,
+      timeout: 120_000,
+    },
+    {
+      command: 'yarn start backend',
+      port: 7007,
+      reuseExistingServer: true,
+      timeout: 60_000,
+    },
+    {
+      command: `yarn workspace dev-backend start --config ${GLOSSARY_E2E_CONFIG}`,
+      port: 7008,
+      reuseExistingServer: true,
+      timeout: 120_000,
+    },
+    {
+      command: `yarn workspace ${GLOSSARY_PROJECT} start --config ../../app-config.yaml --config e2e-tests/app-config.yaml`,
+      url: GLOSSARY_APP_URL,
+      reuseExistingServer: true,
+      timeout: 120_000,
+    },
+    {
+      command: `yarn workspace dev-backend start --config ${CALENDAR_E2E_CONFIG}`,
+      port: 7009,
+      reuseExistingServer: true,
+      timeout: 120_000,
+    },
+    {
+      command: `yarn workspace ${CALENDAR_PROJECT} start --config e2e-tests/app-config.yaml`,
+      url: CALENDAR_APP_URL,
+      reuseExistingServer: true,
+      timeout: 120_000,
+    },
+    {
+      command: `yarn workspace dev-backend start --config ${RSS_E2E_CONFIG}`,
+      port: 7010,
+      reuseExistingServer: true,
+      timeout: 120_000,
+    },
+    {
+      command: `yarn workspace ${RSS_PROJECT} start --config e2e-tests/app-config.yaml`,
+      url: RSS_APP_URL,
+      reuseExistingServer: true,
+      timeout: 120_000,
+    },
+    {
+      command: `yarn workspace dev-backend start --config ${CLOUD_RESOURCES_E2E_CONFIG}`,
+      port: 7011,
+      reuseExistingServer: true,
+      timeout: 120_000,
+    },
+    {
+      command: `yarn workspace ${CLOUD_RESOURCES_PROJECT} start --config e2e-tests/app-config.yaml`,
+      url: CLOUD_RESOURCES_APP_URL,
+      reuseExistingServer: true,
+      timeout: 120_000,
+    },
+    {
+      command: `yarn workspace dev-backend start --config ${PAGES_E2E_CONFIG}`,
+      port: 7012,
+      reuseExistingServer: true,
+      timeout: 120_000,
+    },
+    {
+      command: `yarn workspace ${PAGES_PROJECT} start --config ../../app-config.yaml --config e2e-tests/app-config.yaml`,
+      url: PAGES_APP_URL,
+      reuseExistingServer: true,
+      timeout: 120_000,
+    },
+    ...HUE_SERVERS,
+  ]),
 
   forbidOnly: !!process.env.CI,
 

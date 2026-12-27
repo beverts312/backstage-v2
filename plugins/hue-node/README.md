@@ -91,8 +91,31 @@ The backend has to be on the bridge's network. Run these commands there too.
 bridge gets another certificate, or it expires, the bridge shows as offline with
 the reason until you update the config. Verification cannot be turned off.
 
-> These steps were tested with the fake bridge below, not yet with a real one.
-> That is [#174](https://github.com/beverts312/backstage-v2/issues/174).
+### With Docker
+
+With [`deploy/docker-compose.prod.yml`](../../deploy/docker-compose.prod.yml),
+put the config and the certificate in `deploy/local/`, which git ignores:
+
+```yaml
+# deploy/local/app-config.local.yaml
+hue:
+  bridges:
+    - name: home
+      host: 192.0.2.10
+      bridgeId: <the CN>
+      certificate:
+        $file: ./hue-bridge.pem
+      applicationKey: ${HUE_APPLICATION_KEY}
+```
+
+```sh
+# deploy/.env
+BACKSTAGE_EXTRA_ARGS=--config local/app-config.local.yaml
+HUE_APPLICATION_KEY=<the key>
+```
+
+This has been used with a real bridge, from Docker on a Mac. The
+[decision record](docs/real-bridge.md) has what was decided and checked.
 
 Run a single backend instance. Each one keeps its own connection and its own
 rate limit.

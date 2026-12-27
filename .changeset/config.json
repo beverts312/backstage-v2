@@ -4,7 +4,9 @@
   "access": "public",
   "changelog": [
     "@changesets/changelog-github",
-    { "repo": "beverts312/backstage-v2" }
+    {
+      "repo": "beverts312/backstage-v2"
+    }
   ],
   "commit": false,
   "ignore": [],
@@ -54,6 +56,10 @@
       "@beverts312/backstage-plugin-hue-backend",
       "@beverts312/backstage-plugin-hue-common",
       "@beverts312/backstage-plugin-hue-node"
+    ],
+    [
+      "@beverts312/backstage-plugin-ubiquiti-common",
+      "@beverts312/backstage-plugin-ubiquiti-node"
     ]
   ],
   "linked": [],

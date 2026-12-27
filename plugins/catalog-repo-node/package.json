@@ -1,0 +1,47 @@
+{
+  "name": "@beverts312/backstage-plugin-catalog-repo-node",
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "description": "Node library to change the entity YAML in a catalog repo by pull request",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "publishConfig": {
+    "access": "public",
+    "main": "dist/index.cjs.js",
+    "types": "dist/index.d.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/beverts312/backstage-v2",
+    "directory": "plugins/catalog-repo-node"
+  },
+  "backstage": {
+    "role": "node-library",
+    "pluginId": "catalog-repo",
+    "pluginPackages": [
+      "@beverts312/backstage-plugin-catalog-repo-node"
+    ]
+  },
+  "scripts": {
+    "build": "backstage-cli package build",
+    "lint": "backstage-cli package lint",
+    "test": "backstage-cli package test",
+    "clean": "backstage-cli package clean",
+    "prepack": "backstage-cli package prepack",
+    "postpack": "backstage-cli package postpack"
+  },
+  "dependencies": {
+    "@backstage/catalog-model": "^1.10.3",
+    "@backstage/errors": "^1.4.0",
+    "@backstage/integration": "^2.3.0",
+    "@octokit/core": "^5.2.0",
+    "yaml": "^2.0.0"
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.36.8",
+    "@backstage/config": "^1.3.11"
+  },
+  "files": [
+    "dist"
+  ]
+}
