@@ -49,6 +49,11 @@ You can also write your own: `Resource` entities of type `hue-light`,
 name of the bridge in `hue.bridges`, and `hue.beverts312.io/resource-id`, the
 Hue ID.
 
+## Templates and AI agents
+
+Software templates and MCP clients can see and change lights too. See
+[hue-backend](../hue-backend/README.md#templates-and-ai-agents).
+
 ## Development
 
 Run `yarn start` in [`packages/dev-backend`](../../packages/dev-backend/README.md)

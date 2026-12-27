@@ -2,12 +2,15 @@ import {
   coreServices,
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
+import { actionsRegistryServiceRef } from '@backstage/backend-plugin-api/alpha';
+import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { signalsServiceRef } from '@backstage/plugin-signals-node';
 import {
   HUE_PLUGIN_ID,
   huePermissions,
 } from '@beverts312/backstage-plugin-hue-common';
 import { hueServiceRef } from '@beverts312/backstage-plugin-hue-node';
+import { registerHueActions } from './actions';
 import { HueController } from './HueController';
 import { createRouter } from './router';
 import { publishHueSignals } from './signals';
@@ -23,7 +26,10 @@ export const huePlugin = createBackendPlugin({
   register(env) {
     env.registerInit({
       deps: {
+        actionsRegistry: actionsRegistryServiceRef,
         auditor: coreServices.auditor,
+        auth: coreServices.auth,
+        catalog: catalogServiceRef,
         httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
         hue: hueServiceRef,
@@ -34,7 +40,10 @@ export const huePlugin = createBackendPlugin({
         signals: signalsServiceRef,
       },
       async init({
+        actionsRegistry,
         auditor,
+        auth,
+        catalog,
         httpAuth,
         httpRouter,
         hue,
@@ -46,7 +55,13 @@ export const huePlugin = createBackendPlugin({
       }) {
         permissionsRegistry.addPermissions(huePermissions);
 
-        const controller = new HueController({ auditor, hue, permissions });
+        const controller = new HueController({
+          auditor,
+          auth,
+          hue,
+          permissions,
+        });
+        registerHueActions({ actionsRegistry, catalog, controller });
         httpRouter.use(await createRouter({ controller, httpAuth }));
         httpRouter.addAuthPolicy({ path: '/health', allow: 'unauthenticated' });
 

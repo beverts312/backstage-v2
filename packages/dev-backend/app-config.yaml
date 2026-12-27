@@ -5,6 +5,7 @@ backend:
     # The root config's, without auth, which this backend doesn't have.
     pluginSources:
       - catalog
+      - hue
       - scaffolder
 
 catalog:
@@ -22,6 +23,10 @@ catalog:
       target: ./examples/cloud-resources.yaml
       rules:
         - allow: [Resource]
+    - type: file
+      target: ./examples/hue-template.yaml
+      rules:
+        - allow: [Template]
 
 glossary:
   admins:
