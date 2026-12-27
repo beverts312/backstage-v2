@@ -17,6 +17,7 @@ import {
   RunningFakeUnifiConsole,
 } from '@beverts312/backstage-plugin-ubiquiti-node/testUtils';
 import request from 'supertest';
+import { parse } from 'yaml';
 import { ubiquitiPlugin } from './plugin';
 
 const urlOf = (site: string, console = 'home', list = 'devices') =>
@@ -93,12 +94,14 @@ describe('ubiquitiPlugin', () => {
       entities?: Entity[];
       /** Entities that only the plugin itself may read. */
       hidden?: string[];
+      audit?: object[];
     } = {},
   ) {
     const {
       allow = ['ubiquiti.device.read', 'ubiquiti.client.read'],
       entities = [],
       hidden = [],
+      audit = [],
       repo,
     } = options;
     const all = catalogServiceMock({ entities });
@@ -125,6 +128,16 @@ describe('ubiquitiPlugin', () => {
           getEntities: (query, caller) => as(caller).getEntities(query),
           getEntitiesByRefs: (query, caller) =>
             as(caller).getEntitiesByRefs(query),
+        }).factory,
+        mockServices.auditor.mock({
+          createEvent: async ({ eventId, meta }: any) => ({
+            success: async (more: any) => {
+              audit.push({ eventId, ok: true, ...meta, ...more?.meta });
+            },
+            fail: async ({ error }: any) => {
+              audit.push({ eventId, ok: false, error: error.name, ...meta });
+            },
+          }),
         }).factory,
         mockServices.permissions.mock({
           authorize: async (requests: any[]) =>
@@ -344,6 +357,337 @@ describe('ubiquitiPlugin', () => {
       expect(unknown.status).toBe(404);
       await unifi.close();
       expect((await app.get(CLIENTS)).status).toBe(503);
+    });
+  });
+
+  describe('importing clients', () => {
+    const IMPORTS = urlOf('default', 'home', 'imports');
+    const PREVIEW = `${IMPORTS}/preview`;
+    const allow = ['ubiquiti.client.import'];
+    const group = (name: string): Entity => ({
+      ...resource(name),
+      kind: 'Group',
+      spec: { type: 'team', children: [] },
+    });
+    const system: Entity = {
+      ...resource('network'),
+      kind: 'System',
+      spec: { owner: 'home' },
+    };
+    const known = [group('home'), system];
+    const doorbell = {
+      macAddress: DOORBELL_MAC,
+      name: 'front-door',
+      title: 'Front door: "bell"',
+      type: 'network-device',
+      owner: 'home',
+    };
+    const player = {
+      ...doorbell,
+      macAddress: MEDIA_PLAYER_MAC,
+      name: 'tv',
+      title: undefined,
+    };
+    const DOORBELL_FILE = 'ubiquiti/home-default/front-door.yaml';
+
+    const setup = async (
+      options: Parameters<typeof start>[0] & {
+        files?: Record<string, string>;
+      } = {},
+    ) => {
+      const { files = { 'entities/a.yaml': 'a: 1' }, entities = [] } = options;
+      return start({
+        allow,
+        repo: await catalogRepo(files),
+        ...options,
+        entities: [...known, ...entities],
+      });
+    };
+    const send = (
+      app: Awaited<ReturnType<typeof start>>,
+      url: string,
+      ...clients: object[]
+    ) => app.post(url).send({ clients });
+    const problemsOf = async (
+      app: Awaited<ReturnType<typeof start>>,
+      ...clients: object[]
+    ) => {
+      const { status, body } = await send(app, PREVIEW, ...clients);
+      expect(status).toBe(200);
+      return body.problems.map((problem: any) => [
+        problem.field,
+        problem.message,
+      ]);
+    };
+
+    it('previews exactly what it then commits, in one pull request', async () => {
+      const audit: any[] = [];
+      const app = await setup({ audit });
+      const main = github.refs.get('heads/main');
+      const clients = [
+        { ...doorbell, description: 'By the door', system: 'network' },
+        player,
+      ];
+      const preview = await send(app, PREVIEW, ...clients);
+      expect(preview.body.problems).toEqual([]);
+      expect(github.pulls).toEqual([]);
+
+      const { status, body } = await send(app, IMPORTS, ...clients);
+      expect([status, body]).toEqual([
+        200,
+        {
+          status: 'created',
+          pullRequestUrl: 'https://github.com/me/catalog/pull/100',
+        },
+      ]);
+      expect(github.pulls).toHaveLength(1);
+      const [pull] = github.pulls;
+      expect(github.filesOn(pull.head)).toEqual({
+        'entities/a.yaml': 'a: 1',
+        ...Object.fromEntries(
+          preview.body.files.map((f: any) => [f.path, f.content]),
+        ),
+      });
+      expect(github.refs.get('heads/main')).toBe(main);
+
+      const content = github.filesOn(pull.head)[DOORBELL_FILE];
+      expect(content).toContain(`client-mac: '${DOORBELL_MAC}'`);
+      expect(parse(content)).toEqual({
+        apiVersion: 'backstage.io/v1alpha1',
+        kind: 'Resource',
+        metadata: {
+          name: 'front-door',
+          title: 'Front door: "bell"',
+          description: 'By the door',
+          annotations: {
+            'ubiquiti.beverts312.io/site':
+              'resource:default/ubiquiti-site-home-default',
+            'ubiquiti.beverts312.io/client-mac': DOORBELL_MAC,
+          },
+        },
+        spec: {
+          type: 'network-device',
+          owner: 'group:default/home',
+          system: 'system:default/network',
+        },
+      });
+      expect(pull.title).toBe(
+        'Add 2 network clients from UniFi site home-default',
+      );
+      expect(pull.body).toContain('`home-default`');
+      expect(pull.body).toContain('`user:default/mock`');
+      expect(pull.body).toContain(`- \`tv\` \`${MEDIA_PLAYER_MAC}\``);
+      expect(audit).toEqual([
+        {
+          eventId: 'client-import',
+          ok: true,
+          console: 'home',
+          site: 'default',
+          clients: [
+            { macAddress: DOORBELL_MAC, name: 'front-door' },
+            { macAddress: MEDIA_PLAYER_MAC, name: 'tv' },
+          ],
+          ...body,
+        },
+      ]);
+    });
+
+    it('opens one pull request when sent twice, or by two at once', async () => {
+      const app = await setup();
+      const results = await Promise.all([
+        send(app, IMPORTS, doorbell),
+        send(app, IMPORTS, doorbell),
+      ]);
+      results.push(await send(app, IMPORTS, doorbell));
+      expect(results.map(r => r.body.status).sort()).toEqual([
+        'already-open',
+        'already-open',
+        'created',
+      ]);
+      expect(new Set(results.map(r => r.body.pullRequestUrl)).size).toBe(1);
+      expect(github.pulls).toHaveLength(1);
+
+      // A different import of the same client, or with the same name, is not.
+      expect(
+        await problemsOf(
+          app,
+          { ...doorbell, name: 'other' },
+          { ...player, name: 'Front-Door' },
+        ),
+      ).toEqual([
+        ['macAddress', expect.stringContaining('/me/catalog/pull/100')],
+        ['name', expect.stringContaining('/me/catalog/pull/100')],
+      ]);
+    });
+
+    it('shows a new pull request at once, and can try again after it is closed', async () => {
+      const app = await setup({ allow: [...allow, 'ubiquiti.client.read'] });
+      const statusNow = async () => {
+        const { body } = await app.get(CLIENTS);
+        return body.items.find((c: any) => c.macAddress === DOORBELL_MAC)
+          .catalog.status;
+      };
+      expect(await statusNow()).toBe('not-in-catalog');
+      await send(app, IMPORTS, doorbell);
+      expect(await statusNow()).toBe('in-pull-request');
+
+      github.pulls[0].state = 'closed';
+      const again = await send(app, IMPORTS, doorbell);
+      expect(again.body.status).toBe('created');
+    });
+
+    it('refuses a client that was merged but is not in the catalog yet', async () => {
+      const app = await setup();
+      await send(app, IMPORTS, doorbell);
+      github.merge(100);
+      expect(await problemsOf(app, doorbell)).toEqual([
+        ['macAddress', 'This client is already in the catalog repo'],
+        ['name', "The name 'front-door' is taken"],
+      ]);
+    });
+
+    it('finds clashes with the catalog, also with what is hidden', async () => {
+      const app = await setup({
+        entities: [resource('front-door'), resource('x', MEDIA_PLAYER_MAC)],
+        hidden: ['front-door', 'x'],
+      });
+      expect(await problemsOf(app, doorbell, player)).toEqual([
+        ['name', "The name 'front-door' is taken"],
+        ['macAddress', 'This client is already in the catalog'],
+      ]);
+    });
+
+    it('finds clashes with the repo', async () => {
+      const app = await setup({
+        files: {
+          [ASSOCIATIONS]: associate(
+            `[{ref: 'resource:nas', clientMac: '${DOORBELL_MAC}'}]`,
+          ),
+          'elsewhere/all.yaml': `a: *nothing\n---\nkind: Resource\nmetadata: {name: TV}`,
+        },
+      });
+      expect(await problemsOf(app, doorbell, player)).toEqual([
+        ['macAddress', 'This client is already in the catalog repo'],
+        ['name', "The name 'tv' is taken"],
+      ]);
+    });
+
+    it('finds clashes in the import itself', async () => {
+      const app = await setup();
+      expect(await problemsOf(app, doorbell, doorbell)).toEqual([
+        ['macAddress', 'This client is listed twice'],
+        ['name', "The name 'front-door' is used twice"],
+      ]);
+    });
+
+    it.each([
+      [{ name: '../../evil' }, 'name', /1 to 63 letters/],
+      [{ name: '' }, 'name', /1 to 63 letters/],
+      [{ owner: 'nobody' }, 'owner', /'group:default\/nobody' is not in/],
+      [{ owner: 'system:network' }, 'owner', /must be a group or user/],
+      [{ system: 'nothing' }, 'system', /'system:default\/nothing' is not in/],
+      [{ system: 'a b' }, 'system', /must be the name of a system/],
+      [{ macAddress: '00:00:5e:00:53:99' }, 'macAddress', /not connected/],
+    ])('refuses %j, and opens nothing', async (change, field, message) => {
+      const audit: any[] = [];
+      const app = await setup({ audit });
+      const entry = { ...doorbell, ...change };
+      expect(await problemsOf(app, entry)).toEqual([
+        [field, expect.stringMatching(message)],
+      ]);
+      const { status, body } = await send(app, IMPORTS, player, entry);
+      expect(status).toBe(400);
+      expect(body.error.message).toMatch(message);
+      expect(github.pulls).toEqual([]);
+      expect(audit).toMatchObject([{ ok: false, error: 'InputError' }]);
+    });
+
+    it('refuses a client that disconnected after the preview', async () => {
+      const app = await setup();
+      expect(await problemsOf(app, doorbell)).toEqual([]);
+      fake.disconnectClient(FAKE_UNIFI.doorbell);
+      const later = await setup();
+      const { status, body } = await send(later, IMPORTS, doorbell);
+      expect(status).toBe(400);
+      expect(body.error.message).toBe(
+        'front-door: This client is not connected any more',
+      );
+    });
+
+    it('refuses VPN clients', async () => {
+      fake.connectClient(FAKE_UNIFI.home, {
+        id: 'vpn',
+        type: 'VPN',
+        name: 'Laptop',
+        connectedAt: '2026-01-02T03:04:05Z',
+        macAddress: '00:00:5E:00:53:77',
+        access: { type: 'DEFAULT' },
+      });
+      const app = await setup();
+      expect(
+        await problemsOf(app, { ...doorbell, macAddress: '00:00:5e:00:53:77' }),
+      ).toEqual([
+        ['macAddress', 'Only wired and wireless clients can be imported'],
+      ]);
+      const without = { ...doorbell, macAddress: undefined };
+      expect((await send(app, IMPORTS, without)).status).toBe(400);
+    });
+
+    it.each([
+      ['nothing', []],
+      ['an unknown field', [{ ...doorbell, kind: 'User' }]],
+      ['no owner', [{ ...doorbell, owner: undefined }]],
+    ])('rejects %s', async (_, clients) => {
+      const app = await setup();
+      expect((await send(app, PREVIEW, ...clients)).status).toBe(400);
+      expect((await send(app, IMPORTS, ...clients)).status).toBe(400);
+    });
+
+    it('needs its own permission, and a user', async () => {
+      const audit: any[] = [];
+      const app = await setup({ allow: ['ubiquiti.client.read'], audit });
+      expect((await send(app, PREVIEW, doorbell)).status).toBe(403);
+      expect((await send(app, IMPORTS, doorbell)).status).toBe(403);
+      expect(audit).toMatchObject([{ ok: false, error: 'NotAllowedError' }]);
+
+      const allowed = await setup();
+      const service = await send(allowed, IMPORTS, doorbell).set(
+        'Authorization',
+        mockCredentials.service.header(),
+      );
+      expect(service.status).toBe(403);
+      expect(github.pulls).toEqual([]);
+    });
+
+    it('gives 503 when GitHub or the console fails, and 501 without a repo', async () => {
+      const wrongToken = await setup({ repo: await catalogRepo({}, 'wrong') });
+      const response = await send(wrongToken, IMPORTS, doorbell);
+      expect(response.status).toBe(503);
+      expect(response.body.error.message).toBe(
+        'Could not read the catalog repo. Try again later.',
+      );
+
+      const app = await setup();
+      const original = github.request.bind(github);
+      github.request = async (route, params) => {
+        if (route === 'POST /repos/{owner}/{repo}/pulls') {
+          throw new Error('Secret reason');
+        }
+        return original(route, params);
+      };
+      const failed = await send(app, IMPORTS, doorbell);
+      expect(failed.status).toBe(503);
+      expect(failed.text).not.toContain('Secret');
+      // It works when GitHub does, on the branch that is there already.
+      github.request = original;
+      expect((await send(app, IMPORTS, doorbell)).body.status).toBe('created');
+
+      const noRepo = await start({ allow, entities: known });
+      expect((await send(noRepo, PREVIEW, doorbell)).status).toBe(501);
+
+      const offline = await setup();
+      await unifi.close();
+      expect((await send(offline, IMPORTS, doorbell)).status).toBe(503);
     });
   });
 });

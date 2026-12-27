@@ -55,6 +55,13 @@ export interface Config {
       branch?: string;
 
       /**
+       * The folder that imported clients go in, which your catalog should
+       * have as a location. The default is `ubiquiti`.
+       * @visibility backend
+       */
+      path?: string;
+
+      /**
        * The folder with a file for each site, which lists the entities that
        * are associated with it but can't be annotated. The default is
        * `ubiquiti-associations`.

@@ -19,6 +19,29 @@ import { CatalogRepoReader, CatalogRepoState } from './CatalogRepoReader';
 
 const REF_FIELDS = ['kind', 'metadata.name', 'metadata.namespace'];
 
+/** The entities that say in an annotation which client they are. */
+export async function findAnnotatedEntities(
+  catalog: CatalogService,
+  credentials: BackstageCredentials,
+): Promise<Array<{ macAddress: string; ref: string }>> {
+  const { items } = await catalog.getEntities(
+    {
+      filter: {
+        [`metadata.annotations.${UBIQUITI_CLIENT_MAC_ANNOTATION}`]:
+          CATALOG_FILTER_EXISTS,
+      },
+      fields: [...REF_FIELDS, 'metadata.annotations'],
+    },
+    { credentials },
+  );
+  return items.flatMap(entity => {
+    const macAddress = normalizeMacAddress(
+      entity.metadata.annotations?.[UBIQUITI_CLIENT_MAC_ANNOTATION] ?? '',
+    );
+    return macAddress ? { macAddress, ref: stringifyEntityRef(entity) } : [];
+  });
+}
+
 export interface ClientMatch {
   /** The entity of the device the client is connected to. */
   deviceRef?: string;
@@ -111,17 +134,8 @@ export class ClientMatcher {
     const { auth, catalog } = this.options;
     const credentials = await auth.getOwnServiceCredentials();
     const linked = associations.filter(({ clientMac }) => clientMac);
-    const [{ items }, existing] = await Promise.all([
-      catalog.getEntities(
-        {
-          filter: {
-            [`metadata.annotations.${UBIQUITI_CLIENT_MAC_ANNOTATION}`]:
-              CATALOG_FILTER_EXISTS,
-          },
-          fields: [...REF_FIELDS, 'metadata.annotations'],
-        },
-        { credentials },
-      ),
+    const [annotated, existing] = await Promise.all([
+      findAnnotatedEntities(catalog, credentials),
       this.existing(
         linked.map(({ ref }) => ref),
         credentials,
@@ -129,18 +143,14 @@ export class ClientMatcher {
     ]);
 
     const refs = new Map<string, string[]>();
-    const add = (macAddress: string | undefined, ref: string) => {
-      if (macAddress) {
-        refs.set(macAddress, [...(refs.get(macAddress) ?? []), ref].sort());
-      }
+    const add = (macAddress: string, ref: string) => {
+      refs.set(macAddress, [...(refs.get(macAddress) ?? []), ref].sort());
     };
-    for (const entity of items) {
-      const text =
-        entity.metadata.annotations?.[UBIQUITI_CLIENT_MAC_ANNOTATION] ?? '';
-      add(normalizeMacAddress(text), stringifyEntityRef(entity));
+    for (const { macAddress, ref } of annotated) {
+      add(macAddress, ref);
     }
     for (const { ref, clientMac } of linked) {
-      if (existing.has(ref)) {
+      if (clientMac && existing.has(ref)) {
         add(clientMac, ref);
       }
     }

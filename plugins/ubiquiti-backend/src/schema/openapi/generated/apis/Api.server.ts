@@ -14,7 +14,21 @@ export type GetHealth = {
 };
 import { UbiquitiConnectedClientList } from '../models/UbiquitiConnectedClientList.model';
 import { UbiquitiDeviceList } from '../models/UbiquitiDeviceList.model';
+import { UbiquitiImportPreview } from '../models/UbiquitiImportPreview.model';
+import { UbiquitiImportRequest } from '../models/UbiquitiImportRequest.model';
+import { UbiquitiImportResult } from '../models/UbiquitiImportResult.model';
 
+/**
+ * @public
+ */
+export type ImportClients = {
+  path: {
+    console: string;
+    site: string;
+  };
+  body: UbiquitiImportRequest;
+  response: UbiquitiImportResult | Error;
+};
 /**
  * @public
  */
@@ -35,11 +49,26 @@ export type ListDevices = {
   };
   response: UbiquitiDeviceList | Error;
 };
+/**
+ * @public
+ */
+export type PreviewImport = {
+  path: {
+    console: string;
+    site: string;
+  };
+  body: UbiquitiImportRequest;
+  response: UbiquitiImportPreview | Error;
+};
 
 export type EndpointMap = {
   '#get|/health': GetHealth;
 
+  '#post|/consoles/{console}/sites/{site}/imports': ImportClients;
+
   '#get|/consoles/{console}/sites/{site}/clients': ListClients;
 
   '#get|/consoles/{console}/sites/{site}/devices': ListDevices;
+
+  '#post|/consoles/{console}/sites/{site}/imports/preview': PreviewImport;
 };

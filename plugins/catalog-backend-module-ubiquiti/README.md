@@ -32,10 +32,12 @@ ubiquiti:
     associationsSchedule:
       frequency: { minutes: 5 }
       timeout: { minutes: 2 }
-  # The repo with the associations files. The default is not to read any.
+  # The repo with the associations files, and where imported clients go. The
+  # default is not to use one.
   catalogRepo:
     url: https://github.com/me/catalog
     branch: main
+    path: ubiquiti
     associationsPath: ubiquiti-associations
 ```
 

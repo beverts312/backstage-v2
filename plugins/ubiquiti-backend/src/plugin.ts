@@ -14,11 +14,13 @@ import {
 } from '@beverts312/backstage-plugin-ubiquiti-node';
 import { CatalogRepoReader } from './CatalogRepoReader';
 import { ClientMatcher } from './ClientMatcher';
+import { ClientImporter } from './ClientImporter';
 import { createRouter } from './router';
 
 /**
  * Backend plugin to see the live status of the sites on the consoles in
- * `ubiquiti.consoles`, and the clients that are connected to them.
+ * `ubiquiti.consoles`, and the clients that are connected to them. Clients
+ * can be imported by pull request on the repo in `ubiquiti.catalogRepo`.
  *
  * @public
  */
@@ -27,6 +29,7 @@ export const ubiquitiPlugin = createBackendPlugin({
   register(env) {
     env.registerInit({
       deps: {
+        auditor: coreServices.auditor,
         auth: coreServices.auth,
         catalog: catalogServiceRef,
         config: coreServices.rootConfig,
@@ -45,14 +48,25 @@ export const ubiquitiPlugin = createBackendPlugin({
         permissionsRegistry,
         ...options
       }) {
+        const { logger } = options;
+        const integrations = ScmIntegrations.fromConfig(config);
+        const repo = readUbiquitiCatalogRepo(config);
         const catalogRepo = new CatalogRepoReader({
-          integrations: ScmIntegrations.fromConfig(config),
-          logger: options.logger,
-          repo: readUbiquitiCatalogRepo(config),
+          integrations,
+          logger,
+          repo,
+        });
+        const importer = new ClientImporter({
+          auth,
+          catalog,
+          catalogRepo,
+          integrations,
+          logger,
+          repo,
         });
         const matcher = new ClientMatcher({ auth, catalog, catalogRepo });
         permissionsRegistry.addPermissions(ubiquitiPermissions);
-        httpRouter.use(await createRouter({ ...options, matcher }));
+        httpRouter.use(await createRouter({ ...options, importer, matcher }));
         httpRouter.addAuthPolicy({ path: '/health', allow: 'unauthenticated' });
       },
     });

@@ -17,6 +17,8 @@ export interface UbiquitiCatalogRepo {
   name: string;
   /** The base branch. */
   branch: string;
+  /** The folder that imported clients go in, with a folder for each site. */
+  path: string;
   /** The folder with an associations file for each site. */
   associationsPath: string;
 }
@@ -42,14 +44,30 @@ export function readUbiquitiCatalogRepo(
       `Invalid config at ${key}.url: must be a repo, such as https://github.com/me/catalog`,
     );
   }
-  const associationsPath = (
-    entry.getOptionalString('associationsPath') ?? 'ubiquiti-associations'
-  ).replace(/^\/+|\/+$/g, '');
+  const readFolder = (field: string, defaultValue: string) => {
+    const folder = (entry.getOptionalString(field) ?? defaultValue).replace(
+      /^\/+|\/+$/g,
+      '',
+    );
+    if (folder.split('/').some(part => ['', '.', '..'].includes(part))) {
+      throw new InputError(
+        `Invalid config at ${key}.${field}: must be a folder in the repo`,
+      );
+    }
+    return folder;
+  };
+  const path = readFolder('path', 'ubiquiti');
+  const associationsPath = readFolder(
+    'associationsPath',
+    'ubiquiti-associations',
+  );
   if (
-    associationsPath.split('/').some(part => ['', '.', '..'].includes(part))
+    `${path}/`.startsWith(`${associationsPath}/`) ||
+    `${associationsPath}/`.startsWith(`${path}/`)
   ) {
+    // The catalog reads one, and would give errors for the other.
     throw new InputError(
-      `Invalid config at ${key}.associationsPath: must be a folder in the repo`,
+      `Invalid config at ${key}: path and associationsPath can't be in each other`,
     );
   }
   return {
@@ -57,6 +75,7 @@ export function readUbiquitiCatalogRepo(
     owner,
     name,
     branch: entry.getOptionalString('branch') ?? 'main',
+    path,
     associationsPath,
   };
 }
