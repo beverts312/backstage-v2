@@ -1,8 +1,7 @@
 /*
  * A backend for working on the app's plugins locally and for e2e tests. It
- * runs the real catalog, permission policy, search, glossary, calendar, pages and
- * rss plugins, but
- * signs in with mock tokens, so any user in examples/org.yaml can be used
+ * runs the real catalog, permission policy, search, scaffolder, signals,
+ * glossary, calendar, pages and rss plugins, and a fake Hue bridge, but signs in with mock tokens, so any user in examples/org.yaml can be used
  * without an identity provider. See the README. Never deploy it.
  */
 
@@ -10,6 +9,7 @@ import { createBackend } from '@backstage/backend-defaults';
 import { mockServices } from '@backstage/backend-test-utils';
 import { devHttpAuthServiceFactory } from './httpAuth';
 import { calendarSeedModule } from './seed/seedCalendar';
+import { hueFixturesPlugin } from './seed/hueFixtures';
 import { rssFixturesPlugin } from './seed/rssFixtures';
 import { glossarySeedModule } from './seed/seedGlossary';
 import { pagesSeedModule } from './seed/seedPages';
@@ -26,6 +26,13 @@ backend.add(import('@backstage/plugin-catalog-backend'));
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-cloud-resources'),
 );
+
+backend.add(
+  import('@backstage/plugin-catalog-backend-module-scaffolder-entity-model'),
+);
+
+backend.add(import('@backstage/plugin-scaffolder-backend'));
+backend.add(import('@backstage/plugin-signals-backend'));
 
 backend.add(import('@backstage/plugin-permission-backend'));
 backend.add(
@@ -50,5 +57,7 @@ backend.add(calendarSeedModule);
 
 backend.add(import('@beverts312/backstage-plugin-rss-backend'));
 backend.add(rssFixturesPlugin);
+
+backend.add(hueFixturesPlugin);
 
 backend.start();

@@ -1,9 +1,8 @@
 # dev-backend
 
 A backend for working on the app's plugins locally and for e2e tests. It runs
-the real catalog, permission policy, search, glossary, calendar and pages
-plugins, but signs
-in with mock tokens, so you can act as any user below without an identity
+the real catalog, permission policy, search, scaffolder, signals, glossary,
+calendar and pages plugins, but signs in with mock tokens, so you can act as any user below without an identity
 provider. **Never deploy it.**
 
 ```sh
@@ -69,3 +68,17 @@ group, which Bob cannot see.
 Search uses the in-memory Lunr engine. Glossary terms and published pages are
 indexed every 10 seconds, so new ones can be searched soon after they are
 added or published.
+
+## Fake Hue bridge
+
+A fake Philips Hue bridge runs at `/fixtures/hue`, and is the `home` bridge in
+`app-config.yaml`. It has the lights described in
+[hue-node](../../plugins/hue-node/README.md#without-a-bridge), and starts over
+when the backend does. To change a light behind Backstage's back, as a wall
+switch would, send it a command. This turns the plug on:
+
+```sh
+curl -X PUT -H 'hue-application-key: fake-application-key' \
+  -d '{"on":{"on":true}}' \
+  http://localhost:7007/fixtures/hue/clip/v2/resource/light/11000000-0000-4000-8000-000000000004
+```

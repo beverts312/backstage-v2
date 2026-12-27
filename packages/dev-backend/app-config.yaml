@@ -1,5 +1,12 @@
 # Layered over the root app-config.yaml by `yarn start` in this package.
 
+backend:
+  actions:
+    # The root config's, without auth, which this backend doesn't have.
+    pluginSources:
+      - catalog
+      - scaffolder
+
 catalog:
   # Replaces the root locations, which need a GitHub token.
   locations:
@@ -70,3 +77,11 @@ search:
         frequency: { seconds: 10 }
         timeout: { minutes: 1 }
         initialDelay: { seconds: 3 }
+
+# A fake bridge, served by packages/dev-backend itself (src/seed/hueFixtures.ts).
+hue:
+  bridges:
+    - name: home
+      host: http://localhost:7007/fixtures/hue
+      bridgeId: ecb5fafffe000001
+      applicationKey: fake-application-key

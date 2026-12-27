@@ -47,6 +47,10 @@
     [
       "@beverts312/backstage-plugin-cloud-resources-import",
       "@beverts312/backstage-plugin-cloud-resources-import-cloudflare"
+    ],
+    [
+      "@beverts312/backstage-plugin-hue-common",
+      "@beverts312/backstage-plugin-hue-node"
     ]
   ],
   "linked": [],
