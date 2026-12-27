@@ -1,0 +1,15 @@
+# Only what the worker needs. Yarn wants the manifest of every workspace.
+*
+!package.json
+!yarn.lock
+!.yarnrc.yml
+!.yarn/releases
+!packages/*/package.json
+!plugins/*/package.json
+!plugins/catalog-repo-node/src
+!plugins/cloud-resources-common/src
+!plugins/cloud-resources-import*/src
+!temporal/worker
+temporal/worker/dist
+**/node_modules
+**/*.test.ts

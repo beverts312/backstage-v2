@@ -1,0 +1,13 @@
+# See plugins/cloud-resources-import/README.md for every option.
+name: cloudflare
+repo:
+  owner: beverts312
+  name: catalog
+  branch: main
+  # The whole repo, so existing Cloudflare entities are matched by externalId
+  # instead of imported again. New files go in cloudflare/<account>/<type>/.
+  path: ''
+defaults:
+  owner: user:bailey
+sources:
+  - vendor: cloudflare

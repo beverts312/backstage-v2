@@ -4537,7 +4537,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@beverts312/backstage-plugin-cloud-resources-import-cloudflare@workspace:plugins/cloud-resources-import-cloudflare":
+"@beverts312/backstage-plugin-cloud-resources-import-cloudflare@workspace:^, @beverts312/backstage-plugin-cloud-resources-import-cloudflare@workspace:plugins/cloud-resources-import-cloudflare":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-cloud-resources-import-cloudflare@workspace:plugins/cloud-resources-import-cloudflare"
   dependencies:
@@ -6257,7 +6257,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@grpc/grpc-js@npm:^1.10.9, @grpc/grpc-js@npm:^1.11.1":
+"@grpc/grpc-js@npm:^1.10.9, @grpc/grpc-js@npm:^1.11.1, @grpc/grpc-js@npm:^1.13.6":
   version: 1.14.7
   resolution: "@grpc/grpc-js@npm:1.14.7"
   dependencies:
@@ -6458,6 +6458,30 @@ __metadata:
     "@beverts312/backstage-plugin-pages-backend": "workspace:^"
     "@beverts312/backstage-plugin-pages-common": "workspace:^"
     "@beverts312/backstage-plugin-ubiquiti-common": "workspace:^"
+  languageName: unknown
+  linkType: soft
+
+"@internal/temporal-worker@workspace:temporal/worker":
+  version: 0.0.0-use.local
+  resolution: "@internal/temporal-worker@workspace:temporal/worker"
+  dependencies:
+    "@backstage/catalog-client": "npm:^1.16.4"
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/cli": "npm:^0.36.8"
+    "@beverts312/backstage-plugin-cloud-resources-import": "workspace:^"
+    "@beverts312/backstage-plugin-cloud-resources-import-cloudflare": "workspace:^"
+    "@octokit/core": "npm:^7.0.0"
+    "@temporalio/activity": "npm:1.28.0"
+    "@temporalio/client": "npm:1.28.0"
+    "@temporalio/common": "npm:1.28.0"
+    "@temporalio/testing": "npm:1.28.0"
+    "@temporalio/worker": "npm:1.28.0"
+    "@temporalio/workflow": "npm:1.28.0"
+    esbuild: "npm:^0.28.0"
+    long: "npm:^5.3.2"
+    protobufjs: "npm:^8.7.1"
+    yaml: "npm:^2.0.0"
+    zod: "npm:^4.0.0"
   languageName: unknown
   linkType: soft
 
@@ -8547,6 +8571,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@octokit/auth-token@npm:^6.0.0":
+  version: 6.0.0
+  resolution: "@octokit/auth-token@npm:6.0.0"
+  checksum: 10c0/32ecc904c5f6f4e5d090bfcc679d70318690c0a0b5040cd9a25811ad9dcd44c33f2cf96b6dbee1cd56cf58fde28fb1819c01b58718aa5c971f79c822357cb5c0
+  languageName: node
+  linkType: hard
+
 "@octokit/auth-unauthenticated@npm:^5.0.0":
   version: 5.0.1
   resolution: "@octokit/auth-unauthenticated@npm:5.0.1"
@@ -8584,6 +8615,31 @@ __metadata:
     before-after-hook: "npm:^2.2.0"
     universal-user-agent: "npm:^6.0.0"
   checksum: 10c0/b4484d85552303b839613e2133dcd064fa06a7c10fe0ebd11ba8f67cb8e3384e48983c589f4d1dc0fa3754857784e3d90ff4eab9782e118baf13ddd1b834957c
+  languageName: node
+  linkType: hard
+
+"@octokit/core@npm:^7.0.0":
+  version: 7.0.8
+  resolution: "@octokit/core@npm:7.0.8"
+  dependencies:
+    "@octokit/auth-token": "npm:^6.0.0"
+    "@octokit/graphql": "npm:^9.0.5"
+    "@octokit/request": "npm:^10.0.16"
+    "@octokit/request-error": "npm:^7.1.2"
+    "@octokit/types": "npm:^18.0.0"
+    before-after-hook: "npm:^4.0.0"
+    universal-user-agent: "npm:^7.0.0"
+  checksum: 10c0/d8723f3960952b845d12d749441768eae6be1f954cc9a950ae8755209b45a9c0a5413c2c1e706b5eafc5bfad70a0c0140f78797149b8464f54544f2fe7c8c383
+  languageName: node
+  linkType: hard
+
+"@octokit/endpoint@npm:^11.0.5":
+  version: 11.0.6
+  resolution: "@octokit/endpoint@npm:11.0.6"
+  dependencies:
+    "@octokit/types": "npm:^18.0.0"
+    universal-user-agent: "npm:^7.0.2"
+  checksum: 10c0/aad8c887a9fe7b6544740bba82ce236178b09172a51cd9845c7c48de5de320ce36a0f38b25586221ff35be20ed237e9bdf9bc5fdbe3a58e0e60ee368bb110de7
   languageName: node
   linkType: hard
 
@@ -8627,6 +8683,17 @@ __metadata:
     "@octokit/types": "npm:^13.0.0"
     universal-user-agent: "npm:^6.0.0"
   checksum: 10c0/c27216200f3f4ce7ce2a694fb7ea43f8ea4a807fbee3a423c41ed137dd7948dfc0bbf6ea1656f029a7625c84b583acdef740a7032266d0eff55305c91c3a1ed6
+  languageName: node
+  linkType: hard
+
+"@octokit/graphql@npm:^9.0.5":
+  version: 9.0.6
+  resolution: "@octokit/graphql@npm:9.0.6"
+  dependencies:
+    "@octokit/request": "npm:^10.0.16"
+    "@octokit/types": "npm:^18.0.0"
+    universal-user-agent: "npm:^7.0.0"
+  checksum: 10c0/0ea4befee07a3a3550a946f80e125759cc72dfeaa6a4368410e60396c95338b4f6ea947e87a46c5e5cd707a3522598259b724d157b67afe16805fcadf95e4598
   languageName: node
   linkType: hard
 
@@ -8711,6 +8778,13 @@ __metadata:
   version: 24.2.0
   resolution: "@octokit/openapi-types@npm:24.2.0"
   checksum: 10c0/8f47918b35e9b7f6109be6f7c8fc3a64ad13a48233112b29e92559e64a564b810eb3ebf81b4cd0af1bb2989d27b9b95cca96e841ec4e23a3f68703cefe62fd9e
+  languageName: node
+  linkType: hard
+
+"@octokit/openapi-types@npm:^29.0.1":
+  version: 29.0.1
+  resolution: "@octokit/openapi-types@npm:29.0.1"
+  checksum: 10c0/1f1550a7877bb23584396a976d3f3b71c8496a86c135072050ff7ddfc0cd816804373ccc233bafab3a31a0178114e2599846cf54416f32f310712fc05699c5f7
   languageName: node
   linkType: hard
 
@@ -8835,6 +8909,29 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@octokit/request-error@npm:^7.1.2":
+  version: 7.1.2
+  resolution: "@octokit/request-error@npm:7.1.2"
+  dependencies:
+    "@octokit/types": "npm:^18.0.0"
+  checksum: 10c0/89bb7005ee1cc7b52d1e4546ae9636d9af1dfcf1bee716d06106a4a58ac605845427b4552de816dee15c82a7bcafc1e36e683186789dfa05485eeb13cb4cc176
+  languageName: node
+  linkType: hard
+
+"@octokit/request@npm:^10.0.16":
+  version: 10.0.19
+  resolution: "@octokit/request@npm:10.0.19"
+  dependencies:
+    "@octokit/endpoint": "npm:^11.0.5"
+    "@octokit/request-error": "npm:^7.1.2"
+    "@octokit/types": "npm:^18.0.0"
+    content-type: "npm:^3.0.0"
+    json-with-bigint: "npm:^3.5.12"
+    universal-user-agent: "npm:^7.0.2"
+  checksum: 10c0/1cabae97ecdd9e4f8401bc1446c67063025218e8449992d0a9f45142df91d4750ebabc2eef44c15c28fb525b380189dc8f242de952fb4efc20f4ee9bd96b2b75
+  languageName: node
+  linkType: hard
+
 "@octokit/request@npm:^6.0.0, @octokit/request@npm:^6.2.3":
   version: 6.2.8
   resolution: "@octokit/request@npm:6.2.8"
@@ -8904,6 +9001,15 @@ __metadata:
   dependencies:
     "@octokit/openapi-types": "npm:^24.2.0"
   checksum: 10c0/f66a401b89d653ec28e5c1529abdb7965752db4d9d40fa54c80e900af4c6bf944af6bd0a83f5b4f1eecb72e3d646899dfb27ffcf272ac243552de7e3b97a038d
+  languageName: node
+  linkType: hard
+
+"@octokit/types@npm:^18.0.0":
+  version: 18.0.0
+  resolution: "@octokit/types@npm:18.0.0"
+  dependencies:
+    "@octokit/openapi-types": "npm:^29.0.1"
+  checksum: 10c0/d7336d2a4176684820388a6c6cf5bc8249672fad1f81f641c6ac30d2da123c0475fb752d3b16edf7cd3715e8fb01d3765c0e2f7ed724a6fbf7f84a1becd04bb5
   languageName: node
   linkType: hard
 
@@ -12189,9 +12295,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@swc/core-darwin-arm64@npm:1.16.32":
+  version: 1.16.32
+  resolution: "@swc/core-darwin-arm64@npm:1.16.32"
+  conditions: os=darwin & cpu=arm64
+  languageName: node
+  linkType: hard
+
 "@swc/core-darwin-x64@npm:1.16.30":
   version: 1.16.30
   resolution: "@swc/core-darwin-x64@npm:1.16.30"
+  conditions: os=darwin & cpu=x64
+  languageName: node
+  linkType: hard
+
+"@swc/core-darwin-x64@npm:1.16.32":
+  version: 1.16.32
+  resolution: "@swc/core-darwin-x64@npm:1.16.32"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
@@ -12203,9 +12323,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@swc/core-linux-arm-gnueabihf@npm:1.16.32":
+  version: 1.16.32
+  resolution: "@swc/core-linux-arm-gnueabihf@npm:1.16.32"
+  conditions: os=linux & cpu=arm
+  languageName: node
+  linkType: hard
+
 "@swc/core-linux-arm64-gnu@npm:1.16.30":
   version: 1.16.30
   resolution: "@swc/core-linux-arm64-gnu@npm:1.16.30"
+  conditions: os=linux & cpu=arm64 & libc=glibc
+  languageName: node
+  linkType: hard
+
+"@swc/core-linux-arm64-gnu@npm:1.16.32":
+  version: 1.16.32
+  resolution: "@swc/core-linux-arm64-gnu@npm:1.16.32"
   conditions: os=linux & cpu=arm64 & libc=glibc
   languageName: node
   linkType: hard
@@ -12217,9 +12351,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@swc/core-linux-arm64-musl@npm:1.16.32":
+  version: 1.16.32
+  resolution: "@swc/core-linux-arm64-musl@npm:1.16.32"
+  conditions: os=linux & cpu=arm64 & libc=musl
+  languageName: node
+  linkType: hard
+
 "@swc/core-linux-ppc64-gnu@npm:1.16.30":
   version: 1.16.30
   resolution: "@swc/core-linux-ppc64-gnu@npm:1.16.30"
+  conditions: os=linux & cpu=ppc64 & libc=glibc
+  languageName: node
+  linkType: hard
+
+"@swc/core-linux-ppc64-gnu@npm:1.16.32":
+  version: 1.16.32
+  resolution: "@swc/core-linux-ppc64-gnu@npm:1.16.32"
   conditions: os=linux & cpu=ppc64 & libc=glibc
   languageName: node
   linkType: hard
@@ -12231,9 +12379,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@swc/core-linux-s390x-gnu@npm:1.16.32":
+  version: 1.16.32
+  resolution: "@swc/core-linux-s390x-gnu@npm:1.16.32"
+  conditions: os=linux & cpu=s390x & libc=glibc
+  languageName: node
+  linkType: hard
+
 "@swc/core-linux-x64-gnu@npm:1.16.30":
   version: 1.16.30
   resolution: "@swc/core-linux-x64-gnu@npm:1.16.30"
+  conditions: os=linux & cpu=x64 & libc=glibc
+  languageName: node
+  linkType: hard
+
+"@swc/core-linux-x64-gnu@npm:1.16.32":
+  version: 1.16.32
+  resolution: "@swc/core-linux-x64-gnu@npm:1.16.32"
   conditions: os=linux & cpu=x64 & libc=glibc
   languageName: node
   linkType: hard
@@ -12245,9 +12407,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@swc/core-linux-x64-musl@npm:1.16.32":
+  version: 1.16.32
+  resolution: "@swc/core-linux-x64-musl@npm:1.16.32"
+  conditions: os=linux & cpu=x64 & libc=musl
+  languageName: node
+  linkType: hard
+
 "@swc/core-win32-arm64-msvc@npm:1.16.30":
   version: 1.16.30
   resolution: "@swc/core-win32-arm64-msvc@npm:1.16.30"
+  conditions: os=win32 & cpu=arm64
+  languageName: node
+  linkType: hard
+
+"@swc/core-win32-arm64-msvc@npm:1.16.32":
+  version: 1.16.32
+  resolution: "@swc/core-win32-arm64-msvc@npm:1.16.32"
   conditions: os=win32 & cpu=arm64
   languageName: node
   linkType: hard
@@ -12259,9 +12435,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@swc/core-win32-ia32-msvc@npm:1.16.32":
+  version: 1.16.32
+  resolution: "@swc/core-win32-ia32-msvc@npm:1.16.32"
+  conditions: os=win32 & cpu=ia32
+  languageName: node
+  linkType: hard
+
 "@swc/core-win32-x64-msvc@npm:1.16.30":
   version: 1.16.30
   resolution: "@swc/core-win32-x64-msvc@npm:1.16.30"
+  conditions: os=win32 & cpu=x64
+  languageName: node
+  linkType: hard
+
+"@swc/core-win32-x64-msvc@npm:1.16.32":
+  version: 1.16.32
+  resolution: "@swc/core-win32-x64-msvc@npm:1.16.32"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
@@ -12315,6 +12505,58 @@ __metadata:
     "@swc/helpers":
       optional: true
   checksum: 10c0/07510c244f75c75d120a12c0a301c26b58a81175bc13c8b5d3d06aca000ed70e69a9724b48d21bd073a57a020b16a9c3a59902b016edd0f3f18a3ca2e63fb677
+  languageName: node
+  linkType: hard
+
+"@swc/core@npm:^1.3.102":
+  version: 1.16.32
+  resolution: "@swc/core@npm:1.16.32"
+  dependencies:
+    "@swc/core-darwin-arm64": "npm:1.16.32"
+    "@swc/core-darwin-x64": "npm:1.16.32"
+    "@swc/core-linux-arm-gnueabihf": "npm:1.16.32"
+    "@swc/core-linux-arm64-gnu": "npm:1.16.32"
+    "@swc/core-linux-arm64-musl": "npm:1.16.32"
+    "@swc/core-linux-ppc64-gnu": "npm:1.16.32"
+    "@swc/core-linux-s390x-gnu": "npm:1.16.32"
+    "@swc/core-linux-x64-gnu": "npm:1.16.32"
+    "@swc/core-linux-x64-musl": "npm:1.16.32"
+    "@swc/core-win32-arm64-msvc": "npm:1.16.32"
+    "@swc/core-win32-ia32-msvc": "npm:1.16.32"
+    "@swc/core-win32-x64-msvc": "npm:1.16.32"
+    "@swc/counter": "npm:^0.1.3"
+    "@swc/types": "npm:^0.1.28"
+  peerDependencies:
+    "@swc/helpers": ">=0.5.17"
+  dependenciesMeta:
+    "@swc/core-darwin-arm64":
+      optional: true
+    "@swc/core-darwin-x64":
+      optional: true
+    "@swc/core-linux-arm-gnueabihf":
+      optional: true
+    "@swc/core-linux-arm64-gnu":
+      optional: true
+    "@swc/core-linux-arm64-musl":
+      optional: true
+    "@swc/core-linux-ppc64-gnu":
+      optional: true
+    "@swc/core-linux-s390x-gnu":
+      optional: true
+    "@swc/core-linux-x64-gnu":
+      optional: true
+    "@swc/core-linux-x64-musl":
+      optional: true
+    "@swc/core-win32-arm64-msvc":
+      optional: true
+    "@swc/core-win32-ia32-msvc":
+      optional: true
+    "@swc/core-win32-x64-msvc":
+      optional: true
+  peerDependenciesMeta:
+    "@swc/helpers":
+      optional: true
+  checksum: 10c0/101ae72f2fd8aaf06553dfbe7ab79ed6a6f51a545b030f776ab5fd5e9f68fe4feead63a80db936e12e610b7c0ea1bca42fa0f356af82e7039e25500ae897f7ac
   languageName: node
   linkType: hard
 
@@ -12408,6 +12650,149 @@ __metadata:
   version: 3.19.17
   resolution: "@tanstack/virtual-core@npm:3.19.17"
   checksum: 10c0/1f08378fe656712982d30b1c7c24f172178440fc4a48ea9fb1ddc6809ebfa14362b2e8bf07ad96c1b63f900fce4556fb149ae89d49dfd8ad78f8b9e1bad9b24c
+  languageName: node
+  linkType: hard
+
+"@temporalio/activity@npm:1.28.0":
+  version: 1.28.0
+  resolution: "@temporalio/activity@npm:1.28.0"
+  dependencies:
+    "@temporalio/client": "npm:1.28.0"
+    "@temporalio/common": "npm:1.28.0"
+  peerDependencies:
+    long: ^5.3.2
+    protobufjs: ^8.7.1
+  checksum: 10c0/b8830c0e47e5a73eb34e8ae88f77104badba441181f3d4d48496a47097e011bc136087fbff43d211a76ed052736e9108f2bfcb95df29f65bee0a65e3200eff4d
+  languageName: node
+  linkType: hard
+
+"@temporalio/client@npm:1.28.0":
+  version: 1.28.0
+  resolution: "@temporalio/client@npm:1.28.0"
+  dependencies:
+    "@grpc/grpc-js": "npm:^1.13.6"
+    "@temporalio/common": "npm:1.28.0"
+    "@temporalio/proto": "npm:1.28.0"
+    nexus-rpc: "npm:^0.0.3"
+    uuid: "npm:^11.1.0"
+  peerDependencies:
+    long: ^5.3.2
+    protobufjs: ^8.7.1
+  checksum: 10c0/29ad49b89d5ffcbf6d27f9a58245fd78323aefa70149de991acb6d6fdb7bfe71bfa1802389888cfcfeef1c6208384cacf7874f77890993ec261031733ecd4fa0
+  languageName: node
+  linkType: hard
+
+"@temporalio/common@npm:1.28.0":
+  version: 1.28.0
+  resolution: "@temporalio/common@npm:1.28.0"
+  dependencies:
+    "@temporalio/proto": "npm:1.28.0"
+    ms: "npm:3.0.0-canary.202508261828"
+    nexus-rpc: "npm:^0.0.3"
+  peerDependencies:
+    long: ^5.3.2
+    protobufjs: ^8.7.1
+  checksum: 10c0/d70c84d938b1840e07826e5980794e95f36f7ecd1f5c61ae0cb90afd3d1979bfe67ab0479361334832ad8109d8fe3e4e2aef72a7a715f9051901d8244234fd4a
+  languageName: node
+  linkType: hard
+
+"@temporalio/core-bridge@npm:1.28.0":
+  version: 1.28.0
+  resolution: "@temporalio/core-bridge@npm:1.28.0"
+  dependencies:
+    "@grpc/grpc-js": "npm:^1.13.6"
+    "@temporalio/common": "npm:1.28.0"
+  peerDependencies:
+    long: ^5.3.2
+    protobufjs: ^8.7.1
+  checksum: 10c0/f0596438e1ff16c429a276f87ce529bf29c7f9a303e7eff146b3415cae97bb61e01aa12afabbddf4f2039af8e7be6f7c8eb40407d998e70311f6278215a314a1
+  languageName: node
+  linkType: hard
+
+"@temporalio/nexus@npm:1.28.0":
+  version: 1.28.0
+  resolution: "@temporalio/nexus@npm:1.28.0"
+  dependencies:
+    "@temporalio/client": "npm:1.28.0"
+    "@temporalio/common": "npm:1.28.0"
+    "@temporalio/proto": "npm:1.28.0"
+    nexus-rpc: "npm:^0.0.3"
+  peerDependencies:
+    long: ^5.3.2
+    protobufjs: ^8.7.1
+  checksum: 10c0/d5e7e2fe523a03e7c79d30633372a7ab3f90a1f57216675e2cc4c462b0a046fa7db2e4024791fb00dc130986822f0a5f6c1969c3115ca58619c6e6ac59e38c66
+  languageName: node
+  linkType: hard
+
+"@temporalio/proto@npm:1.28.0":
+  version: 1.28.0
+  resolution: "@temporalio/proto@npm:1.28.0"
+  dependencies:
+    long: "npm:^5.3.2"
+    protobufjs: "npm:^8.7.1"
+  checksum: 10c0/6f0779001555f967fdeb3f859d7189b121cc756521b5707b13e8f362ff00dd072bd75ecd9f237258fffc7dac816fbf5f96988a953f5dc833cdfd6f06167a9263
+  languageName: node
+  linkType: hard
+
+"@temporalio/testing@npm:1.28.0":
+  version: 1.28.0
+  resolution: "@temporalio/testing@npm:1.28.0"
+  dependencies:
+    "@temporalio/activity": "npm:1.28.0"
+    "@temporalio/client": "npm:1.28.0"
+    "@temporalio/common": "npm:1.28.0"
+    "@temporalio/core-bridge": "npm:1.28.0"
+    "@temporalio/proto": "npm:1.28.0"
+    "@temporalio/worker": "npm:1.28.0"
+    "@temporalio/workflow": "npm:1.28.0"
+  peerDependencies:
+    long: ^5.3.2
+    protobufjs: ^8.7.1
+  checksum: 10c0/ea104138b8ed6dff8d3053a4138953cfab76d966a7bc20305c06d42492f282145f6fedc46a3753eab4f4c1f34d4bf56e399fe1ed367c877a4e8e537ceea098da
+  languageName: node
+  linkType: hard
+
+"@temporalio/worker@npm:1.28.0":
+  version: 1.28.0
+  resolution: "@temporalio/worker@npm:1.28.0"
+  dependencies:
+    "@grpc/grpc-js": "npm:^1.13.6"
+    "@swc/core": "npm:^1.3.102"
+    "@temporalio/activity": "npm:1.28.0"
+    "@temporalio/client": "npm:1.28.0"
+    "@temporalio/common": "npm:1.28.0"
+    "@temporalio/core-bridge": "npm:1.28.0"
+    "@temporalio/nexus": "npm:1.28.0"
+    "@temporalio/proto": "npm:1.28.0"
+    "@temporalio/workflow": "npm:1.28.0"
+    heap-js: "npm:^2.6.0"
+    memfs: "npm:^4.6.0"
+    nexus-rpc: "npm:^0.0.3"
+    rxjs: "npm:^7.8.1"
+    source-map: "npm:^0.7.4"
+    source-map-loader: "npm:^5.0.0"
+    supports-color: "npm:^8.1.1"
+    swc-loader: "npm:^0.2.3"
+    unionfs: "npm:^4.6.0"
+    webpack: "npm:^5.108.4"
+  peerDependencies:
+    long: ^5.3.2
+    protobufjs: ^8.7.1
+  checksum: 10c0/00fadf10417a80699b560ecbf8d6ce2968b7b2305ffaf99c8a6ce20f453d29423b68c76cafcc43a3b379717f1720fb44e5fd173fa47e72efd3f6ee82e74aad23
+  languageName: node
+  linkType: hard
+
+"@temporalio/workflow@npm:1.28.0":
+  version: 1.28.0
+  resolution: "@temporalio/workflow@npm:1.28.0"
+  dependencies:
+    "@temporalio/common": "npm:1.28.0"
+    "@temporalio/proto": "npm:1.28.0"
+    nexus-rpc: "npm:^0.0.3"
+  peerDependencies:
+    long: ^5.3.2
+    protobufjs: ^8.7.1
+  checksum: 10c0/028ffde615b34c085dfa310d29d3e63d92ea620620f0a1937b02dd6916cd2b3746197f871f7bd8ac1d3d89d53ce466c987a3b1aaa89d0b2a486386ec61052fe2
   languageName: node
   linkType: hard
 
@@ -15688,6 +16073,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"before-after-hook@npm:^4.0.0":
+  version: 4.0.0
+  resolution: "before-after-hook@npm:4.0.0"
+  checksum: 10c0/9f8ae8d1b06142bcfb9ef6625226b5e50348bb11210f266660eddcf9734e0db6f9afc4cb48397ee3f5ac0a3728f3ae401cdeea88413f7bed748a71db84657be2
+  languageName: node
+  linkType: hard
+
 "better-sqlite3@npm:^12.0.0":
   version: 12.11.1
   resolution: "better-sqlite3@npm:12.11.1"
@@ -17084,6 +17476,13 @@ __metadata:
   version: 2.1.0
   resolution: "content-type@npm:2.1.0"
   checksum: 10c0/f5d420f55fd0c7a7f7cbae9637777ce67a074aa79b489d8d9fee8599089592b5f8bb194e1d6885741fee20271034baca0d68d5419535b52d070c4f7e39f4b448
+  languageName: node
+  linkType: hard
+
+"content-type@npm:^3.0.0":
+  version: 3.1.1
+  resolution: "content-type@npm:3.1.1"
+  checksum: 10c0/a9ff3f2afac5aae1356f545e19fc0d6dca644ee3bf694b788f178185954bfe46ba51ca309950e40e07681290da0b7934652fdb5b7fa4ec1e7d43cb71bd703e1f
   languageName: node
   linkType: hard
 
@@ -18676,6 +19075,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"enhanced-resolve@npm:^5.27.2":
+  version: 5.27.3
+  resolution: "enhanced-resolve@npm:5.27.3"
+  dependencies:
+    graceful-fs: "npm:^4.2.4"
+    tapable: "npm:^2.3.3"
+  checksum: 10c0/6eb5548c36ce22557ff30a1f59cd78cb8c72e98cc64f61fc93e360d772b004dbd84d73ae4b32da9583527be0dfe8385d01cedd55819891b616aa06108fdbcbea
+  languageName: node
+  linkType: hard
+
 "entities@npm:^2.0.0":
   version: 2.2.0
   resolution: "entities@npm:2.2.0"
@@ -18936,7 +19345,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"esbuild@npm:^0.28.1":
+"esbuild@npm:^0.28.0, esbuild@npm:^0.28.1":
   version: 0.28.2
   resolution: "esbuild@npm:0.28.2"
   dependencies:
@@ -20433,7 +20842,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fs-monkey@npm:^1.0.4":
+"fs-monkey@npm:^1.0.0, fs-monkey@npm:^1.0.4":
   version: 1.1.0
   resolution: "fs-monkey@npm:1.1.0"
   checksum: 10c0/45596fe14753ae8f3fa180724106383de68c8de2836eb24d1647cacf18a6d05335402f3611d32e00234072a60d2f3371024c00cd295593bfbce35b84ff9f6a34
@@ -21332,6 +21741,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"heap-js@npm:^2.6.0":
+  version: 2.7.3
+  resolution: "heap-js@npm:2.7.3"
+  checksum: 10c0/11c2637a74809ffb4257602b8ba6e98933276103c0c081e6fa5a17b4b298df3d2c115d1f0b6d0f70d4f62b745955cd22186b91ec5d195292d9b36cc9ad9fc006
+  languageName: node
+  linkType: hard
+
 "helmet@npm:^6.0.0":
   version: 6.2.0
   resolution: "helmet@npm:6.2.0"
@@ -21776,6 +22192,15 @@ __metadata:
   dependencies:
     "@babel/runtime": "npm:^7.20.6"
   checksum: 10c0/a284f8d805ebad77114a830e60d5c59485a7f4d45179761f877249b63035572cff4103e5b4702669dff1a0e03b4e8b6df377bc871935f8215e43fd97e8e9e910
+  languageName: node
+  linkType: hard
+
+"iconv-lite@npm:^0.6.3":
+  version: 0.6.3
+  resolution: "iconv-lite@npm:0.6.3"
+  dependencies:
+    safer-buffer: "npm:>= 2.1.2 < 3.0.0"
+  checksum: 10c0/98102bc66b33fcf5ac044099d1257ba0b7ad5e3ccd3221f34dd508ab4070edff183276221684e1e0555b145fce0850c9f7d2b60a9fcac50fbb4ea0d6e845a3b1
   languageName: node
   linkType: hard
 
@@ -23639,6 +24064,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"json-with-bigint@npm:^3.5.12":
+  version: 3.5.14
+  resolution: "json-with-bigint@npm:3.5.14"
+  checksum: 10c0/de11ef824969a48fde760dbd13c8f15087feda74efed35d1eeb60836f77a6fc4142d4675ebb90d8d14c2653c1a34b5016f6c5574c07fa45536e7a5cdff44e536
+  languageName: node
+  linkType: hard
+
 "json-with-bigint@npm:^3.5.3":
   version: 3.5.13
   resolution: "json-with-bigint@npm:3.5.13"
@@ -24938,7 +25370,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"memfs@npm:^4.43.1, memfs@npm:^4.80.1":
+"memfs@npm:^4.43.1, memfs@npm:^4.6.0, memfs@npm:^4.80.1":
   version: 4.80.1
   resolution: "memfs@npm:4.80.1"
   dependencies:
@@ -25558,6 +25990,52 @@ __metadata:
   languageName: node
   linkType: hard
 
+"minimizer-webpack-plugin@npm:^5.16.1":
+  version: 5.16.2
+  resolution: "minimizer-webpack-plugin@npm:5.16.2"
+  dependencies:
+    jest-worker: "npm:^27.4.5"
+    schema-utils: "npm:^4.8.5"
+    terser: "npm:^5.51.0"
+  peerDependencies:
+    webpack: ^5.1.0
+  peerDependenciesMeta:
+    "@minify-html/node":
+      optional: true
+    "@napi-rs/image":
+      optional: true
+    "@swc/core":
+      optional: true
+    "@swc/css":
+      optional: true
+    "@swc/html":
+      optional: true
+    clean-css:
+      optional: true
+    cssnano:
+      optional: true
+    csso:
+      optional: true
+    esbuild:
+      optional: true
+    html-minifier-terser:
+      optional: true
+    imagemin:
+      optional: true
+    lightningcss:
+      optional: true
+    postcss:
+      optional: true
+    sharp:
+      optional: true
+    svgo:
+      optional: true
+    uglify-js:
+      optional: true
+  checksum: 10c0/bfa90a55ab47a206a86a1f80c606c71d7f7a55b54b3ea2c303a2ea80089a3e828a9000b93ba02c3c1aa37940477d6a4e1df293899b31ac8adcf12bb16021044c
+  languageName: node
+  linkType: hard
+
 "minimizer-webpack-plugin@npm:^5.7.0":
   version: 5.15.0
   resolution: "minimizer-webpack-plugin@npm:5.15.0"
@@ -25767,6 +26245,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"ms@npm:3.0.0-canary.202508261828":
+  version: 3.0.0-canary.202508261828
+  resolution: "ms@npm:3.0.0-canary.202508261828"
+  checksum: 10c0/d4921b3e2c46daa0a4119efcf7cfd6b0d75ab1d572314bc026c2403aa3e4a7f1e35f0db06979eaa2700f80494469e72587b25b7083d1d9386af30c4130fc1a2d
+  languageName: node
+  linkType: hard
+
 "multer@npm:^2.0.2":
   version: 2.5.0
   resolution: "multer@npm:2.5.0"
@@ -25972,6 +26457,13 @@ __metadata:
   version: 2.1.2
   resolution: "netmask@npm:2.1.2"
   checksum: 10c0/229c8a0508e44071e22af5abe09855f4c38e03da345c28900d6ceffb4ccf60e6f6d1336f38ff362b09c64197cde6dbcb13dece1d16a3fd19d6b610dca8384023
+  languageName: node
+  linkType: hard
+
+"nexus-rpc@npm:^0.0.3":
+  version: 0.0.3
+  resolution: "nexus-rpc@npm:0.0.3"
+  checksum: 10c0/36ca4aafe11391250f97cfd2ce7172dba0ccf19c0e47d319d683f18ac87b7fefc906e8070cc163d15ca50f0eb199c7202ecec2f7df8245fb42ff2d3901e0f3ad
   languageName: node
   linkType: hard
 
@@ -30380,7 +30872,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"rxjs@npm:7.8.2, rxjs@npm:^7.5.5":
+"rxjs@npm:7.8.2, rxjs@npm:^7.5.5, rxjs@npm:^7.8.1":
   version: 7.8.2
   resolution: "rxjs@npm:7.8.2"
   dependencies:
@@ -30570,6 +31062,25 @@ __metadata:
   bin:
     schema-utils: bin/schema-utils.js
   checksum: 10c0/ec6a7d22cd16e66ba1d8944856c1edb2eb4494b5502c8bfc8717f7f4b1ad7de9703ae03bc47e750787214b08f42941711979b28f12ab0f13b59d9729bd379d04
+  languageName: node
+  linkType: hard
+
+"schema-utils@npm:^4.8.7":
+  version: 4.8.7
+  resolution: "schema-utils@npm:4.8.7"
+  dependencies:
+    "@types/json-schema": "npm:^7.0.15"
+    ajv: "npm:^8.20.0"
+    ajv-formats: "npm:^3.0.1"
+    ajv-keywords: "npm:^5.1.0"
+  peerDependencies:
+    webpack: ^5.0.0
+  peerDependenciesMeta:
+    webpack:
+      optional: true
+  bin:
+    schema-utils: bin/schema-utils.js
+  checksum: 10c0/99cc0692636d4266ffa040fd0e3e5000744c8024322c81ed7738122b2b06c0373f776c26e69caaba0234e5dfb0b2439b8ab06c0201a28f759cce4956d461103c
   languageName: node
   linkType: hard
 
@@ -31058,10 +31569,22 @@ __metadata:
   languageName: node
   linkType: hard
 
-"source-map-js@npm:^1.2.1, source-map-js@npm:^1.2.4":
+"source-map-js@npm:^1.0.2, source-map-js@npm:^1.2.1, source-map-js@npm:^1.2.4":
   version: 1.3.0
   resolution: "source-map-js@npm:1.3.0"
   checksum: 10c0/c74634dba914a96d6da21a7adb0a9830f5c42d23e9f63ab7d07d13c1668ea152544ae5ea84de0b111e8c7f1830beb6293587c5649c7e896cb06743b23aba4545
+  languageName: node
+  linkType: hard
+
+"source-map-loader@npm:^5.0.0":
+  version: 5.0.0
+  resolution: "source-map-loader@npm:5.0.0"
+  dependencies:
+    iconv-lite: "npm:^0.6.3"
+    source-map-js: "npm:^1.0.2"
+  peerDependencies:
+    webpack: ^5.72.1
+  checksum: 10c0/104c1c2620903e839adb4ec4f2356aa2184151a465855c9b8357aa4f2d215119b2917404c8746b19dd46fac4f2f0be3f69d56c32cb9ae6ba9b42eddd912944e7
   languageName: node
   linkType: hard
 
@@ -31096,7 +31619,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"source-map@npm:^0.7.3":
+"source-map@npm:^0.7.3, source-map@npm:^0.7.4":
   version: 0.7.6
   resolution: "source-map@npm:0.7.6"
   checksum: 10c0/59f6f05538539b274ba771d2e9e32f6c65451982510564438e048bc1352f019c6efcdc6dd07909b1968144941c14015c2c7d4369fb7c4d7d53ae769716dcc16c
@@ -32037,7 +32560,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tapable@npm:^2.0.0, tapable@npm:^2.2.1, tapable@npm:^2.3.0, tapable@npm:^2.3.3, tapable@npm:^2.3.4":
+"tapable@npm:^2.0.0, tapable@npm:^2.2.1, tapable@npm:^2.3.0, tapable@npm:^2.3.3, tapable@npm:^2.3.4, tapable@npm:^2.3.5":
   version: 2.3.6
   resolution: "tapable@npm:2.3.6"
   checksum: 10c0/68452c4d7aa5c43d7fca2e6ae6e34681f6a82aa6f3aaf1ce3d61d56aa1450ee3bd1c3d5d6abb515b498ab1bcb5edc7ef433d016373b55ea6f8f34dabab34064a
@@ -33033,6 +33556,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"unionfs@npm:^4.6.0":
+  version: 4.6.0
+  resolution: "unionfs@npm:4.6.0"
+  dependencies:
+    fs-monkey: "npm:^1.0.0"
+  checksum: 10c0/f20377df8eaff887d4f6b3f125841ed8aac0dbb1da4ca05cf7c8a7231e8a18fd7d3932b3f3ad3d14f811b248d60b3720539a6c3bfe373355a69b35435e1f728f
+  languageName: node
+  linkType: hard
+
 "unist-util-generated@npm:^2.0.0":
   version: 2.0.1
   resolution: "unist-util-generated@npm:2.0.1"
@@ -33102,6 +33634,13 @@ __metadata:
   version: 6.0.1
   resolution: "universal-user-agent@npm:6.0.1"
   checksum: 10c0/5c9c46ffe19a975e11e6443640ed4c9e0ce48fcc7203325757a8414ac49940ebb0f4667f2b1fa561489d1eb22cb2d05a0f7c82ec20c5cba42e58e188fb19b187
+  languageName: node
+  linkType: hard
+
+"universal-user-agent@npm:^7.0.0, universal-user-agent@npm:^7.0.2":
+  version: 7.0.3
+  resolution: "universal-user-agent@npm:7.0.3"
+  checksum: 10c0/6043be466a9bb96c0ce82392842d9fddf4c37e296f7bacc2cb25f47123990eb436c82df824644f9c5070a94dbdb117be17f66d54599ab143648ec57ef93dbcc8
   languageName: node
   linkType: hard
 
@@ -33418,6 +33957,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"uuid@npm:^11.1.0":
+  version: 11.1.1
+  resolution: "uuid@npm:11.1.1"
+  bin:
+    uuid: dist/esm/bin/uuid
+  checksum: 10c0/9e3af58eba872ece5a5e76f4773a94fc78a0ef2c2444c38dbe6b42f41dadf76c01850fd783604f27986f6195e6286aef064d45987d401b2a33127b98ddf7c0c5
+  languageName: node
+  linkType: hard
+
 "uuid@npm:^3.4.0":
   version: 3.4.0
   resolution: "uuid@npm:3.4.0"
@@ -33618,6 +34166,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"watchpack@npm:^2.6.4":
+  version: 2.8.1
+  resolution: "watchpack@npm:2.8.1"
+  dependencies:
+    graceful-fs: "npm:^4.1.2"
+  checksum: 10c0/2811b870ffaa24abf472b8f9225a423e55b97f96024ff7a0dcfb7afee69ae4e07b87d41b1dc31ce5d6b64afd213e23438f1f1474217d5fbdb2cfa199d91eb500
+  languageName: node
+  linkType: hard
+
 "wbuf@npm:^1.1.0, wbuf@npm:^1.7.3":
   version: 1.7.3
   resolution: "wbuf@npm:1.7.3"
@@ -33732,6 +34289,42 @@ __metadata:
   version: 3.7.1
   resolution: "webpack-sources@npm:3.7.1"
   checksum: 10c0/5d47cfa230e28ecb4d67f618d6e30e3b8ad0aa0ca8bec7515540f371e740a54505f1807689c9041150dd0dd637425102c92e308c00f8d3c17d5f3e3d26cb56c2
+  languageName: node
+  linkType: hard
+
+"webpack-sources@npm:^3.8.0":
+  version: 3.8.1
+  resolution: "webpack-sources@npm:3.8.1"
+  checksum: 10c0/824f586656285656a83565a788016dba76c66c1cf4bc4e20370449905b5d2fbf60e52a85585ee527df5b909612fa6eb7592b193f2212ffae76768e1716acb8f4
+  languageName: node
+  linkType: hard
+
+"webpack@npm:^5.108.4":
+  version: 5.114.3
+  resolution: "webpack@npm:5.114.3"
+  dependencies:
+    "@types/estree": "npm:^1.0.8"
+    "@types/json-schema": "npm:^7.0.15"
+    "@webassemblyjs/ast": "npm:^1.14.1"
+    "@webassemblyjs/wasm-edit": "npm:^1.14.1"
+    "@webassemblyjs/wasm-parser": "npm:^1.14.1"
+    browserslist: "npm:^4.28.1"
+    chrome-trace-event: "npm:^1.0.2"
+    enhanced-resolve: "npm:^5.27.2"
+    events: "npm:^3.2.0"
+    graceful-fs: "npm:^4.2.11"
+    mime-db: "npm:^1.54.0"
+    minimizer-webpack-plugin: "npm:^5.16.1"
+    schema-utils: "npm:^4.8.7"
+    tapable: "npm:^2.3.5"
+    watchpack: "npm:^2.6.4"
+    webpack-sources: "npm:^3.8.0"
+  peerDependenciesMeta:
+    webpack-cli:
+      optional: true
+  bin:
+    webpack: bin/webpack.js
+  checksum: 10c0/3f06a3df2230ef9aa309150301e078ac591d32b36523d4c8343138c3c0f36bdda1ce3aec2415ddb2b3fc5bfb199bdc43817ec22228f7e551dbceb170c3617a6c
   languageName: node
   linkType: hard
 

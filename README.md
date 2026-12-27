@@ -44,6 +44,12 @@ yarn start
 `packages/dev-backend` runs these plugins with example data and mock users, for
 working on them without signing in through Google.
 
+## Background jobs
+
+[temporal](temporal/README.md) has a Docker Compose stack for
+[Temporal](https://temporal.io) and a worker for jobs around Backstage: cloud
+resource imports, and changes to an entity's repo as a pull request or a push.
+
 ### npm packages
 
 The plugins are published to npm and versioned separately from the app:

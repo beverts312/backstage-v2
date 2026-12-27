@@ -6,7 +6,8 @@
     "plugins/*/src",
     "plugins/*/config.d.ts",
     "plugins/*/dev",
-    "plugins/*/migrations"
+    "plugins/*/migrations",
+    "temporal/worker/src"
   ],
   "exclude": ["node_modules"],
   "compilerOptions": {

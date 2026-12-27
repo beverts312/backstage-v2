@@ -1,0 +1,44 @@
+{
+  "name": "@internal/temporal-worker",
+  "version": "0.0.0",
+  "license": "UNLICENSED",
+  "private": true,
+  "description": "Temporal worker for Backstage jobs: cloud resource imports and changes to entities' repos",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/beverts312/backstage-v2",
+    "directory": "temporal/worker"
+  },
+  "backstage": {
+    "role": "node-library"
+  },
+  "scripts": {
+    "bundle": "node scripts/bundle.mjs",
+    "lint": "backstage-cli package lint",
+    "test": "backstage-cli package test",
+    "clean": "backstage-cli package clean"
+  },
+  "dependencies": {
+    "@backstage/catalog-client": "^1.16.4",
+    "@backstage/catalog-model": "^1.10.3",
+    "@beverts312/backstage-plugin-cloud-resources-import": "workspace:^",
+    "@beverts312/backstage-plugin-cloud-resources-import-cloudflare": "workspace:^",
+    "@octokit/core": "^7.0.0",
+    "@temporalio/activity": "1.28.0",
+    "@temporalio/client": "1.28.0",
+    "@temporalio/common": "1.28.0",
+    "@temporalio/worker": "1.28.0",
+    "@temporalio/workflow": "1.28.0",
+    "esbuild": "^0.28.0",
+    "long": "^5.3.2",
+    "protobufjs": "^8.7.1",
+    "yaml": "^2.0.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.36.8",
+    "@temporalio/testing": "1.28.0"
+  }
+}
