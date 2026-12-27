@@ -1,0 +1,56 @@
+/*
+ * Spectrum Noir colors for components from @backstage/ui, which read these
+ * tokens rather than the Material UI theme in spectrumNoir.ts. Status colors
+ * keep their dark theme defaults.
+ */
+[data-theme-mode='dark'][data-theme-name='spectrum-noir'] {
+  --bui-ring: #a78bfa;
+
+  --bui-bg-app: #070808;
+  --bui-bg-neutral-1: #121312;
+  --bui-bg-neutral-2: #1c1d1c;
+  --bui-bg-neutral-3: #262726;
+  --bui-bg-neutral-4: #303130;
+
+  --bui-fg-primary: #f4f4f5;
+  --bui-fg-secondary: #a1a1aa;
+  --bui-fg-disabled: #63636b;
+
+  --bui-border-1: #27272a;
+  --bui-border-2: #52525b;
+
+  --bui-accent-bg: #8b5cf6;
+  --bui-accent-bg-hover: #a78bfa;
+  --bui-accent-bg-disabled: #3b2a66;
+  --bui-accent-fg: #070808;
+  --bui-accent-fg-disabled: #8f7fb8;
+
+  /* Deprecated names for the accent tokens, still used by some components */
+  --bui-bg-solid: #8b5cf6;
+  --bui-bg-solid-hover: #a78bfa;
+  --bui-bg-solid-pressed: #a78bfa;
+  --bui-bg-solid-disabled: #3b2a66;
+  --bui-fg-solid: #070808;
+  --bui-fg-solid-disabled: #8f7fb8;
+}
+
+/* The rainbow line that BackstageHeader gets from spectrumNoir.ts */
+[data-theme-name='spectrum-noir'] .bui-PluginHeader {
+  border-bottom: 2px solid transparent;
+  border-image: linear-gradient(
+      90deg,
+      #fd0704,
+      #fd8a03,
+      #f5e90a,
+      #30d506,
+      #0a48f5,
+      #6d15d5,
+      #b305b8
+    )
+    1;
+}
+
+/* Otherwise the header's own divider shows as a second line above the rainbow */
+[data-theme-name='spectrum-noir'] .bui-PluginHeader > * {
+  border-bottom: none;
+}

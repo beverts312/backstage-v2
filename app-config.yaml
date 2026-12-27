@@ -6,6 +6,10 @@ app:
   packages: all
 
   extensions:
+    # Listed first so it is the theme used when the OS prefers dark. The default
+    # for first-time visitors is set in packages/app/public/theme.js.
+    - theme:app/spectrum-noir
+
     # Default landing page configuration.
     # The catalog is mounted at /catalog by default but is overridden here to
     # serve as the root page. To switch to the Home page, comment out the
