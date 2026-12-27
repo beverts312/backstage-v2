@@ -17,6 +17,8 @@ integrations:
       token: fake-token
 
 catalog:
+  # The fake GitHub has no rate limit. This is merged with the root config's.
+  processingInterval: { minutes: 2 }
   # Replaces the root locations, which need a GitHub token.
   locations:
     # In the fake GitHub's catalog repo.
