@@ -1,6 +1,7 @@
 import { CatalogActivityDeps, createCatalogActivities } from './catalog';
 import { CheckoutDeps, createCheckoutActivities } from './checkout';
 import { CloudImportDeps, createCloudImportActivities } from './cloudImport';
+import { createHelloActivities } from './hello';
 import { PublishDeps, createPublishActivities } from './publish';
 
 export type ActivityDeps = CatalogActivityDeps &
@@ -17,6 +18,7 @@ export function createActivities(deps: ActivityDeps) {
     ...createCheckoutActivities(deps),
     ...createPublishActivities(deps),
     ...createCloudImportActivities(deps),
+    ...createHelloActivities(),
     /** Pick a worker: whichever takes this from the shared queue. */
     async getWorkerTaskQueue(): Promise<string> {
       return deps.ownTaskQueue;

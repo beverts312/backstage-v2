@@ -2,3 +2,4 @@
 // registers each function this file exports.
 export { cloudResourcesImportWorkflow } from './cloudResourcesImport';
 export { entityRepoWorkflow } from './entityRepo';
+export { helloWorldWorkflow } from './helloWorld';

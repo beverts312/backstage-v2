@@ -289,6 +289,18 @@ describe('workflows', () => {
     });
   });
 
+  it.each([
+    [{ name: 'Backstage' }, 'Hello, Backstage!'],
+    [{}, 'Hello, world!'],
+    [undefined, 'Hello, world!'],
+  ])('says hello for %j', async (i, expected) => {
+    await expect(
+      withWorker(async start =>
+        (await start('helloWorldWorkflow', i)).result(),
+      ),
+    ).resolves.toBe(expected);
+  });
+
   describe('cloudResourcesImportWorkflow', () => {
     const importRun = (i: object, request?: any) =>
       withWorker(
