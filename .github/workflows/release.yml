@@ -1,16 +1,18 @@
 name: Release
 
 # Versions and publishes the plugins in plugins/ with Changesets.
-# - With pending changesets on main: opens or updates the "Version Packages" PR.
-# - When that PR merges: builds and publishes the changed plugins to npm,
+# Runs on demand: Actions → Release → Run workflow, on main. A release takes
+# two runs:
+# - With pending changesets on main: opens or updates the
+#   "chore: version packages" PR.
+# - After that PR merges: builds and publishes the changed plugins to npm,
 #   pushes `<pkg>@<version>` tags and creates GitHub releases.
 # Publishes with npm trusted publishing (OIDC), so no npm token is stored;
 # each package needs a trusted publisher on npmjs.com. See "Releasing
 # plugins" in the README.
 
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -24,6 +26,8 @@ permissions:
 
 jobs:
   release:
+    # A manual run can pick any branch; only release from main.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
