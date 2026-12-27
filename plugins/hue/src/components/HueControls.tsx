@@ -1,56 +1,25 @@
-import { ResponseError } from '@backstage/errors';
 import { usePermission } from '@backstage/plugin-permission-react';
-import { Alert, Flex, Skeleton, Slider, Switch, Text } from '@backstage/ui';
 import {
+  Alert,
+  Button,
+  Flex,
+  Skeleton,
+  Slider,
+  Switch,
+  Text,
+} from '@backstage/ui';
+import {
+  HueResourceWithState,
   hueStateControlPermission,
   HueStateChange,
   HueTargetRef,
 } from '@beverts312/backstage-plugin-hue-common';
+import { RiArrowDownSLine, RiArrowUpSLine } from '@remixicon/react';
 import { useId, useState } from 'react';
 import { useHueTarget } from '../useHueTarget';
+import { LoadError, messageOf } from './LoadError';
 
 const TEMPERATURE_STEP = 50;
-
-/** The backend's own message, rather than that a request failed. */
-const messageOf = (error: Error) =>
-  ResponseError.is(error) ? error.cause.message : error.message;
-
-function LoadError({ error }: { error: Error }) {
-  const status = ResponseError.is(error) ? error.statusCode : undefined;
-  if (status === 503) {
-    return (
-      <Alert
-        status="warning"
-        icon
-        role="status"
-        title="The Hue bridge is offline"
-        description="The controls come back when it does."
-      />
-    );
-  }
-  if (status === 403) {
-    return <Alert status="info" icon title="You are not allowed to see this" />;
-  }
-  if (status === 404) {
-    return (
-      <Alert
-        status="warning"
-        icon
-        title="Not found on the Hue bridge"
-        description="It may have been removed in the Hue app."
-      />
-    );
-  }
-  return (
-    <Alert
-      status="danger"
-      icon
-      role="alert"
-      title="Could not get the state"
-      description={messageOf(error)}
-    />
-  );
-}
 
 function ColorField(props: {
   value: string | undefined;
@@ -82,8 +51,17 @@ function ColorField(props: {
  *
  * @public
  */
-export function HueControls({ target }: { target: HueTargetRef }) {
-  const { snapshot, change } = useHueTarget(target);
+export function HueControls(props: {
+  target: HueTargetRef;
+  /** Shown until the current state is loaded. */
+  initial?: HueResourceWithState;
+  /** `compact` puts color and temperature behind a button. */
+  variant?: 'full' | 'compact';
+}) {
+  const { target, initial, variant = 'full' } = props;
+  const isCompact = variant === 'compact';
+  const { snapshot, change } = useHueTarget(target, initial);
+  const [isExpanded, setExpanded] = useState(false);
   const permission = usePermission({ permission: hueStateControlPermission });
   // A group's state has no color or temperature, so show what was last set.
   const [groupWhite, setGroupWhite] = useState<
@@ -120,6 +98,8 @@ export function HueControls({ target }: { target: HueTargetRef }) {
     temperatureHint = 'Lights may differ. Moving this sets them all.';
   }
   const { temperature } = capabilities;
+  const hasWhiteOrColor = capabilities.color || Boolean(temperature);
+  const showWhiteAndColor = !isCompact || isExpanded;
   const minTemperature =
     temperature &&
     Math.ceil(temperature.min / TEMPERATURE_STEP) * TEMPERATURE_STEP;
@@ -165,7 +145,19 @@ export function HueControls({ target }: { target: HueTargetRef }) {
           onChange={brightness => change({ brightness: brightness as number })}
         />
       )}
-      {temperature && (
+      {isCompact && hasWhiteOrColor && (
+        <Button
+          size="small"
+          variant="secondary"
+          iconEnd={isExpanded ? <RiArrowUpSLine /> : <RiArrowDownSLine />}
+          aria-expanded={isExpanded}
+          onPress={() => setExpanded(!isExpanded)}
+          style={{ alignSelf: 'flex-start' }}
+        >
+          {capabilities.color ? 'Color and white' : 'White'}
+        </Button>
+      )}
+      {showWhiteAndColor && temperature && (
         <Slider
           label="White temperature"
           secondaryLabel="kelvin"
@@ -178,19 +170,19 @@ export function HueControls({ target }: { target: HueTargetRef }) {
           onChange={value => setWhite({ temperature: value as number })}
         />
       )}
-      {capabilities.color && (
+      {showWhiteAndColor && capabilities.color && (
         <ColorField
           value={white.color}
           isDisabled={isDisabled}
           onChange={color => setWhite({ color })}
         />
       )}
-      {isGroup && (capabilities.color || temperature) && (
+      {showWhiteAndColor && isGroup && hasWhiteOrColor && (
         <Text variant="body-small" color="secondary">
           Color and temperature apply to every light that supports them.
         </Text>
       )}
-      {!permission.loading && !permission.allowed && (
+      {!isCompact && !permission.loading && !permission.allowed && (
         <Text variant="body-small" color="secondary">
           You can see this, but not control it.
         </Text>

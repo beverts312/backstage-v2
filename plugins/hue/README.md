@@ -21,6 +21,23 @@ plugin automatically. Then
 For live updates, install `@backstage/plugin-signals` and its backend too.
 Without them, the state is refreshed every 30 seconds.
 
+## Lights page
+
+`/hue` has all lights by room, then those in no room, and the zones. Each room
+and zone has a control for all of its lights. The filter finds lights, rooms and
+zones by name, and names link to the entities.
+
+![The lights page](docs/page.png)
+
+It is in the sidebar as Lights, for everyone who is signed in. To leave it out,
+or change its path or title:
+
+```yaml
+app:
+  extensions:
+    - page:hue: false
+```
+
 ## Controls card
 
 `entity-card:hue/controls` is on the entity page of lights, rooms and zones. It

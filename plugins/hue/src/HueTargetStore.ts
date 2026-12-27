@@ -62,7 +62,6 @@ export function applyChange(state: HueState, change: HueStateChange): HueState {
  * its last position always wins.
  */
 export class HueTargetStore {
-  private resource?: HueResourceWithState;
   private loadError?: Error;
   private changeError?: Error;
   private sending?: HueStateChange;
@@ -73,9 +72,10 @@ export class HueTargetStore {
   private stopped = false;
 
   constructor(
-    private readonly api: HueApi,
+    private readonly api: Pick<HueApi, 'getResource' | 'changeState'>,
     private readonly target: HueTargetRef,
     private readonly onUpdate: (snapshot: HueTargetSnapshot) => void,
+    private resource?: HueResourceWithState,
   ) {}
 
   /** Nothing is reported after this. A change being dragged is still sent. */

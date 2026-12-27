@@ -269,6 +269,24 @@ describe('HueControlsCard', () => {
     expect(unsubscribe).toHaveBeenCalled();
   });
 
+  it('catches up on what changed before signals were connected', async () => {
+    jest.useFakeTimers({ advanceTimers: true });
+    try {
+      const { backend } = await render();
+      await power();
+      backend.resource = {
+        ...backend.resource,
+        state: { on: false, brightness: 60, reachable: true },
+      };
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(2_000);
+      });
+      expect(await power()).not.toBeChecked();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('renders nothing for other entities', async () => {
     await render({ entity: entity('hue-accessory') });
     expect(screen.queryByText('Controls')).not.toBeInTheDocument();

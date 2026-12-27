@@ -7,4 +7,4 @@
 export { huePlugin as default } from './plugin';
 export { hueApiRef, HueClient } from './api';
 export type { HueApi } from './api';
-export { HueControls, HueControlsCard } from './components';
+export { HueControls, HueControlsCard, HuePage } from './components';
