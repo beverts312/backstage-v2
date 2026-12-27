@@ -5,8 +5,8 @@
 //   yarn import:cloud google           shows what would change
 //   yarn import:cloud google --pr      opens or updates the pull request
 //
-// The name is a config in temporal/config/imports. Google uses your gcloud
-// login, Cloudflare uses CLOUDFLARE_API_TOKEN, and GitHub uses GITHUB_TOKEN or
+// The name is a config in temporal/config/imports. AWS uses AWS_PROFILE, Google
+// uses your gcloud login, Cloudflare uses CLOUDFLARE_API_TOKEN, and GitHub uses GITHUB_TOKEN or
 // your gh login.
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile } from 'node:fs/promises';
@@ -23,9 +23,12 @@ const ASSET_ROLE = 'roles/cloudasset.viewer';
 // Google counts API calls against a project. It needs the Cloud Asset API.
 const QUOTA_PROJECT = process.env.GOOGLE_QUOTA_PROJECT || 'main-411208';
 
+// In the management account, so it can reach every other one.
+const AWS_PROFILE = 'AdministratorAccess2-500664327072';
+
 const USAGE = `Usage: yarn import:cloud <config> [--pr | --setup]
 
-  <config>   a file in temporal/config/imports, such as google or cloudflare
+  <config>   a file in temporal/config/imports, such as aws or google
   (no flag)  show what would change, without changing anything
   --pr       open or update the import's pull request
   --setup    google only: turn on the API and role it needs, asking first`;
@@ -54,6 +57,19 @@ function gcloud(...args) {
       throw new UserError('Sign in to Google first: gcloud auth login');
     }
     throw e;
+  }
+}
+
+/** Picks the AWS login, and checks that it still works. */
+function useAwsLogin() {
+  if (process.env.AWS_ACCESS_KEY_ID) return;
+  process.env.AWS_PROFILE ||= AWS_PROFILE;
+  try {
+    run('aws', ['sts', 'get-caller-identity']);
+  } catch (e) {
+    throw new UserError(
+      `${e.message}\n\nSign in to AWS first: aws sso login --profile ${process.env.AWS_PROFILE}`,
+    );
   }
 }
 
@@ -155,6 +171,7 @@ async function loadImporter() {
     stdin: {
       contents: `
         export * from '${plugin}';
+        export { createAwsProvider } from '${plugin}-aws';
         export { createCloudflareProvider } from '${plugin}-cloudflare';
         export { createGoogleProvider } from '${plugin}-google';
         export { Octokit } from '@octokit/core';
@@ -178,6 +195,7 @@ async function importResources(name, openPullRequest) {
   });
   const importer = await loadImporter();
   const config = importer.parseImportConfig(importer.parse(text));
+  if (config.sources.some(s => s.vendor === 'aws')) useAwsLogin();
   const logger = { info: console.error, warn: console.error };
 
   console.error(`Scanning ${config.sources.map(s => s.vendor).join(', ')}...`);
@@ -185,6 +203,7 @@ async function importResources(name, openPullRequest) {
     config,
     logger,
     providers: [
+      importer.createAwsProvider(),
       importer.createCloudflareProvider(),
       importer.createGoogleProvider({ auth: gcloudAuth() }),
     ],

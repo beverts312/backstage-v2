@@ -69,7 +69,8 @@ Changes to those files apply to the next run, without a restart. `dryRun` return
 request. `allowMassDelete` skips the limit on deletions. Don't run two imports
 of one config at once, as they share a branch.
 
-Cloudflare needs `CLOUDFLARE_API_TOKEN` in `.env`, and Google needs
+In `.env`, AWS needs `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`,
+Cloudflare needs `CLOUDFLARE_API_TOKEN`, and Google needs
 `GOOGLE_CREDENTIALS_FILE`. Add new providers to `providers` in
 `worker/src/index.ts`.
 

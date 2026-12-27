@@ -24,6 +24,7 @@
     "@backstage/catalog-client": "^1.16.4",
     "@backstage/catalog-model": "^1.10.3",
     "@beverts312/backstage-plugin-cloud-resources-import": "workspace:^",
+    "@beverts312/backstage-plugin-cloud-resources-import-aws": "workspace:^",
     "@beverts312/backstage-plugin-cloud-resources-import-cloudflare": "workspace:^",
     "@beverts312/backstage-plugin-cloud-resources-import-google": "workspace:^",
     "@octokit/core": "^7.0.0",

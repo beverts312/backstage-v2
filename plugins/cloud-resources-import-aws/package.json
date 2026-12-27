@@ -1,0 +1,69 @@
+{
+  "name": "@beverts312/backstage-plugin-cloud-resources-import-aws",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "description": "AWS provider for the cloud resources importer: organizations, organizational units, accounts and their resources",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "publishConfig": {
+    "access": "public",
+    "main": "dist/index.cjs.js",
+    "types": "dist/index.d.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/beverts312/backstage-v2",
+    "directory": "plugins/cloud-resources-import-aws"
+  },
+  "backstage": {
+    "role": "node-library",
+    "pluginId": "cloud-resources-import",
+    "pluginPackages": [
+      "@beverts312/backstage-plugin-cloud-resources-import",
+      "@beverts312/backstage-plugin-cloud-resources-import-aws",
+      "@beverts312/backstage-plugin-cloud-resources-import-cloudflare",
+      "@beverts312/backstage-plugin-cloud-resources-import-google"
+    ]
+  },
+  "scripts": {
+    "build": "backstage-cli package build",
+    "lint": "backstage-cli package lint",
+    "test": "backstage-cli package test",
+    "clean": "backstage-cli package clean",
+    "prepack": "backstage-cli package prepack",
+    "postpack": "backstage-cli package postpack"
+  },
+  "dependencies": {
+    "@aws-sdk/client-acm": "^3.900.0",
+    "@aws-sdk/client-cloudfront": "^3.900.0",
+    "@aws-sdk/client-dynamodb": "^3.900.0",
+    "@aws-sdk/client-ec2": "^3.900.0",
+    "@aws-sdk/client-ecr": "^3.900.0",
+    "@aws-sdk/client-eks": "^3.900.0",
+    "@aws-sdk/client-elastic-load-balancing-v2": "^3.900.0",
+    "@aws-sdk/client-elasticache": "^3.900.0",
+    "@aws-sdk/client-iam": "^3.900.0",
+    "@aws-sdk/client-kms": "^3.900.0",
+    "@aws-sdk/client-lambda": "^3.900.0",
+    "@aws-sdk/client-organizations": "^3.900.0",
+    "@aws-sdk/client-rds": "^3.900.0",
+    "@aws-sdk/client-resource-groups-tagging-api": "^3.900.0",
+    "@aws-sdk/client-route-53": "^3.900.0",
+    "@aws-sdk/client-s3": "^3.900.0",
+    "@aws-sdk/client-secrets-manager": "^3.900.0",
+    "@aws-sdk/client-sns": "^3.900.0",
+    "@aws-sdk/client-sqs": "^3.900.0",
+    "@aws-sdk/client-sts": "^3.900.0",
+    "@aws-sdk/credential-providers": "^3.900.0",
+    "@beverts312/backstage-plugin-cloud-resources-import": "workspace:^",
+    "@smithy/node-http-handler": "^4.14.2",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.36.8",
+    "aws-sdk-client-mock": "^4.1.0"
+  },
+  "files": [
+    "dist"
+  ]
+}

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { CatalogClient } from '@backstage/catalog-client';
+import { createAwsProvider } from '@beverts312/backstage-plugin-cloud-resources-import-aws';
 import { createCloudflareProvider } from '@beverts312/backstage-plugin-cloud-resources-import-cloudflare';
 import { createGoogleProvider } from '@beverts312/backstage-plugin-cloud-resources-import-google';
 import { Octokit } from '@octokit/core';
@@ -32,7 +33,11 @@ async function main() {
       token: backstage.token,
     },
     // One provider per cloud vendor.
-    providers: [createCloudflareProvider(), createGoogleProvider()],
+    providers: [
+      createAwsProvider(),
+      createCloudflareProvider(),
+      createGoogleProvider(),
+    ],
   });
 
   const connection = await NativeConnection.connect({

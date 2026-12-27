@@ -20,6 +20,7 @@
     "pluginId": "cloud-resources-import",
     "pluginPackages": [
       "@beverts312/backstage-plugin-cloud-resources-import",
+      "@beverts312/backstage-plugin-cloud-resources-import-aws",
       "@beverts312/backstage-plugin-cloud-resources-import-cloudflare",
       "@beverts312/backstage-plugin-cloud-resources-import-google"
     ]
