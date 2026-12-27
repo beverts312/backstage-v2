@@ -43,4 +43,62 @@ describe('HueClient', () => {
     await expect(client.getResource(target)).rejects.toMatchObject(error);
     await expect(client.changeState(target, {})).rejects.toMatchObject(error);
   });
+
+  describe('for resources asked for together', () => {
+    const lamp = { bridge: 'home', resourceId: 'lamp', name: 'Lamp' };
+    const desk = { bridge: 'home', resourceId: 'desk', name: 'Desk' };
+    const respond = (status: number, body: object) =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    const get = (client: HueClient, bridge: string, resourceId: string) =>
+      client.getResource({ bridge, resourceId });
+
+    it('makes one request', async () => {
+      const { client, fetch } = setup(200, {
+        bridges: [],
+        items: [lamp, desk],
+      });
+      await expect(
+        Promise.all([get(client, 'home', 'desk'), get(client, 'home', 'lamp')]),
+      ).resolves.toEqual([desk, lamp]);
+      expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+        'http://test/api/hue/resources',
+      ]);
+    });
+
+    it('gives those not in the list their own error', async () => {
+      const { client, fetch } = setup(200, {});
+      fetch.mockImplementation(async url => {
+        if (url.endsWith('/hue/resources')) {
+          return respond(200, { bridges: [], items: [lamp] });
+        }
+        const status = url.includes('/work/') ? 503 : 404;
+        return respond(status, { error: { name: 'E', message: 'x' } });
+      });
+      const results = await Promise.allSettled([
+        get(client, 'home', 'lamp'),
+        get(client, 'home', 'gone'),
+        get(client, 'work', 'a'),
+        get(client, 'work', 'b'),
+      ]);
+      expect(
+        results.map(r =>
+          r.status === 'fulfilled' ? r.value.name : r.reason.statusCode,
+        ),
+      ).toEqual(['Lamp', 404, 503, 503]);
+      // The list, the missing light, and the offline bridge once.
+      expect(fetch).toHaveBeenCalledTimes(3);
+    });
+
+    it('fails them all if the request does', async () => {
+      const { client } = setup(403, { error: { name: 'E', message: 'x' } });
+      const results = await Promise.allSettled([
+        get(client, 'home', 'a'),
+        get(client, 'home', 'b'),
+      ]);
+      expect(results.map((r: any) => r.reason.statusCode)).toEqual([403, 403]);
+    });
+  });
 });

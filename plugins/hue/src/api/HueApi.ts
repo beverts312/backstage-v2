@@ -1,5 +1,6 @@
 import { createApiRef } from '@backstage/frontend-plugin-api';
 import {
+  HueResourceList,
   HueResourceWithState,
   HueStateChange,
   HueTargetRef,
@@ -11,6 +12,12 @@ import {
  * @public
  */
 export interface HueApi {
+  /**
+   * The bridges, and everything on those that are connected. Needs
+   * `hue.state.read`.
+   */
+  listResources(): Promise<HueResourceList>;
+
   /** Needs `hue.state.read`. */
   getResource(target: HueTargetRef): Promise<HueResourceWithState>;
 

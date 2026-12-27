@@ -3,13 +3,16 @@ import {
   createFrontendPlugin,
   discoveryApiRef,
   fetchApiRef,
+  PageBlueprint,
 } from '@backstage/frontend-plugin-api';
 import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import {
   HUE_PLUGIN_ID,
   isHueControllable,
 } from '@beverts312/backstage-plugin-hue-common';
+import { RiLightbulbLine } from '@remixicon/react';
 import { HueClient, hueApiRef } from './api';
+import { rootRouteRef } from './routes';
 
 /** The Hue API, backed by the Hue backend. */
 export const hueApi = ApiBlueprint.make({
@@ -20,6 +23,17 @@ export const hueApi = ApiBlueprint.make({
       factory: ({ discoveryApi, fetchApi }) =>
         new HueClient({ discoveryApi, fetchApi }),
     }),
+});
+
+/** All lights by room. */
+export const huePage = PageBlueprint.make({
+  params: {
+    path: '/hue',
+    title: 'Lights',
+    icon: <RiLightbulbLine size={20} />,
+    routeRef: rootRouteRef,
+    loader: () => import('./components/HuePage').then(m => <m.HuePage />),
+  },
 });
 
 /** Controls on the entity page of Hue lights, rooms and zones. */
@@ -40,5 +54,6 @@ export const controlsCard = EntityCardBlueprint.make({
 export const huePlugin = createFrontendPlugin({
   pluginId: HUE_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [hueApi, controlsCard],
+  extensions: [hueApi, huePage, controlsCard],
+  routes: { root: rootRouteRef },
 });

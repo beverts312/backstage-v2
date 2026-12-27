@@ -6,10 +6,13 @@ import { expect, Page, test } from '@playwright/test';
  */
 
 /** Signs in through the dev app's user picker, in this page's own tab. */
-async function signInAs(page: Page, name: string, entity: string) {
-  await page.goto(`/catalog/default/resource/${entity}`);
+async function signInTo(page: Page, name: string, path: string) {
+  await page.goto(path);
   await page.getByRole('button', { name: `Sign in as ${name}` }).click();
 }
+
+const signInAs = (page: Page, name: string, entity: string) =>
+  signInTo(page, name, `/catalog/default/resource/${entity}`);
 
 const power = (page: Page) => page.getByRole('switch', { name: 'On' });
 const brightness = (page: Page) =>
@@ -80,5 +83,47 @@ test.describe('hue', () => {
     await expect(page.getByText('Office switch').first()).toBeVisible();
     await expect(page.getByText('hue-accessory').first()).toBeVisible();
     await expect(power(page)).toHaveCount(0);
+  });
+
+  test('the page has all lights by room, in sync between browsers', async ({
+    page,
+    browser,
+  }) => {
+    const phone = await (
+      await browser.newContext({ viewport: { width: 375, height: 700 } })
+    ).newPage();
+    await signInTo(page, 'Ada Admin', '/hue');
+    await signInTo(phone, 'Bob Reader', '/hue');
+    const lamp = (p: Page) => p.getByRole('group', { name: 'Desk lamp' });
+    const slider = (p: Page) => lamp(p).getByRole('slider');
+    await expect(slider(page)).toBeEnabled();
+    await expect(slider(phone)).toBeDisabled();
+    for (const [key, value] of [
+      ['End', '100'],
+      ['Home', '1'],
+    ]) {
+      await slider(page).focus();
+      await page.keyboard.press(key);
+      await expect(slider(phone)).toHaveValue(value, live);
+    }
+    // The whole room.
+    const room = page.getByRole('group', { name: 'All of Office' });
+    // The bridge tells about a room a moment after its lights.
+    await expect(room.getByRole('switch')).toBeChecked(live);
+    await room.getByRole('switch').focus();
+    await page.keyboard.press('Space');
+    await expect(lamp(phone).getByRole('switch')).not.toBeChecked(live);
+    await expect(lamp(page).getByRole('switch')).not.toBeChecked(live);
+
+    // Nothing is cut off on a phone.
+    const overflow = await phone.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    await page.getByRole('searchbox').fill('desk');
+    await expect(page.getByRole('switch')).toHaveCount(1);
+    await page.getByRole('link', { name: 'Desk lamp' }).click();
+    await expect(page).toHaveURL(/resource\/hue-light-000000000002/);
   });
 });
