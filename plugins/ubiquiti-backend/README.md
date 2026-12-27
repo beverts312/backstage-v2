@@ -17,11 +17,12 @@ connect a console. Without one, the plugin does nothing.
 
 `ubiquiti.device.read` is to see the live status of devices, with their IP
 addresses and firmware versions. `ubiquiti.client.read` is to see the clients
-that are connected to a site. Both are basic permissions.
+that are connected to a site, and `ubiquiti.client.import` to add them to the
+catalog by pull request. All are basic permissions.
 
 **Your permission policy decides who has them.** Backstage's default policy
-allows everything to everyone who is signed in. In this repository, only members
-of these groups do:
+allows everything to everyone who is signed in. In this repository, readers
+may see both, and only admins may import:
 
 ```yaml
 ubiquiti:
@@ -36,10 +37,12 @@ catalog can see those.
 
 ## API
 
-| Method and path                                | Permission             | Does                                   |
-| ---------------------------------------------- | ---------------------- | -------------------------------------- |
-| `GET /consoles/{console}/sites/{site}/devices` | `ubiquiti.device.read` | The devices of a site and their status |
-| `GET /consoles/{console}/sites/{site}/clients` | `ubiquiti.client.read` | The clients that are connected now     |
+| Method and path                                         | Permission               | Does                                                     |
+| ------------------------------------------------------- | ------------------------ | -------------------------------------------------------- |
+| `GET /consoles/{console}/sites/{site}/devices`          | `ubiquiti.device.read`   | The devices of a site and their status                   |
+| `GET /consoles/{console}/sites/{site}/clients`          | `ubiquiti.client.read`   | The clients that are connected now                       |
+| `POST /consoles/{console}/sites/{site}/imports/preview` | `ubiquiti.client.import` | The files an import would add, and what is wrong with it |
+| `POST /consoles/{console}/sites/{site}/imports`         | `ubiquiti.client.import` | Open a pull request that adds the clients                |
 
 An unknown console or site gives a 404. A console that is offline or refuses the
 API key gives a 503, and the log has the reason.
@@ -59,6 +62,34 @@ Each client has a `catalog.status`, by its MAC address:
 that the client is in the catalog, but not as what. The catalog repo is read at
 most every 30 seconds. It is the one in `ubiquiti.catalogRepo`; without that,
 only the annotation counts.
+
+### Importing clients
+
+An import adds a `Resource` for each client to the repo in
+`ubiquiti.catalogRepo`, at `<path>/<console>-<site>/<name>.yaml`. The default
+`path` is `ubiquiti`. The backend needs credentials for the repo in
+`integrations.github` that can write contents and pull requests.
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"clients": [{"macAddress": "00:00:5e:00:53:13", "name": "doorbell", "title": "Doorbell", "type": "network-device", "owner": "group:default/home"}]}' \
+  http://localhost:7007/api/ubiquiti/consoles/home/sites/default/imports
+```
+
+- There is **one pull request for the whole selection**, or none if anything is
+  wrong with it. The base branch is never written to.
+- A client has to be connected now, by wire or wirelessly, and not already be in
+  the catalog, the repo or an open pull request. Its name has to be free in all
+  three, and its owner and system have to be in the catalog.
+- Sending the same import again gives the pull request that is already open.
+- GitHub shows the token's account as the author, so the pull request says who
+  asked for it. Only users can import, not other services.
+- Every attempt is an audit event, `ubiquiti.client-import`, with the user, the
+  clients and the outcome. That includes refused ones.
+- Without `ubiquiti.catalogRepo`, these give a 501. If GitHub fails, they give a
+  503, and the log has the reason.
+
+Your catalog has to have the folder as a location for merged clients to show up.
 
 The spec is in `src/schema/openapi.yaml`. After changing it, run `yarn generate`
 to update the server types here and the client in

@@ -102,6 +102,7 @@ describe('readUbiquitiCatalogRepo', () => {
       owner: 'me',
       name: 'catalog',
       branch: 'main',
+      path: 'ubiquiti',
       associationsPath: 'ubiquiti-associations',
     });
   });
@@ -111,6 +112,12 @@ describe('readUbiquitiCatalogRepo', () => {
     [{ url: 'https://github.com/me/catalog/tree/main' }, /url/],
     [{ url: 'https://github.com/a/b', associationsPath: '/' }, /Path/],
     [{ url: 'https://github.com/a/b', associationsPath: 'a/../b' }, /Path/],
+    [{ url: 'https://github.com/a/b', path: '..' }, /catalogRepo\.path/],
+    [
+      { url: 'https://github.com/a/b', path: 'ubiquiti-associations/x' },
+      /each/,
+    ],
+    [{ url: 'https://github.com/a/b', associationsPath: 'ubiquiti/x' }, /each/],
   ])('refuses %j', (config, error) => {
     expect(() => readConfig(config)).toThrow(error);
   });

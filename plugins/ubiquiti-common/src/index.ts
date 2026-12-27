@@ -44,8 +44,14 @@ export type {
 export { DefaultApiClient } from './schema/openapi';
 export type {
   UbiquitiClientCatalogStatus,
+  UbiquitiClientImport,
   UbiquitiConnectedClient,
   UbiquitiConnectedClientList,
   UbiquitiDeviceList,
   UbiquitiDeviceStatus,
+  UbiquitiImportFile,
+  UbiquitiImportPreview,
+  UbiquitiImportProblem,
+  UbiquitiImportRequest,
+  UbiquitiImportResult,
 } from './schema/openapi';

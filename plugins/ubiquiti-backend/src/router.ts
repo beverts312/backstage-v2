@@ -1,4 +1,6 @@
 import {
+  AuditorService,
+  BackstageCredentials,
   HttpAuthService,
   LoggerService,
   PermissionsService,
@@ -10,6 +12,7 @@ import {
 } from '@backstage/plugin-permission-common';
 import {
   isRandomizedMacAddress,
+  ubiquitiClientImportPermission,
   ubiquitiClientReadPermission,
   UbiquitiConnectedClient,
   UbiquitiDevice,
@@ -18,6 +21,7 @@ import {
 } from '@beverts312/backstage-plugin-ubiquiti-common';
 import { UbiquitiService } from '@beverts312/backstage-plugin-ubiquiti-node';
 import express from 'express';
+import { ClientImporter } from './ClientImporter';
 import { ClientMatcher } from './ClientMatcher';
 import { createOpenApiRouter } from './schema/openapi';
 
@@ -32,7 +36,9 @@ const toStatus = (device: UbiquitiDevice): UbiquitiDeviceStatus => ({
 });
 
 export interface RouterOptions {
+  auditor: AuditorService;
   httpAuth: HttpAuthService;
+  importer: ClientImporter;
   logger: LoggerService;
   matcher: ClientMatcher;
   permissions: PermissionsService;
@@ -42,17 +48,32 @@ export interface RouterOptions {
 export async function createRouter(
   options: RouterOptions,
 ): Promise<express.Router> {
-  const { httpAuth, logger, matcher, permissions, ubiquiti } = options;
+  const {
+    auditor,
+    httpAuth,
+    importer,
+    logger,
+    matcher,
+    permissions,
+    ubiquiti,
+  } = options;
   const router = await createOpenApiRouter({ middleware: [express.json()] });
 
-  async function authorize(req: express.Request, permission: BasicPermission) {
-    const credentials = await httpAuth.credentials(req);
+  async function check(
+    credentials: BackstageCredentials,
+    permission: BasicPermission,
+  ) {
     const [{ result }] = await permissions.authorize([{ permission }], {
       credentials,
     });
     if (result !== AuthorizeResult.ALLOW) {
       throw new NotAllowedError(`Needs the permission ${permission.name}`);
     }
+  }
+
+  async function authorize(req: express.Request, permission: BasicPermission) {
+    const credentials = await httpAuth.credentials(req);
+    await check(credentials, permission);
     return credentials;
   }
 
@@ -120,6 +141,67 @@ export async function createRouter(
       }),
     );
     res.json({ items });
+  });
+
+  router.post(
+    '/consoles/:console/sites/:site/imports/preview',
+    async (req, res) => {
+      const credentials = await authorize(
+        req as express.Request,
+        ubiquitiClientImportPermission,
+      );
+      const { console, site } = req.params;
+      const connected = await read(
+        console,
+        ubiquiti.listClients({ console, site }),
+      );
+      const { files, problems } = await importer.preview({
+        site: { console, site },
+        imports: req.body.clients,
+        connected,
+        credentials,
+      });
+      res.json({ files, problems });
+    },
+  );
+
+  router.post('/consoles/:console/sites/:site/imports', async (req, res) => {
+    const request = req as express.Request;
+    // The pull request says who asked for it, so it has to be a person.
+    const credentials = await httpAuth.credentials(request, {
+      allow: ['user'],
+    });
+    const { console, site } = req.params;
+    const imports = req.body.clients;
+    const event = await auditor.createEvent({
+      eventId: 'client-import',
+      severityLevel: 'medium',
+      request,
+      meta: {
+        console,
+        site,
+        clients: imports.map(({ macAddress, name }) => ({ macAddress, name })),
+      },
+    });
+    try {
+      await check(credentials, ubiquitiClientImportPermission);
+      const connected = await read(
+        console,
+        ubiquiti.listClients({ console, site }),
+      );
+      const result = await importer.import({
+        site: { console, site },
+        imports,
+        connected,
+        credentials,
+        user: credentials.principal.userEntityRef,
+      });
+      await event.success({ meta: { ...result } });
+      res.json(result);
+    } catch (error) {
+      await event.fail({ error: error as Error });
+      throw error;
+    }
   });
 
   return router;

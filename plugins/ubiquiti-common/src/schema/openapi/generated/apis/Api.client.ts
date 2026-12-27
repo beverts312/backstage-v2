@@ -12,6 +12,9 @@ import * as parser from 'uri-template';
 import { GetHealth200Response } from '../models/GetHealth200Response.model';
 import { UbiquitiConnectedClientList } from '../models/UbiquitiConnectedClientList.model';
 import { UbiquitiDeviceList } from '../models/UbiquitiDeviceList.model';
+import { UbiquitiImportPreview } from '../models/UbiquitiImportPreview.model';
+import { UbiquitiImportRequest } from '../models/UbiquitiImportRequest.model';
+import { UbiquitiImportResult } from '../models/UbiquitiImportResult.model';
 
 /**
  * Wraps the Response type to convey a type on the json call.
@@ -37,6 +40,16 @@ export type GetHealth = {};
 /**
  * @public
  */
+export type ImportClients = {
+  path: {
+    console: string;
+    site: string;
+  };
+  body: UbiquitiImportRequest;
+};
+/**
+ * @public
+ */
 export type ListClients = {
   path: {
     console: string;
@@ -51,6 +64,16 @@ export type ListDevices = {
     console: string;
     site: string;
   };
+};
+/**
+ * @public
+ */
+export type PreviewImport = {
+  path: {
+    console: string;
+    site: string;
+  };
+  body: UbiquitiImportRequest;
 };
 
 /**
@@ -88,6 +111,36 @@ export class DefaultApiClient {
         ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
       },
       method: 'GET',
+    });
+  }
+
+  /**
+   * Open a pull request on the catalog repo that adds an entity for each client. Refused if a preview would have problems.
+   * @param console - The &#x60;name&#x60; of a console in &#x60;ubiquiti.consoles&#x60;.
+   * @param site - UniFi\&#39;s internal reference for the site, such as &#x60;default&#x60;.
+   * @param ubiquitiImportRequest -
+   */
+  public async importClients(
+    // @ts-ignore
+    request: ImportClients,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<UbiquitiImportResult>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/consoles/{console}/sites/{site}/imports`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      console: request.path.console,
+      site: request.path.site,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
     });
   }
 
@@ -144,6 +197,36 @@ export class DefaultApiClient {
         ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
       },
       method: 'GET',
+    });
+  }
+
+  /**
+   * Check an import of clients, and get the files that it would add to the catalog repo. Changes nothing.
+   * @param console - The &#x60;name&#x60; of a console in &#x60;ubiquiti.consoles&#x60;.
+   * @param site - UniFi\&#39;s internal reference for the site, such as &#x60;default&#x60;.
+   * @param ubiquitiImportRequest -
+   */
+  public async previewImport(
+    // @ts-ignore
+    request: PreviewImport,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<UbiquitiImportPreview>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/consoles/{console}/sites/{site}/imports/preview`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      console: request.path.console,
+      site: request.path.site,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
     });
   }
 }

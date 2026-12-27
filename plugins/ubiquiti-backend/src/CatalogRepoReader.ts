@@ -6,16 +6,12 @@ import {
   OpenPullRequest,
 } from '@beverts312/backstage-plugin-catalog-repo-node';
 import {
-  normalizeMacAddress,
-  UBIQUITI_CLIENT_MAC_ANNOTATION,
-} from '@beverts312/backstage-plugin-ubiquiti-common';
-import {
   readUbiquitiAssociations,
   UBIQUITI_BRANCH_PREFIX,
   UbiquitiAssociations,
   UbiquitiCatalogRepo,
 } from '@beverts312/backstage-plugin-ubiquiti-node';
-import { parseAllDocuments } from 'yaml';
+import { macAddressesIn } from './repoFiles';
 
 /** GitHub limits how often it can be asked, and pages refresh by themselves. */
 const CACHE_MS = 30_000;
@@ -57,6 +53,11 @@ export class CatalogRepoReader {
       };
     }
     return this.cached.state;
+  }
+
+  /** Makes the next `read` ask GitHub, after a change. */
+  forget() {
+    this.cached = undefined;
   }
 
   private async load(repo: UbiquitiCatalogRepo): Promise<CatalogRepoState> {
@@ -108,23 +109,4 @@ function byMacAddress(pullRequests: OpenPullRequest[]): Map<string, string> {
     }
   }
   return links;
-}
-
-/**
- * The clients that a file is about, whether it has entities or is an
- * associations file. Pull requests can be edited, so what isn't valid is
- * passed over.
- */
-function macAddressesIn(content: string): string[] {
-  return [...parseAllDocuments(content)].flatMap(document => {
-    if (document.errors.length) {
-      return [];
-    }
-    const value = document.toJS();
-    const entries = Array.isArray(value?.entities) ? value.entities : [];
-    return [
-      value?.metadata?.annotations?.[UBIQUITI_CLIENT_MAC_ANNOTATION],
-      ...entries.map((entry: any) => entry?.clientMac),
-    ].flatMap(text => normalizeMacAddress(String(text)) ?? []);
-  });
 }
