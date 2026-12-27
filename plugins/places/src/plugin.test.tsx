@@ -7,11 +7,12 @@ import {
 } from '@backstage/plugin-catalog-react/testUtils';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { house, place } from './__testUtils__/house';
-import { overviewCard, planContent } from './plugin';
+import { house, place, relate, resource } from './__testUtils__/house';
+import { isInPlace } from './api';
+import { locatedInCard, overviewCard, planContent } from './plugin';
 
 function render(
-  extension: typeof overviewCard | typeof planContent,
+  extension: typeof overviewCard | typeof planContent | typeof locatedInCard,
   entity: Entity,
   options: { entities?: Entity[]; catalogApi?: any; route?: string } = {},
 ) {
@@ -32,6 +33,9 @@ function render(
 const failing = () =>
   catalogApiMock.mock({
     getEntities: async () => {
+      throw new Error('No catalog');
+    },
+    getEntitiesByRefs: async () => {
       throw new Error('No catalog');
     },
     getEntityByRef: async () => {
@@ -160,5 +164,95 @@ describe('overview', () => {
     render(overviewCard, building, { catalogApi: failing() });
     expect(await screen.findByRole('alert')).toHaveTextContent('No catalog');
     expect(screen.getByText('1 Example Street')).toBeInTheDocument();
+  });
+});
+
+describe('located in', () => {
+  const find = (name: string, entities = house()) =>
+    entities.find(entity => entity.metadata.name === name)!;
+  const path = (text: string) =>
+    screen.findByText(
+      (_, element) => element?.tagName === 'P' && element.textContent === text,
+    );
+
+  it('has the path to a listed item, and points it out on the floor', async () => {
+    render(locatedInCard, find('lamp'));
+    expect(await path('My house › Ground floor › Office')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'My house' })).toHaveAttribute(
+      'href',
+      '/catalog/default/place/house',
+    );
+    const plan = screen.getByRole('group', {
+      name: 'My house, Ground floor, Office',
+    });
+    expect(
+      within(plan).getByRole('img', { name: 'Lamp, in Office' }),
+    ).toBeInTheDocument();
+    expect(within(plan).getByRole('link', { name: 'Office' })).toBeVisible();
+    // Nothing else that is there.
+    expect(within(plan).queryByRole('img', { name: /gone/ })).toBeNull();
+  });
+
+  it('shows the room of an item that only has the annotation', async () => {
+    render(locatedInCard, find('printer'));
+    expect(await path('My house › Ground floor › Office')).toBeVisible();
+    expect(screen.getByText('Only the room is known')).toBeInTheDocument();
+    // In the path and on the plan.
+    expect(screen.getAllByRole('link', { name: 'Office' })).toHaveLength(2);
+    expect(screen.queryByRole('img', { name: /Printer/ })).toBeNull();
+  });
+
+  it('works for an item in a building and in no room', async () => {
+    render(locatedInCard, find('meter'));
+    expect(await path('My house › Ground floor')).toBeVisible();
+    expect(screen.getByRole('img', { name: 'Meter' })).toBeInTheDocument();
+  });
+
+  it('has no plan if the place is not drawn', async () => {
+    render(locatedInCard, find('solar'));
+    expect(await path('My house')).toBeVisible();
+    expect(screen.queryByRole('group')).toBeNull();
+  });
+
+  it('shows both places of an item in two, also if one is missing', async () => {
+    const entities = relate(
+      [
+        place('house', { type: 'building' }, 'My house'),
+        place('garage', { type: 'room', parent: 'house' }, 'Garage'),
+        place('shed', { type: 'building' }, 'Shed'),
+        resource('ladder', 'Ladder'),
+      ],
+      [
+        ['resource:default/ladder', 'place:default/garage'],
+        ['resource:default/ladder', 'place:default/shed'],
+        // Its room says more.
+        ['resource:default/ladder', 'place:default/house'],
+        ['resource:default/ladder', 'place:default/cabin'],
+      ],
+    );
+    render(locatedInCard, find('ladder', entities), { entities });
+    expect(await path('My house › Garage')).toBeVisible();
+    expect(await path('Shed')).toBeVisible();
+    expect(await path('cabin')).toBeVisible();
+    expect(screen.getAllByText('Not in the catalog')).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: 'My house' })).toHaveLength(1);
+  });
+
+  it('says why it could not load', async () => {
+    render(locatedInCard, find('lamp'), { catalogApi: failing() });
+    expect(await screen.findByRole('alert')).toHaveTextContent('No catalog');
+  });
+
+  it('is only for what is in a place, and not for rooms', () => {
+    expect(isInPlace(find('lamp'))).toBe(true);
+    expect(isInPlace(find('printer'))).toBe(true);
+    expect(isInPlace(find('office'))).toBe(false);
+    expect(isInPlace(resource('lost'))).toBe(false);
+    expect(
+      isInPlace({
+        ...resource('part'),
+        relations: [{ type: 'partOf', targetRef: 'system:default/home' }],
+      }),
+    ).toBe(false);
   });
 });

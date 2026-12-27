@@ -14,7 +14,12 @@ It adds these to the entity pages of buildings and rooms, which come from
   A building's has a switch for the floor, and `?floor=<id>` in the URL opens
   one.
 
-The list also has what isn't on the plan. Something a place lists that isn't in
+Everything that is in a place gets a **Located in** card, with its building, floor
+and room, and the floor plan with it pointed out. It works for entities of any
+kind, whether the place lists them or they have the
+`places.beverts312.io/located-in` annotation.
+
+The list beside a plan also has what isn't on the plan. Something a place lists that isn't in
 the catalog shows as such, and so does a room on a floor that its building
 doesn't have.
 
@@ -36,8 +41,8 @@ import placesPlugin from '@beverts312/backstage-plugin-places';
 export default createApp({ features: [placesPlugin] });
 ```
 
-Its extensions are `entity-card:places/overview` and
-`entity-content:places/plan`, which can be configured or turned off under
+Its extensions are `entity-card:places/overview`,
+`entity-card:places/located-in` and `entity-content:places/plan`, which can be configured or turned off under
 `app.extensions`.
 
 ## Components
