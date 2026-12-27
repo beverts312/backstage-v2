@@ -110,6 +110,8 @@ async function render(options: { allowed?: boolean; error?: Error } = {}) {
   const { allowed = true, error } = options;
   const api = {
     listDevices: jest.fn(),
+    previewAssociation: jest.fn(),
+    associateEntities: jest.fn(),
     listClients: jest.fn(async () => {
       if (error) {
         throw error;

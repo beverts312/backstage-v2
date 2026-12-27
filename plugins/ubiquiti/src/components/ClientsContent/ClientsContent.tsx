@@ -14,12 +14,14 @@ import {
   getUbiquitiSiteOf,
   isUbiquitiSite,
   ubiquitiClientImportPermission,
+  ubiquitiEntityAssociatePermission,
   UbiquitiSiteRef,
 } from '@beverts312/backstage-plugin-ubiquiti-common';
 import { useCallback, useMemo, useState } from 'react';
 import { ubiquitiApiRef } from '../../api';
 import { usePolled } from '../../usePolled';
 import { useSiteMembers } from '../../useSiteMembers';
+import { AssociateDialog } from '../AssociateDialog';
 import { loading, StatusError } from '../parts';
 import {
   CLIENT_TYPES,
@@ -58,11 +60,15 @@ function Clients(props: { entity: Entity; site: UbiquitiSiteRef }) {
   const { allowed: canImport } = usePermission({
     permission: ubiquitiClientImportPermission,
   });
+  const { allowed: canAssociate } = usePermission({
+    permission: ubiquitiEntityAssociatePermission,
+  });
 
   const [filter, setFilter] = useState<ClientFilter>(NO_FILTER);
   const [selected, setSelected] = useState(new Set<string>());
   /** Those in the open dialog, which stay when the list changes. */
   const [importing, setImporting] = useState<ImportableClient[]>();
+  const [linking, setLinking] = useState<ImportableClient>();
 
   const deviceOptions = useMemo(() => {
     const titles = new Map(
@@ -142,6 +148,7 @@ function Clients(props: { entity: Entity; site: UbiquitiSiteRef }) {
             clients={visible}
             selected={canImport ? selected : undefined}
             onSelect={setSelected}
+            onLink={canAssociate ? setLinking : undefined}
           />
         )}
         {!visible.length && (
@@ -199,6 +206,15 @@ function Clients(props: { entity: Entity; site: UbiquitiSiteRef }) {
         </Flex>
       </Flex>
       {body}
+      {linking && (
+        <AssociateDialog
+          site={site}
+          siteEntity={entity}
+          client={linking}
+          onClose={() => setLinking(undefined)}
+          onDone={reload}
+        />
+      )}
       {importing && (
         <ImportDialog
           site={site}
@@ -217,7 +233,8 @@ function Clients(props: { entity: Entity; site: UbiquitiSiteRef }) {
 /**
  * Entity page content with the clients that are connected to a UniFi site.
  * Users who may import clients can select some and open a pull request that
- * adds them to the catalog. Renders nothing for other entities.
+ * adds them to the catalog. Those who may associate entities can link a client to
+ * an existing one. Renders nothing for other entities.
  *
  * @public
  */

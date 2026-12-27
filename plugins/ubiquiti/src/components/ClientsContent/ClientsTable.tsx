@@ -1,5 +1,6 @@
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
 import {
+  Button,
   Cell,
   Column,
   Link,
@@ -10,7 +11,12 @@ import {
   Text,
 } from '@backstage/ui';
 import { UbiquitiConnectedClient } from '@beverts312/backstage-plugin-ubiquiti-common';
-import { CLIENT_TYPES, isImportable, whyNever } from './clients';
+import {
+  CLIENT_TYPES,
+  ImportableClient,
+  isImportable,
+  whyNever,
+} from './clients';
 
 const COLUMNS = [
   { id: 'name', label: 'Client' },
@@ -52,7 +58,11 @@ function Connection({ client }: { client: UbiquitiConnectedClient }) {
   );
 }
 
-function CatalogStatus({ client }: { client: UbiquitiConnectedClient }) {
+function CatalogStatus(props: {
+  client: UbiquitiConnectedClient;
+  onLink?: (client: ImportableClient) => void;
+}) {
+  const { client, onLink } = props;
   const { status, entityRef, pullRequestUrl } = client.catalog;
   switch (status) {
     case 'in-catalog':
@@ -71,9 +81,23 @@ function CatalogStatus({ client }: { client: UbiquitiConnectedClient }) {
       return <Text color="warning">Not known</Text>;
     default:
       return (
-        <Text color="secondary">
-          {whyNever(client) ?? 'Not in the catalog'}
-        </Text>
+        <>
+          <Text as="p" color="secondary">
+            {whyNever(client) ?? 'Not in the catalog'}
+          </Text>
+          {onLink && isImportable(client) && (
+            <Button
+              variant="tertiary"
+              size="small"
+              // Its text is in line with the text above.
+              style={{ marginLeft: 'calc(-1 * var(--bui-space-2))' }}
+              aria-label={`Link ${client.name} to an existing entity`}
+              onPress={() => onLink(client)}
+            >
+              Link to existing entity
+            </Button>
+          )}
+        </>
       );
   }
 }
@@ -84,8 +108,10 @@ export function ClientsTable(props: {
   /** The IDs of clients. Without it, none can be selected. */
   selected?: Set<string>;
   onSelect: (selected: Set<string>) => void;
+  /** Without it, none can be linked to an entity. */
+  onLink?: (client: ImportableClient) => void;
 }) {
-  const { clients, selected, onSelect } = props;
+  const { clients, selected, onSelect, onLink } = props;
 
   const selectAll = () => {
     // A randomized MAC address is only right for one that was picked by hand.
@@ -138,7 +164,7 @@ export function ClientsTable(props: {
                 </Text>
               </Cell>
               <Cell>
-                <CatalogStatus client={client} />
+                <CatalogStatus client={client} onLink={onLink} />
               </Cell>
             </Row>
           ))}

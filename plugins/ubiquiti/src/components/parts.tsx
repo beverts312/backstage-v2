@@ -4,6 +4,7 @@ import {
   Card,
   CardBody,
   CardHeader,
+  Flex,
   Skeleton,
   Text,
 } from '@backstage/ui';
@@ -18,13 +19,20 @@ export const DEVICE_TYPES: Record<UbiquitiDeviceType, [string, string]> = {
   'access-point': ['Access point', 'Access points'],
 };
 
-export function InfoCard(props: { title: string; children: ReactNode }) {
+export function InfoCard(props: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <Card>
       <CardHeader>
-        <Text as="h3" variant="title-x-small">
-          {props.title}
-        </Text>
+        <Flex justify="between" align="center" gap="3">
+          <Text as="h3" variant="title-x-small">
+            {props.title}
+          </Text>
+          {props.action}
+        </Flex>
       </CardHeader>
       <CardBody>{props.children}</CardBody>
     </Card>

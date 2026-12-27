@@ -1,5 +1,8 @@
 import { createApiRef } from '@backstage/frontend-plugin-api';
 import {
+  UbiquitiAssociationChange,
+  UbiquitiAssociationPreview,
+  UbiquitiAssociationResult,
   UbiquitiClientImport,
   UbiquitiConnectedClientList,
   UbiquitiDeviceList,
@@ -9,7 +12,7 @@ import {
 } from '@beverts312/backstage-plugin-ubiquiti-common';
 
 /**
- * Reads Ubiquiti UniFi sites live, and imports their clients.
+ * Reads Ubiquiti UniFi sites live, and changes what the catalog has for them.
  *
  * @public
  */
@@ -43,6 +46,25 @@ export interface UbiquitiApi {
     site: UbiquitiSiteRef,
     clients: UbiquitiClientImport[],
   ): Promise<UbiquitiImportResult>;
+
+  /**
+   * What associating entities with a site, or undoing that, would change in
+   * the catalog repo, and what is wrong with it. Needs
+   * `ubiquiti.entity.associate`.
+   */
+  previewAssociation(
+    site: UbiquitiSiteRef,
+    changes: UbiquitiAssociationChange[],
+  ): Promise<UbiquitiAssociationPreview>;
+
+  /**
+   * Opens a pull request that associates entities with a site, or undoes
+   * that. Needs `ubiquiti.entity.associate`.
+   */
+  associateEntities(
+    site: UbiquitiSiteRef,
+    changes: UbiquitiAssociationChange[],
+  ): Promise<UbiquitiAssociationResult>;
 }
 
 /**
