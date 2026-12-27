@@ -115,7 +115,7 @@ A fake of Govee's cloud runs at `/fixtures/govee`, and is the account in
 [govee-node](../../plugins/govee-node/README.md#without-an-account), and starts
 over when the backend does. The lights are in
 the catalog, such as `/catalog/default/resource/govee-light-aabbccddeeff0001`.
-To control them, run `yarn start` in `plugins/govee`. The API is at
+To control them, run `yarn start` in `plugins/govee` and open `/govee`. The API is at
 `/api/govee`. This dims the TV backlight as the admin:
 
 ```sh

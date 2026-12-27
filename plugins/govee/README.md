@@ -31,6 +31,22 @@ and decide [who may control the lights](../govee-backend/README.md#permissions).
 
 ## What it adds
 
+**Lights page** (`page:govee`) is at `/govee`, and in the sidebar as Govee
+lights. It has all lights with their controls, a filter, and links to their
+entities.
+
+![The lights page](docs/page.png)
+
+Leaving it open does not use up Govee's daily limit: every page shares
+[what the backend knows](../govee-node/README.md#request-limits). To leave the
+page out, or change its path or title:
+
+```yaml
+app:
+  extensions:
+    - page:govee: false
+```
+
 **Controls** (`entity-card:govee/controls`) is a card on the entity page of
 `govee-light` resources. It has what the light supports of an on/off switch,
 brightness, white temperature and color.
@@ -48,4 +64,5 @@ brightness, white temperature and color.
 
 Run `yarn start` in [`packages/dev-backend`](../../packages/dev-backend/README.md),
 which has a fake Govee account, and `yarn start` here. Sign in as Ada to control
-lights, and open `/catalog/default/resource/govee-light-aabbccddeeff0001`.
+lights, and open `/govee`, or a light such as
+`/catalog/default/resource/govee-light-aabbccddeeff0001`.

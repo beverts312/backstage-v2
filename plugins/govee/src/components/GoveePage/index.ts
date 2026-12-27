@@ -1,0 +1,1 @@
+export { GoveePage } from './GoveePage';
