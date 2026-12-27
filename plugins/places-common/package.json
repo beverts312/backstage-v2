@@ -1,0 +1,46 @@
+{
+  "name": "@beverts312/backstage-plugin-places-common",
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "description": "The Place catalog kind for buildings and rooms, and geometry helpers for floor plans",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "publishConfig": {
+    "access": "public",
+    "main": "dist/index.cjs.js",
+    "module": "dist/index.esm.js",
+    "types": "dist/index.d.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/beverts312/backstage-v2",
+    "directory": "plugins/places-common"
+  },
+  "backstage": {
+    "role": "common-library",
+    "pluginId": "places",
+    "pluginPackages": [
+      "@beverts312/backstage-plugin-places",
+      "@beverts312/backstage-plugin-places-common"
+    ]
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "backstage-cli package build",
+    "lint": "backstage-cli package lint",
+    "test": "backstage-cli package test",
+    "clean": "backstage-cli package clean",
+    "prepack": "backstage-cli package prepack",
+    "postpack": "backstage-cli package postpack"
+  },
+  "dependencies": {
+    "@backstage/catalog-model": "^1.10.3",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.36.8"
+  },
+  "files": [
+    "dist"
+  ]
+}
