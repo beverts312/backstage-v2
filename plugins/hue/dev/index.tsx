@@ -54,9 +54,9 @@ const devSignals = createFrontendModule({
 });
 
 // Run `yarn start` in packages/dev-backend alongside: it has a fake bridge,
-// entities for what is on it (examples/hue.yaml) and mock users. Open the
+// entities for what is on it and mock users. Open the
 // catalog at /catalog and pick the Resource kind, or go straight to a light
-// such as /catalog/default/resource/hue-desk-lamp.
+// such as /catalog/default/resource/hue-light-000000000002.
 createDevApp({
   features: [plugin, catalogPlugin, signalsPlugin, devSignals, devSignIn],
 });

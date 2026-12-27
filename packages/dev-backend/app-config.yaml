@@ -22,10 +22,6 @@ catalog:
       target: ./examples/cloud-resources.yaml
       rules:
         - allow: [Resource]
-    - type: file
-      target: ./examples/hue.yaml
-      rules:
-        - allow: [Resource]
 
 glossary:
   admins:
@@ -85,6 +81,8 @@ search:
 hue:
   admins:
     - group:default/hue-admins
+  catalog:
+    owner: group:default/hue-admins
   # A fake bridge, served by packages/dev-backend itself (src/seed/hueFixtures.ts).
   bridges:
     - name: home

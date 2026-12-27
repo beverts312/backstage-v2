@@ -28,8 +28,8 @@ test.describe('hue', () => {
     browser,
   }) => {
     const other = await (await browser.newContext()).newPage();
-    await signInAs(page, 'Ada Admin', 'hue-desk-lamp');
-    await signInAs(other, 'Bob Reader', 'hue-desk-lamp');
+    await signInAs(page, 'Ada Admin', 'hue-light-000000000002');
+    await signInAs(other, 'Bob Reader', 'hue-light-000000000002');
     await expect(brightness(page)).toBeEnabled();
     await expect(brightness(other)).toBeDisabled();
     await expect(other.getByText('but not control it')).toBeVisible();
@@ -54,8 +54,8 @@ test.describe('hue', () => {
 
   test('a room controls its lights', async ({ page, browser }) => {
     const lamp = await (await browser.newContext()).newPage();
-    await signInAs(page, 'Ada Admin', 'hue-office');
-    await signInAs(lamp, 'Bob Reader', 'hue-desk-lamp');
+    await signInAs(page, 'Ada Admin', 'hue-room-000000000001');
+    await signInAs(lamp, 'Bob Reader', 'hue-light-000000000002');
     await expect(brightness(lamp)).toBeVisible();
     await expect(brightness(page)).toBeEnabled();
     for (const [key, value] of [
@@ -70,13 +70,13 @@ test.describe('hue', () => {
   });
 
   test('a light without power cannot be controlled', async ({ page }) => {
-    await signInAs(page, 'Ada Admin', 'hue-garage-light');
+    await signInAs(page, 'Ada Admin', 'hue-light-000000000005');
     await expect(page.getByText('Not reachable')).toBeVisible();
     await expect(power(page)).toBeDisabled();
   });
 
   test('a switch has no controls', async ({ page }) => {
-    await signInAs(page, 'Ada Admin', 'hue-office-switch');
+    await signInAs(page, 'Ada Admin', 'hue-accessory-000000000006');
     await expect(page.getByText('Office switch').first()).toBeVisible();
     await expect(page.getByText('hue-accessory').first()).toBeVisible();
     await expect(power(page)).toHaveCount(0);
