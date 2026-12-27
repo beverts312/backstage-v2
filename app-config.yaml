@@ -299,6 +299,9 @@ calendar:
   #     label: Holiday
   #     color: '#0e8a16'
   categories: []
+hue:
+  # Users and groups who may control Philips Hue lights.
+  admins: []
 rss:
   # How long a fetched feed is served from cache.
   cacheTtlMinutes: 15

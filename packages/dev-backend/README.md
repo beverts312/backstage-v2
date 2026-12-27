@@ -16,11 +16,11 @@ Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`
 
 `examples/org.yaml` is loaded into the catalog:
 
-| User                 | Groups                                               | In the glossary                                 | In the calendar                                    | In pages                                                             |
-| -------------------- | ---------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- |
-| `user:default/admin` | `glossary-admins`, `calendar-admins`, `pages-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             |
-| `user:default/alice` | `sre`                                                | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them |
-| `user:default/bob`   | none                                                 | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     |
+| User                 | Groups                                                             | In the glossary                                 | In the calendar                                    | In pages                                                             | With Hue lights                           |
+| -------------------- | ------------------------------------------------------------------ | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------- |
+| `user:default/admin` | `glossary-admins`, `calendar-admins`, `pages-admins`, `hue-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             | an admin (`hue.admins`), may control them |
+| `user:default/alice` | `sre`                                                              | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | may only see them                         |
+| `user:default/bob`   | none                                                               | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                         |
 
 `examples/catalog.yaml` adds the `developer-portal` and `payments` systems
 and the `payments-api` and `status-page` components, which some example

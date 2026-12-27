@@ -20,6 +20,11 @@ import {
   glossaryTermUpdatePermission,
 } from '@beverts312/backstage-plugin-glossary-common';
 import {
+  huePermissions,
+  hueStateControlPermission,
+  hueStateReadPermission,
+} from '@beverts312/backstage-plugin-hue-common';
+import {
   pagesPageCreatePermission,
   pagesPageDeletePermission,
   pagesPageManageAccessPermission,
@@ -223,6 +228,45 @@ describe('glossary rules', () => {
         calendar.handle({ permission: calendarEventDeletePermission }, admin),
       ).resolves.toEqual({ result: AuthorizeResult.DENY });
     });
+  });
+});
+
+describe('hue rules', () => {
+  const ALLOW = { result: AuthorizeResult.ALLOW };
+  const DENY = { result: AuthorizeResult.DENY };
+  const policy = createPolicy({ hue: { admins: [ADMINS] } });
+
+  it('lets signed-in users read, but not anonymous callers', async () => {
+    const permission = hueStateReadPermission;
+    await expect(policy.handle({ permission }, alice)).resolves.toEqual(ALLOW);
+    await expect(policy.handle({ permission }, admin)).resolves.toEqual(ALLOW);
+    await expect(policy.handle({ permission })).resolves.toEqual(DENY);
+  });
+
+  it('lets only hue admins control lights', async () => {
+    const permission = hueStateControlPermission;
+    await expect(policy.handle({ permission }, admin)).resolves.toEqual(ALLOW);
+    await expect(policy.handle({ permission }, alice)).resolves.toEqual(DENY);
+    await expect(policy.handle({ permission })).resolves.toEqual(DENY);
+  });
+
+  it.each([
+    ['nothing is configured', {}],
+    ['hue.admins is empty', { hue: { admins: [] } }],
+    ['only other plugins have admins', { calendar: { admins: [ADMINS] } }],
+  ])('lets nobody control lights when %s', async (_, config) => {
+    const permission = hueStateControlPermission;
+    for (const user of [alice, admin, undefined]) {
+      await expect(
+        createPolicy(config).handle({ permission }, user),
+      ).resolves.toEqual(DENY);
+    }
+  });
+
+  it('has a rule for every hue permission', async () => {
+    for (const permission of huePermissions) {
+      await expect(policy.handle({ permission })).resolves.toEqual(DENY);
+    }
   });
 });
 

@@ -34,7 +34,8 @@
     "postpack": "backstage-cli package postpack"
   },
   "dependencies": {
-    "@backstage/errors": "^1.4.0"
+    "@backstage/errors": "^1.4.0",
+    "@backstage/plugin-permission-common": "^0.9.13"
   },
   "devDependencies": {
     "@backstage/cli": "^0.36.8"
