@@ -3,13 +3,16 @@ import {
   createFrontendPlugin,
   discoveryApiRef,
   fetchApiRef,
+  PageBlueprint,
 } from '@backstage/frontend-plugin-api';
 import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import {
   GOVEE_PLUGIN_ID,
   isGoveeLight,
 } from '@beverts312/backstage-plugin-govee-common';
+import { RiLightbulbFlashLine } from '@remixicon/react';
 import { GoveeClient, goveeApiRef } from './api';
+import { rootRouteRef } from './routes';
 
 /** The Govee API, backed by the Govee backend. */
 export const goveeApi = ApiBlueprint.make({
@@ -20,6 +23,18 @@ export const goveeApi = ApiBlueprint.make({
       factory: ({ discoveryApi, fetchApi }) =>
         new GoveeClient({ discoveryApi, fetchApi }),
     }),
+});
+
+/** All lights. */
+export const goveePage = PageBlueprint.make({
+  params: {
+    path: '/govee',
+    // The Hue plugin's page is called Lights.
+    title: 'Govee lights',
+    icon: <RiLightbulbFlashLine size={20} />,
+    routeRef: rootRouteRef,
+    loader: () => import('./components/GoveePage').then(m => <m.GoveePage />),
+  },
 });
 
 /** Controls on the entity page of Govee lights. */
@@ -40,5 +55,6 @@ export const controlsCard = EntityCardBlueprint.make({
 export const goveePlugin = createFrontendPlugin({
   pluginId: GOVEE_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [goveeApi, controlsCard],
+  extensions: [goveeApi, goveePage, controlsCard],
+  routes: { root: rootRouteRef },
 });

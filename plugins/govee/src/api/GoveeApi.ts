@@ -1,5 +1,6 @@
 import { createApiRef } from '@backstage/frontend-plugin-api';
 import {
+  GoveeLightList,
   GoveeLightWithState,
   GoveeStateChange,
 } from '@beverts312/backstage-plugin-govee-common';
@@ -10,6 +11,12 @@ import {
  * @public
  */
 export interface GoveeApi {
+  /**
+   * All lights. One has no state if Govee did not give it. Needs
+   * `govee.state.read`.
+   */
+  listLights(): Promise<GoveeLightList>;
+
   /** Needs `govee.state.read`. */
   getLight(deviceId: string): Promise<GoveeLightWithState>;
 

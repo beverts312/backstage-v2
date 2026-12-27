@@ -54,9 +54,8 @@ const devSignals = createFrontendModule({
 });
 
 // Run `yarn start` in packages/dev-backend alongside: it has a fake Govee
-// account, entities for its lights, and mock users. Open the catalog at /catalog
-// and pick the Resource kind, or go straight to a light such as
-// /catalog/default/resource/govee-light-aabbccddeeff0001.
+// account, entities for its lights, and mock users. Open /govee, or a light
+// such as /catalog/default/resource/govee-light-aabbccddeeff0001.
 createDevApp({
   features: [plugin, catalogPlugin, signalsPlugin, devSignals, devSignIn],
 });
