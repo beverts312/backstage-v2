@@ -107,14 +107,37 @@ const UBIQUITI_SERVERS = [
   },
 ];
 
+/** The govee plugin's, likewise, with its own fake account. */
+const GOVEE_PROJECT = '@beverts312/backstage-plugin-govee';
+const GOVEE_E2E_CONFIG = '../../plugins/govee/e2e-tests/app-config.yaml';
+const GOVEE_APP_URL = 'http://localhost:3009';
+
+/** Needs no credentials or other servers, so CI starts it too. */
+const GOVEE_SERVERS = [
+  {
+    command: `yarn workspace dev-backend start --config ${GOVEE_E2E_CONFIG}`,
+    port: 7016,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+  {
+    command: `yarn workspace ${GOVEE_PROJECT} start --config e2e-tests/app-config.yaml`,
+    url: GOVEE_APP_URL,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+];
+
 /**
- * `E2E_ONLY=hue`, `E2E_ONLY=places` or `E2E_ONLY=ubiquiti` starts only what that plugin's tests
+ * `E2E_ONLY=hue`, `govee`, `places` or `ubiquiti` starts only what that plugin's tests
  * need, e.g. in CI. Run them with `--project` and the plugin's package name.
  */
 function webServers<T>(all: T[]) {
   switch (process.env.E2E_ONLY) {
     case 'hue':
       return HUE_SERVERS;
+    case 'govee':
+      return GOVEE_SERVERS;
     case 'places':
       return PLACES_SERVERS;
     case 'ubiquiti':
@@ -133,6 +156,7 @@ const DEV_APP_URLS: Record<string, string> = {
     process.env.PLAYWRIGHT_CLOUD_RESOURCES_URL ?? CLOUD_RESOURCES_APP_URL,
   [PAGES_PROJECT]: process.env.PLAYWRIGHT_PAGES_URL ?? PAGES_APP_URL,
   [HUE_PROJECT]: process.env.PLAYWRIGHT_HUE_URL ?? HUE_APP_URL,
+  [GOVEE_PROJECT]: process.env.PLAYWRIGHT_GOVEE_URL ?? GOVEE_APP_URL,
   [PLACES_PROJECT]: process.env.PLAYWRIGHT_PLACES_URL ?? PLACES_APP_URL,
   [UBIQUITI_PROJECT]: process.env.PLAYWRIGHT_UBIQUITI_URL ?? UBIQUITI_APP_URL,
 };
@@ -222,6 +246,7 @@ export default defineConfig({
       timeout: 120_000,
     },
     ...HUE_SERVERS,
+    ...GOVEE_SERVERS,
     ...PLACES_SERVERS,
     ...UBIQUITI_SERVERS,
   ]),

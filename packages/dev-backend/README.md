@@ -10,7 +10,7 @@ yarn start   # in this directory; listens on http://localhost:7007
 ```
 
 Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`,
-`plugins/rss`, `plugins/hue`, `plugins/ubiquiti` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
+`plugins/rss`, `plugins/hue`, `plugins/govee`, `plugins/ubiquiti` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
 `plugins/places` has a dev app too, without users to pick.
 
 ## Users
@@ -115,7 +115,8 @@ A fake of Govee's cloud runs at `/fixtures/govee`, and is the account in
 [govee-node](../../plugins/govee-node/README.md#without-an-account), and starts
 over when the backend does. The lights are in
 the catalog, such as `/catalog/default/resource/govee-light-aabbccddeeff0001`.
-To control them, run `yarn start` in `plugins/govee` and open `/govee`. The API is at
+To control them, run `yarn start` in `plugins/govee` and open `/govee`. The
+`set-govee-lights` template, at `/create` there, sets several at once. The API is at
 `/api/govee`. This dims the TV backlight as the admin:
 
 ```sh
