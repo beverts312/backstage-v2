@@ -1,5 +1,6 @@
 # A house for the places plugin, with two floors of 30 by 24 feet, and things
-# in it. Some are lights on the fake Hue bridge, which are generated, so can
+# in it. Some are lights on the fake Hue bridge or of the fake
+# Govee account, which are generated, so can
 # only be put in a room from here.
 ---
 apiVersion: places.beverts312.io/v1alpha1
@@ -51,6 +52,9 @@ spec:
     - ref: sofa
       position: { x: 9, y: 10 }
       size: { width: 7, depth: 3 }
+    # In the Govee account.
+    - ref: govee-light-aabbccddeeff0001
+      position: { x: 9, y: 1 }
 ---
 # Not a rectangle, so it is given by its corners.
 apiVersion: places.beverts312.io/v1alpha1

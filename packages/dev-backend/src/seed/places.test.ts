@@ -11,6 +11,7 @@ import {
   isRoom,
   roomToFloor,
 } from '@beverts312/backstage-plugin-places-common';
+import { FAKE_GOVEE } from '@beverts312/backstage-plugin-govee-node/testUtils';
 import { FAKE_HUE } from '@beverts312/backstage-plugin-hue-node/testUtils';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
@@ -89,7 +90,7 @@ describe('places seed data', () => {
     }
   });
 
-  it('only refers to resources here or on the fake Hue bridge', () => {
+  it('only refers to resources here or of the fake lights', () => {
     const known = new Set([
       ...entities.map(entity => stringifyEntityRef(entity)),
       ...[
@@ -101,11 +102,15 @@ describe('places seed data', () => {
       `resource:default/hue-accessory-${FAKE_HUE.dimmerSwitch
         .split('-')
         .pop()}`,
+      `resource:default/govee-light-${FAKE_GOVEE.colorLight
+        .replaceAll(':', '')
+        .toLocaleLowerCase('en-US')}`,
     ]);
     const refs = [house, ...rooms].flatMap(({ contents }) =>
       contents.map(({ ref }) => ref),
     );
     expect(refs.filter(ref => !known.has(ref))).toEqual([]);
     expect(refs.some(ref => ref.includes('hue-light'))).toBe(true);
+    expect(refs.some(ref => ref.includes('govee-light'))).toBe(true);
   });
 });

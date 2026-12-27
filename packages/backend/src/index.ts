@@ -107,6 +107,11 @@ backend.add(import('@beverts312/backstage-plugin-s3-backend'));
 backend.add(import('@beverts312/backstage-plugin-hue-backend'));
 backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-hue'));
 
+// govee plugin: Govee lights; see plugins/catalog-backend-module-govee
+backend.add(
+  import('@beverts312/backstage-plugin-catalog-backend-module-govee'),
+);
+
 // ubiquiti plugin: Ubiquiti UniFi networks; see plugins/ubiquiti-backend
 backend.add(import('@beverts312/backstage-plugin-ubiquiti-backend'));
 backend.add(

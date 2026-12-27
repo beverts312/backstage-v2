@@ -19,3 +19,6 @@ hue:
       host: http://localhost:7014/fixtures/hue
       bridgeId: ecb5fafffe000001
       applicationKey: fake-application-key
+
+govee:
+  apiUrl: http://localhost:7014/fixtures/govee

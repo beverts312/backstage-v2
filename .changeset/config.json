@@ -60,6 +60,7 @@
       "@beverts312/backstage-plugin-hue-node"
     ],
     [
+      "@beverts312/backstage-plugin-catalog-backend-module-govee",
       "@beverts312/backstage-plugin-govee-common",
       "@beverts312/backstage-plugin-govee-node"
     ],
