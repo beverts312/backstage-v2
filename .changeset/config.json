@@ -58,6 +58,11 @@
       "@beverts312/backstage-plugin-hue-node"
     ],
     [
+      "@beverts312/backstage-plugin-catalog-backend-module-places",
+      "@beverts312/backstage-plugin-places",
+      "@beverts312/backstage-plugin-places-common"
+    ],
+    [
       "@beverts312/backstage-plugin-catalog-backend-module-ubiquiti",
       "@beverts312/backstage-plugin-ubiquiti",
       "@beverts312/backstage-plugin-ubiquiti-backend",

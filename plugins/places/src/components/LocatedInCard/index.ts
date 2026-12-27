@@ -1,0 +1,1 @@
+export { LocatedInCard } from './LocatedInCard';

@@ -67,15 +67,38 @@ const HUE_SERVERS = [
   },
 ];
 
+/** The places plugin's, likewise, with its own dev backend. */
+const PLACES_PROJECT = '@beverts312/backstage-plugin-places';
+const PLACES_E2E_CONFIG = '../../plugins/places/e2e-tests/app-config.yaml';
+const PLACES_APP_URL = 'http://localhost:3007';
+const PLACES_SERVERS = [
+  {
+    command: `yarn workspace dev-backend start --config ${PLACES_E2E_CONFIG}`,
+    port: 7014,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+  {
+    command: `yarn workspace ${PLACES_PROJECT} start --config e2e-tests/app-config.yaml`,
+    url: PLACES_APP_URL,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+];
+
 /**
- * `E2E_ONLY=hue` starts only what the hue plugin's tests need, e.g. in CI. Run
- * them with `--project=@beverts312/backstage-plugin-hue`.
+ * `E2E_ONLY=hue` or `E2E_ONLY=places` starts only what that plugin's tests
+ * need, e.g. in CI. Run them with `--project` and the plugin's package name.
  */
 function webServers<T>(all: T[]) {
-  if (process.env.E2E_ONLY === 'hue') {
-    return HUE_SERVERS;
+  switch (process.env.E2E_ONLY) {
+    case 'hue':
+      return HUE_SERVERS;
+    case 'places':
+      return PLACES_SERVERS;
+    default:
+      return process.env.CI ? [] : all;
   }
-  return process.env.CI ? [] : all;
 }
 
 /** The base URL of each plugin project with its own dev app. */
@@ -87,6 +110,7 @@ const DEV_APP_URLS: Record<string, string> = {
     process.env.PLAYWRIGHT_CLOUD_RESOURCES_URL ?? CLOUD_RESOURCES_APP_URL,
   [PAGES_PROJECT]: process.env.PLAYWRIGHT_PAGES_URL ?? PAGES_APP_URL,
   [HUE_PROJECT]: process.env.PLAYWRIGHT_HUE_URL ?? HUE_APP_URL,
+  [PLACES_PROJECT]: process.env.PLAYWRIGHT_PLACES_URL ?? PLACES_APP_URL,
 };
 
 /**
@@ -174,6 +198,7 @@ export default defineConfig({
       timeout: 120_000,
     },
     ...HUE_SERVERS,
+    ...PLACES_SERVERS,
   ]),
 
   forbidOnly: !!process.env.CI,

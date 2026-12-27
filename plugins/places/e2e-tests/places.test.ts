@@ -1,0 +1,88 @@
+import { expect, Page, test } from '@playwright/test';
+
+/**
+ * The places plugin against its dev app and packages/dev-backend, which has
+ * the example house.
+ */
+
+const HOUSE = '/catalog/default/place/example-house';
+
+const plan = (page: Page, name: string) =>
+  page.getByRole('group', { name, exact: true });
+
+test.describe('places', () => {
+  test('from a house to a room, a light in it and back', async ({ page }) => {
+    await page.goto(HOUSE);
+    await expect(page.getByText('1 Example Street')).toBeVisible();
+    await expect(page.getByText(/^1,440 ft²/)).toBeVisible();
+
+    await page.getByRole('link', { name: 'Floor plan' }).click();
+    const ground = plan(page, 'Example house, Ground floor');
+    await expect(
+      ground.getByRole('link', { name: 'Kitchen', exact: true }),
+    ).toBeVisible();
+
+    await page.getByRole('radio', { name: 'Upstairs' }).click();
+    const upstairs = plan(page, 'Example house, Upstairs');
+    await expect(
+      upstairs.getByRole('link', { name: 'Bed, in Bedroom' }),
+    ).toBeVisible();
+    await expect(ground).toHaveCount(0);
+
+    await page.getByRole('radio', { name: 'Ground floor' }).click();
+    // Not in its middle, where there may be something else.
+    await ground
+      .getByRole('link', { name: 'Office', exact: true })
+      .click({ position: { x: 20, y: 10 } });
+    await expect(page).toHaveURL(/place\/example-house-office/);
+
+    await page.getByRole('link', { name: 'Floor plan' }).click();
+    await plan(page, 'Office')
+      .getByRole('link', { name: 'Desk lamp, in Office' })
+      .click();
+    await expect(page).toHaveURL(/resource\/hue-light-000000000002/);
+
+    await expect(page.getByText('Located in', { exact: true })).toBeVisible();
+    const location = plan(page, 'Example house, Ground floor, Office');
+    await expect(
+      location.getByRole('img', { name: 'Desk lamp, in Office' }),
+    ).toBeVisible();
+    await page.getByRole('link', { name: 'Example house' }).last().click();
+    await expect(page).toHaveURL(/place\/example-house$/);
+  });
+
+  test('zooms with the mouse, and a link still works by keyboard', async ({
+    page,
+  }) => {
+    await page.goto(`${HOUSE}/plan?floor=upstairs`);
+    const upstairs = plan(page, 'Example house, Upstairs');
+    const bedroom = upstairs.getByRole('link', {
+      name: 'Bedroom',
+      exact: true,
+    });
+    const before = (await bedroom.boundingBox())!;
+    await upstairs.hover();
+    await page.keyboard.down('Control');
+    await page.mouse.wheel(0, -300);
+    await page.keyboard.up('Control');
+    await expect
+      .poll(async () => (await bedroom.boundingBox())!.width)
+      .toBeGreaterThan(before.width * 1.1);
+
+    await bedroom.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/place\/example-house-bedroom/);
+  });
+
+  test('fits on a phone', async ({ browser }) => {
+    const page = await (
+      await browser.newContext({ viewport: { width: 375, height: 700 } })
+    ).newPage();
+    await page.goto(`${HOUSE}/plan`);
+    await expect(plan(page, 'Example house, Ground floor')).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+});

@@ -1,4 +1,4 @@
-import { Entity } from '@backstage/catalog-model';
+import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { useApi } from '@backstage/frontend-plugin-api';
 import {
   EntityRefLink,
@@ -76,7 +76,7 @@ function BuildingOverview(props: { entity: Entity; spec: BuildingSpec }) {
   const { entity, spec } = props;
   const catalogApi = useApi(catalogApiRef);
   const { value: rooms, error } = useAsync(
-    () => getRooms(catalogApi, entity),
+    () => getRooms(catalogApi, stringifyEntityRef(entity)),
     [catalogApi, entity],
   );
 

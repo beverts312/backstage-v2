@@ -1,0 +1,21 @@
+# Layered over the dev app's and dev backend's config by the root
+# playwright.config.ts, so the e2e tests have their own ports and never reuse
+# a running `yarn start` (or the other plugins' e2e servers).
+app:
+  baseUrl: http://localhost:3007
+backend:
+  baseUrl: http://localhost:7014
+  listen:
+    port: 7014
+  cors:
+    origin: http://localhost:3007
+
+# The same fake bridge as packages/dev-backend/app-config.yaml, on this
+# backend's port. It is served by the dev backend itself, and generates the
+# lights that are in the example house.
+hue:
+  bridges:
+    - name: home
+      host: http://localhost:7014/fixtures/hue
+      bridgeId: ecb5fafffe000001
+      applicationKey: fake-application-key
