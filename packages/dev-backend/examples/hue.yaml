@@ -1,0 +1,114 @@
+# What is on the dev backend's fake Hue bridge, as entities. Written by hand
+# until there is an entity provider for them.
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: hue-bridge-home
+  title: Hue Bridge
+  annotations:
+    hue.beverts312.io/bridge: home
+    hue.beverts312.io/resource-id: de000000-0000-4000-8000-000000000001
+spec:
+  type: hue-bridge
+  owner: group:default/hue-admins
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: hue-desk-lamp
+  title: Desk lamp
+  annotations:
+    hue.beverts312.io/bridge: home
+    hue.beverts312.io/resource-id: de000000-0000-4000-8000-000000000002
+spec:
+  type: hue-light
+  owner: group:default/hue-admins
+  dependsOn:
+    - resource:default/hue-bridge-home
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: hue-ceiling-light
+  title: Ceiling light
+  annotations:
+    hue.beverts312.io/bridge: home
+    hue.beverts312.io/resource-id: de000000-0000-4000-8000-000000000003
+spec:
+  type: hue-light
+  owner: group:default/hue-admins
+  dependsOn:
+    - resource:default/hue-bridge-home
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: hue-coffee-machine
+  title: Coffee machine
+  annotations:
+    hue.beverts312.io/bridge: home
+    hue.beverts312.io/resource-id: de000000-0000-4000-8000-000000000004
+spec:
+  type: hue-light
+  owner: group:default/hue-admins
+  dependsOn:
+    - resource:default/hue-bridge-home
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: hue-garage-light
+  title: Garage light
+  annotations:
+    hue.beverts312.io/bridge: home
+    hue.beverts312.io/resource-id: de000000-0000-4000-8000-000000000005
+spec:
+  type: hue-light
+  owner: group:default/hue-admins
+  dependsOn:
+    - resource:default/hue-bridge-home
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: hue-office-switch
+  title: Office switch
+  annotations:
+    hue.beverts312.io/bridge: home
+    hue.beverts312.io/resource-id: de000000-0000-4000-8000-000000000006
+spec:
+  type: hue-accessory
+  owner: group:default/hue-admins
+  dependsOn:
+    - resource:default/hue-bridge-home
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: hue-office
+  title: Office
+  annotations:
+    hue.beverts312.io/bridge: home
+    hue.beverts312.io/resource-id: a0000000-0000-4000-8000-000000000001
+spec:
+  type: hue-room
+  owner: group:default/hue-admins
+  dependsOn:
+    - resource:default/hue-desk-lamp
+    - resource:default/hue-ceiling-light
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: hue-downstairs
+  title: Downstairs
+  annotations:
+    hue.beverts312.io/bridge: home
+    hue.beverts312.io/resource-id: b0000000-0000-4000-8000-000000000001
+spec:
+  type: hue-zone
+  owner: group:default/hue-admins
+  dependsOn:
+    - resource:default/hue-desk-lamp
+    - resource:default/hue-coffee-machine

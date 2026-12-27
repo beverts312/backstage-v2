@@ -11,6 +11,12 @@ export { HUE_PLUGIN_ID, HUE_SIGNALS_CHANNEL } from './constants';
 export { hexToXy, xyToHex, kelvinToMirek, mirekToKelvin } from './color';
 export type { HueGamut, HueXy } from './color';
 export {
+  getHueTarget,
+  HUE_BRIDGE_ANNOTATION,
+  HUE_RESOURCE_ID_ANNOTATION,
+  isHueControllable,
+} from './entity';
+export {
   huePermissions,
   hueStateControlPermission,
   hueStateReadPermission,

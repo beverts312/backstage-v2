@@ -22,6 +22,10 @@ catalog:
       target: ./examples/cloud-resources.yaml
       rules:
         - allow: [Resource]
+    - type: file
+      target: ./examples/hue.yaml
+      rules:
+        - allow: [Resource]
 
 glossary:
   admins:

@@ -19,6 +19,7 @@
     "role": "backend-plugin",
     "pluginId": "hue",
     "pluginPackages": [
+      "@beverts312/backstage-plugin-hue",
       "@beverts312/backstage-plugin-hue-backend",
       "@beverts312/backstage-plugin-hue-common",
       "@beverts312/backstage-plugin-hue-node"

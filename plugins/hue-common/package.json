@@ -20,6 +20,7 @@
     "role": "common-library",
     "pluginId": "hue",
     "pluginPackages": [
+      "@beverts312/backstage-plugin-hue",
       "@beverts312/backstage-plugin-hue-backend",
       "@beverts312/backstage-plugin-hue-common",
       "@beverts312/backstage-plugin-hue-node"
@@ -35,6 +36,7 @@
     "postpack": "backstage-cli package postpack"
   },
   "dependencies": {
+    "@backstage/catalog-model": "^1.10.3",
     "@backstage/errors": "^1.4.0",
     "@backstage/plugin-permission-common": "^0.9.13",
     "cross-fetch": "^4.1.0",

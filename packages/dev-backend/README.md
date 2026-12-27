@@ -10,7 +10,7 @@ yarn start   # in this directory; listens on http://localhost:7007
 ```
 
 Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`,
-`plugins/rss` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
+`plugins/rss`, `plugins/hue` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
 
 ## Users
 
@@ -83,7 +83,7 @@ curl -X PUT -H 'hue-application-key: fake-application-key' \
   http://localhost:7007/fixtures/hue/clip/v2/resource/light/11000000-0000-4000-8000-000000000004
 ```
 
-The API is at `/api/hue`. This turns the plug on as the admin:
+`examples/hue.yaml` has an entity for everything on it. The API is at `/api/hue`. This turns the plug on as the admin:
 
 ```sh
 curl -X PATCH -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/admin"}' \
