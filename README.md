@@ -40,6 +40,12 @@ yarn start
   feeds. Add the feeds under `rss.feeds` in `app-config.yaml`; the backend
   fetches, sanitizes and caches them. See [plugins/rss](plugins/rss/README.md)
   and [plugins/rss-backend](plugins/rss-backend/README.md).
+- **Places**: buildings and rooms in the catalog, with floor plans of what is
+  in them, and where each thing is on its own page. See
+  [plugins/places](plugins/places/README.md), which has a guide to adding your
+  first building,
+  [plugins/catalog-backend-module-places](plugins/catalog-backend-module-places/README.md)
+  and the [field reference](plugins/places-common/README.md#fields).
 
 `packages/dev-backend` runs these plugins with example data and mock users, for
 working on them without signing in through Google.
@@ -66,6 +72,7 @@ The plugins are published to npm and versioned separately from the app:
 | Amazon S3              | `@beverts312/backstage-plugin-s3-backend`, `@beverts312/backstage-plugin-s3-node`                                                                                                                                             |
 | RSS Feeds              | `@beverts312/backstage-plugin-rss`, `@beverts312/backstage-plugin-rss-backend`, `@beverts312/backstage-plugin-rss-common`                                                                                                     |
 | Philips Hue            | `@beverts312/backstage-plugin-hue`, `@beverts312/backstage-plugin-hue-backend`, `@beverts312/backstage-plugin-hue-common`, `@beverts312/backstage-plugin-hue-node`, `@beverts312/backstage-plugin-catalog-backend-module-hue` |
+| Places                 | `@beverts312/backstage-plugin-places`, `@beverts312/backstage-plugin-catalog-backend-module-places`, `@beverts312/backstage-plugin-places-common`                                                                             |
 | Ubiquiti UniFi         | `@beverts312/backstage-plugin-ubiquiti-common`, `@beverts312/backstage-plugin-ubiquiti-node`                                                                                                                                  |
 
 The app (`packages/app`, `packages/backend`, `packages/dev-backend`) and

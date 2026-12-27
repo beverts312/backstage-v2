@@ -28,6 +28,12 @@ it is clicked.
 
 ## Installation
 
+In the backend, install the module that adds buildings and rooms to the catalog,
+as [its README](../catalog-backend-module-places/README.md#installation) says. It
+also has to be allowed to read them from where you keep them.
+
+Then, from your root directory, add this plugin to the app:
+
 ```sh
 yarn --cwd packages/app add @beverts312/backstage-plugin-places
 ```
@@ -41,9 +47,88 @@ import placesPlugin from '@beverts312/backstage-plugin-places';
 export default createApp({ features: [placesPlugin] });
 ```
 
+> [!WARNING]
+> Unless your permission policy says otherwise, everyone who can sign in can see
+> every address and floor plan, and what is where. Leave out what they shouldn't
+> know. Everything but the names, owners and which room is in which building is
+> optional.
+
 Its extensions are `entity-card:places/overview`,
 `entity-card:places/located-in` and `entity-content:places/plan`, which can be configured or turned off under
 `app.extensions`.
+
+## Your first building
+
+Put this in a file that your catalog reads, such as `places/home.yaml`, with an
+owner that you have:
+
+```yaml
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: home
+  title: Home
+spec:
+  type: building
+  owner: group:default/home
+  units: ft # or m
+  floors:
+    - id: ground
+      title: Ground floor
+---
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: home-office
+  title: Office
+spec:
+  type: room
+  owner: group:default/home
+  parent: home
+  floor: ground
+  outline: { x: 0, y: 0, width: 11, depth: 10 }
+  openings:
+    - { type: door, from: [11, 3], to: [11, 6] }
+    - { type: window, from: [3, 0], to: [8, 0] }
+  contents:
+    - ref: resource:default/desk-lamp
+      position: { x: 1.5, y: 3.5 }
+```
+
+Once the catalog has read it, open **Home** and its **Floor plan** tab. The lamp
+shows as not in the catalog, unless you have one. If nothing appears, look for a
+processing error, which names the field that is wrong.
+
+### Measuring a room
+
+1. Choose a corner of the building as the zero point of all its floors, such as
+   the top left one when you look at it from above. `x` is how far right of it
+   something is, and `y` how far down.
+2. For a rectangular room, measure from there to its top left corner for `x` and
+   `y`, and then its `width` (left to right) and `depth` (top to bottom).
+3. For any other shape, give each corner in order, going round the room:
+   `outline: { points: [[0, 0], [11, 0], [11, 6], [7, 6], [7, 10], [0, 10]] }`.
+4. Doors and windows go from one end to the other, along a wall, also from the
+   zero point.
+5. Things in the room are measured from the room's own top left corner, to their
+   middle.
+
+Rooms that share a wall can share its line, so the thickness of walls can be left
+out. A room without an outline is fine: it is listed, but not drawn.
+
+### Putting things in it
+
+There are two ways, for entities of any kind:
+
+- **List it in the place's `contents`**, as above. Use this to put it on the plan,
+  or if you can't edit the entity, such as a generated one.
+- **Annotate the entity** with
+  `places.beverts312.io/located-in: home-office`. It is then in the list beside
+  the plan, and not on it.
+
+Every field is in the [field reference](../places-common/README.md#fields), and
+[the example house](../../packages/dev-backend/examples/places.yaml) uses most of
+them.
 
 ## Components
 
@@ -110,3 +195,9 @@ sight brings it into view.
 Run `yarn start` in this package for a page of example plans, which needs no
 backend. For the entity pages, also run `yarn start` in `packages/dev-backend`,
 and open `/catalog/default/place/example-house`.
+
+The e2e tests use the example house. To run them, from the root directory:
+
+```sh
+E2E_ONLY=places yarn test:e2e --project=@beverts312/backstage-plugin-places
+```
