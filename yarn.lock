@@ -4847,6 +4847,16 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-places-common@workspace:plugins/places-common":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-places-common@workspace:plugins/places-common"
+  dependencies:
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/cli": "npm:^0.36.8"
+    zod: "npm:^4.0.0"
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-rss-backend@workspace:^, @beverts312/backstage-plugin-rss-backend@workspace:plugins/rss-backend":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-rss-backend@workspace:plugins/rss-backend"
