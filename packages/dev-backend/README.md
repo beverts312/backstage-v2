@@ -115,8 +115,7 @@ A fake of Govee's cloud runs at `/fixtures/govee`, and is the account in
 [govee-node](../../plugins/govee-node/README.md#without-an-account), and starts
 over when the backend does. The lights are in
 the catalog, such as `/catalog/default/resource/govee-light-aabbccddeeff0001`.
-They have no controls there yet: that is part of
-[#237](https://github.com/beverts312/backstage-v2/issues/237). The API is at
+To control them, run `yarn start` in `plugins/govee`. The API is at
 `/api/govee`. This dims the TV backlight as the admin:
 
 ```sh
@@ -125,8 +124,7 @@ curl -X PATCH -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/adm
   http://localhost:7007/api/govee/lights/AA:BB:CC:DD:EE:FF:00:01
 ```
 
-This turns the
-hallway light on, as the Govee Home app would:
+This turns the hallway light on, as the Govee Home app would:
 
 ```sh
 curl -H 'Govee-API-Key: fake-api-key' \
