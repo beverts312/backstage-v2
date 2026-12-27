@@ -44,6 +44,16 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
+  name: govee-admins
+  title: Govee admins
+  description: Listed under `govee.admins`, so they may control lights.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
   name: ubiquiti-admins
   title: Ubiquiti admins
   description: Listed under `ubiquiti.admins`, so they may import clients.
@@ -92,6 +102,7 @@ spec:
       calendar-admins,
       pages-admins,
       hue-admins,
+      govee-admins,
       ubiquiti-admins,
     ]
 ---

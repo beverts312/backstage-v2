@@ -277,6 +277,9 @@ calendar:
   #     label: Holiday
   #     color: '#0e8a16'
   categories: []
+govee:
+  # Users and groups who may control Govee lights.
+  admins: []
 hue:
   # Users and groups who may control Philips Hue lights.
   admins: []

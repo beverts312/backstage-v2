@@ -20,6 +20,11 @@ import {
   glossaryTermUpdatePermission,
 } from '@beverts312/backstage-plugin-glossary-common';
 import {
+  goveePermissions,
+  goveeStateControlPermission,
+  goveeStateReadPermission,
+} from '@beverts312/backstage-plugin-govee-common';
+import {
   huePermissions,
   hueStateControlPermission,
   hueStateReadPermission,
@@ -238,20 +243,35 @@ describe('glossary rules', () => {
   });
 });
 
-describe('hue rules', () => {
+describe.each([
+  {
+    plugin: 'hue',
+    read: hueStateReadPermission,
+    control: hueStateControlPermission,
+    all: huePermissions,
+    otherPlugin: 'govee',
+  },
+  {
+    plugin: 'govee',
+    read: goveeStateReadPermission,
+    control: goveeStateControlPermission,
+    all: goveePermissions,
+    otherPlugin: 'hue',
+  },
+])('$plugin rules', ({ plugin, read, control, all, otherPlugin }) => {
   const ALLOW = { result: AuthorizeResult.ALLOW };
   const DENY = { result: AuthorizeResult.DENY };
-  const policy = createPolicy({ hue: { admins: [ADMINS] } });
+  const policy = createPolicy({ [plugin]: { admins: [ADMINS] } });
 
   it('lets signed-in users read, but not anonymous callers', async () => {
-    const permission = hueStateReadPermission;
+    const permission = read;
     await expect(policy.handle({ permission }, alice)).resolves.toEqual(ALLOW);
     await expect(policy.handle({ permission }, admin)).resolves.toEqual(ALLOW);
     await expect(policy.handle({ permission })).resolves.toEqual(DENY);
   });
 
-  it('lets only hue admins control lights', async () => {
-    const permission = hueStateControlPermission;
+  it('lets only its admins control lights', async () => {
+    const permission = control;
     await expect(policy.handle({ permission }, admin)).resolves.toEqual(ALLOW);
     await expect(policy.handle({ permission }, alice)).resolves.toEqual(DENY);
     await expect(policy.handle({ permission })).resolves.toEqual(DENY);
@@ -259,10 +279,10 @@ describe('hue rules', () => {
 
   it.each([
     ['nothing is configured', {}],
-    ['hue.admins is empty', { hue: { admins: [] } }],
-    ['only other plugins have admins', { calendar: { admins: [ADMINS] } }],
+    ['its admins are empty', { [plugin]: { admins: [] } }],
+    ['only other plugins have admins', { [otherPlugin]: { admins: [ADMINS] } }],
   ])('lets nobody control lights when %s', async (_, config) => {
-    const permission = hueStateControlPermission;
+    const permission = control;
     for (const user of [alice, admin, undefined]) {
       await expect(
         createPolicy(config).handle({ permission }, user),
@@ -270,8 +290,8 @@ describe('hue rules', () => {
     }
   });
 
-  it('has a rule for every hue permission', async () => {
-    for (const permission of huePermissions) {
+  it('has a rule for every permission', async () => {
+    for (const permission of all) {
       await expect(policy.handle({ permission })).resolves.toEqual(DENY);
     }
   });

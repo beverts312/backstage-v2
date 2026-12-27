@@ -25,6 +25,9 @@ calendar:
 hue:
   admins:
     - group:default/home
+govee:
+  admins:
+    - group:default/home
 ubiquiti:
   admins:
     - group:default/home
@@ -53,14 +56,15 @@ ubiquiti:
 
   With no `calendar.admins`, nobody can create, change or delete events.
 
-- `hue.*`:
+- `hue.*` and `govee.*`:
 
-  | permission          | admin | signed-in user | no user |
-  | ------------------- | ----- | -------------- | ------- |
-  | `hue.state.read`    | allow | allow          | deny    |
-  | `hue.state.control` | allow | deny           | deny    |
+  | permission                                 | admin | signed-in user | no user |
+  | ------------------------------------------ | ----- | -------------- | ------- |
+  | `hue.state.read`, `govee.state.read`       | allow | allow          | deny    |
+  | `hue.state.control`, `govee.state.control` | allow | deny           | deny    |
 
-  With no `hue.admins`, nobody can control lights. The state of lights can
+  Each has its own admins. With no `hue.admins` or `govee.admins`, nobody can
+  control those lights. The state of lights can
   hint at whether someone is home, so think about who can sign in.
 
 - `ubiquiti.*`:
