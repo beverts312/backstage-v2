@@ -42,6 +42,7 @@ site
 
 # Local configuration files
 *.local.yaml
+deploy/local/
 
 # Sensitive credentials
 *-credentials.yaml
