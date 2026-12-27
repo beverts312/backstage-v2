@@ -26,6 +26,13 @@ export interface Config {
      */
     admins?: string[];
   };
+  govee?: {
+    /**
+     * User or group entity refs whose members may control Govee lights.
+     * Every signed-in user may see their state.
+     */
+    admins?: string[];
+  };
   ubiquiti?: {
     /**
      * User or group entity refs whose members may see the live status of the

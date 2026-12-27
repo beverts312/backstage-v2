@@ -110,6 +110,8 @@ search:
         initialDelay: { seconds: 3 }
 
 govee:
+  admins:
+    - group:default/govee-admins
   # A fake account, served by packages/dev-backend itself (src/seed/goveeFixtures.ts).
   apiKey: fake-api-key
   apiUrl: http://localhost:7007/fixtures/govee

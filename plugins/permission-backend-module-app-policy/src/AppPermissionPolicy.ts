@@ -11,6 +11,7 @@ import {
 } from '@backstage/plugin-permission-node';
 import { calendarPolicy } from './calendarPolicy';
 import { glossaryPolicy } from './glossaryPolicy';
+import { goveePolicy } from './goveePolicy';
 import { huePolicy } from './huePolicy';
 import { pagesPolicy } from './pagesPolicy';
 import { ubiquitiPolicy } from './ubiquitiPolicy';
@@ -47,6 +48,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
     glossary: glossaryPolicy,
     calendar: calendarPolicy,
     hue: huePolicy,
+    govee: goveePolicy,
     ubiquiti: ubiquitiPolicy,
   };
 

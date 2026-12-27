@@ -5424,11 +5424,27 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-govee-backend@workspace:plugins/govee-backend":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-govee-backend@workspace:plugins/govee-backend"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config": "npm:^1.3.11"
+    "@backstage/errors": "npm:^1.4.0"
+    "@backstage/plugin-permission-common": "npm:^0.9.13"
+    "@beverts312/backstage-plugin-govee-common": "workspace:^"
+    "@beverts312/backstage-plugin-govee-node": "workspace:^"
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-govee-common@workspace:^, @beverts312/backstage-plugin-govee-common@workspace:plugins/govee-common":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-govee-common@workspace:plugins/govee-common"
   dependencies:
     "@backstage/cli": "npm:^0.36.8"
+    "@backstage/plugin-permission-common": "npm:^0.9.13"
     "@beverts312/backstage-plugin-lights-common": "workspace:^"
   languageName: unknown
   linkType: soft
@@ -7304,6 +7320,7 @@ __metadata:
     "@beverts312/backstage-plugin-calendar-common": "workspace:^"
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^"
     "@beverts312/backstage-plugin-glossary-common": "workspace:^"
+    "@beverts312/backstage-plugin-govee-common": "workspace:^"
     "@beverts312/backstage-plugin-hue-common": "workspace:^"
     "@beverts312/backstage-plugin-pages-backend": "workspace:^"
     "@beverts312/backstage-plugin-pages-common": "workspace:^"
