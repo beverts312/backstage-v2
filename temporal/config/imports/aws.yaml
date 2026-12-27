@@ -11,3 +11,24 @@ defaults:
   owner: user:bailey
 sources:
   - vendor: aws
+    # Every default type, plus dns-record, which is opt-in. Types that aren't
+    # listed aren't imported, so add new ones here.
+    types:
+      - account
+      - network
+      - subnet
+      - bucket
+      - database
+      - cache
+      - queue
+      - topic
+      - cluster
+      - function
+      - registry
+      - dns-zone
+      - dns-record
+      - certificate
+      - cdn
+      - load-balancer
+      - secret
+      - key
