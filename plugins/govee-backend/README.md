@@ -62,6 +62,50 @@ The spec is in `src/schema/openapi.yaml`. After changing it, run `yarn generate`
 to update the server types here and the client in
 `@beverts312/backstage-plugin-govee-common`.
 
+## Templates and AI agents
+
+Two actions are in Backstage's actions registry. Software templates and MCP
+clients can use them once `govee` is a plugin source:
+
+```yaml
+backend:
+  actions:
+    pluginSources:
+      - govee
+```
+
+| Action            | Permission            | Input                                                           |
+| ----------------- | --------------------- | --------------------------------------------------------------- |
+| `govee:get-state` | `govee.state.read`    | `targets`                                                       |
+| `govee:set-state` | `govee.state.control` | `targets`, and `on`, `brightness`, `color` and/or `temperature` |
+
+`targets` are the entity refs of up to 50 lights. Both return `results`, with the
+`target`, `name` and `state` of each.
+
+```yaml
+steps:
+  - id: set
+    name: Turn on the lights
+    action: govee:set-state
+    input:
+      targets: ${{ parameters.targets }}
+      brightness: 40
+```
+
+- They run as the user who started the template or signed in to the MCP client,
+  with the same permissions and audit events as the API. A static token is not a
+  user, so it can't change lights.
+- `govee:set-state` changes nothing if a target is not a Govee light in the
+  catalog. Otherwise it tries every target, and fails if any of them did. The
+  error says which, and which did work.
+- A failed template step only shows the HTTP status, such as `403 Forbidden`,
+  because Backstage leaves out the error of registered actions. The backend log
+  has it, and MCP clients are told.
+- A dry run of a template skips `govee:set-state`.
+
+[hue-backend](../hue-backend/README.md#from-an-mcp-client) explains how to
+connect an MCP client. The tools are `govee.get-state` and `govee.set-state`.
+
 ## Live updates
 
 When something changes, the plugin sends a `GoveeEvent` on the `govee` signals
