@@ -1,0 +1,214 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { FloorPlan } from './FloorPlan';
+import { FloorPlanList } from './FloorPlanList';
+import { FloorPlanProps } from './types';
+
+const plan: FloorPlanProps = {
+  label: 'Ground floor',
+  rooms: [
+    {
+      ref: 'place:default/office',
+      title: 'Office',
+      href: '/office',
+      outline: [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+        { x: 10, y: 10 },
+        { x: 0, y: 10 },
+      ],
+      openings: [
+        { type: 'door', from: { x: 10, y: 2 }, to: { x: 10, y: 4 } },
+        { type: 'window', from: { x: 2, y: 0 }, to: { x: 5, y: 0 } },
+      ],
+      items: [
+        {
+          ref: 'resource:default/desk',
+          title: 'Desk',
+          href: '/desk',
+          type: 'furniture',
+          position: { x: 5, y: 5 },
+          size: { width: 4, depth: 2 },
+          rotation: 90,
+        },
+        { ref: 'resource:default/nas', title: 'NAS', href: '/nas' },
+      ],
+    },
+    {
+      // An L.
+      ref: 'place:default/kitchen',
+      title: 'Kitchen',
+      href: '/kitchen',
+      outline: [
+        { x: 10, y: 0 },
+        { x: 20, y: 0 },
+        { x: 20, y: 20 },
+        { x: 0, y: 20 },
+        { x: 0, y: 10 },
+        { x: 10, y: 10 },
+      ],
+    },
+    {
+      ref: 'place:default/garage',
+      title: 'Garage',
+      items: [
+        {
+          ref: 'resource:default/car',
+          title: 'Car',
+          position: { x: 1, y: 1 },
+        },
+      ],
+    },
+  ],
+  items: [
+    {
+      ref: 'resource:default/meter',
+      title: 'Water meter',
+      href: '/meter',
+      position: { x: 21, y: 5 },
+    },
+    { ref: 'resource:default/solar', title: 'Solar panels' },
+  ],
+};
+
+const Path = () => <output>{useLocation().pathname}</output>;
+const show = (props: Partial<FloorPlanProps> = {}, Component = FloorPlan) =>
+  render(
+    <MemoryRouter>
+      <Component {...plan} {...props} />
+      <Path />
+    </MemoryRouter>,
+  );
+const link = (name: string) => screen.getByRole('link', { name });
+const pathIn = (element: HTMLElement) =>
+  element.querySelector('path')!.getAttribute('d')!;
+
+describe('FloorPlan', () => {
+  it('labels and links each room and item that can be drawn', () => {
+    show();
+    const drawing = screen.getByRole('group', { name: 'Ground floor' });
+    expect(
+      within(drawing)
+        .getAllByRole('link')
+        .map(a => [a.getAttribute('aria-label'), a.getAttribute('href')]),
+    ).toEqual([
+      ['Office', '/office'],
+      ['Kitchen', '/kitchen'],
+      ['Desk, in Office', '/desk'],
+      ['Water meter', '/meter'],
+    ]);
+    // Neither is something in a room that isn't drawn.
+    expect(screen.queryByText('Garage')).not.toBeInTheDocument();
+    expect(screen.queryByText('Car')).not.toBeInTheDocument();
+  });
+
+  it('draws rectangles and other shapes, doors, windows and sizes', () => {
+    show();
+    expect(pathIn(link('Office')).match(/ L /g)).toHaveLength(3);
+    expect(pathIn(link('Kitchen')).match(/ L /g)).toHaveLength(5);
+    expect(screen.getAllByTestId('door')).toHaveLength(1);
+    expect(screen.getAllByTestId('window')).toHaveLength(1);
+
+    const footprint = screen.getByTestId('footprint');
+    const width = Number(footprint.getAttribute('width'));
+    expect(width).toBeCloseTo(Number(footprint.getAttribute('height')) * 2);
+    expect(footprint.getAttribute('transform')).toMatch(/^rotate\(90 /);
+  });
+
+  it('says so when there is nothing to draw', () => {
+    show({ rooms: [plan.rooms[2]], items: [] });
+    expect(screen.getByText('Nothing is drawn here yet.')).toBeVisible();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('has no link without a page', () => {
+    show({ rooms: [{ ...plan.rooms[1], href: undefined }], items: [] });
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Kitchen' })).toBeInTheDocument();
+  });
+
+  it('opens a page by click', async () => {
+    show();
+    await userEvent.click(link('Desk, in Office'));
+    expect(screen.getByRole('status')).toHaveTextContent('/desk');
+  });
+
+  it('zooms with buttons and keys, and pans with arrows when zoomed', async () => {
+    show();
+    const button = (name: string) => screen.getByRole('button', { name });
+    const initial = pathIn(link('Office'));
+    expect(button('Zoom out')).toBeDisabled();
+    act(() => link('Office').focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(pathIn(link('Office'))).toBe(initial);
+
+    await userEvent.click(button('Zoom in'));
+    const zoomed = pathIn(link('Office'));
+    expect(zoomed).not.toBe(initial);
+    act(() => link('Office').focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(pathIn(link('Office'))).not.toBe(zoomed);
+
+    await userEvent.click(button('Fit to view'));
+    expect(pathIn(link('Office'))).toBe(initial);
+    act(() => link('Office').focus());
+    await userEvent.keyboard('+');
+    expect(pathIn(link('Office'))).toBe(zoomed);
+    await userEvent.keyboard('0');
+    expect(pathIn(link('Office'))).toBe(initial);
+  });
+
+  it('only zooms with the wheel while Ctrl is held', () => {
+    show();
+    const drawing = screen.getByRole('group', { name: 'Ground floor' });
+    const initial = pathIn(link('Office'));
+    expect(fireEvent.wheel(drawing, { deltaY: -50 })).toBe(true);
+    expect(pathIn(link('Office'))).toBe(initial);
+    // Prevented, so the page doesn't zoom too.
+    expect(fireEvent.wheel(drawing, { deltaY: -50, ctrlKey: true })).toBe(
+      false,
+    );
+    expect(pathIn(link('Office'))).not.toBe(initial);
+  });
+
+  it('shows which item a marker that had to move belongs to', () => {
+    const position = { x: 5, y: 5 };
+    show({
+      rooms: [
+        {
+          ...plan.rooms[0],
+          items: ['a', 'b', 'c'].map(name => ({
+            ref: `resource:default/${name}`,
+            title: name,
+            position,
+          })),
+        },
+      ],
+    });
+    expect(screen.getAllByTestId('leader')).toHaveLength(2);
+  });
+});
+
+describe('FloorPlanList', () => {
+  it('has everything, and says what is not on the plan', () => {
+    show({}, FloorPlanList);
+    const office = screen.getByRole('list', { name: 'In Office' });
+    expect(
+      within(office)
+        .getAllByRole('listitem')
+        .map(item => item.textContent),
+    ).toEqual(['Desk', 'NASNot on the plan']);
+    expect(link('NAS')).toHaveAttribute('href', '/nas');
+    expect(link('Kitchen')).toHaveAttribute('href', '/kitchen');
+
+    // Said once for a room, not again for each thing in it.
+    const garage = screen.getByRole('list', { name: 'In Garage' });
+    expect(garage).toHaveTextContent(/^Car$/);
+    expect(garage.previousSibling).toHaveTextContent('GarageNot on the plan');
+
+    expect(
+      screen.getByRole('list', { name: 'Not in a room' }),
+    ).toHaveTextContent('Water meterSolar panelsNot on the plan');
+  });
+});

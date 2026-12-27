@@ -4875,6 +4875,29 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-places@workspace:plugins/places":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-places@workspace:plugins/places"
+  dependencies:
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/frontend-dev-utils": "npm:^1.0.0"
+    "@backstage/frontend-plugin-api": "npm:^1.0.0"
+    "@backstage/ui": "npm:^0.20.0"
+    "@beverts312/backstage-plugin-places-common": "workspace:^"
+    "@remixicon/react": "npm:^4.6.0"
+    "@testing-library/dom": "npm:^10.0.0"
+    "@testing-library/jest-dom": "npm:^6.0.0"
+    "@testing-library/react": "npm:^16.0.0"
+    "@testing-library/user-event": "npm:^14.0.0"
+    react: "npm:^18.0.0"
+    react-router-dom: "npm:^6.30.2"
+  peerDependencies:
+    react: ^18.0.0
+    react-router-dom: ^6.30.2
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-rss-backend@workspace:^, @beverts312/backstage-plugin-rss-backend@workspace:plugins/rss-backend":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-rss-backend@workspace:plugins/rss-backend"
