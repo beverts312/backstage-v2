@@ -126,4 +126,62 @@ test.describe('hue', () => {
     await page.getByRole('link', { name: 'Desk lamp' }).click();
     await expect(page).toHaveURL(/resource\/hue-light-000000000002/);
   });
+
+  test('a template sets the lights that were picked', async ({ page }) => {
+    await signInTo(
+      page,
+      'Ada Admin',
+      '/create/templates/default/set-hue-lights',
+    );
+    await page.getByRole('combobox').first().click();
+    // Only what can be controlled is offered.
+    await expect(page.getByRole('option', { name: 'Office' })).toBeVisible();
+    await expect(
+      page.getByRole('option', { name: 'Office switch' }),
+    ).toHaveCount(0);
+    await page.getByRole('option', { name: 'Desk lamp' }).click();
+    await page.keyboard.press('Escape');
+    await page.getByLabel('Brightness').fill('35');
+    await page.getByRole('button', { name: 'Review' }).click();
+    await page.getByRole('button', { name: 'Create' }).last().click();
+    await expect(page.getByText('Desk lamp is on')).toBeVisible();
+
+    await page.goto('/catalog/default/resource/hue-light-000000000002');
+    await expect(brightness(page)).toHaveValue('35');
+    await expect(power(page)).toBeChecked();
+  });
+
+  test('a light signals the result of a template', async ({
+    page,
+    browser,
+  }) => {
+    const lamp = await (await browser.newContext()).newPage();
+    await signInAs(lamp, 'Bob Reader', 'hue-light-000000000002');
+    const run = async (component: string) => {
+      const formData = JSON.stringify({
+        component,
+        light: 'resource:default/hue-light-000000000002',
+      });
+      const path = `/create/templates/default/signal-with-hue?formData=${encodeURIComponent(
+        formData,
+      )}`;
+      await page.goto(path);
+      const signIn = page.getByRole('button', { name: 'Sign in as Ada Admin' });
+      const review = page.getByRole('button', { name: 'Review' });
+      await expect(signIn.or(review)).toBeVisible();
+      if (await signIn.isVisible()) {
+        await signIn.click();
+      }
+      await review.click();
+      await page.getByRole('button', { name: 'Create' }).last().click();
+    };
+    const color = lamp.getByLabel('Color');
+
+    await run('component:default/not-in-the-catalog');
+    // Strongly red, whatever the closest color is that the light can show.
+    await expect(color).toHaveValue(/^#ff[0-4]/);
+    await run('component:default/status-page');
+    await expect(page.getByText('Desk lamp is green')).toBeVisible();
+    await expect(color).toHaveValue(/^#[0-9a-f]{2}ff/);
+  });
 });

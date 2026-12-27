@@ -4,7 +4,12 @@ Controls for Philips Hue lights in Backstage. Built on the new frontend system.
 
 ![The controls of a light on its entity page](docs/controls.png)
 
-## Installation
+## Getting started
+
+From a bridge that Backstage doesn't know yet to a template that sets its
+lights.
+
+### 1. Install the plugins
 
 ```bash
 # From your root directory
@@ -12,14 +17,69 @@ yarn --cwd packages/app add @beverts312/backstage-plugin-hue
 yarn --cwd packages/backend add @beverts312/backstage-plugin-hue-backend @beverts312/backstage-plugin-catalog-backend-module-hue
 ```
 
+```ts
+// packages/backend/src/index.ts
+backend.add(import('@beverts312/backstage-plugin-hue-backend'));
+backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-hue'));
+```
+
 Apps that use package discovery (`app.packages: all`) pick up the frontend
-plugin automatically. Then
-[install the backend](../hue-backend/README.md#installation) and the
-[catalog module](../catalog-backend-module-hue/README.md#installation), and
-[connect a bridge](../hue-node/README.md#connecting-a-bridge).
+plugin automatically.
 
 For live updates, install `@backstage/plugin-signals` and its backend too.
 Without them, the state is refreshed every 30 seconds.
+
+The app in this repository has all of this.
+
+### 2. Connect the bridge
+
+Follow [Connecting a bridge](../hue-node/README.md#connecting-a-bridge) to get
+the bridge's certificate and an application key, then add it to the config:
+
+```yaml
+hue:
+  bridges:
+    - name: home
+      host: ${HUE_BRIDGE_HOST}
+      bridgeId: ${HUE_BRIDGE_ID}
+      certificate:
+        $file: ./hue-bridge.pem
+      applicationKey: ${HUE_APPLICATION_KEY}
+  # Who may control the lights. Nobody, until you say so.
+  admins:
+    - group:default/home
+  # Who owns the entities.
+  catalog:
+    owner: group:default/home
+```
+
+`hue.admins` is read by this repository's permission policy. With another
+policy, [decide there](../hue-backend/README.md#permissions) who gets
+`hue.state.control`.
+
+Restart the backend. The lights are at `/hue`, and in the catalog as resources.
+If the page says that the bridge is offline, the backend log has the reason.
+
+### 3. Add a template
+
+Copy an example to where your catalog reads templates from, and change its
+`spec.owner`:
+
+- [`hue-template.yaml`](../../packages/dev-backend/examples/hue-template.yaml)
+  sets lights, rooms or zones.
+- [`hue-signal-template.yaml`](../../packages/dev-backend/examples/hue-signal-template.yaml)
+  turns a light green when a template is done, or red when it fails. Its last
+  two steps can go at the end of any template.
+
+The actions they use need `hue` in
+[`backend.actions.pluginSources`](../hue-backend/README.md#templates-and-ai-agents).
+
+### 4. Run it
+
+Open **Create**, choose **Set Hue lights**, pick a room and run it. You have to
+be in `hue.admins`: templates run as the user who starts them. For anyone else
+the step fails with `403 Forbidden`, and so does the template. Keep that in mind
+before you add a light to a template that others use.
 
 ## Lights page
 
@@ -75,3 +135,9 @@ Software templates and MCP clients can see and change lights too. See
 
 Run `yarn start` in [`packages/dev-backend`](../../packages/dev-backend/README.md)
 and in this package. No bridge is needed: the dev backend has a fake one.
+
+The e2e tests also run in CI. To run only them, from the root directory:
+
+```sh
+E2E_ONLY=hue yarn test:e2e --project=@beverts312/backstage-plugin-hue
+```

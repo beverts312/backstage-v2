@@ -7,6 +7,7 @@ import {
 } from '@backstage/frontend-plugin-api';
 import { SignInPageBlueprint } from '@backstage/plugin-app-react';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
+import scaffolderPlugin from '@backstage/plugin-scaffolder/alpha';
 import { SignalClient } from '@backstage/plugin-signals';
 import signalsPlugin from '@backstage/plugin-signals/alpha';
 import { signalApiRef } from '@backstage/plugin-signals-react';
@@ -54,9 +55,16 @@ const devSignals = createFrontendModule({
 });
 
 // Run `yarn start` in packages/dev-backend alongside: it has a fake bridge,
-// entities for what is on it and mock users. Open /hue, or the
-// catalog at /catalog and pick the Resource kind, or go straight to a light
+// entities for what is on it, example templates and mock users. Open /hue,
+// /create for the templates, or the catalog at /catalog and pick the Resource kind, or go straight to a light
 // such as /catalog/default/resource/hue-light-000000000002.
 createDevApp({
-  features: [plugin, catalogPlugin, signalsPlugin, devSignals, devSignIn],
+  features: [
+    plugin,
+    catalogPlugin,
+    scaffolderPlugin,
+    signalsPlugin,
+    devSignals,
+    devSignIn,
+  ],
 });
