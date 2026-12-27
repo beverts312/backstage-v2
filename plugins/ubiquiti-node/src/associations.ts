@@ -64,7 +64,7 @@ export async function readUbiquitiAssociations(options: {
         return [];
       }
       try {
-        return parseAssociations(file.content, site);
+        return parseUbiquitiAssociations(file.content, site);
       } catch (error) {
         throw new InputError(
           `${path} is not valid: ${(error as Error).message}`,
@@ -74,7 +74,12 @@ export async function readUbiquitiAssociations(options: {
   };
 }
 
-function parseAssociations(
+/**
+ * What the associations file of a site lists. Throws if it is not valid.
+ *
+ * @public
+ */
+export function parseUbiquitiAssociations(
   content: string,
   site: UbiquitiSiteRef,
 ): UbiquitiAssociation[] {

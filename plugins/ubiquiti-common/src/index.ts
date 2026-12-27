@@ -43,6 +43,13 @@ export type {
 } from './types';
 export { DefaultApiClient } from './schema/openapi';
 export type {
+  UbiquitiAssociatedEntity,
+  UbiquitiAssociationChange,
+  UbiquitiAssociationFile,
+  UbiquitiAssociationPreview,
+  UbiquitiAssociationProblem,
+  UbiquitiAssociationRequest,
+  UbiquitiAssociationResult,
   UbiquitiClientCatalogStatus,
   UbiquitiClientImport,
   UbiquitiConnectedClient,

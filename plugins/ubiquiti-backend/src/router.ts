@@ -18,11 +18,13 @@ import {
   UbiquitiDevice,
   ubiquitiDeviceReadPermission,
   UbiquitiDeviceStatus,
+  ubiquitiEntityAssociatePermission,
 } from '@beverts312/backstage-plugin-ubiquiti-common';
 import { UbiquitiService } from '@beverts312/backstage-plugin-ubiquiti-node';
 import express from 'express';
 import { ClientImporter } from './ClientImporter';
 import { ClientMatcher } from './ClientMatcher';
+import { EntityAssociator } from './EntityAssociator';
 import { createOpenApiRouter } from './schema/openapi';
 
 const toStatus = (device: UbiquitiDevice): UbiquitiDeviceStatus => ({
@@ -36,6 +38,7 @@ const toStatus = (device: UbiquitiDevice): UbiquitiDeviceStatus => ({
 });
 
 export interface RouterOptions {
+  associator: EntityAssociator;
   auditor: AuditorService;
   httpAuth: HttpAuthService;
   importer: ClientImporter;
@@ -49,6 +52,7 @@ export async function createRouter(
   options: RouterOptions,
 ): Promise<express.Router> {
   const {
+    associator,
     auditor,
     httpAuth,
     importer,
@@ -203,6 +207,72 @@ export async function createRouter(
       throw error;
     }
   });
+
+  router.post(
+    '/consoles/:console/sites/:site/associations/preview',
+    async (req, res) => {
+      const credentials = await authorize(
+        req as express.Request,
+        ubiquitiEntityAssociatePermission,
+      );
+      const { console, site } = req.params;
+      const { files, entities, problems } = await associator.preview({
+        site: { console, site },
+        changes: req.body.changes,
+        listClients: () =>
+          read(console, ubiquiti.listClients({ console, site })),
+        credentials,
+      });
+      res.json({
+        files: files.map(({ path, diff }) => ({ path, diff })),
+        entities,
+        problems,
+      });
+    },
+  );
+
+  router.post(
+    '/consoles/:console/sites/:site/associations',
+    async (req, res) => {
+      const request = req as express.Request;
+      // The pull request says who asked for it, so it has to be a person.
+      const credentials = await httpAuth.credentials(request, {
+        allow: ['user'],
+      });
+      const { console, site } = req.params;
+      const { changes } = req.body;
+      const event = await auditor.createEvent({
+        eventId: 'entity-associate',
+        severityLevel: 'medium',
+        request,
+        meta: {
+          console,
+          site,
+          changes: changes.map(({ entityRef, action, clientMac }) => ({
+            entityRef,
+            action,
+            clientMac,
+          })),
+        },
+      });
+      try {
+        await check(credentials, ubiquitiEntityAssociatePermission);
+        const result = await associator.associate({
+          site: { console, site },
+          changes,
+          listClients: () =>
+            read(console, ubiquiti.listClients({ console, site })),
+          credentials,
+          user: credentials.principal.userEntityRef,
+        });
+        await event.success({ meta: { ...result } });
+        res.json(result);
+      } catch (error) {
+        await event.fail({ error: error as Error });
+        throw error;
+      }
+    },
+  );
 
   return router;
 }

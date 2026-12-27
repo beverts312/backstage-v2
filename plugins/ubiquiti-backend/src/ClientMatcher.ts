@@ -16,8 +16,7 @@ import {
 } from '@beverts312/backstage-plugin-ubiquiti-common';
 import { UbiquitiAssociation } from '@beverts312/backstage-plugin-ubiquiti-node';
 import { CatalogRepoReader, CatalogRepoState } from './CatalogRepoReader';
-
-const REF_FIELDS = ['kind', 'metadata.name', 'metadata.namespace'];
+import { findExistingRefs, REF_FIELDS } from './catalogRefs';
 
 /** The entities that say in an annotation which client they are. */
 export async function findAnnotatedEntities(
@@ -86,7 +85,8 @@ export class ClientMatcher {
       entityRefs.get(client.macAddress ?? '') ?? [];
     const deviceRefOf = (client: UbiquitiClient) =>
       deviceRefs.get(client.uplinkDeviceId ?? '');
-    const readable = await this.existing(
+    const readable = await findExistingRefs(
+      this.options.catalog,
       clients.flatMap(client =>
         [refsOf(client), deviceRefOf(client) ?? []].flat(),
       ),
@@ -136,7 +136,8 @@ export class ClientMatcher {
     const linked = associations.filter(({ clientMac }) => clientMac);
     const [annotated, existing] = await Promise.all([
       findAnnotatedEntities(catalog, credentials),
-      this.existing(
+      findExistingRefs(
+        catalog,
         linked.map(({ ref }) => ref),
         credentials,
       ),
@@ -155,24 +156,6 @@ export class ClientMatcher {
       }
     }
     return refs;
-  }
-
-  /** Those of the refs that are in the catalog, as far as one may see. */
-  private async existing(
-    refs: string[],
-    credentials: BackstageCredentials,
-  ): Promise<Set<string>> {
-    const entityRefs = [...new Set(refs)];
-    if (!entityRefs.length) {
-      return new Set();
-    }
-    const { items } = await this.options.catalog.getEntitiesByRefs(
-      { entityRefs, fields: REF_FIELDS },
-      { credentials },
-    );
-    return new Set(
-      items.flatMap(item => (item ? stringifyEntityRef(item) : [])),
-    );
   }
 }
 

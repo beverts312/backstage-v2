@@ -18,11 +18,12 @@ connect a console. Without one, the plugin does nothing.
 `ubiquiti.device.read` is to see the live status of devices, with their IP
 addresses and firmware versions. `ubiquiti.client.read` is to see the clients
 that are connected to a site, and `ubiquiti.client.import` to add them to the
-catalog by pull request. All are basic permissions.
+catalog by pull request. `ubiquiti.entity.associate` is to associate existing
+entities with a site, also by pull request. All are basic permissions.
 
 **Your permission policy decides who has them.** Backstage's default policy
 allows everything to everyone who is signed in. In this repository, readers
-may see both, and only admins may import:
+may see both, and only admins may import and associate:
 
 ```yaml
 ubiquiti:
@@ -37,12 +38,14 @@ catalog can see those.
 
 ## API
 
-| Method and path                                         | Permission               | Does                                                     |
-| ------------------------------------------------------- | ------------------------ | -------------------------------------------------------- |
-| `GET /consoles/{console}/sites/{site}/devices`          | `ubiquiti.device.read`   | The devices of a site and their status                   |
-| `GET /consoles/{console}/sites/{site}/clients`          | `ubiquiti.client.read`   | The clients that are connected now                       |
-| `POST /consoles/{console}/sites/{site}/imports/preview` | `ubiquiti.client.import` | The files an import would add, and what is wrong with it |
-| `POST /consoles/{console}/sites/{site}/imports`         | `ubiquiti.client.import` | Open a pull request that adds the clients                |
+| Method and path                                              | Permission                  | Does                                                              |
+| ------------------------------------------------------------ | --------------------------- | ----------------------------------------------------------------- |
+| `GET /consoles/{console}/sites/{site}/devices`               | `ubiquiti.device.read`      | The devices of a site and their status                            |
+| `GET /consoles/{console}/sites/{site}/clients`               | `ubiquiti.client.read`      | The clients that are connected now                                |
+| `POST /consoles/{console}/sites/{site}/imports/preview`      | `ubiquiti.client.import`    | The files an import would add, and what is wrong with it          |
+| `POST /consoles/{console}/sites/{site}/imports`              | `ubiquiti.client.import`    | Open a pull request that adds the clients                         |
+| `POST /consoles/{console}/sites/{site}/associations/preview` | `ubiquiti.entity.associate` | What associating entities would change, and what is wrong with it |
+| `POST /consoles/{console}/sites/{site}/associations`         | `ubiquiti.entity.associate` | Open a pull request that associates entities, or undoes that      |
 
 An unknown console or site gives a 404. A console that is offline or refuses the
 API key gives a 503, and the log has the reason.
@@ -90,6 +93,39 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/jso
   503, and the log has the reason.
 
 Your catalog has to have the folder as a location for merged clients to show up.
+
+### Associating entities
+
+This records in the same repo that existing entities belong to a site, or
+removes that. Each can also be linked to a connected client.
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"changes": [{"entityRef": "resource:default/tv", "action": "associate", "clientMac": "00:00:5e:00:53:12"}, {"entityRef": "resource:default/nas", "action": "remove"}]}' \
+  http://localhost:7007/api/ubiquiti/consoles/home/sites/default/associations
+```
+
+Every entity in the catalog can be associated, except UniFi sites and devices.
+The backend picks where to record each one:
+
+| Entity                                                                          | Recorded in                                                                                                      |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Has a file on the repo's base branch, by its `backstage.io/managed-by-location` | That file, as [annotations](../catalog-backend-module-ubiquiti/README.md#associating-other-entities-with-a-site) |
+| Any other, such as one from another plugin or repo                              | The site's associations file, which is made for the first one                                                    |
+
+- There is **one pull request for the whole request**, or none if anything is
+  wrong with it. Only the lines for these entities change, and the preview gives
+  them as a diff.
+- The caller has to be able to read each entity in the catalog. One that is gone
+  from the catalog can still be removed from the site.
+- An entity in another site has to be removed from there first.
+- A client has to be connected now, and not be linked to another entity. To link
+  an entity that is in the site already, associate it again with the client.
+- Removing an entity also removes its link to a client.
+- Two open pull requests that change the same associations file can conflict.
+  After merging one, close the other and send it again.
+- Every attempt is an audit event, `ubiquiti.entity-associate`. Errors, and
+  sending the same request again, are as for imports.
 
 The spec is in `src/schema/openapi.yaml`. After changing it, run `yarn generate`
 to update the server types here and the client in
