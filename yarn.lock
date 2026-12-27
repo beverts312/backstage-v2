@@ -5149,6 +5149,7 @@ __metadata:
     "@beverts312/backstage-plugin-ubiquiti-node": "workspace:^"
     "@types/express": "npm:^4.17.6"
     "@types/supertest": "npm:^7.0.0"
+    diff: "npm:^9.0.0"
     express: "npm:^4.14.0"
     supertest: "npm:^7.0.0"
     yaml: "npm:^2.0.0"

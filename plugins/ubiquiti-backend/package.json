@@ -49,6 +49,7 @@
     "@beverts312/backstage-plugin-catalog-repo-node": "workspace:^",
     "@beverts312/backstage-plugin-ubiquiti-common": "workspace:^",
     "@beverts312/backstage-plugin-ubiquiti-node": "workspace:^",
+    "diff": "^9.0.0",
     "express": "^4.14.0",
     "yaml": "^2.0.0"
   },

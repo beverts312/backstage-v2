@@ -185,9 +185,88 @@ export const spec = {
         },
       },
     },
+    '/consoles/{console}/sites/{site}/associations/preview': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/console',
+        },
+        {
+          $ref: '#/components/parameters/site',
+        },
+      ],
+      post: {
+        operationId: 'PreviewAssociation',
+        tags: ['Sites'],
+        summary:
+          'Check changes to which entities are associated with a site, and get what they would change in the catalog repo. Changes nothing.',
+        requestBody: {
+          $ref: '#/components/requestBodies/UbiquitiAssociation',
+        },
+        responses: {
+          '200': {
+            description:
+              'The changes to files, and what is wrong with the request.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/UbiquitiAssociationPreview',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/consoles/{console}/sites/{site}/associations': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/console',
+        },
+        {
+          $ref: '#/components/parameters/site',
+        },
+      ],
+      post: {
+        operationId: 'AssociateEntities',
+        tags: ['Sites'],
+        summary:
+          'Open a pull request on the catalog repo that associates entities with a site, or undoes that. Refused if a preview would have problems.',
+        requestBody: {
+          $ref: '#/components/requestBodies/UbiquitiAssociation',
+        },
+        responses: {
+          '200': {
+            description: 'The pull request.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/UbiquitiAssociationResult',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
   },
   components: {
     requestBodies: {
+      UbiquitiAssociation: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              $ref: '#/components/schemas/UbiquitiAssociationRequest',
+            },
+          },
+        },
+      },
       UbiquitiImport: {
         required: true,
         content: {
@@ -533,6 +612,141 @@ export const spec = {
             enum: ['created', 'already-open'],
             description:
               '`already-open` if the same import was sent before, and its pull request is still open.',
+          },
+          pullRequestUrl: {
+            type: 'string',
+          },
+        },
+      },
+      UbiquitiAssociationChange: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['entityRef', 'action'],
+        properties: {
+          entityRef: {
+            type: 'string',
+            minLength: 1,
+            maxLength: 300,
+            description: 'The full ref of an entity of any kind.',
+          },
+          action: {
+            type: 'string',
+            enum: ['associate', 'remove'],
+          },
+          clientMac: {
+            type: 'string',
+            pattern: '^[0-9a-f]{2}(:[0-9a-f]{2}){5}$',
+            description:
+              'To `associate` the entity as this client, which is connected to the site now. Also for an entity that is in the site already.',
+          },
+        },
+      },
+      UbiquitiAssociationRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['changes'],
+        properties: {
+          changes: {
+            type: 'array',
+            minItems: 1,
+            maxItems: 50,
+            items: {
+              $ref: '#/components/schemas/UbiquitiAssociationChange',
+            },
+          },
+        },
+      },
+      UbiquitiAssociationFile: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['path', 'diff'],
+        properties: {
+          path: {
+            type: 'string',
+            description: 'From the root of the catalog repo.',
+          },
+          diff: {
+            type: 'string',
+            description: 'What changes, as a unified diff.',
+          },
+        },
+      },
+      UbiquitiAssociatedEntity: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['entityRef', 'recordedIn', 'path'],
+        properties: {
+          entityRef: {
+            type: 'string',
+            description: 'As in the request.',
+          },
+          recordedIn: {
+            type: 'string',
+            enum: ['entity-file', 'associations-file'],
+            description:
+              "Whether its own file changes, or the file that lists the site's other entities.",
+          },
+          path: {
+            type: 'string',
+          },
+        },
+      },
+      UbiquitiAssociationProblem: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['entityRef', 'field', 'message'],
+        properties: {
+          entityRef: {
+            type: 'string',
+            description: 'As in the request.',
+          },
+          field: {
+            type: 'string',
+            enum: ['entityRef', 'clientMac'],
+            description: 'What the problem is with.',
+          },
+          message: {
+            type: 'string',
+          },
+        },
+      },
+      UbiquitiAssociationPreview: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['files', 'entities', 'problems'],
+        properties: {
+          files: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/UbiquitiAssociationFile',
+            },
+          },
+          entities: {
+            type: 'array',
+            description:
+              'Where each entity without a problem is recorded. One that is removed can be recorded in two files.',
+            items: {
+              $ref: '#/components/schemas/UbiquitiAssociatedEntity',
+            },
+          },
+          problems: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/UbiquitiAssociationProblem',
+            },
+          },
+        },
+      },
+      UbiquitiAssociationResult: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['status', 'pullRequestUrl'],
+        properties: {
+          status: {
+            type: 'string',
+            enum: ['created', 'already-open'],
+            description:
+              '`already-open` if the same changes were sent before, and their pull request is still open.',
           },
           pullRequestUrl: {
             type: 'string',

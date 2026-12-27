@@ -10,6 +10,9 @@ import crossFetch from 'cross-fetch';
 import { pluginId } from '../pluginId';
 import * as parser from 'uri-template';
 import { GetHealth200Response } from '../models/GetHealth200Response.model';
+import { UbiquitiAssociationPreview } from '../models/UbiquitiAssociationPreview.model';
+import { UbiquitiAssociationRequest } from '../models/UbiquitiAssociationRequest.model';
+import { UbiquitiAssociationResult } from '../models/UbiquitiAssociationResult.model';
 import { UbiquitiConnectedClientList } from '../models/UbiquitiConnectedClientList.model';
 import { UbiquitiDeviceList } from '../models/UbiquitiDeviceList.model';
 import { UbiquitiImportPreview } from '../models/UbiquitiImportPreview.model';
@@ -40,6 +43,16 @@ export type GetHealth = {};
 /**
  * @public
  */
+export type AssociateEntities = {
+  path: {
+    console: string;
+    site: string;
+  };
+  body: UbiquitiAssociationRequest;
+};
+/**
+ * @public
+ */
 export type ImportClients = {
   path: {
     console: string;
@@ -64,6 +77,16 @@ export type ListDevices = {
     console: string;
     site: string;
   };
+};
+/**
+ * @public
+ */
+export type PreviewAssociation = {
+  path: {
+    console: string;
+    site: string;
+  };
+  body: UbiquitiAssociationRequest;
 };
 /**
  * @public
@@ -111,6 +134,36 @@ export class DefaultApiClient {
         ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
       },
       method: 'GET',
+    });
+  }
+
+  /**
+   * Open a pull request on the catalog repo that associates entities with a site, or undoes that. Refused if a preview would have problems.
+   * @param console - The &#x60;name&#x60; of a console in &#x60;ubiquiti.consoles&#x60;.
+   * @param site - UniFi\&#39;s internal reference for the site, such as &#x60;default&#x60;.
+   * @param ubiquitiAssociationRequest -
+   */
+  public async associateEntities(
+    // @ts-ignore
+    request: AssociateEntities,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<UbiquitiAssociationResult>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/consoles/{console}/sites/{site}/associations`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      console: request.path.console,
+      site: request.path.site,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
     });
   }
 
@@ -197,6 +250,36 @@ export class DefaultApiClient {
         ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
       },
       method: 'GET',
+    });
+  }
+
+  /**
+   * Check changes to which entities are associated with a site, and get what they would change in the catalog repo. Changes nothing.
+   * @param console - The &#x60;name&#x60; of a console in &#x60;ubiquiti.consoles&#x60;.
+   * @param site - UniFi\&#39;s internal reference for the site, such as &#x60;default&#x60;.
+   * @param ubiquitiAssociationRequest -
+   */
+  public async previewAssociation(
+    // @ts-ignore
+    request: PreviewAssociation,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<UbiquitiAssociationPreview>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/consoles/{console}/sites/{site}/associations/preview`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      console: request.path.console,
+      site: request.path.site,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
     });
   }
 

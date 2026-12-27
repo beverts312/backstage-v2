@@ -12,12 +12,26 @@ import { GetHealth200Response } from '../models/GetHealth200Response.model';
 export type GetHealth = {
   response: GetHealth200Response;
 };
+import { UbiquitiAssociationPreview } from '../models/UbiquitiAssociationPreview.model';
+import { UbiquitiAssociationRequest } from '../models/UbiquitiAssociationRequest.model';
+import { UbiquitiAssociationResult } from '../models/UbiquitiAssociationResult.model';
 import { UbiquitiConnectedClientList } from '../models/UbiquitiConnectedClientList.model';
 import { UbiquitiDeviceList } from '../models/UbiquitiDeviceList.model';
 import { UbiquitiImportPreview } from '../models/UbiquitiImportPreview.model';
 import { UbiquitiImportRequest } from '../models/UbiquitiImportRequest.model';
 import { UbiquitiImportResult } from '../models/UbiquitiImportResult.model';
 
+/**
+ * @public
+ */
+export type AssociateEntities = {
+  path: {
+    console: string;
+    site: string;
+  };
+  body: UbiquitiAssociationRequest;
+  response: UbiquitiAssociationResult | Error;
+};
 /**
  * @public
  */
@@ -52,6 +66,17 @@ export type ListDevices = {
 /**
  * @public
  */
+export type PreviewAssociation = {
+  path: {
+    console: string;
+    site: string;
+  };
+  body: UbiquitiAssociationRequest;
+  response: UbiquitiAssociationPreview | Error;
+};
+/**
+ * @public
+ */
 export type PreviewImport = {
   path: {
     console: string;
@@ -64,11 +89,15 @@ export type PreviewImport = {
 export type EndpointMap = {
   '#get|/health': GetHealth;
 
+  '#post|/consoles/{console}/sites/{site}/associations': AssociateEntities;
+
   '#post|/consoles/{console}/sites/{site}/imports': ImportClients;
 
   '#get|/consoles/{console}/sites/{site}/clients': ListClients;
 
   '#get|/consoles/{console}/sites/{site}/devices': ListDevices;
+
+  '#post|/consoles/{console}/sites/{site}/associations/preview': PreviewAssociation;
 
   '#post|/consoles/{console}/sites/{site}/imports/preview': PreviewImport;
 };

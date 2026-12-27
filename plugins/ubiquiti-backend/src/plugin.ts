@@ -12,15 +12,18 @@ import {
   readUbiquitiCatalogRepo,
   ubiquitiServiceRef,
 } from '@beverts312/backstage-plugin-ubiquiti-node';
+import { CatalogRepoEditor } from './CatalogRepoEditor';
 import { CatalogRepoReader } from './CatalogRepoReader';
 import { ClientMatcher } from './ClientMatcher';
 import { ClientImporter } from './ClientImporter';
+import { EntityAssociator } from './EntityAssociator';
 import { createRouter } from './router';
 
 /**
  * Backend plugin to see the live status of the sites on the consoles in
  * `ubiquiti.consoles`, and the clients that are connected to them. Clients
- * can be imported by pull request on the repo in `ubiquiti.catalogRepo`.
+ * can be imported, and entities associated with a site, by pull request on the
+ * repo in `ubiquiti.catalogRepo`.
  *
  * @public
  */
@@ -56,17 +59,19 @@ export const ubiquitiPlugin = createBackendPlugin({
           logger,
           repo,
         });
-        const importer = new ClientImporter({
-          auth,
-          catalog,
+        const editor = new CatalogRepoEditor({
           catalogRepo,
           integrations,
           logger,
           repo,
         });
+        const importer = new ClientImporter({ auth, catalog, editor });
+        const associator = new EntityAssociator({ auth, catalog, editor });
         const matcher = new ClientMatcher({ auth, catalog, catalogRepo });
         permissionsRegistry.addPermissions(ubiquitiPermissions);
-        httpRouter.use(await createRouter({ ...options, importer, matcher }));
+        httpRouter.use(
+          await createRouter({ ...options, associator, importer, matcher }),
+        );
         httpRouter.addAuthPolicy({ path: '/health', allow: 'unauthenticated' });
       },
     });
