@@ -55,6 +55,50 @@ The spec is in `src/schema/openapi.yaml`. After changing it, run `yarn generate`
 to update the server types here and the client in
 `@beverts312/backstage-plugin-hue-common`.
 
+## Templates and AI agents
+
+Two actions are in Backstage's actions registry. Software templates and MCP
+clients can use them once `hue` is a plugin source:
+
+```yaml
+backend:
+  actions:
+    pluginSources:
+      - hue
+```
+
+| Action          | Permission          | Input                                                           |
+| --------------- | ------------------- | --------------------------------------------------------------- |
+| `hue:get-state` | `hue.state.read`    | `targets`                                                       |
+| `hue:set-state` | `hue.state.control` | `targets`, and `on`, `brightness`, `color` and/or `temperature` |
+
+`targets` are the entity refs of up to 50 lights, rooms and zones. Both return
+`results`, with the `target`, `name` and `state` of each.
+
+```yaml
+steps:
+  - id: set
+    name: Turn on the lights
+    action: hue:set-state
+    input:
+      targets: ${{ parameters.targets }}
+      brightness: 40
+```
+
+- They run as the user who started the template or signed in to the MCP client,
+  with the same permissions and audit events as the API. A static token is not a
+  user, so it can't change lights.
+- `hue:set-state` changes nothing if a target is not a light, room or zone in the
+  catalog. Otherwise it tries every target, and fails if any of them did. The
+  error says which, and which did work.
+- A failed template step only shows the HTTP status, such as `403 Forbidden`,
+  because Backstage leaves out the error of registered actions. The backend log
+  has it, and MCP clients are told.
+- A dry run of a template skips `hue:set-state`.
+
+[An example template](../../packages/dev-backend/examples/hue-template.yaml)
+picks the lights with `MultiEntityPicker`.
+
 ## Live updates
 
 When something changes, whoever changed it, the plugin sends a `HueEvent` on the

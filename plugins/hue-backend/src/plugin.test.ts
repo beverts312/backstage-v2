@@ -128,6 +128,7 @@ describe('huePlugin', () => {
         bridge: 'home',
         resourceId: FAKE_HUE.colorLight,
         change,
+        user: 'user:default/mock',
         name: 'Desk lamp',
       },
     ]);

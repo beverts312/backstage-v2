@@ -1,5 +1,6 @@
 import {
   AuditorService,
+  AuthService,
   BackstageCredentials,
   PermissionsService,
 } from '@backstage/backend-plugin-api';
@@ -31,15 +32,18 @@ type AuditorRequest = Parameters<AuditorService['createEvent']>[0]['request'];
  */
 export class HueController {
   private readonly auditor: AuditorService;
+  private readonly auth: AuthService;
   private readonly hue: HueService;
   private readonly permissions: PermissionsService;
 
   constructor(options: {
     auditor: AuditorService;
+    auth: AuthService;
     hue: HueService;
     permissions: PermissionsService;
   }) {
     this.auditor = options.auditor;
+    this.auth = options.auth;
     this.hue = options.hue;
     this.permissions = options.permissions;
   }
@@ -77,7 +81,10 @@ export class HueController {
     return this.online(target, () => this.find(target));
   }
 
-  /** Records an audit event, also if the user may not do this. */
+  /**
+   * Records an audit event, also if the user may not do this. Only for users:
+   * permission checks always allow other services, such as static tokens.
+   */
   async change(
     credentials: BackstageCredentials,
     target: HueTargetRef,
@@ -85,13 +92,23 @@ export class HueController {
     request?: AuditorRequest,
   ): Promise<HueResourceWithState> {
     const { bridge, resourceId } = target;
+    const isUser = this.auth.isPrincipal(credentials, 'user');
     const event = await this.auditor.createEvent({
       eventId: 'state-change',
       severityLevel: 'medium',
       request,
-      meta: { bridge, resourceId, change: { ...change } },
+      meta: {
+        bridge,
+        resourceId,
+        change: { ...change },
+        // Without a request, the event does not say who it was.
+        ...(isUser ? { user: credentials.principal.userEntityRef } : {}),
+      },
     });
     try {
+      if (!isUser) {
+        throw new NotAllowedError('Only users can control Hue lights');
+      }
       await this.authorize(credentials, hueStateControlPermission);
       const resource = await this.online(target, async () => {
         const state = await this.hue.setState(target, change);

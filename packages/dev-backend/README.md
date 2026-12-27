@@ -91,3 +91,13 @@ curl -X PATCH -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/adm
   -H 'Content-Type: application/json' -d '{"on":true}' \
   http://localhost:7007/api/hue/bridges/home/resources/de000000-0000-4000-8000-000000000004
 ```
+
+The `set-hue-lights` template sets lights, and MCP clients can do so at
+`/api/mcp-actions/v1`. This lists what they can use:
+
+```sh
+curl -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/admin"}' \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}' \
+  http://localhost:7007/api/mcp-actions/v1
+```
