@@ -49,6 +49,7 @@
       "@beverts312/backstage-plugin-cloud-resources-import-cloudflare"
     ],
     [
+      "@beverts312/backstage-plugin-catalog-backend-module-hue",
       "@beverts312/backstage-plugin-hue",
       "@beverts312/backstage-plugin-hue-backend",
       "@beverts312/backstage-plugin-hue-common",

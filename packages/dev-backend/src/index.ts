@@ -59,6 +59,7 @@ backend.add(import('@beverts312/backstage-plugin-rss-backend'));
 backend.add(rssFixturesPlugin);
 
 backend.add(import('@beverts312/backstage-plugin-hue-backend'));
+backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-hue'));
 backend.add(hueFixturesPlugin);
 
 backend.start();

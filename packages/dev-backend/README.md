@@ -83,7 +83,8 @@ curl -X PUT -H 'hue-application-key: fake-application-key' \
   http://localhost:7007/fixtures/hue/clip/v2/resource/light/11000000-0000-4000-8000-000000000004
 ```
 
-`examples/hue.yaml` has an entity for everything on it. The API is at `/api/hue`. This turns the plug on as the admin:
+Everything on it is in the catalog, such as
+`/catalog/default/resource/hue-light-000000000002`. The API is at `/api/hue`. This turns the plug on as the admin:
 
 ```sh
 curl -X PATCH -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/admin"}' \

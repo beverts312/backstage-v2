@@ -100,5 +100,6 @@ backend.add(import('@beverts312/backstage-plugin-s3-backend'));
 
 // hue plugin: Philips Hue lights; see plugins/hue-backend
 backend.add(import('@beverts312/backstage-plugin-hue-backend'));
+backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-hue'));
 
 backend.start();

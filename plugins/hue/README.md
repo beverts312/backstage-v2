@@ -9,12 +9,13 @@ Controls for Philips Hue lights in Backstage. Built on the new frontend system.
 ```bash
 # From your root directory
 yarn --cwd packages/app add @beverts312/backstage-plugin-hue
-yarn --cwd packages/backend add @beverts312/backstage-plugin-hue-backend
+yarn --cwd packages/backend add @beverts312/backstage-plugin-hue-backend @beverts312/backstage-plugin-catalog-backend-module-hue
 ```
 
 Apps that use package discovery (`app.packages: all`) pick up the frontend
 plugin automatically. Then
-[install the backend](../hue-backend/README.md#installation) and
+[install the backend](../hue-backend/README.md#installation) and the
+[catalog module](../catalog-backend-module-hue/README.md#installation), and
 [connect a bridge](../hue-node/README.md#connecting-a-bridge).
 
 For live updates, install `@backstage/plugin-signals` and its backend too.
@@ -41,27 +42,12 @@ on your own pages.
 
 ## Entities
 
-The card is shown for `Resource` entities with one of these types and both
-annotations:
-
-```yaml
-apiVersion: backstage.io/v1alpha1
-kind: Resource
-metadata:
-  name: desk-lamp
-  title: Desk lamp
-  annotations:
-    # The name of the bridge in hue.bridges
-    hue.beverts312.io/bridge: home
-    # The Hue ID of the device, room or zone
-    hue.beverts312.io/resource-id: 3f4ac4e9-d67a-4dbd-8a16-5ea7e373f281
-spec:
-  type: hue-light # or hue-room, hue-zone
-  owner: group:default/home
-```
-
-To find the IDs, see `GET /resources` in the
-[hue-backend API](../hue-backend/README.md#api).
+The card is on the entities that
+[catalog-backend-module-hue](../catalog-backend-module-hue/README.md) provides.
+You can also write your own: `Resource` entities of type `hue-light`,
+`hue-room` or `hue-zone`, with the annotations `hue.beverts312.io/bridge`, the
+name of the bridge in `hue.bridges`, and `hue.beverts312.io/resource-id`, the
+Hue ID.
 
 ## Development
 
