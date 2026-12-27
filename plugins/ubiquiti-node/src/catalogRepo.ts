@@ -1,6 +1,14 @@
 import { Config } from '@backstage/config';
 import { InputError } from '@backstage/errors';
 
+/**
+ * What the names of the branches start with that this plugin opens pull
+ * requests from.
+ *
+ * @public
+ */
+export const UBIQUITI_BRANCH_PREFIX = 'ubiquiti/';
+
 /** The repo that pull requests go to, from `ubiquiti.catalogRepo`. @public */
 export interface UbiquitiCatalogRepo {
   /** Such as `https://github.com/beverts312/catalog`. */

@@ -10,6 +10,6 @@ export {
   readUbiquitiAssociations,
 } from './associations';
 export type { UbiquitiAssociation, UbiquitiAssociations } from './associations';
-export { readUbiquitiCatalogRepo } from './catalogRepo';
+export { readUbiquitiCatalogRepo, UBIQUITI_BRANCH_PREFIX } from './catalogRepo';
 export type { UbiquitiCatalogRepo } from './catalogRepo';
 export type { UbiquitiConsole, UbiquitiService } from './types';

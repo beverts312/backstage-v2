@@ -39,6 +39,16 @@ export interface GithubRepoFiles {
   sha: string;
 }
 
+/** An open pull request, from `listOpenPullRequests`. @public */
+export interface OpenPullRequest {
+  number: number;
+  url: string;
+  /** The branch it comes from. */
+  branch: string;
+  /** The YAML files it adds or changes, as they are on its branch. */
+  files: RepoFile[];
+}
+
 /**
  * A file to write, or to delete if `content` is `null`.
  *

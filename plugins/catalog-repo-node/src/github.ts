@@ -5,6 +5,7 @@ import {
   GithubClient,
   GithubRepo,
   GithubRepoFiles,
+  OpenPullRequest,
   PublishPullRequestOptions,
   PublishPullRequestResult,
   RepoFile,
@@ -13,6 +14,9 @@ import {
 type Repo = Omit<GithubRepo, 'path'>;
 
 const BLOB_CONCURRENCY = 8;
+const PAGE_SIZE = 100;
+
+const isYaml = (path: string) => /\.ya?ml$/i.test(path);
 
 const isNotFound = (e: unknown) =>
   typeof e === 'object' &&
@@ -68,6 +72,99 @@ async function findOpenPullRequest(
   return data[0];
 }
 
+/** The content of files, by the SHA of their blobs, in the same order. */
+async function readBlobs(
+  client: GithubClient,
+  repo: Repo,
+  wanted: { path: string; sha: string }[],
+): Promise<RepoFile[]> {
+  const files: RepoFile[] = new Array(wanted.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < wanted.length) {
+      const i = next++;
+      const { data: blob } = await client.request(
+        'GET /repos/{owner}/{repo}/git/blobs/{file_sha}',
+        { ...coordsOf(repo), file_sha: wanted[i].sha },
+      );
+      files[i] = {
+        path: wanted[i].path,
+        content: Buffer.from(blob.content, blob.encoding ?? 'base64').toString(
+          'utf8',
+        ),
+      };
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(BLOB_CONCURRENCY, wanted.length) }, worker),
+  );
+  return files;
+}
+
+async function readAllPages(
+  client: GithubClient,
+  route: string,
+  params: Record<string, unknown>,
+): Promise<any[]> {
+  const items: any[] = [];
+  for (let page = 1; ; page++) {
+    const { data } = await client.request(route, {
+      ...params,
+      per_page: PAGE_SIZE,
+      page,
+    });
+    items.push(...data);
+    if (data.length < PAGE_SIZE) return items;
+  }
+}
+
+/**
+ * The open pull requests to the base branch from branches whose name starts
+ * with `branchPrefix`, with the YAML files they add or change. Those from
+ * forks are left out, as anyone can open one.
+ *
+ * @public
+ */
+export async function listOpenPullRequests(options: {
+  client: GithubClient;
+  repo: Repo;
+  branchPrefix: string;
+}): Promise<OpenPullRequest[]> {
+  const { client, repo, branchPrefix } = options;
+  const coords = coordsOf(repo);
+  const open = await readAllPages(client, 'GET /repos/{owner}/{repo}/pulls', {
+    ...coords,
+    state: 'open',
+    base: repo.branch,
+  });
+  const result: OpenPullRequest[] = [];
+  for (const pr of open) {
+    // `head.repo` is null when a fork was deleted.
+    if (
+      pr.head.repo?.id === pr.base.repo.id &&
+      pr.head.ref.startsWith(branchPrefix)
+    ) {
+      const changed = await readAllPages(
+        client,
+        'GET /repos/{owner}/{repo}/pulls/{pull_number}/files',
+        { ...coords, pull_number: pr.number },
+      );
+      const wanted = changed
+        .filter(
+          ({ filename, status }) => status !== 'removed' && isYaml(filename),
+        )
+        .map(({ filename, sha }) => ({ path: filename, sha }));
+      result.push({
+        number: pr.number,
+        url: pr.html_url,
+        branch: pr.head.ref,
+        files: await readBlobs(client, repo, wanted),
+      });
+    }
+  }
+  return result;
+}
+
 /**
  * Read the YAML files under `repo.path` on the base branch through the
  * GitHub API, without a checkout.
@@ -101,31 +198,11 @@ export async function readGithubRepoFiles(options: {
       entry =>
         entry.type === 'blob' &&
         entry.path.startsWith(prefix) &&
-        /\.ya?ml$/i.test(entry.path),
+        isYaml(entry.path),
     )
     .sort((a, b) => (a.path < b.path ? -1 : Number(a.path > b.path)));
 
-  const files: RepoFile[] = new Array(wanted.length);
-  let next = 0;
-  const worker = async () => {
-    while (next < wanted.length) {
-      const i = next++;
-      const { data: blob } = await client.request(
-        'GET /repos/{owner}/{repo}/git/blobs/{file_sha}',
-        { ...coords, file_sha: wanted[i].sha },
-      );
-      files[i] = {
-        path: wanted[i].path,
-        content: Buffer.from(blob.content, blob.encoding ?? 'base64').toString(
-          'utf8',
-        ),
-      };
-    }
-  };
-  await Promise.all(
-    Array.from({ length: Math.min(BLOB_CONCURRENCY, wanted.length) }, worker),
-  );
-  return { files, sha };
+  return { files: await readBlobs(client, repo, wanted), sha };
 }
 
 /**

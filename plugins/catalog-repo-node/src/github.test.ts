@@ -1,6 +1,7 @@
 import { FakeGithub } from './testUtils/FakeGithub';
 import {
   closePullRequest,
+  listOpenPullRequests,
   publishPullRequest,
   readGithubRepoFiles,
 } from './github';
@@ -165,5 +166,74 @@ describe('closePullRequest', () => {
     await expect(
       closePullRequest({ client, repo, branch: 'main' }),
     ).rejects.toThrow(/base branch/);
+  });
+});
+
+describe('listOpenPullRequests', () => {
+  const list = (client: FakeGithub) =>
+    listOpenPullRequests({ client, repo, branchPrefix: 'ubiquiti/' });
+
+  it('gives the YAML files that each adds or changes', async () => {
+    const client = start();
+    await publish(client, [
+      { path: 'entities/new.yaml', content: 'new: 1\n' },
+      { path: 'entities/a.yaml', content: 'a: 2\n' },
+      { path: 'entities/b.yml', content: null },
+      { path: 'entities/notes.md', content: 'more' },
+    ]);
+    expect(await list(client)).toEqual([
+      {
+        number: 100,
+        url: 'https://github.com/o/r/pull/100',
+        branch,
+        files: [
+          { path: 'entities/a.yaml', content: 'a: 2\n' },
+          { path: 'entities/new.yaml', content: 'new: 1\n' },
+        ],
+      },
+    ]);
+  });
+
+  it('leaves out other branches, forks and closed ones', async () => {
+    const client = start();
+    const open = (from: string) =>
+      publishPullRequest({
+        client,
+        repo,
+        branch: from,
+        changes: [{ path: 'x.yaml', content: `x: ${from}` }],
+        baseSha: client.refs.get('heads/main')!,
+        title: from,
+        body: '',
+      });
+    await open('hue/1');
+    await open('ubiquiti/fork');
+    client.pulls[1].fromFork = true;
+    await open('ubiquiti/closed');
+    await closePullRequest({ client, repo, branch: 'ubiquiti/closed' });
+    expect(await list(client)).toEqual([]);
+  });
+
+  it('reads every page', async () => {
+    const client = start();
+    await publish(
+      client,
+      Array.from({ length: 100 }, (_, i) => ({
+        path: `new/${i}.yaml`,
+        content: `n: ${i}`,
+      })),
+    );
+    const other = client.pulls[0];
+    client.pulls = [
+      ...Array.from({ length: 100 }, (_, i) => ({
+        ...other,
+        number: i,
+        head: `other/${i}`,
+      })),
+      other,
+    ];
+    const [found, ...rest] = await list(client);
+    expect(rest).toEqual([]);
+    expect(found.files).toHaveLength(100);
   });
 });

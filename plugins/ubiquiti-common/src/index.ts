@@ -25,7 +25,7 @@ export {
   getUbiquitiSiteEntityRef,
 } from './entity';
 export { getUbiquitiDeviceType } from './deviceType';
-export { normalizeMacAddress } from './macAddress';
+export { isRandomizedMacAddress, normalizeMacAddress } from './macAddress';
 export {
   ubiquitiClientImportPermission,
   ubiquitiClientReadPermission,
@@ -43,6 +43,9 @@ export type {
 } from './types';
 export { DefaultApiClient } from './schema/openapi';
 export type {
+  UbiquitiClientCatalogStatus,
+  UbiquitiConnectedClient,
+  UbiquitiConnectedClientList,
   UbiquitiDeviceList,
   UbiquitiDeviceStatus,
 } from './schema/openapi';

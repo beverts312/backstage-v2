@@ -10,6 +10,7 @@ import crossFetch from 'cross-fetch';
 import { pluginId } from '../pluginId';
 import * as parser from 'uri-template';
 import { GetHealth200Response } from '../models/GetHealth200Response.model';
+import { UbiquitiConnectedClientList } from '../models/UbiquitiConnectedClientList.model';
 import { UbiquitiDeviceList } from '../models/UbiquitiDeviceList.model';
 
 /**
@@ -33,6 +34,15 @@ export interface RequestOptions {
  * @public
  */
 export type GetHealth = {};
+/**
+ * @public
+ */
+export type ListClients = {
+  path: {
+    console: string;
+    site: string;
+  };
+};
 /**
  * @public
  */
@@ -71,6 +81,34 @@ export class DefaultApiClient {
     const uriTemplate = `/health`;
 
     const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * List the clients that are connected to a site now, and whether each is in the catalog.
+   * @param console - The &#x60;name&#x60; of a console in &#x60;ubiquiti.consoles&#x60;.
+   * @param site - UniFi\&#39;s internal reference for the site, such as &#x60;default&#x60;.
+   */
+  public async listClients(
+    // @ts-ignore
+    request: ListClients,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<UbiquitiConnectedClientList>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/consoles/{console}/sites/{site}/clients`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      console: request.path.console,
+      site: request.path.site,
+    });
 
     return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
       headers: {
