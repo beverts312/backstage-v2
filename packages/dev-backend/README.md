@@ -10,17 +10,17 @@ yarn start   # in this directory; listens on http://localhost:7007
 ```
 
 Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`,
-`plugins/rss`, `plugins/hue` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
+`plugins/rss`, `plugins/hue`, `plugins/ubiquiti` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
 
 ## Users
 
 `examples/org.yaml` is loaded into the catalog:
 
-| User                 | Groups                                                                                | In the glossary                                 | In the calendar                                    | In pages                                                             | With Hue lights                           | With UniFi networks                                         |
-| -------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------- |
-| `user:default/admin` | `glossary-admins`, `calendar-admins`, `pages-admins`, `hue-admins`, `ubiquiti-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             | an admin (`hue.admins`), may control them | an admin (`ubiquiti.admins`), may also import and associate |
-| `user:default/alice` | `sre`, `ubiquiti-readers`                                                             | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | may only see them                         | a reader (`ubiquiti.readers`), may only see clients         |
-| `user:default/bob`   | none                                                                                  | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                         | may not see clients                                         |
+| User                 | Groups                                                                                | In the glossary                                 | In the calendar                                    | In pages                                                             | With Hue lights                           | With UniFi networks                                            |
+| -------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------- |
+| `user:default/admin` | `glossary-admins`, `calendar-admins`, `pages-admins`, `hue-admins`, `ubiquiti-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             | an admin (`hue.admins`), may control them | an admin (`ubiquiti.admins`), may also import and associate    |
+| `user:default/alice` | `sre`, `ubiquiti-readers`                                                             | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | may only see them                         | a reader (`ubiquiti.readers`), may see live status and clients |
+| `user:default/bob`   | none                                                                                  | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                         | may only see what is in the catalog                            |
 
 `examples/catalog.yaml` adds the `developer-portal` and `payments` systems
 and the `payments-api` and `status-page` components, which some example
@@ -112,8 +112,9 @@ curl -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/admin"}' \
 These are for the Ubiquiti plugins
 ([#203](https://github.com/beverts312/backstage-v2/issues/203)). The console's
 sites and devices are in the catalog, such as
-`/catalog/default/resource/ubiquiti-site-home-default`. The clients are not
-shown anywhere yet.
+`/catalog/default/resource/ubiquiti-site-home-default`. For their live
+status, run `yarn start` in `plugins/ubiquiti`. The clients are not shown
+anywhere yet.
 
 The console runs at `/fixtures/unifi`, and is the `home` console in
 `app-config.yaml`. It has what is described in

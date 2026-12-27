@@ -63,6 +63,7 @@
     "@beverts312/backstage-plugin-s3-backend": "workspace:^",
     "@beverts312/backstage-plugin-search-backend-module-glossary": "workspace:^",
     "@beverts312/backstage-plugin-search-backend-module-pages": "workspace:^",
+    "@beverts312/backstage-plugin-ubiquiti-backend": "workspace:^",
     "@internal/backstage-plugin-permission-backend-module-app-policy": "workspace:^",
     "app": "link:../app",
     "better-sqlite3": "^12.0.0",

@@ -52,6 +52,7 @@
     "@beverts312/backstage-plugin-pages": "workspace:^",
     "@beverts312/backstage-plugin-places": "workspace:^",
     "@beverts312/backstage-plugin-rss": "workspace:^",
+    "@beverts312/backstage-plugin-ubiquiti": "workspace:^",
     "@material-ui/core": "^4.12.2",
     "@material-ui/icons": "^4.9.1",
     "react": "^18.0.2",

@@ -67,7 +67,7 @@ ubiquiti:
 
   | permission                                            | admin | reader | anyone else |
   | ----------------------------------------------------- | ----- | ------ | ----------- |
-  | `ubiquiti.client.read`                                | allow | allow  | deny        |
+  | `ubiquiti.device.read`, `ubiquiti.client.read`        | allow | allow  | deny        |
   | `ubiquiti.client.import`, `ubiquiti.entity.associate` | allow | deny   | deny        |
 
   Readers are the users and groups listed under `ubiquiti.readers`. With

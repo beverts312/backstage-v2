@@ -1,6 +1,10 @@
 /**
  * Common types and helpers for the Ubiquiti UniFi plugin.
  *
+ * The API client is generated from the OpenAPI spec in
+ * `@beverts312/backstage-plugin-ubiquiti-backend`; run `yarn generate` in that
+ * package after changing it.
+ *
  * @packageDocumentation
  */
 export {
@@ -13,6 +17,9 @@ export {
 } from './constants';
 export {
   getAnnotatedUbiquitiSite,
+  getUbiquitiSiteOf,
+  isUbiquitiDevice,
+  isUbiquitiSite,
   getUbiquitiDeviceEntityName,
   getUbiquitiSiteEntityName,
   getUbiquitiSiteEntityRef,
@@ -22,6 +29,7 @@ export { normalizeMacAddress } from './macAddress';
 export {
   ubiquitiClientImportPermission,
   ubiquitiClientReadPermission,
+  ubiquitiDeviceReadPermission,
   ubiquitiEntityAssociatePermission,
   ubiquitiPermissions,
 } from './permissions';
@@ -33,3 +41,8 @@ export type {
   UbiquitiSite,
   UbiquitiSiteRef,
 } from './types';
+export { DefaultApiClient } from './schema/openapi';
+export type {
+  UbiquitiDeviceList,
+  UbiquitiDeviceStatus,
+} from './schema/openapi';

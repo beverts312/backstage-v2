@@ -4,7 +4,12 @@ import {
   stringifyEntityRef,
 } from '@backstage/catalog-model';
 import { InputError } from '@backstage/errors';
-import { UBIQUITI_SITE_ANNOTATION } from './constants';
+import {
+  UBIQUITI_CONSOLE_ANNOTATION,
+  UBIQUITI_DEVICE_MAC_ANNOTATION,
+  UBIQUITI_SITE_ANNOTATION,
+  UBIQUITI_SITE_REFERENCE_ANNOTATION,
+} from './constants';
 import { UbiquitiDevice, UbiquitiSiteRef } from './types';
 
 /**
@@ -57,4 +62,33 @@ export function getAnnotatedUbiquitiSite(entity: Entity): string | undefined {
     throw new InputError(`'${value}' is not the ref of a site`);
   }
   return stringifyEntityRef(ref);
+}
+
+/**
+ * Which site in UniFi a site or device entity is, or is on. Undefined for
+ * other entities.
+ *
+ * @public
+ */
+export function getUbiquitiSiteOf(entity: Entity): UbiquitiSiteRef | undefined {
+  const console = entity.metadata.annotations?.[UBIQUITI_CONSOLE_ANNOTATION];
+  const site =
+    entity.metadata.annotations?.[UBIQUITI_SITE_REFERENCE_ANNOTATION];
+  return console && site ? { console, site } : undefined;
+}
+
+/** Whether an entity is a UniFi site. @public */
+export function isUbiquitiSite(entity: Entity): boolean {
+  return (
+    entity.spec?.type === 'ubiquiti-site' &&
+    getUbiquitiSiteOf(entity) !== undefined
+  );
+}
+
+/** Whether an entity is a router, switch or access point. @public */
+export function isUbiquitiDevice(entity: Entity): boolean {
+  return (
+    entity.metadata.annotations?.[UBIQUITI_DEVICE_MAC_ANNOTATION] !==
+      undefined && getUbiquitiSiteOf(entity) !== undefined
+  );
 }

@@ -4,7 +4,10 @@ import {
   isPermission,
 } from '@backstage/plugin-permission-common';
 import { PolicyQuery } from '@backstage/plugin-permission-node';
-import { ubiquitiClientReadPermission } from '@beverts312/backstage-plugin-ubiquiti-common';
+import {
+  ubiquitiClientReadPermission,
+  ubiquitiDeviceReadPermission,
+} from '@beverts312/backstage-plugin-ubiquiti-common';
 import type { PolicyContext } from './AppPermissionPolicy';
 
 const allow: PolicyDecision = { result: AuthorizeResult.ALLOW };
@@ -13,7 +16,8 @@ const deny: PolicyDecision = { result: AuthorizeResult.DENY };
 /**
  * The Ubiquiti plugin's rules:
  *
- * - members of `ubiquiti.readers` may see connected clients;
+ * - members of `ubiquiti.readers` may see the live status of devices, and
+ *   connected clients;
  * - members of `ubiquiti.admins` may too, and may also import clients and
  *   associate entities with a site;
  * - nobody else may do anything, as clients show who is home and what they
@@ -26,8 +30,9 @@ export async function ubiquitiPolicy(
   if (await context.isAdmin('ubiquiti')) {
     return allow;
   }
-  return isPermission(permission, ubiquitiClientReadPermission) &&
-    (await context.isReader('ubiquiti'))
-    ? allow
-    : deny;
+  const isRead = [
+    ubiquitiDeviceReadPermission,
+    ubiquitiClientReadPermission,
+  ].some(read => isPermission(permission, read));
+  return isRead && (await context.isReader('ubiquiti')) ? allow : deny;
 }
