@@ -1,0 +1,119 @@
+import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
+import { getPlaceSpec } from '@beverts312/backstage-plugin-places-common';
+
+export const place = (
+  name: string,
+  spec: Record<string, unknown>,
+  title?: string,
+): Entity => ({
+  apiVersion: 'places.beverts312.io/v1alpha1',
+  kind: 'Place',
+  metadata: { name, title },
+  spec: { owner: 'home', ...spec } as Entity['spec'],
+});
+
+export const resource = (name: string, title?: string): Entity => ({
+  apiVersion: 'backstage.io/v1alpha1',
+  kind: 'Resource',
+  metadata: { name, title },
+  spec: { type: 'hue-light', owner: 'home' },
+});
+
+/** Adds relations between places and what is in them, as the backend does. */
+export function relate(entities: Entity[], more: [string, string][] = []) {
+  const pairs = [...more];
+  for (const entity of entities) {
+    const ref = stringifyEntityRef(entity);
+    const parsed = getPlaceSpec(entity);
+    if (parsed?.success) {
+      pairs.push(
+        ...parsed.data.contents.map((item): [string, string] => [
+          item.ref,
+          ref,
+        ]),
+      );
+      if (parsed.data.type === 'room') {
+        pairs.push([ref, parsed.data.parent]);
+      }
+    }
+  }
+  return entities.map(entity => {
+    const ref = stringifyEntityRef(entity);
+    return {
+      ...entity,
+      relations: pairs.flatMap(([part, whole]) => [
+        ...(part === ref ? [{ type: 'partOf', targetRef: whole }] : []),
+        ...(whole === ref ? [{ type: 'hasPart', targetRef: part }] : []),
+      ]),
+    };
+  });
+}
+
+/** A house with something of every kind that a plan has to deal with. */
+export const house = () =>
+  relate(
+    [
+      place(
+        'house',
+        {
+          type: 'building',
+          category: 'house',
+          address: {
+            street: '1 Example Street',
+            city: 'Springfield',
+            region: 'IL',
+            postalCode: '00000',
+          },
+          units: 'ft',
+          floors: [{ id: 'ground', title: 'Ground floor' }, { id: 'up' }],
+          contents: [
+            { ref: 'meter', floor: 'ground', position: { x: 5, y: 5 } },
+            { ref: 'solar' },
+          ],
+        },
+        'My house',
+      ),
+      place(
+        'office',
+        {
+          type: 'room',
+          category: 'study',
+          parent: 'house',
+          floor: 'ground',
+          outline: { x: 0, y: 0, width: 10, depth: 12 },
+          contents: [
+            { ref: 'lamp', position: { x: 1, y: 1 } },
+            { ref: 'gone', position: { x: 8, y: 8 } },
+          ],
+        },
+        'Office',
+      ),
+      place(
+        'bedroom',
+        {
+          type: 'room',
+          parent: 'house',
+          floor: 'up',
+          outline: { x: 0, y: 0, width: 10, depth: 10 },
+        },
+        'Bedroom',
+      ),
+      place('garage', { type: 'room', parent: 'house' }, 'Garage'),
+      place(
+        'attic',
+        {
+          type: 'room',
+          parent: 'house',
+          floor: 'roof',
+          outline: { x: 0, y: 0, width: 5, depth: 5 },
+        },
+        'Attic',
+      ),
+      resource('meter', 'Meter'),
+      resource('solar', 'Solar panels'),
+      resource('lamp', 'Lamp'),
+      resource('printer', 'Printer'),
+    ],
+    // By the annotation on the printer.
+    [['resource:default/printer', 'place:default/office']],
+  );

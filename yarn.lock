@@ -4891,7 +4891,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@beverts312/backstage-plugin-places@workspace:plugins/places":
+"@beverts312/backstage-plugin-places@workspace:^, @beverts312/backstage-plugin-places@workspace:plugins/places":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-places@workspace:plugins/places"
   dependencies:
@@ -4899,6 +4899,10 @@ __metadata:
     "@backstage/cli": "npm:^0.36.8"
     "@backstage/frontend-dev-utils": "npm:^1.0.0"
     "@backstage/frontend-plugin-api": "npm:^1.0.0"
+    "@backstage/frontend-test-utils": "npm:^1.0.0"
+    "@backstage/plugin-app-react": "npm:^0.3.0"
+    "@backstage/plugin-catalog": "npm:^2.1.0"
+    "@backstage/plugin-catalog-react": "npm:^4.0.0"
     "@backstage/ui": "npm:^0.20.0"
     "@beverts312/backstage-plugin-places-common": "workspace:^"
     "@remixicon/react": "npm:^4.6.0"
@@ -4908,6 +4912,7 @@ __metadata:
     "@testing-library/user-event": "npm:^14.0.0"
     react: "npm:^18.0.0"
     react-router-dom: "npm:^6.30.2"
+    react-use: "npm:^17.6.1"
   peerDependencies:
     react: ^18.0.0
     react-router-dom: ^6.30.2
@@ -14838,6 +14843,7 @@ __metadata:
     "@beverts312/backstage-plugin-glossary": "workspace:^"
     "@beverts312/backstage-plugin-hue": "workspace:^"
     "@beverts312/backstage-plugin-pages": "workspace:^"
+    "@beverts312/backstage-plugin-places": "workspace:^"
     "@beverts312/backstage-plugin-rss": "workspace:^"
     "@material-ui/core": "npm:^4.12.2"
     "@material-ui/icons": "npm:^4.9.1"

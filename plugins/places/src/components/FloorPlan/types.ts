@@ -11,6 +11,8 @@ export interface FloorPlanItem extends PlaceItem {
   type?: string;
   /** Where its link goes, within the app. */
   href?: string;
+  /** Whether it is in the place but not in the catalog. */
+  isMissing?: boolean;
 }
 
 /** @public */

@@ -30,6 +30,11 @@ function Items(props: {
             <Flex align="center" gap="2" py="1">
               <Icon size={16} aria-hidden style={{ flexShrink: 0 }} />
               <Name title={item.title} href={item.href} />
+              {item.isMissing && (
+                <Text variant="body-small" color="secondary">
+                  Not in the catalog
+                </Text>
+              )}
               {props.isDrawn && !item.position && (
                 <Text variant="body-small" color="secondary">
                   Not on the plan

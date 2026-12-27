@@ -4,9 +4,41 @@ Floor plans for buildings and rooms in the Backstage catalog.
 
 ![The floor plan of a house, with a list of its rooms and what is in them](https://raw.githubusercontent.com/beverts312/backstage-v2/main/plugins/places/docs/floor-plan.png)
 
-So far this has the components that draw plans. Pages for `Place` entities are
-still to come. The entities themselves come from
-[catalog-backend-module-places](../catalog-backend-module-places/README.md).
+It adds these to the entity pages of buildings and rooms, which come from
+[catalog-backend-module-places](../catalog-backend-module-places/README.md):
+
+- **A card** on the overview. For a building: its address with a map link, its
+  floors, how many rooms it has and their area. For a room: its building, floor
+  and area.
+- **A Floor plan tab**, with a list of everything in the place beside the plan.
+  A building's has a switch for the floor, and `?floor=<id>` in the URL opens
+  one.
+
+The list also has what isn't on the plan. Something a place lists that isn't in
+the catalog shows as such, and so does a room on a floor that its building
+doesn't have.
+
+"Open map" goes to Google Maps with the address. Nothing is sent there before
+it is clicked.
+
+## Installation
+
+```sh
+yarn --cwd packages/app add @beverts312/backstage-plugin-places
+```
+
+With `app.packages: all`, the app finds it. Otherwise add it to the `features`
+of `createApp`:
+
+```tsx
+import placesPlugin from '@beverts312/backstage-plugin-places';
+
+export default createApp({ features: [placesPlugin] });
+```
+
+Its extensions are `entity-card:places/overview` and
+`entity-content:places/plan`, which can be configured or turned off under
+`app.extensions`.
 
 ## Components
 
@@ -55,7 +87,8 @@ An item's icon depends on words in its `type`, such as `light`, `printer` or
 `camera`, or on its kind if it is a component, system, user or group.
 
 Items too close together to click are moved apart, with a line to where they
-are. Zooming in puts them back.
+are. Zooming in puts them back. On a floor, a room too small for its items shows
+how many it has instead, until zoomed in on.
 
 ## Zooming and panning
 
@@ -69,5 +102,6 @@ sight brings it into view.
 
 ## Development
 
-Run `yarn start` in this package for a page of example plans. It needs no
-backend.
+Run `yarn start` in this package for a page of example plans, which needs no
+backend. For the entity pages, also run `yarn start` in `packages/dev-backend`,
+and open `/catalog/default/place/example-house`.

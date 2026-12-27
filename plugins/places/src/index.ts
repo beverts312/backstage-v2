@@ -4,4 +4,5 @@
  * @packageDocumentation
  */
 
+export { placesPlugin as default } from './plugin';
 export * from './components';
