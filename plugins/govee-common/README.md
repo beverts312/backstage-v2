@@ -7,6 +7,8 @@ Shared contract for the Govee plugins.
   [lights-common](../lights-common/README.md).
 - **Permissions**: `goveeStateReadPermission` to see lights, and
   `goveeStateControlPermission` to control them.
+- **Entities**: `isGoveeLight` and `getGoveeDeviceId`, for the entities of
+  [catalog-backend-module-govee](../catalog-backend-module-govee/README.md).
 - **Color conversion**: `hexToGoveeRgb` and `goveeRgbToHex`, between `#rrggbb`
   and the numbers Govee uses. A color only sets the tint, as brightness is
   separate.

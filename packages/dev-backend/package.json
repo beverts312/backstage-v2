@@ -37,6 +37,7 @@
     "@beverts312/backstage-plugin-calendar-backend": "workspace:^",
     "@beverts312/backstage-plugin-calendar-common": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-cloud-resources": "workspace:^",
+    "@beverts312/backstage-plugin-catalog-backend-module-govee": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-hue": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-places": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-ubiquiti": "workspace:^",

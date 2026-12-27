@@ -33,7 +33,7 @@ resources plugin: every type, across `aws`, `google`, `cloudflare` and
 (`src/seed/cloudResources.test.ts`) runs them through the catalog processor.
 
 `examples/places.yaml` adds a two-floor house with eight rooms, and things in
-them, including lights on the fake Hue bridge below. A test
+them, including lights on the fake Hue bridge and of the fake Govee account below. A test
 (`src/seed/places.test.ts`) checks that everything is where it can be.
 
 A user owns what they and their groups own, as with a real sign-in, so the
@@ -113,7 +113,9 @@ curl -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/admin"}' \
 A fake of Govee's cloud runs at `/fixtures/govee`, and is the account in
 `app-config.yaml`. It has the lights described in
 [govee-node](../../plugins/govee-node/README.md#without-an-account), and starts
-over when the backend does. Nothing shows them yet: that is part of
+over when the backend does. The lights are in
+the catalog, such as `/catalog/default/resource/govee-light-aabbccddeeff0001`.
+They can't be controlled there yet: that is part of
 [#237](https://github.com/beverts312/backstage-v2/issues/237). This turns the
 hallway light on, as the Govee Home app would:
 
