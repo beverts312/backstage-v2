@@ -22,6 +22,9 @@ glossary:
 calendar:
   admins:
     - group:default/people-ops
+hue:
+  admins:
+    - group:default/home
 ```
 
 ## Rules
@@ -46,3 +49,13 @@ calendar:
   | `calendar.event.create`, `calendar.event.update`, `calendar.event.delete` | allow | deny           | deny    |
 
   With no `calendar.admins`, nobody can create, change or delete events.
+
+- `hue.*`:
+
+  | permission          | admin | signed-in user | no user |
+  | ------------------- | ----- | -------------- | ------- |
+  | `hue.state.read`    | allow | allow          | deny    |
+  | `hue.state.control` | allow | deny           | deny    |
+
+  With no `hue.admins`, nobody can control lights. The state of lights can
+  hint at whether someone is home, so think about who can sign in.

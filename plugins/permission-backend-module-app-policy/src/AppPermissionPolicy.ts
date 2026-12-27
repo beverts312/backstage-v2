@@ -11,6 +11,7 @@ import {
 } from '@backstage/plugin-permission-node';
 import { calendarPolicy } from './calendarPolicy';
 import { glossaryPolicy } from './glossaryPolicy';
+import { huePolicy } from './huePolicy';
 import { pagesPolicy } from './pagesPolicy';
 
 /** Decides one plugin's permissions. */
@@ -41,11 +42,12 @@ export class AppPermissionPolicy implements PermissionPolicy {
     pages: pagesPolicy,
     glossary: glossaryPolicy,
     calendar: calendarPolicy,
+    hue: huePolicy,
   };
 
   constructor(config: Config, private readonly userInfo: UserInfoService) {
     this.admins = new Map(
-      ['pages', 'glossary', 'calendar'].map(plugin => [
+      ['pages', 'glossary', 'calendar', 'hue'].map(plugin => [
         plugin,
         config.getOptionalStringArray(`${plugin}.admins`) ?? [],
       ]),

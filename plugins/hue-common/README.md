@@ -6,6 +6,8 @@ Shared contract for the Philips Hue plugins.
   `HueState`, `HueStateChange` and `HueCapabilities`.
 - **`normalizeHueStateChange`**: checks a change. Setting a brightness, color
   or temperature turns a light on, and turning it off ignores the rest.
+- **Permissions**: `hue.state.read` and `hue.state.control`, both basic
+  permissions, and `huePermissions`.
 - **Color conversion**: `hexToXy` and `xyToHex` between `#rrggbb` and the CIE
   xy colors Hue uses, and `kelvinToMirek` and `mirekToKelvin`.
 

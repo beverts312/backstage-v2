@@ -4657,6 +4657,7 @@ __metadata:
   dependencies:
     "@backstage/cli": "npm:^0.36.8"
     "@backstage/errors": "npm:^1.4.0"
+    "@backstage/plugin-permission-common": "npm:^0.9.13"
   languageName: unknown
   linkType: soft
 
@@ -6280,6 +6281,7 @@ __metadata:
     "@beverts312/backstage-plugin-calendar-common": "workspace:^"
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^"
     "@beverts312/backstage-plugin-glossary-common": "workspace:^"
+    "@beverts312/backstage-plugin-hue-common": "workspace:^"
     "@beverts312/backstage-plugin-pages-backend": "workspace:^"
     "@beverts312/backstage-plugin-pages-common": "workspace:^"
   languageName: unknown

@@ -78,8 +78,10 @@ search:
         timeout: { minutes: 1 }
         initialDelay: { seconds: 3 }
 
-# A fake bridge, served by packages/dev-backend itself (src/seed/hueFixtures.ts).
 hue:
+  admins:
+    - group:default/hue-admins
+  # A fake bridge, served by packages/dev-backend itself (src/seed/hueFixtures.ts).
   bridges:
     - name: home
       host: http://localhost:7007/fixtures/hue

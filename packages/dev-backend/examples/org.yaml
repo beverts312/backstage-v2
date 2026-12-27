@@ -34,6 +34,16 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
+  name: hue-admins
+  title: Hue admins
+  description: Listed under `hue.admins`, so they may control lights.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
   name: sre
   title: Site Reliability Engineering
 spec:
@@ -56,7 +66,7 @@ metadata:
 spec:
   profile:
     displayName: Ada Admin
-  memberOf: [glossary-admins, calendar-admins, pages-admins]
+  memberOf: [glossary-admins, calendar-admins, pages-admins, hue-admins]
 ---
 apiVersion: backstage.io/v1alpha1
 kind: User
