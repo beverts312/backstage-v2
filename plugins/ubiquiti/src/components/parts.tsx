@@ -113,8 +113,13 @@ export function DeviceState(props: {
   );
 }
 
-/** Why there is no live status. */
-export function StatusError({ error }: { error: Error }) {
+/** The backend's own message, rather than that a request failed. */
+export const messageOf = (error: Error) =>
+  ResponseError.is(error) ? error.cause.message : error.message;
+
+/** Why there is no live status, or whatever else is read from UniFi. */
+export function StatusError(props: { error: Error; what?: string }) {
+  const { error, what = 'live status' } = props;
   const response = ResponseError.is(error) ? error : undefined;
   switch (response?.statusCode) {
     case 403:
@@ -123,7 +128,7 @@ export function StatusError({ error }: { error: Error }) {
           status="info"
           icon
           mb="3"
-          title="You are not allowed to see the live status"
+          title={`You are not allowed to see the ${what}`}
         />
       );
     case 404:
@@ -144,7 +149,7 @@ export function StatusError({ error }: { error: Error }) {
           role="status"
           mb="3"
           title="The UniFi console can't be reached"
-          description="The live status comes back when it can."
+          description="This page shows more when it can."
         />
       );
     default:
@@ -154,8 +159,8 @@ export function StatusError({ error }: { error: Error }) {
           icon
           role="alert"
           mb="3"
-          title="Could not get the live status"
-          description={response?.cause.message ?? error.message}
+          title={`Could not get the ${what}`}
+          description={messageOf(error)}
         />
       );
   }

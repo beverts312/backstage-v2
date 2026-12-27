@@ -1,7 +1,8 @@
 # @beverts312/backstage-plugin-ubiquiti
 
 Shows Ubiquiti UniFi sites, routers, switches and access points on their entity
-pages, with their live status. Built on the new frontend system.
+pages, with their live status. Connected clients can be imported into the
+catalog by pull request. Built on the new frontend system.
 
 ![A site](docs/site.png)
 
@@ -25,7 +26,8 @@ Apps that use package discovery (`app.packages: all`) pick up the frontend
 plugin automatically.
 
 Then [connect a console](../ubiquiti-node/README.md#connecting-a-console), and
-[say who may see the live status](../ubiquiti-backend/README.md#permissions).
+[say who may see the live status and import clients](../ubiquiti-backend/README.md#permissions).
+Importing also needs a [catalog repo](../ubiquiti-backend/README.md).
 
 ## Cards
 
@@ -43,6 +45,30 @@ Then [connect a console](../ubiquiti-node/README.md#connecting-a-console), and
 They are on the entities that
 [catalog-backend-module-ubiquiti](../catalog-backend-module-ubiquiti/README.md)
 provides. Its README also explains how to associate other entities with a site.
+
+## Clients
+
+Sites have a **Clients** tab (`entity-content:ubiquiti/clients`) with everything
+that is connected now, and whether it is in the catalog.
+
+![Connected clients](docs/clients.png)
+
+Users with `ubiquiti.client.import` can add clients to the catalog:
+
+1. Select some, and choose **Import**.
+2. Set an owner and a type for all of them, and check their names.
+3. **Preview** shows the files, or marks what is wrong with a client.
+4. **Open pull request** adds the files to the catalog repo. If that fails,
+   everything stays as it was, to try again.
+
+At most 50 can be imported at a time. Some clients are different:
+
+- Phones and laptops often use a randomized MAC address, which can change.
+  These are marked, and "select all" leaves them out.
+- VPN and Teleport clients have no MAC address of their own, so they can't be
+  imported.
+- If the catalog repo can't be read, clients that aren't in the catalog can't be
+  imported, as they may already be in a pull request.
 
 ## Development
 

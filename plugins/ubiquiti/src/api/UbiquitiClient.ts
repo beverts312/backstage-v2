@@ -2,10 +2,25 @@ import { ResponseError } from '@backstage/errors';
 import { DiscoveryApi, FetchApi } from '@backstage/frontend-plugin-api';
 import {
   DefaultApiClient,
+  UbiquitiClientImport,
+  UbiquitiConnectedClientList,
   UbiquitiDeviceList,
+  UbiquitiImportPreview,
+  UbiquitiImportResult,
   UbiquitiSiteRef,
 } from '@beverts312/backstage-plugin-ubiquiti-common';
 import { UbiquitiApi } from './UbiquitiApi';
+
+/** What a response has, or its error. */
+async function bodyOf<T>(response: {
+  ok: boolean;
+  json: () => Promise<T>;
+}): Promise<T> {
+  if (!response.ok) {
+    throw await ResponseError.fromResponse(response as Response);
+  }
+  return response.json();
+}
 
 /**
  * The default {@link UbiquitiApi}, using the client generated from the
@@ -33,10 +48,37 @@ export class UbiquitiClient implements UbiquitiApi {
   }
 
   private async fetchDevices({ console, site }: UbiquitiSiteRef) {
-    const response = await this.client.listDevices({ path: { console, site } });
-    if (!response.ok) {
-      throw await ResponseError.fromResponse(response as Response);
-    }
-    return response.json();
+    return bodyOf(await this.client.listDevices({ path: { console, site } }));
+  }
+
+  async listClients({
+    console,
+    site,
+  }: UbiquitiSiteRef): Promise<UbiquitiConnectedClientList> {
+    return bodyOf(await this.client.listClients({ path: { console, site } }));
+  }
+
+  async previewImport(
+    { console, site }: UbiquitiSiteRef,
+    clients: UbiquitiClientImport[],
+  ): Promise<UbiquitiImportPreview> {
+    return bodyOf(
+      await this.client.previewImport({
+        path: { console, site },
+        body: { clients },
+      }),
+    );
+  }
+
+  async importClients(
+    { console, site }: UbiquitiSiteRef,
+    clients: UbiquitiClientImport[],
+  ): Promise<UbiquitiImportResult> {
+    return bodyOf(
+      await this.client.importClients({
+        path: { console, site },
+        body: { clients },
+      }),
+    );
   }
 }

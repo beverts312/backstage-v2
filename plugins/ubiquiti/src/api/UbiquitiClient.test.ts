@@ -4,7 +4,7 @@ const HOME = { console: 'home', site: 'my site' };
 
 function setup(status: number, body: object) {
   const fetch = jest.fn(
-    async (_url: string) =>
+    async (_url: string, _init?: RequestInit) =>
       new Response(JSON.stringify(body), {
         status,
         headers: { 'Content-Type': 'application/json' },
@@ -30,6 +30,31 @@ describe('UbiquitiClient', () => {
     ]);
     await client.listDevices(HOME);
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads and imports clients', async () => {
+    const { client, fetch } = setup(200, { items: [] });
+    const imports = [
+      {
+        macAddress: '00:00:5e:00:53:13',
+        name: 'doorbell',
+        type: 'camera',
+        owner: 'group:default/home',
+      },
+    ];
+    await client.listClients(HOME);
+    await client.previewImport(HOME, imports);
+    await client.importClients(HOME, imports);
+    const base = 'http://test/api/ubiquiti/consoles/home/sites/my%20site';
+    const body = JSON.stringify({ clients: imports });
+    expect(fetch.mock.calls).toEqual([
+      [`${base}/clients`, expect.objectContaining({ method: 'GET' })],
+      [
+        `${base}/imports/preview`,
+        expect.objectContaining({ method: 'POST', body }),
+      ],
+      [`${base}/imports`, expect.objectContaining({ method: 'POST', body })],
+    ]);
   });
 
   it("throws the backend's errors", async () => {

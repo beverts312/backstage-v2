@@ -8,6 +8,7 @@ export { ubiquitiPlugin as default } from './plugin';
 export { ubiquitiApiRef, UbiquitiClient } from './api';
 export type { UbiquitiApi } from './api';
 export {
+  UbiquitiClientsContent,
   UbiquitiDeviceCard,
   UbiquitiSiteAssociatedCard,
   UbiquitiSiteDevicesCard,
