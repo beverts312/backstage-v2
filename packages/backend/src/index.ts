@@ -107,7 +107,8 @@ backend.add(import('@beverts312/backstage-plugin-s3-backend'));
 backend.add(import('@beverts312/backstage-plugin-hue-backend'));
 backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-hue'));
 
-// govee plugin: Govee lights; see plugins/catalog-backend-module-govee
+// govee plugin: Govee lights; see plugins/govee-backend
+backend.add(import('@beverts312/backstage-plugin-govee-backend'));
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-govee'),
 );
