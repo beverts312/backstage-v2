@@ -114,9 +114,8 @@ BACKSTAGE_EXTRA_ARGS=--config local/app-config.local.yaml
 HUE_APPLICATION_KEY=<the key>
 ```
 
-This has been used with a real bridge, from Docker on a Mac. What is still to be
-checked there is in
-[#174](https://github.com/beverts312/backstage-v2/issues/174).
+This has been used with a real bridge, from Docker on a Mac. The
+[decision record](docs/real-bridge.md) has what was decided and checked.
 
 Run a single backend instance. Each one keeps its own connection and its own
 rate limit.
