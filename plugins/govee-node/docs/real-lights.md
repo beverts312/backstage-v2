@@ -1,103 +1,58 @@
-# Checking real Govee lights
+# Decision record: real Govee lights
 
-The plugins were built against a fake Govee. These checks are for
-[#230](https://github.com/beverts312/backstage-v2/issues/230): they show whether
-real lights work, and whether local control
-([#227](https://github.com/beverts312/backstage-v2/issues/227)) is possible from
-Docker on a Mac. They take about 20 minutes, on the Mac that runs production.
+- **Date:** 2026-12-27
+- **Issue:** [#230](https://github.com/beverts312/backstage-v2/issues/230)
+- **Setup:** the production deployment, in Docker on a Mac at home, with the
+  lights of one Govee account
 
-[`check-real-lights.mjs`](../scripts/check-real-lights.mjs) does most of it. It
-writes a report to a file, and shows names and addresses only on the screen. **The
-reports have no API key, device IDs, names or addresses**, so they can be shared.
-It changes nothing unless you give `--change`, which dims one light and puts it
-back. Let that finish: stopping it leaves the light dimmed.
+The plugins were built against a fake Govee. This is what was decided about real
+lights.
 
-## Before you start
+## Decision: only use Govee's cloud
 
-1. Connect your account as in
-   [With Docker](../README.md#with-docker), and restart Backstage.
-2. In the Govee Home app, open the settings of each light and turn on **LAN
-   Control**, if it is there. Note which lights don't have it.
-3. Go to the root of your checkout of this repository, and make a folder for the
-   reports that git ignores:
+Some lights can also be controlled over the home network, with the **LAN Control**
+setting. That is not used, because the cloud works well enough:
 
-   ```sh
-   mkdir -p deploy/local/govee
-   ```
+- It works for every light on Wi-Fi, without a setting for each one.
+- It needs nothing from Docker's network. Whether local control would work from
+  Docker on a Mac was not tried.
 
-## 1. The cloud, from the production container
+What that costs:
 
-This uses the key that the container already has:
+- A change made in the Govee Home app can take a minute or more to show. Changes
+  made in Backstage show at once.
+- Without internet, or when Govee has an outage, Backstage can't control the
+  lights.
+- [Govee's request limits](../README.md#request-limits) apply.
 
-```sh
-docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env \
-  exec -T backstage node --input-type=module - cloud \
-  < plugins/govee-node/scripts/check-real-lights.mjs > deploy/local/govee/cloud.json
-```
+[#227](https://github.com/beverts312/backstage-v2/issues/227) has the design for
+local control, if this changes.
 
-It lists your lights. If one is missing, note its model.
+## Checked
 
-Then choose a light that is on, and see how long Govee takes to know a change:
+Used with real lights on the production deployment, by hand: it works. No details
+were recorded, such as the models or how fast changes show.
 
-```sh
-docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env \
-  exec -T backstage node --input-type=module - cloud --change 'TV backlight' \
-  < plugins/govee-node/scripts/check-real-lights.mjs > deploy/local/govee/cloud-change.json
-```
+Govee's documentation says that only devices with a `devices.capabilities.event`
+capability send events. Whether these lights have it was not checked, so events
+are not used.
 
-And how long it takes to notice what you do elsewhere. When it says so, change the
-brightness in the Govee Home app. After that shows up, unplug the light:
+## When a light is missing or behaves oddly
+
+[`check-real-lights.mjs`](../scripts/check-real-lights.mjs) shows what Govee says
+about each light. Run it in the production container, which has the key, from the
+root of the repository:
 
 ```sh
 docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env \
-  exec -T backstage node --input-type=module - cloud --watch 'TV backlight' \
-  < plugins/govee-node/scripts/check-real-lights.mjs > deploy/local/govee/cloud-watch.json
+  exec -T backstage node --input-type=module - \
+  < plugins/govee-node/scripts/check-real-lights.mjs > govee-report.json
 ```
 
-## 2. Local control, from the Mac itself
+Names are only shown on the screen. The report has no API key, device IDs or
+names, so it can go in an issue. Two options measure more, for one light:
 
-This shows whether the lights answer at all, and their addresses. It needs Node.js
-22 or later. macOS may ask whether the terminal may find devices on your network:
-allow it.
-
-```sh
-node plugins/govee-node/scripts/check-real-lights.mjs local > deploy/local/govee/mac.json
-```
-
-If no light answers, look up the address of one in your router and add it after
-`local`. If it still doesn't answer, skip step 3.
-
-## 3. Local control, from Docker
-
-The same from a container, with the addresses that step 2 showed. This container
-is separate from production, and gets no key:
-
-```sh
-docker run --rm -i -p 4002:4002/udp node:24-trixie-slim \
-  node --input-type=module - local 192.0.2.10 192.0.2.11 --change 192.0.2.10 \
-  < plugins/govee-node/scripts/check-real-lights.mjs > deploy/local/govee/docker.json
-```
-
-`--change` needs a light that is on.
-
-## 4. In Backstage
-
-| Try                                                      | Expected                                   |
-| -------------------------------------------------------- | ------------------------------------------ |
-| Open `/govee`                                            | All your lights, with the right state      |
-| Turn a light on and off, dim it, set a color and a white | The light does it within a few seconds     |
-| Rename a light in the Govee Home app                     | The entity has the new name within an hour |
-| Run a template that sets two lights                      | Both change                                |
-| Open `/govee` as someone who is not in `govee.admins`    | The controls are disabled                  |
-
-## What the reports decide
-
-| In the report                                               | Then                                                                                          |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `docker.json` has lights that answer 9 or 10 of 10          | Local control can work from production                                                        |
-| `senderIsLight` is false there                              | Docker hides which light answered, so lights have to be asked one at a time                   |
-| Nothing answers in `docker.json`, but it does in `mac.json` | Local control doesn't work from Docker on a Mac, and is dropped unless it runs outside Docker |
-| `sendsEvents` is true for a light in `cloud.json`           | Govee can tell about something on it, which may save requests                                 |
-| `limits`                                                    | Govee's real request limits, if it sends them                                                 |
-
-The outcome goes here as a decision record, in place of these steps.
+- `--change 'TV backlight'` dims it and puts it back, to see how long Govee takes
+  to know. Let it finish, or the light stays dimmed.
+- `--watch 'TV backlight'` shows for 3 minutes when Govee notices what you do
+  elsewhere.

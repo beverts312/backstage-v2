@@ -64,8 +64,7 @@ Without `govee.apiKey`, the plugin does nothing. A bad config stops the backend
 from starting.
 
 Lights are only controlled through the cloud. The **LAN Control** setting of a
-light in the Govee Home app is not used yet
-([#227](https://github.com/beverts312/backstage-v2/issues/227)).
+light in the Govee Home app [is not used](docs/real-lights.md).
 
 ### With Docker
 
@@ -108,8 +107,8 @@ Run a single backend instance. Each one counts only its own requests.
 ## Without an account
 
 `FakeGovee` behaves like Govee, for tests and local development. Its account has
-a color light with local control, a color light without, a white light, a color
-light without power, a thermometer and a group, whose IDs are in `FAKE_GOVEE`.
+two color lights, a white light, a color light without power, a thermometer and a
+group, whose IDs are in `FAKE_GOVEE`.
 
 ```ts
 import {
@@ -128,16 +127,9 @@ By default it has Govee's limits, and takes 1.5 seconds to know the state after
 a change. A `govee.apiUrl` over `http://` is only allowed on `localhost`.
 [`packages/dev-backend`](../../packages/dev-backend/README.md) runs one.
 
-`fake.listenLocal({ replyPort })` also makes the color light listen for local
-control over UDP, on this machine. A real light always uses ports 4001 to 4003.
-Here `scanPort` and `commandPort` are free ones unless given, so tests can run at
-the same time. `govee-node` does not use local control yet
-([#227](https://github.com/beverts312/backstage-v2/issues/227)).
-
-## Not checked with real lights
+## With real lights
 
 This follows
 [Govee's API reference](https://developer.govee.com/reference/get-you-devices),
-but has only been used with a fake API.
-[Checking real lights](docs/real-lights.md) has the steps to try it with real
-ones.
+and is in use with real lights. The [decision record](docs/real-lights.md) has
+what was decided and checked, and a script that shows what your lights support.

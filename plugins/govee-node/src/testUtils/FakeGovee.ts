@@ -1,7 +1,6 @@
 import http, { IncomingMessage, ServerResponse } from 'http';
 import { AddressInfo } from 'net';
 import { FAKE_GOVEE, FakeDevice, fakeDevices } from './fixtures';
-import { listenLocal } from './localLight';
 
 /** Options for a {@link FakeGovee}. @public */
 export interface FakeGoveeOptions {
@@ -18,24 +17,6 @@ export interface FakeGoveeOptions {
 export interface RunningFakeGovee {
   /** For `govee.apiUrl`. */
   url: string;
-  close(): Promise<void>;
-}
-
-/** The ports of a fake light. Those left out are free ones. @public */
-export interface FakeLocalLightOptions {
-  /** Where the light sends its answers. Always 4002 for a real one. */
-  replyPort: number;
-  /** For finding lights. 4001 for a real one. */
-  scanPort?: number;
-  /** For everything else. 4003 for a real one. */
-  commandPort?: number;
-}
-
-/** A light that is listening for local control. @public */
-export interface RunningFakeLocalLight {
-  host: string;
-  scanPort: number;
-  commandPort: number;
   close(): Promise<void>;
 }
 
@@ -80,8 +61,7 @@ const TOO_MANY: FakeAnswer = {
 
 /**
  * Behaves like Govee for the part that the Govee plugins use: the cloud API's
- * devices, state and control, and local control of one light. Its lights are
- * in {@link FAKE_GOVEE}.
+ * devices, state and control. Its lights are in {@link FAKE_GOVEE}.
  *
  * Use `listen` for a server of its own, or mount `handler` in another one.
  *
@@ -141,19 +121,6 @@ export class FakeGovee {
           server.closeAllConnections();
         }),
     };
-  }
-
-  /**
-   * Makes the color light listen for local control, on this machine only. It
-   * is a single light, as each has the same ports at an address of its own.
-   */
-  async listenLocal(
-    options: FakeLocalLightOptions,
-  ): Promise<RunningFakeLocalLight> {
-    return listenLocal(options, {
-      light: this.find(FAKE_GOVEE.colorLight),
-      change: values => this.change(FAKE_GOVEE.colorLight, values),
-    });
   }
 
   /** Answers the next cloud requests with status 429. */

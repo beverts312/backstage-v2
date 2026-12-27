@@ -7,8 +7,6 @@ export { FakeGovee } from './testUtils/FakeGovee';
 export type {
   FakeGoveeOptions,
   FakeGoveeValues,
-  FakeLocalLightOptions,
   RunningFakeGovee,
-  RunningFakeLocalLight,
 } from './testUtils/FakeGovee';
 export { FAKE_GOVEE } from './testUtils/fixtures';
