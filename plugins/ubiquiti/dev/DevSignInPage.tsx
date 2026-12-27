@@ -17,13 +17,13 @@ const users = [
     ref: 'user:default/admin',
     name: 'Ada Admin',
     groups: ['group:default/ubiquiti-admins'],
-    role: 'Ubiquiti admin: may see the live status.',
+    role: 'Ubiquiti admin: may also import clients and associate entities.',
   },
   {
     ref: 'user:default/alice',
     name: 'Alice Owner',
     groups: ['group:default/sre', 'group:default/ubiquiti-readers'],
-    role: 'Ubiquiti reader: may see the live status.',
+    role: 'Ubiquiti reader: may see the live status and clients.',
   },
   {
     ref: 'user:default/bob',

@@ -92,11 +92,22 @@ describe('fake UniFi console and GitHub', () => {
       repoUrl: 'https://github.example/example/catalog',
     });
     const { sha } = await readGithubRepoFiles({ client, repo });
+    const reader = UrlReaders.default({
+      config,
+      logger: mockServices.logger.mock(),
+    });
+    // The folder of imported clients, which starts empty.
+    const { target } = config
+      .getConfigArray('catalog.locations')
+      .map(location => ({ target: location.getString('target') }))
+      .find(location => location.target.includes('*'))!;
+    expect((await reader.search(target)).files).toEqual([]);
+
     const { url } = await publishPullRequest({
       client,
       repo,
       branch: 'test',
-      changes: [{ path: 'new.yaml', content: 'new: 1\n' }],
+      changes: [{ path: 'ubiquiti/home/new.yaml', content: 'new: 1\n' }],
       baseSha: sha,
       title: 'Add a file',
       body: '',
@@ -104,5 +115,19 @@ describe('fake UniFi console and GitHub', () => {
     expect(new URL(url).pathname).toBe(
       '/fixtures/github/example/catalog/pull/100',
     );
+
+    await client.request(
+      'PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge',
+      {
+        owner: repo.owner,
+        repo: repo.name,
+        pull_number: 100,
+      },
+    );
+    const { files } = await reader.search(target);
+    expect(files.map(file => file.url)).toEqual([
+      'https://github.example/example/catalog/blob/main/ubiquiti/home/new.yaml',
+    ]);
+    expect((await files[0].content()).toString()).toBe('new: 1\n');
   });
 });

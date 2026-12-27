@@ -24,6 +24,11 @@ catalog:
       target: https://github.example/example/catalog/blob/main/entities/home.yaml
       rules:
         - allow: [Resource]
+    # Clients that the Ubiquiti plugin imports.
+    - type: url
+      target: https://github.example/example/catalog/blob/main/ubiquiti/**/*.{yaml,yml}
+      rules:
+        - allow: [Resource]
     - type: file
       target: ./examples/org.yaml
       rules:

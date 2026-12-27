@@ -86,8 +86,29 @@ const PLACES_SERVERS = [
   },
 ];
 
+/** The ubiquiti plugin's, likewise, with its own fake console and GitHub. */
+const UBIQUITI_PROJECT = '@beverts312/backstage-plugin-ubiquiti';
+const UBIQUITI_E2E_CONFIG = '../../plugins/ubiquiti/e2e-tests/app-config.yaml';
+const UBIQUITI_APP_URL = 'http://localhost:3008';
+
+/** Needs no credentials or other servers, so CI starts it too. */
+const UBIQUITI_SERVERS = [
+  {
+    command: `yarn workspace dev-backend start --config ${UBIQUITI_E2E_CONFIG}`,
+    port: 7015,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+  {
+    command: `yarn workspace ${UBIQUITI_PROJECT} start --config e2e-tests/app-config.yaml`,
+    url: UBIQUITI_APP_URL,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+];
+
 /**
- * `E2E_ONLY=hue` or `E2E_ONLY=places` starts only what that plugin's tests
+ * `E2E_ONLY=hue`, `E2E_ONLY=places` or `E2E_ONLY=ubiquiti` starts only what that plugin's tests
  * need, e.g. in CI. Run them with `--project` and the plugin's package name.
  */
 function webServers<T>(all: T[]) {
@@ -96,6 +117,8 @@ function webServers<T>(all: T[]) {
       return HUE_SERVERS;
     case 'places':
       return PLACES_SERVERS;
+    case 'ubiquiti':
+      return UBIQUITI_SERVERS;
     default:
       return process.env.CI ? [] : all;
   }
@@ -111,6 +134,7 @@ const DEV_APP_URLS: Record<string, string> = {
   [PAGES_PROJECT]: process.env.PLAYWRIGHT_PAGES_URL ?? PAGES_APP_URL,
   [HUE_PROJECT]: process.env.PLAYWRIGHT_HUE_URL ?? HUE_APP_URL,
   [PLACES_PROJECT]: process.env.PLAYWRIGHT_PLACES_URL ?? PLACES_APP_URL,
+  [UBIQUITI_PROJECT]: process.env.PLAYWRIGHT_UBIQUITI_URL ?? UBIQUITI_APP_URL,
 };
 
 /**
@@ -199,6 +223,7 @@ export default defineConfig({
     },
     ...HUE_SERVERS,
     ...PLACES_SERVERS,
+    ...UBIQUITI_SERVERS,
   ]),
 
   forbidOnly: !!process.env.CI,
