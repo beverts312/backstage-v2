@@ -13,63 +13,15 @@ app:
     # Default landing page configuration.
     # The catalog is mounted at /catalog by default but is overridden here to
     # serve as the root page. To switch to the Home page, comment out the
-    # catalog path override and uncomment the path override under page:home below.
+    # catalog path override and uncomment the page:home path override below.
     - page:catalog:
         config:
           path: /
 
-    # Visit tracking records which pages users navigate to and is disabled by default.
-    # Enable it to populate the Most Visited and Recently Visited widgets on the Home page.
-    # Visit data is stored via UserSettings storage if available, otherwise browser localStorage.
-    # - api:home/visits: true
-    # - app-root-element:home/visit-listener: true
-    - home-page-widget:home/toolkit:
-        config:
-          tools:
-            - url: https://github.com/beverts312
-              label: GitHub
-              icon: github
-            - url: https://baileyeverts.com
-              label: My Site
-              icon: docs
-            - url: https://evertsenterprises.com
-              label: Everts Enterprises
-              icon: docs
-    - page:home:
-        config:
-          # path: /
-          defaultConfig:
-            - component: HomePageSearchBar
-              column: 0
-              row: 0
-              width: 12
-              height: 2
-              deletable: false
-            - component: GettingStarted
-              column: 0
-              row: 1
-              width: 4
-              height: 11
-            - component: HomePageStarredEntities
-              column: 4
-              row: 2
-              width: 4
-              height: 4
-            - component: HomePageToolkit
-              column: 4
-              row: 6
-              width: 4
-              height: 3
-            - component: HomePageMostVisited
-              column: 4
-              row: 9
-              width: 4
-              height: 4
-            - component: HomePageRecentlyVisited
-              column: 8
-              row: 9
-              width: 4
-              height: 4
+    # The home page layout is fixed, see packages/app/src/modules/home.
+    # - page:home:
+    #     config:
+    #       path: /
 
 organization:
   name: My Company
