@@ -1,0 +1,21 @@
+# See plugins/cloud-resources-import/README.md for every option.
+name: google
+repo:
+  owner: beverts312
+  name: catalog
+  branch: main
+  # The whole repo, so existing Google entities are matched by externalId
+  # instead of imported again. New files go in google/<project>/<type>/.
+  path: ''
+defaults:
+  owner: user:bailey
+exclude:
+  # Projects that Apps Script makes, their contents, and their folders.
+  - { type: account, externalId: 'sys-*' }
+  - { externalId: '*/projects/sys-*' }
+  - { type: account, name: system-gsuite }
+  - { type: account, name: apps-script }
+  # Auto mode networks have a subnet in every region.
+  - { type: subnet, name: 'default-*' }
+sources:
+  - vendor: google

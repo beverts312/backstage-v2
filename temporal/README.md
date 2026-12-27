@@ -69,8 +69,13 @@ Changes to those files apply to the next run, without a restart. `dryRun` return
 request. `allowMassDelete` skips the limit on deletions. Don't run two imports
 of one config at once, as they share a branch.
 
-Only Cloudflare has a provider so far. Add new ones to `providers` in
+Cloudflare needs `CLOUDFLARE_API_TOKEN` in `.env`, and Google needs
+`GOOGLE_CREDENTIALS_FILE`. Add new providers to `providers` in
 `worker/src/index.ts`.
+
+To run an import without Temporal, with your own logins, use
+`yarn import:cloud google` from the repo root. It shows the changes, and
+`--pr` opens the pull request. Run it with `--setup` once first for Google.
 
 Backstage's own importer
 ([#163](https://github.com/beverts312/backstage-v2/issues/163)) isn't built

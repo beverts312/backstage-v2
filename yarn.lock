@@ -4565,6 +4565,17 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-cloud-resources-import-google@workspace:^, @beverts312/backstage-plugin-cloud-resources-import-google@workspace:plugins/cloud-resources-import-google":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-cloud-resources-import-google@workspace:plugins/cloud-resources-import-google"
+  dependencies:
+    "@backstage/cli": "npm:^0.36.8"
+    "@beverts312/backstage-plugin-cloud-resources-import": "workspace:^"
+    google-auth-library: "npm:^9.15.1"
+    zod: "npm:^4.0.0"
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-cloud-resources-import@workspace:^, @beverts312/backstage-plugin-cloud-resources-import@workspace:plugins/cloud-resources-import":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-cloud-resources-import@workspace:plugins/cloud-resources-import"
@@ -6549,6 +6560,7 @@ __metadata:
     "@backstage/cli": "npm:^0.36.8"
     "@beverts312/backstage-plugin-cloud-resources-import": "workspace:^"
     "@beverts312/backstage-plugin-cloud-resources-import-cloudflare": "workspace:^"
+    "@beverts312/backstage-plugin-cloud-resources-import-google": "workspace:^"
     "@octokit/core": "npm:^7.0.0"
     "@temporalio/activity": "npm:1.28.0"
     "@temporalio/client": "npm:1.28.0"
@@ -21396,7 +21408,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"google-auth-library@npm:^9.0.0, google-auth-library@npm:^9.3.0, google-auth-library@npm:^9.6.3":
+"google-auth-library@npm:^9.0.0, google-auth-library@npm:^9.15.1, google-auth-library@npm:^9.3.0, google-auth-library@npm:^9.6.3":
   version: 9.15.1
   resolution: "google-auth-library@npm:9.15.1"
   dependencies:

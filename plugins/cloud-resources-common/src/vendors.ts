@@ -103,6 +103,13 @@ const google: VendorDefinition = {
   },
   consoleUrl(externalId, type) {
     if (type === 'account') {
+      const [, kind, id] =
+        /^(folder|organization)s\/(\d+)$/.exec(externalId) ?? [];
+      if (kind) {
+        return `https://console.cloud.google.com/welcome?${
+          kind === 'folder' ? 'folder' : 'organizationId'
+        }=${id}`;
+      }
       return `https://console.cloud.google.com/home/dashboard?project=${encodeURIComponent(
         externalId,
       )}`;

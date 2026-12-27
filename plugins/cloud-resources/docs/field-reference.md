@@ -158,7 +158,7 @@ The fields and their kinds are exported as `RESOURCE_EDGE_FIELDS`.
 | `vendor`     | Name         | Account is called   | Console link                                             |
 | ------------ | ------------ | ------------------- | -------------------------------------------------------- |
 | `aws`        | AWS          | AWS account         | From an ARN `externalId`; S3 buckets open the S3 console |
-| `google`     | Google Cloud | Google project      | Projects and buckets, from their id / name               |
+| `google`     | Google Cloud | Google project      | Projects, folders, organizations and buckets             |
 | `azure`      | Azure        | Azure subscription  | From an Azure resource id (`/subscriptions/…`)           |
 | `cloudflare` | Cloudflare   | Cloudflare account  | Accounts                                                 |
 | `github`     | GitHub       | GitHub organization | Organizations                                            |

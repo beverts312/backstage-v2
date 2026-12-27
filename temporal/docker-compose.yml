@@ -107,12 +107,14 @@ services:
       TEMPORAL_ADDRESS: temporal:7233
       GITHUB_TOKEN: ${GITHUB_TOKEN:?set GITHUB_TOKEN}
       CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      GOOGLE_APPLICATION_CREDENTIALS: /config/google-credentials.json
       BACKSTAGE_URL: ${BACKSTAGE_URL:-}
       BACKSTAGE_TOKEN: ${BACKSTAGE_TOKEN:-}
       GIT_AUTHOR_NAME: ${GIT_AUTHOR_NAME:-}
       GIT_AUTHOR_EMAIL: ${GIT_AUTHOR_EMAIL:-}
     volumes:
       - ./config/imports:/config/imports:ro
+      - ${GOOGLE_CREDENTIALS_FILE:-/dev/null}:/config/google-credentials.json:ro
 
 volumes:
   postgres-data:

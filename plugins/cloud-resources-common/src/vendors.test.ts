@@ -91,6 +91,15 @@ describe('aws consoleUrl', () => {
 describe('google consoleUrl', () => {
   const { consoleUrl } = CLOUD_VENDORS.google;
 
+  it('links folders and organizations', () => {
+    expect(consoleUrl('folders/123', 'account')).toBe(
+      'https://console.cloud.google.com/welcome?folder=123',
+    );
+    expect(consoleUrl('organizations/456', 'account')).toBe(
+      'https://console.cloud.google.com/welcome?organizationId=456',
+    );
+  });
+
   it('links projects and buckets', () => {
     expect(consoleUrl('my-proj', 'account')).toBe(
       'https://console.cloud.google.com/home/dashboard?project=my-proj',
