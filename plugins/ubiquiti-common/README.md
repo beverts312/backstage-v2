@@ -12,6 +12,10 @@ Shared contract for the Ubiquiti UniFi plugins.
 - **`normalizeMacAddress`**: use it before comparing MAC addresses.
 - **Annotations**: `ubiquiti.beverts312.io/site` for the site an entity belongs
   to, and `ubiquiti.beverts312.io/client-mac` for the client it stands for.
+  Sites and devices have ones that say which they are in UniFi.
+- **Entity names**: `getUbiquitiSiteEntityRef` and others, for the entities that
+  [catalog-backend-module-ubiquiti](../catalog-backend-module-ubiquiti/README.md)
+  makes.
 - **Permissions**: `ubiquiti.client.read` to see connected clients,
   `ubiquiti.client.import` to import them into the catalog, and
   `ubiquiti.entity.associate` to associate entities with a site. An app's

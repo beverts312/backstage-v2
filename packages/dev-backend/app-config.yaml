@@ -121,6 +121,14 @@ ubiquiti:
     - group:default/ubiquiti-readers
   admins:
     - group:default/ubiquiti-admins
+  catalog:
+    owner: group:default/ubiquiti-admins
+    # Often, to see what a merged pull request does.
+    associationsSchedule:
+      frequency: { seconds: 10 }
+      timeout: { minutes: 1 }
+  catalogRepo:
+    url: https://github.example/example/catalog
   # A fake console, served by packages/dev-backend itself (src/seed/unifiFixtures.ts).
   consoles:
     - name: home

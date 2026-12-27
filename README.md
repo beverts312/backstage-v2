@@ -66,7 +66,7 @@ The plugins are published to npm and versioned separately from the app:
 | Amazon S3              | `@beverts312/backstage-plugin-s3-backend`, `@beverts312/backstage-plugin-s3-node`                                                                                                                                             |
 | RSS Feeds              | `@beverts312/backstage-plugin-rss`, `@beverts312/backstage-plugin-rss-backend`, `@beverts312/backstage-plugin-rss-common`                                                                                                     |
 | Philips Hue            | `@beverts312/backstage-plugin-hue`, `@beverts312/backstage-plugin-hue-backend`, `@beverts312/backstage-plugin-hue-common`, `@beverts312/backstage-plugin-hue-node`, `@beverts312/backstage-plugin-catalog-backend-module-hue` |
-| Ubiquiti UniFi         | `@beverts312/backstage-plugin-ubiquiti-common`, `@beverts312/backstage-plugin-ubiquiti-node`                                                                                                                                  |
+| Ubiquiti UniFi         | `@beverts312/backstage-plugin-ubiquiti-common`, `@beverts312/backstage-plugin-ubiquiti-node`, `@beverts312/backstage-plugin-catalog-backend-module-ubiquiti`                                                                  |
 
 The app (`packages/app`, `packages/backend`, `packages/dev-backend`) and
 `plugins/permission-backend-module-app-policy` are private and never

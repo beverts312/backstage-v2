@@ -78,6 +78,13 @@ Node.js already trusts, such as one from Let's Encrypt. If the certificate
 changes, the console shows as unavailable with the reason until you update the
 config. Verification cannot be turned off.
 
+## Entities associated with a site
+
+`readUbiquitiAssociations` reads the associations files in the repo at
+`ubiquiti.catalogRepo`. See
+[catalog-backend-module-ubiquiti](../catalog-backend-module-ubiquiti/README.md#associating-other-entities-with-a-site)
+for what they are.
+
 ## Without a console
 
 `FakeUnifiConsole` behaves like a console, for tests and local development. It
