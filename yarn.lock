@@ -5538,11 +5538,13 @@ __metadata:
     "@testing-library/jest-dom": "npm:^6.0.0"
     "@testing-library/react": "npm:^16.0.0"
     "@testing-library/user-event": "npm:^14.0.0"
-    react: "npm:^16.13.1 || ^17.0.0 || ^18.0.0"
+    elkjs: "npm:^0.12.2"
+    react: "npm:^18.0.0"
     react-router-dom: "npm:^6.30.2"
     react-use: "npm:^17.6.1"
   peerDependencies:
-    react: ^16.13.1 || ^17.0.0 || ^18.0.0
+    react: ^18.0.0
+    react-router-dom: ^6.30.2
   languageName: unknown
   linkType: soft
 
@@ -20544,6 +20546,13 @@ __metadata:
   version: 1.5.501
   resolution: "electron-to-chromium@npm:1.5.501"
   checksum: 10c0/c45013aa75c22bfcfd19517a3076b630de6804c11904a22c2cd7da71f15af7900637f99660eb057a7c9cf39f579f2e8482feedd0b0335b7b795783dce09aa230
+  languageName: node
+  linkType: hard
+
+"elkjs@npm:^0.12.2":
+  version: 0.12.2
+  resolution: "elkjs@npm:0.12.2"
+  checksum: 10c0/0b825f8c70a3a2248f11964cf7b680de8226d32732c5eb8932370e8faebcf37a4349a70d7de185d17e8054ca8e01ace35360eccac6e09eef9b37c34323313e0f
   languageName: node
   linkType: hard
 
