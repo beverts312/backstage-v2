@@ -280,6 +280,66 @@ paths:
                 $ref: '#/components/schemas/Overview'
         default:
           $ref: '#/components/responses/ErrorResponse'
+  /entities:
+    get:
+      operationId: ListEntities
+      tags: [Posture]
+      summary: >-
+        List how the entities that the caller may see do, worst first. Requires
+        `security.finding.read`.
+      description: >-
+        Counts as in the overview: systems and components with their parts and
+        the resources that these directly depend on. The filters are about the
+        entities themselves, not about their parts.
+      parameters:
+        - name: compliance
+          in: query
+          description: Only entities with one of these.
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/Compliance'
+        - name: kind
+          in: query
+          description: Only entities of one of these kinds.
+          schema:
+            type: array
+            items:
+              # Not PolicyTargetKind, which the generated client would import twice.
+              type: string
+              enum: [Component, System, API, Resource]
+        - name: type
+          in: query
+          description: Only entities with one of these `spec.type`s.
+          schema:
+            type: array
+            items:
+              type: string
+        - name: ownerRef
+          in: query
+          allowReserved: true
+          description: Only entities with one of these owners.
+          schema:
+            type: array
+            items:
+              type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: A page of entities.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostureSummaryList'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
   /entities/{kind}/{namespace}/{name}/posture:
     parameters:
       - $ref: '#/components/parameters/kind'
@@ -1199,6 +1259,18 @@ components:
           description: >-
             When the last scan that succeeded was completed, as an ISO 8601
             timestamp. Not set if there was none.
+    PostureSummaryList:
+      type: object
+      additionalProperties: false
+      required: [items, totalCount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostureSummary'
+        totalCount:
+          type: integer
+          description: How many match the filters, on all pages.
     PolicyReference:
       type: object
       additionalProperties: false

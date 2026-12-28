@@ -56,6 +56,7 @@ export * from '../models/PolicySummary.model';
 export * from '../models/PolicyTarget.model';
 export * from '../models/PolicyTargetKind.model';
 export * from '../models/PostureSummary.model';
+export * from '../models/PostureSummaryList.model';
 export * from '../models/ReportOutcome.model';
 export * from '../models/ReportReceipt.model';
 export * from '../models/ReportStatus.model';

@@ -253,6 +253,9 @@ govee:
 hue:
   # Users and groups who may control Philips Hue lights.
   admins: [group:default/admins]
+nest:
+  # Users and groups who may control Nest thermostats.
+  admins: [group:default/admins]
 security:
   # Users and groups who may see the findings and CVEs of every entity. Owners may
   # always see those of their own.

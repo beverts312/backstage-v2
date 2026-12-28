@@ -18,6 +18,7 @@ import { ReactNode, useCallback, useState } from 'react';
 import { securityApiRef } from '../api';
 import { newPolicyRouteRef, policyRouteRef } from '../routes';
 import { useLoad } from '../useLoad';
+import { NoMatches } from './filters';
 import { formatDate, formatTarget, STATES } from './format';
 import { ImportPoliciesDialog } from './ImportPoliciesDialog';
 import { DataTable, loading, LoadError, Pages, SeverityLabel } from './parts';
@@ -104,14 +105,7 @@ export function PoliciesPage() {
   if (error) {
     body = <LoadError error={error} what="the policies" />;
   } else if (value?.totalCount === 0 && hasFilters) {
-    body = (
-      <Flex align="center" gap="2">
-        <Text color="secondary">No policies match these filters.</Text>
-        <Button variant="secondary" size="small" onPress={clear}>
-          Clear filters
-        </Button>
-      </Flex>
-    );
+    body = <NoMatches what="policies" clear={clear} />;
   } else if (value?.totalCount === 0) {
     body = (
       <Text color="secondary">

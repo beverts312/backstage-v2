@@ -370,6 +370,22 @@ export async function createRouter(options: {
     res.json(await posture.getOverview(await authorizeFindings(req)));
   });
 
+  router.get('/entities', async (req, res) => {
+    const access = await authorizeFindings(req);
+    const { compliance, kind, type, ownerRef, limit, offset } = req.query;
+    res.json(
+      await posture.listEntities({
+        access,
+        compliance,
+        kinds: kind,
+        types: type,
+        ownerRefs: ownerRef,
+        limit: Number(limit ?? 100),
+        offset: Number(offset ?? 0),
+      }),
+    );
+  });
+
   router.get('/entities/:kind/:namespace/:name/posture', async (req, res) => {
     const access = await authorizeFindings(req);
     const entityRef = stringifyEntityRef(req.params);

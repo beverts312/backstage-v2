@@ -155,6 +155,8 @@ hue:
 
 # A fake Google account, served by packages/dev-backend itself (src/seed/nestFixtures.ts).
 nest:
+  admins:
+    - group:default/nest-admins
   projectId: fake-project
   clientId: fake-client-id
   clientSecret: fake-client-secret

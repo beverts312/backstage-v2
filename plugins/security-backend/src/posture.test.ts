@@ -21,6 +21,7 @@ const ROUTES = [
   '/findings',
   '/entities/component/default/api/posture',
   '/applications/component/default/api/posture',
+  '/entities',
 ];
 
 describe('posture routes', () => {
@@ -105,6 +106,11 @@ describe('posture routes', () => {
       openFindings: { high: 1 },
     });
     expect((await get(ROUTES[3])).status).toBe(200);
+    const entities = await get('/entities').expect(200);
+    expect(entities.body).toMatchObject({
+      items: [{ entityRef: 'component:default/api' }],
+      totalCount: 1,
+    });
 
     // Whether an entity exists isn't theirs to know either.
     const [hidden, missing] = [
@@ -134,6 +140,19 @@ describe('posture routes', () => {
     await expect(query('ownerRef=group:default/ops')).resolves.toBe(1);
     await expect(query('sort=other')).resolves.toBe(400);
     await expect(query('limit=501')).resolves.toBe(400);
+    const entities = async (text: string) => {
+      const response = await get(`/entities?${text}`);
+      return response.status === 200
+        ? response.body.totalCount
+        : response.status;
+    };
+    await expect(entities('')).resolves.toBe(2);
+    await expect(entities('kind=Resource')).resolves.toBe(1);
+    await expect(entities('kind=System&kind=Component')).resolves.toBe(1);
+    await expect(entities('ownerRef=group:default/ops')).resolves.toBe(1);
+    await expect(entities('compliance=non-compliant')).resolves.toBe(0);
+    await expect(entities('compliance=bad')).resolves.toBe(400);
+    await expect(entities('kind=Group')).resolves.toBe(400);
     const { status } = await get('/applications/resource/default/db/posture');
     expect(status).toBe(400);
   });

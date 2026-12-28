@@ -10,7 +10,7 @@ import { PolicyStore } from '../database/PolicyStore';
 import { ListFindingsOptions, PostureStore } from '../database/PostureStore';
 import { ReportInput, ReportStore } from '../database/ReportStore';
 import { SecurityEntityAccess } from '../permissions';
-import { PostureService } from './PostureService';
+import { ListEntitiesOptions, PostureService } from './PostureService';
 
 jest.setTimeout(60_000);
 
@@ -395,6 +395,85 @@ describe('PostureService', () => {
         isLimited: true,
         openFindings: { critical: 0, high: 0 },
         vulnerabilities: { high: 0 },
+      });
+    });
+
+    it('lists the entities that the overview counts, worst first', async () => {
+      const { report, service } = await setUp(databaseId);
+      await report(API, { CODE: 'fail' });
+      await report(WORKER, { CODE: 'pass' });
+      await report(DB, { BACKUPS: 'fail' });
+      const entities = async (
+        options: Partial<ListEntitiesOptions> = {},
+      ): Promise<string[]> => {
+        const { items, totalCount } = await service.listEntities({
+          access: 'all',
+          limit: 100,
+          offset: 0,
+          ...options,
+        });
+        expect(totalCount).toBeGreaterThanOrEqual(items.length);
+        return items.map(item => item.entityRef);
+      };
+
+      // The first two have a critical and a high failure, with their parts.
+      expect(await entities()).toEqual([API, SHOP, WORKER, DB, BUCKET]);
+      expect(await entities({ limit: 2, offset: 1 })).toEqual([SHOP, WORKER]);
+
+      for (const access of ['all', asDev] as const) {
+        const overview = await service.getOverview(access);
+        for (const { kind, ...counts } of overview.entities) {
+          for (const [compliance, count] of [
+            ['compliant', counts.compliant],
+            ['non-compliant', counts.nonCompliant],
+            ['incomplete', counts.incomplete],
+            ['not-applicable', counts.notApplicable],
+          ] as const) {
+            const { totalCount } = await service.listEntities({
+              access,
+              kinds: [kind],
+              compliance: [compliance],
+              limit: 1,
+              offset: 0,
+            });
+            expect([kind, compliance, totalCount]).toEqual([
+              kind,
+              compliance,
+              count,
+            ]);
+          }
+        }
+      }
+
+      // Filters are about the entity itself, and don't leave out its parts.
+      expect(await entities({ ownerRefs: [OPS] })).toEqual([DB, BUCKET]);
+      expect(await entities({ types: ['Worker'] })).toEqual([WORKER]);
+      const { items } = await service.listEntities({
+        access: 'all',
+        types: ['worker'],
+        limit: 1,
+        offset: 0,
+      });
+      expect(items[0]).toMatchObject({ failing: { critical: 1 } });
+      expect(await entities({ kinds: ['System', 'Resource'] })).toEqual([
+        SHOP,
+        DB,
+        BUCKET,
+      ]);
+
+      // Nothing that the caller may not see, nor what it would add.
+      expect(await entities({ access: asNobody })).toEqual([]);
+      expect(await entities({ access: asDev })).toEqual([API, SHOP, WORKER]);
+      expect(await entities({ access: asDev, ownerRefs: [OPS] })).toEqual([]);
+      const hidden = await service.listEntities({
+        access: asDev,
+        types: ['worker'],
+        limit: 1,
+        offset: 0,
+      });
+      expect(hidden.items[0]).toMatchObject({
+        compliance: 'incomplete',
+        failing: { critical: 0 },
       });
     });
 

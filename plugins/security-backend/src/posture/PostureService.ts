@@ -16,7 +16,9 @@ import {
   PolicyStatus,
   PolicyStatusCounts,
   PolicyTarget,
+  PolicyTargetKind,
   PostureSummary,
+  PostureSummaryList,
   SECURITY_ENTITY_KINDS,
   VULNERABILITY_SEVERITIES,
   VulnerabilitySeverity,
@@ -61,6 +63,24 @@ const COMPLIANCE_COUNTS: Record<
   incomplete: 'incomplete',
   'not-applicable': 'notApplicable',
 };
+
+/** Those that need someone's attention go first. */
+const COMPLIANCE_ORDER: Compliance[] = [
+  'non-compliant',
+  'incomplete',
+  'compliant',
+  'not-applicable',
+];
+
+export interface ListEntitiesOptions {
+  access: SecurityEntityAccess;
+  compliance?: Compliance[];
+  kinds?: PolicyTargetKind[];
+  types?: string[];
+  ownerRefs?: string[];
+  limit: number;
+  offset: number;
+}
 
 /** What an entity, or an application, adds up to. */
 class Totals {
@@ -167,6 +187,20 @@ const bySource = (a: Stream, b: Stream) =>
 
 const kindOf = (entityRef: string) => entityRef.split(':')[0];
 
+/** By compliance, then by the worst failures, then by ref. */
+function byWorst(a: PostureSummary, b: PostureSummary): number {
+  const order = ({ compliance }: PostureSummary) =>
+    COMPLIANCE_ORDER.indexOf(compliance);
+  return (
+    order(a) - order(b) ||
+    b.failing.critical - a.failing.critical ||
+    b.failing.high - a.failing.high ||
+    b.failing.medium - a.failing.medium ||
+    b.failing.low - a.failing.low ||
+    (a.entityRef < b.entityRef ? -1 : 1)
+  );
+}
+
 /**
  * Works out how entities and applications do on the enabled policies. Every
  * method takes what the caller may see, and only uses that.
@@ -251,20 +285,16 @@ export class PostureService {
   async getOverview(access: SecurityEntityAccess): Promise<Overview> {
     const { store } = this.options;
     const open = { entities: { access }, state: 'open' } as const;
-    const [totals, members, findings, exemptFindings] = await Promise.all([
-      this.evaluate({ access }),
-      store.listMembers({ access }),
-      store.countFindings({ ...open, exempt: false }),
-      store.countFindings({ ...open, exempt: true }),
-    ]);
+    const [{ totals, summaries }, findings, exemptFindings] = await Promise.all(
+      [
+        this.summarize(access),
+        store.countFindings({ ...open, exempt: false }),
+        store.countFindings({ ...open, exempt: true }),
+      ],
+    );
 
-    const partsOf = new Map<string, string[]>();
-    for (const { applicationRef, entityRef } of members) {
-      const parts = partsOf.get(applicationRef) ?? [];
-      parts.push(entityRef);
-      partsOf.set(applicationRef, parts);
-    }
     const everything = new Totals();
+    totals.forEach(own => everything.add(own));
     const counts = new Map(
       SECURITY_ENTITY_KINDS.map(kind => [
         kind.toLowerCase(),
@@ -277,15 +307,8 @@ export class PostureService {
         } as ComplianceCounts,
       ]),
     );
-    for (const [ref, own] of totals) {
-      everything.add(own);
-      const { total, hasHiddenParts } = rollUp(
-        own,
-        isApplicationKind(kindOf(ref)) ? partsOf.get(ref) ?? [] : [],
-        totals,
-      );
-      const compliance = complianceOf(total.policies, { hasHiddenParts });
-      counts.get(kindOf(ref))![COMPLIANCE_COUNTS[compliance]]++;
+    for (const { entityRef, compliance } of summaries) {
+      counts.get(kindOf(entityRef))![COMPLIANCE_COUNTS[compliance]]++;
     }
 
     return {
@@ -298,8 +321,63 @@ export class PostureService {
     };
   }
 
+  /** What the overview counts, one by one and worst first. */
+  async listEntities(
+    options: ListEntitiesOptions,
+  ): Promise<PostureSummaryList> {
+    const { access, compliance, kinds, types, ownerRefs } = options;
+    const { limit, offset } = options;
+    const [{ summaries }, matching] = await Promise.all([
+      this.summarize(access),
+      // Only these are listed, but their parts may not match.
+      this.options.store.listEntities({ access, types, ownerRefs }),
+    ]);
+    const refs = new Set(matching.map(({ entityRef }) => entityRef));
+    const kindSet = new Set(kinds?.map(kind => kind.toLowerCase()));
+    const items = summaries
+      .filter(
+        summary =>
+          refs.has(summary.entityRef) &&
+          (!kindSet.size || kindSet.has(kindOf(summary.entityRef))) &&
+          (!compliance?.length || compliance.includes(summary.compliance)),
+      )
+      .sort(byWorst);
+    return {
+      items: items.slice(offset, offset + limit),
+      totalCount: items.length,
+    };
+  }
+
   async listFindings(options: ListFindingsOptions): Promise<FindingList> {
     return this.options.store.listFindings(options);
+  }
+
+  /**
+   * Everything that the caller may see. The summaries of systems and components
+   * include their parts, and the totals don't.
+   */
+  private async summarize(
+    access: SecurityEntityAccess,
+  ): Promise<{ totals: Map<string, Totals>; summaries: PostureSummary[] }> {
+    const [totals, members] = await Promise.all([
+      this.evaluate({ access }),
+      this.options.store.listMembers({ access }),
+    ]);
+    const partsOf = new Map<string, string[]>();
+    for (const { applicationRef, entityRef } of members) {
+      const parts = partsOf.get(applicationRef) ?? [];
+      parts.push(entityRef);
+      partsOf.set(applicationRef, parts);
+    }
+    const summaries = [...totals].map(([ref, own]) => {
+      const { total, hasHiddenParts } = rollUp(
+        own,
+        isApplicationKind(kindOf(ref)) ? partsOf.get(ref) ?? [] : [],
+        totals,
+      );
+      return total.toSummary(ref, { hasHiddenParts });
+    });
+    return { totals, summaries };
   }
 
   /** The totals of each entity by itself, sorted by ref. */

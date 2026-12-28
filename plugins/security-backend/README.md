@@ -233,6 +233,7 @@ These routes need `security.finding.read`, and only use what the caller may see:
 | `GET /entities/{kind}/{namespace}/{name}/posture`     | the status of each policy on an entity, by source and scope, and its last scans                                                                                  |
 | `GET /applications/{kind}/{namespace}/{name}/posture` | a system or component, added up with its [parts and resources](#catalog-entities), and each of those                                                             |
 | `GET /findings`                                       | findings, by state, whether they are [exempt](#exemptions), type, severity, policy, vulnerability, entity, application, owner, kind, `spec.type` and first found |
+| `GET /entities`                                       | how each entity does, worst first, by compliance, kind, `spec.type` and owner. Systems and components are added up as above                                      |
 | `GET /overview`                                       | how many entities are compliant, and how many findings and vulnerabilities are open                                                                              |
 
 Only policies that are `enabled` and whose targets match the entity count, here

@@ -56,10 +56,10 @@ yarn start
   [plugins/govee](plugins/govee/README.md), which has a guide from getting an API
   key to a template that sets your lights.
 - **Security** (`/security`): security policies, findings and CVEs for the
-  applications and infrastructure in the catalog, on a tab of their entity pages.
-  Members of `security.admins` edit policies, or import them from a file. Owners
-  request exemptions, and the admins decide about them. In progress: results are
-  added through the API. See
+  applications and infrastructure in the catalog, in an overview and on a tab of
+  their entity pages. Members of `security.admins` edit policies, or import them
+  from a file. Owners request exemptions, and the admins decide about them. In
+  progress: results are added through the API. See
   [plugins/security](plugins/security/README.md) and
   [plugins/security-backend](plugins/security-backend/README.md).
 - **Sensors**: temperature, humidity, light and motion in the rooms of a place. In
@@ -133,12 +133,16 @@ yarn test       # unit tests
 yarn test:e2e   # Playwright; starts the app and the dev backend as needed
 ```
 
-CI runs the unit tests for every change. It runs the e2e tests of the hue,
-govee, temporal and ubiquiti plugins only when files of that plugin, the workspace
-packages it needs or its fixtures change. These are the `paths` in
-`.github/workflows/e2e-<plugin>.yml`: add to them when a plugin gets another
-workspace dependency. Changes to shared files, such as `yarn.lock` or
-`playwright.config.ts`, don't run them.
+On a pull request, CI runs only the unit tests of the packages that changed and
+of those that depend on them. Run the same tests locally with
+`yarn test --since origin/main`. On `main`, and when a pull request changes the
+root `package.json`, the Yarn setup or `ci.yml`, CI runs all unit tests.
+
+CI runs the e2e tests of the hue, govee, temporal and ubiquiti plugins only when
+files of that plugin, the workspace packages it needs or its fixtures change.
+These are the `paths` in `.github/workflows/e2e-<plugin>.yml`: add to them when
+a plugin gets another workspace dependency. Changes to shared files, such as
+`yarn.lock` or `playwright.config.ts`, don't run them.
 
 ## Releasing plugins
 
