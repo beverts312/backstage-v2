@@ -26,6 +26,9 @@ export const spec = {
     {
       name: 'Policies',
     },
+    {
+      name: 'Reports',
+    },
   ],
   paths: {
     '/health': {
@@ -332,6 +335,61 @@ export const spec = {
               'application/json': {
                 schema: {
                   $ref: '#/components/schemas/PolicyRevisionList',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/reports': {
+      post: {
+        operationId: 'CreateReport',
+        tags: ['Reports'],
+        summary:
+          'Report the results of a scan of one entity. Requires `security.report.create`, and an access token.',
+        description:
+          "The source of the report is the subject of the token. A succeeded report is the full result for its source, entity and scope: findings that it leaves out are resolved. A failed one changes no results. One that isn't newer than the last is ignored.",
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                $ref: '#/components/schemas/CreateReportRequest',
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'What was done with the report.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/ReportReceipt',
+                },
+              },
+            },
+          },
+          '404': {
+            description: 'No entity matches the target.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/Error',
+                },
+              },
+            },
+          },
+          '409': {
+            description: 'Several entities match the target.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/Error',
                 },
               },
             },
@@ -797,6 +855,270 @@ export const spec = {
           },
           totalCount: {
             type: 'integer',
+          },
+        },
+      },
+      ReportTarget: {
+        type: 'object',
+        description: 'The entity a report is about. Set exactly one of these.',
+        additionalProperties: false,
+        minProperties: 1,
+        maxProperties: 1,
+        properties: {
+          entityRef: {
+            type: 'string',
+            minLength: 1,
+            maxLength: 500,
+          },
+          externalId: {
+            type: 'string',
+            description: 'The `spec.externalId` of a resource, such as an ARN.',
+            minLength: 1,
+            maxLength: 200,
+          },
+          githubRepo: {
+            type: 'string',
+            description: 'A repository on GitHub, as `owner/name`.',
+            minLength: 1,
+            maxLength: 200,
+          },
+        },
+      },
+      ReportStatus: {
+        type: 'string',
+        enum: ['succeeded', 'failed'],
+      },
+      PolicyResultStatus: {
+        type: 'string',
+        description: '`error` if the scanner could not check it.',
+        enum: ['pass', 'fail', 'error'],
+      },
+      ReportedPolicyResult: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['id', 'result'],
+        properties: {
+          id: {
+            type: 'string',
+            description: 'The ID or an alias of a policy, ignoring case.',
+            minLength: 1,
+            maxLength: 200,
+          },
+          result: {
+            $ref: '#/components/schemas/PolicyResultStatus',
+          },
+          subject: {
+            $ref: '#/components/schemas/FindingSubject',
+          },
+          message: {
+            type: 'string',
+            maxLength: 2000,
+          },
+        },
+      },
+      FindingSubject: {
+        type: 'string',
+        description:
+          'The part of the entity it is about, such as a file, port or key. It tells findings apart, so leave out what changes between scans, such as line numbers.',
+        minLength: 1,
+        maxLength: 500,
+      },
+      VulnerabilitySeverity: {
+        type: 'string',
+        enum: ['critical', 'high', 'medium', 'low', 'unknown'],
+      },
+      ReportedVulnerability: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['id', 'severity', 'package'],
+        properties: {
+          id: {
+            type: 'string',
+            description: 'Such as `CVE-2026-0001`.',
+            minLength: 1,
+            maxLength: 100,
+          },
+          aliases: {
+            type: 'array',
+            description:
+              'Other IDs of the same vulnerability. Only CVE and GHSA IDs.',
+            maxItems: 20,
+            items: {
+              type: 'string',
+              maxLength: 100,
+            },
+          },
+          severity: {
+            $ref: '#/components/schemas/VulnerabilitySeverity',
+          },
+          cvss: {
+            type: 'number',
+            description: 'The CVSS base score.',
+            minimum: 0,
+            maximum: 10,
+          },
+          summary: {
+            type: 'string',
+            maxLength: 2000,
+          },
+          links: {
+            type: 'array',
+            description: 'Web pages about it.',
+            maxItems: 10,
+            items: {
+              type: 'string',
+              maxLength: 1000,
+            },
+          },
+          package: {
+            type: 'string',
+            minLength: 1,
+            maxLength: 300,
+          },
+          installed: {
+            type: 'string',
+            description: 'The version that is installed.',
+            minLength: 1,
+            maxLength: 200,
+          },
+          fixed: {
+            type: 'string',
+            description:
+              'The version that fixes it. Leave it out if there is none.',
+            minLength: 1,
+            maxLength: 200,
+          },
+          subject: {
+            $ref: '#/components/schemas/FindingSubject',
+          },
+        },
+      },
+      CreateReportRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['target', 'scope', 'status', 'completedAt'],
+        properties: {
+          target: {
+            $ref: '#/components/schemas/ReportTarget',
+          },
+          scope: {
+            type: 'string',
+            description:
+              "What this scan covers, such as `config` or `deps:apps/api`. Reports with other scopes don't affect each other.",
+            minLength: 1,
+            maxLength: 200,
+          },
+          status: {
+            $ref: '#/components/schemas/ReportStatus',
+          },
+          error: {
+            type: 'string',
+            description:
+              'Why the scan failed. Only, and always, for a failed one.',
+            minLength: 1,
+            maxLength: 2000,
+          },
+          completedAt: {
+            type: 'string',
+            description: 'When the scan ended, as an ISO 8601 timestamp.',
+          },
+          commit: {
+            type: 'string',
+            description: 'The commit that was scanned.',
+            minLength: 1,
+            maxLength: 100,
+          },
+          policies: {
+            type: 'array',
+            description: 'Not for a failed scan.',
+            maxItems: 10000,
+            items: {
+              $ref: '#/components/schemas/ReportedPolicyResult',
+            },
+          },
+          vulnerabilities: {
+            type: 'array',
+            description: 'Not for a failed scan.',
+            maxItems: 10000,
+            items: {
+              $ref: '#/components/schemas/ReportedVulnerability',
+            },
+          },
+        },
+      },
+      ReportOutcome: {
+        type: 'string',
+        description:
+          '`recorded`, or why it was ignored. `repeated` has the same `completedAt` as the last report, `outdated` is older.',
+        enum: ['recorded', 'repeated', 'outdated'],
+      },
+      NotRecordedReason: {
+        type: 'string',
+        enum: ['unknown-policy', 'retired-policy'],
+      },
+      NotRecordedPolicy: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['id', 'reason'],
+        properties: {
+          id: {
+            type: 'string',
+            description: 'The ID as it was reported.',
+          },
+          reason: {
+            $ref: '#/components/schemas/NotRecordedReason',
+          },
+        },
+      },
+      ReportSummary: {
+        type: 'object',
+        description: 'How many findings the report changed.',
+        additionalProperties: false,
+        required: ['opened', 'reopened', 'resolved', 'unchanged'],
+        properties: {
+          opened: {
+            type: 'integer',
+          },
+          reopened: {
+            type: 'integer',
+          },
+          resolved: {
+            type: 'integer',
+          },
+          unchanged: {
+            type: 'integer',
+            description: 'Those that were open and still are.',
+          },
+        },
+      },
+      ReportReceipt: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['entityRef', 'source', 'outcome', 'findings', 'notRecorded'],
+        properties: {
+          reportId: {
+            type: 'string',
+            description: 'Only if it was recorded.',
+          },
+          entityRef: {
+            type: 'string',
+            description: 'The entity that the target matched.',
+          },
+          source: {
+            type: 'string',
+          },
+          outcome: {
+            $ref: '#/components/schemas/ReportOutcome',
+          },
+          findings: {
+            $ref: '#/components/schemas/ReportSummary',
+          },
+          notRecorded: {
+            type: 'array',
+            description: 'The policies whose results were not recorded.',
+            items: {
+              $ref: '#/components/schemas/NotRecordedPolicy',
+            },
           },
         },
       },

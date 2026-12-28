@@ -20,5 +20,21 @@ export interface Config {
        */
       deleteRemovedAfter?: HumanDuration | string;
     };
+    /**
+     * How long to keep what is only of interest for a while. It is deleted once
+     * a day.
+     */
+    retention?: {
+      /**
+       * The list of reports that were received, but not their results. Defaults
+       * to 90 days.
+       */
+      reports?: HumanDuration | string;
+      /**
+       * Findings that are resolved. If one comes back after that, it is a new
+       * finding. Defaults to a year.
+       */
+      resolvedFindings?: HumanDuration | string;
+    };
   };
 }

@@ -88,6 +88,16 @@ export type UpdatePolicy = {
   body: UpdatePolicyRequest;
   response: Policy | Error | Error;
 };
+import { CreateReportRequest } from '../models/CreateReportRequest.model';
+import { ReportReceipt } from '../models/ReportReceipt.model';
+
+/**
+ * @public
+ */
+export type CreateReport = {
+  body: CreateReportRequest;
+  response: ReportReceipt | Error | Error | Error;
+};
 
 export type EndpointMap = {
   '#get|/health': GetHealth;
@@ -103,4 +113,6 @@ export type EndpointMap = {
   '#get|/policies/{policyId}/revisions': ListPolicyRevisions;
 
   '#put|/policies/{policyId}': UpdatePolicy;
+
+  '#post|/reports': CreateReport;
 };

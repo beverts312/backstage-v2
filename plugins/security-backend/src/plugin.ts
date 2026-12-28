@@ -8,13 +8,17 @@ import {
   securityPermissions,
 } from '@beverts312/backstage-plugin-security-common';
 import { CatalogSync, readCatalogSyncConfig } from './catalog/CatalogSync';
+import { TargetResolver } from './catalog/TargetResolver';
 import { EntityStore } from './database/EntityStore';
 import { applyDatabaseMigrations } from './database/migrations';
 import { PolicyStore } from './database/PolicyStore';
+import { ReportStore } from './database/ReportStore';
 import {
   securityEntityPermissionResourceRef,
   securityEntityRules,
 } from './permissions';
+import { ReportIngestor } from './reports/ReportIngestor';
+import { applyRetention, readRetentionConfig } from './reports/retention';
 import { createRouter } from './router';
 
 /**
@@ -54,11 +58,14 @@ export const securityPlugin = createBackendPlugin({
       }) {
         const { schedule, deleteRemovedAfterMs } =
           readCatalogSyncConfig(config);
+        const retention = readRetentionConfig(config);
         const knex = await database.getClient();
         if (!database.migrations?.skip) {
           await applyDatabaseMigrations(knex);
         }
         const entities = new EntityStore(knex);
+        const policies = new PolicyStore(knex);
+        const reports = new ReportStore(knex);
 
         // Also registers the permissions that aren't about an entity.
         permissionsRegistry.addResourceType({
@@ -80,13 +87,25 @@ export const securityPlugin = createBackendPlugin({
           ...schedule,
           fn: () => sync.refresh(),
         });
+        await scheduler.scheduleTask({
+          id: 'security-retention',
+          frequency: { days: 1 },
+          timeout: { minutes: 10 },
+          initialDelay: { minutes: 5 },
+          fn: () => applyRetention({ config: retention, logger, reports }),
+        });
 
         httpRouter.use(
           await createRouter({
             auditor,
             httpAuth,
             permissions,
-            policies: new PolicyStore(knex),
+            policies,
+            reports: new ReportIngestor({
+              policies,
+              reports,
+              targets: new TargetResolver({ auth, catalog, entities, logger }),
+            }),
           }),
         );
         httpRouter.addAuthPolicy({

@@ -13,28 +13,42 @@ import {
   Policy,
   policyContentSchema,
   policyIdSchema,
+  reportSchema,
   securityPolicyManagePermission,
   securityPolicyReadPermission,
+  securityReportCreatePermission,
 } from '@beverts312/backstage-plugin-security-common';
 import express, { Request, Router } from 'express';
 import { z } from 'zod';
 import { PolicyStore } from './database/PolicyStore';
+import { ReportIngestor } from './reports/ReportIngestor';
 import { createOpenApiRouter } from './schema/openapi';
 
 /** Enough for the longest description and remediation, in any script. */
 const BODY_LIMIT = '1mb';
 
+/** Enough for thousands of results with messages. */
+const REPORT_BODY_LIMIT = '10mb';
+
+/** How many problems with a request to name. */
+const MAX_ISSUES = 10;
+
 /** Validates part of a body, or throws an error that names each bad field. */
 function parseOrThrow<T extends z.ZodType>(
   schema: T,
   value: unknown,
-  name: string,
+  name?: string,
 ): z.output<T> {
   const result = schema.safeParse(value);
   if (!result.success) {
-    const details = result.error.issues.map(
-      issue => `${[name, ...issue.path].join('.')}: ${issue.message}`,
-    );
+    const { issues } = result.error;
+    const details = issues.slice(0, MAX_ISSUES).map(issue => {
+      const path = [...(name ? [name] : []), ...issue.path].join('.');
+      return path ? `${path}: ${issue.message}` : issue.message;
+    });
+    if (issues.length > MAX_ISSUES) {
+      details.push(`and ${issues.length - MAX_ISSUES} more`);
+    }
     throw new InputError(`Invalid request: ${details.join('; ')}`);
   }
   return result.data;
@@ -46,10 +60,17 @@ export async function createRouter(options: {
   httpAuth: HttpAuthService;
   permissions: PermissionsService;
   policies: PolicyStore;
+  reports: ReportIngestor;
 }): Promise<Router> {
-  const { auditor, httpAuth, permissions, policies } = options;
+  const { auditor, httpAuth, permissions, policies, reports } = options;
+  const reportBody = express.json({ limit: REPORT_BODY_LIMIT });
   const router = await createOpenApiRouter({
-    middleware: [express.json({ limit: BODY_LIMIT })],
+    middleware: [
+      (req, res, next) =>
+        req.path === '/reports' ? reportBody(req, res, next) : next(),
+      // Skips a body that was already parsed.
+      express.json({ limit: BODY_LIMIT }),
+    ],
   });
 
   async function authorize(
@@ -85,13 +106,14 @@ export async function createRouter(options: {
     return credentials.principal.userEntityRef;
   }
 
-  /** Makes a change to a policy, and records whether it worked. */
-  async function audited(
+  /** Makes a change, and records whether it worked. */
+  async function audited<T>(
     req: Request<any, any, any, any>,
     eventId: string,
     meta: Record<string, string | number>,
-    change: () => Promise<Policy>,
-  ): Promise<Policy> {
+    change: () => Promise<T>,
+    resultMeta: (result: T) => Record<string, string | number>,
+  ): Promise<T> {
     const event = await auditor.createEvent({
       eventId,
       severityLevel: 'medium',
@@ -99,14 +121,16 @@ export async function createRouter(options: {
       meta,
     });
     try {
-      const policy = await change();
-      await event.success({ meta: { revision: policy.revision } });
-      return policy;
+      const result = await change();
+      await event.success({ meta: resultMeta(result) });
+      return result;
     } catch (error) {
       await event.fail({ error: error as Error });
       throw error;
     }
   }
+
+  const revisionOf = ({ revision }: Policy) => ({ revision });
 
   router.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
@@ -138,8 +162,12 @@ export async function createRouter(options: {
       'policy',
     );
     const { comment } = req.body;
-    const policy = await audited(req, 'policy-create', { policyId: id }, () =>
-      policies.createPolicy(id, { content, authorRef, comment }),
+    const policy = await audited(
+      req,
+      'policy-create',
+      { policyId: id },
+      () => policies.createPolicy(id, { content, authorRef, comment }),
+      revisionOf,
     );
     res.status(201).json(policy);
   });
@@ -164,13 +192,18 @@ export async function createRouter(options: {
       'policy',
     );
     res.json(
-      await audited(req, 'policy-update', { policyId, baseRevision }, () =>
-        policies.updatePolicy(policyId, {
-          content,
-          baseRevision,
-          authorRef,
-          comment,
-        }),
+      await audited(
+        req,
+        'policy-update',
+        { policyId, baseRevision },
+        () =>
+          policies.updatePolicy(policyId, {
+            content,
+            baseRevision,
+            authorRef,
+            comment,
+          }),
+        revisionOf,
       ),
     );
   });
@@ -191,6 +224,7 @@ export async function createRouter(options: {
             authorRef,
             comment,
           }),
+        revisionOf,
       ),
     );
   });
@@ -203,6 +237,35 @@ export async function createRouter(options: {
         limit: Number(limit ?? 20),
         offset: Number(offset ?? 0),
       }),
+    );
+  });
+
+  router.post('/reports', async (req, res) => {
+    // Who reports is the source of the results, so it can't be a user.
+    const credentials = await httpAuth.credentials(req, { allow: ['service'] });
+    await authorize(
+      credentials,
+      securityReportCreatePermission,
+      'report results',
+    );
+    const report = parseOrThrow(reportSchema, req.body);
+    res.json(
+      await audited(
+        req,
+        'report-create',
+        {
+          source: credentials.principal.subject,
+          scope: report.scope,
+          status: report.status,
+        },
+        () => reports.ingest(report, credentials),
+        ({ entityRef, outcome, findings, notRecorded }) => ({
+          entityRef,
+          outcome,
+          ...findings,
+          notRecorded: notRecorded.length,
+        }),
+      ),
     );
   });
 

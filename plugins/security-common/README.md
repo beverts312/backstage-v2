@@ -10,6 +10,8 @@ Shared contract for the Security plugin.
 - **Policies**: `policyIdSchema` and `policyContentSchema` validate them,
   `POLICY_STATE_CHANGES` has the states each state can change to, and
   `policyAcceptsResults` says whether a state takes results.
+- **Reports**: `reportSchema` validates them, so a scanner can check its own
+  before it sends them.
 - **API client**: `DefaultApiClient`, generated from the spec in
   [security-backend](../security-backend/README.md). Run `yarn generate` there
   after changing it.

@@ -19,6 +19,8 @@ import { PolicySeverity } from '../models/PolicySeverity.model';
 import { PolicyState } from '../models/PolicyState.model';
 import { PolicyTargetKind } from '../models/PolicyTargetKind.model';
 import { UpdatePolicyRequest } from '../models/UpdatePolicyRequest.model';
+import { CreateReportRequest } from '../models/CreateReportRequest.model';
+import { ReportReceipt } from '../models/ReportReceipt.model';
 
 /**
  * Wraps the Response type to convey a type on the json call.
@@ -100,6 +102,12 @@ export type UpdatePolicy = {
     policyId: string;
   };
   body: UpdatePolicyRequest;
+};
+/**
+ * @public
+ */
+export type CreateReport = {
+  body: CreateReportRequest;
 };
 
 /**
@@ -306,6 +314,32 @@ export class DefaultApiClient {
         ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
       },
       method: 'PUT',
+      body: JSON.stringify(request.body),
+    });
+  }
+
+  /**
+   * The source of the report is the subject of the token. A succeeded report is the full result for its source, entity and scope: findings that it leaves out are resolved. A failed one changes no results. One that isn\'t newer than the last is ignored.
+   * Report the results of a scan of one entity. Requires `security.report.create`, and an access token.
+   * @param createReportRequest -
+   */
+  public async createReport(
+    // @ts-ignore
+    request: CreateReport,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<ReportReceipt>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/reports`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
       body: JSON.stringify(request.body),
     });
   }

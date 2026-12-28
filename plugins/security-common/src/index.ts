@@ -28,4 +28,5 @@ export {
   policyIdSchema,
   POLICY_STATE_CHANGES,
 } from './policies';
+export { VULNERABILITY_SEVERITIES, reportSchema } from './reports';
 export * from './schema/openapi';
