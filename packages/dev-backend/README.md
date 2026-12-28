@@ -33,7 +33,8 @@ resources plugin: every type, across `aws`, `google`, `cloudflare` and
 (`src/seed/cloudResources.test.ts`) runs them through the catalog processor.
 
 `examples/places.yaml` adds a two-floor house with eight rooms, and things in
-them, including lights on the fake Hue bridge and of the fake Govee account below. A test
+them, including lights on the fake Hue bridge and of the fake Govee account below, and
+thermostats of the fake Nest account. A test
 (`src/seed/places.test.ts`) checks that everything is where it can be.
 
 A user owns what they and their groups own, as with a real sign-in, so the
@@ -217,7 +218,9 @@ A fake of Google's APIs for Nest runs at `/fixtures/nest`, and is the account in
 [nest-node](../../plugins/nest-node/README.md#without-an-account), and starts over
 when the backend does.
 
-There are no entities or pages for them yet: they come with the
+Its thermostats are in the catalog, such as
+`/catalog/default/resource/nest-thermostat-b543f3bea8c8`. They have no controls there
+yet: they come with the
 [Nest epic](https://github.com/beverts312/backstage-v2/issues/326). The API is at
 `/api/nest`. This sets the one upstairs to 21.5 °C, as the admin:
 

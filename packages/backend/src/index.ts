@@ -119,6 +119,7 @@ backend.add(
 
 // nest plugin: Nest thermostats; see plugins/nest-backend
 backend.add(import('@beverts312/backstage-plugin-nest-backend'));
+backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-nest'));
 
 // security plugin: policies, findings and CVEs; see plugins/security-backend
 backend.add(import('@beverts312/backstage-plugin-security-backend'));

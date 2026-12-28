@@ -157,6 +157,8 @@ hue:
 nest:
   admins:
     - group:default/nest-admins
+  catalog:
+    owner: group:default/nest-admins
   projectId: fake-project
   clientId: fake-client-id
   clientSecret: fake-client-secret

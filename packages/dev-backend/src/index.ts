@@ -82,6 +82,7 @@ backend.add(
 backend.add(goveeFixturesPlugin);
 
 backend.add(import('@beverts312/backstage-plugin-nest-backend'));
+backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-nest'));
 backend.add(nestFixturesPlugin);
 
 backend.add(import('@beverts312/backstage-plugin-security-backend'));
