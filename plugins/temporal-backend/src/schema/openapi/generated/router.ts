@@ -12,7 +12,7 @@ export const spec = {
     title: 'temporal',
     version: '1',
     description:
-      'The Temporal plugin API: the namespaces of the configured self-hosted Temporal clusters.',
+      'The Temporal plugin API: the namespaces of the configured self-hosted Temporal clusters, and the workflow runs in them.',
     license: {
       name: 'UNLICENSED',
     },
@@ -25,6 +25,9 @@ export const spec = {
   tags: [
     {
       name: 'Namespaces',
+    },
+    {
+      name: 'Workflows',
     },
   ],
   paths: {
@@ -105,6 +108,191 @@ export const spec = {
         },
       },
     },
+    '/namespaces/{namespace}/workflows': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/namespace',
+        },
+      ],
+      get: {
+        operationId: 'ListWorkflowRuns',
+        tags: ['Workflows'],
+        summary:
+          'List workflow runs, the latest first. Filters are combined with "and".',
+        parameters: [
+          {
+            name: 'status',
+            in: 'query',
+            description: 'Only runs with one of these statuses.',
+            schema: {
+              type: 'array',
+              items: {
+                $ref: '#/components/schemas/TemporalWorkflowStatus',
+              },
+            },
+          },
+          {
+            name: 'workflowType',
+            in: 'query',
+            description: 'Only runs of this workflow type.',
+            schema: {
+              type: 'string',
+              minLength: 1,
+              maxLength: 1000,
+            },
+          },
+          {
+            name: 'workflowId',
+            in: 'query',
+            description: 'Only runs whose workflow ID starts with this.',
+            schema: {
+              type: 'string',
+              minLength: 1,
+              maxLength: 1000,
+            },
+          },
+          {
+            name: 'taskQueue',
+            in: 'query',
+            description: 'Only runs on this task queue.',
+            schema: {
+              type: 'string',
+              minLength: 1,
+              maxLength: 1000,
+            },
+          },
+          {
+            name: 'scheduleId',
+            in: 'query',
+            description: 'Only runs that this schedule started.',
+            schema: {
+              type: 'string',
+              minLength: 1,
+              maxLength: 1000,
+            },
+          },
+          {
+            name: 'startedAfter',
+            in: 'query',
+            description:
+              'Only runs that started at this time or later, such as `2026-12-01T00:00:00Z`.',
+            schema: {
+              type: 'string',
+            },
+          },
+          {
+            name: 'startedBefore',
+            in: 'query',
+            description: 'Only runs that started before this time.',
+            schema: {
+              type: 'string',
+            },
+          },
+          {
+            name: 'limit',
+            in: 'query',
+            description: 'The most runs to return. Defaults to 50.',
+            schema: {
+              type: 'integer',
+              minimum: 1,
+              maximum: 100,
+            },
+          },
+          {
+            name: 'cursor',
+            in: 'query',
+            description:
+              'The `nextCursor` of the previous page, with the same filters.',
+            schema: {
+              type: 'string',
+              minLength: 1,
+            },
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'A page of runs.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/TemporalWorkflowRunList',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/namespaces/{namespace}/workflows/{workflowId}/runs/{runId}': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/namespace',
+        },
+        {
+          $ref: '#/components/parameters/workflowId',
+        },
+        {
+          $ref: '#/components/parameters/runId',
+        },
+      ],
+      get: {
+        operationId: 'GetWorkflowRun',
+        tags: ['Workflows'],
+        summary: 'Get a workflow run, without its input and result.',
+        responses: {
+          '200': {
+            description: 'The run.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/TemporalWorkflowRunDetail',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/namespaces/{namespace}/workflows/{workflowId}/runs/{runId}/payloads': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/namespace',
+        },
+        {
+          $ref: '#/components/parameters/workflowId',
+        },
+        {
+          $ref: '#/components/parameters/runId',
+        },
+      ],
+      get: {
+        operationId: 'GetWorkflowRunPayloads',
+        tags: ['Workflows'],
+        summary:
+          'Get the input, result and custom memo of a workflow run, which can have secrets in them. Only for users, and audited.',
+        responses: {
+          '200': {
+            description: 'The payloads.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/TemporalWorkflowRunPayloads',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
   },
   components: {
     parameters: {
@@ -114,6 +302,22 @@ export const spec = {
         required: true,
         description:
           'The name of a namespace that a connection in the config has.',
+        schema: {
+          type: 'string',
+        },
+      },
+      workflowId: {
+        name: 'workflowId',
+        in: 'path',
+        required: true,
+        schema: {
+          type: 'string',
+        },
+      },
+      runId: {
+        name: 'runId',
+        in: 'path',
+        required: true,
         schema: {
           type: 'string',
         },
@@ -246,6 +450,271 @@ export const spec = {
             type: 'array',
             items: {
               $ref: '#/components/schemas/TemporalNamespace',
+            },
+          },
+        },
+      },
+      TemporalWorkflowStatus: {
+        type: 'string',
+        enum: [
+          'running',
+          'completed',
+          'failed',
+          'canceled',
+          'terminated',
+          'continued-as-new',
+          'timed-out',
+          'paused',
+        ],
+      },
+      TemporalWorkflowRun: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['workflowId', 'runId', 'workflowType', 'status'],
+        properties: {
+          workflowId: {
+            type: 'string',
+          },
+          runId: {
+            type: 'string',
+          },
+          workflowType: {
+            type: 'string',
+          },
+          status: {
+            $ref: '#/components/schemas/TemporalWorkflowStatus',
+          },
+          taskQueue: {
+            type: 'string',
+          },
+          startTime: {
+            type: 'string',
+          },
+          closeTime: {
+            type: 'string',
+            description: 'Not set while it runs.',
+          },
+        },
+      },
+      TemporalWorkflowRunList: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['items'],
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/TemporalWorkflowRun',
+            },
+          },
+          nextCursor: {
+            type: 'string',
+            description: 'For the next page. Not set on the last one.',
+          },
+        },
+      },
+      TemporalFailure: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['message'],
+        properties: {
+          message: {
+            type: 'string',
+          },
+          type: {
+            type: 'string',
+            description: 'The type of an application error.',
+          },
+        },
+      },
+      TemporalWorkflowRef: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['workflowId', 'runId'],
+        properties: {
+          workflowId: {
+            type: 'string',
+          },
+          runId: {
+            type: 'string',
+          },
+        },
+      },
+      TemporalWorkflowInitiator: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          user: {
+            type: 'string',
+            description: 'Entity ref of the user who started it.',
+          },
+          template: {
+            type: 'string',
+            description: 'Entity ref of the software template.',
+          },
+          taskId: {
+            type: 'string',
+            description: 'The scaffolder task.',
+          },
+        },
+      },
+      TemporalPendingActivity: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['activityId', 'activityType', 'state', 'attempt'],
+        properties: {
+          activityId: {
+            type: 'string',
+          },
+          activityType: {
+            type: 'string',
+          },
+          state: {
+            $ref: '#/components/schemas/TemporalActivityState',
+          },
+          attempt: {
+            type: 'integer',
+          },
+          maximumAttempts: {
+            type: 'integer',
+            description: 'Not set if there is no limit.',
+          },
+          lastStartedTime: {
+            type: 'string',
+          },
+          lastHeartbeatTime: {
+            type: 'string',
+          },
+          nextAttemptTime: {
+            type: 'string',
+          },
+          lastFailure: {
+            type: 'array',
+            description:
+              'Why the last attempt failed: the error, then its causes.',
+            items: {
+              $ref: '#/components/schemas/TemporalFailure',
+            },
+          },
+        },
+      },
+      TemporalActivityState: {
+        type: 'string',
+        enum: [
+          'scheduled',
+          'started',
+          'cancel-requested',
+          'paused',
+          'pause-requested',
+        ],
+      },
+      TemporalWorkflowRunDetail: {
+        type: 'object',
+        additionalProperties: false,
+        required: [
+          'workflowId',
+          'runId',
+          'workflowType',
+          'status',
+          'pendingActivities',
+        ],
+        properties: {
+          workflowId: {
+            type: 'string',
+          },
+          runId: {
+            type: 'string',
+          },
+          workflowType: {
+            type: 'string',
+          },
+          status: {
+            $ref: '#/components/schemas/TemporalWorkflowStatus',
+          },
+          taskQueue: {
+            type: 'string',
+          },
+          startTime: {
+            type: 'string',
+          },
+          closeTime: {
+            type: 'string',
+            description: 'Not set while it runs.',
+          },
+          parent: {
+            $ref: '#/components/schemas/TemporalWorkflowRef',
+          },
+          initiator: {
+            $ref: '#/components/schemas/TemporalWorkflowInitiator',
+          },
+          failure: {
+            type: 'array',
+            description:
+              'Why it failed or was terminated: the error, then its causes.',
+            items: {
+              $ref: '#/components/schemas/TemporalFailure',
+            },
+          },
+          pendingActivities: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/TemporalPendingActivity',
+            },
+          },
+          uiUrl: {
+            type: 'string',
+            description: 'The run in the Temporal UI.',
+          },
+        },
+      },
+      TemporalPayload: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['encoding', 'sizeBytes'],
+        properties: {
+          encoding: {
+            type: 'string',
+            description:
+              "Temporal's name for the format, such as `json/plain`.",
+          },
+          sizeBytes: {
+            type: 'integer',
+          },
+          value: {
+            description: 'The value, unless `omitted` is set.',
+          },
+          omitted: {
+            type: 'string',
+            description: 'Why there is no value.',
+            enum: ['not-json', 'too-large'],
+          },
+        },
+      },
+      TemporalWorkflowRunPayloads: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['input', 'memo'],
+        properties: {
+          input: {
+            type: 'array',
+            description: 'The arguments the run started with.',
+            items: {
+              $ref: '#/components/schemas/TemporalPayload',
+            },
+          },
+          result: {
+            type: 'array',
+            description:
+              'Only set for a completed run. Empty if it returned nothing.',
+            items: {
+              $ref: '#/components/schemas/TemporalPayload',
+            },
+          },
+          memo: {
+            type: 'object',
+            description: 'The memo, without what Backstage put there.',
+            additionalProperties: {
+              $ref: '#/components/schemas/TemporalPayload',
             },
           },
         },

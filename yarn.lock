@@ -6163,9 +6163,12 @@ __metadata:
     "@backstage/repo-tools": "npm:^0.19.3"
     "@beverts312/backstage-plugin-temporal-common": "workspace:^"
     "@beverts312/backstage-plugin-temporal-node": "workspace:^"
+    "@temporalio/client": "npm:^1.28.0"
     "@types/express": "npm:^4.17.6"
     "@types/supertest": "npm:^7.0.0"
     express: "npm:^4.14.0"
+    long: "npm:^5.3.2"
+    protobufjs: "npm:^8.7.1"
     supertest: "npm:^7.0.0"
     yaml: "npm:^2.0.0"
   languageName: unknown

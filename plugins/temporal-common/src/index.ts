@@ -18,7 +18,18 @@ export {
 } from './permissions';
 export { DefaultApiClient } from './schema/openapi';
 export type {
+  TemporalActivityState,
   TemporalConnection,
+  TemporalFailure,
   TemporalNamespace,
   TemporalNamespaceList,
+  TemporalPayload,
+  TemporalPendingActivity,
+  TemporalWorkflowInitiator,
+  TemporalWorkflowRef,
+  TemporalWorkflowRun,
+  TemporalWorkflowRunDetail,
+  TemporalWorkflowRunList,
+  TemporalWorkflowRunPayloads,
+  TemporalWorkflowStatus,
 } from './schema/openapi';
