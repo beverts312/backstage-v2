@@ -142,6 +142,10 @@ hue:
       applicationKey: fake-application-key
 
 temporal:
+  readers:
+    - group:default/temporal-readers
+  admins:
+    - group:default/temporal-admins
   # The connection is in the root config. These are the sample worker's workflows.
   scaffolder:
     allow:

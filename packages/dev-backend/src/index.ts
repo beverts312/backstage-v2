@@ -79,6 +79,8 @@ backend.add(
 );
 backend.add(goveeFixturesPlugin);
 
+backend.add(import('@beverts312/backstage-plugin-temporal-backend'));
+
 backend.add(import('@beverts312/backstage-plugin-ubiquiti-backend'));
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-ubiquiti'),

@@ -14,6 +14,7 @@ import { glossaryPolicy } from './glossaryPolicy';
 import { goveePolicy } from './goveePolicy';
 import { huePolicy } from './huePolicy';
 import { pagesPolicy } from './pagesPolicy';
+import { temporalPolicy } from './temporalPolicy';
 import { ubiquitiPolicy } from './ubiquitiPolicy';
 
 /** Decides one plugin's permissions. */
@@ -49,6 +50,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
     calendar: calendarPolicy,
     hue: huePolicy,
     govee: goveePolicy,
+    temporal: temporalPolicy,
     ubiquiti: ubiquitiPolicy,
   };
 
@@ -56,6 +58,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
     this.groups = new Map(
       [
         ...Object.keys(this.plugins).map(plugin => `${plugin}.admins`),
+        'temporal.readers',
         'ubiquiti.readers',
       ].map(key => [key, config.getOptionalStringArray(key) ?? []]),
     );

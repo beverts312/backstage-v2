@@ -28,6 +28,9 @@ hue:
 govee:
   admins:
     - group:default/home
+temporal:
+  admins:
+    - group:default/platform
 ubiquiti:
   admins:
     - group:default/home
@@ -66,6 +69,17 @@ ubiquiti:
   Each has its own admins. With no `hue.admins` or `govee.admins`, nobody can
   control those lights. The state of lights can
   hint at whether someone is home, so think about who can sign in.
+
+- `temporal.*`:
+
+  | permission                                                                    | admin | reader | anyone else |
+  | ----------------------------------------------------------------------------- | ----- | ------ | ----------- |
+  | `temporal.namespace.read`, `temporal.workflow.read`, `temporal.schedule.read` | allow | allow  | deny        |
+  | `temporal.workflow.payload.read`, `temporal.schedule.control`                 | allow | deny   | deny        |
+
+  Readers are the users and groups listed under `temporal.readers`. With
+  neither setting, everything is denied, even to signed-in users. This doesn't
+  affect templates, which `temporal.scaffolder.allow` limits.
 
 - `ubiquiti.*`:
 

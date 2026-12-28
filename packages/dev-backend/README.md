@@ -17,11 +17,11 @@ Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`
 
 `examples/org.yaml` is loaded into the catalog:
 
-| User                 | Groups                                                                                                | In the glossary                                 | In the calendar                                    | In pages                                                             | With Hue and Govee lights                                 | With UniFi networks                                            |
-| -------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------- |
-| `user:default/admin` | `glossary-admins`, `calendar-admins`, `pages-admins`, `hue-admins`, `govee-admins`, `ubiquiti-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             | an admin (`hue.admins`, `govee.admins`), may control them | an admin (`ubiquiti.admins`), may also import and associate    |
-| `user:default/alice` | `sre`, `ubiquiti-readers`                                                                             | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | may only see them                                         | a reader (`ubiquiti.readers`), may see live status and clients |
-| `user:default/bob`   | none                                                                                                  | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                                         | may only see what is in the catalog                            |
+| User                 | Groups                                                                                                                   | In the glossary                                 | In the calendar                                    | In pages                                                             | With Hue and Govee lights                                 | With UniFi networks                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------- |
+| `user:default/admin` | `glossary-admins`, `calendar-admins`, `pages-admins`, `hue-admins`, `govee-admins`, `temporal-admins`, `ubiquiti-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             | an admin (`hue.admins`, `govee.admins`), may control them | an admin (`ubiquiti.admins`), may also import and associate    |
+| `user:default/alice` | `sre`, `temporal-readers`, `ubiquiti-readers`                                                                            | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | may only see them                                         | a reader (`ubiquiti.readers`), may see live status and clients |
+| `user:default/bob`   | none                                                                                                                     | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                                         | may only see what is in the catalog                            |
 
 `examples/catalog.yaml` adds the `developer-portal` and `payments` systems
 and the `payments-api` and `status-page` components, which some example
@@ -80,6 +80,9 @@ Unlike the other systems here, Temporal is a real server. The `temporal-greet`
 template starts a workflow on the sample worker; see
 [scaffolder-backend-module-temporal](../../plugins/scaffolder-backend-module-temporal/README.md#sample-worker)
 for how to run both. Nothing else here needs them.
+
+Its namespaces are at `/api/temporal/namespaces`. The admin is in
+`temporal-admins` and Alice in `temporal-readers`, so Bob can't see them.
 
 ## Fake Hue bridge
 

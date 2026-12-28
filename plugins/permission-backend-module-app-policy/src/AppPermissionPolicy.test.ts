@@ -38,6 +38,14 @@ import {
   pagesPageUpdatePermission,
 } from '@beverts312/backstage-plugin-pages-common';
 import {
+  temporalNamespaceReadPermission,
+  temporalPermissions,
+  temporalScheduleControlPermission,
+  temporalScheduleReadPermission,
+  temporalWorkflowPayloadReadPermission,
+  temporalWorkflowReadPermission,
+} from '@beverts312/backstage-plugin-temporal-common';
+import {
   ubiquitiClientImportDirectPermission,
   ubiquitiClientImportPermission,
   ubiquitiClientReadPermission,
@@ -294,6 +302,55 @@ describe.each([
   it('has a rule for every permission', async () => {
     for (const permission of all) {
       await expect(policy.handle({ permission })).resolves.toEqual(DENY);
+    }
+  });
+});
+
+describe('temporal rules', () => {
+  const READERS = 'group:default/team-a';
+  const { ALLOW, DENY } = AuthorizeResult;
+  const policy = createPolicy({
+    temporal: { readers: [READERS], admins: [ADMINS] },
+  });
+  /** The decisions for an admin, a reader, another user and no user. */
+  const decide = async (
+    permission: (typeof temporalPermissions)[number],
+    appPolicy = policy,
+  ) => {
+    const decisions = await Promise.all(
+      [admin, teamMember, alice, undefined].map(user =>
+        appPolicy.handle({ permission }, user),
+      ),
+    );
+    return decisions.map(({ result }) => result);
+  };
+
+  it.each([
+    temporalNamespaceReadPermission,
+    temporalWorkflowReadPermission,
+    temporalScheduleReadPermission,
+  ])('lets readers and admins use $name', async permission => {
+    expect(await decide(permission)).toEqual([ALLOW, ALLOW, DENY, DENY]);
+  });
+
+  it.each([
+    temporalWorkflowPayloadReadPermission,
+    temporalScheduleControlPermission,
+  ])('lets only admins use $name', async permission => {
+    expect(await decide(permission)).toEqual([ALLOW, DENY, DENY, DENY]);
+  });
+
+  it.each([
+    ['nothing is configured', {}],
+    ['only other plugins have admins', { hue: { admins: [ADMINS, READERS] } }],
+  ])('denies everyone everything when %s', async (_, config) => {
+    for (const permission of temporalPermissions) {
+      expect(await decide(permission, createPolicy(config))).toEqual([
+        DENY,
+        DENY,
+        DENY,
+        DENY,
+      ]);
     }
   });
 });
