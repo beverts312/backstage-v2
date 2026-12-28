@@ -27,6 +27,9 @@ export const spec = {
       name: 'Policies',
     },
     {
+      name: 'Posture',
+    },
+    {
       name: 'Reports',
     },
   ],
@@ -345,6 +348,250 @@ export const spec = {
         },
       },
     },
+    '/overview': {
+      get: {
+        operationId: 'GetOverview',
+        tags: ['Posture'],
+        summary:
+          'Count what the caller may see, across all entities. Requires `security.finding.read`.',
+        responses: {
+          '200': {
+            description: 'The counts.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/Overview',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/entities/{kind}/{namespace}/{name}/posture': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/kind',
+        },
+        {
+          $ref: '#/components/parameters/namespace',
+        },
+        {
+          $ref: '#/components/parameters/name',
+        },
+      ],
+      get: {
+        operationId: 'GetEntityPosture',
+        tags: ['Posture'],
+        summary:
+          'Get the status of every enabled policy that applies to an entity, without its parts. Requires `security.finding.read` on it.',
+        responses: {
+          '200': {
+            description: 'The posture of the entity.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/EntityPosture',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/applications/{kind}/{namespace}/{name}/posture': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/kind',
+        },
+        {
+          $ref: '#/components/parameters/namespace',
+        },
+        {
+          $ref: '#/components/parameters/name',
+        },
+      ],
+      get: {
+        operationId: 'GetApplicationPosture',
+        tags: ['Posture'],
+        summary:
+          'Roll up a system or component with its parts, and the resources that these directly depend on. Requires `security.finding.read` on it.',
+        responses: {
+          '200': {
+            description: 'The posture of the application and its parts.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/ApplicationPosture',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/findings': {
+      get: {
+        operationId: 'ListFindings',
+        tags: ['Posture'],
+        summary:
+          'List the findings that the caller may see. Requires `security.finding.read`.',
+        description:
+          'Only has failures of policies that are enabled and apply to the entity, and all vulnerabilities.',
+        parameters: [
+          {
+            name: 'state',
+            in: 'query',
+            description: 'Open ones if left out.',
+            schema: {
+              $ref: '#/components/schemas/FindingState',
+            },
+          },
+          {
+            name: 'type',
+            in: 'query',
+            schema: {
+              $ref: '#/components/schemas/FindingType',
+            },
+          },
+          {
+            name: 'severity',
+            in: 'query',
+            description: 'Only findings with one of these severities.',
+            schema: {
+              type: 'array',
+              items: {
+                $ref: '#/components/schemas/VulnerabilitySeverity',
+              },
+            },
+          },
+          {
+            name: 'policyId',
+            in: 'query',
+            allowReserved: true,
+            description: 'The ID of a policy, ignoring case. Not an alias.',
+            schema: {
+              type: 'string',
+            },
+          },
+          {
+            name: 'vulnerabilityId',
+            in: 'query',
+            allowReserved: true,
+            description: 'The CVE or GHSA ID of a vulnerability, or another.',
+            schema: {
+              type: 'string',
+            },
+          },
+          {
+            name: 'entityRef',
+            in: 'query',
+            allowReserved: true,
+            description: 'Only findings of this entity, without its parts.',
+            schema: {
+              type: 'string',
+            },
+          },
+          {
+            name: 'applicationRef',
+            in: 'query',
+            allowReserved: true,
+            description:
+              'Only findings of this system or component, its parts, and the resources that these directly depend on.',
+            schema: {
+              type: 'string',
+            },
+          },
+          {
+            name: 'ownerRef',
+            in: 'query',
+            allowReserved: true,
+            description: 'Only findings of entities with one of these owners.',
+            schema: {
+              type: 'array',
+              items: {
+                type: 'string',
+              },
+            },
+          },
+          {
+            name: 'entityKind',
+            in: 'query',
+            description: 'Only findings of entities of this kind.',
+            schema: {
+              type: 'string',
+              enum: ['Component', 'System', 'API', 'Resource'],
+            },
+          },
+          {
+            name: 'entityType',
+            in: 'query',
+            description:
+              'Only findings of entities with one of these `spec.type`s.',
+            schema: {
+              type: 'array',
+              items: {
+                type: 'string',
+              },
+            },
+          },
+          {
+            name: 'firstSeenBefore',
+            in: 'query',
+            allowReserved: true,
+            description:
+              'Only findings that were first found before this ISO 8601 timestamp.',
+            schema: {
+              type: 'string',
+            },
+          },
+          {
+            name: 'sort',
+            in: 'query',
+            schema: {
+              $ref: '#/components/schemas/FindingSort',
+            },
+          },
+          {
+            name: 'limit',
+            in: 'query',
+            schema: {
+              type: 'integer',
+              minimum: 1,
+              maximum: 500,
+              default: 100,
+            },
+          },
+          {
+            $ref: '#/components/parameters/offset',
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'A page of findings.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/FindingList',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
     '/reports': {
       post: {
         operationId: 'CreateReport',
@@ -403,6 +650,30 @@ export const spec = {
   },
   components: {
     parameters: {
+      kind: {
+        name: 'kind',
+        in: 'path',
+        required: true,
+        schema: {
+          type: 'string',
+        },
+      },
+      namespace: {
+        name: 'namespace',
+        in: 'path',
+        required: true,
+        schema: {
+          type: 'string',
+        },
+      },
+      name: {
+        name: 'name',
+        in: 'path',
+        required: true,
+        schema: {
+          type: 'string',
+        },
+      },
       policyId: {
         name: 'policyId',
         in: 'path',
@@ -851,6 +1122,439 @@ export const spec = {
             type: 'array',
             items: {
               $ref: '#/components/schemas/PolicyRevision',
+            },
+          },
+          totalCount: {
+            type: 'integer',
+          },
+        },
+      },
+      PolicyStatus: {
+        type: 'string',
+        description:
+          'The status of an enabled policy on an entity, from the latest results of every source and scope. The worst one counts.',
+        enum: ['pass', 'fail', 'exempt', 'error', 'stale', 'not-evaluated'],
+      },
+      Compliance: {
+        type: 'string',
+        description:
+          "`non-compliant` if any policy fails without an exemption. `incomplete` if none is known to fail, but some have an error, are stale or weren't evaluated, or there are parts that the caller may not see. `not-applicable` if no policy applies.",
+        enum: ['compliant', 'non-compliant', 'incomplete', 'not-applicable'],
+      },
+      PolicyStatusCounts: {
+        type: 'object',
+        description: 'How many policies have each status.',
+        additionalProperties: false,
+        required: ['pass', 'fail', 'exempt', 'error', 'stale', 'notEvaluated'],
+        properties: {
+          pass: {
+            type: 'integer',
+          },
+          fail: {
+            type: 'integer',
+          },
+          exempt: {
+            type: 'integer',
+          },
+          error: {
+            type: 'integer',
+          },
+          stale: {
+            type: 'integer',
+          },
+          notEvaluated: {
+            type: 'integer',
+          },
+        },
+      },
+      PolicySeverityCounts: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['critical', 'high', 'medium', 'low'],
+        properties: {
+          critical: {
+            type: 'integer',
+          },
+          high: {
+            type: 'integer',
+          },
+          medium: {
+            type: 'integer',
+          },
+          low: {
+            type: 'integer',
+          },
+        },
+      },
+      VulnerabilitySeverityCounts: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['critical', 'high', 'medium', 'low', 'unknown'],
+        properties: {
+          critical: {
+            type: 'integer',
+          },
+          high: {
+            type: 'integer',
+          },
+          medium: {
+            type: 'integer',
+          },
+          low: {
+            type: 'integer',
+          },
+          unknown: {
+            type: 'integer',
+          },
+        },
+      },
+      PostureSummary: {
+        type: 'object',
+        additionalProperties: false,
+        required: [
+          'entityRef',
+          'compliance',
+          'policies',
+          'failing',
+          'vulnerabilities',
+        ],
+        properties: {
+          entityRef: {
+            type: 'string',
+          },
+          compliance: {
+            $ref: '#/components/schemas/Compliance',
+          },
+          policies: {
+            $ref: '#/components/schemas/PolicyStatusCounts',
+          },
+          failing: {
+            $ref: '#/components/schemas/PolicySeverityCounts',
+          },
+          vulnerabilities: {
+            $ref: '#/components/schemas/VulnerabilitySeverityCounts',
+          },
+          lastScannedAt: {
+            type: 'string',
+            description:
+              'When the last scan that succeeded was completed, as an ISO 8601 timestamp. Not set if there was none.',
+          },
+        },
+      },
+      PolicyReference: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['id', 'name', 'category', 'severity'],
+        properties: {
+          id: {
+            type: 'string',
+          },
+          name: {
+            type: 'string',
+          },
+          category: {
+            type: 'string',
+          },
+          severity: {
+            $ref: '#/components/schemas/PolicySeverity',
+          },
+        },
+      },
+      PolicyCheckResult: {
+        type: 'object',
+        description: 'The latest result of one source and scope.',
+        additionalProperties: false,
+        required: ['source', 'scope', 'result', 'checkedAt', 'openFindings'],
+        properties: {
+          source: {
+            type: 'string',
+          },
+          scope: {
+            type: 'string',
+          },
+          result: {
+            $ref: '#/components/schemas/PolicyResultStatus',
+          },
+          message: {
+            type: 'string',
+          },
+          checkedAt: {
+            type: 'string',
+            description: 'An ISO 8601 timestamp.',
+          },
+          openFindings: {
+            type: 'integer',
+          },
+        },
+      },
+      PolicyPosture: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['policy', 'status', 'checks'],
+        properties: {
+          policy: {
+            $ref: '#/components/schemas/PolicyReference',
+          },
+          status: {
+            $ref: '#/components/schemas/PolicyStatus',
+          },
+          checks: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/PolicyCheckResult',
+            },
+          },
+        },
+      },
+      ScanStatus: {
+        type: 'object',
+        description: 'The last scans by one source of one scope.',
+        additionalProperties: false,
+        required: ['source', 'scope'],
+        properties: {
+          source: {
+            type: 'string',
+          },
+          scope: {
+            type: 'string',
+          },
+          succeededAt: {
+            type: 'string',
+            description: 'An ISO 8601 timestamp.',
+          },
+          failedAt: {
+            type: 'string',
+            description: 'An ISO 8601 timestamp. Only if the last scan failed.',
+          },
+          error: {
+            type: 'string',
+            description: 'Why the last scan failed.',
+          },
+        },
+      },
+      EntityPosture: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['summary', 'policies', 'scans'],
+        properties: {
+          summary: {
+            $ref: '#/components/schemas/PostureSummary',
+          },
+          policies: {
+            type: 'array',
+            description: 'The enabled policies that apply to it, sorted by ID.',
+            items: {
+              $ref: '#/components/schemas/PolicyPosture',
+            },
+          },
+          scans: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/ScanStatus',
+            },
+          },
+        },
+      },
+      ApplicationPosture: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['summary', 'hasHiddenParts', 'parts'],
+        properties: {
+          summary: {
+            $ref: '#/components/schemas/PostureSummary',
+          },
+          hasHiddenParts: {
+            type: 'boolean',
+            description:
+              'Whether it has parts or resources whose results the caller may not see. Nothing else here says anything about them.',
+          },
+          parts: {
+            type: 'array',
+            description:
+              'The application itself, then its parts and resources that the caller may see, once each.',
+            items: {
+              $ref: '#/components/schemas/PostureSummary',
+            },
+          },
+        },
+      },
+      ComplianceCounts: {
+        type: 'object',
+        description: 'How many entities of a kind have each compliance.',
+        additionalProperties: false,
+        required: [
+          'kind',
+          'compliant',
+          'nonCompliant',
+          'incomplete',
+          'notApplicable',
+        ],
+        properties: {
+          kind: {
+            $ref: '#/components/schemas/PolicyTargetKind',
+          },
+          compliant: {
+            type: 'integer',
+          },
+          nonCompliant: {
+            type: 'integer',
+          },
+          incomplete: {
+            type: 'integer',
+          },
+          notApplicable: {
+            type: 'integer',
+          },
+        },
+      },
+      Overview: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['isLimited', 'entities', 'openFindings', 'vulnerabilities'],
+        properties: {
+          isLimited: {
+            type: 'boolean',
+            description:
+              'Whether this may leave out entities that the caller may not see.',
+          },
+          entities: {
+            type: 'array',
+            description:
+              'For each kind. Systems and components count with their parts.',
+            items: {
+              $ref: '#/components/schemas/ComplianceCounts',
+            },
+          },
+          openFindings: {
+            $ref: '#/components/schemas/VulnerabilitySeverityCounts',
+          },
+          vulnerabilities: {
+            $ref: '#/components/schemas/VulnerabilitySeverityCounts',
+          },
+        },
+      },
+      FindingState: {
+        type: 'string',
+        enum: ['open', 'resolved'],
+      },
+      FindingType: {
+        type: 'string',
+        enum: ['policy', 'vulnerability'],
+      },
+      FindingSort: {
+        type: 'string',
+        description:
+          'By severity, worst first, if left out. The others are by when they were first found.',
+        enum: ['severity', 'oldest', 'newest'],
+      },
+      FindingVulnerability: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['id', 'package'],
+        properties: {
+          id: {
+            type: 'string',
+          },
+          summary: {
+            type: 'string',
+          },
+          cvss: {
+            type: 'number',
+          },
+          package: {
+            type: 'string',
+          },
+          installed: {
+            type: 'string',
+          },
+          fixed: {
+            type: 'string',
+          },
+        },
+      },
+      Finding: {
+        type: 'object',
+        description:
+          'A failure of a policy, or a vulnerability, of an entity. Either `policy` or `vulnerability` is set.',
+        additionalProperties: false,
+        required: [
+          'id',
+          'type',
+          'entityRef',
+          'source',
+          'scope',
+          'severity',
+          'occurrences',
+          'state',
+          'firstSeenAt',
+          'lastSeenAt',
+        ],
+        properties: {
+          id: {
+            type: 'string',
+          },
+          type: {
+            $ref: '#/components/schemas/FindingType',
+          },
+          entityRef: {
+            type: 'string',
+          },
+          source: {
+            type: 'string',
+          },
+          scope: {
+            type: 'string',
+          },
+          severity: {
+            $ref: '#/components/schemas/VulnerabilitySeverity',
+          },
+          policy: {
+            $ref: '#/components/schemas/PolicyReference',
+          },
+          vulnerability: {
+            $ref: '#/components/schemas/FindingVulnerability',
+          },
+          subject: {
+            type: 'string',
+          },
+          message: {
+            type: 'string',
+          },
+          occurrences: {
+            type: 'integer',
+            description: 'How many times the last report had it.',
+          },
+          state: {
+            $ref: '#/components/schemas/FindingState',
+          },
+          firstSeenAt: {
+            type: 'string',
+            description: 'An ISO 8601 timestamp.',
+          },
+          lastSeenAt: {
+            type: 'string',
+            description: 'An ISO 8601 timestamp.',
+          },
+          resolvedAt: {
+            type: 'string',
+            description: 'An ISO 8601 timestamp.',
+          },
+          reopenedAt: {
+            type: 'string',
+            description:
+              'When it was last found again after it was resolved, as an ISO 8601 timestamp.',
+          },
+        },
+      },
+      FindingList: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['items', 'totalCount'],
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/Finding',
             },
           },
           totalCount: {

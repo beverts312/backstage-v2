@@ -28,5 +28,7 @@ export {
   policyIdSchema,
   POLICY_STATE_CHANGES,
 } from './policies';
+export { complianceOf, policyAppliesTo, policyStatus } from './posture';
+export type { PolicyCheck } from './posture';
 export { VULNERABILITY_SEVERITIES, reportSchema } from './reports';
 export * from './schema/openapi';

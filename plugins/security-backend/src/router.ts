@@ -14,13 +14,23 @@ import {
   policyContentSchema,
   policyIdSchema,
   reportSchema,
+  securityFindingReadPermission,
   securityPolicyManagePermission,
   securityPolicyReadPermission,
   securityReportCreatePermission,
 } from '@beverts312/backstage-plugin-security-common';
+import { createConditionTransformer } from '@backstage/plugin-permission-node';
+import { stringifyEntityRef } from '@backstage/catalog-model';
 import express, { Request, Router } from 'express';
 import { z } from 'zod';
+import { isApplicationKind } from './catalog/entities';
 import { PolicyStore } from './database/PolicyStore';
+import {
+  isEntityOwner,
+  SecurityEntityAccess,
+  SecurityEntityFilter,
+} from './permissions';
+import { PostureService } from './posture/PostureService';
 import { ReportIngestor } from './reports/ReportIngestor';
 import { createOpenApiRouter } from './schema/openapi';
 
@@ -60,9 +70,11 @@ export async function createRouter(options: {
   httpAuth: HttpAuthService;
   permissions: PermissionsService;
   policies: PolicyStore;
+  posture: PostureService;
   reports: ReportIngestor;
 }): Promise<Router> {
-  const { auditor, httpAuth, permissions, policies, reports } = options;
+  const { auditor, httpAuth, permissions, policies, posture, reports } =
+    options;
   const reportBody = express.json({ limit: REPORT_BODY_LIMIT });
   const router = await createOpenApiRouter({
     middleware: [
@@ -84,6 +96,45 @@ export async function createRouter(options: {
     if (decision.result !== AuthorizeResult.ALLOW) {
       throw new NotAllowedError(`You are not allowed to ${action}`);
     }
+  }
+
+  const toEntityFilter = createConditionTransformer<
+    SecurityEntityFilter,
+    [typeof isEntityOwner]
+  >([isEntityOwner]);
+
+  /** Which entities the caller may see the findings of. */
+  async function authorizeFindings(
+    req: Request<any, any, any, any>,
+  ): Promise<SecurityEntityAccess> {
+    const [decision] = await permissions.authorizeConditional(
+      [{ permission: securityFindingReadPermission }],
+      { credentials: await httpAuth.credentials(req) },
+    );
+    if (decision.result === AuthorizeResult.DENY) {
+      throw new NotAllowedError('You are not allowed to see findings');
+    }
+    return decision.result === AuthorizeResult.CONDITIONAL
+      ? toEntityFilter(decision.conditions)
+      : 'all';
+  }
+
+  /** The result for one entity, or an error if there is none. */
+  function found<T>(
+    result: T | undefined,
+    entityRef: string,
+    access: SecurityEntityAccess,
+  ): T {
+    if (result) {
+      return result;
+    }
+    if (access === 'all') {
+      throw new NotFoundError(`There is no entity '${entityRef}'`);
+    }
+    // The same for one that doesn't exist, as that isn't theirs to know.
+    throw new NotAllowedError(
+      `You are not allowed to see the findings of '${entityRef}'`,
+    );
   }
 
   const authorizeRead = async (req: Request<any, any, any, any>) =>
@@ -236,6 +287,70 @@ export async function createRouter(options: {
       await policies.listRevisions(req.params.policyId, {
         limit: Number(limit ?? 20),
         offset: Number(offset ?? 0),
+      }),
+    );
+  });
+
+  router.get('/overview', async (req, res) => {
+    res.json(await posture.getOverview(await authorizeFindings(req)));
+  });
+
+  router.get('/entities/:kind/:namespace/:name/posture', async (req, res) => {
+    const access = await authorizeFindings(req);
+    const entityRef = stringifyEntityRef(req.params);
+    res.json(
+      found(await posture.getEntity(entityRef, access), entityRef, access),
+    );
+  });
+
+  router.get(
+    '/applications/:kind/:namespace/:name/posture',
+    async (req, res) => {
+      const access = await authorizeFindings(req);
+      if (!isApplicationKind(req.params.kind)) {
+        throw new InputError('Only a System or Component is an application');
+      }
+      const entityRef = stringifyEntityRef(req.params);
+      res.json(
+        found(
+          await posture.getApplication(entityRef, access),
+          entityRef,
+          access,
+        ),
+      );
+    },
+  );
+
+  router.get('/findings', async (req, res) => {
+    const access = await authorizeFindings(req);
+    const { query } = req;
+    const firstSeenBefore = parseOrThrow(
+      z.iso
+        .datetime({ offset: true })
+        .transform(value => new Date(value))
+        .optional(),
+      query.firstSeenBefore,
+      'firstSeenBefore',
+    );
+    res.json(
+      await posture.listFindings({
+        entities: {
+          access,
+          entityRef: query.entityRef,
+          applicationRef: query.applicationRef,
+          ownerRefs: query.ownerRef,
+          kind: query.entityKind,
+          types: query.entityType,
+        },
+        state: query.state ?? 'open',
+        type: query.type,
+        severities: query.severity,
+        policyId: query.policyId,
+        vulnerabilityId: query.vulnerabilityId,
+        firstSeenBefore,
+        sort: query.sort ?? 'severity',
+        limit: Number(query.limit ?? 100),
+        offset: Number(query.offset ?? 0),
       }),
     );
   });

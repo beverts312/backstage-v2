@@ -10,7 +10,7 @@ import { CatalogService } from '@backstage/plugin-catalog-node';
 import { durationToMilliseconds } from '@backstage/types';
 import { SECURITY_ENTITY_KINDS } from '@beverts312/backstage-plugin-security-common';
 import { EntityStore } from '../database/EntityStore';
-import { ENTITY_FIELDS, applicationMembers, ownersOf, refOf } from './entities';
+import { ENTITY_FIELDS, applicationMembers, recordOf, refOf } from './entities';
 
 const SCHEDULE_KEY = 'security.catalog.schedule';
 const DELETE_AFTER_KEY = 'security.catalog.deleteRemovedAfter';
@@ -73,10 +73,7 @@ export class CatalogSync {
     const all = [...found.values()];
     const { added, removed } = await entities.applySnapshot({
       startedAt,
-      entities: all.map(entity => ({
-        entityRef: refOf(entity),
-        ownerRefs: ownersOf(entity),
-      })),
+      entities: all.map(recordOf),
       members: applicationMembers(all),
     });
     const deleted = await entities.deleteRemovedBefore(

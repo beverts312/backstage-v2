@@ -16,7 +16,7 @@ import { EntityStore } from '../database/EntityStore';
 import {
   ENTITY_FIELDS,
   isSecurityEntityKind,
-  ownersOf,
+  recordOf,
   refOf,
 } from './entities';
 
@@ -85,12 +85,9 @@ export class TargetResolver {
       );
     }
 
-    const entityRef = refOf(entities[0]);
-    await this.options.entities.saveEntity({
-      entityRef,
-      ownerRefs: ownersOf(entities[0]),
-    });
-    return entityRef;
+    const record = recordOf(entities[0]);
+    await this.options.entities.saveEntity(record);
+    return record.entityRef;
   }
 
   private async find(

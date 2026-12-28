@@ -88,6 +88,65 @@ export type UpdatePolicy = {
   body: UpdatePolicyRequest;
   response: Policy | Error | Error;
 };
+import { ApplicationPosture } from '../models/ApplicationPosture.model';
+import { EntityPosture } from '../models/EntityPosture.model';
+import { FindingList } from '../models/FindingList.model';
+import { FindingSort } from '../models/FindingSort.model';
+import { FindingState } from '../models/FindingState.model';
+import { FindingType } from '../models/FindingType.model';
+import { Overview } from '../models/Overview.model';
+import { VulnerabilitySeverity } from '../models/VulnerabilitySeverity.model';
+
+/**
+ * @public
+ */
+export type GetApplicationPosture = {
+  path: {
+    kind: string;
+    namespace: string;
+    name: string;
+  };
+  response: ApplicationPosture | Error;
+};
+/**
+ * @public
+ */
+export type GetEntityPosture = {
+  path: {
+    kind: string;
+    namespace: string;
+    name: string;
+  };
+  response: EntityPosture | Error;
+};
+/**
+ * @public
+ */
+export type GetOverview = {
+  response: Overview | Error;
+};
+/**
+ * @public
+ */
+export type ListFindings = {
+  query: {
+    state?: FindingState;
+    type?: FindingType;
+    severity?: Array<VulnerabilitySeverity>;
+    policyId?: string;
+    vulnerabilityId?: string;
+    entityRef?: string;
+    applicationRef?: string;
+    ownerRef?: Array<string>;
+    entityKind?: 'Component' | 'System' | 'API' | 'Resource';
+    entityType?: Array<string>;
+    firstSeenBefore?: string;
+    sort?: FindingSort;
+    limit?: number;
+    offset?: number;
+  };
+  response: FindingList | Error;
+};
 import { CreateReportRequest } from '../models/CreateReportRequest.model';
 import { ReportReceipt } from '../models/ReportReceipt.model';
 
@@ -113,6 +172,14 @@ export type EndpointMap = {
   '#get|/policies/{policyId}/revisions': ListPolicyRevisions;
 
   '#put|/policies/{policyId}': UpdatePolicy;
+
+  '#get|/applications/{kind}/{namespace}/{name}/posture': GetApplicationPosture;
+
+  '#get|/entities/{kind}/{namespace}/{name}/posture': GetEntityPosture;
+
+  '#get|/overview': GetOverview;
+
+  '#get|/findings': ListFindings;
 
   '#post|/reports': CreateReport;
 };

@@ -12,6 +12,8 @@ Shared contract for the Security plugin.
   `policyAcceptsResults` says whether a state takes results.
 - **Reports**: `reportSchema` validates them, so a scanner can check its own
   before it sends them.
+- **Compliance**: `policyAppliesTo`, `policyStatus` and `complianceOf` are the
+  rules in [security-backend](../security-backend/README.md#compliance).
 - **API client**: `DefaultApiClient`, generated from the spec in
   [security-backend](../security-backend/README.md). Run `yarn generate` there
   after changing it.

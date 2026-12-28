@@ -98,6 +98,16 @@ share `orders-db`. None of these CVEs and packages exist.
 The admin is in `security-admins`. Alice owns `status-page` and `payments-worker`,
 but not the resources they depend on. Bob owns nothing.
 
+To see how `payments-worker` does, first as the admin and then as Alice, who can't
+see the resources it depends on:
+
+```sh
+for user in admin alice; do
+  curl -H "Authorization: Bearer mock-user-token:{\"sub\":\"user:default/$user\"}" \
+    http://localhost:7007/api/security/applications/component/default/payments-worker/posture
+done
+```
+
 To scan them all again, with the backend running:
 
 ```sh

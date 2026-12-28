@@ -19,6 +19,14 @@ import { PolicySeverity } from '../models/PolicySeverity.model';
 import { PolicyState } from '../models/PolicyState.model';
 import { PolicyTargetKind } from '../models/PolicyTargetKind.model';
 import { UpdatePolicyRequest } from '../models/UpdatePolicyRequest.model';
+import { ApplicationPosture } from '../models/ApplicationPosture.model';
+import { EntityPosture } from '../models/EntityPosture.model';
+import { FindingList } from '../models/FindingList.model';
+import { FindingSort } from '../models/FindingSort.model';
+import { FindingState } from '../models/FindingState.model';
+import { FindingType } from '../models/FindingType.model';
+import { Overview } from '../models/Overview.model';
+import { VulnerabilitySeverity } from '../models/VulnerabilitySeverity.model';
 import { CreateReportRequest } from '../models/CreateReportRequest.model';
 import { ReportReceipt } from '../models/ReportReceipt.model';
 
@@ -102,6 +110,51 @@ export type UpdatePolicy = {
     policyId: string;
   };
   body: UpdatePolicyRequest;
+};
+/**
+ * @public
+ */
+export type GetApplicationPosture = {
+  path: {
+    kind: string;
+    namespace: string;
+    name: string;
+  };
+};
+/**
+ * @public
+ */
+export type GetEntityPosture = {
+  path: {
+    kind: string;
+    namespace: string;
+    name: string;
+  };
+};
+/**
+ * @public
+ */
+export type GetOverview = {};
+/**
+ * @public
+ */
+export type ListFindings = {
+  query: {
+    state?: FindingState;
+    type?: FindingType;
+    severity?: Array<VulnerabilitySeverity>;
+    policyId?: string;
+    vulnerabilityId?: string;
+    entityRef?: string;
+    applicationRef?: string;
+    ownerRef?: Array<string>;
+    entityKind?: 'Component' | 'System' | 'API' | 'Resource';
+    entityType?: Array<string>;
+    firstSeenBefore?: string;
+    sort?: FindingSort;
+    limit?: number;
+    offset?: number;
+  };
 };
 /**
  * @public
@@ -315,6 +368,129 @@ export class DefaultApiClient {
       },
       method: 'PUT',
       body: JSON.stringify(request.body),
+    });
+  }
+
+  /**
+   * Roll up a system or component with its parts, and the resources that these directly depend on. Requires `security.finding.read` on it.
+   * @param kind -
+   * @param namespace -
+   * @param name -
+   */
+  public async getApplicationPosture(
+    // @ts-ignore
+    request: GetApplicationPosture,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<ApplicationPosture>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/applications/{kind}/{namespace}/{name}/posture`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      kind: request.path.kind,
+      namespace: request.path.namespace,
+      name: request.path.name,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Get the status of every enabled policy that applies to an entity, without its parts. Requires `security.finding.read` on it.
+   * @param kind -
+   * @param namespace -
+   * @param name -
+   */
+  public async getEntityPosture(
+    // @ts-ignore
+    request: GetEntityPosture,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<EntityPosture>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/entities/{kind}/{namespace}/{name}/posture`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      kind: request.path.kind,
+      namespace: request.path.namespace,
+      name: request.path.name,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Count what the caller may see, across all entities. Requires `security.finding.read`.
+   */
+  public async getOverview(
+    // @ts-ignore
+    request: GetOverview,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<Overview>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/overview`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Only has failures of policies that are enabled and apply to the entity, and all vulnerabilities.
+   * List the findings that the caller may see. Requires `security.finding.read`.
+   * @param state - Open ones if left out.
+   * @param type -
+   * @param severity - Only findings with one of these severities.
+   * @param policyId - The ID of a policy, ignoring case. Not an alias.
+   * @param vulnerabilityId - The CVE or GHSA ID of a vulnerability, or another.
+   * @param entityRef - Only findings of this entity, without its parts.
+   * @param applicationRef - Only findings of this system or component, its parts, and the resources that these directly depend on.
+   * @param ownerRef - Only findings of entities with one of these owners.
+   * @param entityKind - Only findings of entities of this kind.
+   * @param entityType - Only findings of entities with one of these &#x60;spec.type&#x60;s.
+   * @param firstSeenBefore - Only findings that were first found before this ISO 8601 timestamp.
+   * @param sort -
+   * @param limit -
+   * @param offset -
+   */
+  public async listFindings(
+    // @ts-ignore
+    request: ListFindings,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<FindingList>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/findings{?state,type,severity*,policyId,vulnerabilityId,entityRef,applicationRef,ownerRef*,entityKind,entityType*,firstSeenBefore,sort,limit,offset}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      ...request.query,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
     });
   }
 

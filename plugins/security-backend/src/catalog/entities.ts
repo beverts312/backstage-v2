@@ -7,9 +7,14 @@ import {
   stringifyEntityRef,
 } from '@backstage/catalog-model';
 import { SECURITY_ENTITY_KINDS } from '@beverts312/backstage-plugin-security-common';
+import type { EntityRecord } from '../database/EntityStore';
 
 /** The kinds that are applications, and so roll up their members. */
 const APPLICATION_KINDS = ['component', 'system'];
+
+export function isApplicationKind(kind: string): boolean {
+  return APPLICATION_KINDS.includes(kind.toLowerCase());
+}
 
 /** The entity fields that everything here needs. */
 export const ENTITY_FIELDS = [
@@ -17,6 +22,8 @@ export const ENTITY_FIELDS = [
   'metadata.name',
   'metadata.namespace',
   'relations',
+  'spec.type',
+  'spec.vendor',
 ];
 
 export function isSecurityEntityKind(kind: string): boolean {
@@ -42,6 +49,18 @@ export function ownersOf(entity: Entity): string[] {
   return targetsOf(entity, RELATION_OWNED_BY);
 }
 
+/** What the plugin copies of an entity. */
+export function recordOf(entity: Entity): EntityRecord {
+  const read = (value: unknown) =>
+    typeof value === 'string' && value ? value.toLowerCase() : undefined;
+  return {
+    entityRef: refOf(entity),
+    ownerRefs: ownersOf(entity),
+    type: read(entity.spec?.type),
+    vendor: read(entity.spec?.vendor),
+  };
+}
+
 /**
  * What each system and component is made of: its parts, and the resources that
  * it and its parts directly depend on. Another component that it depends on is
@@ -57,7 +76,7 @@ export function applicationMembers(
     );
 
   return entities.flatMap(application => {
-    if (!APPLICATION_KINDS.includes(application.kind.toLowerCase())) {
+    if (!isApplicationKind(application.kind)) {
       return [];
     }
     const applicationRef = refOf(application);

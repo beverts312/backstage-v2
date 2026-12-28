@@ -12,11 +12,13 @@ import { TargetResolver } from './catalog/TargetResolver';
 import { EntityStore } from './database/EntityStore';
 import { applyDatabaseMigrations } from './database/migrations';
 import { PolicyStore } from './database/PolicyStore';
+import { PostureStore } from './database/PostureStore';
 import { ReportStore } from './database/ReportStore';
 import {
   securityEntityPermissionResourceRef,
   securityEntityRules,
 } from './permissions';
+import { PostureService, readStaleAfterMs } from './posture/PostureService';
 import { ReportIngestor } from './reports/ReportIngestor';
 import { applyRetention, readRetentionConfig } from './reports/retention';
 import { createRouter } from './router';
@@ -59,6 +61,7 @@ export const securityPlugin = createBackendPlugin({
         const { schedule, deleteRemovedAfterMs } =
           readCatalogSyncConfig(config);
         const retention = readRetentionConfig(config);
+        const staleAfterMs = readStaleAfterMs(config);
         const knex = await database.getClient();
         if (!database.migrations?.skip) {
           await applyDatabaseMigrations(knex);
@@ -101,6 +104,10 @@ export const securityPlugin = createBackendPlugin({
             httpAuth,
             permissions,
             policies,
+            posture: new PostureService({
+              store: new PostureStore(knex),
+              staleAfterMs,
+            }),
             reports: new ReportIngestor({
               policies,
               reports,
