@@ -5,7 +5,10 @@ import {
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { failure } from './__testUtils__';
-import { policy, renderPage as render } from './__testUtils__/renderPage';
+import { policy, renderPage } from './__testUtils__/renderPage';
+
+const render: typeof renderPage = (overrides, options) =>
+  renderPage(overrides, { path: '/security/policies', ...options });
 
 const item = (
   id: string,

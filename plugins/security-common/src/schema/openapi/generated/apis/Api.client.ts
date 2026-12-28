@@ -28,12 +28,14 @@ import { PolicyState } from '../models/PolicyState.model';
 import { PolicyTargetKind } from '../models/PolicyTargetKind.model';
 import { UpdatePolicyRequest } from '../models/UpdatePolicyRequest.model';
 import { ApplicationPosture } from '../models/ApplicationPosture.model';
+import { Compliance } from '../models/Compliance.model';
 import { EntityPosture } from '../models/EntityPosture.model';
 import { FindingList } from '../models/FindingList.model';
 import { FindingSort } from '../models/FindingSort.model';
 import { FindingState } from '../models/FindingState.model';
 import { FindingType } from '../models/FindingType.model';
 import { Overview } from '../models/Overview.model';
+import { PostureSummaryList } from '../models/PostureSummaryList.model';
 import { VulnerabilitySeverity } from '../models/VulnerabilitySeverity.model';
 import { CreateReportRequest } from '../models/CreateReportRequest.model';
 import { ReportReceipt } from '../models/ReportReceipt.model';
@@ -184,6 +186,19 @@ export type GetEntityPosture = {
  * @public
  */
 export type GetOverview = {};
+/**
+ * @public
+ */
+export type ListEntities = {
+  query: {
+    compliance?: Array<Compliance>;
+    kind?: Array<'Component' | 'System' | 'API' | 'Resource'>;
+    type?: Array<string>;
+    ownerRef?: Array<string>;
+    limit?: number;
+    offset?: number;
+  };
+};
 /**
  * @public
  */
@@ -629,6 +644,38 @@ export class DefaultApiClient {
     const uriTemplate = `/overview`;
 
     const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Counts as in the overview: systems and components with their parts and the resources that these directly depend on. The filters are about the entities themselves, not about their parts.
+   * List how the entities that the caller may see do, worst first. Requires `security.finding.read`.
+   * @param compliance - Only entities with one of these.
+   * @param kind - Only entities of one of these kinds.
+   * @param type - Only entities with one of these &#x60;spec.type&#x60;s.
+   * @param ownerRef - Only entities with one of these owners.
+   * @param limit -
+   * @param offset -
+   */
+  public async listEntities(
+    // @ts-ignore
+    request: ListEntities,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<PostureSummaryList>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/entities{?compliance*,kind*,type*,ownerRef*,limit,offset}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      ...request.query,
+    });
 
     return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
       headers: {

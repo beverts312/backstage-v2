@@ -16,7 +16,9 @@ import { RiShieldCheckLine } from '@remixicon/react';
 import { SecurityClient, securityApiRef } from './api';
 import { postureLoaderOf } from './posture';
 import {
+  entitiesRouteRef,
   exemptionsRouteRef,
+  findingsRouteRef,
   policiesRouteRef,
   policyRouteRef,
   rootRouteRef,
@@ -34,7 +36,7 @@ export const securityApi = ApiBlueprint.make({
     }),
 });
 
-/** The policies, their editor and the exemptions. Also a sidebar item. */
+/** The overview, findings, entities, policies and exemptions. Also a sidebar item. */
 export const securityPage = PageBlueprint.make({
   params: {
     path: '/security',
@@ -77,9 +79,10 @@ export const securityContent = EntityContentBlueprint.makeWithOverrides({
 
 /**
  * Frontend plugin that shows on entity pages how applications and
- * infrastructure do on security policies, and which CVEs they have. The
- * policies have a page, where admins import and edit them, and so do the
- * exemptions, which owners request and admins decide about.
+ * infrastructure do on security policies, and which CVEs they have. Its own pages
+ * have an overview, all findings and entities with filters, the policies, which
+ * admins import and edit, and the exemptions, which owners request and admins
+ * decide about.
  *
  * @public
  */
@@ -88,6 +91,8 @@ export const securityPlugin = createFrontendPlugin({
   info: { packageJson: () => import('../package.json') },
   routes: {
     root: rootRouteRef,
+    findings: findingsRouteRef,
+    entities: entitiesRouteRef,
     policies: policiesRouteRef,
     policy: policyRouteRef,
     exemptions: exemptionsRouteRef,

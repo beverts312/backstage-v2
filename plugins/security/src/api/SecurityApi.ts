@@ -9,13 +9,16 @@ import {
   ExemptionList,
   FindingList,
   ImportPoliciesRequest,
+  ListEntities,
   ListExemptions,
   ListFindings,
   ListPolicies,
+  Overview,
   Policy,
   PolicyImportResult,
   PolicyList,
   PolicyRevisionList,
+  PostureSummaryList,
   RequestExemptionRequest,
   UpdatePolicyRequest,
 } from '@beverts312/backstage-plugin-security-common';
@@ -30,6 +33,10 @@ export interface SecurityApi {
   getEntityPosture(entityRef: string): Promise<EntityPosture>;
   /** A system or component, with its parts and the resources they use. */
   getApplicationPosture(entityRef: string): Promise<ApplicationPosture>;
+  /** Counts over all entities whose findings the user may see. */
+  getOverview(): Promise<Overview>;
+  /** Those same entities, worst first. */
+  listEntities(query: ListEntities['query']): Promise<PostureSummaryList>;
   listFindings(query: ListFindings['query']): Promise<FindingList>;
   getPolicy(id: string): Promise<Policy>;
   listPolicies(query: ListPolicies['query']): Promise<PolicyList>;

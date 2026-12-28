@@ -145,12 +145,14 @@ export type UpdatePolicy = {
   response: Policy | Error | Error;
 };
 import { ApplicationPosture } from '../models/ApplicationPosture.model';
+import { Compliance } from '../models/Compliance.model';
 import { EntityPosture } from '../models/EntityPosture.model';
 import { FindingList } from '../models/FindingList.model';
 import { FindingSort } from '../models/FindingSort.model';
 import { FindingState } from '../models/FindingState.model';
 import { FindingType } from '../models/FindingType.model';
 import { Overview } from '../models/Overview.model';
+import { PostureSummaryList } from '../models/PostureSummaryList.model';
 import { VulnerabilitySeverity } from '../models/VulnerabilitySeverity.model';
 
 /**
@@ -180,6 +182,20 @@ export type GetEntityPosture = {
  */
 export type GetOverview = {
   response: Overview | Error;
+};
+/**
+ * @public
+ */
+export type ListEntities = {
+  query: {
+    compliance?: Array<Compliance>;
+    kind?: Array<'Component' | 'System' | 'API' | 'Resource'>;
+    type?: Array<string>;
+    ownerRef?: Array<string>;
+    limit?: number;
+    offset?: number;
+  };
+  response: PostureSummaryList | Error;
 };
 /**
  * @public
@@ -245,6 +261,8 @@ export type EndpointMap = {
   '#get|/entities/{kind}/{namespace}/{name}/posture': GetEntityPosture;
 
   '#get|/overview': GetOverview;
+
+  '#get|/entities': ListEntities;
 
   '#get|/findings': ListFindings;
 

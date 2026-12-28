@@ -1,17 +1,15 @@
 # @beverts312/backstage-plugin-security
 
-Shows on the entity pages of components, systems and resources how they do on
-your security policies, and which CVEs they have. Built on the new frontend
-system. It is the frontend of
+Shows how the components, systems and resources of your catalog do on your
+security policies, and which CVEs they have: all together at `/security`, and on
+their entity pages. Built on the new frontend system. It is the frontend of
 [`security-backend`](../security-backend/README.md), which has the policies and
 takes the reports of scanners.
 
-![The Security tab of a system](docs/tab.png)
+![The overview](docs/overview.png)
 
-It is at its start (see
-[the epic](https://github.com/beverts312/backstage-v2/issues/278)). Admins can
-import and edit policies, and owners can request exemptions, but there is no page
-yet with all findings at once.
+There is no page yet for each CVE, nor for frameworks and their controls (see
+[the epic](https://github.com/beverts312/backstage-v2/issues/278)).
 
 ## Installation
 
@@ -28,14 +26,35 @@ Apps that use package discovery (`app.packages: all`) pick it up automatically.
 
 | Extension                      | Shows                                                                                                             |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `page:security`                | the policies and exemptions, at `/security`. Also a sidebar item                                                  |
+| `page:security`                | the overview, findings, entities, policies and exemptions, at `/security`. Also a sidebar item                    |
 | `entity-card:security/posture` | whether the entity is compliant, with failing policies and CVEs by severity                                       |
 | `entity-content:security`      | a tab with each policy, open findings, CVEs, exemptions, and scans that failed. A policy opens with how to fix it |
 
 For systems and components, both count their parts and the resources that those
 depend on, and the tab has the results of each part.
 
+![The Security tab of a system](docs/tab.png)
+
 ![The card on the overview](docs/card.png)
+
+### Overview, findings and entities
+
+`/security` has what needs attention: how many entities are compliant, the open
+findings by severity, the worst systems, components and resources, and the oldest
+findings. Each number opens the list that it counts:
+
+- `/security/findings` has open failures and CVEs. Its filters are the type,
+  severity, policy, owner, kind and `spec.type` of the entity, how long ago it was
+  first seen, and whether it is exempt.
+- `/security/entities` has how each entity does, worst first. Its filters are the
+  compliance, kind, `spec.type` and owner. A system or component counts with its
+  parts, but the filters are about the entity itself.
+
+The filters are in the URL, so a list can be bookmarked and shared. Everyone only
+sees the entities whose findings they may see, and the numbers only count those.
+So owners have the same pages, about what they own.
+
+![The findings](docs/findings.png)
 
 ### Policies
 

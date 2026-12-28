@@ -12,13 +12,16 @@ import {
   ExemptionList,
   FindingList,
   ImportPoliciesRequest,
+  ListEntities,
   ListExemptions,
   ListFindings,
   ListPolicies,
+  Overview,
   Policy,
   PolicyImportResult,
   PolicyList,
   PolicyRevisionList,
+  PostureSummaryList,
   RequestExemptionRequest,
   UpdatePolicyRequest,
 } from '@beverts312/backstage-plugin-security-common';
@@ -56,6 +59,16 @@ export class SecurityClient implements SecurityApi {
   async getApplicationPosture(entityRef: string): Promise<ApplicationPosture> {
     const path = parseEntityRef(entityRef);
     return bodyOf(await this.client.getApplicationPosture({ path }));
+  }
+
+  async getOverview(): Promise<Overview> {
+    return bodyOf(await this.client.getOverview({}));
+  }
+
+  async listEntities(
+    query: ListEntities['query'],
+  ): Promise<PostureSummaryList> {
+    return bodyOf(await this.client.listEntities({ query }));
   }
 
   async listFindings(query: ListFindings['query']): Promise<FindingList> {

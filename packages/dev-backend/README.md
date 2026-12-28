@@ -105,9 +105,8 @@ request for `EX_CODE_01` on `status-page` waits for the admin.
 The admin is in `security-admins`. Alice owns `status-page` and `payments-worker`,
 but not the resources they depend on. Bob owns nothing.
 
-Run `yarn start` in `plugins/security` to see all this on the entity pages, for
-example at `/catalog/default/system/payments/security`, and the policies at
-`/security/policies`, and the exemptions at `/security/exemptions`.
+Run `yarn start` in `plugins/security` to see all this at `/security`, and on the
+entity pages, for example at `/catalog/default/system/payments/security`.
 
 To try the import there as the admin, choose `examples/security-import.yaml`. It
 adds a policy, skips the retired one, and asks what to do with `EX_DB_01`, as that
