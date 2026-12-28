@@ -11,6 +11,7 @@ import {
 } from '@aws-sdk/client-dynamodb';
 import {
   EC2Client,
+  Instance,
   paginateDescribeInstances,
   paginateDescribeSubnets,
   paginateDescribeVpcPeeringConnections,
@@ -18,6 +19,7 @@ import {
 } from '@aws-sdk/client-ec2';
 import { ECRClient, paginateDescribeRepositories } from '@aws-sdk/client-ecr';
 import {
+  Cluster,
   DescribeClusterCommand,
   EKSClient,
   paginateListClusters,
@@ -25,6 +27,7 @@ import {
 import {
   DescribeTargetHealthCommand,
   ElasticLoadBalancingV2Client,
+  LoadBalancer,
   TargetGroup,
   paginateDescribeLoadBalancers,
   paginateDescribeTargetGroups,
@@ -44,6 +47,7 @@ import {
   paginateListKeys,
 } from '@aws-sdk/client-kms';
 import {
+  EventSourceMappingConfiguration,
   LambdaClient,
   paginateListEventSourceMappings,
   paginateListFunctions,
@@ -68,6 +72,15 @@ import {
   paginateListQueues,
 } from '@aws-sdk/client-sqs';
 import { ExternalRef } from '@beverts312/backstage-plugin-cloud-resources-import';
+import { apiGateways } from './apiGateways';
+import {
+  containerServices,
+  ecsClusters,
+  filesystems,
+  streams,
+  warehouses,
+} from './data';
+import { firewalls, gateways, privateEndpoints } from './networking';
 import { ClientConfig } from './session';
 import {
   Found,
@@ -90,17 +103,24 @@ export interface RegionContext {
   arn(service: string): string;
   types: ReadonlySet<string>;
   includeDefaultVpcs: boolean;
+  includeFsx: boolean;
   networks(): Promise<Networks>;
   keys(): Promise<Keys>;
+  instances(): Promise<Instance[]>;
+  loadBalancers(): Promise<LoadBalancer[]>;
+  eksClusters(): Promise<Cluster[]>;
+  eventSources(): Promise<EventSourceMappingConfiguration[]>;
 }
 
-type Scanner = (ctx: RegionContext) => Promise<Found[]>;
+export type Scanner = (ctx: RegionContext) => Promise<Found[]>;
 
 /** The VPCs and subnets here, for resources that are in them. */
 export interface Networks {
   found: Found[];
   network(id?: string): ExternalRef | undefined;
   subnet(id?: string): ExternalRef | undefined;
+  /** Like `network`, for a VPC that can be in another account. */
+  networkOf(id?: string, owner?: string): ExternalRef | undefined;
 }
 
 /** Reads the VPCs and subnets. Default ones are left out unless asked for. */
@@ -135,6 +155,10 @@ export async function readNetworks(ctx: RegionContext): Promise<Networks> {
   return {
     network: id => ref(networkIds.get(id ?? '')),
     subnet: id => ref(subnetIds.get(id ?? '')),
+    networkOf: (id, vpcOwner = owner) =>
+      vpcOwner === owner
+        ? ref(networkIds.get(id ?? ''))
+        : ref(id && vpcArn(id, vpcOwner)),
     found: [
       ...kept
         .filter(v => !v.OwnerId || v.OwnerId === owner)
@@ -182,6 +206,54 @@ export async function readNetworks(ctx: RegionContext): Promise<Networks> {
     ],
   };
 }
+
+/** Reads the EC2 instances, without the ones that are gone. */
+export async function readInstances(ctx: RegionContext): Promise<Instance[]> {
+  const client = new EC2Client(ctx.config);
+  const reservations = await all(
+    paginateDescribeInstances({ client }, {}),
+    page => page.Reservations,
+  );
+  return reservations
+    .flatMap(r => r.Instances ?? [])
+    .filter(
+      i => !['terminated', 'shutting-down'].includes(i.State?.Name ?? ''),
+    );
+}
+
+/** Reads the Application, Network and Gateway Load Balancers. */
+export const readLoadBalancers = (ctx: RegionContext) =>
+  all(
+    paginateDescribeLoadBalancers(
+      { client: new ElasticLoadBalancingV2Client(ctx.config) },
+      {},
+    ),
+    page => page.LoadBalancers,
+  );
+
+/** Reads the EKS clusters. */
+export async function readEksClusters(ctx: RegionContext): Promise<Cluster[]> {
+  const client = new EKSClient(ctx.config);
+  const names = await all(
+    paginateListClusters({ client }, {}),
+    page => page.clusters,
+  );
+  return mapLimit(
+    names,
+    async name =>
+      (await client.send(new DescribeClusterCommand({ name }))).cluster!,
+  );
+}
+
+/** Reads what Lambda functions poll. */
+export const readEventSources = (ctx: RegionContext) =>
+  all(
+    paginateListEventSourceMappings(
+      { client: new LambdaClient(ctx.config) },
+      {},
+    ),
+    page => page.EventSourceMappings,
+  );
 
 /** The keys here, for resources that are encrypted with them. */
 export interface Keys {
@@ -456,42 +528,37 @@ const topics: Scanner = async ctx => {
   }));
 };
 
-const clusters: Scanner = async ctx => {
-  const client = new EKSClient(ctx.config);
-  const names = await all(
-    paginateListClusters({ client }, {}),
-    page => page.clusters,
-  );
-  if (!names.length) return [];
+const eksClusters: Scanner = async ctx => {
+  const listed = await ctx.eksClusters();
+  if (!listed.length) return [];
   const networks = await ctx.networks();
-  return mapLimit(names, async name => {
-    const { cluster } = await client.send(new DescribeClusterCommand({ name }));
-    const vpc = cluster!.resourcesVpcConfig;
+  return listed.map(cluster => {
+    const vpc = cluster.resourcesVpcConfig;
     return {
       type: 'cluster',
-      externalId: cluster!.arn!,
-      name,
+      externalId: cluster.arn!,
+      name: cluster.name!,
       spec: {
-        kubernetesVersion: cluster!.version,
-        endpoint: cluster!.endpoint,
+        kubernetesVersion: cluster.version,
+        endpoint: cluster.endpoint,
       },
       references: refs({
         network: networks.network(vpc?.vpcId),
         subnets: vpc?.subnetIds?.map(networks.subnet),
       }),
-      tags: cluster!.tags,
+      tags: cluster.tags,
     };
   });
 };
+
+const clusters: Scanner = async ctx =>
+  (await Promise.all([eksClusters(ctx), ecsClusters(ctx)])).flat();
 
 const functions: Scanner = async ctx => {
   const client = new LambdaClient(ctx.config);
   const [listed, sources, networks] = await Promise.all([
     all(paginateListFunctions({ client }, {}), page => page.Functions),
-    all(
-      paginateListEventSourceMappings({ client }, {}),
-      page => page.EventSourceMappings,
-    ),
+    ctx.eventSources(),
     ctx.networks(),
   ]);
   return listed.map(f => ({
@@ -506,7 +573,7 @@ const functions: Scanner = async ctx => {
           s => s.FunctionArn && functionArn(s.FunctionArn) === f.FunctionArn,
         )
         .map(({ EventSourceArn }) =>
-          // Streams and Kafka aren't imported. A table's stream is its table.
+          // Streams list their consumers instead. A table's stream is its table.
           /:(sqs|dynamodb):/.test(EventSourceArn ?? '')
             ? ref(EventSourceArn!.replace(/\/stream\/.*$/, ''))
             : undefined,
@@ -572,10 +639,7 @@ const certificates: Scanner = async ctx => {
 const loadBalancers: Scanner = async ctx => {
   const client = new ElasticLoadBalancingV2Client(ctx.config);
   const [listed, groups] = await Promise.all([
-    all(
-      paginateDescribeLoadBalancers({ client }, {}),
-      page => page.LoadBalancers,
-    ),
+    ctx.loadBalancers(),
     all(
       paginateDescribeTargetGroups({ client }, {}),
       page => page.TargetGroups,
@@ -656,32 +720,28 @@ const secrets: Scanner = async ctx => {
 };
 
 const vms: Scanner = async ctx => {
-  const client = new EC2Client(ctx.config);
-  const [reservations, networks] = await Promise.all([
-    all(paginateDescribeInstances({ client }, {}), page => page.Reservations),
+  const [instances, networks] = await Promise.all([
+    ctx.instances(),
     ctx.networks(),
   ]);
-  return reservations
-    .flatMap(r => r.Instances ?? [])
-    .filter(i => !['terminated', 'shutting-down'].includes(i.State?.Name ?? ''))
-    .map(i => {
-      const tags = toTags(i.Tags);
-      return {
-        type: 'vm',
-        externalId: `${ctx.arn('ec2')}:instance/${i.InstanceId}`,
-        name: tags.Name || i.InstanceId!,
-        spec: {
-          machineType: i.InstanceType,
-          image: i.ImageId,
-          zone: i.Placement?.AvailabilityZone,
-        },
-        references: refs({
-          network: networks.network(i.VpcId),
-          subnet: networks.subnet(i.SubnetId),
-        }),
-        tags,
-      };
-    });
+  return instances.map(i => {
+    const tags = toTags(i.Tags);
+    return {
+      type: 'vm',
+      externalId: `${ctx.arn('ec2')}:instance/${i.InstanceId}`,
+      name: tags.Name || i.InstanceId!,
+      spec: {
+        machineType: i.InstanceType,
+        image: i.ImageId,
+        zone: i.Placement?.AvailabilityZone,
+      },
+      references: refs({
+        network: networks.network(i.VpcId),
+        subnet: networks.subnet(i.SubnetId),
+      }),
+      tags,
+    };
+  });
 };
 
 const networkType =
@@ -705,4 +765,12 @@ export const REGIONAL_SCANNERS: Partial<Record<Found['type'], Scanner>> = {
   secret: secrets,
   key: keys,
   vm: vms,
+  gateway: gateways,
+  firewall: firewalls,
+  'private-endpoint': privateEndpoints,
+  'api-gateway': apiGateways,
+  stream: streams,
+  'container-service': containerServices,
+  warehouse: warehouses,
+  filesystem: filesystems,
 };

@@ -18,7 +18,11 @@ import { Organization, readOrganization } from './organization';
 import {
   REGIONAL_SCANNERS,
   RegionContext,
+  readEksClusters,
+  readEventSources,
+  readInstances,
   readKeys,
+  readLoadBalancers,
   readNetworks,
 } from './regional';
 import { AwsCredentials, ClientConfig, Session, Sessions } from './session';
@@ -47,6 +51,7 @@ const accountId = z
  *   role: Importer          # default: OrganizationAccountAccessRole
  *   regions: [us-east-1]    # default: every region that is on by default
  *   includeDefaultVpcs: true # default: false
+ *   includeFsx: true        # default: false
  * ```
  *
  * @public
@@ -79,6 +84,8 @@ export const awsSourceSchema = z.looseObject({
     .min(1)
     .optional(),
   includeDefaultVpcs: z.boolean().default(false),
+  /** Import FSx file systems too, not only EFS. */
+  includeFsx: z.boolean().default(false),
 });
 
 /**
@@ -160,17 +167,22 @@ export function createAwsProvider(
     session: Session,
     region: string,
     types: ReadonlySet<string>,
-    includeDefaultVpcs: boolean,
+    include: Pick<RegionContext, 'includeDefaultVpcs' | 'includeFsx'>,
   ): Promise<Found[]> {
     const config = session.config(region);
     const ctx: RegionContext = {
       config,
       types,
-      includeDefaultVpcs,
+      includeDefaultVpcs: include.includeDefaultVpcs,
+      includeFsx: include.includeFsx,
       arn: service =>
         `arn:${session.partition}:${service}:${region}:${session.accountId}`,
       networks: once(() => readNetworks(ctx)),
       keys: once(() => readKeys(ctx)),
+      instances: once(() => readInstances(ctx)),
+      loadBalancers: once(() => readLoadBalancers(ctx)),
+      eksClusters: once(() => readEksClusters(ctx)),
+      eventSources: once(() => readEventSources(ctx)),
     };
     const scanners = Object.entries(REGIONAL_SCANNERS).filter(([type]) =>
       types.has(type),
@@ -272,7 +284,7 @@ export function createAwsProvider(
           id: `${account.id}/${region}`,
           description: `AWS account ${account.name} (${account.id}) in ${region}`,
           scan: inAccount(account, session =>
-            scanRegion(session, region, types, parsed.includeDefaultVpcs),
+            scanRegion(session, region, types, parsed),
           ),
         });
       }

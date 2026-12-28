@@ -13,7 +13,8 @@ sources:
   - vendor: cloudflare
     # Every default type but bucket, as R2 isn't enabled on the account, plus
     # dns-record, which is opt-in. Types that aren't
-    # listed aren't imported, so add new ones here.
+    # listed aren't imported, so add new ones here. For firewall, first give the
+    # token Zone WAF Read: without it, the whole scan fails.
     types:
       - account
       - dns-zone

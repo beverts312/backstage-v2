@@ -7,7 +7,7 @@ import {
 } from '@beverts312/backstage-plugin-cloud-resources-import';
 import { GoogleAuth } from 'google-auth-library';
 import { z } from 'zod';
-import { ASSET_MAPPINGS, ScopeIndex } from './assets';
+import { APIGEE, ASSET_MAPPINGS, Machine, ScopeIndex } from './assets';
 import { Asset, GoogleAuthHeaders, GoogleClient } from './client';
 import { GOOGLE_MAPPINGS } from './mappings';
 import { ResourceIds, lastSegment, regionOf } from './names';
@@ -20,6 +20,18 @@ const ORGANIZATION = 'cloudresourcemanager.googleapis.com/Organization';
 const SUBSCRIPTION = 'pubsub.googleapis.com/Subscription';
 const FUNCTION = 'cloudfunctions.googleapis.com/Function';
 const RUN_SERVICE = 'run.googleapis.com/Service';
+const ADDRESS = 'compute.googleapis.com/Address';
+const SERVICE_ATTACHMENT = 'compute.googleapis.com/ServiceAttachment';
+const INSTANCE = 'compute.googleapis.com/Instance';
+const CLUSTER = 'container.googleapis.com/Cluster';
+
+/**
+ * Types that Cloud Asset Inventory may not have everywhere yet. Asking for one
+ * it doesn't know fails the whole scan, so these are asked for in a way that
+ * leaves out the unknown ones.
+ */
+const MAYBE_UNKNOWN =
+  /^(apigateway|apigee|managedkafka)\.|\/(Router|VpnGateway|TargetVpnGateway|Firewall|\w*FirewallPolicy|ServiceAttachment|Address)$|^(bigquery|file)\./;
 
 const scopeSchema = z
   .string()
@@ -38,6 +50,7 @@ const scopeSchema = z
  *     - organizations/123456789012
  *     - folders/210987654321
  *     - projects/my-project
+ *   includeApigee: true     # default: false
  * ```
  *
  * @public
@@ -45,6 +58,8 @@ const scopeSchema = z
 export const googleSourceSchema = z.looseObject({
   vendor: z.literal(VENDOR),
   scopes: z.array(scopeSchema).min(1).optional(),
+  /** Import Apigee instances too, not only API Gateway. */
+  includeApigee: z.boolean().default(false),
 });
 
 /**
@@ -172,8 +187,51 @@ function findSubscribers(assets: Asset[], ids: ResourceIds) {
   return subscribers;
 }
 
+/** The VMs and clusters that firewall rules can apply to. */
+function findMachines(
+  assets: Asset[],
+  types: ReadonlySet<string>,
+  ids: ResourceIds,
+): Machine[] {
+  return assets.flatMap(({ assetType, name, resource }): Machine[] => {
+    const data = resource?.data ?? {};
+    const id = ids.fromFullName(name);
+    if (assetType === INSTANCE && types.has('vm')) {
+      if (data.labels && 'goog-gke-node' in data.labels) return [];
+      return [
+        {
+          id,
+          network: ids.compute(data.networkInterfaces?.[0]?.network)
+            ?.externalId,
+          tags: data.tags?.items ?? [],
+          serviceAccounts: (data.serviceAccounts ?? []).map(
+            (account: any) => account.email,
+          ),
+        },
+      ];
+    }
+    if (assetType === CLUSTER && types.has('cluster')) {
+      const pools: any[] = (data.nodePools ?? []).map((p: any) => p.config);
+      return [
+        {
+          id,
+          network: ids.compute(data.networkConfig?.network)?.externalId,
+          tags: pools.flatMap(config => config?.tags ?? []),
+          serviceAccounts: pools.flatMap(
+            config => config?.serviceAccount ?? [],
+          ),
+        },
+      ];
+    }
+    return [];
+  });
+}
+
 /** The asset types to ask for: the ones wanted, and the ones they need. */
-function assetTypesFor(types: ReadonlySet<string>): string[] {
+function assetTypesFor(
+  types: ReadonlySet<string>,
+  includeApigee: boolean,
+): string[] {
   // Projects are always needed, to turn their numbers into ids.
   const wanted = new Set([PROJECT]);
   if (types.has('account')) wanted.add(FOLDER).add(ORGANIZATION);
@@ -181,9 +239,23 @@ function assetTypesFor(types: ReadonlySet<string>): string[] {
   // To tell the Cloud Run services of functions apart.
   if (types.has('container-service')) wanted.add(FUNCTION);
   for (const [assetType, mapping] of Object.entries(ASSET_MAPPINGS)) {
-    if (types.has(mapping.type)) wanted.add(assetType);
+    if ([mapping.type, ...(mapping.otherTypes ?? [])].some(t => types.has(t))) {
+      wanted.add(assetType);
+    }
   }
-  return [...wanted].sort();
+  if (types.has('gateway')) wanted.add(ADDRESS);
+  if (types.has('private-endpoint')) wanted.add(SERVICE_ATTACHMENT);
+  if (!includeApigee) wanted.delete(APIGEE);
+
+  const maybe = [...wanted].filter(type => MAYBE_UNKNOWN.test(type)).sort();
+  if (!maybe.length) return [...wanted].sort();
+  // Asset types can be regular expressions, which only have to match one type
+  // that exists. Projects always do.
+  const certain = [...wanted].filter(t => t !== PROJECT && !maybe.includes(t));
+  return [
+    ...certain.sort(),
+    `(${[PROJECT, ...maybe].map(t => t.replace(/\./g, '\\.')).join('|')})`,
+  ];
 }
 
 /**
@@ -234,12 +306,12 @@ export function createGoogleProvider(
       }));
     },
 
-    async *discover(_source, scope, ctx): AsyncGenerator<DiscoveredResource> {
+    async *discover(source, scope, ctx): AsyncGenerator<DiscoveredResource> {
       const types = new Set<string>(ctx.types);
       const assets: Asset[] = [];
       for await (const asset of client(ctx.signal).assets(
         scope.id,
-        assetTypesFor(types),
+        assetTypesFor(types, parseSource(source).includeApigee),
       )) {
         assets.push(asset);
       }
@@ -268,6 +340,22 @@ export function createGoogleProvider(
             .flatMap(ref => (ref ? [ref.externalId] : [])),
         ),
         identities: types.has('identity'),
+        addresses: new Map(
+          assets
+            .filter(a => a.assetType === ADDRESS && a.resource?.data?.address)
+            .map(a => [ids.fromFullName(a.name), a.resource!.data!.address]),
+        ),
+        attachments: new Map(
+          assets.flatMap(a => {
+            if (a.assetType !== SERVICE_ATTACHMENT) return [];
+            const rule = ids.compute(
+              a.resource?.data?.targetService ??
+                a.resource?.data?.producerForwardingRule,
+            );
+            return rule ? [[ids.fromFullName(a.name), rule] as const] : [];
+          }),
+        ),
+        machines: findMachines(assets, types, ids),
       };
 
       for (const asset of assets) {
@@ -278,10 +366,10 @@ export function createGoogleProvider(
           continue;
         }
         const mapping = ASSET_MAPPINGS[asset.assetType];
-        if (!mapping || !types.has(mapping.type)) continue;
+        if (!mapping) continue;
         const data = asset.resource?.data ?? {};
         const mapped = mapping.map(data, asset, index);
-        if (!mapped) continue;
+        if (!mapped || !types.has(mapped.type ?? mapping.type)) continue;
 
         // Buckets have no project in their name, but it is their parent.
         const project =

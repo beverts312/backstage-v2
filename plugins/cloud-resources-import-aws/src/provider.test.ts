@@ -21,6 +21,7 @@ import {
   EC2Client,
 } from '@aws-sdk/client-ec2';
 import { DescribeRepositoriesCommand, ECRClient } from '@aws-sdk/client-ecr';
+import { ECSClient } from '@aws-sdk/client-ecs';
 import {
   DescribeClusterCommand,
   EKSClient,
@@ -139,6 +140,7 @@ const elasticache = mockClient(ElastiCacheClient);
 const sqs = mockClient(SQSClient);
 const sns = mockClient(SNSClient);
 const eks = mockClient(EKSClient);
+const ecs = mockClient(ECSClient);
 const lambda = mockClient(LambdaClient);
 const ecr = mockClient(ECRClient);
 const acm = mockClient(ACMClient);
@@ -160,6 +162,7 @@ const mocks = [
   sqs,
   sns,
   eks,
+  ecs,
   lambda,
   ecr,
   acm,
@@ -1139,9 +1142,16 @@ it('has a scanner for every mapping, and the other way around', () => {
 
 it('keeps the session policy read-only and within the size AWS allows', () => {
   expect(JSON.stringify(READ_ONLY_POLICY).length).toBeLessThan(2048);
-  for (const action of READ_ONLY_POLICY.Statement[0].Action) {
+  const [general, apiGateway] = READ_ONLY_POLICY.Statement;
+  for (const action of general.Action) {
+    // Connecting to a Kafka cluster doesn't allow reading from it.
+    if (action === 'kafka-cluster:Connect') continue;
     expect(action).toMatch(/:(Describe|Get|List)/);
   }
+  // Reading everything of API Gateway would include the values of API keys.
+  expect(apiGateway.Action).toEqual(['apigateway:GET']);
+  expect(apiGateway.Resource).not.toContain('*');
+  expect(String(apiGateway.Resource)).not.toMatch(/apikeys/);
   expect(READ_ONLY_POLICY.Statement[0].Action).not.toContain(
     'secretsmanager:GetSecretValue',
   );
