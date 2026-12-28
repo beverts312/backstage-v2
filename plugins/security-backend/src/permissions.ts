@@ -1,3 +1,4 @@
+import { PermissionCriteria } from '@backstage/plugin-permission-common';
 import {
   createConditionExports,
   createPermissionResourceRef,
@@ -26,6 +27,13 @@ export type SecurityEntity = {
  * @public
  */
 export type SecurityEntityFilter = { rule: 'entityOwner'; claims: string[] };
+
+/**
+ * Which entities a caller may see the findings of, or everything.
+ */
+export type SecurityEntityAccess =
+  | 'all'
+  | PermissionCriteria<SecurityEntityFilter>;
 
 /**
  * The permission resource type for a catalog entity and what is recorded about

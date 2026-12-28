@@ -156,5 +156,31 @@ describe('EntityStore', () => {
         store.applySnapshot(snapshot({ [SYSTEM]: [] })),
       ).resolves.toEqual({ added: 0, removed: 1200 });
     });
+
+    it('keeps the type and vendor up to date', async () => {
+      const knex = await databases.init(databaseId);
+      await applyDatabaseMigrations(knex);
+      const store = new EntityStore(knex);
+      const sync = (fields: { type?: string; vendor?: string }) =>
+        store.applySnapshot({
+          startedAt: new Date(),
+          entities: [{ entityRef: DB, ownerRefs: [], ...fields }],
+          members: [],
+        });
+      const read = () =>
+        knex('security_entities').first('type', 'vendor') as Promise<object>;
+
+      // As it was before there were these columns.
+      await knex('security_entities').insert({ entity_ref: DB });
+      await sync({ type: 'database', vendor: 'aws' });
+      expect({ ...(await read()) }).toEqual({
+        type: 'database',
+        vendor: 'aws',
+      });
+      await sync({ type: 'cache' });
+      expect({ ...(await read()) }).toEqual({ type: 'cache', vendor: null });
+      await store.saveEntity({ entityRef: DB, ownerRefs: [], type: 'queue' });
+      expect({ ...(await read()) }).toEqual({ type: 'queue', vendor: null });
+    });
   });
 });

@@ -1,4 +1,4 @@
-import { applicationMembers, ownersOf } from './entities';
+import { applicationMembers, ownersOf, recordOf } from './entities';
 import { testEntity } from './testUtils';
 
 describe('ownersOf', () => {
@@ -10,6 +10,20 @@ describe('ownersOf', () => {
     expect(
       ownersOf({ ...testEntity('Component', 'a'), relations: undefined }),
     ).toEqual([]);
+  });
+});
+
+describe('recordOf', () => {
+  it('has the type and vendor in lower case, if they are texts', () => {
+    const spec = { type: 'Bucket', vendor: 'AWS' };
+    expect(recordOf(testEntity('Resource', 'A', {}, { spec }))).toEqual({
+      entityRef: 'resource:default/a',
+      ownerRefs: [],
+      type: 'bucket',
+      vendor: 'aws',
+    });
+    const odd = testEntity('Resource', 'a', {}, { spec: { type: 1 } });
+    expect(recordOf(odd).type).toBeUndefined();
   });
 });
 

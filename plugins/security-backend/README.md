@@ -5,8 +5,9 @@ CVEs for the applications and infrastructure in the catalog.
 
 It is at its start (see
 [the epic](https://github.com/beverts312/backstage-v2/issues/278)). It has the
-permissions, an API for the policy library, and one for scanners and CI jobs to
-report what they find. There are no routes to read findings yet, and no pages.
+permissions, and APIs for the policy library, for scanners and CI jobs to report
+what they find, and to read how entities and applications do. There are no pages
+yet.
 
 ## Installation
 
@@ -171,11 +172,61 @@ security:
     resolvedFindings: { days: 365 }
 ```
 
+## Compliance
+
+These routes need `security.finding.read`, and only use what the caller may see:
+
+| Route                                                 | Has                                                                                                                      |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `GET /entities/{kind}/{namespace}/{name}/posture`     | the status of each policy on an entity, by source and scope, and its last scans                                          |
+| `GET /applications/{kind}/{namespace}/{name}/posture` | a system or component, added up with its [parts and resources](#catalog-entities), and each of those                     |
+| `GET /findings`                                       | findings, by state, type, severity, policy, vulnerability, entity, application, owner, kind, `spec.type` and first found |
+| `GET /overview`                                       | how many entities are compliant, and how many findings and vulnerabilities are open                                      |
+
+Only policies that are `enabled` and whose targets match the entity count, here
+and in the findings. A policy can have results from several sources and scopes.
+**The worst one is its status:**
+
+| Status          | When                                                                  |
+| --------------- | --------------------------------------------------------------------- |
+| `fail`          | one failed, however long ago, or failed and couldn't be checked since |
+| `exempt`        | the same, but there is an exemption. There are none yet               |
+| `error`         | one couldn't be checked                                               |
+| `stale`         | one passed, but more than 30 days ago                                 |
+| `pass`          | all passed                                                            |
+| `not-evaluated` | there are no results                                                  |
+
+An entity or application is:
+
+- **`non-compliant`** if any policy fails;
+- **`incomplete`** if none is known to fail, but some have an error, are stale or
+  weren't evaluated;
+- **`compliant`** if every policy passes or is exempt;
+- **`not-applicable`** if no policy applies.
+
+There is no score, so one failure is never averaged out. Vulnerabilities are
+counted beside this and don't change it. One that several sources found counts
+once, with the worst severity.
+
+- **A resource that parts of an application share counts once.**
+- **Someone who may not see all parts** of an application gets
+  `hasHiddenParts`, and nothing about those parts. Without a failure in what they
+  see, the application is `incomplete` for them, not `compliant`.
+- **A failure stays until its own source and scope report again.** If you stop
+  using a scope, send a last succeeded report for it without results.
+
+To change when results are stale:
+
+```yaml
+security:
+  staleAfter: { days: 14 }
+```
+
 ## Catalog entities
 
 Results belong to a catalog entity: a `Component`, `System`, `API` or
-`Resource`. The plugin keeps a copy of their refs, their owners, and the
-applications they are in:
+`Resource`. The plugin keeps a copy of their refs, types, vendors and owners, and
+the applications they are in:
 
 - A system or component is an **application**. It has its own results, those of
   its parts, and those of the resources that it and its parts directly depend

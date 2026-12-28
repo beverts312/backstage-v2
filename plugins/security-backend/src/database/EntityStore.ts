@@ -2,11 +2,18 @@ import { Knex } from 'knex';
 import { SecurityEntity } from '../permissions';
 import { batches } from './batches';
 
+/** An entity as it is copied. */
+export interface EntityRecord extends SecurityEntity {
+  /** The `spec.type` and `spec.vendor`, in lower case. */
+  type?: string;
+  vendor?: string;
+}
+
 /** The entities of the catalog, and the members of its applications. */
 export interface CatalogSnapshot {
   /** When reading it started. */
   startedAt: Date;
-  entities: SecurityEntity[];
+  entities: EntityRecord[];
   members: Array<{ applicationRef: string; entityRef: string }>;
 }
 
@@ -61,12 +68,14 @@ export class EntityStore {
   }
 
   /** Adds or updates one entity that was just read from the catalog. */
-  async saveEntity(entity: SecurityEntity): Promise<void> {
-    const { entityRef, ownerRefs } = entity;
+  async saveEntity(entity: EntityRecord): Promise<void> {
+    const { entityRef, ownerRefs, type, vendor } = entity;
     await this.knex.transaction(async tx => {
       await tx('security_entities')
         .insert({
           entity_ref: entityRef,
+          type: type ?? null,
+          vendor: vendor ?? null,
           looked_up_at: new Date(),
           removed_at: null,
         })
@@ -96,10 +105,14 @@ export class EntityStore {
     return this.knex.transaction(async tx => {
       const rows: Array<{
         entity_ref: string;
+        type: string | null;
+        vendor: string | null;
         looked_up_at: Date | string | number | null;
         removed_at: unknown;
       }> = await tx('security_entities').select(
         'entity_ref',
+        'type',
+        'vendor',
         'looked_up_at',
         'removed_at',
       );
@@ -131,6 +144,28 @@ export class EntityStore {
         await tx('security_entities')
           .whereIn('entity_ref', batch)
           .update({ removed_at: new Date() });
+      }
+
+      const current = new Map(
+        rows.map(row => [
+          row.entity_ref,
+          JSON.stringify([row.type, row.vendor]),
+        ]),
+      );
+      const changed = new Map<string, string[]>();
+      for (const { entityRef, type = null, vendor = null } of entities) {
+        const key = JSON.stringify([type, vendor]);
+        if (key !== (current.get(entityRef) ?? '[null,null]')) {
+          changed.set(key, [...(changed.get(key) ?? []), entityRef]);
+        }
+      }
+      for (const [key, refs] of changed) {
+        const [type, vendor] = JSON.parse(key);
+        for (const batch of batches(refs)) {
+          await tx('security_entities')
+            .whereIn('entity_ref', batch)
+            .update({ type, vendor });
+        }
       }
 
       const isInScope = (ref: string) => seen.has(ref);

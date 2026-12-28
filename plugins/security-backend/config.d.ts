@@ -21,6 +21,11 @@ export interface Config {
       deleteRemovedAfter?: HumanDuration | string;
     };
     /**
+     * How long after a check a policy that passed counts as stale, and no longer
+     * as passing. Defaults to 30 days.
+     */
+    staleAfter?: HumanDuration | string;
+    /**
      * How long to keep what is only of interest for a while. It is deleted once
      * a day.
      */
