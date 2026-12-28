@@ -1,0 +1,79 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: temporal-provision
+  title: Provision with Temporal
+  description: Run the sample worker's provision workflow and wait for it
+spec:
+  owner: group:default/sre
+  type: temporal
+  parameters:
+    - title: Service
+      required: [name]
+      properties:
+        name:
+          title: Name
+          type: string
+          default: my-service
+        secondsPerStep:
+          title: Seconds per step
+          description: There are three steps.
+          type: integer
+          minimum: 1
+          maximum: 60
+          default: 20
+  steps:
+    - id: provision
+      name: Provision the service
+      action: temporal:workflow:execute
+      input:
+        namespace: default
+        taskQueue: backstage-samples
+        workflowType: provision
+        args:
+          - name: ${{ parameters.name }}
+            secondsPerStep: ${{ parameters.secondsPerStep }}
+        # Shows up in the task log.
+        progressQuery: progress
+        progressInterval: 2s
+        timeout: 5m
+  output:
+    links:
+      - title: See the workflow in Temporal
+        url: ${{ steps.provision.output.url }}
+    text:
+      - title: Created
+        content: |
+          `${{ steps.provision.output.result.created | join('`, `') }}`, by the
+          workflow `${{ steps.provision.output.workflowId }}`.
+---
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: temporal-provision-status
+  title: Check provisioning with Temporal
+  description: Ask a provision workflow how far it is, also after it has ended
+spec:
+  owner: group:default/sre
+  type: temporal
+  parameters:
+    - title: Workflow
+      required: [workflowId]
+      properties:
+        workflowId:
+          title: Workflow ID
+          description: Of a provision workflow. It is in the task log of the template that started it.
+          type: string
+  steps:
+    - id: status
+      name: Ask for the progress
+      action: temporal:workflow:query
+      input:
+        namespace: default
+        workflowId: ${{ parameters.workflowId }}
+        queryName: progress
+  output:
+    text:
+      - title: Progress
+        content: |
+          ${{ steps.status.output.result.completed }} of ${{ steps.status.output.result.total }} steps are done.

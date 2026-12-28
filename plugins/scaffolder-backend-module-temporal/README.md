@@ -13,6 +13,51 @@ and update them.
 | [`temporal:workflow:query`](#temporalworkflowquery)                     | Asks a workflow for something, without changing it  |
 | [`temporal:workflow:update`](#temporalworkflowupdate)                   | Changes a running workflow and waits for the result |
 
+## Try it
+
+From nothing to a finished template, on your machine. You need Docker with
+Compose, and this repo with `yarn install` done. Run each command from the root of
+the repo.
+
+1. Start Temporal. It needs a `.env`, in which the example values will do:
+
+   ```sh
+   cp -n temporal/.env.example temporal/.env
+   GITHUB_TOKEN=none docker compose --project-directory temporal up -d namespace ui
+   ```
+
+2. Start the sample worker, the dev backend and a dev app, each in its own
+   terminal:
+
+   ```sh
+   yarn workspace @beverts312/backstage-plugin-scaffolder-backend-module-temporal dev:worker
+   yarn workspace dev-backend start
+   yarn workspace @beverts312/backstage-plugin-temporal start
+   ```
+
+3. Open <http://localhost:3000/create> and sign in as **Alice Owner**. Choose
+   **Greet with Temporal**, then **Review** and **Create**.
+
+The task shows the greeting, and links to the workflow in the Temporal UI. Without
+Docker, skip step 1 and run `dev:temporal` in place of `dev:worker`, which also
+starts a [Temporal server](#sample-worker).
+
+To stop Temporal, run `docker compose --project-directory temporal down` with the
+same `GITHUB_TOKEN=none`. Add `-v` to delete its data too.
+
+### Example templates
+
+These are in [the dev backend](../../packages/dev-backend/examples), to copy from:
+
+| Template                              | Shows                                                                               |
+| ------------------------------------- | ----------------------------------------------------------------------------------- |
+| **Greet with Temporal**               | `execute`, and its result in the task's output                                      |
+| **Provision with Temporal**           | `execute` with a `progressQuery`, for the progress in the task log                  |
+| **Check provisioning with Temporal**  | `query`, with the ID of a workflow                                                  |
+| **Ask for an approval with Temporal** | `start`, for a workflow that waits                                                  |
+| **Approve with Temporal**             | `signal`, to approve or reject that                                                 |
+| **Run a Temporal workflow**           | `start`, with the [workflow picker](../scaffolder-temporal/README.md) for its input |
+
 ## Setup
 
 Add the module to the backend:
@@ -290,6 +335,23 @@ temporal operator search-attribute create --namespace default \
 In that order, as Temporal refuses workflows with search attributes it doesn't
 know.
 
+## Security
+
+- **Templates are the only limit on users.** Backstage starts and changes
+  workflows as itself, not as the user. Anyone who may run a template can do what
+  it does, in every workflow that the [access policy](#access-policy) allows.
+- **Allow as little as you can.** Name the task queue and workflow types. Give
+  workflows that change much a namespace or task queue that templates can't use.
+- **Limit who can add templates**, as they can use everything the policy allows.
+  Limit who can run them with the scaffolder's permissions.
+- **Treat what a template sends as untrusted.** Workflows have to check their
+  input, and signals. `by: ${{ user.ref }}` in a signal is only as good as the
+  templates that can send it.
+- **Don't send secrets.** Inputs and results are readable in Temporal and its UI,
+  and results and progress in the scaffolder task. The actions never log inputs.
+- **Protect Temporal itself**: use mTLS for a cluster on another machine; see
+  [temporal-node](../temporal-node/README.md#security).
+
 ## Sample worker
 
 This starts it with a Temporal server of its own, from the repo root:
@@ -319,9 +381,7 @@ without the worker:
 temporal schedule delete --schedule-id sample-greeting
 ```
 
-To try it from a template, start the [dev backend](../../packages/dev-backend)
-and a dev app with the scaffolder, such as `yarn start` in `plugins/govee`. Then
-run **Greet with Temporal** at `/create`.
+To use it from a template, see [Try it](#try-it).
 
 | Workflow        | Input                       | What it does                                                                                                                |
 | --------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |

@@ -3,7 +3,7 @@ kind: Template
 metadata:
   name: temporal-greet
   title: Greet with Temporal
-  description: Start the sample worker's greet workflow
+  description: Run the sample worker's greet workflow
 spec:
   owner: group:default/sre
   type: temporal
@@ -17,8 +17,8 @@ spec:
           default: Backstage
   steps:
     - id: greet
-      name: Start the workflow
-      action: temporal:workflow:start
+      name: Greet
+      action: temporal:workflow:execute
       input:
         namespace: default
         taskQueue: backstage-samples
@@ -29,3 +29,6 @@ spec:
     links:
       - title: See the greeting in Temporal
         url: ${{ steps.greet.output.url }}
+    text:
+      - title: Greeting
+        content: ${{ steps.greet.output.result }}

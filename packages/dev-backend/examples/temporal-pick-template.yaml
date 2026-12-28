@@ -36,3 +36,7 @@ spec:
     links:
       - title: See the workflow in Temporal
         url: ${{ steps.start.output.url }}
+    text:
+      - title: Workflow ID
+        content: |
+          `${{ steps.start.output.workflowId }}`

@@ -80,6 +80,25 @@ test.describe('temporal', () => {
     await expect(button(page, 'Pause')).toBeVisible();
   });
 
+  test('a template runs a workflow and shows its result', async ({ page }) => {
+    // The template can take a moment to get into the catalog.
+    await signInAs(page, 'Alice Owner', '/create');
+    await expect(async () => {
+      await page.goto('/create/templates/default/temporal-greet');
+      await expect(page.getByLabel(/Who to greet/)).toBeVisible();
+    }).toPass();
+    await page.getByLabel(/Who to greet/).fill('Playwright');
+    await button(page, 'Review').click();
+    await button(page, 'Create').click();
+    await expect(page.getByText('Hello, Playwright!')).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'See the greeting in Temporal' }),
+    ).toHaveAttribute(
+      'href',
+      /^http:\/\/localhost:8250\/namespaces\/default\/workflows\/backstage-/,
+    );
+  });
+
   test('others see nothing', async ({ page }) => {
     await signInAs(page, 'Bob Reader');
     await expect(page.getByText(/not allowed to see/)).toBeVisible();

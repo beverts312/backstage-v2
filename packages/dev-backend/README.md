@@ -76,12 +76,10 @@ added or published.
 
 ## Temporal
 
-Unlike the other systems here, Temporal is a real server. The `temporal-greet`
-template starts a workflow on the sample worker. `temporal-request-approval` starts one
-that waits, and `temporal-approve` approves or rejects it. `temporal-pick-workflow` lets you pick
-one of its workflows; see
-[scaffolder-backend-module-temporal](../../plugins/scaffolder-backend-module-temporal/README.md#sample-worker)
-for how to run both. Nothing else here needs them.
+Unlike the other systems here, Temporal is a real server. To start it, a worker
+and the templates below, see
+[Try it](../../plugins/scaffolder-backend-module-temporal/README.md#try-it).
+Nothing else here needs them.
 
 To browse it, with the sample worker's runs and schedule, see
 [temporal](../../plugins/temporal/README.md#development).

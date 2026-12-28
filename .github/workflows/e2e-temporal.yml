@@ -9,6 +9,7 @@ on:
       - 'plugins/temporal-*/**'
       - 'plugins/scaffolder-backend-module-temporal/**'
       - 'plugins/scaffolder-temporal/**'
+      - 'packages/dev-backend/examples/temporal-*.yaml'
       - '.github/workflows/e2e-temporal.yml'
       - '.github/workflows/e2e.yml'
       - '!**/*.md'
