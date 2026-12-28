@@ -1,0 +1,89 @@
+# places-react
+
+Lets a plugin show live data on the floor plans of the
+[places plugin](../places/README.md), as a **layer** that users switch on.
+
+A layer says what to show of each room and item, and not how. The plan and the
+list beside it both show the same data, and the layer has nothing to draw.
+
+## Adding a layer
+
+```sh
+yarn --cwd plugins/my-plugin add @beverts312/backstage-plugin-places-react
+```
+
+```tsx
+// src/plugin.tsx
+import { PlanLayerBlueprint } from '@beverts312/backstage-plugin-places-react';
+
+const windowsLayer = PlanLayerBlueprint.make({
+  name: 'windows',
+  params: {
+    title: 'Windows',
+    loader: () => import('./useWindowsLayer').then(m => m.useWindowsLayer),
+  },
+});
+
+export default createFrontendPlugin({
+  pluginId: 'my-plugin',
+  extensions: [windowsLayer],
+});
+```
+
+```ts
+// src/useWindowsLayer.ts
+export const useWindowsLayer: UsePlanLayer = ({ rooms }) => {
+  const api = useApi(windowsApiRef);
+  const { value, loading, error } = useAsync(
+    () => api.countOpen(rooms.map(({ ref }) => ref)),
+    [api, rooms],
+  );
+  return {
+    rooms: Object.fromEntries(
+      Object.entries(value ?? {}).map(([ref, count]) => [
+        ref,
+        {
+          value: `${count} open`,
+          description: `${count} open windows`,
+          tone: count ? 'warning' : 'success',
+        },
+      ]),
+    ),
+    tones: { success: 'All closed', warning: 'Open' },
+    isLoading: loading,
+    error,
+  };
+};
+```
+
+The hook only runs while its layer is on. It gets the rooms and items on show,
+which stay the same arrays until something else is. Whenever it returns
+something new, the plan follows, and keeps its zoom and focus. If it throws, the
+error shows above the plan, which still works.
+
+The layer's ID in the URL is `<plugin ID>/<name>`, as in
+`?layer=my-plugin/windows`. Its extension is `plan-layer:my-plugin/windows`, whose
+`title` can be changed under `app.extensions`.
+
+## Data
+
+| Field       |                                                                                                                              |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `rooms`     | What to show of rooms, by entity ref. Leave out those there is nothing to say of.                                            |
+| `items`     | The same for what is in them.                                                                                                |
+| `scale`     | For amounts: what the ends of the color scale stand for, and whether it is `sequential` or `diverging`, as for hot and cold. |
+| `tones`     | For states: what each color means, such as `{ danger: 'Offline' }`.                                                          |
+| `isLoading` | Says so above the plan.                                                                                                      |
+| `error`     | Shows above the plan, with whatever data there still is.                                                                     |
+
+Each room or item has:
+
+| Field         |                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| `description` | Required. In the list and for screen readers, so it has to make sense without the color.        |
+| `value`       | A few characters to write on the plan. It is left out where there is no space, never shortened. |
+| `level`       | Its place on the `scale`, from 0 to 1.                                                          |
+| `tone`        | `neutral`, `info`, `success`, `warning` or `danger`. It wins over `level`.                      |
+
+Give anything with a color a `value` too if you can, as not everyone can tell
+colors apart.

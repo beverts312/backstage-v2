@@ -5,8 +5,15 @@ import {
   catalogApiMock,
   createTestEntityPage,
 } from '@backstage/plugin-catalog-react/testUtils';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import {
+  PlanLayerBlueprint,
+  PlanLayerData,
+  PlanLayerInput,
+  UsePlanLayer,
+} from '@beverts312/backstage-plugin-places-react';
+import { useSyncExternalStore } from 'react';
 import { house, place, relate, resource } from './__testUtils__/house';
 import { isInPlace } from './api';
 import { locatedInCard, overviewCard, planContent } from './plugin';
@@ -14,10 +21,19 @@ import { locatedInCard, overviewCard, planContent } from './plugin';
 function render(
   extension: typeof overviewCard | typeof planContent | typeof locatedInCard,
   entity: Entity,
-  options: { entities?: Entity[]; catalogApi?: any; route?: string } = {},
+  options: {
+    entities?: Entity[];
+    catalogApi?: any;
+    route?: string;
+    layers?: ReturnType<typeof layer>[];
+  } = {},
 ) {
   return renderTestApp({
-    extensions: [createTestEntityPage({ entity }), extension],
+    extensions: [
+      createTestEntityPage({ entity }),
+      extension,
+      ...(options.layers ?? []),
+    ],
     apis: [
       [
         catalogApiRef,
@@ -29,6 +45,14 @@ function render(
     initialRouteEntries: [options.route ?? '/'],
   } as Parameters<typeof renderTestApp>[0]);
 }
+
+const layer = (name: string, title: string, useLayer: UsePlanLayer) =>
+  PlanLayerBlueprint.make({
+    name,
+    // The test app has every extension in a plugin with the ID `test`.
+    attachTo: { id: 'entity-content:test/plan', input: 'layers' },
+    params: { title, loader: async () => useLayer },
+  });
 
 const failing = () =>
   catalogApiMock.mock({
@@ -118,6 +142,184 @@ describe('floor plan of a room', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Printer' })).toBeInTheDocument();
     expect(screen.queryByText('Meter')).toBeNull();
+  });
+});
+
+describe('layers', () => {
+  const OFFICE = 'place:default/office';
+  const LAMP = 'resource:default/lamp';
+
+  /** Data that a test can change, and what the layer was asked for. */
+  function source(initial: PlanLayerData) {
+    let data = initial;
+    let notify = () => {};
+    const inputs: PlanLayerInput[] = [];
+    const useLayer: UsePlanLayer = input => {
+      inputs.push(input);
+      const current = useSyncExternalStore(
+        callback => {
+          notify = callback;
+          return () => {};
+        },
+        () => data,
+      );
+      // A new object each time, which must not make it render forever.
+      return { ...current };
+    };
+    const set = (next: PlanLayerData) =>
+      act(() => {
+        data = next;
+        notify();
+      });
+    return { useLayer, inputs, set };
+  }
+  const open = (count: number): PlanLayerData => ({
+    rooms: {
+      [OFFICE]: {
+        value: `${count} open`,
+        description: `${count} open windows`,
+        tone: 'warning',
+      },
+    },
+    items: { [LAMP]: { description: 'switched on', tone: 'info' } },
+    tones: { warning: 'Open' },
+  });
+  const turnOn = async (name: string) =>
+    userEvent.click(await screen.findByRole('radio', { name }));
+  const groundFloor = () =>
+    screen.findByRole('group', { name: 'My house, Ground floor' });
+
+  it('has no switch without any', async () => {
+    render(planContent, building, { route: '/?layer=test/windows' });
+    await groundFloor();
+    expect(screen.queryByRole('radiogroup', { name: 'Layer' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'None' })).toBeNull();
+  });
+
+  it('starts with none, and shows one on the plan and in the list', async () => {
+    const windows = source(open(2));
+    render(planContent, building, {
+      layers: [layer('windows', 'Windows', windows.useLayer)],
+    });
+    const plan = await groundFloor();
+    expect(screen.getByRole('radio', { name: 'None' })).toBeChecked();
+    expect(windows.inputs).toHaveLength(0);
+
+    await turnOn('Windows');
+    expect(
+      await within(plan).findByRole('link', {
+        name: 'Office, 2 open windows',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(plan).getByRole('link', { name: 'Lamp, in Office, switched on' }),
+    ).toBeInTheDocument();
+    expect(within(plan).getByText('2 open')).toBeInTheDocument();
+    const list = within(
+      screen.getByRole('group', {
+        name: 'Everything in My house, Ground floor',
+      }),
+    );
+    expect(list.getByText('2 open windows')).toBeInTheDocument();
+    expect(list.getByText('switched on')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('group', { name: 'Legend' })).getByText('Open'),
+    ).toBeInTheDocument();
+
+    await turnOn('None');
+    expect(
+      within(plan).getByRole('link', { name: 'Office' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('2 open windows')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Legend' })).toBeNull();
+  });
+
+  it('opens the one in the URL, and keeps it on another floor', async () => {
+    const windows = source(open(2));
+    render(planContent, building, {
+      route: '/?floor=up&layer=test/windows',
+      layers: [layer('windows', 'Windows', windows.useLayer)],
+    });
+    expect(await screen.findByRole('radio', { name: 'Windows' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Ground floor' }));
+    expect(await screen.findByText('2 open windows')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Windows' })).toBeChecked();
+    const titles = windows.inputs.at(-1)!.rooms.map(({ title }) => title);
+    expect(titles).toContain('Office');
+    // Also what isn't drawn.
+    expect(titles).toContain('Garage');
+    expect(titles).not.toContain('Bedroom');
+  });
+
+  it('keeps the zoom and focus of the plan when it changes', async () => {
+    const windows = source(open(2));
+    render(planContent, building, {
+      route: '/?layer=test/windows',
+      layers: [layer('windows', 'Windows', windows.useLayer)],
+    });
+    const room = await screen.findByRole('link', {
+      name: 'Office, 2 open windows',
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    act(() => room.focus());
+    const shape = room.querySelector('path')!.getAttribute('d');
+    const [input] = windows.inputs;
+
+    windows.set(open(3));
+    expect(screen.getByRole('link', { name: 'Office, 3 open windows' })).toBe(
+      room,
+    );
+    expect(room).toHaveFocus();
+    expect(room.querySelector('path')!.getAttribute('d')).toBe(shape);
+    // So that a layer doesn't ask for the same again.
+    expect(windows.inputs.at(-1)!.rooms).toBe(input.rooms);
+    expect(windows.inputs.length).toBeLessThan(5);
+  });
+
+  it('works for a room', async () => {
+    const windows = source(open(2));
+    render(planContent, office, {
+      layers: [layer('windows', 'Windows', windows.useLayer)],
+    });
+    await turnOn('Windows');
+    expect(await screen.findByText('2 open windows')).toBeInTheDocument();
+  });
+
+  it('says that one is loading, or why it could not', async () => {
+    const windows = source({ isLoading: true });
+    render(planContent, building, {
+      layers: [layer('windows', 'Windows', windows.useLayer)],
+    });
+    await turnOn('Windows');
+    expect(await screen.findByText('Loading Windows')).toBeInTheDocument();
+    windows.set({ ...open(2), error: new Error('No connection') });
+    expect(screen.getByRole('alert')).toHaveTextContent('No connection');
+    expect(screen.getByText('2 open windows')).toBeInTheDocument();
+  });
+
+  it('keeps the plan if one breaks, and can switch to another', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const windows = source(open(2));
+    render(planContent, building, {
+      layers: [
+        layer('broken', 'Broken', () => {
+          throw new Error('Oh no');
+        }),
+        layer('windows', 'Windows', windows.useLayer),
+      ],
+    });
+    const plan = await groundFloor();
+    await turnOn('Broken');
+    expect(await screen.findAllByText(/Oh no/)).not.toHaveLength(0);
+    expect(plan).toBeInTheDocument();
+    expect(
+      within(plan).getByRole('link', { name: 'Office' }),
+    ).toBeInTheDocument();
+
+    await turnOn('Windows');
+    expect(await screen.findByText('2 open windows')).toBeInTheDocument();
+    expect(screen.queryAllByText(/Oh no/)).toHaveLength(0);
+    jest.restoreAllMocks();
   });
 });
 

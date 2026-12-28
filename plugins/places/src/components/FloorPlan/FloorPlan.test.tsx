@@ -128,6 +128,28 @@ describe('FloorPlan', () => {
     expect(screen.getByRole('img', { name: 'Kitchen' })).toBeInTheDocument();
   });
 
+  it('writes the value of a room above the markers, and of an item', () => {
+    show({
+      layer: {
+        rooms: {
+          'place:default/office': { value: '42', description: 'Forty-two' },
+        },
+        items: {
+          'resource:default/meter': { value: '7 l', description: '7 litres' },
+        },
+      },
+    });
+    const desk = link('Desk, in Office');
+    expect(
+      // eslint-disable-next-line no-bitwise
+      desk.compareDocumentPosition(screen.getByText('42')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(link('Office, Forty-two')).toBeInTheDocument();
+    expect(link('Water meter, 7 litres')).toBeInTheDocument();
+    expect(screen.getByText(/7 l$/)).toBeInTheDocument();
+  });
+
   it('opens a page by click', async () => {
     show();
     await userEvent.click(link('Desk, in Office'));

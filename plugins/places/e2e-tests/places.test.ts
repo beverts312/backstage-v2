@@ -74,12 +74,38 @@ test.describe('places', () => {
     await expect(page).toHaveURL(/place\/example-house-bedroom/);
   });
 
+  test('shows a layer, which stays on the way to another floor', async ({
+    page,
+  }) => {
+    await page.goto(`${HOUSE}/plan`);
+    const ground = plan(page, 'Example house, Ground floor');
+    await expect(
+      ground.getByRole('link', { name: 'Hall', exact: true }),
+    ).toBeVisible();
+    await page.getByRole('radio', { name: 'Contents' }).click();
+    await expect(
+      ground.getByRole('link', { name: 'Hall, 1 thing', exact: true }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/layer=places-examples/);
+
+    await page.getByRole('radio', { name: 'Upstairs' }).click();
+    await expect(
+      plan(page, 'Example house, Upstairs').getByRole('link', {
+        name: 'Bathroom, 0 things',
+        exact: true,
+      }),
+    ).toBeVisible();
+    await page.getByRole('radio', { name: 'None' }).click();
+    await expect(page).not.toHaveURL(/layer=/);
+  });
+
   test('fits on a phone', async ({ browser }) => {
     const page = await (
       await browser.newContext({ viewport: { width: 375, height: 700 } })
     ).newPage();
-    await page.goto(`${HOUSE}/plan`);
+    await page.goto(`${HOUSE}/plan?layer=places-examples/contents`);
     await expect(plan(page, 'Example house, Ground floor')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Legend' })).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );

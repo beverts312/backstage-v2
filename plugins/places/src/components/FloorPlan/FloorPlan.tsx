@@ -10,6 +10,8 @@ import { RiAddLine, RiFullscreenLine, RiSubtractLine } from '@remixicon/react';
 import { ReactNode, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getItemIcon } from './itemIcon';
+import { PlanLegend } from './PlanLegend';
+import { colorOf } from './planColors';
 import {
   Box,
   LINE_HEIGHT,
@@ -130,7 +132,7 @@ function Target(props: {
 }
 
 function Plan(props: FloorPlanProps & { bounds: Bounds }) {
-  const { label, rooms, items = [], highlighted = [], bounds } = props;
+  const { label, rooms, items = [], highlighted = [], layer, bounds } = props;
   const { ref, width } = useElementWidth(640);
   const size = { width, height: heightFor(bounds, width) };
   const plan = usePanZoom(bounds, size);
@@ -237,21 +239,31 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
 
   const roomLabels = drawnRooms.flatMap(room => {
     const box = placeLabel(room.pixels, textWidth(room.title));
-    const text = box && fitText(room.title, box.width);
-    if (!box || !text) {
+    if (!box) {
       return [];
+    }
+    const value = layer?.rooms?.[room.ref]?.value;
+    const text = fitText(room.title, box.width);
+    if (!text) {
+      // A value is never shortened, as it would be a different one.
+      return value && textWidth(value) <= box.width
+        ? [{ ref: room.ref, box, text: value }]
+        : [];
     }
     const lines = [{ ref: room.ref, box, text }];
     const count = counts.get(room.ref);
-    if (count) {
-      const available = Math.max(...room.pixels.map(({ x }) => x)) - box.x;
+    const available = Math.max(...room.pixels.map(({ x }) => x)) - box.x;
+    const details = [
+      ...(value && count ? [`${value} · ${count} items`] : []),
+      ...(value ? [value] : []),
+      ...(count ? [`${count} items`, String(count)] : []),
+    ];
+    const detail = details.find(option => textWidth(option) <= available);
+    if (detail) {
       lines.push({
-        ref: `${room.ref} count`,
+        ref: `${room.ref} detail`,
         box: { ...box, y: box.y + LINE_HEIGHT },
-        text:
-          textWidth(`${count} items`) <= available
-            ? `${count} items`
-            : String(count),
+        text: detail,
       });
     }
     return lines;
@@ -266,19 +278,36 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
       height: MARKER,
     })),
   ];
-  const itemLabels = markers.filter(({ item, marker }) => {
-    const box = labelBox(marker, item.title);
-    if (
-      box.x < 0 ||
-      box.x + box.width > size.width ||
-      box.y + box.height > size.height ||
-      taken.some(other => overlaps(box, other))
-    ) {
-      return false;
+  const valueOf = (item: FloorPlanItem) => layer?.items?.[item.ref]?.value;
+  const nameOf = (item: FloorPlanItem) =>
+    [item.title, valueOf(item)].filter(Boolean).join(' ');
+  // Those with a value first, and at least the value if not the name.
+  const itemLabels = [
+    ...markers.filter(({ item }) => valueOf(item)),
+    ...markers.filter(({ item }) => !valueOf(item)),
+  ].flatMap(({ key, item, marker }) => {
+    const value = valueOf(item);
+    const text = [nameOf(item), ...(value ? [value] : [])].find(option => {
+      const box = labelBox(marker, option);
+      return (
+        box.x >= 0 &&
+        box.x + box.width <= size.width &&
+        box.y + box.height <= size.height &&
+        !taken.some(other => overlaps(box, other))
+      );
+    });
+    if (!text) {
+      return [];
     }
-    taken.push(box);
-    return true;
+    taken.push(labelBox(marker, text));
+    return [{ key, marker, text }];
   });
+
+  const roomNames = roomLabels.map(({ ref: room, box, text }) => (
+    <PlanText key={room} x={box.x} y={box.y}>
+      {text}
+    </PlanText>
+  ));
 
   const activeRoom = drawnRooms.find(room => room.ref === active);
   const activeItem = markers.find(({ key }) => key === active);
@@ -304,11 +333,15 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
           <Target
             key={room.ref}
             href={room.href}
-            label={
-              counts.has(room.ref)
-                ? `${room.title}, ${counts.get(room.ref)} items`
-                : room.title
-            }
+            label={[
+              room.title,
+              ...(counts.has(room.ref)
+                ? [`${counts.get(room.ref)} items`]
+                : []),
+              ...(layer?.rooms?.[room.ref]
+                ? [layer.rooms[room.ref].description]
+                : []),
+            ].join(', ')}
             onActive={activate(room.ref)}
             onFocus={() => {
               const box = getBounds(room.pixels)!;
@@ -328,9 +361,11 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
             <path
               d={pathOf(room.pixels)}
               fill={
-                room.ref === active || highlighted.includes(room.ref)
+                // An active room has another outline too.
+                colorOf(layer?.rooms?.[room.ref], layer?.scale) ??
+                (room.ref === active || highlighted.includes(room.ref)
                   ? COLORS.activeRoom
-                  : COLORS.room
+                  : COLORS.room)
               }
             />
           </Target>
@@ -412,20 +447,17 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
           )}
         </g>
 
-        {roomLabels.map(({ ref: room, box, text }) => (
-          <PlanText key={room} x={box.x} y={box.y}>
-            {text}
-          </PlanText>
-        ))}
+        {!layer?.rooms && roomNames}
 
         {markers.map(({ key, item, label: itemLabel, marker }) => {
           const Icon = getItemIcon(item.ref, item.type);
           const isActive = key === active || highlighted.includes(item.ref);
+          const mark = layer?.items?.[item.ref];
           return (
             <Target
               key={key}
               href={item.href}
-              label={itemLabel}
+              label={mark ? `${itemLabel}, ${mark.description}` : itemLabel}
               onActive={activate(key)}
               onFocus={() => plan.reveal(marker)}
             >
@@ -433,7 +465,10 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
                 cx={marker.x}
                 cy={marker.y}
                 r={MARKER / 2 - 1}
-                fill={isActive ? COLORS.activeRoom : COLORS.background}
+                fill={
+                  colorOf(mark, layer?.scale) ??
+                  (isActive ? COLORS.activeRoom : COLORS.background)
+                }
                 stroke={isActive ? COLORS.active : COLORS.detail}
                 strokeWidth={isActive ? 2.5 : 1}
                 strokeDasharray={item.isMissing ? '3 3' : undefined}
@@ -449,51 +484,56 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
           );
         })}
 
-        {itemLabels.map(({ key, item, marker }) =>
+        {itemLabels.map(({ key, marker, text }) =>
           key === active ? null : (
             <PlanText
               key={key}
               x={marker.x}
-              y={labelBox(marker, item.title).y}
+              y={labelBox(marker, text).y}
               anchor="middle"
             >
-              {item.title}
+              {text}
             </PlanText>
           ),
         )}
+        {/* With values, which markers must not hide. */}
+        {layer?.rooms && roomNames}
         {activeItem && (
           <ActiveLabel
-            text={activeItem.item.title}
+            text={nameOf(activeItem.item)}
             marker={activeItem.marker}
             size={size}
           />
         )}
       </svg>
-      <Flex gap="1" mt="2" justify="end" role="group" aria-label="Zoom">
-        <ButtonIcon
-          size="small"
-          variant="secondary"
-          aria-label="Zoom in"
-          icon={<RiAddLine />}
-          isDisabled={view.zoom >= MAX_ZOOM}
-          onPress={() => plan.zoomBy(1.5)}
-        />
-        <ButtonIcon
-          size="small"
-          variant="secondary"
-          aria-label="Zoom out"
-          icon={<RiSubtractLine />}
-          isDisabled={view.zoom <= 1}
-          onPress={() => plan.zoomBy(1 / 1.5)}
-        />
-        <ButtonIcon
-          size="small"
-          variant="secondary"
-          aria-label="Fit to view"
-          icon={<RiFullscreenLine />}
-          isDisabled={view.zoom <= 1}
-          onPress={plan.fit}
-        />
+      <Flex mt="2" gap="2" justify="between" align="center">
+        {layer ? <PlanLegend layer={layer} /> : <span />}
+        <Flex gap="1" role="group" aria-label="Zoom">
+          <ButtonIcon
+            size="small"
+            variant="secondary"
+            aria-label="Zoom in"
+            icon={<RiAddLine />}
+            isDisabled={view.zoom >= MAX_ZOOM}
+            onPress={() => plan.zoomBy(1.5)}
+          />
+          <ButtonIcon
+            size="small"
+            variant="secondary"
+            aria-label="Zoom out"
+            icon={<RiSubtractLine />}
+            isDisabled={view.zoom <= 1}
+            onPress={() => plan.zoomBy(1 / 1.5)}
+          />
+          <ButtonIcon
+            size="small"
+            variant="secondary"
+            aria-label="Fit to view"
+            icon={<RiFullscreenLine />}
+            isDisabled={view.zoom <= 1}
+            onPress={plan.fit}
+          />
+        </Flex>
       </Flex>
     </div>
   );

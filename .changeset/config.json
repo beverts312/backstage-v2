@@ -73,7 +73,8 @@
     [
       "@beverts312/backstage-plugin-catalog-backend-module-places",
       "@beverts312/backstage-plugin-places",
-      "@beverts312/backstage-plugin-places-common"
+      "@beverts312/backstage-plugin-places-common",
+      "@beverts312/backstage-plugin-places-react"
     ],
     [
       "@beverts312/backstage-plugin-security",

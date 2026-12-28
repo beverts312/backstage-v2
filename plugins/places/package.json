@@ -29,7 +29,8 @@
     "pluginId": "places",
     "pluginPackages": [
       "@beverts312/backstage-plugin-places",
-      "@beverts312/backstage-plugin-places-common"
+      "@beverts312/backstage-plugin-places-common",
+      "@beverts312/backstage-plugin-places-react"
     ]
   },
   "sideEffects": false,
@@ -48,6 +49,7 @@
     "@backstage/plugin-catalog-react": "^4.0.0",
     "@backstage/ui": "^0.20.0",
     "@beverts312/backstage-plugin-places-common": "workspace:^",
+    "@beverts312/backstage-plugin-places-react": "workspace:^",
     "@remixicon/react": "^4.6.0",
     "react-use": "^17.6.1"
   },

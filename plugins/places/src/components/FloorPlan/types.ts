@@ -3,6 +3,7 @@ import {
   PlaceItem,
   Point,
 } from '@beverts312/backstage-plugin-places-common';
+import { PlanLayerData } from '@beverts312/backstage-plugin-places-react';
 
 /** Something in a room, or on a floor but in no room. @public */
 export interface FloorPlanItem extends PlaceItem {
@@ -39,4 +40,6 @@ export interface FloorPlanProps {
   items?: FloorPlanItem[];
   /** Refs of the rooms and items to point out. */
   highlighted?: string[];
+  /** Live data to show on the rooms and items. */
+  layer?: PlanLayerData;
 }

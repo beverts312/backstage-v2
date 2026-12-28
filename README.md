@@ -44,8 +44,9 @@ yarn start
   in them, and where each thing is on its own page. See
   [plugins/places](plugins/places/README.md), which has a guide to adding your
   first building,
-  [plugins/catalog-backend-module-places](plugins/catalog-backend-module-places/README.md)
-  and the [field reference](plugins/places-common/README.md#fields).
+  [plugins/catalog-backend-module-places](plugins/catalog-backend-module-places/README.md),
+  [plugins/places-react](plugins/places-react/README.md) for showing live data on
+  the plans, and the [field reference](plugins/places-common/README.md#fields).
 - **Govee** (`/govee`): see and control Govee lights from Backstage, software
   templates and AI agents, through Govee's cloud. Add users or groups to
   `govee.admins` in `app-config.yaml` to let them control the lights. See
