@@ -5953,6 +5953,7 @@ __metadata:
   dependencies:
     "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/cli": "npm:^0.36.8"
+    "@backstage/core-components": "npm:^0.18.16"
     "@backstage/errors": "npm:^1.4.0"
     "@backstage/frontend-dev-utils": "npm:^1.0.0"
     "@backstage/frontend-plugin-api": "npm:^1.0.0"
