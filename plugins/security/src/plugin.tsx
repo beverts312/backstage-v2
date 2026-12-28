@@ -17,6 +17,7 @@ import { SecurityClient, securityApiRef } from './api';
 import { postureLoaderOf } from './posture';
 import {
   policiesRouteRef,
+  policyRouteRef,
   rootRouteRef,
   securityContentRouteRef,
 } from './routes';
@@ -32,7 +33,7 @@ export const securityApi = ApiBlueprint.make({
     }),
 });
 
-/** The policies. Also a sidebar item. */
+/** The policies, and their editor. Also a sidebar item. */
 export const securityPage = PageBlueprint.make({
   params: {
     path: '/security',
@@ -76,7 +77,7 @@ export const securityContent = EntityContentBlueprint.makeWithOverrides({
 /**
  * Frontend plugin that shows on entity pages how applications and
  * infrastructure do on security policies, and which CVEs they have. The
- * policies have a page, where admins import them.
+ * policies have a page, where admins import and edit them.
  *
  * @public
  */
@@ -86,6 +87,7 @@ export const securityPlugin = createFrontendPlugin({
   routes: {
     root: rootRouteRef,
     policies: policiesRouteRef,
+    policy: policyRouteRef,
     entityContent: securityContentRouteRef,
   },
   extensions: [securityApi, securityPage, postureCard, securityContent],

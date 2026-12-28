@@ -1,6 +1,8 @@
 import { createApiRef } from '@backstage/frontend-plugin-api';
 import {
   ApplicationPosture,
+  ChangePolicyStateRequest,
+  CreatePolicyRequest,
   EntityPosture,
   FindingList,
   ImportPoliciesRequest,
@@ -9,10 +11,12 @@ import {
   Policy,
   PolicyImportResult,
   PolicyList,
+  PolicyRevisionList,
+  UpdatePolicyRequest,
 } from '@beverts312/backstage-plugin-security-common';
 
 /**
- * Reads and imports security policies, and reads how catalog entities do on them.
+ * Reads and changes security policies, and reads how catalog entities do on them.
  *
  * @public
  */
@@ -24,6 +28,20 @@ export interface SecurityApi {
   listFindings(query: ListFindings['query']): Promise<FindingList>;
   getPolicy(id: string): Promise<Policy>;
   listPolicies(query: ListPolicies['query']): Promise<PolicyList>;
+  /** The categories that policies have, sorted. */
+  listPolicyCategories(): Promise<string[]>;
+  /** What a policy was after each change, newest first. */
+  listPolicyRevisions(
+    id: string,
+    page: { limit: number; offset: number },
+  ): Promise<PolicyRevisionList>;
+  /** Creates a draft. */
+  createPolicy(request: CreatePolicyRequest): Promise<Policy>;
+  updatePolicy(id: string, request: UpdatePolicyRequest): Promise<Policy>;
+  changePolicyState(
+    id: string,
+    request: ChangePolicyStateRequest,
+  ): Promise<Policy>;
   /** Saves all of a bundle or, if something is in the way, nothing. */
   importPolicies(request: ImportPoliciesRequest): Promise<PolicyImportResult>;
 }

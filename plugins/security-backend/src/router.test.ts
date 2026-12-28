@@ -274,6 +274,20 @@ describe('policy routes', () => {
   });
 });
 
+describe('policy categories', () => {
+  it('lists them for those who can read policies', async () => {
+    const { user } = await start();
+    await user.post(POLICIES, { id: 'DB_01', policy: content }).expect(201);
+    const { body } = await user
+      .get('/api/security/policy-categories')
+      .expect(200);
+    expect(body).toEqual({ items: ['Resilience'] });
+
+    const other = await start([]);
+    await other.user.get('/api/security/policy-categories').expect(403);
+  });
+});
+
 describe('policy import', () => {
   const IMPORT = `${POLICIES}/import`;
   const bundleOf = (...policies: object[]) =>

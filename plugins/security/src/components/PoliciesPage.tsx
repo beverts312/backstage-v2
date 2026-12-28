@@ -1,33 +1,44 @@
 import { Content } from '@backstage/core-components';
-import { useApi } from '@backstage/frontend-plugin-api';
+import { useApi, useRouteRef } from '@backstage/frontend-plugin-api';
 import { usePermission } from '@backstage/plugin-permission-react';
-import { Button, Cell, Flex, Row, TableBody, Text } from '@backstage/ui';
+import {
+  Button,
+  ButtonLink,
+  Cell,
+  Flex,
+  Link,
+  Row,
+  TableBody,
+  Text,
+} from '@backstage/ui';
 import {
   PolicySummary,
-  PolicyTarget,
   securityPolicyManagePermission,
 } from '@beverts312/backstage-plugin-security-common';
 import { ReactNode, useCallback, useState } from 'react';
 import { securityApiRef } from '../api';
+import { newPolicyRouteRef, policyRouteRef } from '../routes';
 import { useLoad } from '../useLoad';
-import { formatDate, STATES } from './format';
+import { formatDate, formatTarget, STATES } from './format';
 import { ImportPoliciesDialog } from './ImportPoliciesDialog';
-import {
-  DataTable,
-  loading,
-  LoadError,
-  Pages,
-  SeverityLabel,
-  TwoLines,
-} from './parts';
+import { DataTable, loading, LoadError, Pages, SeverityLabel } from './parts';
+import { PolicyFilters, usePolicyFilters } from './PolicyFilters';
 
 const PAGE_SIZE = 50;
 
-/** `Resource: database (aws)` */
-const formatTarget = ({ kind, type, vendor }: PolicyTarget) =>
-  [kind, type && `: ${type}`, vendor && ` (${vendor})`]
-    .filter(Boolean)
-    .join('');
+function PolicyLink({ policy }: { policy: PolicySummary }) {
+  const policyRoute = useRouteRef(policyRouteRef);
+  return (
+    <div style={{ overflowWrap: 'anywhere' }}>
+      <Text as="p">
+        <Link href={policyRoute?.({ policyId: policy.id })}>{policy.name}</Link>
+      </Text>
+      <Text as="p" variant="body-small" color="secondary">
+        {policy.id}
+      </Text>
+    </div>
+  );
+}
 
 const COLUMNS: Array<{
   id: string;
@@ -39,7 +50,7 @@ const COLUMNS: Array<{
     id: 'policy',
     label: 'Policy',
     width: '35%',
-    render: ({ id, name }) => <TwoLines title={name} description={id} />,
+    render: policy => <PolicyLink policy={policy} />,
   },
   {
     id: 'category',
@@ -72,29 +83,40 @@ const COLUMNS: Array<{
   },
 ];
 
-/** `/security/policies`: every policy. Admins can import them. */
+/** `/security/policies`: all policies. Admins can add and import them. */
 export function PoliciesPage() {
   const securityApi = useApi(securityApiRef);
   const { allowed: canManage } = usePermission({
     permission: securityPolicyManagePermission,
   });
-  const [offset, setOffset] = useState(0);
+  const newPolicyRoute = useRouteRef(newPolicyRouteRef);
+  const { values, query, offset, update, clear } = usePolicyFilters();
+  const hasFilters = Object.keys(query!).length > 0;
   const [isImporting, setIsImporting] = useState(false);
   const { value, error, reload } = useLoad(
     useCallback(
-      () => securityApi.listPolicies({ limit: PAGE_SIZE, offset }),
-      [securityApi, offset],
+      () => securityApi.listPolicies({ ...query, limit: PAGE_SIZE, offset }),
+      [securityApi, query, offset],
     ),
   );
 
   let body: ReactNode = loading;
   if (error) {
     body = <LoadError error={error} what="the policies" />;
+  } else if (value?.totalCount === 0 && hasFilters) {
+    body = (
+      <Flex align="center" gap="2">
+        <Text color="secondary">No policies match these filters.</Text>
+        <Button variant="secondary" size="small" onPress={clear}>
+          Clear filters
+        </Button>
+      </Flex>
+    );
   } else if (value?.totalCount === 0) {
     body = (
       <Text color="secondary">
         There are no policies yet.
-        {canManage && ' Import a file to add the first ones.'}
+        {canManage && ' Add the first one, or import a file.'}
       </Text>
     );
   } else if (value) {
@@ -115,7 +137,7 @@ export function PoliciesPage() {
           pageSize={PAGE_SIZE}
           offset={offset}
           totalCount={value.totalCount}
-          onChange={setOffset}
+          onChange={next => update({ offset: next })}
         />
       </>
     );
@@ -129,11 +151,17 @@ export function PoliciesPage() {
             Policies
           </Text>
           {canManage && (
-            <Button variant="secondary" onPress={() => setIsImporting(true)}>
-              Import
-            </Button>
+            <Flex gap="2">
+              <Button variant="secondary" onPress={() => setIsImporting(true)}>
+                Import
+              </Button>
+              <ButtonLink variant="primary" href={newPolicyRoute?.()}>
+                New policy
+              </ButtonLink>
+            </Flex>
           )}
         </Flex>
+        <PolicyFilters values={values} update={update} />
         {body}
       </Flex>
       {isImporting && (

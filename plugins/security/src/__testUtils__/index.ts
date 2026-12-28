@@ -45,6 +45,10 @@ export const entityPosture = (counts?: Counts): EntityPosture => ({
   scans: [],
 });
 
+const notExpected = async () => {
+  throw new Error('Not expected');
+};
+
 /** An API that knows of nothing, except for what is given. */
 export function mockApi(overrides: Partial<SecurityApi> = {}) {
   const api: SecurityApi = {
@@ -59,9 +63,12 @@ export function mockApi(overrides: Partial<SecurityApi> = {}) {
       throw new Error('No such policy');
     },
     listPolicies: async () => ({ items: [], totalCount: 0 }),
-    importPolicies: async () => {
-      throw new Error('Not expected');
-    },
+    listPolicyCategories: async () => [],
+    listPolicyRevisions: async () => ({ items: [], totalCount: 0 }),
+    createPolicy: notExpected,
+    updatePolicy: notExpected,
+    changePolicyState: notExpected,
+    importPolicies: notExpected,
     ...overrides,
   };
   return {
@@ -70,6 +77,11 @@ export function mockApi(overrides: Partial<SecurityApi> = {}) {
     listFindings: jest.fn(api.listFindings),
     getPolicy: jest.fn(api.getPolicy),
     listPolicies: jest.fn(api.listPolicies),
+    listPolicyCategories: jest.fn(api.listPolicyCategories),
+    listPolicyRevisions: jest.fn(api.listPolicyRevisions),
+    createPolicy: jest.fn(api.createPolicy),
+    updatePolicy: jest.fn(api.updatePolicy),
+    changePolicyState: jest.fn(api.changePolicyState),
     importPolicies: jest.fn(api.importPolicies),
   };
 }

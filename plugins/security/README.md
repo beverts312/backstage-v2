@@ -10,7 +10,7 @@ takes the reports of scanners.
 
 It is at its start (see
 [the epic](https://github.com/beverts312/backstage-v2/issues/278)). Admins can
-import policies, but there are no pages yet to edit one, request exemptions or see
+import and edit policies, but there are no pages yet to request exemptions or see
 all findings at once.
 
 ## Installation
@@ -36,6 +36,20 @@ For systems and components, both count their parts and the resources that those
 depend on, and the tab has the results of each part.
 
 ![The card on the overview](docs/card.png)
+
+### Policies
+
+`/security/policies` lists every policy, with a search and filters that are kept in
+the URL. The page of a policy has what it requires, how to fix it, where it fails
+and its history: who changed what, when and why, and how it was then. "Where it
+fails" only has the entities whose findings the user may see, and only while the
+policy is enabled.
+
+![The page of a policy](docs/policy.png)
+
+Users with `security.policy.manage` can add, edit, enable, disable and retire
+policies there. If someone else changed the policy in the meantime, nothing is
+saved, and what you typed stays in the form.
 
 ### Importing policies
 

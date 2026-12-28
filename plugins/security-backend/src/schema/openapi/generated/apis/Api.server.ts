@@ -16,6 +16,7 @@ import { ChangePolicyStateRequest } from '../models/ChangePolicyStateRequest.mod
 import { CreatePolicyRequest } from '../models/CreatePolicyRequest.model';
 import { ImportPoliciesRequest } from '../models/ImportPoliciesRequest.model';
 import { Policy } from '../models/Policy.model';
+import { PolicyCategoryList } from '../models/PolicyCategoryList.model';
 import { PolicyImportResult } from '../models/PolicyImportResult.model';
 import { PolicyList } from '../models/PolicyList.model';
 import { PolicyRevisionList } from '../models/PolicyRevisionList.model';
@@ -73,6 +74,12 @@ export type ListPolicies = {
     offset?: number;
   };
   response: PolicyList | Error;
+};
+/**
+ * @public
+ */
+export type ListPolicyCategories = {
+  response: PolicyCategoryList | Error;
 };
 /**
  * @public
@@ -179,6 +186,8 @@ export type EndpointMap = {
   '#post|/policies/import': ImportPolicies;
 
   '#get|/policies': ListPolicies;
+
+  '#get|/policy-categories': ListPolicyCategories;
 
   '#get|/policies/{policyId}/revisions': ListPolicyRevisions;
 

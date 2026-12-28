@@ -252,6 +252,18 @@ describe('PolicyStore', () => {
       await expect(edit(revision)).resolves.toMatchObject({ name: 'New' });
     });
 
+    it('lists each category once', async () => {
+      const { store, create } = await createStore(databaseId);
+      await expect(store.listCategories()).resolves.toEqual([]);
+      await create('A', { category: 'Resilience' });
+      await create('B', { category: 'access' });
+      await create('C', { category: 'Resilience' });
+      await expect(store.listCategories()).resolves.toEqual([
+        'access',
+        'Resilience',
+      ]);
+    });
+
     it('filters and pages', async () => {
       const { store, create, setState, list } = await createStore(databaseId);
       await create('db.backups', { aliases: ['CKV_133'] });

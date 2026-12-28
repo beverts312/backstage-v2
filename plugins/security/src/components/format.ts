@@ -2,6 +2,7 @@ import {
   Compliance,
   PolicySeverityCounts,
   PolicyState,
+  PolicyTarget,
   PostureSummary,
   PolicyStatus,
   VulnerabilitySeverity,
@@ -44,6 +45,12 @@ export const STATES: Record<PolicyState, { label: string; color?: Color }> = {
   disabled: { label: 'Disabled', color: 'secondary' },
   retired: { label: 'Retired', color: 'secondary' },
 };
+
+/** `Resource: database (aws)` */
+export const formatTarget = ({ kind, type, vendor }: PolicyTarget) =>
+  [kind, type && `: ${type}`, vendor && ` (${vendor})`]
+    .filter(Boolean)
+    .join('');
 
 export const formatDate = (time: string) =>
   new Date(time).toLocaleDateString(undefined, { dateStyle: 'medium' });

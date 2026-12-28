@@ -3,6 +3,8 @@ import { ResponseError } from '@backstage/errors';
 import { DiscoveryApi, FetchApi } from '@backstage/frontend-plugin-api';
 import {
   ApplicationPosture,
+  ChangePolicyStateRequest,
+  CreatePolicyRequest,
   DefaultApiClient,
   EntityPosture,
   FindingList,
@@ -12,6 +14,8 @@ import {
   Policy,
   PolicyImportResult,
   PolicyList,
+  PolicyRevisionList,
+  UpdatePolicyRequest,
 } from '@beverts312/backstage-plugin-security-common';
 import { SecurityApi } from './SecurityApi';
 
@@ -59,6 +63,38 @@ export class SecurityClient implements SecurityApi {
 
   async listPolicies(query: ListPolicies['query']): Promise<PolicyList> {
     return bodyOf(await this.client.listPolicies({ query }));
+  }
+
+  async listPolicyCategories(): Promise<string[]> {
+    return (await bodyOf(await this.client.listPolicyCategories({}))).items;
+  }
+
+  async listPolicyRevisions(
+    id: string,
+    page: { limit: number; offset: number },
+  ): Promise<PolicyRevisionList> {
+    const path = { policyId: id };
+    return bodyOf(await this.client.listPolicyRevisions({ path, query: page }));
+  }
+
+  async createPolicy(request: CreatePolicyRequest): Promise<Policy> {
+    return bodyOf(await this.client.createPolicy({ body: request }));
+  }
+
+  async updatePolicy(
+    id: string,
+    request: UpdatePolicyRequest,
+  ): Promise<Policy> {
+    const path = { policyId: id };
+    return bodyOf(await this.client.updatePolicy({ path, body: request }));
+  }
+
+  async changePolicyState(
+    id: string,
+    request: ChangePolicyStateRequest,
+  ): Promise<Policy> {
+    const path = { policyId: id };
+    return bodyOf(await this.client.changePolicyState({ path, body: request }));
   }
 
   async importPolicies(

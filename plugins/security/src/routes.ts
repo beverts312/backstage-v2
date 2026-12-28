@@ -12,5 +12,23 @@ export const policiesRouteRef = createSubRouteRef({
   path: '/policies',
 });
 
+/** One policy. */
+export const policyRouteRef = createSubRouteRef({
+  parent: rootRouteRef,
+  path: '/policies/:policyId',
+});
+
+/** The editor of a policy, for admins. */
+export const editPolicyRouteRef = createSubRouteRef({
+  parent: rootRouteRef,
+  path: '/policies/:policyId/edit',
+});
+
+/** The editor for a new policy. Not below policies, as any ID can be there. */
+export const newPolicyRouteRef = createSubRouteRef({
+  parent: rootRouteRef,
+  path: '/new-policy',
+});
+
 /** The Security tab of an entity page. */
 export const securityContentRouteRef = createRouteRef();

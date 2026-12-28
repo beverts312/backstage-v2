@@ -1,37 +1,11 @@
-import { renderTestApp } from '@backstage/frontend-test-utils';
-import { catalogApiRef, entityRouteRef } from '@backstage/plugin-catalog-react';
-import { catalogApiMock } from '@backstage/plugin-catalog-react/testUtils';
-import { AuthorizeResult } from '@backstage/plugin-permission-common';
-import { permissionApiRef } from '@backstage/plugin-permission-react';
 import {
   PolicyImportItem,
   PolicyImportResult,
-  PolicySummary,
 } from '@beverts312/backstage-plugin-security-common';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { SWRConfig } from 'swr';
-import { AppRootWrapperBlueprint } from '@backstage/plugin-app-react';
-import { createFrontendModule } from '@backstage/frontend-plugin-api';
-import { failure, mockApi } from './__testUtils__';
-import { SecurityApi, securityApiRef } from './api';
-import securityPlugin from '.';
-
-const policy = (id: string, more: Partial<PolicySummary> = {}) => ({
-  id,
-  name: `Name of ${id}`,
-  category: 'Storage',
-  severity: 'high' as const,
-  targets: [{ kind: 'Resource' as const, type: 'database', vendor: 'aws' }],
-  aliases: [],
-  state: 'enabled' as const,
-  revision: 1,
-  createdBy: 'user:default/ada',
-  createdAt: '2027-01-10T10:00:00Z',
-  updatedBy: 'user:default/ada',
-  updatedAt: '2027-01-10T10:00:00Z',
-  ...more,
-});
+import { failure } from './__testUtils__';
+import { policy, renderPage as render } from './__testUtils__/renderPage';
 
 const item = (
   id: string,
@@ -65,49 +39,6 @@ function resultOf(
   };
   policies.forEach(({ action }) => summary[action]++);
   return { applied: false, summary, policies, errors: [], ...more };
-}
-
-function render(
-  overrides: Partial<SecurityApi> = {},
-  options: { isAdmin?: boolean; path?: string } = {},
-) {
-  const { isAdmin = true, path = '/security' } = options;
-  const api = mockApi(overrides);
-  renderTestApp({
-    features: [
-      securityPlugin,
-      // Permission answers are cached by SWR, for all tests.
-      createFrontendModule({
-        pluginId: 'app',
-        extensions: [
-          AppRootWrapperBlueprint.make({
-            params: {
-              component: ({ children }) => (
-                <SWRConfig value={{ provider: () => new Map() }}>
-                  {children}
-                </SWRConfig>
-              ),
-            },
-          }),
-        ],
-      }),
-    ],
-    apis: [
-      [securityApiRef, api],
-      [catalogApiRef, catalogApiMock()],
-      [
-        permissionApiRef,
-        {
-          authorize: async () => ({
-            result: isAdmin ? AuthorizeResult.ALLOW : AuthorizeResult.DENY,
-          }),
-        },
-      ],
-    ],
-    mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef },
-    initialRouteEntries: [path],
-  } as Parameters<typeof renderTestApp>[0]);
-  return api;
 }
 
 async function chooseFile(text = 'version: 1') {
@@ -150,6 +81,7 @@ describe('policies page', () => {
     render({}, { isAdmin: false });
     expect(await screen.findByText('There are no policies yet.')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Import' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'New policy' })).toBeNull();
   });
 
   it('says why it could not get them', async () => {
@@ -159,6 +91,74 @@ describe('policies page', () => {
       },
     });
     expect(await screen.findByRole('alert')).toHaveTextContent('It broke');
+  });
+});
+
+describe('filters', () => {
+  const lastQuery = (api: ReturnType<typeof render>) =>
+    api.listPolicies.mock.lastCall![0];
+
+  it('are taken from the URL', async () => {
+    const api = render(
+      {},
+      {
+        path: '/security/policies?q=back&category=Storage&severity=high&severity=low&state=draft&kind=Resource&type=database&vendor=aws&offset=50',
+      },
+    );
+    expect(
+      await screen.findByText('No policies match these filters.'),
+    ).toBeVisible();
+    expect(lastQuery(api)).toEqual({
+      q: 'back',
+      category: ['Storage'],
+      severity: ['high'],
+      state: ['draft'],
+      targetKind: 'Resource',
+      targetType: 'database',
+      targetVendor: 'aws',
+      limit: 50,
+      offset: 50,
+    });
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Clear filters' }),
+    );
+    await waitFor(() =>
+      expect(lastQuery(api)).toEqual({ limit: 50, offset: 0 }),
+    );
+  });
+
+  it('ignore values that do not exist', async () => {
+    const api = render(
+      {},
+      { path: '/security/policies?severity=worst&state=x&kind=User&offset=-1' },
+    );
+    expect(await screen.findByText(/^There are no policies/)).toBeVisible();
+    expect(lastQuery(api)).toEqual({ limit: 50, offset: 0 });
+  });
+
+  it('search once the user stops typing, from the first page', async () => {
+    const api = render(
+      { listPolicyCategories: async () => ['Access', 'Storage'] },
+      { path: '/security/policies?offset=50' },
+    );
+    await userEvent.type(await screen.findByLabelText('Search'), 'back');
+    await waitFor(() =>
+      expect(lastQuery(api)).toEqual({ q: 'back', limit: 50, offset: 0 }),
+    );
+    expect(api.listPolicies).not.toHaveBeenCalledWith(
+      expect.objectContaining({ q: 'b' }),
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: /Category/ }));
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'Access' }),
+    );
+    await waitFor(() =>
+      expect(lastQuery(api)).toMatchObject({
+        q: 'back',
+        category: ['Access'],
+      }),
+    );
   });
 });
 
