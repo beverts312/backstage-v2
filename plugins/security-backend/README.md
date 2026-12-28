@@ -217,6 +217,7 @@ A report says what it is about in one of these ways:
 
 `packages/dev-backend` has this plugin with mock users: the admin is in
 `security-admins`, Alice owns some entities through `sre`, and Bob has no access. To
-send it a report, use `mock-service-token` as the access token.
+send it a report, use `mock-service-token` as the access token, or run
+[`yarn security:report`](../../packages/dev-backend/README.md#security) there.
 
 After changing `src/schema/openapi.yaml`, run `yarn generate`.

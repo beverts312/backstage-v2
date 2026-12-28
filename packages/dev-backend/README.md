@@ -24,8 +24,8 @@ Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`
 | `user:default/bob`   | none                                                                                                                                        | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                                         | may only see what is in the catalog                            |
 
 `examples/catalog.yaml` adds the `developer-portal` and `payments` systems
-and the `payments-api` and `status-page` components, which some example
-events are about.
+and the `payments-api`, `payments-worker` and `status-page` components. Some
+example events are about them, and they depend on some of the cloud resources.
 
 `examples/cloud-resources.yaml` adds 33 cloud resources for the cloud
 resources plugin: every type, across `aws`, `google`, `cloudflare` and
@@ -70,9 +70,49 @@ draft postmortem template; a runbook attached to the `status-page` component
 (shown on its Pages tab); and a restricted planning page shared with the SRE
 group, which Bob cannot see.
 
+Security policies are seeded from `examples/security-policies.yaml`, in every
+state, and reports of three fake scanners from `examples/security-scans.yaml`.
+See [Security](#security).
+
 Search uses the in-memory Lunr engine. Glossary terms and published pages are
 indexed every 10 seconds, so new ones can be searched soon after they are
 added or published.
+
+## Security
+
+The example policies and reports have every result that a policy can have so far:
+
+| Result        | Example                                                             |
+| ------------- | ------------------------------------------------------------------- |
+| pass          | `EX_DB_02` on `orders-db`, which failed 20 days ago                 |
+| fail          | `EX_DB_01` on `orders-db`                                           |
+| error         | `EX_SECRET_01` on `orders-db-password`, which couldn't be checked   |
+| stale         | `EX_BUCKET_01` on `analytics-exports`, last checked 120 days ago    |
+| not evaluated | `EX_REPO_01` on `payments-worker`, as no report has a result for it |
+
+`EX_COST_01` is a draft, `EX_LOG_01` is disabled and `EX_OLD_01` is retired, each
+with a result. `CVE-1900-0001` affects `payments-api` and `payments-worker`, and
+one of the two scanners that found it calls it by its GHSA ID. The two components
+share `orders-db`. None of these CVEs and packages exist.
+
+The admin is in `security-admins`. Alice owns `status-page` and `payments-worker`,
+but not the resources they depend on. Bob owns nothing.
+
+To scan them all again, with the backend running:
+
+```sh
+yarn security:report                 # every scanner finds the same as before
+yarn security:report deps            # only one of: cloud, repo, deps
+yarn security:report repo --fixed    # finds nothing wrong, so findings are resolved
+yarn security:report cloud --failed  # every scan fails, so nothing changes
+```
+
+Scanning with the cloud scanner also checks the stale example again. As the
+database is in memory, restarting the backend brings back the first results.
+
+For another backend, set `SECURITY_URL` to its URL and `SECURITY_TOKEN` to an
+[access token](../../plugins/security-backend/README.md#access-tokens). It needs the
+same entities and policies.
 
 ## Temporal
 

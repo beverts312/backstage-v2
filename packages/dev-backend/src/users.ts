@@ -6,3 +6,11 @@
 export function mockUserToken(userEntityRef: string): string {
   return `mock-user-token:${JSON.stringify({ sub: userEntityRef })}`;
 }
+
+/**
+ * A token that the mock auth accepts for a scanner or script, as an external
+ * access token with that subject.
+ */
+export function mockServiceToken(subject: string): string {
+  return `mock-service-token:${JSON.stringify({ sub: subject })}`;
+}

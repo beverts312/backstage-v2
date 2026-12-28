@@ -1,0 +1,158 @@
+# Example policies for the Security plugin, written for this repository. They
+# are added when the dev backend starts (src/seed/seedSecurity.ts), and then
+# security-scans.yaml reports results for them. `state` is what they end up in.
+- id: EX_DB_01
+  name: Databases are backed up
+  category: Resilience
+  severity: critical
+  description: |
+    Every database has automatic backups that are kept for **at least 7 days**.
+
+    Without them, one bad migration can lose customer data for good.
+  remediation: |
+    1. Turn on automatic backups, and keep them for 7 days or more.
+    2. Restore one to a test database, to see that it works.
+  targets:
+    - { kind: Resource, type: database }
+  aliases: [fake-cloud/database-backups]
+  state: enabled
+- id: EX_DB_02
+  name: Stored data is encrypted
+  category: Data protection
+  severity: high
+  description: |
+    Databases and caches are encrypted at rest, so a copied disk or snapshot is
+    of no use to whoever has it.
+  remediation: |
+    Most vendors can't encrypt an existing one. Make an encrypted copy from a
+    snapshot, and move to that.
+  targets:
+    - { kind: Resource, type: database }
+    - { kind: Resource, type: cache }
+  aliases: [fake-cloud/encryption-at-rest]
+  state: enabled
+- id: EX_BUCKET_01
+  name: Buckets are private
+  category: Access
+  severity: critical
+  description: |
+    Nobody can read a bucket without signing in. Files for the public are served
+    through a CDN instead.
+  remediation: |
+    Block public access in the settings of the bucket, and give the CDN its own
+    access.
+  targets:
+    - { kind: Resource, type: bucket, vendor: aws }
+    - { kind: Resource, type: bucket, vendor: google }
+  aliases: [fake-cloud/public-bucket]
+  state: enabled
+- id: EX_SECRET_01
+  name: Secrets are rotated
+  category: Access
+  severity: medium
+  description: |
+    Every secret is replaced at least once a year, so one that leaked without
+    anyone noticing stops working.
+  remediation: Turn on rotation, or replace it by hand and note the date.
+  targets:
+    - { kind: Resource, type: secret }
+  aliases: [fake-cloud/secret-rotation]
+  state: enabled
+- id: EX_NET_01
+  name: Remote access isn't open to the internet
+  category: Network
+  severity: high
+  description: |
+    SSH and RDP can't be reached from every address. Bots try them all day.
+  remediation: Only allow the addresses of the VPN, or use a session manager.
+  targets:
+    - { kind: Resource, type: vm }
+    - { kind: Resource, type: firewall }
+  aliases: [fake-cloud/open-remote-access]
+  state: enabled
+- id: EX_CERT_01
+  name: Certificates are renewed in time
+  category: Resilience
+  severity: medium
+  description: A certificate is replaced at least 14 days before it expires.
+  remediation: |
+    Use certificates that the vendor renews. For others, put the date in the
+    team's calendar.
+  targets:
+    - { kind: Resource, type: certificate }
+  aliases: [fake-cloud/certificate-expiry]
+  state: enabled
+- id: EX_CODE_01
+  name: No secrets in code
+  category: Code
+  severity: critical
+  description: |
+    Passwords, keys and tokens are never in a repository, not even in its
+    history or in a test.
+  remediation: |
+    1. **Replace the secret first.** Everybody with access to the code has it.
+    2. Read it from the environment or a secret manager instead.
+  targets:
+    - { kind: Component }
+  aliases: [fake-code/hardcoded-secret]
+  state: enabled
+- id: EX_CODE_02
+  name: Queries don't contain user input
+  category: Code
+  severity: high
+  description: |
+    User input is passed to a database as a parameter, never as part of the
+    text of a query:
+
+    ```ts
+    db.query('SELECT * FROM orders WHERE id = ?', [id]);
+    ```
+  remediation: Use the parameters of the database library.
+  targets:
+    - { kind: Component, type: service }
+    - { kind: Component, type: worker }
+    - { kind: Component, type: website }
+  aliases: [fake-code/sql-injection]
+  state: enabled
+- id: EX_REPO_01
+  name: Changes are reviewed
+  category: Code
+  severity: medium
+  description: Nobody can push to the default branch without a review.
+  remediation: Protect the default branch, and require one approval.
+  targets:
+    - { kind: Component }
+  aliases: [fake-code/branch-protection]
+  state: enabled
+- id: EX_COST_01
+  name: Resources have a cost centre
+  category: Housekeeping
+  severity: low
+  description: Every resource has a `cost-centre` tag, so we know who pays.
+  remediation: Add the tag.
+  targets:
+    - { kind: Resource }
+  aliases: [fake-cloud/cost-centre]
+  state: draft
+- id: EX_LOG_01
+  name: Load balancers keep access logs
+  category: Logging
+  severity: low
+  description: Access logs are kept for 90 days, to look into incidents.
+  remediation: Turn on access logs, and send them to a private bucket.
+  targets:
+    - { kind: Resource, type: load-balancer }
+  aliases: [fake-cloud/access-logs]
+  state: disabled
+- id: EX_OLD_01
+  name: Queues have a dead letter queue
+  category: Resilience
+  severity: low
+  description: |
+    Messages that can't be handled go to a second queue. This is checked in code
+    review now.
+  remediation: Add a dead letter queue.
+  targets:
+    - { kind: Resource, type: queue }
+  aliases: [fake-cloud/dead-letter-queue]
+  state: retired

@@ -16,6 +16,7 @@ import { hueFixturesPlugin } from './seed/hueFixtures';
 import { rssFixturesPlugin } from './seed/rssFixtures';
 import { glossarySeedModule } from './seed/seedGlossary';
 import { pagesSeedModule } from './seed/seedPages';
+import { securitySeedModule } from './seed/seedSecurity';
 import { unifiFixturesPlugin } from './seed/unifiFixtures';
 import { catalogUserInfoServiceFactory } from './userInfo';
 
@@ -80,6 +81,7 @@ backend.add(
 backend.add(goveeFixturesPlugin);
 
 backend.add(import('@beverts312/backstage-plugin-security-backend'));
+backend.add(securitySeedModule);
 
 backend.add(import('@beverts312/backstage-plugin-temporal-backend'));
 
