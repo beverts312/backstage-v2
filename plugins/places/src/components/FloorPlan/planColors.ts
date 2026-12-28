@@ -4,8 +4,19 @@ import {
   PlanTone,
 } from '@beverts312/backstage-plugin-places-react';
 
+/** What a plan is drawn with. */
+export const COLORS = {
+  background: 'var(--bui-bg-neutral-1)',
+  room: 'var(--bui-bg-neutral-2)',
+  activeRoom: 'var(--bui-announcement-bg-subdued)',
+  wall: 'var(--bui-fg-primary)',
+  detail: 'var(--bui-fg-secondary)',
+  active: 'var(--bui-announcement-fg-subdued)',
+  text: 'var(--bui-fg-primary)',
+};
+
 /** The color of a room without one of its own, which others start from. */
-const BASE = 'var(--bui-bg-neutral-2)';
+const BASE = COLORS.room;
 const LOW = 'var(--bui-fg-announcement)';
 const HIGH = 'var(--bui-fg-negative)';
 /** In percent. More would make text on it hard to read. */

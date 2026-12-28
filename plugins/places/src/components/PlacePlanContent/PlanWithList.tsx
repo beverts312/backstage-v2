@@ -1,10 +1,15 @@
-import { Card, CardBody, Grid } from '@backstage/ui';
+import { Card, CardBody, Flex, Grid } from '@backstage/ui';
 import {
   PlanLayer,
   RoomSection,
 } from '@beverts312/backstage-plugin-places-react';
 import { useEffect, useMemo, useRef } from 'react';
-import { FloorPlan, FloorPlanList, FloorPlanProps } from '../FloorPlan';
+import {
+  FloorPlan,
+  FloorPlanList,
+  FloorPlanProps,
+  RoomTiles,
+} from '../FloorPlan';
 import { RoomPanel } from './RoomPanel';
 import { usePlanLayer } from './usePlanLayer';
 
@@ -31,6 +36,32 @@ function findRoomLink(container: HTMLElement | null, ref: string) {
   return element?.matches('a')
     ? element
     : element?.querySelector<HTMLElement>('a');
+}
+
+/** The rooms that can be drawn on a plan, and the others as tiles below it. */
+function PlanOrTiles(props: FloorPlanProps) {
+  const { label, rooms, items = [] } = props;
+  const unmeasured = rooms.filter(({ outline }) => !outline);
+  const isDrawn =
+    unmeasured.length < rooms.length || items.some(({ position }) => position);
+  if (!isDrawn && (rooms.length || items.length)) {
+    return <RoomTiles {...props} />;
+  }
+  return (
+    <Flex direction="column" gap="4">
+      <FloorPlan {...props} />
+      {unmeasured.length > 0 && (
+        <RoomTiles
+          {...props}
+          label={`Not measured in ${label}`}
+          rooms={unmeasured}
+          // As on the plan, or only in the list.
+          items={[]}
+          showLegend={false}
+        />
+      )}
+    </Flex>
+  );
 }
 
 /** A plan, and beside it a list of everything or a panel about one room. */
@@ -72,7 +103,7 @@ export function PlanWithList(
         <div ref={container}>
           <Grid.Root columns={{ initial: '1', md: '3' }} gap="4">
             <Grid.Item colSpan={{ initial: '1', md: '2' }}>
-              <FloorPlan
+              <PlanOrTiles
                 {...plan}
                 rooms={rooms}
                 layer={layer}
