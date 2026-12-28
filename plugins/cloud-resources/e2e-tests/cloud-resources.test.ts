@@ -98,6 +98,52 @@ test.describe('cloud resources', () => {
     ).toBeVisible();
   });
 
+  test('the topology of a network shows what is in it and leads there', async ({
+    page,
+  }) => {
+    await signInAs(page, 'Bob Reader', `${resourcePath('prod-vpc')}/topology`);
+
+    const topology = page.getByRole('group', { name: 'Topology of prod-vpc' });
+    await expect(
+      topology.getByRole('link', {
+        name: /^prod-private-a, .*10\.0\.1\.0\/24/,
+      }),
+    ).toBeVisible();
+    await expect(
+      topology.getByRole('link', { name: /^orders-db, RDS database/ }),
+    ).toBeVisible();
+    // The peered network, but nothing that has no part in this one.
+    await expect(
+      topology.getByRole('link', { name: /^staging-vpc,/ }),
+    ).toBeVisible();
+    await expect(
+      topology.getByRole('link', { name: /^order-topic,/ }),
+    ).toHaveCount(0);
+
+    await topology.getByRole('link', { name: /^bastion,/ }).click();
+    await expect(page).toHaveURL(/\/resource\/bastion$/);
+  });
+
+  test('the topology of an account has all of its resources', async ({
+    page,
+  }) => {
+    await signInAs(page, 'Bob Reader', `${resourcePath('aws-prod')}/topology`);
+
+    const topology = page.getByRole('group', { name: 'Topology of aws-prod' });
+    // Not in a network, and from another vendor.
+    await expect(
+      topology.getByRole('link', { name: /^order-topic,/ }),
+    ).toBeVisible();
+    await expect(
+      topology.getByRole('link', { name: /^assets-cdn,/ }),
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Show as list' }).click();
+    const list = page.getByRole('list', { name: 'Topology of aws-prod' });
+    await expect(list.getByText('Not in a network')).toBeVisible();
+    await expect(list.getByText('Peers with staging-vpc')).toBeVisible();
+  });
+
   test('an account lists its child accounts', async ({ page }) => {
     await signInAs(
       page,
@@ -113,19 +159,21 @@ test.describe('cloud resources', () => {
   test('the catalog can be filtered by vendor', async ({ page }) => {
     await signInAs(page, 'Bob Reader', '/catalog?filters[kind]=resource');
 
-    // All the resources, whatever the vendor.
+    // All the resources, whatever the vendor. Other plugins have some too, so
+    // how many there are isn't for this test to say.
     await expect(
       page.getByRole('link', { name: 'analytics-exports', exact: true }),
     ).toBeVisible();
-    await expect(page.getByText('All Resources (44)')).toBeVisible();
+    await expect(page.getByText(/^All Resources \(\d+\)$/)).toBeVisible();
 
     await page.getByRole('textbox', { name: 'Vendor' }).click();
     await expect(page.getByRole('option', { name: 'aws' })).toBeVisible();
     await expect(page.getByRole('option', { name: 'google' })).toBeVisible();
     await page.getByRole('option', { name: 'cloudflare' }).click();
 
-    // Only Cloudflare's: the account, the zone, the CDN and the worker.
-    await expect(page.getByText('Resources (4)')).toBeVisible();
+    // Only Cloudflare's: the account, the zone, a record, the CDN and the
+    // worker.
+    await expect(page.getByText('Resources (5)')).toBeVisible();
     await expect(
       page.getByRole('link', { name: 'edge-router', exact: true }),
     ).toBeVisible();

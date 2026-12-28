@@ -90,6 +90,46 @@ describe('loadResourceGraph', () => {
     expect(noRequests).toEqual([]);
   });
 
+  it('does not go on from entities that are not to be expanded', async () => {
+    const { graph } = await load([cdn, lb, vm, net], {
+      shouldExpand: e => e.metadata.name !== 'lb',
+    });
+    expect(nodesOf(graph)).toEqual(['cdn 0', 'lb 1']);
+    // The root always is.
+    const { graph: fromLb } = await load([lb, cdn, vm, net], {
+      shouldExpand: () => false,
+    });
+    expect(fromLb.nodes).toHaveLength(4);
+  });
+
+  it('does not connect through an entity that is not to be expanded', async () => {
+    const account = resource('acc', { type: 'account' });
+    const fn = resource(
+      'fn',
+      { type: 'function', account: 'acc', triggers: ['queue'] },
+      { dependsOn: ['queue'] },
+    );
+    const queue = resource('queue', { type: 'queue', account: 'acc' });
+    const root = resource(
+      'net',
+      { type: 'network', account: 'acc' },
+      { dependencyOf: ['fn'] },
+    );
+    const { graph } = await load(
+      [
+        root,
+        account,
+        { ...fn, spec: { ...fn.spec, network: 'net' } } as Entity,
+        queue,
+      ],
+      {
+        edgeKinds: ['contains', 'attached-to'],
+        shouldExpand: e => e.spec?.type !== 'account',
+      },
+    );
+    expect(nodesOf(graph)).toEqual(['net 0', 'acc 1', 'fn 1']);
+  });
+
   it('follows and returns only the given kinds of edge', async () => {
     const { graph } = await load([lb, cdn, vm, net], {
       edgeKinds: ['routes-to'],

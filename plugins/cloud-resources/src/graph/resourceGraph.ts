@@ -66,6 +66,12 @@ export interface ResourceGraphOptions {
   edgeKinds?: readonly GraphEdgeKind[];
   /** The most nodes to return, with the root. */
   maxNodes?: number;
+  /**
+   * Whether to follow the edges of an entity, all of them by default. One that
+   * isn't expanded is in the graph, but not what is only found through it. The
+   * root is always expanded.
+   */
+  shouldExpand?: (entity: Entity) => boolean;
 }
 
 export const DEFAULT_GRAPH_DEPTH = 2;
@@ -202,6 +208,7 @@ export async function loadResourceGraph(
     depth: maxDepth = DEFAULT_GRAPH_DEPTH,
     edgeKinds = GRAPH_EDGE_KINDS,
     maxNodes = DEFAULT_MAX_NODES,
+    shouldExpand = () => true,
   } = options;
   const kinds = new Set(edgeKinds);
   const rootRef = stringifyEntityRef(root);
@@ -216,12 +223,16 @@ export async function loadResourceGraph(
   let frontier = [rootRef];
   let truncated = false;
   for (let depth = 1; depth <= maxDepth && !truncated; depth++) {
+    // Only these connect to new nodes, also if another in reach has an edge.
+    const expanded = frontier.flatMap(ref => {
+      const entity = fetched.get(ref);
+      return entity && (ref === rootRef || shouldExpand(entity))
+        ? [entity]
+        : [];
+    });
     const candidates = new Set(
-      frontier
-        .flatMap(ref => {
-          const entity = fetched.get(ref);
-          return entity ? possibleNeighbors(entity, kinds) : [];
-        })
+      expanded
+        .flatMap(entity => possibleNeighbors(entity, kinds))
         .filter(ref => !nodes.has(ref)),
     );
     if (!candidates.size) {
@@ -235,16 +246,16 @@ export async function loadResourceGraph(
       missing.forEach((ref, index) => fetched.set(ref, items[index]));
     }
 
-    const inFrontier = new Set(frontier);
+    const from = new Set(expanded.map(entity => stringifyEntityRef(entity)));
     const connected = new Set<string>();
     for (const { source, target } of edgesBetween(
-      pick([...frontier, ...candidates]),
+      pick([...from, ...candidates]),
       kinds,
     )) {
-      if (inFrontier.has(source)) {
+      if (from.has(source)) {
         connected.add(target);
       }
-      if (inFrontier.has(target)) {
+      if (from.has(target)) {
         connected.add(source);
       }
     }

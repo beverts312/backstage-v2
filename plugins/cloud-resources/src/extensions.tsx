@@ -50,6 +50,19 @@ export const accountContent = EntityContentBlueprint.make({
   },
 });
 
+/** The network layout of a network or account, on its entity page. */
+export const topologyContent = EntityContentBlueprint.make({
+  name: 'topology',
+  params: {
+    path: '/topology',
+    title: 'Topology',
+    filter: entity =>
+      isCloudResource(entity) &&
+      ['account', 'network'].includes(entity.spec.type),
+    loader: () => import('./components/topology').then(m => <m.TopologyPage />),
+  },
+});
+
 /** A vendor filter for the catalog index. */
 export const vendorFilter = CatalogFilterBlueprint.make({
   name: 'vendor',

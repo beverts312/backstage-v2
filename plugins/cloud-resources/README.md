@@ -63,6 +63,32 @@ account tab and on the certificate details card.
 The catalog index has no extension point for adding columns in the new frontend
 system, so there is no vendor column there; use the filter, or the account tab.
 
+## Topology
+
+![The topology of a network: its zones and subnets, what runs in them, and a peered network](https://raw.githubusercontent.com/beverts312/backstage-v2/main/plugins/cloud-resources/docs/topology.png)
+
+`entity-content:cloud-resources/topology` is a **Topology** tab on `network` and
+`account` resources. It draws accounts, networks, zones and subnets around the
+resources in them, with the traffic between them, peered networks and flags such
+as public access.
+
+Where a resource goes depends on its fields:
+
+- With one `subnet`, or one of `subnets`, it goes in that subnet. With more, it
+  goes in the zone or network that has them all, with a line to each.
+- With only a `network`, it goes in the network.
+- Gateways, CDNs, DNS, API gateways and external load balancers go next to the
+  network, unless they have a subnet.
+- A `container-service` without a network of its own goes where its `cluster` is.
+- The rest goes in **Not in a network**, in its account.
+
+Filter by vendor, region or environment, and pick which connections to show. Zoom
+with the buttons, by pinching, with Ctrl or Cmd and the wheel, or with + and -.
+Everything is also there as a list, and can be downloaded as SVG or PNG. At most
+200 resources are shown.
+
+See [how diagrams are drawn](docs/diagram-rendering.md) for why it works this way.
+
 ## Development
 
 Run `yarn start` in this package to serve the plugin on its own.
