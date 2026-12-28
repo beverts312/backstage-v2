@@ -11,10 +11,13 @@ import {
 } from '@beverts312/backstage-plugin-security-common';
 import { mockServiceToken, mockUserToken } from '../users';
 import {
+  loadSeedExemptions,
   loadSeedPolicies,
   loadSeedScans,
+  SeedExemption,
   SeedPolicy,
   SeedScan,
+  toExemptionRequest,
   toReport,
 } from './securityData';
 import { json, waitFor } from './util';
@@ -24,17 +27,19 @@ const SEED_ADMIN = 'user:default/admin';
 
 /**
  * Adds the example policies as the admin, then sends the example reports as
- * their scanners. Does nothing if there are policies already.
+ * their scanners, and requests and decides about the example exemptions. Does nothing if there are policies already.
  */
 export async function seedSecurity(options: {
   client: DefaultApiClient;
   logger: LoggerService;
   policies?: SeedPolicy[];
   scans?: SeedScan[];
+  exemptions?: SeedExemption[];
 }) {
   const { client, logger } = options;
   const policies = options.policies ?? loadSeedPolicies();
   const scans = options.scans ?? loadSeedScans();
+  const exemptions = options.exemptions ?? loadSeedExemptions();
   const admin = { token: mockUserToken(SEED_ADMIN) };
 
   const existing = await json(
@@ -82,6 +87,23 @@ export async function seedSecurity(options: {
     await json(response);
   }
 
+  for (const exemption of exemptions) {
+    const { id } = await json(
+      await client.requestExemption(
+        { body: toExemptionRequest(exemption, now) },
+        { token: mockUserToken(exemption.requestedBy) },
+      ),
+    );
+    for (const decision of exemption.decisions ?? []) {
+      await json(
+        await client.decideExemption(
+          { path: { exemptionId: id }, body: decision },
+          admin,
+        ),
+      );
+    }
+  }
+
   // Last, as a retired policy takes no results.
   for (const { id, state } of policies) {
     if (state === 'retired') {
@@ -89,7 +111,7 @@ export async function seedSecurity(options: {
     }
   }
   logger.info(
-    `Seeded ${policies.length} security policies and ${scans.length} reports`,
+    `Seeded ${policies.length} security policies, ${scans.length} reports and ${exemptions.length} exemptions`,
   );
 }
 

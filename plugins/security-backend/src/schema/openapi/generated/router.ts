@@ -30,6 +30,9 @@ export const spec = {
       name: 'Posture',
     },
     {
+      name: 'Exemptions',
+    },
+    {
       name: 'Reports',
     },
   ],
@@ -623,6 +626,15 @@ export const spec = {
             },
           },
           {
+            name: 'exempt',
+            in: 'query',
+            description:
+              "Only findings that have an exemption now, or only those that don't.",
+            schema: {
+              type: 'boolean',
+            },
+          },
+          {
             name: 'sort',
             in: 'query',
             schema: {
@@ -650,6 +662,208 @@ export const spec = {
               'application/json': {
                 schema: {
                   $ref: '#/components/schemas/FindingList',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/exemptions': {
+      get: {
+        operationId: 'ListExemptions',
+        tags: ['Exemptions'],
+        summary:
+          'List the exemptions of entities that the caller may see. Requires `security.finding.read`.',
+        parameters: [
+          {
+            name: 'state',
+            in: 'query',
+            description: 'Only exemptions in one of these states.',
+            schema: {
+              type: 'array',
+              items: {
+                $ref: '#/components/schemas/ExemptionState',
+              },
+            },
+          },
+          {
+            name: 'entityRef',
+            in: 'query',
+            allowReserved: true,
+            description: 'Only exemptions of this entity, without its parts.',
+            schema: {
+              type: 'string',
+            },
+          },
+          {
+            name: 'applicationRef',
+            in: 'query',
+            allowReserved: true,
+            description:
+              'Only exemptions of this system or component, its parts, and the resources that these directly depend on.',
+            schema: {
+              type: 'string',
+            },
+          },
+          {
+            name: 'policyId',
+            in: 'query',
+            allowReserved: true,
+            description: 'The ID of a policy, ignoring case. Not an alias.',
+            schema: {
+              type: 'string',
+            },
+          },
+          {
+            name: 'vulnerabilityId',
+            in: 'query',
+            allowReserved: true,
+            description: 'The CVE or GHSA ID of a vulnerability, or another.',
+            schema: {
+              type: 'string',
+            },
+          },
+          {
+            name: 'endsBefore',
+            in: 'query',
+            allowReserved: true,
+            description:
+              'Only exemptions that end before this ISO 8601 timestamp.',
+            schema: {
+              type: 'string',
+            },
+          },
+          {
+            name: 'sort',
+            in: 'query',
+            description:
+              'By when they were requested, newest first, if left out. `ending` is by when they end, the first to end first.',
+            schema: {
+              type: 'string',
+              enum: ['newest', 'ending'],
+            },
+          },
+          {
+            name: 'limit',
+            in: 'query',
+            schema: {
+              type: 'integer',
+              minimum: 1,
+              maximum: 500,
+              default: 100,
+            },
+          },
+          {
+            $ref: '#/components/parameters/offset',
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'A page of exemptions.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/ExemptionList',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+      post: {
+        operationId: 'RequestExemption',
+        tags: ['Exemptions'],
+        summary:
+          'Request an exemption from a policy or for a vulnerability. Requires `security.exemption.request` and `security.finding.read` on the entity.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                $ref: '#/components/schemas/RequestExemptionRequest',
+              },
+            },
+          },
+        },
+        responses: {
+          '201': {
+            description: 'The exemption, which waits for a decision.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/Exemption',
+                },
+              },
+            },
+          },
+          '409': {
+            description:
+              'Another request for the same is waiting for a decision.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/Error',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/exemptions/{exemptionId}/decisions': {
+      parameters: [
+        {
+          name: 'exemptionId',
+          in: 'path',
+          required: true,
+          schema: {
+            type: 'string',
+          },
+        },
+      ],
+      post: {
+        operationId: 'DecideExemption',
+        tags: ['Exemptions'],
+        summary:
+          'Approve or reject a request, or revoke an exemption that was approved. Requires `security.exemption.approve`, and `security.finding.read` on the entity.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                $ref: '#/components/schemas/DecideExemptionRequest',
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'The exemption in its new state.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/Exemption',
+                },
+              },
+            },
+          },
+          '409': {
+            description:
+              "Its state doesn't allow this, such as when someone else has decided.",
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/Error',
                 },
               },
             },
@@ -1492,6 +1706,7 @@ export const spec = {
           'policies',
           'failing',
           'vulnerabilities',
+          'exemptVulnerabilities',
         ],
         properties: {
           entityRef: {
@@ -1508,6 +1723,11 @@ export const spec = {
           },
           vulnerabilities: {
             $ref: '#/components/schemas/VulnerabilitySeverityCounts',
+          },
+          exemptVulnerabilities: {
+            type: 'integer',
+            description:
+              "Open vulnerabilities that are exempt wherever they were found. These aren't in `vulnerabilities`.",
           },
           lastScannedAt: {
             type: 'string',
@@ -1685,7 +1905,14 @@ export const spec = {
       Overview: {
         type: 'object',
         additionalProperties: false,
-        required: ['isLimited', 'entities', 'openFindings', 'vulnerabilities'],
+        required: [
+          'isLimited',
+          'entities',
+          'openFindings',
+          'exemptFindings',
+          'vulnerabilities',
+          'exemptVulnerabilities',
+        ],
         properties: {
           isLimited: {
             type: 'boolean',
@@ -1703,8 +1930,18 @@ export const spec = {
           openFindings: {
             $ref: '#/components/schemas/VulnerabilitySeverityCounts',
           },
+          exemptFindings: {
+            type: 'integer',
+            description:
+              "Open findings that are exempt. These aren't in `openFindings`.",
+          },
           vulnerabilities: {
             $ref: '#/components/schemas/VulnerabilitySeverityCounts',
+          },
+          exemptVulnerabilities: {
+            type: 'integer',
+            description:
+              "Open vulnerabilities that are exempt wherever they were found. These aren't in `vulnerabilities`.",
           },
         },
       },
@@ -1819,6 +2056,11 @@ export const spec = {
             description:
               'When it was last found again after it was resolved, as an ISO 8601 timestamp.',
           },
+          exemptUntil: {
+            type: 'string',
+            description:
+              'When its exemption ends, as an ISO 8601 timestamp. Only set if one counts now.',
+          },
         },
       },
       FindingList: {
@@ -1834,6 +2076,185 @@ export const spec = {
           },
           totalCount: {
             type: 'integer',
+          },
+        },
+      },
+      ExemptionReason: {
+        type: 'string',
+        enum: [
+          'accepted-risk',
+          'to-be-decommissioned',
+          'proof-of-concept',
+          'false-positive',
+          'other',
+        ],
+      },
+      ExemptionState: {
+        type: 'string',
+        description:
+          "`requested` waits for a decision. `scheduled` is approved, but hasn't started. Only `active` counts. `ended` is past its end, also if nobody decided before that.",
+        enum: [
+          'requested',
+          'scheduled',
+          'active',
+          'ended',
+          'rejected',
+          'revoked',
+        ],
+      },
+      ExemptionStep: {
+        type: 'object',
+        description:
+          'Something that was done with an exemption, by whom and why.',
+        additionalProperties: false,
+        required: ['action', 'authorRef', 'comment', 'createdAt'],
+        properties: {
+          action: {
+            type: 'string',
+            enum: ['request', 'approve', 'reject', 'revoke'],
+          },
+          authorRef: {
+            type: 'string',
+          },
+          comment: {
+            type: 'string',
+          },
+          createdAt: {
+            type: 'string',
+            description: 'An ISO 8601 timestamp.',
+          },
+        },
+      },
+      ExemptionVulnerability: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['id'],
+        properties: {
+          id: {
+            type: 'string',
+          },
+          summary: {
+            type: 'string',
+          },
+        },
+      },
+      Exemption: {
+        type: 'object',
+        description:
+          'An accepted failure of a policy, or vulnerability, of one entity. Either `policy` or `vulnerability` is set.',
+        additionalProperties: false,
+        required: [
+          'id',
+          'entityRef',
+          'reason',
+          'state',
+          'startsAt',
+          'endsAt',
+          'steps',
+        ],
+        properties: {
+          id: {
+            type: 'string',
+          },
+          entityRef: {
+            type: 'string',
+          },
+          policy: {
+            $ref: '#/components/schemas/PolicyReference',
+          },
+          vulnerability: {
+            $ref: '#/components/schemas/ExemptionVulnerability',
+          },
+          reason: {
+            $ref: '#/components/schemas/ExemptionReason',
+          },
+          state: {
+            $ref: '#/components/schemas/ExemptionState',
+          },
+          startsAt: {
+            type: 'string',
+            description: 'An ISO 8601 timestamp.',
+          },
+          endsAt: {
+            type: 'string',
+            description: 'An ISO 8601 timestamp.',
+          },
+          steps: {
+            type: 'array',
+            description: 'What was done with it, the request first.',
+            items: {
+              $ref: '#/components/schemas/ExemptionStep',
+            },
+          },
+        },
+      },
+      ExemptionList: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['items', 'totalCount'],
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/Exemption',
+            },
+          },
+          totalCount: {
+            type: 'integer',
+          },
+        },
+      },
+      RequestExemptionRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['entityRef', 'reason', 'comment', 'endsAt'],
+        properties: {
+          entityRef: {
+            type: 'string',
+          },
+          policyId: {
+            type: 'string',
+            description:
+              'The ID of a policy that applies to the entity. Either this or `vulnerabilityId`.',
+          },
+          vulnerabilityId: {
+            type: 'string',
+            description:
+              'The CVE or GHSA ID, or another, of a vulnerability that was found in the entity.',
+          },
+          reason: {
+            $ref: '#/components/schemas/ExemptionReason',
+          },
+          comment: {
+            type: 'string',
+            minLength: 1,
+            maxLength: 2000,
+          },
+          startsAt: {
+            type: 'string',
+            description:
+              'An ISO 8601 timestamp. Now, if it is left out or has passed. It never counts before it is approved.',
+          },
+          endsAt: {
+            type: 'string',
+            description:
+              'An ISO 8601 timestamp, at most `security.exemptions.maxDuration` after the start.',
+          },
+        },
+      },
+      DecideExemptionRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['decision', 'comment'],
+        properties: {
+          decision: {
+            type: 'string',
+            enum: ['approve', 'reject', 'revoke'],
+          },
+          comment: {
+            type: 'string',
+            minLength: 1,
+            maxLength: 2000,
           },
         },
       },

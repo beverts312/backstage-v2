@@ -1,4 +1,3 @@
-import { Content } from '@backstage/core-components';
 import { useApi, useRouteRef } from '@backstage/frontend-plugin-api';
 import { usePermission } from '@backstage/plugin-permission-react';
 import {
@@ -23,6 +22,7 @@ import { formatDate, formatTarget, STATES } from './format';
 import { ImportPoliciesDialog } from './ImportPoliciesDialog';
 import { DataTable, loading, LoadError, Pages, SeverityLabel } from './parts';
 import { PolicyFilters, usePolicyFilters } from './PolicyFilters';
+import { SecurityLayout } from './SecurityLayout';
 
 const PAGE_SIZE = 50;
 
@@ -144,32 +144,29 @@ export function PoliciesPage() {
   }
 
   return (
-    <Content>
-      <Flex direction="column" gap="4">
-        <Flex justify="between" align="center" gap="3">
-          <Text as="h2" variant="title-small">
-            Policies
-          </Text>
-          {canManage && (
-            <Flex gap="2">
-              <Button variant="secondary" onPress={() => setIsImporting(true)}>
-                Import
-              </Button>
-              <ButtonLink variant="primary" href={newPolicyRoute?.()}>
-                New policy
-              </ButtonLink>
-            </Flex>
-          )}
-        </Flex>
-        <PolicyFilters values={values} update={update} />
-        {body}
-      </Flex>
+    <SecurityLayout
+      title="Policies"
+      actions={
+        canManage && (
+          <Flex gap="2">
+            <Button variant="secondary" onPress={() => setIsImporting(true)}>
+              Import
+            </Button>
+            <ButtonLink variant="primary" href={newPolicyRoute?.()}>
+              New policy
+            </ButtonLink>
+          </Flex>
+        )
+      }
+    >
+      <PolicyFilters values={values} update={update} />
+      {body}
       {isImporting && (
         <ImportPoliciesDialog
           onClose={() => setIsImporting(false)}
           onImported={reload}
         />
       )}
-    </Content>
+    </SecurityLayout>
   );
 }

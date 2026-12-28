@@ -186,6 +186,7 @@ describe('PostureService', () => {
       expect(posture?.summary).toEqual({
         entityRef: DB,
         compliance: 'non-compliant',
+        exemptVulnerabilities: 0,
         policies: {
           pass: 0,
           fail: 1,
@@ -376,6 +377,8 @@ describe('PostureService', () => {
           notApplicable,
         })),
         openFindings: { critical: 1, high: 3, medium: 0, low: 0, unknown: 0 },
+        exemptFindings: 0,
+        exemptVulnerabilities: 0,
         vulnerabilities: {
           critical: 0,
           high: 1,

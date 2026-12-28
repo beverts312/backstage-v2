@@ -25,6 +25,13 @@ export interface Config {
      * as passing. Defaults to 30 days.
      */
     staleAfter?: HumanDuration | string;
+    exemptions?: {
+      /**
+       * The longest that an exemption can last. Its last day counts in full.
+       * Defaults to a year.
+       */
+      maxDuration?: HumanDuration | string;
+    };
     /**
      * How long to keep what is only of interest for a while. It is deleted once
      * a day.

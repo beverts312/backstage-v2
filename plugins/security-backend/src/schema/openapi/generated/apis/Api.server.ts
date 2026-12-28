@@ -12,6 +12,46 @@ import { GetHealth200Response } from '../models/GetHealth200Response.model';
 export type GetHealth = {
   response: GetHealth200Response;
 };
+import { DecideExemptionRequest } from '../models/DecideExemptionRequest.model';
+import { Exemption } from '../models/Exemption.model';
+import { ExemptionList } from '../models/ExemptionList.model';
+import { ExemptionState } from '../models/ExemptionState.model';
+import { RequestExemptionRequest } from '../models/RequestExemptionRequest.model';
+
+/**
+ * @public
+ */
+export type DecideExemption = {
+  path: {
+    exemptionId: string;
+  };
+  body: DecideExemptionRequest;
+  response: Exemption | Error | Error;
+};
+/**
+ * @public
+ */
+export type ListExemptions = {
+  query: {
+    state?: Array<ExemptionState>;
+    entityRef?: string;
+    applicationRef?: string;
+    policyId?: string;
+    vulnerabilityId?: string;
+    endsBefore?: string;
+    sort?: 'newest' | 'ending';
+    limit?: number;
+    offset?: number;
+  };
+  response: ExemptionList | Error;
+};
+/**
+ * @public
+ */
+export type RequestExemption = {
+  body: RequestExemptionRequest;
+  response: Exemption | Error | Error;
+};
 import { ChangePolicyStateRequest } from '../models/ChangePolicyStateRequest.model';
 import { CreatePolicyRequest } from '../models/CreatePolicyRequest.model';
 import { ImportPoliciesRequest } from '../models/ImportPoliciesRequest.model';
@@ -157,6 +197,7 @@ export type ListFindings = {
     entityKind?: 'Component' | 'System' | 'API' | 'Resource';
     entityType?: Array<string>;
     firstSeenBefore?: string;
+    exempt?: boolean;
     sort?: FindingSort;
     limit?: number;
     offset?: number;
@@ -176,6 +217,12 @@ export type CreateReport = {
 
 export type EndpointMap = {
   '#get|/health': GetHealth;
+
+  '#post|/exemptions/{exemptionId}/decisions': DecideExemption;
+
+  '#get|/exemptions': ListExemptions;
+
+  '#post|/exemptions': RequestExemption;
 
   '#post|/policies/{policyId}/state': ChangePolicyState;
 

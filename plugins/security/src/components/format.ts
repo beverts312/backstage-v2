@@ -1,5 +1,7 @@
 import {
   Compliance,
+  ExemptionReason,
+  ExemptionState,
   PolicySeverityCounts,
   PolicyState,
   PolicyTarget,
@@ -46,6 +48,26 @@ export const STATES: Record<PolicyState, { label: string; color?: Color }> = {
   retired: { label: 'Retired', color: 'secondary' },
 };
 
+export const EXEMPTION_STATES: Record<
+  ExemptionState,
+  { label: string; color?: Color }
+> = {
+  requested: { label: 'Waiting for a decision', color: 'warning' },
+  scheduled: { label: 'Approved, not started' },
+  active: { label: 'In effect', color: 'info' },
+  ended: { label: 'Ended', color: 'secondary' },
+  rejected: { label: 'Rejected', color: 'secondary' },
+  revoked: { label: 'Revoked', color: 'secondary' },
+};
+
+export const EXEMPTION_REASONS: Record<ExemptionReason, string> = {
+  'accepted-risk': 'Accepted risk',
+  'to-be-decommissioned': 'To be decommissioned',
+  'proof-of-concept': 'Proof of concept',
+  'false-positive': 'False positive',
+  other: 'Other',
+};
+
 /** `Resource: database (aws)` */
 export const formatTarget = ({ kind, type, vendor }: PolicyTarget) =>
   [kind, type && `: ${type}`, vendor && ` (${vendor})`]
@@ -61,11 +83,20 @@ export const formatTime = (time: string) =>
     timeStyle: 'short',
   });
 
-/** The CVEs of an entity. Without a scan that worked, nobody knows. */
-export const formatVulnerabilities = (summary: PostureSummary) =>
-  summary.lastScannedAt
-    ? formatSeverities(summary.vulnerabilities)
-    : 'Not scanned';
+/**
+ * The CVEs of an entity, with how many of them are exempt. Without a scan that
+ * worked, nobody knows.
+ */
+export function formatVulnerabilities(summary: PostureSummary): string {
+  const { lastScannedAt, vulnerabilities, exemptVulnerabilities } = summary;
+  if (!lastScannedAt) {
+    return 'Not scanned';
+  }
+  const counts = formatSeverities(vulnerabilities);
+  return exemptVulnerabilities
+    ? `${counts}, and ${exemptVulnerabilities} exempt`
+    : counts;
+}
 
 /** `{ critical: 1, high: 0, low: 2 }` → `1 critical, 2 low`, or `None`. */
 export function formatSeverities(

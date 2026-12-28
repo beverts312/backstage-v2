@@ -10,6 +10,7 @@ import {
 import { CatalogSync, readCatalogSyncConfig } from './catalog/CatalogSync';
 import { TargetResolver } from './catalog/TargetResolver';
 import { EntityStore } from './database/EntityStore';
+import { ExemptionStore, readMaxExemptionMs } from './database/ExemptionStore';
 import { applyDatabaseMigrations } from './database/migrations';
 import { PolicyStore } from './database/PolicyStore';
 import { PostureStore } from './database/PostureStore';
@@ -62,6 +63,7 @@ export const securityPlugin = createBackendPlugin({
           readCatalogSyncConfig(config);
         const retention = readRetentionConfig(config);
         const staleAfterMs = readStaleAfterMs(config);
+        const maxDurationMs = readMaxExemptionMs(config);
         const knex = await database.getClient();
         if (!database.migrations?.skip) {
           await applyDatabaseMigrations(knex);
@@ -101,6 +103,7 @@ export const securityPlugin = createBackendPlugin({
         httpRouter.use(
           await createRouter({
             auditor,
+            exemptions: new ExemptionStore(knex, { maxDurationMs }),
             httpAuth,
             permissions,
             policies,

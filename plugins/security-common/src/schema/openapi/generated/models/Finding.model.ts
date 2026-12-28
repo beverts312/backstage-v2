@@ -45,4 +45,8 @@ export interface Finding {
    * When it was last found again after it was resolved, as an ISO 8601 timestamp.
    */
   reopenedAt?: string;
+  /**
+   * When its exemption ends, as an ISO 8601 timestamp. Only set if one counts now.
+   */
+  exemptUntil?: string;
 }

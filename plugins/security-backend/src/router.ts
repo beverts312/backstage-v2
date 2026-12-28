@@ -8,12 +8,18 @@ import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
 import {
   AuthorizeResult,
   BasicPermission,
+  ResourcePermission,
 } from '@backstage/plugin-permission-common';
 import {
+  Exemption,
+  exemptionCommentSchema,
+  exemptionRequestSchema,
   Policy,
   policyContentSchema,
   policyIdSchema,
   reportSchema,
+  securityExemptionApprovePermission,
+  securityExemptionRequestPermission,
   securityFindingReadPermission,
   securityPolicyManagePermission,
   securityPolicyReadPermission,
@@ -24,6 +30,7 @@ import { stringifyEntityRef } from '@backstage/catalog-model';
 import express, { Request, Router } from 'express';
 import { z } from 'zod';
 import { isApplicationKind } from './catalog/entities';
+import { ExemptionStore } from './database/ExemptionStore';
 import { PolicyStore } from './database/PolicyStore';
 import {
   isEntityOwner,
@@ -46,6 +53,12 @@ const IMPORT_BODY_LIMIT = '20mb';
 
 /** How many problems with a request to name. */
 const MAX_ISSUES = 10;
+
+/** A timestamp in a query. */
+const timeSchema = z.iso
+  .datetime({ offset: true })
+  .transform(value => new Date(value))
+  .optional();
 
 /** Validates part of a body, or throws an error that names each bad field. */
 function parseOrThrow<T extends z.ZodType>(
@@ -71,14 +84,15 @@ function parseOrThrow<T extends z.ZodType>(
 /** Creates the plugin's HTTP API. */
 export async function createRouter(options: {
   auditor: AuditorService;
+  exemptions: ExemptionStore;
   httpAuth: HttpAuthService;
   permissions: PermissionsService;
   policies: PolicyStore;
   posture: PostureService;
   reports: ReportIngestor;
 }): Promise<Router> {
-  const { auditor, httpAuth, permissions, policies, posture, reports } =
-    options;
+  const { auditor, exemptions, httpAuth, permissions } = options;
+  const { policies, posture, reports } = options;
   const reportBody = express.json({ limit: REPORT_BODY_LIMIT });
   const importBody = express.json({ limit: IMPORT_BODY_LIMIT });
   const router = await createOpenApiRouter({
@@ -110,21 +124,31 @@ export async function createRouter(options: {
     [typeof isEntityOwner]
   >([isEntityOwner]);
 
-  /** Which entities the caller may see the findings of. */
-  async function authorizeFindings(
-    req: Request<any, any, any, any>,
+  /** Which entities the caller has a permission for. */
+  async function authorizeEntities(
+    credentials: BackstageCredentials,
+    permission: ResourcePermission,
+    action: string,
   ): Promise<SecurityEntityAccess> {
     const [decision] = await permissions.authorizeConditional(
-      [{ permission: securityFindingReadPermission }],
-      { credentials: await httpAuth.credentials(req) },
+      [{ permission }],
+      { credentials },
     );
     if (decision.result === AuthorizeResult.DENY) {
-      throw new NotAllowedError('You are not allowed to see findings');
+      throw new NotAllowedError(`You are not allowed to ${action}`);
     }
     return decision.result === AuthorizeResult.CONDITIONAL
       ? toEntityFilter(decision.conditions)
       : 'all';
   }
+
+  /** Which entities the caller may see the findings of. */
+  const authorizeFindings = async (req: Request<any, any, any, any>) =>
+    authorizeEntities(
+      await httpAuth.credentials(req),
+      securityFindingReadPermission,
+      'see findings',
+    );
 
   /** The result for one entity, or an error if there is none. */
   function found<T>(
@@ -187,6 +211,12 @@ export async function createRouter(options: {
       throw error;
     }
   }
+
+  const subjectOf = ({ entityRef, policy, vulnerability }: Exemption) => ({
+    entityRef,
+    ...(policy && { policyId: policy.id }),
+    ...(vulnerability && { vulnerabilityId: vulnerability.id }),
+  });
 
   const revisionOf = ({ revision }: Policy) => ({ revision });
 
@@ -370,10 +400,7 @@ export async function createRouter(options: {
     const access = await authorizeFindings(req);
     const { query } = req;
     const firstSeenBefore = parseOrThrow(
-      z.iso
-        .datetime({ offset: true })
-        .transform(value => new Date(value))
-        .optional(),
+      timeSchema,
       query.firstSeenBefore,
       'firstSeenBefore',
     );
@@ -393,10 +420,105 @@ export async function createRouter(options: {
         policyId: query.policyId,
         vulnerabilityId: query.vulnerabilityId,
         firstSeenBefore,
+        exempt: query.exempt,
         sort: query.sort ?? 'severity',
         limit: Number(query.limit ?? 100),
         offset: Number(query.offset ?? 0),
       }),
+    );
+  });
+
+  router.get('/exemptions', async (req, res) => {
+    const access = await authorizeFindings(req);
+    const { query } = req;
+    const { entityRef, applicationRef, policyId, vulnerabilityId } = query;
+    res.json(
+      await exemptions.listExemptions({
+        entities: { access, entityRef, applicationRef },
+        states: query.state,
+        policyId,
+        vulnerabilityId,
+        endsBefore: parseOrThrow(timeSchema, query.endsBefore, 'endsBefore'),
+        sort: query.sort ?? 'newest',
+        limit: Number(query.limit ?? 100),
+        offset: Number(query.offset ?? 0),
+      }),
+    );
+  });
+
+  router.post('/exemptions', async (req, res) => {
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    const input = parseOrThrow(exemptionRequestSchema, req.body);
+    const canSee = await authorizeFindings(req);
+    const canRequest = await authorizeEntities(
+      credentials,
+      securityExemptionRequestPermission,
+      'request exemptions',
+    );
+    const { entityRef, policyId, vulnerabilityId } = input;
+    // The answers say what applies to it and was found in it.
+    if (!(await posture.isVisible(entityRef, canSee))) {
+      found(undefined, entityRef, canSee);
+    }
+    if (!(await posture.isVisible(entityRef, canRequest))) {
+      throw new NotAllowedError(
+        `You are not allowed to request exemptions for '${entityRef}'`,
+      );
+    }
+    const exemption = await audited(
+      req,
+      'exemption-request',
+      {
+        entityRef,
+        ...(policyId !== undefined && { policyId }),
+        ...(vulnerabilityId !== undefined && { vulnerabilityId }),
+        reason: input.reason,
+        comment: input.comment,
+        endsAt: input.endsAt.toISOString(),
+      },
+      () => exemptions.request(input, credentials.principal.userEntityRef),
+      result => ({
+        ...subjectOf(result),
+        exemptionId: result.id,
+        startsAt: result.startsAt,
+      }),
+    );
+    res.status(201).json(exemption);
+  });
+
+  router.post('/exemptions/:exemptionId/decisions', async (req, res) => {
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    await authorize(
+      credentials,
+      securityExemptionApprovePermission,
+      'decide about exemptions',
+    );
+    const access = await authorizeFindings(req);
+    const { exemptionId } = req.params;
+    const { decision } = req.body;
+    const comment = parseOrThrow(
+      exemptionCommentSchema,
+      req.body.comment,
+      'comment',
+    );
+    const authorRef = credentials.principal.userEntityRef;
+    res.json(
+      await audited(
+        req,
+        `exemption-${decision}`,
+        { exemptionId, comment },
+        () =>
+          exemptions.decide(exemptionId, {
+            entities: { access },
+            decision,
+            authorRef,
+            comment,
+          }),
+        result => ({
+          ...subjectOf(result),
+          isOwnRequest: result.steps[0].authorRef === authorRef,
+        }),
+      ),
     );
   });
 

@@ -18,6 +18,10 @@ export interface PostureSummary {
   failing: PolicySeverityCounts;
   vulnerabilities: VulnerabilitySeverityCounts;
   /**
+   * Open vulnerabilities that are exempt wherever they were found. These aren\'t in `vulnerabilities`.
+   */
+  exemptVulnerabilities: number;
+  /**
    * When the last scan that succeeded was completed, as an ISO 8601 timestamp. Not set if there was none.
    */
   lastScannedAt?: string;
