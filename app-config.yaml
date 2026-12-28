@@ -209,7 +209,7 @@ permission:
 # plugin, e.g. `- group:default/admins`.
 pages:
   # Groups whose members may do anything with any page.
-  admins: []
+  admins: [group:default/admins]
   # Labels only their owner can add to a page or remove, e.g.
   #   - name: announcement
   #     ownerRef: group:default/communications
@@ -235,9 +235,9 @@ pages:
   #     timeout: { minutes: 10 }
   #     initialDelay: { minutes: 1 }
 glossary:
-  admins: []
+  admins: [group:default/admins]
 calendar:
-  admins: []
+  admins: [group:default/admins]
   # The categories a company event can have, e.g.
   #   - id: holiday
   #     label: Holiday
@@ -245,21 +245,21 @@ calendar:
   categories: []
 govee:
   # Users and groups who may control Govee lights.
-  admins: []
+  admins: [group:default/admins]
 hue:
   # Users and groups who may control Philips Hue lights.
-  admins: []
+  admins: [group:default/admins]
 security:
   # Users and groups who may see the findings and CVEs of every entity. Owners may
   # always see those of their own.
   readers: []
   # Users and groups who may also manage policies and approve exemptions.
-  admins: []
+  admins: [group:default/admins]
 temporal:
   # Users and groups who may browse Temporal in Backstage.
   readers: []
   # Users and groups who may also see inputs and results, and control schedules.
-  admins: []
+  admins: [group:default/admins]
   # Temporal clusters that backend plugins may use; see plugins/temporal-node.
   # This is the one from temporal/docker-compose.yml.
   connections:
@@ -273,7 +273,7 @@ ubiquiti:
   readers: []
   # Users and groups who may also import clients into the catalog and associate
   # entities with a site.
-  admins: []
+  admins: [group:default/admins]
   # Where the pull requests for that go. Imported clients are in `ubiquiti`,
   # which is one of `catalog.locations`. `ubiquiti-associations` must not be, as
   # it has no entities.
