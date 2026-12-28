@@ -176,6 +176,15 @@ export class PolicyStore {
     };
   }
 
+  /** Lists the categories that policies have, sorted. */
+  async listCategories(): Promise<string[]> {
+    const categories: string[] = await this.knex<PolicyRow>(POLICIES)
+      .distinct('category')
+      .pluck('category');
+    // Not by the database, as each one sorts in its own way.
+    return categories.sort((a, b) => a.localeCompare(b));
+  }
+
   /** Lists the revisions of a policy, newest first. */
   async listRevisions(
     id: string,

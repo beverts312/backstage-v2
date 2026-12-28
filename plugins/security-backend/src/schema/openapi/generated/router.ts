@@ -203,6 +203,29 @@ export const spec = {
         },
       },
     },
+    '/policy-categories': {
+      get: {
+        operationId: 'ListPolicyCategories',
+        tags: ['Policies'],
+        summary:
+          'List the categories that policies have, sorted. Requires `security.policy.read`.',
+        responses: {
+          '200': {
+            description: 'The categories.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/PolicyCategoryList',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
     '/policies/import': {
       post: {
         operationId: 'ImportPolicies',
@@ -1131,6 +1154,19 @@ export const spec = {
           },
           totalCount: {
             type: 'integer',
+          },
+        },
+      },
+      PolicyCategoryList: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['items'],
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              type: 'string',
+            },
           },
         },
       },

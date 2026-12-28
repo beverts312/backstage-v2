@@ -80,6 +80,7 @@ which entities it applies to. The routes are under `/api/security`:
 | `GET /policies`                | lists policies, by `q`, `category`, `severity`, `state` and target, without the long texts |
 | `POST /policies`               | creates a policy, as a draft                                                               |
 | `POST /policies/import`        | creates and updates many from a file, see [below](#importing-policies)                     |
+| `GET /policy-categories`       | lists the categories that policies have                                                    |
 | `GET /policies/{id}`           | gets a policy                                                                              |
 | `PUT /policies/{id}`           | replaces its content                                                                       |
 | `POST /policies/{id}/state`    | enables, disables, retires or brings it back                                               |

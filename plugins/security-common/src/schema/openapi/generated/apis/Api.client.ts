@@ -14,6 +14,7 @@ import { ChangePolicyStateRequest } from '../models/ChangePolicyStateRequest.mod
 import { CreatePolicyRequest } from '../models/CreatePolicyRequest.model';
 import { ImportPoliciesRequest } from '../models/ImportPoliciesRequest.model';
 import { Policy } from '../models/Policy.model';
+import { PolicyCategoryList } from '../models/PolicyCategoryList.model';
 import { PolicyImportResult } from '../models/PolicyImportResult.model';
 import { PolicyList } from '../models/PolicyList.model';
 import { PolicyRevisionList } from '../models/PolicyRevisionList.model';
@@ -98,6 +99,10 @@ export type ListPolicies = {
     offset?: number;
   };
 };
+/**
+ * @public
+ */
+export type ListPolicyCategories = {};
 /**
  * @public
  */
@@ -337,6 +342,29 @@ export class DefaultApiClient {
     const uri = parser.parse(uriTemplate).expand({
       ...request.query,
     });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * List the categories that policies have, sorted. Requires `security.policy.read`.
+   */
+  public async listPolicyCategories(
+    // @ts-ignore
+    request: ListPolicyCategories,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<PolicyCategoryList>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/policy-categories`;
+
+    const uri = parser.parse(uriTemplate).expand({});
 
     return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
       headers: {

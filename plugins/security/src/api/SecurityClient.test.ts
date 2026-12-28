@@ -62,6 +62,24 @@ describe('SecurityClient', () => {
     });
   });
 
+  it('creates and changes policies', async () => {
+    const { client, fetch } = setup(200, { items: ['Access'] });
+    await expect(client.listPolicyCategories()).resolves.toEqual(['Access']);
+    await client.listPolicyRevisions('a:b', { limit: 11, offset: 0 });
+    const change = { state: 'enabled' as const, baseRevision: 2 };
+    await client.changePolicyState('EX_1', change);
+    const calls = fetch.mock.calls.map(([url, init]) => [
+      init?.method,
+      url.replace('http://test/api/security', ''),
+      init?.body && JSON.parse(String(init.body)),
+    ]);
+    expect(calls).toEqual([
+      ['GET', '/policy-categories', undefined],
+      ['GET', '/policies/a%3Ab/revisions?limit=11&offset=0', undefined],
+      ['POST', '/policies/EX_1/state', change],
+    ]);
+  });
+
   it('throws the error of the backend', async () => {
     const { client } = setup(403, {
       error: { name: 'NotAllowedError', message: 'No' },

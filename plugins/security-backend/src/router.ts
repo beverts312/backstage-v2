@@ -230,6 +230,11 @@ export async function createRouter(options: {
     res.status(201).json(policy);
   });
 
+  router.get('/policy-categories', async (req, res) => {
+    await authorizeRead(req);
+    res.json({ items: await policies.listCategories() });
+  });
+
   router.post('/policies/import', async (req, res) => {
     const authorRef = await authorizeManage(req);
     const { bundle, dryRun = false, overwrite, keep, comment } = req.body;

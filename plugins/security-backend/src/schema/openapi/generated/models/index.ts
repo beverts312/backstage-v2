@@ -23,6 +23,7 @@ export * from '../models/NotRecordedPolicy.model';
 export * from '../models/NotRecordedReason.model';
 export * from '../models/Overview.model';
 export * from '../models/Policy.model';
+export * from '../models/PolicyCategoryList.model';
 export * from '../models/PolicyCheckResult.model';
 export * from '../models/PolicyContent.model';
 export * from '../models/PolicyImportAction.model';

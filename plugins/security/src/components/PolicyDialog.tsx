@@ -1,5 +1,4 @@
-import { MarkdownContent } from '@backstage/core-components';
-import { useApi } from '@backstage/frontend-plugin-api';
+import { useApi, useRouteRef } from '@backstage/frontend-plugin-api';
 import {
   Button,
   Dialog,
@@ -7,6 +6,7 @@ import {
   DialogFooter,
   DialogHeader,
   Flex,
+  Link,
   Text,
 } from '@backstage/ui';
 import {
@@ -16,8 +16,10 @@ import {
 } from '@beverts312/backstage-plugin-security-common';
 import { useCallback } from 'react';
 import { securityApiRef } from '../api';
+import { policyRouteRef } from '../routes';
 import { useLoad } from '../useLoad';
 import { formatTime } from './format';
+import { Heading, PolicyTexts } from './PolicyTexts';
 import { loading, LoadError, SeverityLabel, StatusLabel } from './parts';
 
 const RESULTS: Record<PolicyResultStatus, string> = {
@@ -43,14 +45,6 @@ function Check({ check }: { check: PolicyCheckResult }) {
   );
 }
 
-function Heading({ children }: { children: string }) {
-  return (
-    <Text as="h3" variant="body-medium" weight="bold">
-      {children}
-    </Text>
-  );
-}
-
 /** What a policy requires, how to fix it, and who checked it here and when. */
 export function PolicyDialog(props: {
   item: PolicyPosture;
@@ -59,6 +53,7 @@ export function PolicyDialog(props: {
   const { item, onClose } = props;
   const { id, name, category, severity } = item.policy;
   const securityApi = useApi(securityApiRef);
+  const policyRoute = useRouteRef(policyRouteRef);
   const { value: policy, error } = useLoad(
     useCallback(() => securityApi.getPolicy(id), [securityApi, id]),
   );
@@ -91,17 +86,9 @@ export function PolicyDialog(props: {
           </div>
           {error && <LoadError error={error} what="the policy" />}
           {!error && !policy && loading}
-          {policy?.description && (
-            <div>
-              <Heading>What it requires</Heading>
-              <MarkdownContent content={policy.description} />
-            </div>
-          )}
-          {policy?.remediation && (
-            <div>
-              <Heading>How to fix it</Heading>
-              <MarkdownContent content={policy.remediation} />
-            </div>
+          {policy && <PolicyTexts content={policy} />}
+          {policy && policyRoute && (
+            <Link href={policyRoute({ policyId: id })}>Open the policy</Link>
           )}
         </Flex>
       </DialogBody>
