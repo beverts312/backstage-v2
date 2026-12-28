@@ -1,0 +1,30 @@
+# A file to try the import of policies on /security/policies with, after the
+# policies of security-policies.yaml were added.
+version: 1
+policies:
+  - id: EX_DB_01
+    name: Databases are backed up
+    category: Resilience
+    severity: high
+    description: |
+      Every database has automatic backups that are kept for **at least 14 days**.
+    remediation: Turn on automatic backups, and keep them for 14 days or more.
+    targets:
+      - { kind: Resource, type: database }
+    aliases: [fake-cloud/database-backups]
+  - id: EX_OLD_01
+    name: Something that was retired
+    category: Resilience
+    severity: low
+    description: Isn't updated, as the policy is retired.
+    targets:
+      - { kind: Resource }
+  - id: EX_DB_03
+    name: Databases have a private address
+    category: Access
+    severity: high
+    description: Databases can't be reached from the internet.
+    remediation: Remove the public address, and connect over the private network.
+    targets:
+      - { kind: Resource, type: database }
+    state: enabled

@@ -1,6 +1,7 @@
 import {
   Compliance,
   PolicySeverityCounts,
+  PolicyState,
   PostureSummary,
   PolicyStatus,
   VulnerabilitySeverity,
@@ -35,6 +36,13 @@ export const SEVERITIES: Record<
   medium: { label: 'Medium', color: 'warning' },
   low: { label: 'Low', color: 'secondary' },
   unknown: { label: 'Unknown', color: 'secondary' },
+};
+
+export const STATES: Record<PolicyState, { label: string; color?: Color }> = {
+  draft: { label: 'Draft', color: 'secondary' },
+  enabled: { label: 'Enabled' },
+  disabled: { label: 'Disabled', color: 'secondary' },
+  retired: { label: 'Retired', color: 'secondary' },
 };
 
 export const formatDate = (time: string) =>

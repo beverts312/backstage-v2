@@ -30,6 +30,7 @@ import {
   SecurityEntityAccess,
   SecurityEntityFilter,
 } from './permissions';
+import { parseBundle } from './policies/parseBundle';
 import { PostureService } from './posture/PostureService';
 import { ReportIngestor } from './reports/ReportIngestor';
 import { createOpenApiRouter } from './schema/openapi';
@@ -39,6 +40,9 @@ const BODY_LIMIT = '1mb';
 
 /** Enough for thousands of results with messages. */
 const REPORT_BODY_LIMIT = '10mb';
+
+/** Enough for thousands of policies with long texts. */
+const IMPORT_BODY_LIMIT = '20mb';
 
 /** How many problems with a request to name. */
 const MAX_ISSUES = 10;
@@ -76,10 +80,13 @@ export async function createRouter(options: {
   const { auditor, httpAuth, permissions, policies, posture, reports } =
     options;
   const reportBody = express.json({ limit: REPORT_BODY_LIMIT });
+  const importBody = express.json({ limit: IMPORT_BODY_LIMIT });
   const router = await createOpenApiRouter({
     middleware: [
       (req, res, next) =>
         req.path === '/reports' ? reportBody(req, res, next) : next(),
+      (req, res, next) =>
+        req.path === '/policies/import' ? importBody(req, res, next) : next(),
       // Skips a body that was already parsed.
       express.json({ limit: BODY_LIMIT }),
     ],
@@ -161,9 +168,9 @@ export async function createRouter(options: {
   async function audited<T>(
     req: Request<any, any, any, any>,
     eventId: string,
-    meta: Record<string, string | number>,
+    meta: Record<string, string | number | boolean>,
     change: () => Promise<T>,
-    resultMeta: (result: T) => Record<string, string | number>,
+    resultMeta: (result: T) => Record<string, string | number | boolean>,
   ): Promise<T> {
     const event = await auditor.createEvent({
       eventId,
@@ -221,6 +228,39 @@ export async function createRouter(options: {
       revisionOf,
     );
     res.status(201).json(policy);
+  });
+
+  router.post('/policies/import', async (req, res) => {
+    const authorRef = await authorizeManage(req);
+    const { bundle, dryRun = false, overwrite, keep, comment } = req.body;
+    const { policies: parsed, errors } = parseBundle(bundle);
+    const run = async () => {
+      const result = await policies.importPolicies(parsed, {
+        authorRef,
+        comment: comment ?? 'Imported',
+        overwrite,
+        keep,
+        // Still says what the others would do.
+        dryRun: dryRun || errors.length > 0,
+      });
+      return { ...result, errors: [...errors, ...result.errors] };
+    };
+    res.json(
+      // One that can't change anything isn't worth an event.
+      dryRun
+        ? await run()
+        : await audited(
+            req,
+            'policy-import',
+            { policies: parsed.length },
+            run,
+            ({ applied, summary, errors: { length } }) => ({
+              applied,
+              ...summary,
+              errors: length,
+            }),
+          ),
+    );
   });
 
   router.get('/policies/:policyId', async (req, res) => {

@@ -83,7 +83,17 @@ function render(
   return api;
 }
 
-const findTab = () => screen.findByRole('link', { name: 'Security' });
+/** The tab, and not the sidebar item. */
+const queryTab = () =>
+  screen
+    .queryAllByRole('link', { name: 'Security' })
+    .find(link => link.getAttribute('href')?.startsWith('/catalog/'));
+const findTab = () =>
+  waitFor(() => {
+    const tab = queryTab();
+    expect(tab).toBeDefined();
+    return tab!;
+  });
 const findRegion = async (name: string) =>
   within(await screen.findByRole('region', { name }));
 const texts = (rows: HTMLElement[]) =>
@@ -170,7 +180,7 @@ it.each([
   const api = render(database, { getEntityPosture });
   expect(await screen.findByRole('link', { name: 'Overview' })).toBeVisible();
   expect(await screen.findByText('About')).toBeInTheDocument();
-  expect(screen.queryByRole('link', { name: 'Security' })).toBeNull();
+  expect(queryTab()).toBeUndefined();
   expect(screen.queryByRole('region', { name: 'Security' })).toBeNull();
   expect(api.getEntityPosture).toHaveBeenCalledTimes(1);
 });

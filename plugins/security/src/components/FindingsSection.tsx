@@ -1,6 +1,6 @@
 import { useApi } from '@backstage/frontend-plugin-api';
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
-import { Cell, Row, TableBody, TablePagination, Text } from '@backstage/ui';
+import { Cell, Row, TableBody, Text } from '@backstage/ui';
 import {
   Finding,
   FindingType,
@@ -9,7 +9,15 @@ import { ReactNode, useCallback, useState } from 'react';
 import { securityApiRef } from '../api';
 import { useLoad } from '../useLoad';
 import { formatDate } from './format';
-import { DataTable, loading, LoadError, Section, SeverityLabel } from './parts';
+import {
+  DataTable,
+  loading,
+  LoadError,
+  Pages,
+  Section,
+  SeverityLabel,
+  TwoLines,
+} from './parts';
 
 const PAGE_SIZE = 20;
 
@@ -18,19 +26,6 @@ interface FindingColumn {
   label: string;
   width?: string;
   render: (finding: Finding) => ReactNode;
-}
-
-function TwoLines(props: { title: string; description?: string }) {
-  return (
-    <div style={{ overflowWrap: 'anywhere' }}>
-      <Text as="p">{props.title}</Text>
-      {props.description && (
-        <Text as="p" variant="body-small" color="secondary">
-          {props.description}
-        </Text>
-      )}
-    </div>
-  );
 }
 
 const severity: FindingColumn = {
@@ -176,18 +171,12 @@ export function FindingsSection(props: {
             ))}
           </TableBody>
         </DataTable>
-        {value.totalCount > PAGE_SIZE && (
-          <TablePagination
-            pageSize={PAGE_SIZE}
-            showPageSizeOptions={false}
-            offset={offset}
-            totalCount={value.totalCount}
-            hasPreviousPage={offset > 0}
-            hasNextPage={offset + PAGE_SIZE < value.totalCount}
-            onPreviousPage={() => setOffset(offset - PAGE_SIZE)}
-            onNextPage={() => setOffset(offset + PAGE_SIZE)}
-          />
-        )}
+        <Pages
+          pageSize={PAGE_SIZE}
+          offset={offset}
+          totalCount={value.totalCount}
+          onChange={setOffset}
+        />
       </>
     );
   }

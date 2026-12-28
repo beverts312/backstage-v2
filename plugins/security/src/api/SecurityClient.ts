@@ -6,8 +6,12 @@ import {
   DefaultApiClient,
   EntityPosture,
   FindingList,
+  ImportPoliciesRequest,
   ListFindings,
+  ListPolicies,
   Policy,
+  PolicyImportResult,
+  PolicyList,
 } from '@beverts312/backstage-plugin-security-common';
 import { SecurityApi } from './SecurityApi';
 
@@ -51,5 +55,15 @@ export class SecurityClient implements SecurityApi {
 
   async getPolicy(id: string): Promise<Policy> {
     return bodyOf(await this.client.getPolicy({ path: { policyId: id } }));
+  }
+
+  async listPolicies(query: ListPolicies['query']): Promise<PolicyList> {
+    return bodyOf(await this.client.listPolicies({ query }));
+  }
+
+  async importPolicies(
+    request: ImportPoliciesRequest,
+  ): Promise<PolicyImportResult> {
+    return bodyOf(await this.client.importPolicies({ body: request }));
   }
 }

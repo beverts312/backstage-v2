@@ -5,6 +5,7 @@ import {
   Policy,
   POLICY_STATE_CHANGES,
   PolicyContent,
+  PolicyImportResult,
   PolicyList,
   PolicyRevisionList,
   PolicySeverity,
@@ -14,12 +15,23 @@ import {
   PolicyTargetKind,
 } from '@beverts312/backstage-plugin-security-common';
 import { Knex } from 'knex';
+import {
+  contentOf,
+  ExistingPolicy,
+  ImportDecisions,
+  PlannedPolicy,
+  planImport,
+} from '../policies/planImport';
+import { ParsedPolicy } from '../policies/parseBundle';
 import { batches } from './batches';
 
 const POLICIES = 'security_policies';
 const NAMES = 'security_policy_names';
 const TARGETS = 'security_policy_targets';
 const REVISIONS = 'security_policy_revisions';
+
+/** Rows with many columns to insert at once, within every database's limits. */
+const INSERT_SIZE = 200;
 
 /** Who makes a change, and why. */
 export interface PolicyChange {
@@ -55,6 +67,7 @@ interface PolicyRow {
   created_at: DbTimestamp;
   updated_by: string;
   updated_at: DbTimestamp;
+  imported: string | null;
 }
 
 interface NameRow {
@@ -84,23 +97,6 @@ interface RevisionRow {
 const toIso = (value: DbTimestamp) => new Date(value).toISOString();
 
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, c => `\\${c}`);
-
-/** Content with its fields in a fixed order, to store and to compare. */
-function contentOf(content: PolicyContent): PolicyContent {
-  return {
-    name: content.name,
-    category: content.category,
-    severity: content.severity,
-    description: content.description,
-    remediation: content.remediation,
-    targets: content.targets.map(({ kind, type, vendor }) => ({
-      kind,
-      ...(type && { type }),
-      ...(vendor && { vendor }),
-    })),
-    aliases: [...content.aliases],
-  };
-}
 
 /**
  * The policies and their revisions. Every change makes a revision, and has to
@@ -308,6 +304,158 @@ export class PolicyStore {
     });
   }
 
+  /**
+   * Creates and updates policies from a bundle, all or none. It saves nothing on
+   * a dry run, or if there is an error or a conflict without a decision.
+   */
+  async importPolicies(
+    policies: ParsedPolicy[],
+    options: PolicyChange & ImportDecisions & { dryRun: boolean },
+  ): Promise<PolicyImportResult> {
+    return this.write(async tx => {
+      const { planned, errors } = planImport({
+        policies,
+        existing: await this.findExisting(
+          tx,
+          policies.map(({ policy }) => policy.id),
+        ),
+        names: await this.listNames(tx),
+        decisions: options,
+      });
+      const summary = {
+        create: 0,
+        update: 0,
+        unchanged: 0,
+        kept: 0,
+        retired: 0,
+        conflict: 0,
+      };
+      planned.forEach(({ item }) => summary[item.action]++);
+
+      const applied =
+        !options.dryRun && errors.length === 0 && summary.conflict === 0;
+      if (applied) {
+        await this.applyImport(tx, planned, options);
+      }
+      return {
+        applied,
+        summary,
+        policies: planned.map(({ item }) => item),
+        errors,
+      };
+    });
+  }
+
+  private async findExisting(
+    tx: Knex.Transaction,
+    ids: string[],
+  ): Promise<Map<string, ExistingPolicy>> {
+    const rows: PolicyRow[] = [];
+    for (const batch of batches(ids.map(normalizePolicyId))) {
+      rows.push(
+        ...(await tx<PolicyRow>(POLICIES).whereIn('normalized_id', batch)),
+      );
+    }
+    const details = await this.withDetails(tx, rows);
+    return new Map(
+      rows.map(({ normalized_id, imported }, index) => [
+        normalized_id,
+        {
+          policy: details[index],
+          ...(imported && { imported: JSON.parse(imported) as PolicySnapshot }),
+        },
+      ]),
+    );
+  }
+
+  /** The IDs and aliases of all policies. */
+  private async listNames(tx: Knex.Transaction) {
+    const rows = await tx<NameRow>(NAMES).select(
+      'normalized_name',
+      'policy_id',
+      'position',
+    );
+    return new Map(
+      rows.map(({ normalized_name, policy_id, position }) => [
+        normalized_name,
+        { policyId: policy_id, isId: position === 0 },
+      ]),
+    );
+  }
+
+  private async applyImport(
+    tx: Knex.Transaction,
+    planned: PlannedPolicy[],
+    change: PolicyChange,
+  ) {
+    const now = new Date();
+    const having = (action: string) =>
+      planned.filter(({ item }) => item.action === action);
+    const created = having('create');
+    const updated = having('update');
+    const changed = [...created, ...updated];
+
+    for (const batch of batches(created, INSERT_SIZE)) {
+      await tx(POLICIES).insert(
+        batch.map(({ id, content, state, imported }) => ({
+          id,
+          normalized_id: normalizePolicyId(id),
+          ...contentColumns(content),
+          state,
+          revision: 1,
+          created_by: change.authorRef,
+          created_at: now,
+          updated_by: change.authorRef,
+          updated_at: now,
+          imported: JSON.stringify(imported),
+        })),
+      );
+    }
+    for (const { content, state, imported, existing } of updated) {
+      await this.advance(tx, existing!.policy, change, {
+        ...contentColumns(content),
+        state,
+        imported: JSON.stringify(imported),
+      });
+    }
+    // These already are what the bundle says, whoever made them so.
+    for (const { id, imported, existing } of having('unchanged')) {
+      if (JSON.stringify(imported) !== JSON.stringify(existing!.imported)) {
+        await tx(POLICIES)
+          .where({ id })
+          .update({ imported: JSON.stringify(imported) });
+      }
+    }
+
+    // All names go before any is added, as they can move between policies.
+    for (const batch of batches(updated.map(({ id }) => id))) {
+      await tx(NAMES).whereIn('policy_id', batch).delete();
+      await tx(TARGETS).whereIn('policy_id', batch).delete();
+    }
+    const names = changed.flatMap(({ id, content }) => nameRows(id, content));
+    for (const batch of batches(names, INSERT_SIZE)) {
+      await tx(NAMES).insert(batch);
+    }
+    const targets = changed.flatMap(({ id, content }) =>
+      targetRows(id, content),
+    );
+    for (const batch of batches(targets, INSERT_SIZE)) {
+      await tx(TARGETS).insert(batch);
+    }
+    for (const batch of batches(changed, INSERT_SIZE)) {
+      await tx(REVISIONS).insert(
+        batch.map(({ id, content, state, existing }) => ({
+          policy_id: id,
+          revision: (existing?.policy.revision ?? 0) + 1,
+          snapshot: JSON.stringify({ content, state }),
+          author_ref: change.authorRef,
+          comment: change.comment?.trim() || null,
+          created_at: now,
+        })),
+      );
+    }
+  }
+
   /** Runs a change. Losing a race for a name or an ID is a conflict too. */
   private async write<T>(fn: (tx: Knex.Transaction) => Promise<T>): Promise<T> {
     try {
@@ -335,7 +483,7 @@ export class PolicyStore {
   /** Saves columns as the next revision, unless someone else was first. */
   private async advance(
     tx: Knex.Transaction,
-    row: PolicyRow,
+    row: Pick<PolicyRow, 'id' | 'revision'>,
     change: PolicyChange,
     columns: Partial<PolicyRow>,
   ) {
@@ -384,23 +532,8 @@ export class PolicyStore {
     policyId: string,
     content: PolicyContent,
   ) {
-    await tx(NAMES).insert(
-      [policyId, ...content.aliases].map((name, position) => ({
-        normalized_name: normalizePolicyId(name),
-        policy_id: policyId,
-        name,
-        position,
-      })),
-    );
-    await tx(TARGETS).insert(
-      content.targets.map(({ kind, type, vendor }, position) => ({
-        policy_id: policyId,
-        position,
-        kind,
-        type: type ?? null,
-        vendor: vendor ?? null,
-      })),
-    );
+    await tx(NAMES).insert(nameRows(policyId, content));
+    await tx(TARGETS).insert(targetRows(policyId, content));
   }
 
   /** Records the policy as it is now, and returns it. */
@@ -471,6 +604,25 @@ export class PolicyStore {
 function contentColumns(content: PolicyContent) {
   const { name, category, severity, description, remediation } = content;
   return { name, category, severity, description, remediation };
+}
+
+function nameRows(policyId: string, content: PolicyContent): NameRow[] {
+  return [policyId, ...content.aliases].map((name, position) => ({
+    normalized_name: normalizePolicyId(name),
+    policy_id: policyId,
+    name,
+    position,
+  }));
+}
+
+function targetRows(policyId: string, content: PolicyContent): TargetRow[] {
+  return content.targets.map(({ kind, type, vendor }, position) => ({
+    policy_id: policyId,
+    position,
+    kind,
+    type: type ?? null,
+    vendor: vendor ?? null,
+  }));
 }
 
 function staleError(policyId: string) {

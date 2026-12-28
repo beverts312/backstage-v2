@@ -47,6 +47,21 @@ describe('SecurityClient', () => {
     });
   });
 
+  it('lists and imports policies', async () => {
+    const { client, fetch } = setup(200, {});
+    await client.listPolicies({ limit: 50, offset: 100 });
+    await client.importPolicies({ bundle: '{}', dryRun: true });
+    const [[listUrl], [importUrl, init]] = fetch.mock.calls;
+    expect(listUrl).toBe(
+      'http://test/api/security/policies?limit=50&offset=100',
+    );
+    expect(importUrl).toBe('http://test/api/security/policies/import');
+    expect(JSON.parse(String(init?.body))).toEqual({
+      bundle: '{}',
+      dryRun: true,
+    });
+  });
+
   it('throws the error of the backend', async () => {
     const { client } = setup(403, {
       error: { name: 'NotAllowedError', message: 'No' },

@@ -9,8 +9,9 @@ takes the reports of scanners.
 ![The Security tab of a system](docs/tab.png)
 
 It is at its start (see
-[the epic](https://github.com/beverts312/backstage-v2/issues/278)): there are no
-pages yet to edit policies, request exemptions or see everything at once.
+[the epic](https://github.com/beverts312/backstage-v2/issues/278)). Admins can
+import policies, but there are no pages yet to edit one, request exemptions or see
+all findings at once.
 
 ## Installation
 
@@ -27,6 +28,7 @@ Apps that use package discovery (`app.packages: all`) pick it up automatically.
 
 | Extension                      | Shows                                                                                                    |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `page:security`                | the policies, at `/security/policies`. Also a sidebar item                                               |
 | `entity-card:security/posture` | whether the entity is compliant, with failing policies and CVEs by severity                              |
 | `entity-content:security`      | a tab with each policy, open findings and CVEs, and scans that failed. A policy opens with how to fix it |
 
@@ -34,6 +36,16 @@ For systems and components, both count their parts and the resources that those
 depend on, and the tab has the results of each part.
 
 ![The card on the overview](docs/card.png)
+
+### Importing policies
+
+Users with `security.policy.manage` have an Import button on `/security/policies`.
+It takes a JSON or YAML file in
+[this format](../security-backend/README.md#importing-policies), and shows what
+would change before it saves anything. If a policy was edited since the last
+import, and the file would undo that, you choose whether to keep or overwrite it.
+
+![The import dialog, asking about an edited policy](docs/import.png)
 
 ### What isn't a pass
 
@@ -55,7 +67,8 @@ succeeded, CVEs are "Not scanned" rather than none.
 
 ### Who sees it
 
-Only users with `security.finding.read` for the entity. For others there is no
+Every signed-in user can see the policies. The results of an entity
+are only for users with `security.finding.read` for it. For others there is no
 tab and no card, and the same goes for entities that no policy applies to and
 that nothing was reported about.
 [The permission policy](../security-backend/README.md#permissions) decides who

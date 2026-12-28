@@ -51,9 +51,10 @@ yarn start
   `govee.admins` in `app-config.yaml` to let them control the lights. See
   [plugins/govee](plugins/govee/README.md), which has a guide from getting an API
   key to a template that sets your lights.
-- **Security**: security policies, findings and CVEs for the applications and
-  infrastructure in the catalog, on a tab of their entity pages. In progress:
-  policies and results are added through the API so far. See
+- **Security** (`/security`): security policies, findings and CVEs for the
+  applications and infrastructure in the catalog, on a tab of their entity pages.
+  Members of `security.admins` import policies from a file. In progress: results
+  are added through the API. See
   [plugins/security](plugins/security/README.md) and
   [plugins/security-backend](plugins/security-backend/README.md).
 - **Ubiquiti UniFi**: the sites, routers, switches and access points of your
