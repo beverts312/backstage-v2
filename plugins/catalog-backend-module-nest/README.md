@@ -1,0 +1,66 @@
+# catalog-backend-module-nest
+
+Adds the thermostats of your Nest account to the Backstage catalog.
+
+## Installation
+
+```ts
+// packages/backend/src/index.ts
+backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-nest'));
+```
+
+[nest-node](../nest-node/README.md) explains how to connect an account. Without one,
+the module does nothing.
+
+## Configuration
+
+Both are optional:
+
+```yaml
+nest:
+  catalog:
+    # Who owns the entities. The default is `unknown`.
+    owner: group:default/home
+    # How often to look for changes. The default is every 10 minutes.
+    schedule:
+      frequency: { minutes: 10 }
+      timeout: { minutes: 1 }
+```
+
+## Entities
+
+Each thermostat is a `Resource` of type `nest-thermostat`:
+
+```yaml
+kind: Resource
+metadata:
+  name: nest-thermostat-3f9a1c22b7e0 # a hash of the device ID
+  title: Hallway # the name in the app, or else its room
+  description: Nest thermostat
+  annotations:
+    nest.beverts312.io/device-id: <Google's device ID>
+spec:
+  type: nest-thermostat
+  owner: group:default/home
+```
+
+Renaming a thermostat in the app changes the title, and never the entity ref.
+Entities don't have the temperature or anything else that a thermostat reports, so
+using it does not change them.
+
+To put a thermostat in a room of the [places](../places/README.md) plugin, list it in
+the `contents` of the room. The annotation for that can't be used, as the entities
+are generated.
+
+Nest Temperature Sensors have no entities, as Google's official API does not give
+them.
+
+## When entities change
+
+- With `nest.events`, a thermostat that is added, renamed, moved or removed is noticed
+  when Google tells about it. Without, that is at startup, on the schedule, or when
+  another plugin asks for the thermostats.
+- While Nest can't be reached, or lists no thermostats at all, the entities stay as
+  they are.
+- When the account is removed from the config, the entities are removed too, unless
+  `catalog.orphanProviderStrategy` is `keep`.

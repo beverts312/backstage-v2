@@ -1,6 +1,6 @@
 # A house for the places plugin, with two floors of 30 by 24 feet, and things
-# in it, its yards, and a cabin that isn't measured. Some things are lights on
-# the fake Hue bridge or of the fake Govee account, which are generated, so can
+# in it, its yards, and a cabin that isn't measured. Some things are on the fake
+# Hue bridge or of the fake Govee and Nest accounts, which are generated, so can
 # only be put in a room from here.
 ---
 apiVersion: places.beverts312.io/v1alpha1
@@ -55,6 +55,9 @@ spec:
     # In the Govee account.
     - ref: govee-light-aabbccddeeff0001
       position: { x: 9, y: 1 }
+    # In the Nest account.
+    - ref: nest-thermostat-e28aca15ff7e
+      position: { x: 17.5, y: 5 }
 ---
 # Not a rectangle, so it is given by its corners.
 apiVersion: places.beverts312.io/v1alpha1
@@ -95,9 +98,6 @@ spec:
   outline: { x: 11, y: 14, width: 6, depth: 10 }
   openings:
     - { type: door, from: [12.5, 24], to: [15.5, 24] }
-  contents:
-    - ref: thermostat
-      position: { x: 0.5, y: 6 }
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -149,6 +149,9 @@ spec:
     - ref: bed
       position: { x: 9, y: 4 }
       size: { width: 6, depth: 7 }
+    # In the Nest account.
+    - ref: nest-thermostat-b543f3bea8c8
+      position: { x: 17.5, y: 11 }
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -315,15 +318,6 @@ kind: Resource
 metadata:
   name: fridge
   title: Fridge
-spec:
-  type: appliance
-  owner: group:default/platform
----
-apiVersion: backstage.io/v1alpha1
-kind: Resource
-metadata:
-  name: thermostat
-  title: Thermostat
 spec:
   type: appliance
   owner: group:default/platform

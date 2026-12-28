@@ -9,6 +9,12 @@
  */
 export { NEST_PLUGIN_ID, NEST_SIGNALS_CHANNEL } from './constants';
 export {
+  getNestDeviceId,
+  isNestThermostat,
+  NEST_DEVICE_ID_ANNOTATION,
+  NEST_THERMOSTAT_TYPE,
+} from './entity';
+export {
   nestPermissions,
   nestStateControlPermission,
   nestStateReadPermission,

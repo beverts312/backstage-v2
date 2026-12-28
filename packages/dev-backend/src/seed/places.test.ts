@@ -15,6 +15,8 @@ import {
 } from '@beverts312/backstage-plugin-places-common';
 import { FAKE_GOVEE } from '@beverts312/backstage-plugin-govee-node/testUtils';
 import { FAKE_HUE } from '@beverts312/backstage-plugin-hue-node/testUtils';
+import { FAKE_NEST } from '@beverts312/backstage-plugin-nest-node/testUtils';
+import { createHash } from 'crypto';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
@@ -113,7 +115,7 @@ describe('places seed data', () => {
     }
   });
 
-  it('only refers to resources here or of the fake lights', () => {
+  it('only refers to resources here or of the fake accounts', () => {
     const known = new Set([
       ...entities.map(entity => stringifyEntityRef(entity)),
       ...[
@@ -128,6 +130,13 @@ describe('places seed data', () => {
       `resource:default/govee-light-${FAKE_GOVEE.colorLight
         .replaceAll(':', '')
         .toLocaleLowerCase('en-US')}`,
+      ...[FAKE_NEST.heatCool, FAKE_NEST.heatOnly].map(
+        id =>
+          `resource:default/nest-thermostat-${createHash('sha256')
+            .update(id)
+            .digest('hex')
+            .slice(0, 12)}`,
+      ),
     ]);
     const refs = [house, ...rooms, ...yards].flatMap(({ contents }) =>
       contents.map(({ ref }) => ref),
@@ -135,5 +144,6 @@ describe('places seed data', () => {
     expect(refs.filter(ref => !known.has(ref))).toEqual([]);
     expect(refs.some(ref => ref.includes('hue-light'))).toBe(true);
     expect(refs.some(ref => ref.includes('govee-light'))).toBe(true);
+    expect(refs.filter(ref => ref.includes('nest-thermostat'))).toHaveLength(2);
   });
 });

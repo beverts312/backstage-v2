@@ -8,6 +8,8 @@ Shared contract for the Nest plugins.
   knowing the thermostat.
 - **Permissions**: `nestStateReadPermission` and `nestStateControlPermission`. See
   [nest-backend](../nest-backend/README.md#permissions).
+- **Entities**: `isNestThermostat` and `getNestDeviceId`, for the entities of
+  [catalog-backend-module-nest](../catalog-backend-module-nest/README.md).
 - **API client**: `DefaultApiClient`, for the API of
   [nest-backend](../nest-backend/README.md).
 - **Live updates**: `NEST_SIGNALS_CHANNEL`, whose messages are `NestEvent`s.
