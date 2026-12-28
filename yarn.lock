@@ -6292,6 +6292,29 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-sensors-common@workspace:^, @beverts312/backstage-plugin-sensors-common@workspace:plugins/sensors-common":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-sensors-common@workspace:plugins/sensors-common"
+  dependencies:
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/plugin-permission-common": "npm:^0.9.13"
+  languageName: unknown
+  linkType: soft
+
+"@beverts312/backstage-plugin-sensors-node@workspace:plugins/sensors-node":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-sensors-node@workspace:plugins/sensors-node"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/types": "npm:^1.2.2"
+    "@beverts312/backstage-plugin-sensors-common": "workspace:^"
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-temporal-backend@workspace:^, @beverts312/backstage-plugin-temporal-backend@workspace:plugins/temporal-backend":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-temporal-backend@workspace:plugins/temporal-backend"
