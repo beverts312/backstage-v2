@@ -1,4 +1,8 @@
-import { CloudResourceType } from '@beverts312/backstage-plugin-cloud-resources-common';
+import { Entity } from '@backstage/catalog-model';
+import {
+  CloudResourceType,
+  isCloudResource,
+} from '@beverts312/backstage-plugin-cloud-resources-common';
 
 /** A spec field shown in the details card. */
 export interface DetailField {
@@ -122,6 +126,22 @@ export const DETAIL_FIELDS: Record<CloudResourceType, DetailField[]> = {
     { key: 'throughput', label: 'Throughput' },
   ],
 };
+
+/** The fields of a resource's type that are set, as text. */
+export function getDetails(
+  entity: Entity,
+): { key: string; label: string; value: string }[] {
+  if (!isCloudResource(entity)) {
+    return [];
+  }
+  const spec = entity.spec as Record<string, unknown>;
+  return DETAIL_FIELDS[entity.spec.type].flatMap(
+    ({ key, label, format = formatValue }) => {
+      const value = format(spec[key]);
+      return value ? [{ key, label, value }] : [];
+    },
+  );
+}
 
 interface FirewallRule {
   direction?: 'ingress' | 'egress';

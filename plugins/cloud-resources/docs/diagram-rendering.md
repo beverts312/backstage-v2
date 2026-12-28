@@ -1,6 +1,6 @@
 # Decision: how diagrams are laid out and drawn
 
-- Status: proposed, December 2026
+- Status: accepted, December 2026
 - Issue: [#112](https://github.com/beverts312/backstage-v2/issues/112), part of
   [#126](https://github.com/beverts312/backstage-v2/issues/126)
 
@@ -46,9 +46,9 @@ React versions don't decide it. React Flow 13 needs React 18, but so do
 `@backstage/ui` and `@backstage/plugin-catalog-react`, which this plugin already
 uses.
 
-React Flow with ELK would work too. What our own SVG costs is pan and zoom. The places plugin already has this for
-floor plans, in plain SVG with keyboard, wheel and pinch support
-(`usePanZoom`), so the approach is known to work.
+React Flow with ELK would work too. What our own SVG costs is pan and zoom. The
+places plugin already has this for floor plans, in plain SVG with keyboard, wheel
+and pinch support (`usePanZoom`), and diagrams work the same way.
 
 ## Performance
 
@@ -69,7 +69,7 @@ if larger graphs need it.
   `EPL-2.0 OR GPL-3.0-or-later`; the plugin is Apache-2.0 and would use it
   unmodified, under EPL-2.0.
 - With rspack, `import('elkjs/lib/elk.bundled.js')` becomes a chunk of its own
-  (1.42 MiB). The neighborhood card has to load it only once it is shown.
+  (1.42 MiB), which `layoutDiagram` loads the first time it is called.
 - A layout of 200 nodes can be very tall: the generated graph is about
-  4,500 × 13,500 pixels. Subnets need a grid for unconnected workloads, or to be
-  collapsed.
+  4,500 × 13,500 pixels. So nodes without edges go in a grid within their group,
+  rather than in one column.

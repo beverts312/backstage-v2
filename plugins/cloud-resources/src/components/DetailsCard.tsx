@@ -4,7 +4,7 @@ import { isCloudResource } from '@beverts312/backstage-plugin-cloud-resources-co
 import { ExpiryBadge } from './ExpiryBadge';
 import { Fields } from './Fields';
 import { getCertificateExpiry } from './certificateExpiry';
-import { DETAIL_FIELDS, formatValue } from './detailFields';
+import { getDetails } from './detailFields';
 
 /**
  * The fields specific to the resource's type, such as a certificate's expiry
@@ -18,23 +18,11 @@ export function DetailsCard() {
   if (!isCloudResource(entity)) {
     return null;
   }
-  const spec = entity.spec as Record<string, unknown>;
-  const rows = DETAIL_FIELDS[entity.spec.type].flatMap(
-    ({ key, label, format = formatValue }) => {
-      const value = format(spec[key]);
-      const expiry =
-        key === 'expiresAt' ? getCertificateExpiry(spec[key]) : undefined;
-      return value
-        ? [
-            {
-              label,
-              value,
-              badge: expiry && <ExpiryBadge expiry={expiry} />,
-            },
-          ]
-        : [];
-    },
-  );
+  const rows = getDetails(entity).map(({ key, label, value }) => {
+    const expiry =
+      key === 'expiresAt' ? getCertificateExpiry(value) : undefined;
+    return { label, value, badge: expiry && <ExpiryBadge expiry={expiry} /> };
+  });
   if (!rows.length) {
     return null;
   }
