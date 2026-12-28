@@ -12,7 +12,8 @@ backend:
           - plugin: catalog
             permission: catalog.entity.read
 
-# Templates can't use any workflows until temporal.scaffolder.allow lists them; see
+# Nobody can browse Temporal in Backstage until temporal.readers and temporal.admins
+# list them; see temporal/README.md. Templates can't use any workflows until temporal.scaffolder.allow lists them; see
 # plugins/scaffolder-backend-module-temporal.
 temporal:
   connections:

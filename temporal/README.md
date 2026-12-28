@@ -20,6 +20,43 @@ the worker's `GITHUB_TOKEN` can.
 After pulling new code, run `docker compose up -d --build` again. To stop, run
 `docker compose down`; add `-v` to also delete Temporal's data.
 
+### Only Temporal
+
+To try Temporal in Backstage without the worker for real jobs, start it without
+that. `.env` still needs a `GITHUB_TOKEN`, but any text will do:
+
+```sh
+docker compose up -d namespace ui
+```
+
+Then start the
+[sample worker](../plugins/scaffolder-backend-module-temporal/README.md#sample-worker),
+the dev backend and a dev app, as in
+[plugins/temporal](../plugins/temporal/README.md#development).
+
+## Browse in Backstage
+
+Backstage shows the runs and schedules here at `/temporal`; see
+[plugins/temporal](../plugins/temporal/README.md). For the production stack in
+`deploy/`, on the same machine:
+
+1. Set `TEMPORAL_WORKER_TOKEN` and add `--config app-config.temporal.yaml`, as in
+   steps 1 and 2 of [Entity refs](#entity-refs). That file also has the
+   connection to Temporal.
+2. Say who may see it, in a config file in `deploy/local`. Until then, nobody can:
+
+   ```yaml
+   temporal:
+     readers:
+       - group:default/engineering
+     admins:
+       - group:default/platform
+   ```
+
+Admins also see inputs and results, and can pause and run schedules. **Running a
+schedule does what its workflow does**, such as an import that opens a pull
+request.
+
 ## Workflows
 
 Run them by hand from the UI (**Start Workflow**), with the task queue

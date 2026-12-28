@@ -111,7 +111,7 @@ yarn test:e2e   # Playwright; starts the app and the dev backend as needed
 ```
 
 CI runs the unit tests for every change. It runs the e2e tests of the hue,
-govee and ubiquiti plugins only when files of that plugin, the workspace
+govee, temporal and ubiquiti plugins only when files of that plugin, the workspace
 packages it needs or its fixtures change. These are the `paths` in
 `.github/workflows/e2e-<plugin>.yml`: add to them when a plugin gets another
 workspace dependency. Changes to shared files, such as `yarn.lock` or

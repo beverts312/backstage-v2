@@ -128,8 +128,37 @@ const GOVEE_SERVERS = [
   },
 ];
 
+/** The temporal plugin's, likewise, with its own Temporal server and worker. */
+const TEMPORAL_PROJECT = '@beverts312/backstage-plugin-temporal';
+const TEMPORAL_E2E_CONFIG = '../../plugins/temporal/e2e-tests/app-config.yaml';
+const TEMPORAL_APP_URL = 'http://localhost:3010';
+
+/** Needs no credentials. The first one downloads the Temporal CLI. */
+const TEMPORAL_SERVERS = [
+  {
+    command:
+      'yarn workspace @beverts312/backstage-plugin-scaffolder-backend-module-temporal dev:temporal',
+    env: { TEMPORAL_ADDRESS: 'localhost:7250' },
+    port: 7250,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+  {
+    command: `yarn workspace dev-backend start --config ${TEMPORAL_E2E_CONFIG}`,
+    port: 7017,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+  {
+    command: `yarn workspace ${TEMPORAL_PROJECT} start --config e2e-tests/app-config.yaml`,
+    url: TEMPORAL_APP_URL,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+];
+
 /**
- * `E2E_ONLY=hue`, `govee`, `places` or `ubiquiti` starts only what that plugin's tests
+ * `E2E_ONLY=hue`, `govee`, `places`, `temporal` or `ubiquiti` starts only what that plugin's tests
  * need, e.g. in CI. Run them with `--project` and the plugin's package name.
  */
 function webServers<T>(all: T[]) {
@@ -140,6 +169,8 @@ function webServers<T>(all: T[]) {
       return GOVEE_SERVERS;
     case 'places':
       return PLACES_SERVERS;
+    case 'temporal':
+      return TEMPORAL_SERVERS;
     case 'ubiquiti':
       return UBIQUITI_SERVERS;
     default:
@@ -158,6 +189,7 @@ const DEV_APP_URLS: Record<string, string> = {
   [HUE_PROJECT]: process.env.PLAYWRIGHT_HUE_URL ?? HUE_APP_URL,
   [GOVEE_PROJECT]: process.env.PLAYWRIGHT_GOVEE_URL ?? GOVEE_APP_URL,
   [PLACES_PROJECT]: process.env.PLAYWRIGHT_PLACES_URL ?? PLACES_APP_URL,
+  [TEMPORAL_PROJECT]: process.env.PLAYWRIGHT_TEMPORAL_URL ?? TEMPORAL_APP_URL,
   [UBIQUITI_PROJECT]: process.env.PLAYWRIGHT_UBIQUITI_URL ?? UBIQUITI_APP_URL,
 };
 
@@ -248,6 +280,7 @@ export default defineConfig({
     ...HUE_SERVERS,
     ...GOVEE_SERVERS,
     ...PLACES_SERVERS,
+    ...TEMPORAL_SERVERS,
     ...UBIQUITI_SERVERS,
   ]),
 
