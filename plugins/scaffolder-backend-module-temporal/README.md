@@ -5,6 +5,9 @@ Scaffolder actions that let software templates start and talk to
 [#138](https://github.com/beverts312/backstage-v2/issues/138). So far there is
 a sample worker to develop and test them against.
 
+[Task recovery, cancellation and long waits](docs/task-recovery.md) records how the
+actions will behave when a task is retried, recovered or cancelled.
+
 ## Sample worker
 
 It needs a Temporal server on `localhost:7233`. Start the one in
