@@ -1,8 +1,8 @@
 # scaffolder-backend-module-temporal
 
 Scaffolder actions that let software templates start
-[Temporal](https://temporal.io) workflows, and wait for their result. Actions that
-signal, query and update workflows are planned in
+[Temporal](https://temporal.io) workflows, wait for their result and signal them. Actions that
+query and update workflows are planned in
 [#138](https://github.com/beverts312/backstage-v2/issues/138).
 
 ## Setup
@@ -112,7 +112,69 @@ The extra output is `result`, what the workflow returned. A dry run has none.
 - If the workflow continues as new, the step waits for the last run, but only
   shows the progress of the first.
 
+## `temporal:workflow:signal`
+
+Sends a signal to a workflow that is running.
+
+```yaml
+steps:
+  - id: approve
+    name: Approve
+    action: temporal:workflow:signal
+    input:
+      namespace: default
+      workflowId: ${{ parameters.workflowId }}
+      signalName: approve
+      args:
+        - by: ${{ user.ref }}
+```
+
+| Input                                   | Meaning                                         |
+| --------------------------------------- | ----------------------------------------------- |
+| `namespace`, `workflowId`, `signalName` | What to send, and where. Required               |
+| `runId`                                 | Default: the latest run                         |
+| `args`                                  | A list of the signal's arguments. Default: none |
+
+The outputs are the same as for `temporal:workflow:start`.
+
+- **Anyone who may run the template can signal every workflow that the
+  [access policy](#access-policy) allows**, if they can fill in the ID. Send
+  `${{ user.ref }}` along, and let the workflow decide what that user may do.
+- The step fails if the workflow has ended, but not if it doesn't know the
+  signal. Temporal accepts any name.
+- A dry run doesn't check whether the workflow exists or is allowed.
+
+## `temporal:workflow:signalWithStart`
+
+Sends a signal to a workflow, and starts the workflow with it if it isn't
+running. It has the inputs and outputs of `temporal:workflow:start`, and
+`signalName` (required) and `signalArgs`.
+
+This is for one workflow that collects signals from many tasks, so set a
+`workflowId`. Also set `idReusePolicy` to `ALLOW_DUPLICATE` if it should start
+again after it has completed. Otherwise the step fails then.
+
+```yaml
+steps:
+  - id: order
+    name: Add to the team's order
+    action: temporal:workflow:signalWithStart
+    input:
+      namespace: default
+      taskQueue: orders
+      workflowType: teamOrder
+      workflowId: order-${{ parameters.team }}
+      idReusePolicy: ALLOW_DUPLICATE
+      signalName: addItem
+      signalArgs:
+        - ${{ parameters.item }}
+```
+
 ## Retries and cancelled tasks
+
+A retry of a task doesn't repeat a signal that an earlier attempt sent to the same
+run. If the backend stops at the very moment of sending, it can still arrive
+twice, so handle that in the workflow where it matters.
 
 [Task recovery, cancellation and long waits](docs/task-recovery.md) records how the
 actions behave when a task is retried, recovered or cancelled.

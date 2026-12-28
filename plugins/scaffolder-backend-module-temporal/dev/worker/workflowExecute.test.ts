@@ -1,71 +1,22 @@
-import { mockServices } from '@backstage/backend-test-utils';
-import { ConfigReader } from '@backstage/config';
-import { TestWorkflowEnvironment } from '@temporalio/testing';
-import { Worker } from '@temporalio/worker';
 import { createWorkflowExecuteAction } from '../../src/actions/workflowExecute';
-import * as activities from './activities';
-import { bundleWorkflows } from './bundleWorkflows';
+import { useActions } from './useActions';
 
 jest.setTimeout(60_000);
 
 /** The action against a real server and the sample workflows. */
 describe('temporal:workflow:execute', () => {
-  const taskQueue = 'samples';
-  let env: TestWorkflowEnvironment;
-  let worker: Worker;
-  let running: Promise<void>;
-  let tasks = 0;
-
-  beforeAll(async () => {
-    const [created, workflowBundle] = await Promise.all([
-      TestWorkflowEnvironment.createTimeSkipping(),
-      bundleWorkflows(),
-    ]);
-    env = created;
-    worker = await Worker.create({
-      connection: env.nativeConnection,
-      taskQueue,
-      workflowBundle,
-      activities,
-      maxHeartbeatThrottleInterval: 100,
-    });
-    running = worker.run();
-  });
-  afterAll(async () => {
-    worker?.shutdown();
-    await running;
-    await env?.teardown();
-  });
+  const server = useActions();
+  const taskQueue = server.taskQueue;
 
   function setup(
     input: { workflowType: string } & Record<string, unknown>,
-    allow: object[] = [{ namespace: 'default' }],
+    allow?: object[],
   ) {
-    tasks += 1;
-    const action = createWorkflowExecuteAction({
-      config: new ConfigReader({ temporal: { scaffolder: { allow } } }),
-      temporal: {
-        getClient: async () => env.client,
-        getUiUrl: (_: string, id: string) => `http://ui/${id}`,
-      } as any,
-    });
-    const logger = mockServices.logger.mock();
-    const output: Record<string, any> = {};
-    const abort = new AbortController();
-    const run = () =>
-      action.handler({
-        input: { namespace: 'default', taskQueue, ...input },
-        task: { id: `task-${tasks}` },
-        step: { id: 'step' },
-        signal: abort.signal,
-        logger,
-        output: (name: string, value: unknown) => {
-          output[name] = value;
-        },
-      } as any) as Promise<void>;
-    const status = async (workflowId: string = output.workflowId) =>
-      (await env.client.workflow.getHandle(workflowId).describe()).status.name;
-    return { run, output, logger, abort, status };
+    return server.setup(
+      createWorkflowExecuteAction,
+      { namespace: 'default', taskQueue, ...input },
+      { allow },
+    );
   }
 
   async function until(check: () => Promise<boolean> | boolean) {
@@ -148,7 +99,7 @@ describe('temporal:workflow:execute', () => {
       expect.stringContaining(output.url),
     );
     await expect(status()).resolves.toBe('RUNNING');
-    await env.client.workflow.getHandle(output.workflowId).terminate();
+    await server.client().workflow.getHandle(output.workflowId).terminate();
   });
 
   it('cancels the workflow with the task', async () => {
@@ -170,11 +121,11 @@ describe('temporal:workflow:execute', () => {
     abort.abort();
     await expect(done).rejects.toThrow(/The task was cancelled. .* goes on/);
     await expect(status()).resolves.toBe('RUNNING');
-    await env.client.workflow.getHandle(output.workflowId).terminate();
+    await server.client().workflow.getHandle(output.workflowId).terminate();
   });
 
   it('refuses to join a workflow that is not allowed, and leaves it alone', async () => {
-    const handle = await env.client.workflow.start('provision', {
+    const handle = await server.client().workflow.start('provision', {
       taskQueue,
       workflowId: 'not-yours',
       args: slow.args,

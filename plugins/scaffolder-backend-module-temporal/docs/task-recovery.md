@@ -13,13 +13,18 @@ The `temporal:*` actions follow it.
    already started, attach to it. So a step that runs again joins a running
    workflow, takes the result of a completed one, and starts again after a
    failed, cancelled, terminated or timed out one.
-3. **Don't use `ctx.checkpoint`.** The ID and the policies already prevent
+3. **Don't use `ctx.checkpoint` to start.** The ID and the policies already prevent
    duplicates, and a checkpoint ties a retry to the run that failed.
 4. **`execute` cancels the workflow when `ctx.signal` aborts**, unless
    `cancelOnAbort` is false. It checks the signal before it starts, and removes
    its listener when the step ends.
 5. **`execute` waits 10 minutes by default.** For anything that takes hours, use
    `start`, link to the Temporal UI and let the workflow notify people.
+6. **Signals do use `ctx.checkpoint`**
+   ([#134](https://github.com/beverts312/backstage-v2/issues/134)). Temporal
+   delivers a repeated signal again, and refuses one for a workflow that has ended,
+   which would make a retry fail. The key has a hash of the run ID and the signal,
+   so a new run gets the signal too.
 
 This changes decision 3 of the epic,
 [#138](https://github.com/beverts312/backstage-v2/issues/138), and the

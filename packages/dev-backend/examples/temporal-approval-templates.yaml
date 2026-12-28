@@ -1,0 +1,68 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: temporal-request-approval
+  title: Ask for an approval with Temporal
+  description: Start the sample worker's awaitApproval workflow
+spec:
+  owner: group:default/sre
+  type: temporal
+  parameters: []
+  steps:
+    - id: request
+      name: Start the workflow
+      action: temporal:workflow:start
+      input:
+        namespace: default
+        taskQueue: backstage-samples
+        workflowType: awaitApproval
+  output:
+    links:
+      - title: See the request in Temporal
+        url: ${{ steps.request.output.url }}
+    text:
+      - title: To approve it
+        content: |
+          Run **Approve with Temporal**, with the workflow ID
+          `${{ steps.request.output.workflowId }}`.
+---
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: temporal-approve
+  title: Approve with Temporal
+  description: Approve or reject a request that waits for it
+spec:
+  owner: group:default/sre
+  type: temporal
+  parameters:
+    - title: Decision
+      required: [workflowId, decision]
+      properties:
+        workflowId:
+          title: Workflow ID
+          type: string
+        decision:
+          title: Decision
+          type: string
+          enum: [approve, reject]
+          default: approve
+        comment:
+          title: Comment
+          type: string
+          default: ''
+  steps:
+    - id: decide
+      name: Send the decision
+      action: temporal:workflow:signal
+      input:
+        namespace: default
+        workflowId: ${{ parameters.workflowId }}
+        signalName: ${{ parameters.decision }}
+        args:
+          - by: ${{ user.ref }}
+            comment: ${{ parameters.comment }}
+  output:
+    links:
+      - title: See the request in Temporal
+        url: ${{ steps.decide.output.url }}

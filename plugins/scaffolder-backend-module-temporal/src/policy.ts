@@ -46,6 +46,21 @@ export function assertAllowed(
 }
 
 /**
+ * Refuses a namespace that has no rules at all. For actions that only know a
+ * workflow's ID: do this before asking Temporal what the workflow is.
+ */
+export function assertNamespaceAllowed(
+  config: Pick<TemporalScaffolderConfig, 'allow'>,
+  namespace: string,
+): void {
+  if (!config.allow.some(rule => matches(rule.namespace, namespace))) {
+    throw new NotAllowedError(
+      `Templates may not use workflows in namespace '${namespace}'. To allow it, add a rule to temporal.scaffolder.allow in the app config`,
+    );
+  }
+}
+
+/**
  * The size of what a step sends to a workflow, in bytes of JSON. Refuses more
  * than `temporal.scaffolder.maxInputBytes`.
  *
