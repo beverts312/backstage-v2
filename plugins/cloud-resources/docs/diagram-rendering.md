@@ -22,7 +22,6 @@ diagram don't pay for them.
 | Keyboard and screen readers        | Focusable nodes; links are ours       | Ours to write                         | Ours to write; nodes can be plain links  |
 | Theming with `@backstage/ui`       | Its own style sheet, to be overridden | Material UI theme                     | `var(--bui-*)` directly                  |
 | SVG and PNG export                 | Needs a library, as nodes are HTML    | Ours to write                         | Serialize the `<svg>`; draw it for a PNG |
-| React                              | 18 and up                             | 16 to 18                              | Any                                      |
 | Extra size, minified (and gzipped) | 1,748 kB (539 kB)                     | None if the app has `core-components` | 1,496 kB (451 kB)                        |
 
 Sizes are of `@xyflow/react` 13.1.0 (251 kB, 87 kB gzipped) and `elkjs` 0.12.2
@@ -37,15 +36,17 @@ for React Flow, such as `html-to-image` (323 kB, 107 kB gzipped), comes on top.
   `Cannot set properties of undefined (setting 'rank')`. It works only when those
   edges are left out. ELK lays them out, and routes edges around and into nested
   containers.
-- **React Flow needs React 18.** This plugin supports React 16 to 18. Moving to
-  React Flow would drop 16 and 17 for everyone who installs it.
 - **Most of React Flow would go unused.** It is made for editing graphs: dragging
   nodes and connecting them. Diagrams here are read-only, and ELK gives the
   position of every node and the route of every edge.
 - **Export is simple with SVG.** Export to SVG and PNG is in scope, and nodes made
   of HTML would need a library to turn them into an image.
 
-What this costs is our own pan and zoom. The places plugin already has this for
+React versions don't decide it. React Flow 13 needs React 18, but so do
+`@backstage/ui` and `@backstage/plugin-catalog-react`, which this plugin already
+uses.
+
+React Flow with ELK would work too. What our own SVG costs is pan and zoom. The places plugin already has this for
 floor plans, in plain SVG with keyboard, wheel and pinch support
 (`usePanZoom`), so the approach is known to work.
 
