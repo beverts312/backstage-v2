@@ -27,6 +27,9 @@ Then configure a connection, as in
 [temporal-node](../temporal-node/README.md#configuration), and the workflows
 that templates may use, as in [Access policy](#access-policy).
 
+To let users pick the workflow, use the `TemporalWorkflowPicker` field of
+[scaffolder-temporal](../scaffolder-temporal/README.md).
+
 ## `temporal:workflow:start`
 
 Starts a workflow and goes on without waiting for its result.
