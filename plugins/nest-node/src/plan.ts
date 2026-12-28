@@ -1,9 +1,9 @@
 import { InputError } from '@backstage/errors';
 import {
+  NestTemperatureLimits,
   NestStateChange,
   NestThermostat,
 } from '@beverts312/backstage-plugin-nest-common';
-import { TemperatureLimits } from './config';
 import { ApiCommand, ApiTraits, TRAITS } from './google';
 import {
   ECO_ON,
@@ -23,23 +23,6 @@ export interface PlannedCommand extends ApiCommand {
 /** Thermostats round, so 50 °F can come back as 9.9953 °C. */
 const TOLERANCE = 0.05;
 
-/** One change that does what `first` and then `second` would. */
-export function mergeChanges(
-  first: NestStateChange | undefined,
-  second: NestStateChange,
-): NestStateChange {
-  const { heatCelsius, coolCelsius, ...settings } = first ?? {};
-  const isOver =
-    second.eco === true ||
-    (second.mode !== undefined && second.mode !== settings.mode);
-  return {
-    ...settings,
-    ...(!isOver && heatCelsius !== undefined && { heatCelsius }),
-    ...(!isOver && coolCelsius !== undefined && { coolCelsius }),
-    ...second,
-  };
-}
-
 /**
  * The commands that make a change, in an order that works: a temperature can't
  * be set in eco, or in a mode that does not use it. Throws an `InputError` if
@@ -47,9 +30,9 @@ export function mergeChanges(
  */
 export function planChange(
   change: NestStateChange,
-  thermostat: NestThermostat,
+  thermostat: Omit<NestThermostat, 'limits'>,
   traits: ApiTraits,
-  limits: TemperatureLimits,
+  limits: NestTemperatureLimits,
 ): PlannedCommand[] {
   const { name } = thermostat;
   const state = toState(traits);

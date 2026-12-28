@@ -1,15 +1,16 @@
 import { isDeepStrictEqual } from 'util';
 import {
+  mergeNestStateChanges,
+  NestTemperatureLimits,
   NestState,
   NestStateChange,
   NestThermostat,
   normalizeNestStateChange,
 } from '@beverts312/backstage-plugin-nest-common';
-import { TemperatureLimits } from './config';
 import { ApiDevice, ApiTraits, deviceIdOf } from './google';
 import { GoogleClient } from './GoogleClient';
 import { toState, toThermostat } from './mapping';
-import { mergeChanges, planChange } from './plan';
+import { planChange } from './plan';
 import { WindowLimiter } from './WindowLimiter';
 
 interface Waiter {
@@ -37,7 +38,7 @@ export class Thermostat {
     at: number,
     private readonly options: {
       client: GoogleClient;
-      limits: TemperatureLimits;
+      limits: NestTemperatureLimits;
       limiter: WindowLimiter;
       accountLimiter: WindowLimiter;
       /** Called when something is not what it was. */
@@ -51,7 +52,10 @@ export class Thermostat {
   }
 
   get thermostat(): NestThermostat {
-    return toThermostat(deviceIdOf(this.name), this.toTraits(), this.room);
+    return {
+      ...toThermostat(deviceIdOf(this.name), this.toTraits(), this.room),
+      limits: this.options.limits,
+    };
   }
 
   get state(): NestState {
@@ -94,12 +98,12 @@ export class Thermostat {
   }
 
   async setState(input: NestStateChange): Promise<NestState> {
-    const change = mergeChanges(
+    const change = mergeNestStateChanges(
       this.waiting?.change,
       normalizeNestStateChange(input),
     );
     // Only this caller should get the error if it is not possible.
-    this.plan(mergeChanges(this.sending, change));
+    this.plan(mergeNestStateChanges(this.sending, change));
     await new Promise<void>((resolve, reject) => {
       this.waiting = {
         change,

@@ -8,5 +8,6 @@ export * from '../models/ModelError.model';
 export * from '../models/NestMode.model';
 export * from '../models/NestState.model';
 export * from '../models/NestStateChange.model';
+export * from '../models/NestTemperatureLimits.model';
 export * from '../models/NestThermostatList.model';
 export * from '../models/NestThermostatWithState.model';

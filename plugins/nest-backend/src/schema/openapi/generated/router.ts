@@ -251,6 +251,21 @@ export const spec = {
           },
         },
       },
+      NestTemperatureLimits: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['minCelsius', 'maxCelsius'],
+        description:
+          'What temperatures can be set to, by `nest.limits` in the config.',
+        properties: {
+          minCelsius: {
+            type: 'number',
+          },
+          maxCelsius: {
+            type: 'number',
+          },
+        },
+      },
       NestThermostatWithState: {
         type: 'object',
         additionalProperties: false,
@@ -261,6 +276,7 @@ export const spec = {
           'scale',
           'modes',
           'eco',
+          'limits',
           'state',
         ],
         properties: {
@@ -294,6 +310,9 @@ export const spec = {
           eco: {
             type: 'boolean',
             description: 'Whether eco can be turned on.',
+          },
+          limits: {
+            $ref: '#/components/schemas/NestTemperatureLimits',
           },
           state: {
             $ref: '#/components/schemas/NestState',

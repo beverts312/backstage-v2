@@ -4,6 +4,12 @@ export type NestMode = 'heat' | 'cool' | 'heat-cool' | 'off';
 /** The unit that a thermostat shows. Values here are always in Celsius. @public */
 export type NestTemperatureScale = 'celsius' | 'fahrenheit';
 
+/** What temperatures can be set to, by the config. @public */
+export interface NestTemperatureLimits {
+  minCelsius: number;
+  maxCelsius: number;
+}
+
 /**
  * A thermostat. This says what it is, not how warm it is.
  *
@@ -22,6 +28,7 @@ export interface NestThermostat {
   modes: NestMode[];
   /** Whether eco can be turned on. */
   eco: boolean;
+  limits: NestTemperatureLimits;
 }
 
 /**

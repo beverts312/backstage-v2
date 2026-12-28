@@ -19,9 +19,14 @@ export {
   nestStateControlPermission,
   nestStateReadPermission,
 } from './permissions';
-export { normalizeNestStateChange } from './stateChange';
+export {
+  applyNestStateChange,
+  mergeNestStateChanges,
+  normalizeNestStateChange,
+} from './stateChange';
 export type {
   NestEvent,
+  NestTemperatureLimits,
   NestMode,
   NestState,
   NestStateChange,

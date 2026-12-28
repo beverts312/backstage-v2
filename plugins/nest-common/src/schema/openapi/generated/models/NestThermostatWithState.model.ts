@@ -5,6 +5,7 @@
 // ******************************************************************
 import { NestMode } from '../models/NestMode.model';
 import { NestState } from '../models/NestState.model';
+import { NestTemperatureLimits } from '../models/NestTemperatureLimits.model';
 
 /**
  * @public
@@ -29,6 +30,7 @@ export interface NestThermostatWithState {
    * Whether eco can be turned on.
    */
   eco: boolean;
+  limits: NestTemperatureLimits;
   state: NestState;
 }
 

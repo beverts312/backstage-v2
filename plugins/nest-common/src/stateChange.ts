@@ -1,5 +1,5 @@
 import { InputError } from '@backstage/errors';
-import { NestMode, NestStateChange } from './types';
+import { NestMode, NestState, NestStateChange } from './types';
 
 const MODES: NestMode[] = ['heat', 'cool', 'heat-cool', 'off'];
 const FIELDS = ['mode', 'eco', 'heatCelsius', 'coolCelsius'] as const;
@@ -46,5 +46,48 @@ export function normalizeNestStateChange(
     ...(eco !== undefined && { eco }),
     ...(heatCelsius !== undefined && { heatCelsius }),
     ...(coolCelsius !== undefined && { coolCelsius }),
+  };
+}
+
+/**
+ * One change that does what `first` and then `second` would.
+ *
+ * @public
+ */
+export function mergeNestStateChanges(
+  first: NestStateChange | undefined,
+  second: NestStateChange,
+): NestStateChange {
+  const { heatCelsius, coolCelsius, ...settings } = first ?? {};
+  const isOver =
+    second.eco === true ||
+    (second.mode !== undefined && second.mode !== settings.mode);
+  return {
+    ...settings,
+    ...(!isOver && heatCelsius !== undefined && { heatCelsius }),
+    ...(!isOver && coolCelsius !== undefined && { coolCelsius }),
+    ...second,
+  };
+}
+
+/**
+ * What a state will be after a change. After a new mode, or eco, the
+ * temperatures are only known once the thermostat reports them.
+ *
+ * @public
+ */
+export function applyNestStateChange(
+  state: NestState,
+  change: NestStateChange,
+): NestState {
+  const { heatCelsius, coolCelsius, ...rest } = state;
+  const isOther =
+    (change.mode !== undefined && change.mode !== state.mode) ||
+    (change.eco !== undefined && change.eco !== (state.eco ?? false));
+  return {
+    ...rest,
+    ...(!isOther && heatCelsius !== undefined && { heatCelsius }),
+    ...(!isOther && coolCelsius !== undefined && { coolCelsius }),
+    ...change,
   };
 }

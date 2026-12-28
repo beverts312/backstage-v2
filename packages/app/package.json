@@ -53,6 +53,7 @@
     "@beverts312/backstage-plugin-govee": "workspace:^",
     "@beverts312/backstage-plugin-hue": "workspace:^",
     "@beverts312/backstage-plugin-lights": "workspace:^",
+    "@beverts312/backstage-plugin-nest": "workspace:^",
     "@beverts312/backstage-plugin-pages": "workspace:^",
     "@beverts312/backstage-plugin-places": "workspace:^",
     "@beverts312/backstage-plugin-rss": "workspace:^",
