@@ -7,7 +7,10 @@ Shared contract for the Nest plugins.
 - **Validation**: `normalizeNestStateChange` checks what can be checked without
   knowing the thermostat.
 - **Permissions**: `nestStateReadPermission` and `nestStateControlPermission`. See
-  [nest-backend](../nest-backend/README.md#who-may-do-what).
+  [nest-backend](../nest-backend/README.md#permissions).
+- **API client**: `DefaultApiClient`, for the API of
+  [nest-backend](../nest-backend/README.md).
+- **Live updates**: `NEST_SIGNALS_CHANNEL`, whose messages are `NestEvent`s.
 - **Units**: `toDisplayTemperature` and `toCelsius`, between Celsius and what a
   thermostat shows: whole degrees Fahrenheit, or half degrees Celsius.
 

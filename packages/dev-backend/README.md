@@ -216,9 +216,19 @@ curl -H 'Govee-API-Key: fake-api-key' \
 A fake of Google's APIs for Nest runs at `/fixtures/nest`, and is the account in
 `app-config.yaml`. It has the thermostats described in
 [nest-node](../../plugins/nest-node/README.md#without-an-account), and starts over
-when the backend does. No plugin here uses it yet: they come with the
-[Nest epic](https://github.com/beverts312/backstage-v2/issues/326). This lists its
-devices, as Google would:
+when the backend does.
+
+There are no entities or pages for them yet: they come with the
+[Nest epic](https://github.com/beverts312/backstage-v2/issues/326). The API is at
+`/api/nest`. This sets the one upstairs to 21.5 °C, as the admin:
+
+```sh
+curl -X PATCH -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/admin"}' \
+  -H 'Content-Type: application/json' -d '{"heatCelsius":21.5}' \
+  http://localhost:7007/api/nest/thermostats/FAKE_Bedroom_AbCdEfGhIjKlMnOpQrStUvWxYz-0123456789
+```
+
+This lists its devices, as Google would:
 
 ```sh
 curl -H 'Authorization: Bearer fake-access-token' \
