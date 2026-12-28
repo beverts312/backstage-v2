@@ -4,13 +4,16 @@
 - **Issue:** [#327](https://github.com/beverts312/backstage-v2/issues/327), part
   of the [Nest epic](https://github.com/beverts312/backstage-v2/issues/326)
 - **Setup:** one thermostat on a personal Google account, read by hand from a Mac
-- **Status:** in progress, see [Still to check](#still-to-check)
+- **Status:** decided, with checks left for the real backend, see [Still to check](#still-to-check)
 
 ## Decision: use the official API for thermostats
 
 The Smart Device Management (SDM) API gives all that the epic needs to read, and
-events for changes. Setting the temperature, mode and eco through it has not been
-tried yet.
+events for changes.
+
+**Assumed, not tested:** setting the temperature, mode and eco. Google documents
+the commands, and other clients use them, so the plugins are built as if they
+work. The first real test is when the backend is connected to the account.
 
 ## What was seen
 
@@ -76,8 +79,8 @@ client and topic could stay with the organization.
 
 - [ ] The sign-in still works after 8 days, so on 2027-01-05 or later.
 - [ ] Device IDs stay the same after signing in again.
-- [ ] Commands: the target, mode and eco, and the smallest gap between heating and
-      cooling.
+- [ ] Commands for the target, mode and eco, and the smallest gap between heating
+      and cooling. Assumed to work until the backend is connected.
 - [ ] Events reach the production container, and how long they take from the
       thermostat.
 - [ ] How the backend signs in to Pub/Sub. A service account that can only read
