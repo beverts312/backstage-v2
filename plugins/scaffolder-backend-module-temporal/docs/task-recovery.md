@@ -25,6 +25,11 @@ The `temporal:*` actions follow it.
    delivers a repeated signal again, and refuses one for a workflow that has ended,
    which would make a retry fail. The key has a hash of the run ID and the signal,
    so a new run gets the signal too.
+7. **Updates have a default ID like that of workflows**
+   ([#135](https://github.com/beverts312/backstage-v2/issues/135)), and no
+   checkpoint. Temporal keeps the result for an update ID. In a test with server
+   1.29.1, sending it again returned the same result, also after the workflow had
+   ended.
 
 This changes decision 3 of the epic,
 [#138](https://github.com/beverts312/backstage-v2/issues/138), and the
@@ -44,7 +49,7 @@ checkpoint in [#132](https://github.com/beverts312/backstage-v2/issues/132).
 
 ## Findings
 
-Tested with `@backstage/plugin-scaffolder-backend` 4.3.1, Temporal server 1.33.0
+Tested with `@backstage/plugin-scaffolder-backend` 4.3.1, Temporal server 1.29.1
 and the [sample worker](../README.md#sample-worker). A throwaway action started
 a workflow and waited for it, while a script killed, cancelled or retried.
 

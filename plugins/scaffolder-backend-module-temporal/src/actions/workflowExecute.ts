@@ -1,18 +1,12 @@
 import { Config } from '@backstage/config';
-import { InputError } from '@backstage/errors';
 import { createTemplateAction } from '@backstage/plugin-scaffolder-node';
 import type { TemporalClientService } from '@beverts312/backstage-plugin-temporal-node';
-import { msToNumber } from '@temporalio/common/time';
+import { DEFAULT_TIMEOUT, toMs } from '../duration';
 import { startWorkflow } from '../startWorkflow';
 import { waitForWorkflow } from '../waitForWorkflow';
 import { startInputSchema, startOutputSchema } from './startSchema';
 
-const DEFAULT_TIMEOUT = '10m';
 const DEFAULT_PROGRESS_INTERVAL = '10s';
-
-const SECOND = 1000;
-/** About as long as a timer can be. Longer ones end right away. */
-const MAX_WAIT = 24 * 24 * 60 * 60 * SECOND;
 
 const examples = [
   {
@@ -48,23 +42,6 @@ output:
 `,
   },
 ];
-
-function toMs(name: string, value: string, min: number): number {
-  let ms: number;
-  try {
-    ms = msToNumber(value as any);
-  } catch {
-    ms = NaN;
-  }
-  if (!(ms >= min && ms <= MAX_WAIT)) {
-    throw new InputError(
-      `Invalid ${name} '${value}': must be a time such as 30s or 10m, from ${
-        min / SECOND
-      } second to 24 days`,
-    );
-  }
-  return ms;
-}
 
 /** `temporal:workflow:execute`: start a workflow and wait for its result. */
 export function createWorkflowExecuteAction(deps: {
@@ -127,8 +104,8 @@ export function createWorkflowExecuteAction(deps: {
         ...input
       } = ctx.input;
       // Before anything starts.
-      const timeoutMs = toMs('timeout', timeout, SECOND);
-      const intervalMs = toMs('progressInterval', progressInterval, SECOND);
+      const timeoutMs = toMs('timeout', timeout);
+      const intervalMs = toMs('progressInterval', progressInterval);
 
       const workflow = await startWorkflow(deps, ctx, input);
       ctx.output('workflowId', workflow.workflowId);
