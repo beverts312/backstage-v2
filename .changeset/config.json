@@ -76,6 +76,10 @@
       "@beverts312/backstage-plugin-places-common"
     ],
     [
+      "@beverts312/backstage-plugin-security-backend",
+      "@beverts312/backstage-plugin-security-common"
+    ],
+    [
       "@beverts312/backstage-plugin-scaffolder-backend-module-temporal",
       "@beverts312/backstage-plugin-temporal",
       "@beverts312/backstage-plugin-temporal-backend",

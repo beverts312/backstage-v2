@@ -117,6 +117,9 @@ backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-govee'),
 );
 
+// security plugin: policies, findings and CVEs; see plugins/security-backend
+backend.add(import('@beverts312/backstage-plugin-security-backend'));
+
 // temporal plugin: browse Temporal clusters; see plugins/temporal-backend
 backend.add(import('@beverts312/backstage-plugin-temporal-backend'));
 

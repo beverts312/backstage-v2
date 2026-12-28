@@ -145,6 +145,10 @@ hue:
       bridgeId: ecb5fafffe000001
       applicationKey: fake-application-key
 
+security:
+  admins:
+    - group:default/security-admins
+
 temporal:
   readers:
     - group:default/temporal-readers

@@ -38,6 +38,15 @@ import {
   pagesPageUpdatePermission,
 } from '@beverts312/backstage-plugin-pages-common';
 import {
+  securityExemptionApprovePermission,
+  securityExemptionRequestPermission,
+  securityFindingReadPermission,
+  securityPermissions,
+  securityPolicyManagePermission,
+  securityPolicyReadPermission,
+  securityReportCreatePermission,
+} from '@beverts312/backstage-plugin-security-common';
+import {
   temporalNamespaceReadPermission,
   temporalPermissions,
   temporalScheduleControlPermission,
@@ -302,6 +311,96 @@ describe.each([
   it('has a rule for every permission', async () => {
     for (const permission of all) {
       await expect(policy.handle({ permission })).resolves.toEqual(DENY);
+    }
+  });
+});
+
+describe('security rules', () => {
+  const READERS = 'group:default/security-readers';
+  const reader = policyUser('user:default/carol', [READERS]);
+  const createSecurityPolicy = (config: object) =>
+    new AppPermissionPolicy(
+      new ConfigReader(config),
+      userInfoFor(alice, admin, teamMember, reader),
+    );
+  const policy = createSecurityPolicy({
+    security: { readers: [READERS], admins: [ADMINS] },
+  });
+  const allow = { result: AuthorizeResult.ALLOW };
+  const deny = { result: AuthorizeResult.DENY };
+  const ifOwnedBy = (user: PolicyQueryUser) => ({
+    result: AuthorizeResult.CONDITIONAL,
+    pluginId: 'security',
+    resourceType: 'security-entity',
+    conditions: {
+      resourceType: 'security-entity',
+      rule: 'IS_ENTITY_OWNER',
+      params: { claims: user.info.ownershipEntityRefs },
+    },
+  });
+
+  it('denies everything without a user', async () => {
+    for (const permission of securityPermissions) {
+      await expect(policy.handle({ permission })).resolves.toEqual(deny);
+    }
+  });
+
+  it('lets any signed-in user read policies', async () => {
+    const permission = securityPolicyReadPermission;
+    for (const user of [alice, reader, admin]) {
+      await expect(policy.handle({ permission }, user)).resolves.toEqual(allow);
+    }
+  });
+
+  it('lets readers and admins see every finding, and others those of entities they own', async () => {
+    const permission = securityFindingReadPermission;
+    await expect(policy.handle({ permission }, reader)).resolves.toEqual(allow);
+    await expect(policy.handle({ permission }, admin)).resolves.toEqual(allow);
+    await expect(policy.handle({ permission }, teamMember)).resolves.toEqual(
+      ifOwnedBy(teamMember),
+    );
+  });
+
+  it('lets admins request any exemption, and others for entities they own', async () => {
+    const permission = securityExemptionRequestPermission;
+    await expect(policy.handle({ permission }, admin)).resolves.toEqual(allow);
+    for (const user of [teamMember, reader]) {
+      await expect(policy.handle({ permission }, user)).resolves.toEqual(
+        ifOwnedBy(user),
+      );
+    }
+  });
+
+  it.each([securityExemptionApprovePermission, securityPolicyManagePermission])(
+    'lets only admins use $name',
+    async permission => {
+      await expect(policy.handle({ permission }, admin)).resolves.toEqual(
+        allow,
+      );
+      for (const user of [alice, teamMember, reader]) {
+        await expect(policy.handle({ permission }, user)).resolves.toEqual(
+          deny,
+        );
+      }
+    },
+  );
+
+  it('lets no user post reports, not even an admin', async () => {
+    const permission = securityReportCreatePermission;
+    for (const user of [alice, teamMember, reader, admin]) {
+      await expect(policy.handle({ permission }, user)).resolves.toEqual(deny);
+    }
+  });
+
+  it('has no readers or admins without config, so only owners see findings', async () => {
+    const byDefault = createSecurityPolicy({});
+    for (const user of [alice, teamMember, reader, admin]) {
+      await expect(
+        byDefault.handle({ permission: securityFindingReadPermission }, user),
+      ).resolves.toEqual(ifOwnedBy(user));
+      await expect(
+        byDefault.handle({ permission: securityPolicyManagePermission }, user),
+      ).resolves.toEqual(deny);
     }
   });
 });

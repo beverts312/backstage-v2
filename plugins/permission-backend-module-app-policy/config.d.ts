@@ -33,6 +33,18 @@ export interface Config {
      */
     admins?: string[];
   };
+  security?: {
+    /**
+     * User or group entity refs whose members may see the findings, CVEs and
+     * exemptions of every entity. Owners may always see their own entities'.
+     */
+    readers?: string[];
+    /**
+     * User or group entity refs whose members may also manage policies, and
+     * request and approve exemptions for any entity.
+     */
+    admins?: string[];
+  };
   temporal?: {
     /**
      * User or group entity refs whose members may see Temporal namespaces,

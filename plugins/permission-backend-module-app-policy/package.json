@@ -42,6 +42,8 @@
     "@beverts312/backstage-plugin-hue-common": "workspace:^",
     "@beverts312/backstage-plugin-pages-backend": "workspace:^",
     "@beverts312/backstage-plugin-pages-common": "workspace:^",
+    "@beverts312/backstage-plugin-security-backend": "workspace:^",
+    "@beverts312/backstage-plugin-security-common": "workspace:^",
     "@beverts312/backstage-plugin-temporal-common": "workspace:^",
     "@beverts312/backstage-plugin-ubiquiti-common": "workspace:^"
   },

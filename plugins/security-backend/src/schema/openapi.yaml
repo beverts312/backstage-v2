@@ -1,0 +1,30 @@
+openapi: 3.0.3
+info:
+  title: security
+  version: '1'
+  description: >-
+    The Security plugin API: policies, and the findings, CVEs and exemptions of
+    catalog entities.
+  license:
+    name: UNLICENSED
+servers:
+  - url: /
+paths:
+  /health:
+    get:
+      operationId: GetHealth
+      summary: Liveness check. Does not require authentication.
+      security: []
+      responses:
+        '200':
+          description: The plugin is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]

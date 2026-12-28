@@ -1,0 +1,16 @@
+# security-common
+
+Shared contract for the Security plugin.
+
+- **Permissions**: `security.policy.read`, `security.policy.manage`,
+  `security.finding.read`, `security.exemption.request`,
+  `security.exemption.approve` and `security.report.create`, and
+  `securityPermissions`.
+  [security-backend](../security-backend/README.md#permissions) explains them.
+- **API client**: `DefaultApiClient`, generated from the spec in
+  [security-backend](../security-backend/README.md). Run `yarn generate` there
+  after changing it.
+
+These permissions only do something where they are checked, which is in
+security-backend. A policy that allows everything by default, as Backstage's own
+does, gives them to everyone who is signed in.
