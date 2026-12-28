@@ -33,6 +33,18 @@ export interface Config {
      */
     admins?: string[];
   };
+  temporal?: {
+    /**
+     * User or group entity refs whose members may see Temporal namespaces,
+     * workflow runs and schedules.
+     */
+    readers?: string[];
+    /**
+     * User or group entity refs whose members may also see the inputs and
+     * results of workflow runs, and pause, unpause and trigger schedules.
+     */
+    admins?: string[];
+  };
   ubiquiti?: {
     /**
      * User or group entity refs whose members may see the live status of the

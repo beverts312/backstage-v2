@@ -250,6 +250,10 @@ hue:
   # Users and groups who may control Philips Hue lights.
   admins: []
 temporal:
+  # Users and groups who may browse Temporal in Backstage.
+  readers: []
+  # Users and groups who may also see inputs and results, and control schedules.
+  admins: []
   # Temporal clusters that backend plugins may use; see plugins/temporal-node.
   # This is the one from temporal/docker-compose.yml.
   connections:

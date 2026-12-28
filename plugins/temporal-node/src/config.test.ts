@@ -72,6 +72,15 @@ describe('findConnection', () => {
     expect(findConnection(config, 'other').name).toBe('b');
   });
 
+  it("only gives Temporal's own namespace to a connection that lists it", () => {
+    const own = 'temporal-system';
+    expect(() => findConnection(read({ connections: [b] }), own)).toThrow(
+      /not configured/,
+    );
+    const listed = read({ connections: [{ ...b, namespaces: [own] }] });
+    expect(findConnection(listed, own).name).toBe('b');
+  });
+
   it('refuses other namespaces when the default lists its own', () => {
     const config = read({ connections: [a] });
     expect(() => findConnection(config, 'other')).toThrow(

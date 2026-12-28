@@ -1,0 +1,163 @@
+openapi: 3.0.3
+info:
+  title: temporal
+  version: '1'
+  description: >-
+    The Temporal plugin API: the namespaces of the configured self-hosted
+    Temporal clusters.
+  license:
+    name: UNLICENSED
+servers:
+  - url: /
+tags:
+  - name: Namespaces
+paths:
+  /health:
+    get:
+      operationId: GetHealth
+      summary: Liveness check. Does not require authentication.
+      security: []
+      responses:
+        '200':
+          description: The plugin is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+  /namespaces:
+    get:
+      operationId: ListNamespaces
+      tags: [Namespaces]
+      summary: >-
+        List the clusters and the namespaces on them that Backstage may use. A
+        cluster that is down doesn't fail the request.
+      responses:
+        '200':
+          description: The clusters and namespaces.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemporalNamespaceList'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /namespaces/{namespace}:
+    parameters:
+      - $ref: '#/components/parameters/namespace'
+    get:
+      operationId: GetNamespace
+      tags: [Namespaces]
+      summary: Get a namespace.
+      responses:
+        '200':
+          description: The namespace.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemporalNamespace'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+components:
+  parameters:
+    namespace:
+      name: namespace
+      in: path
+      required: true
+      description: The name of a namespace that a connection in the config has.
+      schema:
+        type: string
+  responses:
+    ErrorResponse:
+      description: An error response from the backend.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [error, request, response]
+      properties:
+        error:
+          type: object
+          required: [name, message]
+          properties:
+            name:
+              type: string
+            message:
+              type: string
+            stack:
+              type: string
+            code:
+              type: string
+        request:
+          type: object
+          required: [method, url]
+          properties:
+            method:
+              type: string
+            url:
+              type: string
+        response:
+          type: object
+          required: [statusCode]
+          properties:
+            statusCode:
+              type: number
+    TemporalError:
+      type: string
+      description: >-
+        Why there are no details. `not-found`: the cluster doesn't have the
+        namespace. `unavailable`: the cluster can't be reached, or refused.
+      enum: [not-found, unavailable]
+    TemporalConnection:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: The `name` of a connection in `temporal.connections`.
+        error:
+          $ref: '#/components/schemas/TemporalError'
+    TemporalNamespace:
+      type: object
+      additionalProperties: false
+      required: [name, connection]
+      properties:
+        name:
+          type: string
+        connection:
+          type: string
+          description: The `name` of its connection in `temporal.connections`.
+        state:
+          type: string
+          enum: [registered, deprecated, deleted]
+        description:
+          type: string
+        retentionSeconds:
+          type: number
+          description: How long closed workflows are kept.
+        uiUrl:
+          type: string
+          description: Its workflows in the Temporal UI.
+        error:
+          $ref: '#/components/schemas/TemporalError'
+    TemporalNamespaceList:
+      type: object
+      additionalProperties: false
+      required: [connections, items]
+      properties:
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/TemporalConnection'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TemporalNamespace'

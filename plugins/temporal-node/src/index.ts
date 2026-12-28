@@ -11,4 +11,9 @@ export type {
   TemporalConnectionConfig,
   TemporalTlsConfig,
 } from './config';
-export type { TemporalClientService } from './types';
+export type {
+  TemporalClientService,
+  TemporalNamespace,
+  TemporalNamespaceError,
+  TemporalNamespaceList,
+} from './types';

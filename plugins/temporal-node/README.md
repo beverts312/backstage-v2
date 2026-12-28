@@ -40,6 +40,10 @@ Call `getClient` when you need a client, not in `init`. A mistake in the config
 or a cluster that is down then fails that call, and doesn't stop the backend
 from starting. After a failed connection, the next call tries again.
 
+`listNamespaces` and `getNamespace` describe the namespaces that a plugin can
+use. A cluster that is down shows as an `error` in the result, and doesn't fail
+the call. `getScheduleUiUrl` links to a schedule.
+
 The service doesn't limit what a plugin does in a configured namespace. A
 plugin that starts workflows for users has to check what they may start.
 
@@ -82,7 +86,8 @@ temporal:
 
 - **`namespaces`**: a namespace uses the connection that lists it. Only the
   default connection can leave the list out, and then gets every namespace that
-  no other connection lists. Any other namespace is refused.
+  no other connection lists. Any other namespace is refused, as is Temporal's own
+  `temporal-system` unless a connection lists it.
 - **`defaultConnection`**: not needed with a single connection.
 - **`tls`**: `ca`, `cert` and `key` are PEM text, not paths. Use `$file` for
   mounted files. `tls: {}` uses TLS with the system's certificate authorities.

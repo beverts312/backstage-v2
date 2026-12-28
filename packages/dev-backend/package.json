@@ -56,6 +56,7 @@
     "@beverts312/backstage-plugin-scaffolder-backend-module-temporal": "workspace:^",
     "@beverts312/backstage-plugin-search-backend-module-glossary": "workspace:^",
     "@beverts312/backstage-plugin-search-backend-module-pages": "workspace:^",
+    "@beverts312/backstage-plugin-temporal-backend": "workspace:^",
     "@beverts312/backstage-plugin-ubiquiti-backend": "workspace:^",
     "@beverts312/backstage-plugin-ubiquiti-node": "workspace:^",
     "@internal/backstage-plugin-permission-backend-module-app-policy": "workspace:^",

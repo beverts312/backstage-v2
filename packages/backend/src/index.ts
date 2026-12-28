@@ -117,6 +117,9 @@ backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-govee'),
 );
 
+// temporal plugin: browse Temporal clusters; see plugins/temporal-backend
+backend.add(import('@beverts312/backstage-plugin-temporal-backend'));
+
 // ubiquiti plugin: Ubiquiti UniFi networks; see plugins/ubiquiti-backend
 backend.add(import('@beverts312/backstage-plugin-ubiquiti-backend'));
 backend.add(

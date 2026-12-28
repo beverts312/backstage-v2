@@ -34,6 +34,9 @@ function setup(allow: object[] = [{ namespace: 'default' }]) {
     getUiUrl: jest.fn((...parts: (string | undefined)[]) =>
       ['http://ui', ...parts.filter(Boolean)].join('/'),
     ),
+    getScheduleUiUrl: jest.fn(),
+    listNamespaces: jest.fn(),
+    getNamespace: jest.fn(),
   };
   const action = createWorkflowStartAction({
     config: new ConfigReader({ temporal: { scaffolder: { allow } } }),

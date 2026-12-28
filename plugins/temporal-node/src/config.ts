@@ -8,6 +8,12 @@ export interface TemporalTlsConfig {
   serverName?: string;
 }
 
+/**
+ * Temporal's own namespace. It is only used if a connection lists it, not
+ * because the default connection gets every namespace.
+ */
+export const SYSTEM_NAMESPACE = 'temporal-system';
+
 /** One entry of `temporal.connections`. @public */
 export interface TemporalConnectionConfig {
   name: string;
@@ -131,7 +137,7 @@ export function readTemporalConfig(config: Config): TemporalConfig {
 
 /**
  * The connection for a namespace: the one that lists it, or else the default
- * connection if that allows every namespace.
+ * connection if that allows every namespace. Temporal's own has to be listed.
  */
 export function findConnection(
   config: TemporalConfig,
@@ -140,7 +146,10 @@ export function findConnection(
   const connection =
     config.connections.find(c => c.namespaces?.includes(namespace)) ??
     config.connections.find(
-      c => c.name === config.defaultConnection && !c.namespaces,
+      c =>
+        c.name === config.defaultConnection &&
+        !c.namespaces &&
+        namespace !== SYSTEM_NAMESPACE,
     );
   if (!connection) {
     throw new InputError(
