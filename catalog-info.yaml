@@ -8,4 +8,5 @@ metadata:
 spec:
   type: website
   owner: user:bailey
+  system: core-infra
   lifecycle: experimental
