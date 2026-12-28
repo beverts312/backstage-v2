@@ -88,3 +88,29 @@ This library stays within
   asks, and at most every 30 seconds.
 - A request that would have to wait for more than 10 seconds fails instead. When
   Google says that there were too many, nothing is sent until the time it gives.
+
+## Without an account
+
+`FakeNest` behaves like Google, for tests and local development: signing in, the
+devices, commands and events. Its account has a thermostat that heats and cools, one
+that only heats, one without a connection, and a camera. Their IDs are in
+`FAKE_NEST`.
+
+```ts
+import {
+  FAKE_NEST,
+  FakeNest,
+} from '@beverts312/backstage-plugin-nest-node/testUtils';
+
+const fake = new FakeNest({ rateLimit: false, eventDelayMs: 0 });
+const google = await fake.listen(); // use google.url as `apiUrl`
+fake.changeThermostat(FAKE_NEST.heatCool, { eco: 'MANUAL_ECO' }); // by hand
+fake.refuseRequests(1, { retryAfterSeconds: 2 });
+await google.close();
+```
+
+By default it has Google's limits, and an event comes half a second after a change.
+How it refuses a command is from Google's documentation, and not from a real
+thermostat. A `nest.apiUrl` over `http://` is only allowed on `localhost`.
+[`packages/dev-backend`](../../packages/dev-backend/README.md#fake-nest-account)
+runs one.

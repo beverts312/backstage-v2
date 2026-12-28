@@ -50,6 +50,7 @@
     "@beverts312/backstage-plugin-govee-node": "workspace:^",
     "@beverts312/backstage-plugin-hue-backend": "workspace:^",
     "@beverts312/backstage-plugin-hue-node": "workspace:^",
+    "@beverts312/backstage-plugin-nest-node": "workspace:^",
     "@beverts312/backstage-plugin-pages-backend": "workspace:^",
     "@beverts312/backstage-plugin-pages-common": "workspace:^",
     "@beverts312/backstage-plugin-places-common": "workspace:^",

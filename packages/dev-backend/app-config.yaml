@@ -153,6 +153,16 @@ hue:
       bridgeId: ecb5fafffe000001
       applicationKey: fake-application-key
 
+# A fake Google account, served by packages/dev-backend itself (src/seed/nestFixtures.ts).
+nest:
+  projectId: fake-project
+  clientId: fake-client-id
+  clientSecret: fake-client-secret
+  refreshToken: fake-refresh-token
+  events:
+    subscription: projects/fake/subscriptions/nest
+  apiUrl: http://localhost:7007/fixtures/nest
+
 security:
   catalog:
     # Often, to see changes to owners soon.
