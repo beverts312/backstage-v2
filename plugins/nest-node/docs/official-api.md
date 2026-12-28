@@ -83,7 +83,10 @@ client and topic could stay with the organization.
       and cooling. Assumed to work until the backend is connected.
 - [ ] Events reach the production container, and how long they take from the
       thermostat.
-- [ ] How the backend signs in to Pub/Sub. A service account that can only read
-      the subscription is proposed.
+- [ ] The backend's sign-in to Pub/Sub, with the key of a service account that has
+      the role Pub/Sub Subscriber on the subscription. An organization's policies
+      can forbid such keys.
+- [ ] A temperature right after a new mode, or after turning eco off. Google may
+      need some time in between.
 - [ ] The epic's limits and errors, against Google's documentation. It could not
       be opened from where this was written.
