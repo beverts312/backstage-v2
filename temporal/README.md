@@ -45,13 +45,15 @@ Backstage shows the runs and schedules here at `/temporal`; see
 1. Set `TEMPORAL_WORKER_TOKEN` and add `--config app-config.temporal.yaml`, as in
    steps 1 and 2 of [Entity refs](#entity-refs). That file also has the
    connection to Temporal.
-2. Say who may see it, in a config file in `deploy/local`. Until then, nobody can:
+2. The group `admins` can now see it. To let others, add them in a config file in
+   `deploy/local`. A list there replaces the one in `app-config.yaml`:
 
    ```yaml
    temporal:
      readers:
        - group:default/engineering
      admins:
+       - group:default/admins
        - group:default/platform
    ```
 
@@ -150,8 +152,8 @@ For the production stack in `deploy/`, on the same machine:
    steps 1 and 2 of [Entity refs](#entity-refs). That file also has the
    connection to Temporal. Docker Desktop and Rancher Desktop on a Mac need
    nothing else.
-2. Allow the workflows that templates may use, in a config file in
-   `deploy/local`:
+2. That file allows only `helloWorldWorkflow`. To let templates use others, list
+   all of them in a config file in `deploy/local`, which replaces that list:
 
    ```yaml
    temporal:
@@ -160,6 +162,9 @@ For the production stack in `deploy/`, on the same machine:
          - namespace: default
            taskQueue: backstage
            workflowType: helloWorldWorkflow
+         - namespace: default
+           taskQueue: backstage
+           workflowType: cloudResourcesImportWorkflow
    ```
 
 Only allow workflows that everyone who can run a template may use.
