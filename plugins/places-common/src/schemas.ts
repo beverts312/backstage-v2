@@ -154,27 +154,48 @@ export function createPlaceSchemas(namespace: string) {
       });
     });
 
+  /** Of what is part of a building. */
+  const partShape = {
+    ...commonShape,
+    parent: refSchema('place', namespace).refine(
+      ref => ref.startsWith('place:'),
+      'Must be a Place',
+    ),
+    floor: text.optional(),
+    outline: outlineSchema.optional(),
+    contents: z.array(z.strictObject(itemShape)).default([]),
+  };
+  const checkPart = (
+    {
+      floor,
+      outline,
+      contents,
+    }: { floor?: string; outline?: Point[]; contents: { ref: string }[] },
+    ctx: z.RefinementCtx,
+  ) => {
+    if (outline && floor === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['floor'],
+        message: 'Required for a place with an outline',
+      });
+    }
+    checkUnique(
+      contents.map(({ ref }) => ref),
+      ctx,
+      'contents',
+      'ref',
+    );
+  };
+
   const room = z
     .strictObject({
       type: z.literal('room'),
-      ...commonShape,
-      parent: refSchema('place', namespace).refine(
-        ref => ref.startsWith('place:'),
-        'Must be a Place',
-      ),
-      floor: text.optional(),
-      outline: outlineSchema.optional(),
+      ...partShape,
       openings: z.array(openingSchema).default([]),
-      contents: z.array(z.strictObject(itemShape)).default([]),
     })
-    .superRefine(({ floor, outline, openings, contents }, ctx) => {
-      if (outline && floor === undefined) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['floor'],
-          message: 'Required for a room with an outline',
-        });
-      }
+    .superRefine((spec, ctx) => {
+      const { outline, openings } = spec;
       if (openings.length && !outline) {
         ctx.addIssue({
           code: 'custom',
@@ -182,13 +203,12 @@ export function createPlaceSchemas(namespace: string) {
           message: 'Required for a room with openings',
         });
       }
-      checkUnique(
-        contents.map(({ ref }) => ref),
-        ctx,
-        'contents',
-        'ref',
-      );
+      checkPart(spec, ctx);
     });
 
-  return { building, room };
+  const outdoor = z
+    .strictObject({ type: z.literal('outdoor'), ...partShape })
+    .superRefine(checkPart);
+
+  return { building, room, outdoor };
 }

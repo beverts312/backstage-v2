@@ -32,7 +32,7 @@ export function relate(entities: Entity[], more: [string, string][] = []) {
           ref,
         ]),
       );
-      if (parsed.data.type === 'room') {
+      if (parsed.data.type !== 'building') {
         pairs.push([ref, parsed.data.parent]);
       }
     }

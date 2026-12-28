@@ -103,6 +103,29 @@ describe('getBuildingContents', () => {
     expect(elsewhere.items).toEqual([]);
   });
 
+  it('shows what the building listed in a yard, once its line is there', async () => {
+    const titles = async (own: object[], yard: object[]) => {
+      const entities = relate([
+        place('house', {
+          type: 'building',
+          floors: [{ id: 'ground' }],
+          contents: own,
+        }),
+        place('yard', { type: 'outdoor', parent: 'house', contents: yard }),
+        resource('lamp'),
+      ]);
+      const { elsewhere, outdoors } = await load(
+        catalogApiMock({ entities }),
+        entities[0],
+      );
+      return [elsewhere.items, outdoors!.places[0].items!].map(items =>
+        items.map(({ title }) => title),
+      );
+    };
+    expect(await titles([{ ref: 'lamp' }], [])).toEqual([['lamp'], []]);
+    expect(await titles([], [{ ref: 'lamp' }])).toEqual([[], ['lamp']]);
+  });
+
   it('makes two requests for 50 rooms and 500 items', async () => {
     const rooms = Array.from({ length: 50 }, (_, room) =>
       place(`room-${room}`, {

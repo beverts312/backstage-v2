@@ -16,13 +16,14 @@ import {
 } from '@backstage/ui';
 import {
   BuildingSpec,
+  OutdoorSpec,
   Point,
   RoomSpec,
   getPlaceSpec,
 } from '@beverts312/backstage-plugin-places-common';
 import { ReactNode } from 'react';
 import useAsync from 'react-use/lib/useAsync';
-import { getRooms } from '../../api';
+import { getParts } from '../../api';
 import { InvalidPlace } from '../InvalidPlace';
 import { addressLines, formatArea, mapUrl } from './format';
 
@@ -75,11 +76,12 @@ function LoadError(props: { error?: Error; title: string }) {
 function BuildingOverview(props: { entity: Entity; spec: BuildingSpec }) {
   const { entity, spec } = props;
   const catalogApi = useApi(catalogApiRef);
-  const { value: rooms, error } = useAsync(
-    () => getRooms(catalogApi, stringifyEntityRef(entity)),
+  const { value: parts, error } = useAsync(
+    () => getParts(catalogApi, stringifyEntityRef(entity)),
     [catalogApi, entity],
   );
 
+  const rooms = parts?.rooms;
   const lines = spec.address ? addressLines(spec.address) : [];
   const outlines = (rooms ?? [])
     .map(room => room.spec.outline)
@@ -126,13 +128,19 @@ function BuildingOverview(props: { entity: Entity; spec: BuildingSpec }) {
           ],
           ['Rooms', rooms ? rooms.length : pending],
           ['Area', area],
+          [
+            'Outdoors',
+            parts?.outdoors.length
+              ? parts.outdoors.map(({ title }) => title).join(', ')
+              : undefined,
+          ],
         ]}
       />
     </>
   );
 }
 
-function RoomOverview(props: { spec: RoomSpec }) {
+function RoomOverview(props: { spec: RoomSpec | OutdoorSpec }) {
   const { spec } = props;
   const catalogApi = useApi(catalogApiRef);
   const {
@@ -174,7 +182,7 @@ function RoomOverview(props: { spec: RoomSpec }) {
               {!isLoading && !error && !building && ' (not in the catalog)'}
             </>,
           ],
-          ['Floor', floorTitle],
+          [spec.type === 'outdoor' ? 'Level with' : 'Floor', floorTitle],
           ['Category', spec.category],
           ['Area', area],
         ]}
@@ -183,7 +191,16 @@ function RoomOverview(props: { spec: RoomSpec }) {
   );
 }
 
-/** Where a building is and how big it is, or which building a room is in. */
+const TITLES = {
+  building: 'Building',
+  room: 'Room',
+  outdoor: 'Outdoor place',
+};
+
+/**
+ * Where a building is and how big it is, or which building a room or outdoor
+ * place is part of.
+ */
 export function PlaceOverviewCard() {
   const { entity } = useEntity();
   const parsed = getPlaceSpec(entity);
@@ -202,7 +219,7 @@ export function PlaceOverviewCard() {
     <Card>
       <CardHeader>
         <Text as="h3" variant="title-x-small">
-          {entity.spec?.type === 'room' ? 'Room' : 'Building'}
+          {parsed.success ? TITLES[parsed.data.type] : 'Place'}
         </Text>
       </CardHeader>
       <CardBody>{body}</CardBody>

@@ -116,6 +116,45 @@ describe('FloorPlan', () => {
     expect(footprint.getAttribute('transform')).toMatch(/^rotate\(90 /);
   });
 
+  it('draws outdoor places without walls, a small one above a large one', () => {
+    const square = (at: number, side: number) => [
+      { x: at, y: at },
+      { x: at + side, y: at },
+      { x: at + side, y: at + side },
+      { x: at, y: at + side },
+    ];
+    show({
+      label: 'Outdoors',
+      rooms: [
+        {
+          ref: 'place:default/patio',
+          title: 'Patio',
+          href: '/patio',
+          isOutdoor: true,
+          outline: square(-8, 5),
+        },
+        {
+          ref: 'place:default/yard',
+          title: 'Yard',
+          href: '/yard',
+          isOutdoor: true,
+          outline: square(-10, 40),
+        },
+      ],
+      items: [],
+      building: { title: 'House', outlines: [square(0, 10), square(10, 10)] },
+    });
+    expect(
+      screen.getAllByRole('link').map(a => a.getAttribute('href')),
+    ).toEqual(['/yard', '/patio']);
+    expect(screen.getByText('House')).toBeInTheDocument();
+    expect(
+      screen
+        .getByRole('group', { name: 'Outdoors' })
+        .querySelectorAll('[stroke-dasharray]'),
+    ).toHaveLength(2);
+  });
+
   it('says so when there is nothing to draw', () => {
     show({ rooms: [plan.rooms[2]], items: [] });
     expect(screen.getByText('Nothing is drawn here yet.')).toBeVisible();

@@ -25,8 +25,8 @@ export interface PlaceItem {
   /** Entity ref, as `kind:namespace/name`. */
   ref: string;
   /**
-   * The middle of the item, from the top left corner of the room, or of the
-   * floor's coordinates for an item of a building. Without it, the item is in
+   * The middle of the item, from the top left corner of the room or outdoor
+   * place, or in the floor's coordinates for an item of a building. Without it, the item is in
    * the place but not on the plan.
    */
   position?: Point;
@@ -96,8 +96,29 @@ export interface RoomSpec {
   contents: PlaceItem[];
 }
 
+/**
+ * The parsed `spec` of a place outside a building, such as a yard. It is like
+ * a room without walls.
+ *
+ * @public
+ */
+export interface OutdoorSpec {
+  type: 'outdoor';
+  /** Entity ref, as `kind:namespace/name`. */
+  owner: string;
+  /** Free text, such as `yard`, `patio` or `driveway`. */
+  category?: string;
+  /** Entity ref of the building, as `kind:namespace/name`. */
+  parent: string;
+  /** The ID of the floor it is level with. Set if there is an outline. */
+  floor?: string;
+  /** The corners, in the floor's coordinates, so they may be negative. */
+  outline?: Point[];
+  contents: PlaceItem[];
+}
+
 /** @public */
-export type PlaceSpec = BuildingSpec | RoomSpec;
+export type PlaceSpec = BuildingSpec | RoomSpec | OutdoorSpec;
 
 /**
  * An entity of kind `Place`. Its `spec` is as written, so use `getPlaceSpec`

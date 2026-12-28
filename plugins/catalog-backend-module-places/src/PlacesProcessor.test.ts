@@ -76,6 +76,19 @@ describe('postProcessEntity', () => {
     ]);
   });
 
+  it('relates an outdoor place as a room', async () => {
+    const spec = { parent: 'house', contents: [{ ref: 'grill' }] };
+    const yard = await run(place({ type: 'outdoor', ...spec }));
+    expect(yard.errors).toEqual([]);
+    expect(yard.relations).toContain(
+      'place:default/self partOf place:default/house',
+    );
+    expect(yard.relations).toContain(
+      'resource:default/grill partOf place:default/self',
+    );
+    expect(yard).toEqual(await run(place({ type: 'room', ...spec })));
+  });
+
   it("relates a room to its building, in the room's namespace", async () => {
     const { relations } = await run(
       place({ type: 'room', parent: 'house', owner: 'user:default/a' }, 'work'),

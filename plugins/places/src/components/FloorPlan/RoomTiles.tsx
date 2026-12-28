@@ -151,7 +151,9 @@ export function RoomTiles(
   return (
     <Flex direction="column" gap="2" role="group" aria-label={label}>
       <Text as="p" variant="body-small" color="secondary">
-        Not measured yet, so this doesn't show where rooms are or their size.
+        Not measured yet, so this doesn't show where{' '}
+        {rooms.some(({ isOutdoor }) => isOutdoor) ? 'places' : 'rooms'} are or
+        their size.
       </Text>
       <ul
         style={{

@@ -1,7 +1,7 @@
 # @beverts312/backstage-plugin-catalog-backend-module-places
 
-Adds the `Place` kind, for buildings and rooms, to the Backstage catalog, and
-lets you put any entity in one. To see them on a floor plan, also install
+Adds the `Place` kind, for buildings, rooms and outdoor places such as yards, to
+the Backstage catalog, and lets you put any entity in one. To see them on a floor plan, also install
 [the frontend plugin](../places/README.md), which has a guide to adding your
 first building.
 
@@ -34,7 +34,8 @@ catalog:
 
 > [!WARNING]
 > Unless your permission policy says otherwise, everyone who can sign in can see
-> every address and layout. Leave out what they shouldn't know. The address is
+> every address and layout, including the shape of a yard and where its cameras
+> are. Leave out what they shouldn't know. The address, outlines and positions are
 > optional.
 
 ## Adding places
@@ -82,11 +83,11 @@ or to put it on the floor plan. Doing both is fine.
 
 ## Relations
 
-| From                        | Relation              | To                            |
-| --------------------------- | --------------------- | ----------------------------- |
-| a room                      | `partOf` / `hasPart`  | its building                  |
-| anything that is in a place | `partOf` / `hasPart`  | the room or building it is in |
-| a place                     | `ownedBy` / `ownerOf` | its owner                     |
+| From                        | Relation              | To                 |
+| --------------------------- | --------------------- | ------------------ |
+| a room or outdoor place     | `partOf` / `hasPart`  | its building       |
+| anything that is in a place | `partOf` / `hasPart`  | the place it is in |
+| a place                     | `ownedBy` / `ownerOf` | its owner          |
 
 ## Errors
 

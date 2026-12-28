@@ -3,6 +3,7 @@ import {
   getLocatedIn,
   getPlaceSpec,
   isBuilding,
+  isOutdoor,
   isPlace,
   isRoom,
 } from './entity';
@@ -17,12 +18,22 @@ const building = (spec: object = {}) => place({ type: 'building', ...spec });
 const room = (spec: object = {}) =>
   place({ type: 'room', parent: 'house', ...spec });
 
+const yard = (spec: object = {}) =>
+  place({ type: 'outdoor', parent: 'house', ...spec });
+
 const errorsOf = (entity: Entity) => {
   const result = getPlaceSpec(entity);
   return result?.success === false ? result.errors : [];
 };
 
-describe('isPlace, isBuilding and isRoom', () => {
+describe('isPlace, isBuilding, isRoom and isOutdoor', () => {
+  it('tell a yard from a room', () => {
+    expect(
+      [isPlace, isBuilding, isRoom, isOutdoor].map(is => is(yard())),
+    ).toEqual([true, false, false, true]);
+    expect(isOutdoor(room())).toBe(false);
+  });
+
   it('tell places apart', () => {
     expect([isPlace, isBuilding, isRoom].map(is => is(building()))).toEqual([
       true,
@@ -164,6 +175,39 @@ describe('getPlaceSpec', () => {
     });
   });
 
+  it('reads an outdoor place, also left of and above the zero point', () => {
+    expect(
+      getPlaceSpec(
+        yard({
+          category: 'yard',
+          floor: 'ground',
+          outline: { x: -10, y: -20.5, width: 50, depth: 20.5 },
+          contents: [{ ref: 'grill', position: { x: 5, y: 3 } }],
+        }),
+      ),
+    ).toEqual({
+      success: true,
+      data: {
+        type: 'outdoor',
+        owner: 'group:default/home',
+        category: 'yard',
+        parent: 'place:default/house',
+        floor: 'ground',
+        outline: [
+          { x: -10, y: -20.5 },
+          { x: 40, y: -20.5 },
+          { x: 40, y: 0 },
+          { x: -10, y: 0 },
+        ],
+        contents: [{ ref: 'resource:default/grill', position: { x: 5, y: 3 } }],
+      },
+    });
+    expect(getPlaceSpec(yard())).toMatchObject({
+      success: true,
+      data: { contents: [] },
+    });
+  });
+
   it("uses the entity's namespace for refs without one", () => {
     expect(
       getPlaceSpec(
@@ -241,6 +285,23 @@ describe('getPlaceSpec', () => {
       'an outline without a floor',
       room({ outline: { x: 0, y: 0, width: 1, depth: 1 } }),
       'spec.floor',
+    ],
+    [
+      'an outdoor place with an outline and no floor',
+      yard({ outline: { x: -1, y: 0, width: 1, depth: 1 } }),
+      'spec.floor',
+    ],
+    ['an outdoor place with openings', yard({ openings: [] }), '"openings"'],
+    ['an outdoor place with a height', yard({ height: 2 }), '"height"'],
+    [
+      'an outdoor place with no parent',
+      place({ type: 'outdoor' }),
+      'spec.parent',
+    ],
+    [
+      'an item listed twice outdoors',
+      yard({ contents: [{ ref: 'grill' }, { ref: 'grill' }] }),
+      'spec.contents.1.ref',
     ],
     [
       'openings without an outline',
