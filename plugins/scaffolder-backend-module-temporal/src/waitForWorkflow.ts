@@ -8,6 +8,9 @@ import {
 import type { StartedWorkflow } from './startWorkflow';
 import { REQUEST_TIMEOUT_MS, messagesOf, waitFor } from './waitFor';
 
+/** Keeps a big query result from filling the task log. */
+const MAX_PROGRESS_LENGTH = 1000;
+
 export interface WaitOptions {
   timeoutMs: number;
   /** Aborted when the scaffolder task is cancelled. */
@@ -48,7 +51,7 @@ async function logProgress(
     if (error && !hasFailed) {
       logger.warn(`Could not get the progress: ${messagesOf(error)}`);
     } else if (!error && message !== last) {
-      logger.info(`Progress: ${message}`);
+      logger.info(`Progress: ${message?.slice(0, MAX_PROGRESS_LENGTH)}`);
       last = message;
     }
     hasFailed = !!error;

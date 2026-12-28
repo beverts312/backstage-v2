@@ -165,6 +165,9 @@ The extra output is `result`, what the workflow returned. A dry run has none.
   shouldn't have secrets in them.
 - **For anything that takes hours, use `temporal:workflow:start`.** A waiting task
   takes one of the backend's 10 slots for tasks.
+- **A retry right after a cancelled task can fail once more**, as it can join the
+  workflow while that is still stopping.
+- Each progress message in the log is cut off after 1,000 characters.
 - If the workflow continues as new, the step waits for the last run, but only
   shows the progress of the first.
 

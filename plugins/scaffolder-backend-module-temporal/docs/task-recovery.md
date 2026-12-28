@@ -17,7 +17,9 @@ The `temporal:*` actions follow it.
    duplicates, and a checkpoint ties a retry to the run that failed.
 4. **`execute` cancels the workflow when `ctx.signal` aborts**, unless
    `cancelOnAbort` is false. It checks the signal before it starts, and removes
-   its listener when the step ends.
+   its listener when the step ends. It fails the step without waiting for the
+   workflow to finish cancelling, so a retry right after that can still join the
+   cancelled run and fail once more.
 5. **`execute` waits 10 minutes by default.** For anything that takes hours, use
    `start`, link to the Temporal UI and let the workflow notify people.
 6. **Signals do use `ctx.checkpoint`**

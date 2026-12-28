@@ -8,10 +8,12 @@ import { createWorkflowExecuteAction } from './workflowExecute';
 function setup() {
   const result = jest.fn(async (): Promise<unknown> => 'done');
   const cancel = jest.fn(async () => {});
+  const query = jest.fn(async (): Promise<unknown> => undefined);
   const start = jest.fn(async () => ({ firstExecutionRunId: 'run-1' }));
   const getHandle = jest.fn((workflowId: unknown, ..._: unknown[]) => ({
     result,
     cancel,
+    query,
     describe: async () => ({
       workflowId,
       type: 'greet',
@@ -47,7 +49,7 @@ function setup() {
       output,
       ...context,
     } as any);
-  return { run, result, cancel, start, getHandle, getClient, output };
+  return { run, result, cancel, query, start, getHandle, getClient, output };
 }
 
 const never = () => new Promise(() => {});
@@ -97,6 +99,17 @@ describe('temporal:workflow:execute', () => {
     await expect(run()).rejects.toThrow(
       "Workflow 'mine' failed: Activity task failed: The name is taken",
     );
+  });
+
+  it('shortens long progress in the log', async () => {
+    const { run, result, query } = setup();
+    const logger = mockServices.logger.mock();
+    query.mockResolvedValue('x'.repeat(5000));
+    result.mockImplementation(
+      () => new Promise(resolve => setImmediate(() => resolve('done'))),
+    );
+    await run({ progressQuery: 'progress' }, { logger });
+    expect(logger.info).toHaveBeenCalledWith(`Progress: ${'x'.repeat(1000)}`);
   });
 
   it('says when it lost the connection', async () => {
