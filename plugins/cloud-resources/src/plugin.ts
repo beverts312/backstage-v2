@@ -4,6 +4,7 @@ import {
   detailsCard,
   overviewCard,
   relatedResourcesCard,
+  topologyContent,
   vendorFilter,
 } from './extensions';
 import { CLOUD_RESOURCES_PLUGIN_ID } from '@beverts312/backstage-plugin-cloud-resources-common';
@@ -21,6 +22,7 @@ export const cloudResourcesPlugin = createFrontendPlugin({
     detailsCard,
     relatedResourcesCard,
     accountContent,
+    topologyContent,
     vendorFilter,
   ],
 });

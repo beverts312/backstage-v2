@@ -14,16 +14,29 @@ import {
  * {@link loadResourceGraph}. While a changed graph loads, `graph` is still the
  * one before it. Refs that aren't in the catalog are nodes without an entity,
  * not errors.
+ *
+ * A change of `shouldExpand` alone doesn't load the graph again.
  */
 export function useResourceGraph(
   root: Entity,
   options: ResourceGraphOptions = {},
 ): { graph?: ResourceGraph; loading: boolean; error?: Error } {
   const catalog = useApi(catalogApiRef);
-  const { depth, maxNodes, edgeKinds = GRAPH_EDGE_KINDS } = options;
+  const {
+    depth,
+    maxNodes,
+    shouldExpand,
+    edgeKinds = GRAPH_EDGE_KINDS,
+  } = options;
   // By value, so callers don't have to memoize the entity or the list.
   const { value, loading, error } = useAsync(
-    () => loadResourceGraph(catalog, root, { depth, maxNodes, edgeKinds }),
+    () =>
+      loadResourceGraph(catalog, root, {
+        depth,
+        maxNodes,
+        shouldExpand,
+        edgeKinds,
+      }),
     [
       catalog,
       stringifyEntityRef(root),

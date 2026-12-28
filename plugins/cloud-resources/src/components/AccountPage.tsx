@@ -13,7 +13,6 @@ import {
   CellText,
   ColumnConfig,
   Flex,
-  Select,
   Table,
   Text,
 } from '@backstage/ui';
@@ -25,12 +24,11 @@ import {
 } from '@beverts312/backstage-plugin-cloud-resources-common';
 import { ReactNode, useMemo, useState } from 'react';
 import { AccountHierarchy } from './AccountHierarchy';
+import { ALL, FilterSelect, distinct } from './FilterSelect';
 import { ExpiryBadge } from './ExpiryBadge';
 import { VendorIcon } from './VendorIcon';
 import { getCertificateExpiry } from './certificateExpiry';
 import { formatValue } from './detailFields';
-
-const ALL = 'all';
 
 interface Row {
   id: string;
@@ -106,30 +104,6 @@ const columns: ColumnConfig<Row>[] = [
     cell: row => <CellText title={row.environment ?? ''} />,
   },
 ];
-
-function FilterSelect(props: {
-  label: string;
-  values: string[];
-  value: string;
-  onChange: (value: string) => void;
-  display?: (value: string) => string;
-}) {
-  const { label, values, value, onChange, display = v => v } = props;
-  return (
-    <Select
-      label={label}
-      options={[
-        { value: ALL, label: `All (${values.length})` },
-        ...values.map(v => ({ value: v, label: display(v) })),
-      ]}
-      value={value}
-      onChange={key => onChange(String(key ?? ALL))}
-    />
-  );
-}
-
-const distinct = (values: (string | undefined)[]) =>
-  [...new Set(values.filter((v): v is string => !!v))].sort();
 
 /**
  * The resources that belong to an account, grouped by type and filterable by
