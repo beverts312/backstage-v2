@@ -1,0 +1,34 @@
+{
+  "devices": [
+    {
+      "name": "enterprises/fake-project/devices/fake-thermostat",
+      "type": "sdm.devices.types.THERMOSTAT",
+      "traits": {
+        "sdm.devices.traits.Info": { "customName": "" },
+        "sdm.devices.traits.Humidity": { "ambientHumidityPercent": 23 },
+        "sdm.devices.traits.Connectivity": { "status": "ONLINE" },
+        "sdm.devices.traits.Fan": {},
+        "sdm.devices.traits.ThermostatMode": {
+          "mode": "HEATCOOL",
+          "availableModes": ["HEAT", "COOL", "HEATCOOL", "OFF"]
+        },
+        "sdm.devices.traits.ThermostatEco": {
+          "availableModes": ["OFF", "MANUAL_ECO"],
+          "mode": "OFF",
+          "heatCelsius": 9.9953,
+          "coolCelsius": 25.945282
+        },
+        "sdm.devices.traits.ThermostatHvac": { "status": "OFF" },
+        "sdm.devices.traits.Settings": { "temperatureScale": "FAHRENHEIT" },
+        "sdm.devices.traits.ThermostatTemperatureSetpoint": {
+          "heatCelsius": 17.926147,
+          "coolCelsius": 24.011658
+        },
+        "sdm.devices.traits.Temperature": {
+          "ambientTemperatureCelsius": 19.199997
+        }
+      },
+      "parentRelations": [{ "displayName": "Example room" }]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "timestamp": "2026-12-28T22:18:00.248254Z",
+  "resourceUpdate": {
+    "traits": {
+      "sdm.devices.traits.ThermostatMode": {
+        "mode": "HEATCOOL",
+        "availableModes": ["HEAT", "COOL", "HEATCOOL", "OFF"]
+      },
+      "sdm.devices.traits.ThermostatEco": {
+        "availableModes": ["OFF", "MANUAL_ECO"],
+        "mode": "OFF",
+        "heatCelsius": 9.9953,
+        "coolCelsius": 25.945282
+      },
+      "sdm.devices.traits.ThermostatTemperatureSetpoint": {
+        "heatCelsius": 18.481703,
+        "coolCelsius": 24.011658
+      }
+    }
+  }
+}
