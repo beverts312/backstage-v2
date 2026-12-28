@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 export interface Loaded<T> {
   /** While loading something else, what there was before. */
@@ -7,9 +7,14 @@ export interface Loaded<T> {
   isLoading: boolean;
 }
 
+/** With a function to load the same again. */
+export type Reloadable<T> = Loaded<T> & { reload: () => void };
+
 /** What `load` gives. Loads again when it changes, so it must be stable. */
-export function useLoad<T>(load: () => Promise<T>): Loaded<T> {
+export function useLoad<T>(load: () => Promise<T>): Reloadable<T> {
   const [state, setState] = useState<Loaded<T>>({ isLoading: true });
+  const [attempt, setAttempt] = useState(0);
+  const reload = useCallback(() => setAttempt(value => value + 1), []);
 
   useEffect(() => {
     let isCurrent = true;
@@ -21,7 +26,7 @@ export function useLoad<T>(load: () => Promise<T>): Loaded<T> {
     return () => {
       isCurrent = false;
     };
-  }, [load]);
+  }, [load, attempt]);
 
-  return state;
+  return { ...state, reload };
 }

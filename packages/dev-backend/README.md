@@ -99,7 +99,12 @@ The admin is in `security-admins`. Alice owns `status-page` and `payments-worker
 but not the resources they depend on. Bob owns nothing.
 
 Run `yarn start` in `plugins/security` to see all this on the entity pages, for
-example at `/catalog/default/system/payments/security`.
+example at `/catalog/default/system/payments/security`, and the policies at
+`/security/policies`.
+
+To try the import there as the admin, choose `examples/security-import.yaml`. It
+adds a policy, skips the retired one, and asks what to do with `EX_DB_01`, as that
+was made here and not by an import.
 
 To see how `payments-worker` does through the API, first as the admin and then as Alice, who can't
 see the resources it depends on:

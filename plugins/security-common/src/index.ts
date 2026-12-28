@@ -8,6 +8,12 @@
  * @packageDocumentation
  */
 export {
+  bundlePolicySchema,
+  MAX_BUNDLE_POLICIES,
+  POLICY_BUNDLE_VERSION,
+} from './bundle';
+export type { BundlePolicy } from './bundle';
+export {
   SECURITY_ENTITY_KINDS,
   SECURITY_ENTITY_RESOURCE_TYPE,
   SECURITY_PLUGIN_ID,

@@ -273,3 +273,87 @@ describe('policy routes', () => {
     });
   });
 });
+
+describe('policy import', () => {
+  const IMPORT = `${POLICIES}/import`;
+  const bundleOf = (...policies: object[]) =>
+    JSON.stringify({ version: 1, policies });
+
+  it('previews, imports and audits a bundle', async () => {
+    const { user, events } = await start();
+    const bundle = bundleOf({ ...content, id: 'DB_01', state: 'enabled' });
+    const preview = await user
+      .post(IMPORT, { bundle, dryRun: true })
+      .expect(200);
+    expect(preview.body).toEqual({
+      applied: false,
+      summary: {
+        create: 1,
+        update: 0,
+        unchanged: 0,
+        kept: 0,
+        retired: 0,
+        conflict: 0,
+      },
+      policies: [
+        { id: 'DB_01', name: content.name, action: 'create', changes: [] },
+      ],
+      errors: [],
+    });
+    expect(events).toEqual([]);
+    await user.get(`${POLICIES}/DB_01`).expect(404);
+
+    const imported = await user.post(IMPORT, { bundle }).expect(200);
+    expect(imported.body.applied).toBe(true);
+    const created = await user.get(`${POLICIES}/DB_01`).expect(200);
+    expect(created.body).toMatchObject({ state: 'enabled', createdBy: ALICE });
+    expect(events).toMatchObject([
+      {
+        eventId: 'policy-import',
+        outcome: 'success',
+        meta: { policies: 1, applied: true, create: 1, errors: 0 },
+      },
+    ]);
+  });
+
+  it('saves nothing if one policy has an error', async () => {
+    const { user } = await start();
+    const { body } = await user
+      .post(IMPORT, {
+        bundle: bundleOf(
+          { ...content, id: 'DB_01' },
+          { ...content, id: 'DB_02', severity: 'warning', aliases: [] },
+        ),
+      })
+      .expect(200);
+    expect(body).toMatchObject({
+      applied: false,
+      summary: { create: 1 },
+      errors: [{ position: 2, id: 'DB_02', field: 'severity' }],
+    });
+    await user.get(`${POLICIES}/DB_01`).expect(404);
+  });
+
+  it('takes bundles that are larger than other requests', async () => {
+    const { user } = await start();
+    const policies = Array.from({ length: 150 }, (_, i) => ({
+      ...content,
+      id: `P_${i}`,
+      aliases: [],
+      description: 'x'.repeat(10_000),
+    }));
+    const { body } = await user
+      .post(IMPORT, { bundle: bundleOf(...policies) })
+      .expect(200);
+    expect(body.summary.create).toBe(150);
+  });
+
+  it('is only for users who manage policies', async () => {
+    const bundle = bundleOf({ ...content, id: 'DB_01' });
+    const reader = await start(['security.policy.read']);
+    await reader.user.post(IMPORT, { bundle, dryRun: true }).expect(403);
+    const admin = await start();
+    await admin.service.post(IMPORT, { bundle }).expect(403);
+    await admin.nobody.post(IMPORT, { bundle }).expect(401);
+  });
+});

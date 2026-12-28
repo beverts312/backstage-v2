@@ -14,7 +14,9 @@ export type GetHealth = {
 };
 import { ChangePolicyStateRequest } from '../models/ChangePolicyStateRequest.model';
 import { CreatePolicyRequest } from '../models/CreatePolicyRequest.model';
+import { ImportPoliciesRequest } from '../models/ImportPoliciesRequest.model';
 import { Policy } from '../models/Policy.model';
+import { PolicyImportResult } from '../models/PolicyImportResult.model';
 import { PolicyList } from '../models/PolicyList.model';
 import { PolicyRevisionList } from '../models/PolicyRevisionList.model';
 import { PolicySeverity } from '../models/PolicySeverity.model';
@@ -47,6 +49,13 @@ export type GetPolicy = {
     policyId: string;
   };
   response: Policy | Error;
+};
+/**
+ * @public
+ */
+export type ImportPolicies = {
+  body: ImportPoliciesRequest;
+  response: PolicyImportResult | Error | Error;
 };
 /**
  * @public
@@ -166,6 +175,8 @@ export type EndpointMap = {
   '#post|/policies': CreatePolicy;
 
   '#get|/policies/{policyId}': GetPolicy;
+
+  '#post|/policies/import': ImportPolicies;
 
   '#get|/policies': ListPolicies;
 

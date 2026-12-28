@@ -8,6 +8,7 @@ import {
   Flex,
   Skeleton,
   TableHeader,
+  TablePagination,
   TableRoot,
   Text,
 } from '@backstage/ui';
@@ -157,6 +158,44 @@ export function DataTable(props: {
         {props.children}
       </TableRoot>
     </div>
+  );
+}
+
+export function TwoLines(props: { title: string; description?: string }) {
+  return (
+    <div style={{ overflowWrap: 'anywhere' }}>
+      <Text as="p">{props.title}</Text>
+      {props.description && (
+        <Text as="p" variant="body-small" color="secondary">
+          {props.description}
+        </Text>
+      )}
+    </div>
+  );
+}
+
+/** Goes through the pages of a list, if it has more than one. */
+export function Pages(props: {
+  pageSize: number;
+  offset: number;
+  totalCount: number;
+  onChange: (offset: number) => void;
+}) {
+  const { pageSize, offset, totalCount, onChange } = props;
+  if (totalCount <= pageSize) {
+    return null;
+  }
+  return (
+    <TablePagination
+      pageSize={pageSize}
+      showPageSizeOptions={false}
+      offset={offset}
+      totalCount={totalCount}
+      hasPreviousPage={offset > 0}
+      hasNextPage={offset + pageSize < totalCount}
+      onPreviousPage={() => onChange(offset - pageSize)}
+      onNextPage={() => onChange(offset + pageSize)}
+    />
   );
 }
 

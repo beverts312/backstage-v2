@@ -12,7 +12,9 @@ import * as parser from 'uri-template';
 import { GetHealth200Response } from '../models/GetHealth200Response.model';
 import { ChangePolicyStateRequest } from '../models/ChangePolicyStateRequest.model';
 import { CreatePolicyRequest } from '../models/CreatePolicyRequest.model';
+import { ImportPoliciesRequest } from '../models/ImportPoliciesRequest.model';
 import { Policy } from '../models/Policy.model';
+import { PolicyImportResult } from '../models/PolicyImportResult.model';
 import { PolicyList } from '../models/PolicyList.model';
 import { PolicyRevisionList } from '../models/PolicyRevisionList.model';
 import { PolicySeverity } from '../models/PolicySeverity.model';
@@ -73,6 +75,12 @@ export type GetPolicy = {
   path: {
     policyId: string;
   };
+};
+/**
+ * @public
+ */
+export type ImportPolicies = {
+  body: ImportPoliciesRequest;
 };
 /**
  * @public
@@ -277,6 +285,31 @@ export class DefaultApiClient {
         ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
       },
       method: 'GET',
+    });
+  }
+
+  /**
+   * Create and update policies from a bundle: all of them, or none if there is an error or a conflict without a decision. Requires `security.policy.manage`.
+   * @param importPoliciesRequest -
+   */
+  public async importPolicies(
+    // @ts-ignore
+    request: ImportPolicies,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<PolicyImportResult>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/policies/import`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
     });
   }
 

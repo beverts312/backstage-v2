@@ -58,6 +58,10 @@ export function mockApi(overrides: Partial<SecurityApi> = {}) {
     getPolicy: async () => {
       throw new Error('No such policy');
     },
+    listPolicies: async () => ({ items: [], totalCount: 0 }),
+    importPolicies: async () => {
+      throw new Error('Not expected');
+    },
     ...overrides,
   };
   return {
@@ -65,6 +69,8 @@ export function mockApi(overrides: Partial<SecurityApi> = {}) {
     getApplicationPosture: jest.fn(api.getApplicationPosture),
     listFindings: jest.fn(api.listFindings),
     getPolicy: jest.fn(api.getPolicy),
+    listPolicies: jest.fn(api.listPolicies),
+    importPolicies: jest.fn(api.importPolicies),
   };
 }
 

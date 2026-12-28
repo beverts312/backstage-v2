@@ -79,6 +79,7 @@ which entities it applies to. The routes are under `/api/security`:
 | ------------------------------ | ------------------------------------------------------------------------------------------ |
 | `GET /policies`                | lists policies, by `q`, `category`, `severity`, `state` and target, without the long texts |
 | `POST /policies`               | creates a policy, as a draft                                                               |
+| `POST /policies/import`        | creates and updates many from a file, see [below](#importing-policies)                     |
 | `GET /policies/{id}`           | gets a policy                                                                              |
 | `PUT /policies/{id}`           | replaces its content                                                                       |
 | `POST /policies/{id}/state`    | enables, disables, retires or brings it back                                               |
@@ -95,7 +96,8 @@ for each.
   changed since, the answer is 409 and nothing is saved.
 - **Only users can make changes**, not access tokens. Each one is a revision, and
   an [audit event](https://backstage.io/docs/backend-system/core-services/auditor):
-  `policy-create`, `policy-update` or `policy-state-change`.
+  `policy-create`, `policy-update` or `policy-state-change`. An import is one
+  `policy-import` event, with how many policies it changed.
 
 | State      | Meaning                                        | Can change to                    |
 | ---------- | ---------------------------------------------- | -------------------------------- |
@@ -107,6 +109,55 @@ for each.
 Policies are never deleted, so old results always have one to refer to. A retired
 policy keeps its ID and aliases. To give an alias to its successor, remove it
 before you retire the policy.
+
+### Importing policies
+
+Admins import a JSON or YAML file on `/security/policies`, or with
+`POST /policies/import`. It looks like this:
+
+```yaml
+version: 1
+policies:
+  - id: ACME_DB_01
+    name: Databases are backed up
+    category: Resilience
+    severity: critical # or high, medium, low
+    description: | # Markdown
+      Every database has backups that are kept for **at least 7 days**.
+    remediation: Turn on automatic backups. # Markdown, optional
+    targets:
+      - { kind: Resource, type: database, vendor: aws } # type and vendor: optional
+    aliases: [scanner/db-backups] # optional
+    state: enabled # optional
+```
+
+- **All or nothing.** If any policy has a problem, nothing is saved, and the
+  answer names every problem. There are no defaults for a missing or unknown
+  severity, and unknown fields are refused.
+- **IDs decide** whether a policy is created or updated. Policies that aren't in
+  the file stay as they are, so retire those that you no longer need.
+- **Importing the same file again changes nothing.**
+- **Edits are not lost.** A policy is a conflict if the file would undo a change
+  that was made since the last import. The same goes for a policy that was never
+  imported and is different. Nothing is saved until you decide for each one
+  whether to keep or overwrite it.
+- **`state`** is that of a new policy, `draft` if it's left out. For policies that
+  exist, it changes the state only if it's in the file and isn't `draft`.
+- **Retired policies are skipped.** Bring one back first to update it.
+- **Limits:** 5,000 policies and 20 MB in one file.
+
+The body of the request has the text of the file in `bundle`:
+
+| Field       | Is                                                                                                  |
+| ----------- | --------------------------------------------------------------------------------------------------- |
+| `bundle`    | the JSON or YAML                                                                                    |
+| `dryRun`    | `true` to only see what it would do                                                                 |
+| `keep`      | IDs of policies to leave as they are                                                                |
+| `overwrite` | `{ id, revision }` of policies whose edits may be undone. If one was edited since, it's asked again |
+| `comment`   | why, for the history of each policy                                                                 |
+
+Problems and conflicts are answered with status 200 and `applied: false`. The
+answer lists what happens to each policy, with the fields that change.
 
 ## Reports
 

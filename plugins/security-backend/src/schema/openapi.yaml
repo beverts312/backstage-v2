@@ -124,6 +124,37 @@ paths:
           $ref: '#/components/responses/ConflictResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
+  /policies/import:
+    post:
+      operationId: ImportPolicies
+      tags: [Policies]
+      summary: >-
+        Create and update policies from a bundle: all of them, or none if
+        there is an error or a conflict without a decision. Requires
+        `security.policy.manage`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportPoliciesRequest'
+      responses:
+        '200':
+          description: >-
+            What was done or, if `applied` is false, what would be done and what
+            is in the way.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyImportResult'
+        '409':
+          description: A policy was changed during the import. Nothing was saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
   /policies/{policyId}:
     parameters:
       - $ref: '#/components/parameters/policyId'
@@ -773,6 +804,143 @@ components:
             $ref: '#/components/schemas/PolicyRevision'
         totalCount:
           type: integer
+    ImportPoliciesRequest:
+      type: object
+      additionalProperties: false
+      required: [bundle]
+      properties:
+        bundle:
+          type: string
+          description: The bundle, as JSON or YAML. See the README for its format.
+          minLength: 1
+        dryRun:
+          type: boolean
+          description: Only say what would be done.
+          default: false
+        overwrite:
+          type: array
+          description: Conflicts where the bundle replaces what was edited.
+          maxItems: 5000
+          items:
+            $ref: '#/components/schemas/PolicyOverwrite'
+        keep:
+          type: array
+          description: IDs of policies to leave as they are.
+          maxItems: 5000
+          items:
+            type: string
+            maxLength: 200
+        comment:
+          $ref: '#/components/schemas/PolicyComment'
+    PolicyOverwrite:
+      type: object
+      additionalProperties: false
+      required: [id, revision]
+      properties:
+        id:
+          type: string
+          maxLength: 200
+        revision:
+          type: integer
+          description: >-
+            The revision that may be overwritten. If the policy has changed
+            since, it is a conflict again.
+          minimum: 1
+    PolicyImportAction:
+      type: string
+      description: >-
+        `kept` was left as it is because the request said so, and `retired`
+        because retired policies aren't edited. `conflict` was edited since the
+        last import, or never imported, and needs a decision.
+      enum: [create, update, unchanged, kept, retired, conflict]
+    PolicyImportConflict:
+      type: object
+      additionalProperties: false
+      required: [fields, revision, updatedBy, updatedAt]
+      properties:
+        fields:
+          type: array
+          description: What was edited and would be overwritten.
+          items:
+            type: string
+        revision:
+          type: integer
+        updatedBy:
+          type: string
+        updatedAt:
+          type: string
+          description: An ISO 8601 timestamp.
+    PolicyImportItem:
+      type: object
+      additionalProperties: false
+      required: [id, name, action, changes]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        action:
+          $ref: '#/components/schemas/PolicyImportAction'
+        changes:
+          type: array
+          description: The fields that are different from the current policy.
+          items:
+            type: string
+        conflict:
+          $ref: '#/components/schemas/PolicyImportConflict'
+    PolicyImportError:
+      type: object
+      additionalProperties: false
+      required: [message]
+      properties:
+        position:
+          type: integer
+          description: >-
+            Which policy in the bundle, starting at 1. Not set for a problem with
+            the bundle itself.
+        id:
+          type: string
+        field:
+          type: string
+        message:
+          type: string
+    PolicyImportSummary:
+      type: object
+      description: How many policies have each action.
+      additionalProperties: false
+      required: [create, update, unchanged, kept, retired, conflict]
+      properties:
+        create:
+          type: integer
+        update:
+          type: integer
+        unchanged:
+          type: integer
+        kept:
+          type: integer
+        retired:
+          type: integer
+        conflict:
+          type: integer
+    PolicyImportResult:
+      type: object
+      additionalProperties: false
+      required: [applied, summary, policies, errors]
+      properties:
+        applied:
+          type: boolean
+          description: Whether it was saved.
+        summary:
+          $ref: '#/components/schemas/PolicyImportSummary'
+        policies:
+          type: array
+          description: The policies without errors in their fields, as in the bundle.
+          items:
+            $ref: '#/components/schemas/PolicyImportItem'
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/PolicyImportError'
     PolicyStatus:
       type: string
       description: >-
