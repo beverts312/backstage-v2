@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { NamespacePage } from './NamespacePage';
 import { NamespacesPage } from './NamespacesPage';
+import { RunPage } from './RunPage';
 import { SchedulesTab } from './SchedulesTab';
 import { WorkflowsTab } from './WorkflowsTab';
 
@@ -8,6 +9,10 @@ import { WorkflowsTab } from './WorkflowsTab';
 export const TemporalPage = () => (
   <Routes>
     <Route path="/" element={<NamespacesPage />} />
+    <Route
+      path="/:namespace/workflows/:workflowId/:runId"
+      element={<RunPage />}
+    />
     <Route path="/:namespace" element={<NamespacePage />}>
       <Route index element={<Navigate to="workflows" replace />} />
       <Route path="workflows" element={<WorkflowsTab />} />

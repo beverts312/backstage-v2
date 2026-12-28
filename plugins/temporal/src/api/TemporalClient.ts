@@ -4,7 +4,10 @@ import {
   DefaultApiClient,
   TemporalNamespace,
   TemporalNamespaceList,
+  TemporalWorkflowRef,
+  TemporalWorkflowRunDetail,
   TemporalWorkflowRunList,
+  TemporalWorkflowRunPayloads,
 } from '@beverts312/backstage-plugin-temporal-common';
 import { TemporalApi, TemporalWorkflowRunQuery } from './TemporalApi';
 
@@ -46,6 +49,28 @@ export class TemporalClient implements TemporalApi {
   ): Promise<TemporalWorkflowRunList> {
     return bodyOf(
       await this.client.listWorkflowRuns({ path: { namespace }, query }),
+    );
+  }
+
+  async getWorkflowRun(
+    namespace: string,
+    { workflowId, runId }: TemporalWorkflowRef,
+  ): Promise<TemporalWorkflowRunDetail> {
+    return bodyOf(
+      await this.client.getWorkflowRun({
+        path: { namespace, workflowId, runId },
+      }),
+    );
+  }
+
+  async getWorkflowRunPayloads(
+    namespace: string,
+    { workflowId, runId }: TemporalWorkflowRef,
+  ): Promise<TemporalWorkflowRunPayloads> {
+    return bodyOf(
+      await this.client.getWorkflowRunPayloads({
+        path: { namespace, workflowId, runId },
+      }),
     );
   }
 }

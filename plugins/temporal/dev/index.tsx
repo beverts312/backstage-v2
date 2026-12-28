@@ -1,6 +1,8 @@
 import { createDevApp } from '@backstage/frontend-dev-utils';
 import { createFrontendModule } from '@backstage/frontend-plugin-api';
 import { SignInPageBlueprint } from '@backstage/plugin-app-react';
+import catalogPlugin from '@backstage/plugin-catalog/alpha';
+import scaffolderPlugin from '@backstage/plugin-scaffolder/alpha';
 
 import plugin from '../src';
 
@@ -21,4 +23,6 @@ const devSignIn = createFrontendModule({
 
 // Run `yarn start` in packages/dev-backend alongside, and a Temporal server;
 // see the README. Open /temporal.
-createDevApp({ features: [plugin, devSignIn] });
+createDevApp({
+  features: [plugin, catalogPlugin, scaffolderPlugin, devSignIn],
+});

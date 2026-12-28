@@ -23,7 +23,7 @@ const users = [
     ref: 'user:default/alice',
     name: 'Alice Owner',
     groups: ['group:default/sre', 'group:default/temporal-readers'],
-    role: 'Temporal reader: may see namespaces and workflow runs.',
+    role: 'Temporal reader: may see namespaces and workflow runs, without inputs and results.',
   },
   {
     ref: 'user:default/bob',

@@ -2,7 +2,10 @@ import { createApiRef } from '@backstage/frontend-plugin-api';
 import {
   TemporalNamespace,
   TemporalNamespaceList,
+  TemporalWorkflowRef,
+  TemporalWorkflowRunDetail,
   TemporalWorkflowRunList,
+  TemporalWorkflowRunPayloads,
   TemporalWorkflowStatus,
 } from '@beverts312/backstage-plugin-temporal-common';
 
@@ -49,6 +52,21 @@ export interface TemporalApi {
     namespace: string,
     query?: TemporalWorkflowRunQuery,
   ): Promise<TemporalWorkflowRunList>;
+
+  /** One workflow run. Needs `temporal.workflow.read`. */
+  getWorkflowRun(
+    namespace: string,
+    run: TemporalWorkflowRef,
+  ): Promise<TemporalWorkflowRunDetail>;
+
+  /**
+   * The input, result and memo of a run. Needs
+   * `temporal.workflow.payload.read`, and each call is an audit event.
+   */
+  getWorkflowRunPayloads(
+    namespace: string,
+    run: TemporalWorkflowRef,
+  ): Promise<TemporalWorkflowRunPayloads>;
 }
 
 /**

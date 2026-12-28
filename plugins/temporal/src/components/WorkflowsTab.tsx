@@ -16,27 +16,25 @@ import { TemporalWorkflowRun } from '@beverts312/backstage-plugin-temporal-commo
 import { useCallback } from 'react';
 import { temporalApiRef } from '../api';
 import { useLoad } from '../useLoad';
-import { formatDuration, formatTime, STATUSES } from './format';
+import { useRunLink } from '../useRunLink';
+import { durationOf, formatTime } from './format';
 import { LoadError } from './LoadError';
 import { useNamespace } from './NamespacePage';
 import { filterFromParams, filterToParams } from './runFilter';
 import { RunFilterForm } from './RunFilterForm';
-
-function durationOf({ startTime, closeTime }: TemporalWorkflowRun) {
-  return startTime && closeTime
-    ? formatDuration((Date.parse(closeTime) - Date.parse(startTime)) / 1000)
-    : '';
-}
+import { RunStatus } from './RunStatus';
 
 // Scrolls sideways where there is no room, such as on a phone.
-const COLUMNS: ColumnConfig<TemporalWorkflowRun & { id: string }>[] = [
+const columnsWith = (
+  linkTo: (run: TemporalWorkflowRun) => string | undefined,
+): ColumnConfig<TemporalWorkflowRun & { id: string }>[] => [
   {
     id: 'status',
     label: 'Status',
     minWidth: 150,
     cell: ({ status }) => (
       <Cell>
-        <Text color={STATUSES[status].color}>{STATUSES[status].label}</Text>
+        <RunStatus status={status} />
       </Cell>
     ),
   },
@@ -46,7 +44,7 @@ const COLUMNS: ColumnConfig<TemporalWorkflowRun & { id: string }>[] = [
     defaultWidth: '2fr',
     minWidth: 220,
     isRowHeader: true,
-    cell: ({ workflowId }) => <CellText title={workflowId} />,
+    cell: run => <CellText title={run.workflowId} href={linkTo(run)} />,
   },
   {
     id: 'type',
@@ -83,6 +81,7 @@ interface PageState {
 export function WorkflowsTab() {
   const { name: namespace } = useNamespace();
   const temporalApi = useApi(temporalApiRef);
+  const runLink = useRunLink();
   const [params, setParams] = useAppSearchParams();
   const previous = (useAppLocation().state as PageState | null)?.previous ?? [];
 
@@ -142,7 +141,7 @@ export function WorkflowsTab() {
         <LoadError error={error} what="workflow runs" />
       ) : (
         <Table
-          columnConfig={COLUMNS}
+          columnConfig={columnsWith(run => runLink(namespace, run))}
           data={value?.items.map(run => ({
             ...run,
             id: `${run.workflowId}/${run.runId}`,

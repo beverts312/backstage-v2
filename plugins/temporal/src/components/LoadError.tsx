@@ -2,9 +2,17 @@ import { ResponseError } from '@backstage/errors';
 import { Alert } from '@backstage/ui';
 
 /** Why something from Temporal can't be shown. */
-export function LoadError(props: { error: Error; what: string }) {
-  const { error, what } = props;
+export function LoadError(props: {
+  error: Error;
+  what: string;
+  /** What a 404 means, if that is known. */
+  notFound?: string;
+}) {
+  const { error, what, notFound } = props;
   const response = ResponseError.is(error) ? error : undefined;
+  if (notFound && response?.statusCode === 404) {
+    return <Alert status="warning" icon role="alert" title={notFound} />;
+  }
   switch (response?.statusCode) {
     case 403:
       return (

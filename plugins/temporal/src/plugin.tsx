@@ -8,7 +8,13 @@ import {
 import { TEMPORAL_PLUGIN_ID } from '@beverts312/backstage-plugin-temporal-common';
 import { RiFlowChart } from '@remixicon/react';
 import { TemporalClient, temporalApiRef } from './api';
-import { rootRouteRef, schedulesRouteRef, workflowsRouteRef } from './routes';
+import {
+  rootRouteRef,
+  runRouteRef,
+  schedulesRouteRef,
+  taskRouteRef,
+  workflowsRouteRef,
+} from './routes';
 
 /** The Temporal API, backed by the Temporal backend. */
 export const temporalApi = ApiBlueprint.make({
@@ -45,6 +51,8 @@ export const temporalPlugin = createFrontendPlugin({
   routes: {
     root: rootRouteRef,
     workflows: workflowsRouteRef,
+    workflowRun: runRouteRef,
     schedules: schedulesRouteRef,
   },
+  externalRoutes: { scaffolderTask: taskRouteRef },
 });

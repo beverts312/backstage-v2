@@ -26,11 +26,18 @@ describe('TemporalClient', () => {
       workflowId: 'a b+c&d',
       cursor: 'x',
     });
+    const ref = { workflowId: 'a/b c', runId: '1' };
+    await client.getWorkflowRun('default', ref);
+    await client.getWorkflowRunPayloads('default', ref);
     const base = 'http://test/api/temporal/namespaces';
     expect(urls().slice(0, 3)).toEqual([
       base,
       `${base}/a%2Fb`,
       `${base}/default/workflows`,
+    ]);
+    expect(urls().slice(4)).toEqual([
+      `${base}/default/workflows/a%2Fb%20c/runs/1`,
+      `${base}/default/workflows/a%2Fb%20c/runs/1/payloads`,
     ]);
     const { searchParams } = new URL(urls()[3]);
     expect([...searchParams]).toEqual([
