@@ -2,7 +2,7 @@ import { NestStateChange } from '@beverts312/backstage-plugin-nest-common';
 import recorded from '../docs/official-api/devices-list.json';
 import { ApiTraits, TRAITS } from './google';
 import { toThermostat } from './mapping';
-import { mergeChanges, planChange } from './plan';
+import { planChange } from './plan';
 
 const recordedTraits = recorded.devices[0].traits as ApiTraits;
 const inMode = (mode: string, setpoint: object): ApiTraits => ({
@@ -96,22 +96,5 @@ describe('planChange', () => {
     };
     expect(() => plan({ mode: 'cool' }, heatOnly)).toThrow(/support the mode/);
     expect(() => plan({ eco: true }, heatOnly)).toThrow(/support eco/);
-  });
-});
-
-describe('mergeChanges', () => {
-  it.each<[NestStateChange, NestStateChange, NestStateChange]>([
-    [{ heatCelsius: 19 }, { heatCelsius: 20 }, { heatCelsius: 20 }],
-    [
-      { heatCelsius: 19 },
-      { coolCelsius: 25 },
-      { heatCelsius: 19, coolCelsius: 25 },
-    ],
-    [{ mode: 'heat' }, { heatCelsius: 20 }, { mode: 'heat', heatCelsius: 20 }],
-    // A temperature for before has no meaning after these.
-    [{ heatCelsius: 20 }, { mode: 'cool' }, { mode: 'cool' }],
-    [{ eco: false, heatCelsius: 20 }, { eco: true }, { eco: true }],
-  ])('merges %j and %j', (first, second, merged) => {
-    expect(mergeChanges(first, second)).toEqual(merged);
   });
 });

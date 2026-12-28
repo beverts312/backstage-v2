@@ -43,7 +43,7 @@ export function toThermostat(
   deviceId: string,
   traits: ApiTraits,
   room: string | undefined,
-): NestThermostat {
+): Omit<NestThermostat, 'limits'> {
   const customName = traits[TRAITS.info]?.customName;
   return {
     type: 'thermostat',

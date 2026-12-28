@@ -150,6 +150,7 @@ describe('nestPlugin', () => {
       scale: 'fahrenheit',
       modes: ['heat', 'cool', 'heat-cool', 'off'],
       eco: true,
+      limits: { minCelsius: 10, maxCelsius: 30 },
       state: {
         reachable: true,
         temperatureCelsius: 19.199997,

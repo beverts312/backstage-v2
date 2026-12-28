@@ -10,7 +10,7 @@ yarn start   # in this directory; listens on http://localhost:7007
 ```
 
 Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`,
-`plugins/rss`, `plugins/hue`, `plugins/govee`, `plugins/security`, `plugins/temporal`, `plugins/ubiquiti` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
+`plugins/rss`, `plugins/hue`, `plugins/govee`, `plugins/nest`, `plugins/security`, `plugins/temporal`, `plugins/ubiquiti` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
 `plugins/places` has a dev app too, without users to pick.
 
 ## Users
@@ -219,9 +219,8 @@ A fake of Google's APIs for Nest runs at `/fixtures/nest`, and is the account in
 when the backend does.
 
 Its thermostats are in the catalog, such as
-`/catalog/default/resource/nest-thermostat-b543f3bea8c8`. They have no controls there
-yet: they come with the
-[Nest epic](https://github.com/beverts312/backstage-v2/issues/326). The API is at
+`/catalog/default/resource/nest-thermostat-b543f3bea8c8`. To control
+them, run `yarn start` in `plugins/nest` and open one. The API is at
 `/api/nest`. This sets the one upstairs to 21.5 °C, as the admin:
 
 ```sh

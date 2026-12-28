@@ -32,6 +32,7 @@ const THERMOSTAT: NestThermostat = {
   scale: 'celsius',
   modes: ['heat', 'off'],
   eco: true,
+  limits: { minCelsius: 10, maxCelsius: 30 },
 };
 
 describe('NestEntityProvider', () => {
