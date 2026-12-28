@@ -10,6 +10,15 @@ import crossFetch from 'cross-fetch';
 import { pluginId } from '../pluginId';
 import * as parser from 'uri-template';
 import { GetHealth200Response } from '../models/GetHealth200Response.model';
+import { ChangePolicyStateRequest } from '../models/ChangePolicyStateRequest.model';
+import { CreatePolicyRequest } from '../models/CreatePolicyRequest.model';
+import { Policy } from '../models/Policy.model';
+import { PolicyList } from '../models/PolicyList.model';
+import { PolicyRevisionList } from '../models/PolicyRevisionList.model';
+import { PolicySeverity } from '../models/PolicySeverity.model';
+import { PolicyState } from '../models/PolicyState.model';
+import { PolicyTargetKind } from '../models/PolicyTargetKind.model';
+import { UpdatePolicyRequest } from '../models/UpdatePolicyRequest.model';
 
 /**
  * Wraps the Response type to convey a type on the json call.
@@ -32,6 +41,66 @@ export interface RequestOptions {
  * @public
  */
 export type GetHealth = {};
+/**
+ * @public
+ */
+export type ChangePolicyState = {
+  path: {
+    policyId: string;
+  };
+  body: ChangePolicyStateRequest;
+};
+/**
+ * @public
+ */
+export type CreatePolicy = {
+  body: CreatePolicyRequest;
+};
+/**
+ * @public
+ */
+export type GetPolicy = {
+  path: {
+    policyId: string;
+  };
+};
+/**
+ * @public
+ */
+export type ListPolicies = {
+  query: {
+    q?: string;
+    category?: Array<string>;
+    severity?: Array<PolicySeverity>;
+    state?: Array<PolicyState>;
+    targetKind?: PolicyTargetKind;
+    targetType?: string;
+    targetVendor?: string;
+    limit?: number;
+    offset?: number;
+  };
+};
+/**
+ * @public
+ */
+export type ListPolicyRevisions = {
+  path: {
+    policyId: string;
+  };
+  query: {
+    limit?: number;
+    offset?: number;
+  };
+};
+/**
+ * @public
+ */
+export type UpdatePolicy = {
+  path: {
+    policyId: string;
+  };
+  body: UpdatePolicyRequest;
+};
 
 /**
  * @public
@@ -68,6 +137,176 @@ export class DefaultApiClient {
         ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
       },
       method: 'GET',
+    });
+  }
+
+  /**
+   * Enable, disable, retire or bring back a policy. Requires `security.policy.manage`.
+   * @param policyId - The ID of a policy, ignoring case. Not an alias.
+   * @param changePolicyStateRequest -
+   */
+  public async changePolicyState(
+    // @ts-ignore
+    request: ChangePolicyState,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<Policy>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/policies/{policyId}/state`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      policyId: request.path.policyId,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
+    });
+  }
+
+  /**
+   * Create a policy, as a draft. Requires `security.policy.manage`.
+   * @param createPolicyRequest -
+   */
+  public async createPolicy(
+    // @ts-ignore
+    request: CreatePolicy,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<Policy>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/policies`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
+    });
+  }
+
+  /**
+   * Get a policy. Requires `security.policy.read`.
+   * @param policyId - The ID of a policy, ignoring case. Not an alias.
+   */
+  public async getPolicy(
+    // @ts-ignore
+    request: GetPolicy,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<Policy>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/policies/{policyId}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      policyId: request.path.policyId,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * List policies, sorted by ID. Requires `security.policy.read`.
+   * @param q - Only policies with this text in their ID, name, an alias or the description, ignoring case.
+   * @param category - Only policies in one of these categories.
+   * @param severity - Only policies with one of these severities.
+   * @param state - Only policies in one of these states.
+   * @param targetKind - Only policies that can apply to entities of this kind.
+   * @param targetType - Only policies that can apply to entities of this &#x60;spec.type&#x60;, which includes those for every type.
+   * @param targetVendor - Only policies that can apply to resources of this &#x60;spec.vendor&#x60;, which includes those for every vendor.
+   * @param limit -
+   * @param offset -
+   */
+  public async listPolicies(
+    // @ts-ignore
+    request: ListPolicies,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<PolicyList>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/policies{?q,category*,severity*,state*,targetKind,targetType,targetVendor,limit,offset}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      ...request.query,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * List the revisions of a policy, newest first. Requires `security.policy.read`.
+   * @param policyId - The ID of a policy, ignoring case. Not an alias.
+   * @param limit -
+   * @param offset -
+   */
+  public async listPolicyRevisions(
+    // @ts-ignore
+    request: ListPolicyRevisions,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<PolicyRevisionList>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/policies/{policyId}/revisions{?limit,offset}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      policyId: request.path.policyId,
+      ...request.query,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Replace the content of a policy. If nothing is different, no revision is made. Requires `security.policy.manage`.
+   * @param policyId - The ID of a policy, ignoring case. Not an alias.
+   * @param updatePolicyRequest -
+   */
+  public async updatePolicy(
+    // @ts-ignore
+    request: UpdatePolicy,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<Policy>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/policies/{policyId}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      policyId: request.path.policyId,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'PUT',
+      body: JSON.stringify(request.body),
     });
   }
 }

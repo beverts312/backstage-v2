@@ -9,3 +9,15 @@ export const SECURITY_PLUGIN_ID = 'security';
  * @public
  */
 export const SECURITY_ENTITY_RESOURCE_TYPE = 'security-entity';
+
+/**
+ * The kinds of catalog entities that policies and findings can be about.
+ *
+ * @public
+ */
+export const SECURITY_ENTITY_KINDS = [
+  'Component',
+  'System',
+  'API',
+  'Resource',
+] as const;

@@ -7,6 +7,10 @@ const TABLES = [
   'security_entities',
   'security_entity_owners',
   'security_application_members',
+  'security_policies',
+  'security_policy_names',
+  'security_policy_targets',
+  'security_policy_revisions',
 ];
 
 describe('migrations', () => {

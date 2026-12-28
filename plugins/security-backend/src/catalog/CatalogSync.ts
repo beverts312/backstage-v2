@@ -8,14 +8,9 @@ import { Entity } from '@backstage/catalog-model';
 import { Config, readDurationFromConfig } from '@backstage/config';
 import { CatalogService } from '@backstage/plugin-catalog-node';
 import { durationToMilliseconds } from '@backstage/types';
+import { SECURITY_ENTITY_KINDS } from '@beverts312/backstage-plugin-security-common';
 import { EntityStore } from '../database/EntityStore';
-import {
-  ENTITY_FIELDS,
-  SECURITY_ENTITY_KINDS,
-  applicationMembers,
-  ownersOf,
-  refOf,
-} from './entities';
+import { ENTITY_FIELDS, applicationMembers, ownersOf, refOf } from './entities';
 
 const SCHEDULE_KEY = 'security.catalog.schedule';
 const DELETE_AFTER_KEY = 'security.catalog.deleteRemovedAfter';
@@ -69,7 +64,7 @@ export class CatalogSync {
     const startedAt = new Date();
     const found = new Map<string, Entity>();
     for await (const page of catalog.streamEntities(
-      { filter: { kind: SECURITY_ENTITY_KINDS }, fields: ENTITY_FIELDS },
+      { filter: { kind: [...SECURITY_ENTITY_KINDS] }, fields: ENTITY_FIELDS },
       { credentials: await auth.getOwnServiceCredentials() },
     )) {
       page.forEach(entity => found.set(refOf(entity), entity));

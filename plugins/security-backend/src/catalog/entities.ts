@@ -6,9 +6,7 @@ import {
   parseEntityRef,
   stringifyEntityRef,
 } from '@backstage/catalog-model';
-
-/** The kinds that can have results. */
-export const SECURITY_ENTITY_KINDS = ['Component', 'System', 'API', 'Resource'];
+import { SECURITY_ENTITY_KINDS } from '@beverts312/backstage-plugin-security-common';
 
 /** The kinds that are applications, and so roll up their members. */
 const APPLICATION_KINDS = ['component', 'system'];

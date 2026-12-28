@@ -11,10 +11,10 @@ import {
   NotFoundError,
 } from '@backstage/errors';
 import { CatalogService } from '@backstage/plugin-catalog-node';
+import { SECURITY_ENTITY_KINDS } from '@beverts312/backstage-plugin-security-common';
 import { EntityStore } from '../database/EntityStore';
 import {
   ENTITY_FIELDS,
-  SECURITY_ENTITY_KINDS,
   isSecurityEntityKind,
   ownersOf,
   refOf,
@@ -126,7 +126,7 @@ export class TargetResolver {
     const found = await this.query({
       [`metadata.annotations.${PROJECT_SLUG_ANNOTATION}`]: githubRepo,
       // Last, as Backstage's mock catalog ignores filters after a list.
-      kind: SECURITY_ENTITY_KINDS,
+      kind: [...SECURITY_ENTITY_KINDS],
     });
     // The repo itself can be in the catalog too, as a resource beside the
     // component that is built from it.
