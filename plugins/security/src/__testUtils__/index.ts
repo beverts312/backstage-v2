@@ -65,6 +65,18 @@ const notExpected = async () => {
   throw new Error('Not expected');
 };
 
+/** What the client throws when the backend answers with this status. */
+export const failure = (status: number) =>
+  ResponseError.fromResponse(
+    new Response(
+      JSON.stringify({
+        error: { name: 'E', message: 'It broke' },
+        response: { statusCode: status },
+      }),
+      { status, headers: { 'Content-Type': 'application/json' } },
+    ),
+  );
+
 /** An API that knows of nothing, except for what is given. */
 export function mockApi(overrides: Partial<SecurityApi> = {}) {
   const api: SecurityApi = {
@@ -77,6 +89,10 @@ export function mockApi(overrides: Partial<SecurityApi> = {}) {
     getOverview: async () => overview(),
     listEntities: async () => ({ items: [], totalCount: 0 }),
     listFindings: async () => ({ items: [], totalCount: 0 }),
+    listVulnerabilities: async () => ({ items: [], totalCount: 0 }),
+    getVulnerability: async () => {
+      throw await failure(404);
+    },
     getPolicy: async () => {
       throw new Error('No such policy');
     },
@@ -98,6 +114,8 @@ export function mockApi(overrides: Partial<SecurityApi> = {}) {
     getOverview: jest.fn(api.getOverview),
     listEntities: jest.fn(api.listEntities),
     listFindings: jest.fn(api.listFindings),
+    listVulnerabilities: jest.fn(api.listVulnerabilities),
+    getVulnerability: jest.fn(api.getVulnerability),
     getPolicy: jest.fn(api.getPolicy),
     listPolicies: jest.fn(api.listPolicies),
     listPolicyCategories: jest.fn(api.listPolicyCategories),
@@ -111,15 +129,3 @@ export function mockApi(overrides: Partial<SecurityApi> = {}) {
     decideExemption: jest.fn(api.decideExemption),
   };
 }
-
-/** What the client throws when the backend answers with this status. */
-export const failure = (status: number) =>
-  ResponseError.fromResponse(
-    new Response(
-      JSON.stringify({
-        error: { name: 'E', message: 'It broke' },
-        response: { statusCode: status },
-      }),
-      { status, headers: { 'Content-Type': 'application/json' } },
-    ),
-  );

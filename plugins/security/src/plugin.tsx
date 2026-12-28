@@ -23,6 +23,8 @@ import {
   policyRouteRef,
   rootRouteRef,
   securityContentRouteRef,
+  vulnerabilitiesRouteRef,
+  vulnerabilityRouteRef,
 } from './routes';
 
 /** The Security API, backed by the Security backend. */
@@ -36,7 +38,7 @@ export const securityApi = ApiBlueprint.make({
     }),
 });
 
-/** The overview, findings, entities, policies and exemptions. Also a sidebar item. */
+/** The overview and lists of the plugin. Also a sidebar item. */
 export const securityPage = PageBlueprint.make({
   params: {
     path: '/security',
@@ -80,9 +82,9 @@ export const securityContent = EntityContentBlueprint.makeWithOverrides({
 /**
  * Frontend plugin that shows on entity pages how applications and
  * infrastructure do on security policies, and which CVEs they have. Its own pages
- * have an overview, all findings and entities with filters, the policies, which
- * admins import and edit, and the exemptions, which owners request and admins
- * decide about.
+ * have an overview, all findings, CVEs and entities with filters, the policies,
+ * which admins import and edit, and the exemptions, which owners request and
+ * admins decide about.
  *
  * @public
  */
@@ -92,6 +94,8 @@ export const securityPlugin = createFrontendPlugin({
   routes: {
     root: rootRouteRef,
     findings: findingsRouteRef,
+    vulnerabilities: vulnerabilitiesRouteRef,
+    vulnerability: vulnerabilityRouteRef,
     entities: entitiesRouteRef,
     policies: policiesRouteRef,
     policy: policyRouteRef,

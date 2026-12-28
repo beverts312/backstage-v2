@@ -1,5 +1,6 @@
 //
 
+export * from '../models/AffectedApplication.model';
 export * from '../models/ApplicationPosture.model';
 export * from '../models/ChangePolicyStateRequest.model';
 export * from '../models/Compliance.model';
@@ -67,5 +68,10 @@ export * from '../models/ReportedVulnerability.model';
 export * from '../models/RequestExemptionRequest.model';
 export * from '../models/ScanStatus.model';
 export * from '../models/UpdatePolicyRequest.model';
+export * from '../models/VulnerabilityDetails.model';
+export * from '../models/VulnerabilityFix.model';
+export * from '../models/VulnerabilityList.model';
 export * from '../models/VulnerabilitySeverity.model';
 export * from '../models/VulnerabilitySeverityCounts.model';
+export * from '../models/VulnerabilitySourceSeverity.model';
+export * from '../models/VulnerabilitySummary.model';

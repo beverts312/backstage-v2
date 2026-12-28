@@ -68,6 +68,8 @@ describe('overview', () => {
     ],
     openFindings: { critical: 3, high: 0, medium: 0, low: 0, unknown: 1 },
     exemptFindings: 4,
+    vulnerabilities: { critical: 2, high: 0, medium: 0, low: 0, unknown: 0 },
+    exemptVulnerabilities: 1,
   });
 
   it('links each number to the list behind it', async () => {
@@ -87,6 +89,9 @@ describe('overview', () => {
       'Critical findings: 3': '/security/findings?severity=critical&exempt=no',
       'Unknown findings: 1': '/security/findings?severity=unknown&exempt=no',
       'Exempt findings: 4': '/security/findings?exempt=yes',
+      'Critical CVEs: 2':
+        '/security/vulnerabilities?severity=critical&exempt=no',
+      'Exempt CVEs: 1': '/security/vulnerabilities?exempt=yes',
       "Systems and components that aren't compliant: see all 7":
         '/security/entities?kind=application&compliance=non-compliant',
       shop: '/catalog/default/system/shop',
@@ -161,7 +166,9 @@ describe('findings page', () => {
     expect(first).toHaveTextContent('Backed up');
     expect(first).toHaveTextContent('eu-west-1 · Backups are off');
     expect(first).toHaveTextContent('by cloud-scanner');
-    expect(second).toHaveTextContent('CVE-1900-0001');
+    expect(
+      within(second).getByRole('link', { name: 'CVE-1900-0001' }),
+    ).toHaveAttribute('href', '/security/vulnerabilities/CVE-1900-0001');
     expect(second).toHaveTextContent('openssl 3.0.1 · It is bad');
     expect(second).toHaveTextContent('Exempt until');
     expect(screen.getByText('2 findings')).toBeVisible();

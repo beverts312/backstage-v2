@@ -8,6 +8,7 @@ import {
   findingsRouteRef,
   policiesRouteRef,
   rootRouteRef,
+  vulnerabilitiesRouteRef,
 } from '../routes';
 
 /** A page with a list, and tabs to the others. */
@@ -19,6 +20,7 @@ export function SecurityLayout(props: {
   const { title, actions, children } = props;
   const overview = useRouteRef(rootRouteRef)?.() ?? '';
   const findings = useRouteRef(findingsRouteRef)?.() ?? '';
+  const vulnerabilities = useRouteRef(vulnerabilitiesRouteRef)?.() ?? '';
   const entities = useRouteRef(entitiesRouteRef)?.() ?? '';
   const policies = useRouteRef(policiesRouteRef)?.() ?? '';
   const exemptions = useRouteRef(exemptionsRouteRef)?.() ?? '';
@@ -29,6 +31,7 @@ export function SecurityLayout(props: {
         tabs={[
           { id: 'overview', label: 'Overview', href: overview },
           { id: 'findings', label: 'Findings', href: findings },
+          { id: 'vulnerabilities', label: 'CVEs', href: vulnerabilities },
           { id: 'entities', label: 'Entities', href: entities },
           { id: 'policies', label: 'Policies', href: policies },
           { id: 'exemptions', label: 'Exemptions', href: exemptions },

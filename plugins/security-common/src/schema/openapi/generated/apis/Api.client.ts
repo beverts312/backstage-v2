@@ -36,6 +36,8 @@ import { FindingState } from '../models/FindingState.model';
 import { FindingType } from '../models/FindingType.model';
 import { Overview } from '../models/Overview.model';
 import { PostureSummaryList } from '../models/PostureSummaryList.model';
+import { VulnerabilityDetails } from '../models/VulnerabilityDetails.model';
+import { VulnerabilityList } from '../models/VulnerabilityList.model';
 import { VulnerabilitySeverity } from '../models/VulnerabilitySeverity.model';
 import { CreateReportRequest } from '../models/CreateReportRequest.model';
 import { ReportReceipt } from '../models/ReportReceipt.model';
@@ -189,6 +191,14 @@ export type GetOverview = {};
 /**
  * @public
  */
+export type GetVulnerability = {
+  path: {
+    vulnerabilityId: string;
+  };
+};
+/**
+ * @public
+ */
 export type ListEntities = {
   query: {
     compliance?: Array<Compliance>;
@@ -217,6 +227,19 @@ export type ListFindings = {
     firstSeenBefore?: string;
     exempt?: boolean;
     sort?: FindingSort;
+    limit?: number;
+    offset?: number;
+  };
+};
+/**
+ * @public
+ */
+export type ListVulnerabilities = {
+  query: {
+    q?: string;
+    severity?: Array<VulnerabilitySeverity>;
+    ownerRef?: Array<string>;
+    exempt?: boolean;
     limit?: number;
     offset?: number;
   };
@@ -655,6 +678,33 @@ export class DefaultApiClient {
   }
 
   /**
+   * Not found if no entity that the caller may see has it. `GET /findings` has its packages and versions.
+   * Get an open vulnerability, with the applications that it affects. Requires `security.finding.read`.
+   * @param vulnerabilityId - The CVE or GHSA ID of the vulnerability, or another.
+   */
+  public async getVulnerability(
+    // @ts-ignore
+    request: GetVulnerability,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<VulnerabilityDetails>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/vulnerabilities/{vulnerabilityId}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      vulnerabilityId: request.path.vulnerabilityId,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
    * Counts as in the overview: systems and components with their parts and the resources that these directly depend on. The filters are about the entities themselves, not about their parts.
    * List how the entities that the caller may see do, worst first. Requires `security.finding.read`.
    * @param compliance - Only entities with one of these.
@@ -713,6 +763,38 @@ export class DefaultApiClient {
     const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
 
     const uriTemplate = `/findings{?state,type,severity*,policyId,vulnerabilityId,entityRef,applicationRef,ownerRef*,entityKind,entityType*,firstSeenBefore,exempt,sort,limit,offset}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      ...request.query,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Each is listed once, however many entities have it and whichever of its IDs a source used. Everything about it, such as its severity, only comes from the entities that match.
+   * List the open vulnerabilities of the entities that the caller may see, worst first. Requires `security.finding.read`.
+   * @param q - Only those with this text in one of their IDs, their summary, or the name of a package, ignoring case.
+   * @param severity - Only those with one of these severities.
+   * @param ownerRef - Only those of entities with one of these owners.
+   * @param exempt - Only those that are exempt on every entity that has them, or only the others.
+   * @param limit -
+   * @param offset -
+   */
+  public async listVulnerabilities(
+    // @ts-ignore
+    request: ListVulnerabilities,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<VulnerabilityList>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/vulnerabilities{?q,severity*,ownerRef*,exempt,limit,offset}`;
 
     const uri = parser.parse(uriTemplate).expand({
       ...request.query,

@@ -22,6 +22,8 @@ const ROUTES = [
   '/entities/component/default/api/posture',
   '/applications/component/default/api/posture',
   '/entities',
+  '/vulnerabilities',
+  '/vulnerabilities/CVE-2026-0001',
 ];
 
 describe('posture routes', () => {
@@ -112,6 +114,11 @@ describe('posture routes', () => {
       totalCount: 1,
     });
 
+    const vulnerabilities = await get('/vulnerabilities').expect(200);
+    expect(vulnerabilities.body.items).toEqual([
+      expect.objectContaining({ id: 'CVE-2026-0001', entityCount: 1 }),
+    ]);
+
     // Whether an entity exists isn't theirs to know either.
     const [hidden, missing] = [
       await get('/entities/resource/default/db/posture'),
@@ -153,6 +160,20 @@ describe('posture routes', () => {
     await expect(entities('compliance=non-compliant')).resolves.toBe(0);
     await expect(entities('compliance=bad')).resolves.toBe(400);
     await expect(entities('kind=Group')).resolves.toBe(400);
+    const vulnerabilities = async (text: string) => {
+      const response = await get(`/vulnerabilities${text}`);
+      return response.status === 200
+        ? response.body.totalCount ?? response.body.id
+        : response.status;
+    };
+    await expect(vulnerabilities('?severity=high&q=ssl')).resolves.toBe(1);
+    await expect(vulnerabilities('?severity=low')).resolves.toBe(0);
+    await expect(vulnerabilities('?exempt=true')).resolves.toBe(0);
+    await expect(vulnerabilities('?severity=bad')).resolves.toBe(400);
+    await expect(vulnerabilities('/cve-2026-0001')).resolves.toBe(
+      'CVE-2026-0001',
+    );
+    await expect(vulnerabilities('/CVE-2026-0009')).resolves.toBe(404);
     const { status } = await get('/applications/resource/default/db/posture');
     expect(status).toBe(400);
   });

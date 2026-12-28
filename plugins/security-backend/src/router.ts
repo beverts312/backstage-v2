@@ -32,6 +32,7 @@ import { z } from 'zod';
 import { isApplicationKind } from './catalog/entities';
 import { ExemptionStore } from './database/ExemptionStore';
 import { PolicyStore } from './database/PolicyStore';
+import { VulnerabilityStore } from './database/VulnerabilityStore';
 import {
   isEntityOwner,
   SecurityEntityAccess,
@@ -90,9 +91,10 @@ export async function createRouter(options: {
   policies: PolicyStore;
   posture: PostureService;
   reports: ReportIngestor;
+  vulnerabilities: VulnerabilityStore;
 }): Promise<Router> {
   const { auditor, exemptions, httpAuth, permissions } = options;
-  const { policies, posture, reports } = options;
+  const { policies, posture, reports, vulnerabilities } = options;
   const reportBody = express.json({ limit: REPORT_BODY_LIMIT });
   const importBody = express.json({ limit: IMPORT_BODY_LIMIT });
   const router = await createOpenApiRouter({
@@ -442,6 +444,37 @@ export async function createRouter(options: {
         offset: Number(query.offset ?? 0),
       }),
     );
+  });
+
+  router.get('/vulnerabilities', async (req, res) => {
+    const access = await authorizeFindings(req);
+    const { q, severity, ownerRef, exempt, limit, offset } = req.query;
+    res.json(
+      await vulnerabilities.listVulnerabilities({
+        entities: { access, ownerRefs: ownerRef },
+        q,
+        severities: severity,
+        exempt,
+        limit: Number(limit ?? 100),
+        offset: Number(offset ?? 0),
+      }),
+    );
+  });
+
+  router.get('/vulnerabilities/:vulnerabilityId', async (req, res) => {
+    const access = await authorizeFindings(req);
+    const { vulnerabilityId } = req.params;
+    const vulnerability = await vulnerabilities.getVulnerability(
+      vulnerabilityId,
+      { access },
+    );
+    if (!vulnerability) {
+      // The same whether others have it, as that isn't the caller's to know.
+      throw new NotFoundError(
+        `'${vulnerabilityId}' isn't open on any entity whose findings you may see`,
+      );
+    }
+    res.json(vulnerability);
   });
 
   router.get('/exemptions', async (req, res) => {

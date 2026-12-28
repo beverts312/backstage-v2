@@ -24,6 +24,7 @@ import {
 } from '../policies/planImport';
 import { ParsedPolicy } from '../policies/parseBundle';
 import { batches } from './batches';
+import { escapeLike } from './escapeLike';
 
 const POLICIES = 'security_policies';
 const NAMES = 'security_policy_names';
@@ -95,8 +96,6 @@ interface RevisionRow {
 }
 
 const toIso = (value: DbTimestamp) => new Date(value).toISOString();
-
-const escapeLike = (value: string) => value.replace(/[\\%_]/g, c => `\\${c}`);
 
 /**
  * The policies and their revisions. Every change makes a revision, and has to

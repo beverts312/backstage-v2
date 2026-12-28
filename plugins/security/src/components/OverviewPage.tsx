@@ -12,7 +12,11 @@ import {
 } from '@beverts312/backstage-plugin-security-common';
 import { ReactNode, useCallback } from 'react';
 import { SecurityApi, securityApiRef } from '../api';
-import { useEntitiesLink, useFindingsLink } from '../links';
+import {
+  useEntitiesLink,
+  useFindingsLink,
+  useVulnerabilitiesLink,
+} from '../links';
 import { useLoad } from '../useLoad';
 import { APPLICATION_KINDS, APPLICATIONS } from './EntityFilters';
 import { FindingsTable } from './FindingsTable';
@@ -133,6 +137,35 @@ function OpenFindingsSection({ overview }: { overview: Overview }) {
   );
 }
 
+function VulnerabilitiesSection({ overview }: { overview: Overview }) {
+  const vulnerabilitiesLink = useVulnerabilitiesLink();
+  return (
+    <Section
+      title="CVEs"
+      description="Each CVE once, however many entities have it"
+    >
+      <Flex gap="6" style={{ flexWrap: 'wrap' }}>
+        {VULNERABILITY_SEVERITIES.map(severity => (
+          <Figure key={severity} label={SEVERITIES[severity].label}>
+            <Count
+              value={overview.vulnerabilities[severity]}
+              label={`${SEVERITIES[severity].label} CVEs`}
+              href={vulnerabilitiesLink({ severity, exempt: 'no' })}
+            />
+          </Figure>
+        ))}
+        <Figure label="Exempt">
+          <Count
+            value={overview.exemptVulnerabilities}
+            label="Exempt CVEs"
+            href={vulnerabilitiesLink({ exempt: 'yes' })}
+          />
+        </Figure>
+      </Flex>
+    </Section>
+  );
+}
+
 /** The start of a list, with a link to all of it. */
 function TopSection(props: {
   title: string;
@@ -210,6 +243,7 @@ function Sections({ data }: { data: Everything }) {
       )}
       <ComplianceSection entities={entities} />
       <OpenFindingsSection overview={overview} />
+      <VulnerabilitiesSection overview={overview} />
       <TopSection
         title="Systems and components that aren't compliant"
         none="None is known to fail a policy."

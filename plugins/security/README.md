@@ -8,7 +8,7 @@ takes the reports of scanners.
 
 ![The overview](docs/overview.png)
 
-There is no page yet for each CVE, nor for frameworks and their controls (see
+There is no page yet for frameworks and their controls (see
 [the epic](https://github.com/beverts312/backstage-v2/issues/278)).
 
 ## Installation
@@ -26,7 +26,7 @@ Apps that use package discovery (`app.packages: all`) pick it up automatically.
 
 | Extension                      | Shows                                                                                                             |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `page:security`                | the overview, findings, entities, policies and exemptions, at `/security`. Also a sidebar item                    |
+| `page:security`                | the overview, findings, CVEs, entities, policies and exemptions, at `/security`. Also a sidebar item              |
 | `entity-card:security/posture` | whether the entity is compliant, with failing policies and CVEs by severity                                       |
 | `entity-content:security`      | a tab with each policy, open findings, CVEs, exemptions, and scans that failed. A policy opens with how to fix it |
 
@@ -37,15 +37,17 @@ depend on, and the tab has the results of each part.
 
 ![The card on the overview](docs/card.png)
 
-### Overview, findings and entities
+### Overview, findings, CVEs and entities
 
 `/security` has what needs attention: how many entities are compliant, the open
-findings by severity, the worst systems, components and resources, and the oldest
+findings and CVEs by severity, the worst systems, components and resources, and the oldest
 findings. Each number opens the list that it counts:
 
 - `/security/findings` has open failures and CVEs. Its filters are the type,
   severity, policy, owner, kind and `spec.type` of the entity, how long ago it was
   first seen, and whether it is exempt.
+- `/security/vulnerabilities` has each open CVE once, worst first. See
+  [below](#cves).
 - `/security/entities` has how each entity does, worst first. Its filters are the
   compliance, kind, `spec.type` and owner. A system or component counts with its
   parts, but the filters are about the entity itself.
@@ -55,6 +57,30 @@ sees the entities whose findings they may see, and the numbers only count those.
 So owners have the same pages, about what they own.
 
 ![The findings](docs/findings.png)
+
+### CVEs
+
+`/security/vulnerabilities` has a row for each open CVE, with its severity, how
+many entities have it and whether there is a fix. A CVE and its GHSA ID are one
+row, once any report has one as the alias of the other. Search for an ID, a package
+or a word of the summary, or filter by severity, owner and exemption.
+
+**"Where are we affected by this CVE?"** is on its page, which every CVE ID links
+to: the systems and components that have it, by themselves or through their parts
+and resources, and the packages with their versions. `/security/vulnerabilities/{id}`
+works with any of its IDs.
+
+- **If scanners disagree on the severity, the highest counts.** The page has what
+  each of them says.
+- **Where a CVE is exempt, it doesn't count for the severity.** If it is exempt
+  everywhere, it only counts as exempt, and its severity is the highest of all.
+- **The fix is "For some packages"** if it was found in several, and no scanner
+  knows a version that fixes one of them.
+
+Like the numbers, all of this is only about the entities whose findings you may
+see. A CVE that only others have is "not open", the same as one that nobody has.
+
+![The page of a CVE](docs/cve.png)
 
 ### Policies
 

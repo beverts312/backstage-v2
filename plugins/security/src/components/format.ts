@@ -7,6 +7,7 @@ import {
   PolicyTarget,
   PostureSummary,
   PolicyStatus,
+  VulnerabilityFix,
   VulnerabilitySeverity,
   VulnerabilitySeverityCounts,
 } from '@beverts312/backstage-plugin-security-common';
@@ -40,6 +41,17 @@ export const SEVERITIES: Record<
   low: { label: 'Low', color: 'secondary' },
   unknown: { label: 'Unknown', color: 'secondary' },
 };
+
+export const FIXES: Record<VulnerabilityFix, { label: string; color?: Color }> =
+  {
+    all: { label: 'Available' },
+    some: { label: 'For some packages', color: 'warning' },
+    none: { label: 'No known fix', color: 'secondary' },
+  };
+
+/** `1 entity`, `2 entities` */
+export const countOf = (count: number, one: string, many: string) =>
+  `${count} ${count === 1 ? one : many}`;
 
 export const STATES: Record<PolicyState, { label: string; color?: Color }> = {
   draft: { label: 'Draft', color: 'secondary' },

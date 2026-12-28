@@ -18,6 +18,18 @@ export const entitiesRouteRef = createSubRouteRef({
   path: '/entities',
 });
 
+/** The CVEs, with filters. */
+export const vulnerabilitiesRouteRef = createSubRouteRef({
+  parent: rootRouteRef,
+  path: '/vulnerabilities',
+});
+
+/** One CVE. */
+export const vulnerabilityRouteRef = createSubRouteRef({
+  parent: rootRouteRef,
+  path: '/vulnerabilities/:vulnerabilityId',
+});
+
 /** The policies. */
 export const policiesRouteRef = createSubRouteRef({
   parent: rootRouteRef,
