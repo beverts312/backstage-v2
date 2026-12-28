@@ -1,4 +1,7 @@
-import { TemporalWorkflowStatus } from '@beverts312/backstage-plugin-temporal-common';
+import {
+  TemporalWorkflowRun,
+  TemporalWorkflowStatus,
+} from '@beverts312/backstage-plugin-temporal-common';
 
 export const STATUSES: Record<
   TemporalWorkflowStatus,
@@ -46,6 +49,13 @@ export function formatDuration(seconds: number): string {
     .join(' ');
 }
 
+/** How long a run took. Empty while it runs. */
+export function durationOf({ startTime, closeTime }: TemporalWorkflowRun) {
+  return startTime && closeTime
+    ? formatDuration((Date.parse(closeTime) - Date.parse(startTime)) / 1000)
+    : '';
+}
+
 export function formatRetention(seconds: number | undefined): string {
   if (!seconds) {
     return '';
@@ -55,4 +65,8 @@ export function formatRetention(seconds: number | undefined): string {
     return days === 1 ? '1 day' : `${days} days`;
   }
   return formatDuration(seconds);
+}
+
+export function formatSize(bytes: number): string {
+  return bytes < 1024 ? `${bytes} bytes` : `${Math.round(bytes / 1024)} KB`;
 }

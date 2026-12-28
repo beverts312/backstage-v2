@@ -1,11 +1,22 @@
 import { ResponseError } from '@backstage/errors';
 import {
   AppRootElementBlueprint,
+  createFrontendModule,
   useAppLocation,
 } from '@backstage/frontend-plugin-api';
 import { renderTestApp } from '@backstage/frontend-test-utils';
+import { AppRootWrapperBlueprint } from '@backstage/plugin-app-react';
+import { catalogApiRef, entityRouteRef } from '@backstage/plugin-catalog-react';
+import { catalogApiMock } from '@backstage/plugin-catalog-react/testUtils';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
+import { permissionApiRef } from '@backstage/plugin-permission-react';
+import {
+  TemporalWorkflowRunDetail,
+  TemporalWorkflowStatus,
+} from '@beverts312/backstage-plugin-temporal-common';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { SWRConfig } from 'swr';
 import { TemporalApi, temporalApiRef } from './api';
 import { temporalPage } from './plugin';
 
@@ -19,12 +30,21 @@ const namespace = (name: string, more = {}) => ({
 });
 const run = (workflowId: string, more = {}) => ({
   workflowId,
-  runId: `run-${workflowId}`,
+  runId: `run-${workflowId.length}`,
   workflowType: 'greet',
   status: 'completed' as const,
   taskQueue: 'samples',
   startTime: '2026-12-01T00:00:00.000Z',
   closeTime: '2026-12-01T00:01:05.000Z',
+  ...more,
+});
+
+const detail = (
+  more: Partial<TemporalWorkflowRunDetail> = {},
+): TemporalWorkflowRunDetail => ({
+  ...run('one'),
+  pendingActivities: [],
+  uiUrl: 'http://ui/one',
   ...more,
 });
 
@@ -41,13 +61,33 @@ const failure = async (status: number, message = 'It broke') => {
 };
 const never = () => new Promise<never>(() => {});
 
+/** Permissions are cached, which mustn't be between tests. */
+const ownCache = createFrontendModule({
+  pluginId: 'app',
+  extensions: [
+    AppRootWrapperBlueprint.make({
+      params: {
+        component: ({ children }) => (
+          <SWRConfig value={{ provider: () => new Map() }}>
+            {children}
+          </SWRConfig>
+        ),
+      },
+    }),
+  ],
+});
+
 let location: { pathname: string; search: string };
 function Location() {
   location = useAppLocation();
   return null;
 }
 
-function render(path: string, api: Partial<TemporalApi> = {}) {
+function render(
+  path: string,
+  api: Partial<TemporalApi> = {},
+  mayReadPayloads = true,
+) {
   const temporalApi: TemporalApi = {
     listNamespaces: async () => ({
       connections: [{ name: 'local' }],
@@ -55,18 +95,39 @@ function render(path: string, api: Partial<TemporalApi> = {}) {
     }),
     getNamespace: async name => namespace(name),
     listWorkflowRuns: async () => ({ items: [run('one')] }),
+    getWorkflowRun: async (_, { workflowId }) => detail({ workflowId }),
+    getWorkflowRunPayloads: async () => ({ input: [], memo: {} }),
     ...api,
   };
   const listWorkflowRuns = jest.spyOn(temporalApi, 'listWorkflowRuns');
+  const getWorkflowRun = jest.spyOn(temporalApi, 'getWorkflowRun');
+  const getPayloads = jest.spyOn(temporalApi, 'getWorkflowRunPayloads');
   renderTestApp({
+    features: [ownCache],
     extensions: [
       temporalPage,
       AppRootElementBlueprint.make({ params: { element: <Location /> } }),
     ],
-    apis: [[temporalApiRef, temporalApi]],
+    apis: [
+      [temporalApiRef, temporalApi],
+      [catalogApiRef, catalogApiMock()],
+      [
+        permissionApiRef,
+        {
+          authorize: async () => ({
+            result: mayReadPayloads
+              ? AuthorizeResult.ALLOW
+              : AuthorizeResult.DENY,
+          }),
+        },
+      ],
+    ],
+    mountedRoutes: {
+      '/catalog/:namespace/:kind/:name': entityRouteRef,
+    },
     initialRouteEntries: [path],
   } as Parameters<typeof renderTestApp>[0]);
-  return { listWorkflowRuns };
+  return { listWorkflowRuns, getWorkflowRun, getPayloads };
 }
 
 const WORKFLOWS = '/temporal/default/workflows';
@@ -151,6 +212,10 @@ describe('workflow runs', () => {
     for (const text of ['Completed', 'greet', 'samples', '1m 5s']) {
       expect(row.getByText(text)).toBeInTheDocument();
     }
+    expect(row.getByRole('link', { name: 'one' })).toHaveAttribute(
+      'href',
+      `${WORKFLOWS}/one/run-3`,
+    );
     expect(location.pathname).toBe(WORKFLOWS);
     expect(api.listWorkflowRuns).toHaveBeenCalledWith('default', {});
     expect(
@@ -270,6 +335,194 @@ describe('workflow runs', () => {
     await screen.findByText('page-0');
     expect(location.search).toBe('?taskQueue=q');
     expect(button('Previous page')).toBeDisabled();
+  });
+});
+
+const valueOf = (label: string) =>
+  screen.getByText(label).closest('dt')!.nextElementSibling;
+
+describe('workflow run', () => {
+  const RUN = `${WORKFLOWS}/a%2Fb/run-1`;
+  const REF = { workflowId: 'a/b', runId: 'run-1' };
+
+  it('shows where it came from', async () => {
+    const api = render(RUN, {
+      getWorkflowRun: async () =>
+        detail({
+          parent: { workflowId: 'mother', runId: 'run-0' },
+          initiator: {
+            user: 'user:default/alice',
+            template: 'not a ref',
+            taskId: 'task-1',
+          },
+        }),
+    });
+    expect(await screen.findByText('1m 5s')).toBeInTheDocument();
+    expect(api.getWorkflowRun).toHaveBeenCalledWith('default', REF);
+    expect(screen.getByRole('heading', { name: 'a/b' })).toBeInTheDocument();
+    expect(valueOf('Type')).toHaveTextContent('greet');
+    expect(valueOf('Task queue')).toHaveTextContent('samples');
+    expect(screen.getByRole('link', { name: 'mother' })).toHaveAttribute(
+      'href',
+      `${WORKFLOWS}/mother/run-0`,
+    );
+    expect(
+      within(valueOf('Started by') as HTMLElement).getByRole('link'),
+    ).toHaveAttribute('href', '/catalog/default/user/alice');
+    expect(valueOf('Template')).toHaveTextContent('not a ref');
+    // The scaffolder isn't in this app.
+    expect(valueOf('Scaffolder task')).toHaveTextContent('task-1');
+    expect(
+      screen.getByRole('link', { name: /Open in Temporal/ }),
+    ).toHaveAttribute('href', 'http://ui/one');
+  });
+
+  it.each<[TemporalWorkflowStatus, string, boolean]>([
+    ['running', 'Running', false],
+    ['completed', 'Completed', true],
+    ['failed', 'Failed', false],
+    ['canceled', 'Canceled', false],
+    ['terminated', 'Terminated', false],
+    ['timed-out', 'Timed out', false],
+    ['continued-as-new', 'Continued as new', false],
+    ['paused', 'Paused', false],
+  ])('shows a run that is %s', async (status, label, hasResult) => {
+    render(RUN, { getWorkflowRun: async () => detail({ status }) });
+    expect(await screen.findByText(label)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Input' })).toBeVisible();
+    expect(!!screen.queryByRole('button', { name: 'Result' })).toBe(hasResult);
+    expect(screen.queryByText('Pending activities')).toBeNull();
+    expect(screen.queryByText('Started by')).toBeNull();
+  });
+
+  it('says why it failed', async () => {
+    render(RUN, {
+      getWorkflowRun: async () =>
+        detail({
+          status: 'failed',
+          failure: [
+            { message: 'Activity failed' },
+            { message: 'No route', type: 'NetworkError' },
+          ],
+        }),
+    });
+    expect(await screen.findByText('Activity failed')).toBeInTheDocument();
+    expect(
+      screen.getByText('Caused by: NetworkError: No route'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows what it waits for', async () => {
+    render(RUN, {
+      getWorkflowRun: async () =>
+        detail({
+          status: 'running',
+          closeTime: undefined,
+          pendingActivities: [
+            {
+              activityId: '7',
+              activityType: 'import',
+              state: 'scheduled',
+              attempt: 2,
+              maximumAttempts: 5,
+              lastFailure: [{ message: 'Too slow' }],
+            },
+          ],
+        }),
+    });
+    const activity = within(
+      await screen.findByRole('region', { name: 'import (7)' }),
+    );
+    for (const text of ['Waiting to start', '2 of 5', 'Too slow']) {
+      expect(activity.getByText(text)).toBeInTheDocument();
+    }
+    expect(screen.queryByText('Closed')).toBeNull();
+    expect(screen.queryByText('Duration')).toBeNull();
+  });
+
+  it('loads input and result once, when opened', async () => {
+    const json = (value: unknown) => ({
+      encoding: 'json/plain',
+      sizeBytes: 9,
+      value,
+    });
+    const api = render(RUN, {
+      getWorkflowRunPayloads: async () => ({
+        input: [
+          json({ name: 'Ada' }),
+          {
+            encoding: 'binary/encrypted',
+            sizeBytes: 2048,
+            omitted: 'not-json' as const,
+          },
+        ],
+        result: [json(null)],
+        memo: {},
+      }),
+    });
+    const input = await screen.findByRole('button', { name: 'Input' });
+    expect(api.getPayloads).not.toHaveBeenCalled();
+    await userEvent.click(input);
+    expect(await screen.findByText(/"name": "Ada"/)).toBeVisible();
+    expect(
+      screen.getByText('Not JSON, but binary/encrypted (2 KB)'),
+    ).toBeVisible();
+    await userEvent.click(button('Result'));
+    expect(screen.getByText('null')).toBeVisible();
+    await userEvent.click(button('Memo'));
+    expect(screen.getByText('None')).toBeVisible();
+    expect(api.getPayloads.mock.calls).toEqual([
+      ['default', expect.objectContaining({ runId: 'run-3' })],
+    ]);
+  });
+
+  it('says when they can not be loaded', async () => {
+    render(RUN, { getWorkflowRunPayloads: () => failure(503) });
+    await userEvent.click(await screen.findByRole('button', { name: 'Input' }));
+    expect(
+      (await screen.findAllByText("Temporal can't be reached"))[0],
+    ).toBeVisible();
+  });
+
+  it('has no input or result without the permission', async () => {
+    const api = render(RUN, {}, false);
+    await screen.findByText('Completed');
+    // The permission is asked for after that.
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(screen.queryByRole('button', { name: 'Input' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Result' })).toBeNull();
+    expect(api.getPayloads).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [403, 'You are not allowed to see this workflow run'],
+    [404, /is not in Temporal/],
+    [503, "Temporal can't be reached"],
+  ])('says why there is nothing on a %d', async (status, text) => {
+    render(RUN, { getWorkflowRun: () => failure(status) });
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it('opens from the list, whatever is in its ID', async () => {
+    const workflowId = 'a/b 100%/ü?#';
+    const api = render(WORKFLOWS, {
+      listWorkflowRuns: async () => ({ items: [run(workflowId)] }),
+    });
+    await userEvent.click(
+      await screen.findByRole('link', { name: workflowId }),
+    );
+    await screen.findByText('Overview');
+    expect(api.getWorkflowRun).toHaveBeenCalledWith('default', {
+      workflowId,
+      runId: 'run-12',
+    });
+  });
+
+  it('shows that it is loading', async () => {
+    render(RUN, { getWorkflowRun: never });
+    expect(
+      await screen.findByRole('status', { name: 'Loading' }),
+    ).toBeInTheDocument();
   });
 });
 

@@ -6205,6 +6205,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-temporal@workspace:plugins/temporal"
   dependencies:
+    "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/cli": "npm:^0.36.8"
     "@backstage/core-components": "npm:^0.18.16"
     "@backstage/errors": "npm:^1.4.0"
@@ -6212,7 +6213,11 @@ __metadata:
     "@backstage/frontend-plugin-api": "npm:^1.0.0"
     "@backstage/frontend-test-utils": "npm:^1.0.0"
     "@backstage/plugin-app-react": "npm:^0.3.0"
+    "@backstage/plugin-catalog": "npm:^2.1.0"
+    "@backstage/plugin-catalog-react": "npm:^4.0.0"
     "@backstage/plugin-permission-common": "npm:^0.9.13"
+    "@backstage/plugin-permission-react": "npm:^0.5.7"
+    "@backstage/plugin-scaffolder": "npm:^1.41.0"
     "@backstage/ui": "npm:^0.20.0"
     "@beverts312/backstage-plugin-temporal-common": "workspace:^"
     "@internationalized/date": "npm:^3.12.4"
@@ -6223,6 +6228,7 @@ __metadata:
     "@testing-library/user-event": "npm:^14.0.0"
     react: "npm:^18.0.0"
     react-router-dom: "npm:^6.30.2"
+    swr: "npm:^2.0.0"
   peerDependencies:
     react: ^18.0.0
     react-router-dom: ^6.30.2

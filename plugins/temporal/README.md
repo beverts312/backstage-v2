@@ -10,7 +10,14 @@ workflow runs in them. Built on the new frontend system.
 - A namespace has its **workflow runs**, with filters for the status, workflow
   type, ID, task queue, schedule and start time. The filters and page are in the
   URL, so you can share what you see.
+- A **run** has its status, why it failed, the activities it is waiting for, and
+  who started it from which software template. Its input, result and memo only
+  show to users with `temporal.workflow.payload.read`, and are loaded when they
+  are opened, which is an audit event. For the event history, use **Open in
+  Temporal**.
 - Its **schedules** can't be shown yet.
+
+![A workflow run](docs/run.png)
 
 Runs don't update by themselves: use **Refresh**.
 
