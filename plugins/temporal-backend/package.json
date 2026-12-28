@@ -19,6 +19,7 @@
     "role": "backend-plugin",
     "pluginId": "temporal",
     "pluginPackages": [
+      "@beverts312/backstage-plugin-temporal",
       "@beverts312/backstage-plugin-temporal-backend",
       "@beverts312/backstage-plugin-temporal-common",
       "@beverts312/backstage-plugin-temporal-node"

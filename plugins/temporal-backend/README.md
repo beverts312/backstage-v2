@@ -3,7 +3,9 @@
 The backend of the Temporal plugin. It lets users browse the self-hosted
 [Temporal](https://temporal.io) clusters in the app config.
 
-It is only an API so far. The pages to browse Temporal are planned in [#138](https://github.com/beverts312/backstage-v2/issues/138).
+[temporal](../temporal/README.md) has the pages for it. They don't show schedules
+or the details of a run yet, which are planned in
+[#138](https://github.com/beverts312/backstage-v2/issues/138).
 
 ## Installation
 
