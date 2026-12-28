@@ -33,6 +33,13 @@ export interface Config {
      */
     admins?: string[];
   };
+  nest?: {
+    /**
+     * User or group entity refs whose members may control Nest thermostats.
+     * Every signed-in user may see their state.
+     */
+    admins?: string[];
+  };
   security?: {
     /**
      * User or group entity refs whose members may see the findings, CVEs and

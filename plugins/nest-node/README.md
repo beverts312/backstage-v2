@@ -26,7 +26,7 @@ env.registerInit({
 ```
 
 **The service does not check permissions.** A plugin that lets users change
-thermostats has to do that itself.
+thermostats has to do that itself, with the permissions in `nest-common`.
 
 - Temperatures are in Celsius. `nest-common` converts them to what a thermostat
   shows.
