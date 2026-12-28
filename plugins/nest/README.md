@@ -20,6 +20,18 @@ an account as [nest-node](../nest-node/README.md) explains.
 For live updates, install `@backstage/plugin-signals` and its backend too. Without
 them, the state is refreshed every 30 seconds.
 
+## The page
+
+![All thermostats on one page](docs/page.png)
+
+`/nest` has all thermostats with the same readings and controls, a filter by name or
+room, and links to their entities. To leave it out, add `page:nest: false` to
+`app.extensions` in the app config.
+
+Leaving it open costs nothing at Google when `nest.events` is set up: open pages share
+what the backend knows. Without events, the backend reads the thermostats again at most
+every 30 seconds while a page is open, however many there are.
+
 ## The card
 
 `entity-card:nest/controls` is on the entity page of every Nest thermostat. It shows
@@ -40,5 +52,5 @@ To use the same controls elsewhere, there is `NestControls`, which takes a `devi
 ## Development
 
 Run `yarn start` in [`packages/dev-backend`](../../packages/dev-backend/README.md#fake-nest-account),
-which has a fake account, and `yarn start` here. Then open
+which has a fake account, and `yarn start` here. Then open `/nest`, or
 `/catalog/default/resource/nest-thermostat-e28aca15ff7e`.

@@ -7,4 +7,4 @@
 export { nestPlugin as default } from './plugin';
 export { nestApiRef, NestClient } from './api';
 export type { NestApi } from './api';
-export { NestControls, NestControlsCard } from './components';
+export { NestControls, NestControlsCard, NestPage } from './components';

@@ -54,8 +54,8 @@ const devSignals = createFrontendModule({
 });
 
 // Run `yarn start` in packages/dev-backend alongside: it has a fake Nest
-// account, entities for its thermostats, and mock users. Open a thermostat, such
-// as /catalog/default/resource/nest-thermostat-e28aca15ff7e.
+// account, entities for its thermostats, and mock users. Open /nest, or a
+// thermostat, such as /catalog/default/resource/nest-thermostat-e28aca15ff7e.
 createDevApp({
   features: [plugin, catalogPlugin, signalsPlugin, devSignals, devSignIn],
 });

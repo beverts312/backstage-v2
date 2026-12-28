@@ -263,6 +263,17 @@ describe('NestControlsCard', () => {
     expect(button('Heat to: higher')).toBeDisabled();
   });
 
+  it.each([
+    [
+      { mode: 'off' as const, heatCelsius: undefined },
+      'The thermostat is off.',
+    ],
+    [{ eco: true }, 'Eco keeps its own temperatures.'],
+  ])('gives no advice that cannot be followed for %j', async (state, text) => {
+    await render({ state, allowed: false });
+    expect(await screen.findByText(text)).toBeVisible();
+  });
+
   it('only has what the thermostat supports', async () => {
     await render({ thermostat: { modes: ['heat', 'off'], eco: false } });
     expect(await screen.findAllByRole('radio')).toHaveLength(2);

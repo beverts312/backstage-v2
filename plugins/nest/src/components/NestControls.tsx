@@ -9,10 +9,7 @@ import {
   ToggleButton,
   ToggleButtonGroup,
 } from '@backstage/ui';
-import {
-  LightLoadError,
-  LightTexts,
-} from '@beverts312/backstage-plugin-lights-react';
+import { LightLoadError } from '@beverts312/backstage-plugin-lights-react';
 import {
   NestMode,
   NestState,
@@ -23,19 +20,7 @@ import {
 } from '@beverts312/backstage-plugin-nest-common';
 import { useThermostat } from '../useThermostat';
 import { formatTemperature, TargetControl } from './TargetControl';
-
-const TEXTS: LightTexts = {
-  unreachable: '',
-  offline: {
-    title: 'Nest is not available',
-    description: 'The controls come back when it is.',
-  },
-  notFound: {
-    title: 'Not found in the Nest account',
-    description:
-      'It may have been removed in the app, or the account is no longer connected.',
-  },
-};
+import { NEST_TEXTS } from './texts';
 
 const MODES: Record<NestMode, string> = {
   heat: 'Heat',
@@ -53,13 +38,20 @@ const ACTIVITY = {
 /** Limits in °C can be a little off after rounding to °F. */
 const TOLERANCE = 0.05;
 
-/** Why no temperature can be set now, if so. */
-function whyNoTarget(state: NestState): string | undefined {
+/** Why no temperature can be set now, if so, and what to do if they can. */
+function whyNoTarget(
+  state: NestState,
+  isDisabled: boolean,
+): string | undefined {
   if (state.mode === 'off') {
-    return 'The thermostat is off. Choose another mode to set a temperature.';
+    return isDisabled
+      ? 'The thermostat is off.'
+      : 'The thermostat is off. Choose another mode to set a temperature.';
   }
   if (state.eco) {
-    return 'Eco keeps its own temperatures. Turn it off to set a temperature.';
+    return isDisabled
+      ? 'Eco keeps its own temperatures.'
+      : 'Eco keeps its own temperatures. Turn it off to set a temperature.';
   }
   return undefined;
 }
@@ -93,7 +85,7 @@ function Targets(props: {
   const { thermostat, isDisabled, onChange } = props;
   const { limits, scale, state } = thermostat;
   const { heatCelsius, coolCelsius, mode } = state;
-  const reason = whyNoTarget(state);
+  const reason = whyNoTarget(state, isDisabled);
   if (mode === 'off') {
     return <Text color="secondary">{reason}</Text>;
   }
@@ -150,13 +142,15 @@ export function NestControls(props: {
   deviceId: string;
   /** Shown until the current state is loaded. */
   initial?: NestThermostatWithState;
+  /** `compact` is for lists, which say once that they are read-only. */
+  variant?: 'default' | 'compact';
 }) {
   const { snapshot, change } = useThermostat(props.deviceId, props.initial);
   const permission = usePermission({ permission: nestStateControlPermission });
   const { thermostat, loadError, changeError } = snapshot;
 
   if (loadError) {
-    return <LightLoadError error={loadError} texts={TEXTS} />;
+    return <LightLoadError error={loadError} texts={NEST_TEXTS} />;
   }
   if (!thermostat) {
     return (
@@ -227,11 +221,13 @@ export function NestControls(props: {
           onChange={eco => change({ eco })}
         />
       )}
-      {!permission.loading && !permission.allowed && (
-        <Text variant="body-small" color="secondary">
-          You can see this, but not control it.
-        </Text>
-      )}
+      {props.variant !== 'compact' &&
+        !permission.loading &&
+        !permission.allowed && (
+          <Text variant="body-small" color="secondary">
+            You can see this, but not control it.
+          </Text>
+        )}
     </Flex>
   );
 }

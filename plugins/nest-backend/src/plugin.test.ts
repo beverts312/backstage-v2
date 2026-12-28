@@ -224,6 +224,27 @@ describe('nestPlugin', () => {
     expect((await app.get(HEAT_COOL)).body.state.eco).toBe(true);
   });
 
+  it('asks Google for nothing more while pages are open', async () => {
+    const { app } = await start({ events: true });
+    const handle = jest.spyOn(fake as any, 'handle');
+    // For events, it asks all the time, with or without pages.
+    const asked = () =>
+      handle.mock.calls
+        .map(([{ url }]: any) => url as string)
+        .filter(url => !url.includes(':pull'));
+    await app.get(LIST).expect(200);
+    const before = asked().length;
+    expect(before).toBeGreaterThan(0);
+    for (let i = 0; i < 20; i++) {
+      await Promise.all(
+        [LIST, HEAT_COOL, HEAT_ONLY, OFFLINE].map(url =>
+          app.get(url).expect(200),
+        ),
+      );
+    }
+    expect(asked()).toHaveLength(before);
+  });
+
   it('goes on after a signal that could not be sent', async () => {
     let emit!: (event: NestEvent) => void;
     const { publish } = await start({
