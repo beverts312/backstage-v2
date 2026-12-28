@@ -1,0 +1,41 @@
+name: E2E Ubiquiti
+
+on:
+  pull_request:
+    # The plugin, the workspace packages it needs and its fixtures. Keep this
+    # up to date when it gets another workspace dependency.
+    paths: &paths
+      - 'plugins/ubiquiti/**'
+      - 'plugins/ubiquiti-*/**'
+      - 'plugins/catalog-backend-module-ubiquiti/**'
+      - 'plugins/catalog-repo-node/**'
+      - 'plugins/places-common/**'
+      - 'packages/dev-backend/src/seed/unifiFixtures.ts'
+      - 'packages/dev-backend/src/seed/githubFixtures.ts'
+      - 'packages/dev-backend/examples/ubiquiti-associations.yaml'
+      - 'packages/dev-backend/examples/catalog-repo.yaml'
+      # The tests associate the Hue bridge with a site.
+      - 'plugins/hue-common/**'
+      - 'plugins/hue-node/**'
+      - 'plugins/catalog-backend-module-hue/**'
+      - 'plugins/lights-common/**'
+      - 'packages/dev-backend/src/seed/hueFixtures.ts'
+      - '.github/workflows/e2e-ubiquiti.yml'
+      - '.github/workflows/e2e.yml'
+      - '!**/*.md'
+  push:
+    branches: [main]
+    paths: *paths
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    uses: ./.github/workflows/e2e.yml
+    with:
+      plugin: ubiquiti

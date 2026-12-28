@@ -1,0 +1,32 @@
+name: E2E Hue
+
+on:
+  pull_request:
+    # The plugin, the workspace packages it needs and its fixtures. Keep this
+    # up to date when it gets another workspace dependency.
+    paths: &paths
+      - 'plugins/hue/**'
+      - 'plugins/hue-*/**'
+      - 'plugins/catalog-backend-module-hue/**'
+      - 'plugins/lights-*/**'
+      - 'packages/dev-backend/src/seed/hueFixtures.ts'
+      - 'packages/dev-backend/examples/hue-*.yaml'
+      - '.github/workflows/e2e-hue.yml'
+      - '.github/workflows/e2e.yml'
+      - '!**/*.md'
+  push:
+    branches: [main]
+    paths: *paths
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    uses: ./.github/workflows/e2e.yml
+    with:
+      plugin: hue
