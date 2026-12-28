@@ -7,16 +7,18 @@ import catalogPlugin from '@backstage/plugin-catalog/alpha';
 
 import plugin from '../src';
 import { contentsLayer, statusLayer } from './layers';
+import { deskSection } from './sections';
 
 /**
- * Floor plans of made-up places, which need no backend, and layers for the
- * entity pages.
+ * Floor plans of made-up places, which need no backend, and layers and a
+ * room section for the entity pages.
  */
 const examples = createFrontendPlugin({
   pluginId: 'places-examples',
   extensions: [
     contentsLayer,
     statusLayer,
+    deskSection,
     PageBlueprint.make({
       params: {
         path: '/',

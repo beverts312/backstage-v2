@@ -6,7 +6,7 @@ import {
 import { useState } from 'react';
 import { FloorPlanItem, FloorPlanProps } from '../FloorPlan';
 import { Switch } from './Switch';
-import { useSearchParam } from './useSearchParam';
+import { useUrlState } from './useUrlState';
 
 const NONE = 'none';
 const NO_ITEMS: FloorPlanItem[] = [];
@@ -33,7 +33,8 @@ export function usePlanLayer(
   layers: PlanLayer[],
   plan: Pick<FloorPlanProps, 'rooms' | 'items'>,
 ) {
-  const [id, setId] = useSearchParam('layer');
+  const url = useUrlState();
+  const id = url.get('layer');
   const [data, setData] = useState<PlanLayerData>();
   const rooms = useSameList(plan.rooms);
   const items = useSameList(plan.items ?? NO_ITEMS);
@@ -48,7 +49,9 @@ export function usePlanLayer(
         label="Layer"
         options={[{ id: NONE, title: 'None' }, ...layers]}
         selected={selected?.id ?? NONE}
-        onChange={next => setId(next === NONE ? undefined : next)}
+        onChange={next =>
+          url.replace({ layer: next === NONE ? undefined : next })
+        }
       />
       {selected && (
         <selected.Reporter

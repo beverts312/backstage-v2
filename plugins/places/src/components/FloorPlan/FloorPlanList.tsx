@@ -13,13 +13,15 @@ function Name(props: { title: string; href?: string; weight?: 'bold' }) {
   );
 }
 
-function Description(props: { mark?: PlanMark }) {
+/** What the layer that is on says of a room or item. */
+export function Description(props: { mark?: PlanMark }) {
   return props.mark ? (
     <Text variant="body-small">{props.mark.description}</Text>
   ) : null;
 }
 
-function Items(props: {
+/** Things in a room or on a floor, with links to them. */
+export function Items(props: {
   label: string;
   items: FloorPlanItem[];
   /** Whether the room or floor they are in is drawn. */
@@ -68,7 +70,7 @@ export function FloorPlanList(props: FloorPlanProps) {
   return (
     <Flex direction="column" gap="4" role="group" aria-label={label}>
       {rooms.map(room => (
-        <div key={room.ref}>
+        <div key={room.ref} data-room={room.ref}>
           <Flex align="baseline" gap="2">
             <Text as="h3">
               <Name title={room.title} href={room.href} weight="bold" />

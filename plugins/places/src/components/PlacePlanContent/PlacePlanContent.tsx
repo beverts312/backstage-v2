@@ -1,4 +1,8 @@
-import { Entity } from '@backstage/catalog-model';
+import {
+  DEFAULT_NAMESPACE,
+  Entity,
+  parseEntityRef,
+} from '@backstage/catalog-model';
 import { useApi } from '@backstage/frontend-plugin-api';
 import {
   catalogApiRef,
@@ -6,44 +10,30 @@ import {
   useEntity,
   useEntityRefLink,
 } from '@backstage/plugin-catalog-react';
-import { Alert, Card, CardBody, Flex, Grid, Skeleton } from '@backstage/ui';
+import { Alert, Flex, Skeleton } from '@backstage/ui';
 import {
   BuildingSpec,
   RoomSpec,
   getPlaceSpec,
 } from '@beverts312/backstage-plugin-places-common';
-import { PlanLayer } from '@beverts312/backstage-plugin-places-react';
 import { ReactNode } from 'react';
 import useAsync from 'react-use/lib/useAsync';
 import { getBuildingContents, getRoomContents } from '../../api';
-import { FloorPlan, FloorPlanList, FloorPlanProps } from '../FloorPlan';
 import { InvalidPlace } from '../InvalidPlace';
+import { PlanExtensions, PlanWithList } from './PlanWithList';
 import { Switch } from './Switch';
-import { usePlanLayer } from './usePlanLayer';
-import { useSearchParam } from './useSearchParam';
+import { useUrlState } from './useUrlState';
 
-function PlanWithList(props: FloorPlanProps & { layers: PlanLayer[] }) {
-  const { layers, ...plan } = props;
-  const { layer, controls } = usePlanLayer(layers, plan);
-  return (
-    <Card>
-      <CardBody>
-        {controls}
-        <Grid.Root columns={{ initial: '1', md: '3' }} gap="4">
-          <Grid.Item colSpan={{ initial: '1', md: '2' }}>
-            <FloorPlan {...plan} layer={layer} />
-          </Grid.Item>
-          <Grid.Item>
-            <FloorPlanList
-              {...plan}
-              layer={layer}
-              label={`Everything in ${plan.label}`}
-            />
-          </Grid.Item>
-        </Grid.Root>
-      </CardBody>
-    </Card>
-  );
+/**
+ * How the URL names a room of a building: by its name, with the namespace if it
+ * isn't the building's.
+ */
+function roomParamOf(ref: string, building: Entity): string {
+  const { namespace, name } = parseEntityRef(ref);
+  const own = building.metadata.namespace ?? DEFAULT_NAMESPACE;
+  return namespace === own.toLocaleLowerCase('en-US')
+    ? name
+    : `${namespace}/${name}`;
 }
 
 function Loaded<T>(props: {
@@ -77,12 +67,12 @@ function Loaded<T>(props: {
 function BuildingPlan(props: {
   entity: Entity;
   spec: BuildingSpec;
-  layers: PlanLayer[];
+  extensions: PlanExtensions;
 }) {
-  const { entity, spec, layers } = props;
+  const { entity, spec, extensions } = props;
   const catalogApi = useApi(catalogApiRef);
   const hrefOf = useEntityRefLink();
-  const [floorId, setFloor] = useSearchParam('floor');
+  const url = useUrlState();
   const state = useAsync(
     () => getBuildingContents(catalogApi, entity, spec, hrefOf),
     [catalogApi, entity, hrefOf],
@@ -92,7 +82,15 @@ function BuildingPlan(props: {
   return (
     <Loaded state={state}>
       {({ floors, elsewhere, misplaced }) => {
-        const floor = floors.find(({ id }) => id === floorId) ?? floors[0];
+        const roomParam = url.get('room');
+        const isSelected = ({ ref }: { ref: string }) =>
+          roomParam !== undefined && roomParamOf(ref, entity) === roomParam;
+        // A room is on one floor, so it decides if both are in the URL.
+        const floor =
+          floors.find(({ rooms }) => rooms.some(isSelected)) ??
+          floors.find(({ id }) => id === url.get('floor')) ??
+          floors[0];
+        const rooms = [...(floor?.rooms ?? []), ...elsewhere.rooms];
         return (
           <Flex direction="column" gap="4">
             {misplaced.length > 0 && (
@@ -110,16 +108,26 @@ function BuildingPlan(props: {
                 label="Floor"
                 options={floors}
                 selected={floor.id}
-                onChange={setFloor}
+                onChange={id => url.replace({ floor: id, room: undefined })}
               />
             )}
             <PlanWithList
               // Another floor starts zoomed out.
               key={floor?.id}
               label={floor ? `${title}, ${floor.title}` : title}
-              rooms={[...(floor?.rooms ?? []), ...elsewhere.rooms]}
+              rooms={rooms}
               items={[...(floor?.items ?? []), ...elsewhere.items]}
-              layers={layers}
+              {...extensions}
+              selection={{
+                selected: rooms.find(isSelected)?.ref,
+                hrefOf: ref =>
+                  url.hrefWith({
+                    room: roomParamOf(ref, entity),
+                    floor: floor?.id,
+                  }),
+                onClose: () =>
+                  url.replace({ room: undefined, floor: floor?.id }),
+              }}
             />
           </Flex>
         );
@@ -131,9 +139,9 @@ function BuildingPlan(props: {
 function RoomPlan(props: {
   entity: Entity;
   spec: RoomSpec;
-  layers: PlanLayer[];
+  extensions: PlanExtensions;
 }) {
-  const { entity, spec, layers } = props;
+  const { entity, spec, extensions } = props;
   const catalogApi = useApi(catalogApiRef);
   const hrefOf = useEntityRefLink();
   const state = useAsync(
@@ -143,15 +151,14 @@ function RoomPlan(props: {
   return (
     <Loaded state={state}>
       {room => (
-        <PlanWithList label={room.title} rooms={[room]} layers={layers} />
+        <PlanWithList label={room.title} rooms={[room]} {...extensions} />
       )}
     </Loaded>
   );
 }
 
 /** The floor plans of a building, or of a room, and all that is in it. */
-export function PlacePlanContent(props: { layers: PlanLayer[] }) {
-  const { layers } = props;
+export function PlacePlanContent(props: PlanExtensions) {
   const { entity } = useEntity();
   const parsed = getPlaceSpec(entity);
   if (!parsed) {
@@ -161,8 +168,8 @@ export function PlacePlanContent(props: { layers: PlanLayer[] }) {
     return <InvalidPlace errors={parsed.errors} />;
   }
   return parsed.data.type === 'building' ? (
-    <BuildingPlan entity={entity} spec={parsed.data} layers={layers} />
+    <BuildingPlan entity={entity} spec={parsed.data} extensions={props} />
   ) : (
-    <RoomPlan entity={entity} spec={parsed.data} layers={layers} />
+    <RoomPlan entity={entity} spec={parsed.data} extensions={props} />
   );
 }

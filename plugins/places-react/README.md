@@ -65,6 +65,39 @@ The layer's ID in the URL is `<plugin ID>/<name>`, as in
 `?layer=my-plugin/windows`. Its extension is `plan-layer:my-plugin/windows`, whose
 `title` can be changed under `app.extensions`.
 
+## Adding a section to the room panel
+
+Selecting a room on the plan of a building opens a panel about it. A section is
+shown there first, whichever layer is on:
+
+```tsx
+import { RoomSectionBlueprint } from '@beverts312/backstage-plugin-places-react';
+
+const windowsSection = RoomSectionBlueprint.make({
+  name: 'windows',
+  params: {
+    loader: () => import('./WindowsSection').then(m => m.WindowsSection),
+  },
+});
+```
+
+```tsx
+export function WindowsSection({ room }: RoomSectionProps) {
+  const windows = useWindows(room.ref);
+  return windows.length ? (
+    <div>
+      <Text as="h4" weight="bold">
+        Windows
+      </Text>
+      …
+    </div>
+  ) : null;
+}
+```
+
+It gets the room and what is in it. Return `null` for rooms there is nothing to
+say of. If it throws, the rest of the panel still works.
+
 ## Data
 
 | Field       |                                                                                                                              |

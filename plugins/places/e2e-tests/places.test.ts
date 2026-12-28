@@ -34,6 +34,15 @@ test.describe('places', () => {
     await ground
       .getByRole('link', { name: 'Office', exact: true })
       .click({ position: { x: 20, y: 10 } });
+    await expect(page).toHaveURL(/room=example-house-office/);
+    const panel = page.getByRole('region', { name: 'Office' });
+    await expect(panel).toBeFocused();
+    await expect(panel.getByText('A desk is here')).toBeVisible();
+    await expect(panel.getByRole('link', { name: 'Printer' })).toBeVisible();
+    await page.goBack();
+    await expect(panel).toHaveCount(0);
+    await page.goForward();
+    await panel.getByRole('link', { name: 'Open room' }).click();
     await expect(page).toHaveURL(/place\/example-house-office/);
 
     await page.getByRole('link', { name: 'Floor plan' }).click();
@@ -71,7 +80,10 @@ test.describe('places', () => {
 
     await bedroom.focus();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/place\/example-house-bedroom/);
+    const panel = page.getByRole('region', { name: 'Bedroom' });
+    await expect(panel).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(bedroom).toBeFocused();
   });
 
   test('shows a layer, which stays on the way to another floor', async ({
