@@ -1,6 +1,7 @@
 import { createFrontendPlugin } from '@backstage/frontend-plugin-api';
 import {
   accountContent,
+  diagramContent,
   detailsCard,
   overviewCard,
   relatedResourcesCard,
@@ -23,6 +24,7 @@ export const cloudResourcesPlugin = createFrontendPlugin({
     relatedResourcesCard,
     accountContent,
     topologyContent,
+    diagramContent,
     vendorFilter,
   ],
 });

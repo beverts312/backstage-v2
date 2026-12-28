@@ -144,6 +144,35 @@ test.describe('cloud resources', () => {
     await expect(list.getByText('Peers with staging-vpc')).toBeVisible();
   });
 
+  test('the diagram of a system leads to the resources it uses', async ({
+    page,
+  }) => {
+    await signInAs(
+      page,
+      'Bob Reader',
+      '/catalog/default/system/payments/diagram',
+    );
+
+    const diagram = page.getByRole('group', { name: 'Diagram of Payments' });
+    await expect(
+      diagram.getByRole('link', { name: /^Payments API, Component/ }),
+    ).toBeVisible();
+    // What triggers it is a queue that a component uses.
+    await expect(
+      diagram.getByRole('link', { name: /^order-handler,/ }),
+    ).toBeVisible();
+
+    const password = diagram.getByRole('link', {
+      name: /^orders-db-password,/,
+    });
+    await expect(password).toHaveCount(0);
+    await page.getByText('Show security resources').click();
+    await expect(password).toBeVisible();
+
+    await diagram.getByRole('link', { name: /^orders-db,/ }).click();
+    await expect(page).toHaveURL(/\/resource\/orders-db$/);
+  });
+
   test('an account lists its child accounts', async ({ page }) => {
     await signInAs(
       page,

@@ -4,6 +4,7 @@ import {
   EntityContentBlueprint,
 } from '@backstage/plugin-catalog-react/alpha';
 import { isCloudResource } from '@beverts312/backstage-plugin-cloud-resources-common';
+import { mayUseCloudResources } from './filters';
 
 /**
  * Overview card for cloud resources: vendor, account, region, environment, ID
@@ -60,6 +61,17 @@ export const topologyContent = EntityContentBlueprint.make({
       isCloudResource(entity) &&
       ['account', 'network'].includes(entity.spec.type),
     loader: () => import('./components/topology').then(m => <m.TopologyPage />),
+  },
+});
+
+/** How traffic and data go through the resources an entity uses. */
+export const diagramContent = EntityContentBlueprint.make({
+  name: 'diagram',
+  params: {
+    path: '/diagram',
+    title: 'Diagram',
+    filter: mayUseCloudResources,
+    loader: () => import('./components/system').then(m => <m.SystemPage />),
   },
 });
 

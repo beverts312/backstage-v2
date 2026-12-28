@@ -8,6 +8,7 @@ describe('cloudResourcesPlugin', () => {
   it.each([
     'entity-content:cloud-resources/account',
     'entity-content:cloud-resources/topology',
+    'entity-content:cloud-resources/diagram',
     'catalog-filter:cloud-resources/vendor',
   ] as const)('provides %s', id => {
     expect(() => cloudResourcesPlugin.getExtension(id)).not.toThrow();

@@ -32,6 +32,8 @@ export interface LayoutItem {
   id: string;
   /** Set for groups, also when they are empty. */
   items?: LayoutItem[];
+  /** Items with a lower one go to the left. Only at the top level. */
+  order?: number;
 }
 
 export interface DiagramLayout {
@@ -46,7 +48,10 @@ export interface DiagramLayout {
 export const layoutInputOf = (model: DiagramModel): LayoutInput => {
   const toInput = (item: DiagramItem): LayoutItem => ({
     id: item.id,
-    ...(item.type === 'group' && { items: item.items.map(toInput) }),
+    ...(item.type === 'group' && {
+      items: item.items.map(toInput),
+      order: item.order,
+    }),
   });
   return {
     items: model.items.map(toInput),
@@ -132,9 +137,23 @@ export async function layoutDiagram(
     return children;
   };
 
+  const topLevel = toElk(input.items, 'diagram');
+  const orders = new Map(input.items.map(({ id, order }) => [id, order]));
+  for (const child of topLevel) {
+    const order = orders.get(child.id);
+    if (order !== undefined) {
+      child.layoutOptions = {
+        ...child.layoutOptions,
+        'elk.partitioning.partition': String(order),
+      };
+    }
+  }
   const graph: ElkNode = {
     id: 'diagram',
     layoutOptions: {
+      'elk.partitioning.activate': String(
+        input.items.some(({ order }) => order !== undefined),
+      ),
       'elk.algorithm': 'layered',
       'elk.direction': 'RIGHT',
       'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
@@ -145,7 +164,7 @@ export async function layoutDiagram(
       'elk.layered.spacing.nodeNodeBetweenLayers': '56',
       'elk.spacing.nodeNode': String(GAP),
     },
-    children: toElk(input.items, 'diagram'),
+    children: topLevel,
     edges: input.edges.flatMap((edge, index) =>
       isDrawn(edge)
         ? [{ id: `edge ${index}`, sources: [edge[0]], targets: [edge[1]] }]
