@@ -40,7 +40,7 @@ yarn start
   feeds. Add the feeds under `rss.feeds` in `app-config.yaml`; the backend
   fetches, sanitizes and caches them. See [plugins/rss](plugins/rss/README.md)
   and [plugins/rss-backend](plugins/rss-backend/README.md).
-- **Places**: buildings and rooms in the catalog, with floor plans of what is
+- **Places**: buildings, rooms and yards in the catalog, with floor plans of what is
   in them, and where each thing is on its own page. See
   [plugins/places](plugins/places/README.md), which has a guide to adding your
   first building,

@@ -8,6 +8,8 @@ import {
 export const COLORS = {
   background: 'var(--bui-bg-neutral-1)',
   room: 'var(--bui-bg-neutral-2)',
+  /** Seen from outside. */
+  building: 'var(--bui-bg-neutral-3)',
   activeRoom: 'var(--bui-announcement-bg-subdued)',
   wall: 'var(--bui-fg-primary)',
   detail: 'var(--bui-fg-secondary)',

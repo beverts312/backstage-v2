@@ -20,7 +20,7 @@ export const RoomPanel = forwardRef<
     onClose: () => void;
   }
 >(({ room, layer, sections, onClose }, ref) => {
-  const { items = [], outline } = room;
+  const { items = [], outline, isOutdoor } = room;
   return (
     // Escape is a shortcut for its close button.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
@@ -58,7 +58,11 @@ export const RoomPanel = forwardRef<
               </Text>
             )}
           </Flex>
-          {room.href && <Link href={room.href}>Open room</Link>}
+          {room.href && (
+            <Link href={room.href}>
+              {isOutdoor ? 'Open place' : 'Open room'}
+            </Link>
+          )}
         </div>
         {sections.map(({ id, Section }) => (
           <Section key={id} room={room} />
@@ -78,7 +82,9 @@ export const RoomPanel = forwardRef<
         ))}
         {items.length === 0 && (
           <Text as="p" color="secondary">
-            Nothing is in this room yet.
+            {isOutdoor
+              ? 'Nothing is in this place yet.'
+              : 'Nothing is in this room yet.'}
           </Text>
         )}
       </Flex>

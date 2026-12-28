@@ -1,6 +1,6 @@
 # A house for the places plugin, with two floors of 30 by 24 feet, and things
-# in it, and a cabin that isn't measured. Some are lights on the fake Hue bridge or of the fake
-# Govee account, which are generated, so can
+# in it, its yards, and a cabin that isn't measured. Some things are lights on
+# the fake Hue bridge or of the fake Govee account, which are generated, so can
 # only be put in a room from here.
 ---
 apiVersion: places.beverts312.io/v1alpha1
@@ -192,6 +192,42 @@ spec:
   contents:
     - ref: hue-light-000000000005
 ---
+# Outside, so without walls. It is measured from the same point as the rooms, so
+# what is left of the house or above it on the plan is negative.
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: example-house-back-yard
+  title: Back yard
+spec:
+  type: outdoor
+  category: yard
+  owner: group:default/platform
+  parent: example-house
+  floor: ground
+  outline: { x: -10, y: 24, width: 50, depth: 30 }
+  contents:
+    - ref: back-yard-sensor
+      position: { x: 8, y: 12 }
+    - ref: grill
+      position: { x: 34, y: 6 }
+      size: { width: 5, depth: 2 }
+---
+# Not measured, so it shows as a tile.
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: example-house-front-yard
+  title: Front yard
+spec:
+  type: outdoor
+  category: yard
+  owner: group:default/platform
+  parent: example-house
+  floor: ground
+  contents:
+    - ref: front-yard-sensor
+---
 # Nobody has measured any of it, so its rooms show as tiles.
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -358,4 +394,31 @@ metadata:
   title: Bunk bed
 spec:
   type: furniture
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: back-yard-sensor
+  title: Back yard sensor
+spec:
+  type: sensor
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: front-yard-sensor
+  title: Front yard sensor
+spec:
+  type: sensor
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: grill
+  title: Grill
+spec:
+  type: appliance
   owner: group:default/platform

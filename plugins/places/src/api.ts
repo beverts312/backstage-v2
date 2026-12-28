@@ -10,20 +10,27 @@ import {
 } from '@backstage/plugin-catalog-react';
 import {
   BuildingSpec,
+  OutdoorSpec,
   PLACE_KIND,
   PlaceItem,
   PlaceSpec,
+  Point,
   RoomSpec,
   getPlaceSpec,
   isPlace,
 } from '@beverts312/backstage-plugin-places-common';
-import { FloorPlanItem, FloorPlanRoom } from './components/FloorPlan';
+import {
+  FloorPlanItem,
+  FloorPlanProps,
+  FloorPlanRoom,
+} from './components/FloorPlan';
 
 /** Where an entity's page is. */
 export type HrefOf = (ref: string) => string;
 
 /** What there is to show of a floor, or of a single room. */
 export interface PlanContents {
+  /** Or outdoor places. They are never together. */
   rooms: FloorPlanRoom[];
   items: FloorPlanItem[];
 }
@@ -33,15 +40,28 @@ export interface BuildingContents {
   floors: (PlanContents & { id: string; title: string })[];
   /** What isn't on a floor of the building. None of it can be drawn. */
   elsewhere: PlanContents;
-  /** Rooms that name a floor the building doesn't have. */
+  /** What is around the building, if anything is. */
+  outdoors?: {
+    places: FloorPlanRoom[];
+    /** The rooms of the floors that the places are level with. */
+    building: Point[][];
+  };
+  /** Rooms and outdoor places that name a floor the building doesn't have. */
   misplaced: { ref: string; title: string; floor: string }[];
 }
 
-export interface RoomEntity {
+interface Part<T> {
   entity: Entity;
   ref: string;
   title: string;
-  spec: RoomSpec;
+  spec: T;
+}
+
+/** What a building consists of, each by title. */
+export interface BuildingParts {
+  rooms: Part<RoomSpec>[];
+  /** Such as yards. */
+  outdoors: Part<OutdoorSpec>[];
 }
 
 const titleOf = (entity: Entity) =>
@@ -50,24 +70,29 @@ const titleOf = (entity: Entity) =>
 const byTitle = (a: { title: string }, b: { title: string }) =>
   a.title.localeCompare(b.title, undefined, { numeric: true });
 
-/** The rooms of a building, by title. Makes one request. */
-export async function getRooms(
+const isSpecOf =
+  <T extends PlaceSpec['type']>(type: T) =>
+  (part: Part<PlaceSpec>): part is Part<Extract<PlaceSpec, { type: T }>> =>
+    part.spec.type === type;
+
+/** The rooms and outdoor places of a building. Makes one request. */
+export async function getParts(
   catalogApi: CatalogApi,
   buildingRef: string,
-): Promise<RoomEntity[]> {
+): Promise<BuildingParts> {
   const { items } = await catalogApi.getEntities({
     filter: {
       kind: PLACE_KIND,
-      'spec.type': 'room',
+      'spec.type': ['room', 'outdoor'],
       'relations.partOf': buildingRef,
     },
     fields: ['apiVersion', 'kind', 'metadata', 'spec', 'relations'],
   });
-  return items
-    .flatMap(entity => {
+  const parts = items
+    .flatMap((entity): Part<PlaceSpec>[] => {
       const parsed = getPlaceSpec(entity);
       return parsed?.success &&
-        parsed.data.type === 'room' &&
+        parsed.data.type !== 'building' &&
         parsed.data.parent === buildingRef
         ? [
             {
@@ -80,7 +105,35 @@ export async function getRooms(
         : [];
     })
     .sort(byTitle);
+  return {
+    rooms: parts.filter(isSpecOf('room')),
+    outdoors: parts.filter(isSpecOf('outdoor')),
+  };
 }
+
+/** How a plan shows a room or outdoor place, without what is in it. */
+const toPlanRoom = (
+  { ref, title, spec }: Part<RoomSpec | OutdoorSpec>,
+  hrefOf: HrefOf,
+): FloorPlanRoom => ({
+  ref,
+  title,
+  href: hrefOf(ref),
+  outline: spec.outline,
+  ...(spec.type === 'outdoor'
+    ? { isOutdoor: true }
+    : { openings: spec.openings }),
+});
+
+/** The shape of the building around which outdoor places are drawn. */
+const getShape = ({ rooms, outdoors }: BuildingParts): Point[][] => {
+  const floors = new Set(
+    outdoors.flatMap(({ spec }) => (spec.outline ? [spec.floor] : [])),
+  );
+  return rooms.flatMap(({ spec }) =>
+    spec.outline && floors.has(spec.floor) ? [spec.outline] : [],
+  );
+};
 
 /** What a place lists, and then what only says itself that it is there. */
 function getContents<T extends PlaceItem>(
@@ -140,7 +193,8 @@ async function createDescribe(
 
 /**
  * Everything in a building, by floor. Makes two requests, however much is in
- * it: one for the rooms, and one for what is in them and in no room.
+ * it: one for the rooms and outdoor places, and one for what is in them and in
+ * neither.
  */
 export async function getBuildingContents(
   catalogApi: CatalogApi,
@@ -148,45 +202,41 @@ export async function getBuildingContents(
   spec: BuildingSpec,
   hrefOf: HrefOf,
 ): Promise<BuildingContents> {
-  const rooms = await getRooms(catalogApi, stringifyEntityRef(building));
-  const roomContents = rooms.map(room =>
-    getContents(room.entity, room.spec.contents),
+  const parts = await getParts(catalogApi, stringifyEntityRef(building));
+  const { rooms, outdoors } = parts;
+  const contentsOf = new Map(
+    [...rooms, ...outdoors].map(({ ref, entity, spec: { contents } }) => [
+      ref,
+      getContents(entity, contents),
+    ]),
   );
-  const roomRefs = new Set(rooms.map(({ ref }) => ref));
-  const inRooms = new Set(roomContents.flat().map(({ ref }) => ref));
+  const inParts = [...contentsOf.values()].flat();
+  const refsInParts = new Set(inParts.map(({ ref }) => ref));
   const ownContents = getContents(building, spec.contents).filter(
     ({ ref, position }) =>
-      !roomRefs.has(ref) &&
-      // Its room says more about where it is.
-      (position || !inRooms.has(ref)),
+      !contentsOf.has(ref) &&
+      // Its room or yard says more about where it is.
+      (position || !refsInParts.has(ref)),
   );
   const describe = await createDescribe(
     catalogApi,
-    [...roomContents.flat(), ...ownContents],
+    [...inParts, ...ownContents],
     hrefOf,
   );
 
   const floorIds = new Set(spec.floors.map(({ id }) => id));
+  const actualFloorOf = ({ spec: { floor } }: Part<RoomSpec | OutdoorSpec>) =>
+    floor !== undefined && floorIds.has(floor) ? floor : undefined;
+  const describePart = (part: Part<RoomSpec | OutdoorSpec>): FloorPlanRoom => ({
+    ...toPlanRoom(part, hrefOf),
+    // Without a floor, there is nowhere to draw it.
+    ...(actualFloorOf(part) === undefined && { outline: undefined }),
+    items: describe(contentsOf.get(part.ref) ?? []),
+  });
   const onFloor = (floor: string | undefined): PlanContents => ({
-    rooms: rooms.flatMap(({ ref, title, spec: room }, i) => {
-      const actual =
-        room.floor !== undefined && floorIds.has(room.floor)
-          ? room.floor
-          : undefined;
-      return actual === floor
-        ? [
-            {
-              ref,
-              title,
-              href: hrefOf(ref),
-              // Without a floor, there is nowhere to draw it.
-              outline: actual === undefined ? undefined : room.outline,
-              openings: room.openings,
-              items: describe(roomContents[i]),
-            },
-          ]
-        : [];
-    }),
+    rooms: rooms
+      .filter(room => actualFloorOf(room) === floor)
+      .map(describePart),
     items: describe(
       ownContents.filter(
         item => ('floor' in item ? item.floor : undefined) === floor,
@@ -201,27 +251,47 @@ export async function getBuildingContents(
       ...onFloor(id),
     })),
     elsewhere: onFloor(undefined),
-    misplaced: rooms.flatMap(({ ref, title, spec: { floor } }) =>
-      floor === undefined || floorIds.has(floor) ? [] : [{ ref, title, floor }],
+    outdoors: outdoors.length
+      ? {
+          places: outdoors.map(describePart),
+          building: getShape({
+            rooms,
+            outdoors: outdoors.filter(
+              place => actualFloorOf(place) !== undefined,
+            ),
+          }),
+        }
+      : undefined,
+    misplaced: [...rooms, ...outdoors].flatMap(
+      ({ ref, title, spec: { floor } }) =>
+        floor === undefined || floorIds.has(floor)
+          ? []
+          : [{ ref, title, floor }],
     ),
   };
 }
 
-/** A room and what is in it. Makes one request at most. */
+/** A room or outdoor place, and what is in it. Makes one request at most. */
 export async function getRoomContents(
   catalogApi: CatalogApi,
   room: Entity,
-  spec: RoomSpec,
+  spec: RoomSpec | OutdoorSpec,
   hrefOf: HrefOf,
 ): Promise<FloorPlanRoom> {
   const contents = getContents(room, spec.contents);
   const describe = await createDescribe(catalogApi, contents, hrefOf);
   return {
-    // No link, as this is for the room's own page.
-    ref: stringifyEntityRef(room),
-    title: titleOf(room),
-    outline: spec.outline,
-    openings: spec.openings,
+    ...toPlanRoom(
+      {
+        entity: room,
+        ref: stringifyEntityRef(room),
+        title: titleOf(room),
+        spec,
+      },
+      hrefOf,
+    ),
+    // As this is for the room's own page.
+    href: undefined,
     items: describe(contents),
   };
 }
@@ -234,7 +304,7 @@ const placesOf = (entity: Entity) =>
     )
     .map(({ targetRef }) => targetRef);
 
-/** Whether something is in a place. Not for rooms, which have a building. */
+/** Whether something is in a place. Not for what a building consists of. */
 export const isInPlace = (entity: Entity) =>
   !isPlace(entity) && placesOf(entity).length > 0;
 
@@ -245,8 +315,8 @@ export interface EntityLocation {
   path: { title: string; href?: string }[];
   isMissing?: boolean;
   /** The floor it is on, if the place is on the plan. */
-  plan?: { rooms: FloorPlanRoom[]; items: FloorPlanItem[] };
-  /** Whether it is itself on the plan, and not just its room. */
+  plan?: PlanContents & { building?: FloorPlanProps['building'] };
+  /** Whether it is itself on the plan, and not just its room or yard. */
   isPlaced?: boolean;
 }
 
@@ -282,19 +352,19 @@ export async function getLocations(
   const places = await getPlaces(catalogApi, refs);
   const buildingOf = (ref: string) => {
     const spec = places.get(ref)?.spec;
-    return spec?.type === 'room' ? spec.parent : ref;
+    return spec && spec.type !== 'building' ? spec.parent : ref;
   };
   const buildingRefs = [
     ...new Set(refs.filter(ref => places.has(ref)).map(buildingOf)),
   ];
-  const [buildings, rooms] = await Promise.all([
+  const [buildings, parts] = await Promise.all([
     getPlaces(
       catalogApi,
       buildingRefs.filter(ref => !places.has(ref)),
     ),
     Promise.all(
       buildingRefs.map(
-        async ref => [ref, await getRooms(catalogApi, ref)] as const,
+        async ref => [ref, await getParts(catalogApi, ref)] as const,
       ),
     ).then(entries => new Map(entries)),
   ]);
@@ -317,45 +387,58 @@ export async function getLocations(
       type: typeof type === 'string' ? type : undefined,
     };
     const floorId =
-      spec.type === 'room'
-        ? spec.floor
-        : spec.contents.find(({ ref: other }) => other === selfRef)?.floor;
-    const floor =
-      building?.spec.type === 'building'
-        ? building.spec.floors.find(({ id }) => id === floorId)
-        : undefined;
+      spec.type === 'building'
+        ? spec.contents.find(({ ref: other }) => other === selfRef)?.floor
+        : spec.floor;
+    const floors =
+      building?.spec.type === 'building' ? building.spec.floors : [];
+    const floor = floors.find(({ id }) => id === floorId);
 
     const isDrawn =
       floor &&
-      (spec.type === 'room' ? spec.outline : listed?.position) !== undefined;
+      (spec.type === 'building' ? listed?.position : spec.outline) !==
+        undefined;
+    const isOutdoors = spec.type === 'outdoor';
+    const { rooms, outdoors } = parts.get(buildingRef) ?? {
+      rooms: [],
+      outdoors: [],
+    };
+    const buildingTitle =
+      building?.title ?? entityPresentationSnapshot(buildingRef).primaryTitle;
+    // They are all on one plan, whichever floor they are level with.
+    const shownOutdoors = outdoors.filter(part =>
+      floors.some(({ id }) => id === part.spec.floor),
+    );
+    const shown = isOutdoors
+      ? shownOutdoors
+      : rooms.filter(room => room.spec.floor === floorId);
     return {
       ref,
       path: [
         {
-          title:
-            building?.title ??
-            entityPresentationSnapshot(buildingRef).primaryTitle,
+          title: buildingTitle,
           href: building && hrefOf(buildingRef),
         },
-        ...(floor ? [{ title: floor.title ?? floor.id }] : []),
-        ...(spec.type === 'room'
-          ? [{ title: place.title, href: hrefOf(ref) }]
-          : []),
+        ...(floor && !isOutdoors ? [{ title: floor.title ?? floor.id }] : []),
+        ...(isOutdoors ? [{ title: 'Outdoors' }] : []),
+        ...(spec.type === 'building'
+          ? []
+          : [{ title: place.title, href: hrefOf(ref) }]),
       ],
       isPlaced: Boolean(listed?.position),
       plan: isDrawn
         ? {
-            rooms: (rooms.get(buildingRef) ?? [])
-              .filter(room => room.spec.floor === floorId)
-              .map(room => ({
-                ref: room.ref,
-                title: room.title,
-                href: hrefOf(room.ref),
-                outline: room.spec.outline,
-                openings: room.spec.openings,
-                items: room.ref === ref ? [item] : [],
-              })),
+            rooms: shown.map(part => ({
+              ...toPlanRoom(part, hrefOf),
+              items: part.ref === ref ? [item] : [],
+            })),
             items: spec.type === 'building' ? [item] : [],
+            building: isOutdoors
+              ? {
+                  title: buildingTitle,
+                  outlines: getShape({ rooms, outdoors: shownOutdoors }),
+                }
+              : undefined,
           }
         : undefined,
     };

@@ -28,6 +28,15 @@ export function isRoom(entity: Entity): entity is PlaceEntity {
 }
 
 /**
+ * Whether an entity is a `Place` of type `outdoor`, such as a yard.
+ *
+ * @public
+ */
+export function isOutdoor(entity: Entity): entity is PlaceEntity {
+  return isPlace(entity) && entity.spec?.type === 'outdoor';
+}
+
+/**
  * The result of {@link getPlaceSpec}. Each error names the field it is about.
  *
  * @public
@@ -53,10 +62,10 @@ export function getPlaceSpec(entity: Entity): PlaceSpecResult | undefined {
     entity.metadata.namespace ?? DEFAULT_NAMESPACE,
   );
   const type = entity.spec?.type;
-  if (type !== 'building' && type !== 'room') {
+  if (type !== 'building' && type !== 'room' && type !== 'outdoor') {
     return {
       success: false,
-      errors: ['spec.type: Must be building or room'],
+      errors: ['spec.type: Must be building, room or outdoor'],
     };
   }
   const result = schemas[type].safeParse(entity.spec);

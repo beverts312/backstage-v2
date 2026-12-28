@@ -111,6 +111,35 @@ test.describe('places', () => {
     await expect(page).not.toHaveURL(/layer=/);
   });
 
+  test('shows what is outdoors, around the house', async ({ page }) => {
+    await page.goto(`${HOUSE}/plan`);
+    await page.getByRole('radio', { name: 'Outdoors' }).click();
+    await expect(page).toHaveURL(/floor=outdoors/);
+    const outdoors = plan(page, 'Example house, Outdoors');
+    await expect(
+      outdoors.getByRole('link', { name: 'Back yard sensor, in Back yard' }),
+    ).toBeVisible();
+    await outdoors
+      .getByRole('link', { name: 'Back yard', exact: true })
+      .click({ position: { x: 20, y: 60 } });
+    const panel = page.getByRole('region', { name: 'Back yard' });
+    await expect(panel).toBeFocused();
+    await panel.getByRole('link', { name: 'Back yard sensor' }).click();
+    await expect(
+      plan(page, 'Example house, Outdoors, Back yard'),
+    ).toBeVisible();
+
+    await page.goto(`${HOUSE}/plan?floor=outdoors`);
+    await plan(page, 'Not measured in Example house, Outdoors')
+      .getByRole('link', { name: 'Front yard', exact: true })
+      .click({ position: { x: 20, y: 15 } });
+    await expect(
+      page
+        .getByRole('region', { name: 'Front yard' })
+        .getByRole('link', { name: 'Front yard sensor' }),
+    ).toBeVisible();
+  });
+
   test('shows a building that is not measured', async ({ page }) => {
     await page.goto('/catalog/default/place/example-cabin/plan');
     const ground = plan(page, 'Example cabin, Ground floor');

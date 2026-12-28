@@ -2,11 +2,13 @@ import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { parseEntityYaml } from '@backstage/plugin-catalog-node';
 import {
   BuildingSpec,
+  OutdoorSpec,
   Point,
   RoomSpec,
   getArea,
   getPlaceSpec,
   isBuilding,
+  isOutdoor,
   isPointInPolygon,
   isRoom,
   roomToFloor,
@@ -44,6 +46,9 @@ describe('places seed data', () => {
     name: entity.metadata.name,
     ...(specOf(entity) as RoomSpec),
   }));
+  const yards = entities
+    .filter(isOutdoor)
+    .map(entity => specOf(entity) as OutdoorSpec);
   const drawn = rooms.flatMap(room =>
     room.outline ? [{ ...room, outline: room.outline }] : [],
   );
@@ -63,6 +68,16 @@ describe('places seed data', () => {
     );
     expect(cabin.length).toBeGreaterThan(1);
     expect(cabin.filter(({ outline }) => outline)).toEqual([]);
+  });
+
+  it('has a yard with an outline and one without, each with a sensor', () => {
+    expect(yards.map(({ outline }) => Boolean(outline)).sort()).toEqual([
+      false,
+      true,
+    ]);
+    for (const { contents } of yards) {
+      expect(contents.some(({ ref }) => ref.endsWith('-sensor'))).toBe(true);
+    }
   });
 
   it('has rooms that fill each floor', () => {
@@ -114,7 +129,7 @@ describe('places seed data', () => {
         .replaceAll(':', '')
         .toLocaleLowerCase('en-US')}`,
     ]);
-    const refs = [house, ...rooms].flatMap(({ contents }) =>
+    const refs = [house, ...rooms, ...yards].flatMap(({ contents }) =>
       contents.map(({ ref }) => ref),
     );
     expect(refs.filter(ref => !known.has(ref))).toEqual([]);

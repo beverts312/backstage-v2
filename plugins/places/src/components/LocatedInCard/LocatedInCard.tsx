@@ -27,7 +27,9 @@ function Location(props: { location: EntityLocation; entityRef: string }) {
   if (isMissing) {
     note = 'Not in the catalog';
   } else if (plan && !isPlaced) {
-    note = 'Only the room is known';
+    note = plan.building
+      ? 'Only the outdoor place is known'
+      : 'Only the room is known';
   }
   return (
     <div>

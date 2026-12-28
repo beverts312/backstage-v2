@@ -1,10 +1,11 @@
 # @beverts312/backstage-plugin-places
 
-Floor plans for buildings and rooms in the Backstage catalog.
+Floor plans for buildings, rooms and yards in the Backstage catalog.
 
 ![The floor plan of a house, with a list of its rooms and what is in them](https://raw.githubusercontent.com/beverts312/backstage-v2/main/plugins/places/docs/floor-plan.png)
 
-It adds these to the entity pages of buildings and rooms, which come from
+It adds these to the entity pages of buildings, rooms and outdoor places, which
+come from
 [catalog-backend-module-places](../catalog-backend-module-places/README.md):
 
 - **A card** on the overview. For a building: its address with a map link, its
@@ -13,6 +14,11 @@ It adds these to the entity pages of buildings and rooms, which come from
 - **A Floor plan tab**, with a list of everything in the place beside the plan.
   A building's has a switch for the floor, and `?floor=<id>` in the URL opens
   one.
+
+**Outdoor places**, such as a front or back yard, are beside the floors of their
+building under **Outdoors**. They are drawn around its shape, and otherwise work
+as rooms do. `?floor=outdoors` in the URL opens it. They aren't counted in the
+building's rooms or area.
 
 Everything that is in a place gets a **Located in** card, with its building, floor
 and room, and the floor plan with it pointed out. It works for entities of any
@@ -63,7 +69,8 @@ export default createApp({ features: [placesPlugin] });
 
 > [!WARNING]
 > Unless your permission policy says otherwise, everyone who can sign in can see
-> every address and floor plan, and what is where. Leave out what they shouldn't
+> every address and floor plan, and what is where. That includes the shape of a
+> yard, and where its cameras are. Leave out what they shouldn't
 > know. Everything but the names, owners and which room is in which building is
 > optional.
 
@@ -131,6 +138,30 @@ Rooms that share a wall can share its line, so the thickness of walls can be lef
 out. A room without an outline is fine: it shows as a tile, and not on
 the plan.
 
+### Adding a yard
+
+```yaml
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: home-back-yard
+  title: Back yard
+spec:
+  type: outdoor
+  owner: group:default/home
+  parent: home
+  floor: ground # that it is level with
+  outline: { x: -10, y: 24, width: 50, depth: 30 }
+```
+
+Measure it from the same zero point as the rooms. What is left of that point, or
+above it on the plan, is negative. A yard can go all the way around the building,
+which is drawn on top. The outline is optional, as for a room.
+
+If the building lists something that is outdoors, such as a light, move its line
+to the `contents` of the yard. If it has a position, leave out its `floor` and
+measure it from the top left corner of the yard instead.
+
 ### Putting things in it
 
 There are two ways, for entities of any kind:
@@ -188,6 +219,9 @@ const floor = {
 - **`RoomTiles`** shows rooms without an outline as tiles.
 - **`FloorPlanList`** has the same as a list, and also what has no outline or
   position, so can't be drawn. Show it with every plan.
+
+For outdoor places, set `isOutdoor` on each and give `FloorPlan` the `building`
+that they are around.
 
 Give them all the same `layer` to show live data, as described in
 [places-react](../places-react/README.md#data).
