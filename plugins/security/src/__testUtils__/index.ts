@@ -1,0 +1,81 @@
+import { ResponseError } from '@backstage/errors';
+import {
+  complianceOf,
+  EntityPosture,
+  PolicySeverityCounts,
+  PolicyStatusCounts,
+  PostureSummary,
+  VulnerabilitySeverityCounts,
+} from '@beverts312/backstage-plugin-security-common';
+import { SecurityApi } from '../api';
+
+interface Counts {
+  entityRef?: string;
+  policies?: Partial<PolicyStatusCounts>;
+  failing?: Partial<PolicySeverityCounts>;
+  vulnerabilities?: Partial<VulnerabilitySeverityCounts>;
+  lastScannedAt?: string;
+}
+
+/** With zeros for what isn't given. */
+export function summary(counts: Counts = {}): PostureSummary {
+  const policies = {
+    pass: 0,
+    fail: 0,
+    exempt: 0,
+    error: 0,
+    stale: 0,
+    notEvaluated: 0,
+    ...counts.policies,
+  };
+  const severities = { critical: 0, high: 0, medium: 0, low: 0 };
+  return {
+    entityRef: 'resource:default/thing',
+    ...counts,
+    compliance: complianceOf(policies),
+    policies,
+    failing: { ...severities, ...counts.failing },
+    vulnerabilities: { ...severities, unknown: 0, ...counts.vulnerabilities },
+  };
+}
+
+export const entityPosture = (counts?: Counts): EntityPosture => ({
+  summary: summary(counts),
+  policies: [],
+  scans: [],
+});
+
+/** An API that knows of nothing, except for what is given. */
+export function mockApi(overrides: Partial<SecurityApi> = {}) {
+  const api: SecurityApi = {
+    getEntityPosture: async () => entityPosture(),
+    getApplicationPosture: async () => ({
+      summary: summary(),
+      hasHiddenParts: false,
+      parts: [summary()],
+    }),
+    listFindings: async () => ({ items: [], totalCount: 0 }),
+    getPolicy: async () => {
+      throw new Error('No such policy');
+    },
+    ...overrides,
+  };
+  return {
+    getEntityPosture: jest.fn(api.getEntityPosture),
+    getApplicationPosture: jest.fn(api.getApplicationPosture),
+    listFindings: jest.fn(api.listFindings),
+    getPolicy: jest.fn(api.getPolicy),
+  };
+}
+
+/** What the client throws when the backend answers with this status. */
+export const failure = (status: number) =>
+  ResponseError.fromResponse(
+    new Response(
+      JSON.stringify({
+        error: { name: 'E', message: 'It broke' },
+        response: { statusCode: status },
+      }),
+      { status, headers: { 'Content-Type': 'application/json' } },
+    ),
+  );

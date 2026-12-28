@@ -6,8 +6,9 @@ CVEs for the applications and infrastructure in the catalog.
 It is at its start (see
 [the epic](https://github.com/beverts312/backstage-v2/issues/278)). It has the
 permissions, and APIs for the policy library, for scanners and CI jobs to report
-what they find, and to read how entities and applications do. There are no pages
-yet.
+what they find, and to read how entities and applications do.
+[`security`](../security/README.md) shows the results on entity pages. Policies
+can't be edited in the UI yet.
 
 ## Installation
 

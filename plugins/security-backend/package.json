@@ -19,6 +19,7 @@
     "role": "backend-plugin",
     "pluginId": "security",
     "pluginPackages": [
+      "@beverts312/backstage-plugin-security",
       "@beverts312/backstage-plugin-security-backend",
       "@beverts312/backstage-plugin-security-common"
     ]

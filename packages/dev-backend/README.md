@@ -10,7 +10,7 @@ yarn start   # in this directory; listens on http://localhost:7007
 ```
 
 Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`,
-`plugins/rss`, `plugins/hue`, `plugins/govee`, `plugins/temporal`, `plugins/ubiquiti` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
+`plugins/rss`, `plugins/hue`, `plugins/govee`, `plugins/security`, `plugins/temporal`, `plugins/ubiquiti` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
 `plugins/places` has a dev app too, without users to pick.
 
 ## Users
@@ -98,7 +98,10 @@ share `orders-db`. None of these CVEs and packages exist.
 The admin is in `security-admins`. Alice owns `status-page` and `payments-worker`,
 but not the resources they depend on. Bob owns nothing.
 
-To see how `payments-worker` does, first as the admin and then as Alice, who can't
+Run `yarn start` in `plugins/security` to see all this on the entity pages, for
+example at `/catalog/default/system/payments/security`.
+
+To see how `payments-worker` does through the API, first as the admin and then as Alice, who can't
 see the resources it depends on:
 
 ```sh

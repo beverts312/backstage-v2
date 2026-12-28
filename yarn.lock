@@ -6217,6 +6217,34 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-security@workspace:^, @beverts312/backstage-plugin-security@workspace:plugins/security":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-security@workspace:plugins/security"
+  dependencies:
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/core-components": "npm:^0.18.16"
+    "@backstage/errors": "npm:^1.4.0"
+    "@backstage/frontend-dev-utils": "npm:^1.0.0"
+    "@backstage/frontend-plugin-api": "npm:^1.0.0"
+    "@backstage/frontend-test-utils": "npm:^1.0.0"
+    "@backstage/plugin-app-react": "npm:^0.3.0"
+    "@backstage/plugin-catalog": "npm:^2.1.0"
+    "@backstage/plugin-catalog-react": "npm:^4.0.0"
+    "@backstage/ui": "npm:^0.20.0"
+    "@beverts312/backstage-plugin-security-common": "workspace:^"
+    "@remixicon/react": "npm:^4.6.0"
+    "@testing-library/dom": "npm:^10.0.0"
+    "@testing-library/jest-dom": "npm:^6.0.0"
+    "@testing-library/react": "npm:^16.0.0"
+    "@testing-library/user-event": "npm:^14.0.0"
+    react: "npm:^18.0.0"
+    swr: "npm:^2.0.0"
+  peerDependencies:
+    react: ^18.0.0
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-temporal-backend@workspace:^, @beverts312/backstage-plugin-temporal-backend@workspace:plugins/temporal-backend":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-temporal-backend@workspace:plugins/temporal-backend"
@@ -16600,6 +16628,7 @@ __metadata:
     "@beverts312/backstage-plugin-places": "workspace:^"
     "@beverts312/backstage-plugin-rss": "workspace:^"
     "@beverts312/backstage-plugin-scaffolder-temporal": "workspace:^"
+    "@beverts312/backstage-plugin-security": "workspace:^"
     "@beverts312/backstage-plugin-temporal": "workspace:^"
     "@beverts312/backstage-plugin-ubiquiti": "workspace:^"
     "@material-ui/core": "npm:^4.12.2"

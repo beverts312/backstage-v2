@@ -1,0 +1,79 @@
+# @beverts312/backstage-plugin-security
+
+Shows on the entity pages of components, systems and resources how they do on
+your security policies, and which CVEs they have. Built on the new frontend
+system. It is the frontend of
+[`security-backend`](../security-backend/README.md), which has the policies and
+takes the reports of scanners.
+
+![The Security tab of a system](docs/tab.png)
+
+It is at its start (see
+[the epic](https://github.com/beverts312/backstage-v2/issues/278)): there are no
+pages yet to edit policies, request exemptions or see everything at once.
+
+## Installation
+
+Install [the backend](../security-backend/README.md#installation) first, then:
+
+```bash
+# From your root directory
+yarn --cwd packages/app add @beverts312/backstage-plugin-security
+```
+
+Apps that use package discovery (`app.packages: all`) pick it up automatically.
+
+## What it adds
+
+| Extension                      | Shows                                                                                                    |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `entity-card:security/posture` | whether the entity is compliant, with failing policies and CVEs by severity                              |
+| `entity-content:security`      | a tab with each policy, open findings and CVEs, and scans that failed. A policy opens with how to fix it |
+
+For systems and components, both count their parts and the resources that those
+depend on, and the tab has the results of each part.
+
+![The card on the overview](docs/card.png)
+
+### What isn't a pass
+
+A policy only passes if a scan said so, not too long ago:
+
+| Status        | Means                                                |
+| ------------- | ---------------------------------------------------- |
+| Fails         | a scan found something wrong                         |
+| Check failed  | a scan ran, but couldn't check this policy           |
+| Out of date   | it passed, but longer ago than `security.staleAfter` |
+| Not evaluated | no scan has a result for it                          |
+| Exempt        | it fails, and that was accepted                      |
+| Passes        | everything that checked it says so                   |
+
+An entity with any of the second to fourth, and no failures, is "Not fully
+checked" rather than compliant. So is an application with parts that the user may
+not see: the tab says that there are some, but not which. Without a scan that
+succeeded, CVEs are "Not scanned" rather than none.
+
+### Who sees it
+
+Only users with `security.finding.read` for the entity. For others there is no
+tab and no card, and the same goes for entities that no policy applies to and
+that nothing was reported about.
+[The permission policy](../security-backend/README.md#permissions) decides who
+that is.
+
+The page asks the backend before it shows its tabs, so that takes one short
+request longer. It doesn't wait for more than 3 seconds. After that the tab is
+there for everyone, and says that there is nothing to show if that turns out to be
+so.
+
+If you set a `filter` for one of the extensions in `app-config.yaml`, it replaces
+all this: the tab is then on every entity that the filter matches. It still
+doesn't show anything that the user may not see.
+
+## Development
+
+Run `yarn start` in `packages/dev-backend` and in this directory, and open
+[a system](http://localhost:3000/catalog/default/system/payments/security). You
+can sign in as a user who sees everything, one who sees their own entities, or one
+who sees nothing. See
+[the example data](../../packages/dev-backend/README.md#security).
