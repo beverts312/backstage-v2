@@ -106,6 +106,36 @@ const standardRoutes = (): Record<string, Route> => ({
   [`/accounts/${ACCOUNT}/workers/scripts`]: paged([
     [{ id: 'orders-worker' }, { id: 'site' }],
   ]),
+  '/zones/z1/rulesets': paged([
+    [
+      {
+        id: 'managed',
+        kind: 'managed',
+        phase: 'http_request_firewall_managed',
+      },
+      { id: 'waf1', kind: 'zone', phase: 'http_request_firewall_custom' },
+      { id: 'rate', kind: 'zone', phase: 'http_ratelimit' },
+    ],
+  ]),
+  '/zones/z1/rulesets/waf1': () =>
+    ok({
+      id: 'waf1',
+      rules: [
+        { action: 'skip', expression: 'ip.src eq 192.0.2.1' },
+        {
+          action: 'managed_challenge',
+          description: 'Bots',
+          expression: 'cf.client.bot',
+        },
+        {
+          action: 'block',
+          description: 'No admin',
+          expression: 'http.request.uri.path eq "/admin"',
+        },
+        { action: 'block', description: 'Off', enabled: false },
+      ],
+    }),
+  '/zones/z2/rulesets': paged([[]]),
 });
 
 const logger = { info: jest.fn(), warn: jest.fn() };
@@ -229,6 +259,44 @@ describe('createCloudflareProvider', () => {
       '/zones',
     ]);
     expect(requests[2].searchParams.get('account.id')).toBe(ACCOUNT);
+  });
+
+  it('imports the custom WAF rules of each zone, in a fixed order', async () => {
+    const { fetchFn } = fakeCloudflare(standardRoutes());
+    const provider = createCloudflareProvider({
+      apiToken: 'test-token',
+      fetch: fetchFn,
+    });
+    expect(await discoverAll(provider, ['firewall'])).toEqual([
+      {
+        vendor: 'cloudflare',
+        accountAlias: 'ops-team-s-account',
+        account: { externalId: ACCOUNT },
+        type: 'firewall',
+        externalId: 'waf1',
+        name: 'example.com waf',
+        spec: {
+          rules: [
+            {
+              direction: 'ingress',
+              action: 'allow',
+              description: 'skip if ip.src eq 192.0.2.1',
+            },
+            {
+              direction: 'ingress',
+              action: 'deny',
+              description:
+                'No admin: block if http.request.uri.path eq "/admin"',
+            },
+            {
+              direction: 'ingress',
+              description: 'Bots: managed_challenge if cf.client.bot',
+            },
+          ],
+        },
+        references: { appliesTo: [{ externalId: 'z1' }] },
+      },
+    ]);
   });
 
   it('imports the DNS records of each zone when asked to', async () => {
@@ -449,7 +517,7 @@ describe('createCloudflareProvider', () => {
     });
     expect(discovery.sources[0].failures).toEqual([]);
     const plan = planImport({ config, discovery, files: [] });
-    expect(plan.changes).toHaveLength(11);
+    expect(plan.changes).toHaveLength(12);
     expect(
       plan.changes.every(
         c => c.action === 'create' && c.unresolved.length === 0,

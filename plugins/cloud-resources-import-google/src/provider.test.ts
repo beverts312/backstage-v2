@@ -1,10 +1,12 @@
 import {
   DiscoveredResource,
+  RepoFile,
   discoverResources,
+  formatPlanMarkdown,
   parseImportConfig,
   planImport,
 } from '@beverts312/backstage-plugin-cloud-resources-import';
-import { ASSET_MAPPINGS, imageRepository, interval } from './assets';
+import { ASSET_MAPPINGS, interval } from './assets';
 import { Asset, GoogleApiError } from './client';
 import { GOOGLE_MAPPINGS } from './mappings';
 import { regionOf } from './names';
@@ -75,7 +77,10 @@ function fakeGoogle(assets: Asset[], pageSize = 1000) {
     }
     expect(url.searchParams.get('contentType')).toBe('RESOURCE');
     const types = url.searchParams.getAll('assetTypes');
-    const matching = assets.filter(a => types.includes(a.assetType));
+    // Like Google, which takes regular expressions.
+    const matching = assets.filter(a =>
+      types.some(type => new RegExp(`^${type}$`).test(a.assetType)),
+    );
     const start = Number(url.searchParams.get('pageToken') ?? 0);
     const next = start + pageSize;
     return json({
@@ -88,7 +93,12 @@ function fakeGoogle(assets: Asset[], pageSize = 1000) {
 
 async function discover(
   assets: Asset[],
-  source: { types?: string[]; scopes?: string[] } = {},
+  source: {
+    types?: string[];
+    scopes?: string[];
+    includeApigee?: boolean;
+  } = {},
+  files: RepoFile[] = [],
 ) {
   const { fetchFn, requests } = fakeGoogle([...hierarchy, ...assets]);
   const config = parseImportConfig({
@@ -104,7 +114,7 @@ async function discover(
   });
   expect(discovery.sources[0].failures).toEqual([]);
   // Throws when a mapped field isn't declared or breaks the type's schema.
-  const plan = planImport({ config, discovery, files: [] });
+  const plan = planImport({ config, discovery, files });
   const byName = new Map<string, DiscoveredResource>(
     discovery.resources.map(r => [r.name, r]),
   );
@@ -637,9 +647,8 @@ describe('createGoogleProvider', () => {
   });
 
   it.each([
-    `${COMPUTE_URL}/regions/us-east1/serviceAttachments/sa`,
     `${COMPUTE_URL}/regions/us-east1/targetVpnGateways/vpn`,
-    'all-apis',
+    `${COMPUTE_URL}/zones/us-east1-b/targetInstances/vm`,
   ])('leaves out the forwarding rule to %s', async target => {
     expect(
       await one(
@@ -672,9 +681,409 @@ describe('createGoogleProvider', () => {
     expect(await one(vm({ 'goog-gke-node': '' }), ['vm'])).toBeUndefined();
   });
 
+  describe('phase 2 types', () => {
+    const NETWORK = {
+      externalId:
+        'compute.googleapis.com/projects/app-prod/global/networks/main',
+    };
+    const network = `${COMPUTE_URL}/global/networks/main`;
+    const east = `${COMPUTE_URL}/regions/us-east1`;
+    const inEast = (type: string, path: string, data: object) =>
+      asset(
+        `compute.googleapis.com/${type}`,
+        `projects/app-prod/regions/us-east1/${path}`,
+        { name: path.split('/').pop(), ...data },
+        { location: 'us-east1' },
+      );
+
+    it('imports routers with Cloud NAT, and VPN gateways', async () => {
+      const { byName } = await discover(
+        [
+          inEast('Router', 'routers/nat', {
+            network,
+            nats: [{ natIps: [`${east}/addresses/out`] }],
+          }),
+          inEast('Address', 'addresses/out', { address: '203.0.113.7' }),
+          inEast('Router', 'routers/bgp', { network }),
+          inEast('VpnGateway', 'vpnGateways/ha', {
+            network,
+            vpnInterfaces: [{ id: 0, ipAddress: '203.0.113.8' }],
+          }),
+          inEast('TargetVpnGateway', 'targetVpnGateways/classic', { network }),
+        ],
+        { types: ['gateway'] },
+      );
+      expect(byName.get('nat')).toMatchObject({
+        region: 'us-east1',
+        spec: { gatewayType: 'nat', publicIps: ['203.0.113.7'] },
+        references: { networks: [NETWORK] },
+      });
+      expect(byName.get('bgp')?.spec?.gatewayType).toBeUndefined();
+      expect(byName.get('ha')?.spec).toEqual({
+        gatewayType: 'vpn',
+        publicIps: ['203.0.113.8'],
+      });
+      expect(byName.get('classic')?.spec).toEqual({ gatewayType: 'vpn' });
+      expect(byName.size).toBe(4);
+    });
+
+    const rule = (name: string, data: object) =>
+      asset(
+        'compute.googleapis.com/Firewall',
+        `projects/app-prod/global/firewalls/${name}`,
+        { name, network, direction: 'INGRESS', ...data },
+      );
+
+    it('imports firewall rules with what they protect', async () => {
+      const vm = asset(
+        'compute.googleapis.com/Instance',
+        'projects/app-prod/zones/us-east1-b/instances/v',
+        {
+          name: 'v',
+          tags: { items: ['web'] },
+          networkInterfaces: [{ network }],
+        },
+      );
+      const cluster = asset(
+        'container.googleapis.com/Cluster',
+        'projects/app-prod/locations/us-east1/clusters/c',
+        {
+          name: 'c',
+          networkConfig: { network: 'projects/app-prod/global/networks/main' },
+          nodePools: [{ config: { tags: ['web'] } }],
+        },
+      );
+      const rules = [
+        rule('web', {
+          sourceRanges: ['10.1.0.0/16', '10.0.0.0/16'],
+          targetTags: ['web'],
+          allowed: [
+            { IPProtocol: 'udp' },
+            { IPProtocol: 'tcp', ports: ['443', '8000-8100'] },
+          ],
+        }),
+        rule('out', {
+          direction: 'EGRESS',
+          destinationRanges: ['0.0.0.0/0'],
+          denied: [{ IPProtocol: 'all' }],
+        }),
+        rule('off', { disabled: true, allowed: [{ IPProtocol: 'all' }] }),
+        rule('gke-apps-0a1b2c3d-all', {}),
+        rule('k8s-fw-abc', {}),
+      ];
+      const { byName } = await discover([vm, cluster, ...rules], {
+        types: ['firewall', 'vm', 'cluster'],
+      });
+      const web = {
+        direction: 'ingress',
+        action: 'allow',
+        cidrBlocks: ['10.0.0.0/16', '10.1.0.0/16'],
+        description: '(on tag web)',
+      };
+      expect(byName.get('web')).toMatchObject({
+        spec: {
+          rules: [
+            { ...web, protocol: 'tcp', ports: '443' },
+            { ...web, protocol: 'tcp', ports: '8000-8100' },
+            { ...web, protocol: 'udp' },
+          ],
+        },
+        references: {
+          network: NETWORK,
+          appliesTo: [
+            {
+              externalId:
+                'compute.googleapis.com/projects/app-prod/zones/us-east1-b/instances/v',
+            },
+            {
+              externalId:
+                'container.googleapis.com/projects/app-prod/locations/us-east1/clusters/c',
+            },
+          ],
+        },
+      });
+      expect(byName.get('out')).toMatchObject({
+        spec: {
+          rules: [
+            {
+              direction: 'egress',
+              action: 'deny',
+              protocol: 'all',
+              cidrBlocks: ['0.0.0.0/0'],
+            },
+          ],
+        },
+        // Without a target it is for the whole network.
+        references: { appliesTo: [NETWORK] },
+      });
+      expect(byName.get('off')?.spec?.rules).toBeUndefined();
+      expect(byName.size).toBe(5);
+    });
+
+    it('imports firewall policies of networks and folders', async () => {
+      const policyRule = {
+        direction: 'INGRESS',
+        action: 'deny',
+        match: {
+          srcIpRanges: ['0.0.0.0/0'],
+          srcRegionCodes: ['XX'],
+          layer4Configs: [{ ipProtocol: 'tcp', ports: ['22'] }],
+        },
+      };
+      const { byName } = await discover(
+        [
+          asset(
+            'compute.googleapis.com/FirewallPolicy',
+            'locations/global/firewallPolicies/999',
+            {
+              name: '999',
+              shortName: 'baseline',
+              parent: 'folders/333',
+              rules: [policyRule, { ...policyRule, action: 'goto_next' }],
+              associations: [{ attachmentTarget: 'folders/333' }],
+            },
+            { parent: `${CRM}/folders/333` },
+          ),
+          asset(
+            'compute.googleapis.com/NetworkFirewallPolicy',
+            'projects/app-prod/global/firewallPolicies/net',
+            { name: 'net', associations: [{ attachmentTarget: network }] },
+          ),
+        ],
+        { types: ['firewall', 'account'] },
+      );
+      expect(byName.get('baseline')).toMatchObject({
+        account: { externalId: 'folders/333' },
+        spec: {
+          rules: [
+            {
+              direction: 'ingress',
+              action: 'deny',
+              protocol: 'tcp',
+              ports: '22',
+              cidrBlocks: ['0.0.0.0/0'],
+              description: '(from country XX)',
+            },
+          ],
+        },
+        references: { appliesTo: [{ externalId: 'folders/333' }] },
+      });
+      expect(byName.get('net')).toMatchObject({
+        account: { externalId: 'app-prod' },
+        references: { appliesTo: [NETWORK] },
+      });
+    });
+
+    it('tells Private Service Connect endpoints from load balancers', async () => {
+      const assets = [
+        inEast('ForwardingRule', 'forwardingRules/producer', { network }),
+        inEast('ServiceAttachment', 'serviceAttachments/sa', {
+          targetService: `${east}/forwardingRules/producer`,
+        }),
+        inEast('ForwardingRule', 'forwardingRules/consumer', {
+          network,
+          target: `${east}/serviceAttachments/sa`,
+        }),
+        inEast('ForwardingRule', 'forwardingRules/apis', {
+          target: 'all-apis',
+        }),
+      ];
+      const endpoints = await discover(assets, { types: ['private-endpoint'] });
+      expect([...endpoints.byName.keys()]).toEqual(['consumer', 'apis']);
+      expect(endpoints.byName.get('consumer')).toMatchObject({
+        type: 'private-endpoint',
+        references: {
+          network: NETWORK,
+          service: {
+            externalId:
+              'compute.googleapis.com/projects/app-prod/regions/us-east1/forwardingRules/producer',
+          },
+        },
+      });
+      const balancers = await discover(assets, { types: ['load-balancer'] });
+      expect([...balancers.byName.keys()]).toEqual(['producer']);
+    });
+
+    it('imports API Gateway, and Apigee only when asked', async () => {
+      const assets = [
+        asset(
+          'apigateway.googleapis.com/Gateway',
+          'projects/app-prod/locations/us-east1/gateways/shop',
+          { defaultHostname: 'shop-1.ue.gateway.dev' },
+        ),
+        asset(
+          'apigee.googleapis.com/Instance',
+          'organizations/app-prod/instances/eval',
+          { name: 'eval', location: 'us-east1' },
+        ),
+      ];
+      const { byName } = await discover(assets, { types: ['api-gateway'] });
+      expect([...byName.values()]).toEqual([
+        expect.objectContaining({
+          name: 'shop',
+          spec: {
+            protocol: 'http',
+            endpoint: 'https://shop-1.ue.gateway.dev',
+          },
+        }),
+      ]);
+      const all = await discover(assets, {
+        types: ['api-gateway'],
+        includeApigee: true,
+      });
+      expect(all.byName.get('eval')).toMatchObject({
+        type: 'api-gateway',
+        region: 'us-east1',
+        account: { externalId: 'app-prod' },
+      });
+    });
+
+    it('imports Kafka, BigQuery and Filestore', async () => {
+      const kafka = 'projects/app-prod/locations/us-east1/clusters/events';
+      const encryptionKey = { externalId: `cloudkms.googleapis.com/${KEY}` };
+      const { byName } = await discover(
+        [
+          asset('managedkafka.googleapis.com/Cluster', kafka, {
+            name: kafka,
+            gcpConfig: { kmsKey: KEY },
+          }),
+          asset('managedkafka.googleapis.com/Topic', `${kafka}/topics/orders`, {
+            partitionCount: 6,
+          }),
+          asset(
+            'managedkafka.googleapis.com/Topic',
+            `${kafka}/topics/__consumer_offsets`,
+            {},
+          ),
+          asset(
+            'bigquery.googleapis.com/Dataset',
+            'projects/app-prod/datasets/sales',
+            { defaultEncryptionConfiguration: { kmsKeyName: KEY } },
+            { location: 'US' },
+          ),
+          asset(
+            'bigquery.googleapis.com/Dataset',
+            'projects/app-prod/datasets/_hidden',
+            {},
+          ),
+          asset(
+            'file.googleapis.com/Instance',
+            'projects/app-prod/locations/us-east1-b/instances/share',
+            { networks: [{ network: 'main' }], kmsKeyName: KEY },
+          ),
+        ],
+        { types: ['stream', 'warehouse', 'filesystem'] },
+      );
+      expect([...byName.keys()].sort()).toEqual([
+        'events',
+        'events-orders',
+        'sales',
+        'share',
+      ]);
+      expect(byName.get('events')).toMatchObject({
+        spec: { engine: 'kafka' },
+        references: { encryptionKey },
+      });
+      expect(byName.get('events-orders')?.spec).toEqual({
+        engine: 'kafka',
+        partitions: 6,
+      });
+      expect(byName.get('sales')).toMatchObject({
+        region: 'us',
+        spec: { engine: 'bigquery' },
+        references: { encryptionKey },
+      });
+      expect(byName.get('share')).toMatchObject({
+        spec: { protocol: 'nfs' },
+        references: { encryptionKey, network: NETWORK },
+      });
+    });
+
+    it('asks for new types so that an unknown one fails nothing', async () => {
+      const { requests } = await discover([], { types: ['bucket', 'gateway'] });
+      const asked = requests.at(-1)!.searchParams.getAll('assetTypes');
+      expect(asked).toEqual([
+        'storage.googleapis.com/Bucket',
+        expect.stringContaining(
+          '(cloudresourcemanager\\.googleapis\\.com/Project|',
+        ),
+      ]);
+    });
+
+    it('moves a Cloud Run service from function to container-service in place', async () => {
+      const name = 'projects/app-prod/locations/us-east1/services/api';
+      const service = asset(
+        'run.googleapis.com/Service',
+        name,
+        {
+          spec: {
+            template: {
+              metadata: {
+                annotations: {
+                  'run.googleapis.com/network-interfaces':
+                    '[{"network":"main","subnetwork":"apps"}]',
+                },
+              },
+              spec: { containers: [{ image: 'ghcr.io/example/api:3' }] },
+            },
+          },
+        },
+        { location: 'us-east1' },
+      );
+      const subnet = inEast('Subnetwork', 'subnetworks/apps', {});
+      const path = 'google/app-prod/function/app-prod-api.yaml';
+      const before = `apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: app-prod-api
+  description: Our public API # written by hand
+  annotations:
+    cloud-resources.beverts312.io/managed-by: importer
+    cloud-resources.beverts312.io/source: google
+spec:
+  type: function
+  owner: group:default/shop
+  system: shop
+  vendor: google
+  externalId: run.googleapis.com/${name}
+  region: us-east1
+  runtime: nodejs22
+`;
+      const { plan } = await discover(
+        [service, subnet],
+        { types: ['container-service', 'function', 'subnet'] },
+        [{ path, content: before }],
+      );
+      const change = plan.changes.find(c => c.path === path);
+      expect(change).toMatchObject({
+        action: 'update',
+        name: 'app-prod-api',
+        previousType: 'function',
+        content: `${before
+          .replace('type: function', 'type: container-service')
+          .replace('  runtime: nodejs22\n', '')}  image: ghcr.io/example/api
+  subnets:
+    - app-prod-apps-us-east1
+`,
+      });
+      expect(plan.changes.filter(c => c.type === 'container-service')).toEqual([
+        change,
+      ]);
+      expect(formatPlanMarkdown(plan)).toContain(
+        `\`${path}\`: function → container-service`,
+      );
+    });
+  });
+
   it('has an asset type for every mapping, and the other way around', () => {
     expect(
-      new Set(['account', ...Object.values(ASSET_MAPPINGS).map(m => m.type)]),
+      new Set([
+        'account',
+        ...Object.values(ASSET_MAPPINGS).flatMap(m => [
+          m.type,
+          ...(m.otherTypes ?? []),
+        ]),
+      ]),
     ).toEqual(new Set(GOOGLE_MAPPINGS.map(m => m.type)));
   });
 
@@ -753,10 +1162,5 @@ describe('helpers', () => {
       '2h',
       '90s',
     ]);
-  });
-
-  it('keeps a registry port when it drops the tag', () => {
-    expect(imageRepository('localhost:5000/app:v1')).toBe('localhost:5000/app');
-    expect(imageRepository('localhost:5000/app')).toBe('localhost:5000/app');
   });
 });

@@ -32,3 +32,11 @@ sources:
       - load-balancer
       - secret
       - key
+      - gateway
+      - firewall
+      - private-endpoint
+      - api-gateway
+      - stream
+      - container-service
+      - warehouse
+      - filesystem

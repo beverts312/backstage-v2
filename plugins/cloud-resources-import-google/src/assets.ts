@@ -2,16 +2,28 @@ import {
   DiscoveredReferences,
   DiscoveredResource,
   ExternalRef,
+  FirewallRule,
+  imageRepository,
+  normalizeFirewallRules,
 } from '@beverts312/backstage-plugin-cloud-resources-import';
 import { Asset } from './client';
 import { ResourceIds, lastSegment, regionOf } from './names';
+
+/** An Apigee runtime. */
+export const APIGEE = 'apigee.googleapis.com/Instance';
 
 /** What an asset turns into. The provider adds the rest. */
 export type MappedAsset = Pick<DiscoveredResource, 'name'> &
   Partial<
     Pick<
       DiscoveredResource,
-      'externalId' | 'region' | 'spec' | 'references' | 'tags'
+      | 'type'
+      | 'externalId'
+      | 'account'
+      | 'region'
+      | 'spec'
+      | 'references'
+      | 'tags'
     >
   >;
 
@@ -24,6 +36,21 @@ export interface ScopeIndex {
   functionServices: ReadonlySet<string>;
   /** Whether service accounts are imported, so `identity` can resolve. */
   identities: boolean;
+  /** The IP address of each reserved address, by its id. */
+  addresses: ReadonlyMap<string, string>;
+  /** The forwarding rule behind each service attachment, by its id. */
+  attachments: ReadonlyMap<string, ExternalRef>;
+  /** The machines that firewall rules can pick by tag or service account. */
+  machines: Machine[];
+}
+
+/** VMs, or the nodes of a cluster. */
+export interface Machine {
+  id: string;
+  /** The id of its network. */
+  network?: string;
+  tags: string[];
+  serviceAccounts: string[];
 }
 
 type Mapper = (
@@ -34,6 +61,8 @@ type Mapper = (
 
 interface AssetMapping {
   type: DiscoveredResource['type'];
+  /** Other types that the mapper can turn some of the assets into. */
+  otherTypes?: DiscoveredResource['type'][];
   map: Mapper;
 }
 
@@ -70,10 +99,6 @@ const rotation = (period?: string) =>
 const versionOf = (value?: string) =>
   nonEmpty(value?.split('_').slice(1))?.join('.');
 
-/** Without its tag or digest, which change on every deploy. */
-export const imageRepository = (image?: string) =>
-  image?.replace(/@.*$/, '').replace(/:[^/:]*$/, '') || undefined;
-
 const serviceAccount = (
   index: ScopeIndex,
   email?: string,
@@ -90,14 +115,26 @@ const topicRef = (ids: ResourceIds, name?: string) =>
 const bucketRef = (name?: string): ExternalRef | undefined =>
   name ? { externalId: lastSegment(name) } : undefined;
 
-const forwardingRule: Mapper = (data, _asset, { ids }) => {
+const forwardingRule: Mapper = (data, _asset, { ids, attachments }) => {
   const target: string = data.target ?? '';
-  // These share the API but don't balance load: Private Service Connect
-  // endpoints, Classic VPN and forwarding to a single instance.
-  const usesPsc =
+  // Private Service Connect shares this API.
+  if (
     target.includes('/serviceAttachments/') ||
-    ['all-apis', 'vpc-sc'].includes(target);
-  if (usesPsc || /\/target(VpnGateways|Instances)\//.test(target)) {
+    ['all-apis', 'vpc-sc'].includes(target)
+  ) {
+    return {
+      type: 'private-endpoint',
+      name: data.name,
+      references: refs({
+        service: attachments.get(ids.compute(target)?.externalId ?? ''),
+        subnet: ids.compute(data.subnetwork),
+        network: ids.compute(data.network),
+      }),
+      tags: data.labels,
+    };
+  }
+  // So do Classic VPN and forwarding to a single instance.
+  if (/\/target(VpnGateways|Instances)\//.test(target)) {
     return undefined;
   }
   return {
@@ -117,6 +154,163 @@ const forwardingRule: Mapper = (data, _asset, { ids }) => {
     tags: data.labels,
   };
 };
+
+const withPeers = (description: string | undefined, peers: string[]) =>
+  [description, peers.length ? `(${peers.join('; ')})` : '']
+    .filter(Boolean)
+    .join(' ');
+
+/** The model has no field for these, but they narrow what a rule allows. */
+const peersOf = (word: string, kind: string, values?: string[]) =>
+  values?.length ? [`${word} ${kind} ${[...values].sort().join(', ')}`] : [];
+
+/** One rule for each protocol and port, as each has one of both. */
+const eachPort = (
+  base: FirewallRule,
+  layers: { protocol?: string; ports?: string[] }[],
+): FirewallRule[] =>
+  layers.flatMap(({ protocol, ports }) =>
+    (ports?.length ? ports : [undefined]).map(port => ({
+      ...base,
+      protocol,
+      ports: port,
+    })),
+  );
+
+const vpcFirewallRule: Mapper = (data, _asset, { ids, machines }) => {
+  // GKE makes these, and makes them again whenever a cluster changes.
+  if (/^(gke-.+-[0-9a-f]{8}-|k8s2?-)/.test(data.name)) return undefined;
+  const egress = data.direction === 'EGRESS';
+  const network = ids.compute(data.network);
+  const tags: string[] = data.targetTags ?? [];
+  const accounts: string[] = data.targetServiceAccounts ?? [];
+  const isTarget = (machine: Machine) =>
+    machine.network === network?.externalId &&
+    (machine.tags.some(tag => tags.includes(tag)) ||
+      machine.serviceAccounts.some(account => accounts.includes(account)));
+  const base: FirewallRule = {
+    direction: egress ? 'egress' : 'ingress',
+    cidrBlocks: egress ? data.destinationRanges : data.sourceRanges,
+    description: withPeers(data.description, [
+      ...peersOf('from', 'tag', data.sourceTags),
+      ...peersOf('from', 'service account', data.sourceServiceAccounts),
+      ...peersOf('on', 'tag', tags),
+      ...peersOf('on', 'service account', accounts),
+    ]),
+  };
+  const layers = (list?: any[]) =>
+    (list ?? []).map(l => ({ protocol: l.IPProtocol, ports: l.ports }));
+  return {
+    name: data.name,
+    spec: {
+      // A disabled rule is still there, but it does nothing.
+      rules: data.disabled
+        ? undefined
+        : normalizeFirewallRules([
+            ...eachPort({ ...base, action: 'allow' }, layers(data.allowed)),
+            ...eachPort({ ...base, action: 'deny' }, layers(data.denied)),
+          ]),
+    },
+    references: refs({
+      network,
+      appliesTo:
+        tags.length || accounts.length
+          ? machines.filter(isTarget).map(m => ({ externalId: m.id }))
+          : [network],
+    }),
+  };
+};
+
+const firewallPolicy: Mapper = (data, _asset, { ids }) => {
+  const rules = (data.rules ?? [])
+    // The rest pass traffic on to the next policy, or to security profiles.
+    .filter((r: any) => !r.disabled && ['allow', 'deny'].includes(r.action))
+    .flatMap((r: any) => {
+      const egress = r.direction === 'EGRESS';
+      const { match = {} } = r;
+      const side = egress ? 'dest' : 'src';
+      const word = egress ? 'to' : 'from';
+      return eachPort(
+        {
+          direction: egress ? 'egress' : 'ingress',
+          action: r.action,
+          cidrBlocks: match[`${side}IpRanges`],
+          description: withPeers(r.description, [
+            ...peersOf(word, 'domain', match[`${side}Fqdns`]),
+            ...peersOf(word, 'country', match[`${side}RegionCodes`]),
+            ...peersOf(word, 'address group', match[`${side}AddressGroups`]),
+            ...peersOf(
+              word,
+              'threat list',
+              match[`${side}ThreatIntelligences`],
+            ),
+            ...peersOf(
+              word,
+              'secure tag',
+              match.srcSecureTags?.map((t: any) => t.name),
+            ),
+            ...peersOf('on', 'service account', r.targetServiceAccounts),
+            ...peersOf(
+              'on',
+              'secure tag',
+              r.targetSecureTags?.map((t: any) => t.name),
+            ),
+          ]),
+        },
+        (match.layer4Configs ?? []).map((l: any) => ({
+          protocol: l.ipProtocol,
+          ports: l.ports,
+        })),
+      );
+    });
+  const accountOf = (path?: string): ExternalRef | undefined => {
+    const id = /(?:^|\/)((?:organizations|folders)\/\d+)$/.exec(
+      path ?? '',
+    )?.[1];
+    return id ? { externalId: id } : undefined;
+  };
+  // Hierarchical policies belong to a folder or organization, not a project.
+  const parent = accountOf(data.parent);
+  return {
+    // The name of a hierarchical policy is a number.
+    name: data.shortName || data.displayName || data.name,
+    ...(parent ? { account: parent } : {}),
+    spec: { rules: normalizeFirewallRules(rules) },
+    references: refs({
+      appliesTo: (data.associations ?? []).map(
+        (a: any) =>
+          ids.compute(a.attachmentTarget) ?? accountOf(a.attachmentTarget),
+      ),
+    }),
+  };
+};
+
+/** The subnet of a service that sends its traffic straight into a VPC. */
+function directVpcSubnets(
+  annotation: string | undefined,
+  service: string,
+  location: string | undefined,
+  ids: ResourceIds,
+): (ExternalRef | undefined)[] {
+  if (!annotation) return [];
+  let interfaces: { subnetwork?: string }[];
+  try {
+    interfaces = JSON.parse(annotation);
+  } catch {
+    return [];
+  }
+  return (Array.isArray(interfaces) ? interfaces : []).map(
+    ({ subnetwork }) =>
+      ids.compute(subnetwork) ??
+      (subnetwork && location
+        ? ids.compute(
+            `projects/${ids.projectOf(
+              service,
+            )}/regions/${location}/subnetworks/${subnetwork}`,
+          )
+        : undefined),
+  );
+}
 
 const SQL_ENGINES: Record<string, string> = {
   POSTGRES: 'postgres',
@@ -326,6 +520,14 @@ export const ASSET_MAPPINGS: Record<string, AssetMapping> = {
         name: lastSegment(asset.name),
         spec: { image: imageRepository(spec?.containers?.[0]?.image) },
         references: refs({
+          subnets: directVpcSubnets(
+            data.spec?.template?.metadata?.annotations?.[
+              'run.googleapis.com/network-interfaces'
+            ],
+            asset.name,
+            regionOf(asset.resource?.location),
+            index.ids,
+          ),
           identity: serviceAccount(index, spec?.serviceAccountName),
         }),
         tags: data.metadata?.labels,
@@ -398,10 +600,12 @@ export const ASSET_MAPPINGS: Record<string, AssetMapping> = {
   },
   'compute.googleapis.com/ForwardingRule': {
     type: 'load-balancer',
+    otherTypes: ['private-endpoint'],
     map: forwardingRule,
   },
   'compute.googleapis.com/GlobalForwardingRule': {
     type: 'load-balancer',
+    otherTypes: ['private-endpoint'],
     map: forwardingRule,
   },
   'secretmanager.googleapis.com/Secret': {
@@ -430,6 +634,155 @@ export const ASSET_MAPPINGS: Record<string, AssetMapping> = {
             : undefined,
           rotation: rotation(data.rotationPeriod),
         },
+        tags: data.labels,
+      };
+    },
+  },
+  'compute.googleapis.com/Router': {
+    type: 'gateway',
+    map: (data, _asset, { ids, addresses }) => {
+      const nats: any[] = data.nats ?? [];
+      return {
+        name: data.name,
+        spec: {
+          // Cloud NAT is a setting of a router, not a resource. The model has
+          // no word for a router without it.
+          gatewayType: nats.length ? 'nat' : undefined,
+          // Without the ones that Google picks, which come and go.
+          publicIps: nonEmpty(
+            nats
+              .flatMap(nat => nat.natIps ?? [])
+              .flatMap(
+                url => addresses.get(ids.compute(url)?.externalId ?? '') ?? [],
+              )
+              .sort(),
+          ),
+        },
+        references: refs({ networks: [ids.compute(data.network)] }),
+      };
+    },
+  },
+  'compute.googleapis.com/VpnGateway': {
+    type: 'gateway',
+    map: (data, _asset, { ids }) => ({
+      name: data.name,
+      spec: {
+        gatewayType: 'vpn',
+        publicIps: nonEmpty(
+          (data.vpnInterfaces ?? [])
+            .flatMap((i: any) => i.ipAddress ?? [])
+            .sort(),
+        ),
+      },
+      references: refs({ networks: [ids.compute(data.network)] }),
+      tags: data.labels,
+    }),
+  },
+  'compute.googleapis.com/TargetVpnGateway': {
+    type: 'gateway',
+    map: (data, _asset, { ids }) => ({
+      name: data.name,
+      spec: { gatewayType: 'vpn' },
+      references: refs({ networks: [ids.compute(data.network)] }),
+      tags: data.labels,
+    }),
+  },
+  'compute.googleapis.com/Firewall': {
+    type: 'firewall',
+    map: vpcFirewallRule,
+  },
+  'compute.googleapis.com/FirewallPolicy': {
+    type: 'firewall',
+    map: firewallPolicy,
+  },
+  'compute.googleapis.com/NetworkFirewallPolicy': {
+    type: 'firewall',
+    map: firewallPolicy,
+  },
+  'compute.googleapis.com/RegionNetworkFirewallPolicy': {
+    type: 'firewall',
+    map: firewallPolicy,
+  },
+  'apigateway.googleapis.com/Gateway': {
+    type: 'api-gateway',
+    map: data => ({
+      name: lastSegment(data.name),
+      spec: {
+        protocol: 'http',
+        endpoint: data.defaultHostname
+          ? `https://${data.defaultHostname}`
+          : undefined,
+      },
+      tags: data.labels,
+    }),
+  },
+  // Only for sources with `includeApigee`.
+  [APIGEE]: {
+    type: 'api-gateway',
+    map: data => ({
+      name: lastSegment(data.name),
+      region: regionOf(data.location),
+      spec: { protocol: 'http' },
+    }),
+  },
+  'managedkafka.googleapis.com/Cluster': {
+    type: 'stream',
+    map: (data, _asset, { ids }) => ({
+      name: lastSegment(data.name),
+      spec: { engine: 'kafka' },
+      references: refs({ encryptionKey: ids.key(data.gcpConfig?.kmsKey) }),
+      tags: data.labels,
+    }),
+  },
+  'managedkafka.googleapis.com/Topic': {
+    type: 'stream',
+    map: (data, asset) => {
+      const name = lastSegment(asset.name);
+      if (name.startsWith('__')) return undefined; // Kafka's own
+      const cluster = /\/clusters\/([^/]+)\//.exec(asset.name)?.[1];
+      return {
+        name: [cluster, name].filter(Boolean).join('-'),
+        spec: { engine: 'kafka', partitions: data.partitionCount },
+      };
+    },
+  },
+  'bigquery.googleapis.com/Dataset': {
+    type: 'warehouse',
+    map: (data, asset, { ids }) => {
+      const name = lastSegment(asset.name);
+      if (name.startsWith('_')) return undefined; // hidden, for query results
+      return {
+        name,
+        spec: { engine: 'bigquery' },
+        references: refs({
+          encryptionKey: ids.key(
+            data.defaultEncryptionConfiguration?.kmsKeyName,
+          ),
+        }),
+        tags: data.labels,
+      };
+    },
+  },
+  'file.googleapis.com/Instance': {
+    type: 'filesystem',
+    map: (data, asset, { ids }) => {
+      const network: string | undefined = data.networks?.[0]?.network;
+      return {
+        name: lastSegment(asset.name),
+        spec: { protocol: 'nfs' },
+        references: refs({
+          encryptionKey: ids.key(data.kmsKeyName),
+          network:
+            ids.compute(network) ??
+            // Usually only a name, of a network in the same project.
+            (network
+              ? ids.compute(
+                  `projects/${ids.projectOf(
+                    asset.name,
+                  )}/global/networks/${network}`,
+                )
+              : undefined),
+        }),
         tags: data.labels,
       };
     },

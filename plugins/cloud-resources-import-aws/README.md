@@ -4,28 +4,37 @@ The AWS provider for the
 [cloud resources importer](../cloud-resources-import/README.md). It reads an
 organization, and these resources in each of its accounts:
 
-| AWS                                           | Type            | Fields the importer owns                                                                        |
-| --------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------- |
-| Organization, organizational unit, account    | `account`       | `accountId`, `parent`                                                                           |
-| VPC                                           | `network`       | `cidrBlocks`, `peers`                                                                           |
-| Subnet                                        | `subnet`        | `network`, `cidrBlock`, `zone`                                                                  |
-| S3 bucket                                     | `bucket`        | `versioning`, `publicAccess`, `encryptionKey`                                                   |
-| RDS or Aurora database, DynamoDB table        | `database`      | `engine`, `engineVersion` (minor), `tier`, `highAvailability`, `endpoint`, `network`, `subnets` |
-| ElastiCache                                   | `cache`         | `engine`, `engineVersion` (minor), `tier`, `endpoint`                                           |
-| SQS queue                                     | `queue`         | `fifo`, `url`, `deadLetterQueue`                                                                |
-| SNS topic                                     | `topic`         | `subscribers` (queues and functions)                                                            |
-| EKS cluster                                   | `cluster`       | `kubernetesVersion`, `endpoint`, `network`, `subnets`                                           |
-| Lambda function                               | `function`      | `runtime`, `triggers` (queues and tables), `identity`, `network`, `subnets`                     |
-| ECR repository                                | `registry`      | `format`, `url`, `visibility`                                                                   |
-| Route 53 hosted zone                          | `dns-zone`      | `domain`, `visibility`, `nameservers`                                                           |
-| Route 53 record set, opt-in                   | `dns-record`    | `dnsZone`, `domain`, `recordType`, `values`, `ttl`, `routingPolicy`, `targets`                  |
-| ACM certificate                               | `certificate`   | `domains`, `issuer`, `autoRenew`, `expiresAt` (only without renewal)                            |
-| CloudFront distribution                       | `cdn`           | `domains`, `origins` (buckets)                                                                  |
-| Application, Network or Gateway Load Balancer | `load-balancer` | `scheme`, `layer`, `dnsName`, `targets`, `network`, `subnets`                                   |
-| Secrets Manager secret (never its value)      | `secret`        | `rotation`, `encryptionKey`                                                                     |
-| KMS customer key                              | `key`           | `purpose`, `protection`, `rotation`                                                             |
-| EC2 instance, opt-in                          | `vm`            | `machineType`, `image`, `zone`, `network`, `subnet`                                             |
-| IAM role, opt-in                              | `identity`      | `principal`, `principalType`                                                                    |
+| AWS                                                        | Type                | Fields the importer owns                                                                        |
+| ---------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------- |
+| Organization, organizational unit, account                 | `account`           | `accountId`, `parent`                                                                           |
+| VPC                                                        | `network`           | `cidrBlocks`, `peers`                                                                           |
+| Subnet                                                     | `subnet`            | `network`, `cidrBlock`, `zone`                                                                  |
+| S3 bucket                                                  | `bucket`            | `versioning`, `publicAccess`, `encryptionKey`                                                   |
+| RDS or Aurora database, DynamoDB table                     | `database`          | `engine`, `engineVersion` (minor), `tier`, `highAvailability`, `endpoint`, `network`, `subnets` |
+| ElastiCache                                                | `cache`             | `engine`, `engineVersion` (minor), `tier`, `endpoint`                                           |
+| SQS queue                                                  | `queue`             | `fifo`, `url`, `deadLetterQueue`                                                                |
+| SNS topic                                                  | `topic`             | `subscribers` (queues and functions)                                                            |
+| ECS cluster                                                | `cluster`           |                                                                                                 |
+| EKS cluster                                                | `cluster`           | `kubernetesVersion`, `endpoint`, `network`, `subnets`                                           |
+| Lambda function                                            | `function`          | `runtime`, `triggers` (queues and tables), `identity`, `network`, `subnets`                     |
+| ECR repository                                             | `registry`          | `format`, `url`, `visibility`                                                                   |
+| Route 53 hosted zone                                       | `dns-zone`          | `domain`, `visibility`, `nameservers`                                                           |
+| Route 53 record set, opt-in                                | `dns-record`        | `dnsZone`, `domain`, `recordType`, `values`, `ttl`, `routingPolicy`, `targets`                  |
+| ACM certificate                                            | `certificate`       | `domains`, `issuer`, `autoRenew`, `expiresAt` (only without renewal)                            |
+| CloudFront distribution                                    | `cdn`               | `domains`, `origins` (buckets)                                                                  |
+| Application, Network or Gateway Load Balancer              | `load-balancer`     | `scheme`, `layer`, `dnsName`, `targets`, `network`, `subnets`                                   |
+| Secrets Manager secret (never its value)                   | `secret`            | `rotation`, `encryptionKey`                                                                     |
+| KMS customer key                                           | `key`               | `purpose`, `protection`, `rotation`                                                             |
+| Internet, NAT, virtual private or transit gateway          | `gateway`           | `gatewayType`, `networks`, `subnet`, `publicIps`                                                |
+| Security group (not default ones), Network Firewall policy | `firewall`          | `rules` (security groups), `appliesTo`, `network`                                               |
+| VPC interface endpoint                                     | `private-endpoint`  | `service`, `subnet`, `dnsName`, `network`                                                       |
+| API Gateway REST, HTTP or WebSocket API                    | `api-gateway`       | `protocol`, `endpoint`, `domains`, `backends`                                                   |
+| Kinesis data stream, MSK cluster, MSK topic                | `stream`            | `engine`, `partitions`, `retention`, `consumers` (functions), `encryptionKey`                   |
+| ECS service, App Runner service                            | `container-service` | `image` (without tag or digest), `cluster`, `subnets`, `identity`                               |
+| Redshift cluster or Serverless workgroup                   | `warehouse`         | `engine`, `endpoint`, `encryptionKey`, `network`, `subnets`                                     |
+| EFS file system, FSx file system (with `includeFsx`)       | `filesystem`        | `protocol`, `throughput`, `encryptionKey`, `network`, `subnets`                                 |
+| EC2 instance, opt-in                                       | `vm`                | `machineType`, `image`, `zone`, `network`, `subnet`                                             |
+| IAM role, opt-in                                           | `identity`          | `principal`, `principalType`                                                                    |
 
 Every resource also gets `vendor`, `externalId`, `account` and, unless it is
 global, `region`. The `externalId` is the ARN, except for accounts, units and
@@ -86,6 +95,7 @@ sources:
     role: BackstageImporter # default: OrganizationAccountAccessRole
     regions: [us-east-1, us-west-2] # default: see below
     includeDefaultVpcs: true # default: false
+    includeFsx: true # default: false
     types: [account, bucket] # default: all of the types above but opt-in ones
 ```
 
@@ -108,6 +118,19 @@ retried.
 - Aurora clusters and Redis groups stand for their instances. Clusters don't
   get a `network`, as RDS doesn't return it with them.
 - A CloudFront distribution's `origins` are only the ones that are buckets.
-- Classic Load Balancers, ECS, public ECR repositories, keys that AWS manages,
+- A security group's rules for another group or a prefix list say so in their
+  `description`, such as `from sg-123`. `appliesTo` has only load balancers,
+  EKS clusters and VMs, and only of types that the source imports.
+- Network Firewall policies don't get `rules`.
+- A private endpoint has room for one `subnet`, so it gets the first by id.
+  `service` is only set when the same account and region provide the service.
+- An API's `backends` are functions and load balancers. Integrations with a
+  stage variable in their address are left out.
+- MSK topics are only imported from provisioned clusters with Kafka 3.6 or
+  later. For other clusters, the cluster has the `consumers`.
+- `partitions` is left out for on-demand Kinesis streams, and `publicIps` for
+  regional NAT gateways, as AWS changes those by itself. ECS services don't get
+  a `desiredCount`, for the same reason.
+- Classic Load Balancers, public ECR repositories, keys that AWS manages,
   secrets that services such as RDS make, and domain registrations aren't
   imported.

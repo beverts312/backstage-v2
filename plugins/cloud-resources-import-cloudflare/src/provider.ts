@@ -4,6 +4,7 @@ import {
   DiscoveryScope,
   ResourceMapping,
   SourceConfig,
+  normalizeFirewallRules,
   slugify,
 } from '@beverts312/backstage-plugin-cloud-resources-import';
 import { z } from 'zod';
@@ -41,6 +42,11 @@ export const CLOUDFLARE_MAPPINGS: ResourceMapping[] = [
   { vendor: VENDOR, type: 'database', managedFields: ['engine'] },
   { vendor: VENDOR, type: 'queue', managedFields: ['deadLetterQueue'] },
   { vendor: VENDOR, type: 'function', managedFields: ['triggers'] },
+  {
+    vendor: VENDOR,
+    type: 'firewall',
+    managedFields: ['rules', 'appliesTo'],
+  },
 ];
 
 const accountSchema = z.union([
@@ -79,7 +85,7 @@ export interface CloudflareProviderOptions {
    * A read-only API token. Defaults to the `CLOUDFLARE_API_TOKEN`
    * environment variable when a run starts. It needs Account Settings Read,
    * Zone Read, Workers R2 Storage Read, D1 Read, Queues Read, Workers
-   * Scripts Read and DNS Read, for the types you import.
+   * Scripts Read, Zone WAF Read and DNS Read, for the types you import.
    */
   apiToken?: string;
   /** For tests and proxies. */
@@ -116,6 +122,21 @@ interface DnsRecord {
   };
   /** Each is `name:value`, or only a name. */
   tags?: string[];
+}
+
+/** The part of the WAF where a zone's own rules are. */
+const WAF_CUSTOM_PHASE = 'http_request_firewall_custom';
+
+interface Ruleset {
+  id: string;
+  kind?: string;
+  phase?: string;
+  rules?: {
+    action?: string;
+    description?: string;
+    expression?: string;
+    enabled?: boolean;
+  }[];
 }
 
 interface R2Bucket {
@@ -186,6 +207,30 @@ export const workerId = (accountId: string, name: string) =>
 export const dnsRecordId = (zoneId: string, name: string, type: string) =>
   `${zoneId}/dns/${name}/${type}`;
 
+/** What a rule does, for the actions that let requests in or keep them out. */
+const WAF_ACTIONS: Record<string, 'allow' | 'deny'> = {
+  block: 'deny',
+  skip: 'allow',
+};
+
+/** The model has no field for a rule's expression, so it is described. */
+function wafRules(ruleset: Ruleset) {
+  return normalizeFirewallRules(
+    (ruleset.rules ?? [])
+      .filter(rule => rule.enabled !== false)
+      .map(({ action = '', description, expression }) => ({
+        direction: 'ingress',
+        action: WAF_ACTIONS[action],
+        description: [
+          description,
+          `${action}${expression ? ` if ${expression}` : ''}`,
+        ]
+          .filter(Boolean)
+          .join(': '),
+      })),
+  );
+}
+
 /** A record's value as in a zone file, with the priority Cloudflare splits off. */
 function recordValue({ type, content = '', priority, data }: DnsRecord) {
   if (type === 'MX' && priority !== undefined) return `${priority} ${content}`;
@@ -234,8 +279,8 @@ function recordSets(zone: Zone, records: DnsRecord[]) {
 }
 
 /**
- * Discovers Cloudflare accounts, zones, DNS records, R2 buckets, D1 databases, Queues and
- * Workers. Each account is one scope. Workers get `triggers[]` from the
+ * Discovers Cloudflare accounts, zones, DNS records, R2 buckets, D1 databases, Queues,
+ * Workers and WAF custom rules. Each account is one scope. Workers get `triggers[]` from the
  * queues they consume, and queues get their `deadLetterQueue`.
  *
  * @public
@@ -311,7 +356,9 @@ export function createCloudflareProvider(
         } satisfies DiscoveredResource;
       }
 
-      const needZones = types.has('dns-zone') || types.has('dns-record');
+      const needZones = ['dns-zone', 'dns-record', 'firewall'].some(type =>
+        types.has(type),
+      );
       const zones = needZones
         ? await api.list<Zone>('/zones', {
             query: { 'account.id': accountId },
@@ -342,6 +389,29 @@ export function createCloudflareProvider(
           );
           for (const set of recordSets(zone, records)) {
             yield { ...base, ...set } satisfies DiscoveredResource;
+          }
+        }
+      }
+
+      if (types.has('firewall')) {
+        for (const zone of zones) {
+          const path = `/zones/${encodeURIComponent(zone.id)}/rulesets`;
+          const rulesets = await api.list<Ruleset>(path);
+          for (const { id, kind, phase } of rulesets) {
+            if (kind !== 'zone' || phase !== WAF_CUSTOM_PHASE) continue;
+            // The list leaves out the rules.
+            const { result: ruleset } = await api.get<Ruleset>(
+              `${path}/${encodeURIComponent(id)}`,
+            );
+            const rules = wafRules(ruleset);
+            yield {
+              ...base,
+              type: 'firewall',
+              externalId: id,
+              name: `${zone.name} waf`,
+              ...(rules ? { spec: { rules } } : {}),
+              references: { appliesTo: [{ externalId: zone.id }] },
+            } satisfies DiscoveredResource;
           }
         }
       }

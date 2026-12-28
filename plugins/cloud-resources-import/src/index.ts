@@ -10,6 +10,7 @@ export * from './config';
 export * from './discovery';
 export { linkDnsRecords } from './dnsLinks';
 export * from './entity';
+export * from './fields';
 export * from './filters';
 export * from './format';
 export * from './fs';

@@ -4,15 +4,16 @@ The Cloudflare provider for the
 [cloud resources importer](../cloud-resources-import/README.md). It discovers
 these resources in each Cloudflare account:
 
-| Cloudflare         | Type         | Fields the importer owns                                                 |
-| ------------------ | ------------ | ------------------------------------------------------------------------ |
-| Account            | `account`    | `accountId`                                                              |
-| Zone               | `dns-zone`   | `domain`, `visibility` (`public`), `nameservers`                         |
-| DNS record, opt-in | `dns-record` | `dnsZone`, `domain`, `recordType`, `values`, `ttl`, `proxied`, `targets` |
-| R2 bucket          | `bucket`     | `region` (the bucket's location hint)                                    |
-| D1 database        | `database`   | `engine` (`sqlite`)                                                      |
-| Queue              | `queue`      | `deadLetterQueue`                                                        |
-| Worker             | `function`   | `triggers` (the queues it consumes)                                      |
+| Cloudflare                 | Type         | Fields the importer owns                                                 |
+| -------------------------- | ------------ | ------------------------------------------------------------------------ |
+| Account                    | `account`    | `accountId`                                                              |
+| Zone                       | `dns-zone`   | `domain`, `visibility` (`public`), `nameservers`                         |
+| DNS record, opt-in         | `dns-record` | `dnsZone`, `domain`, `recordType`, `values`, `ttl`, `proxied`, `targets` |
+| R2 bucket                  | `bucket`     | `region` (the bucket's location hint)                                    |
+| D1 database                | `database`   | `engine` (`sqlite`)                                                      |
+| Queue                      | `queue`      | `deadLetterQueue`                                                        |
+| Worker                     | `function`   | `triggers` (the queues it consumes)                                      |
+| WAF custom rules of a zone | `firewall`   | `rules`, `appliesTo` (the zone)                                          |
 
 Every resource also gets `vendor`, `externalId` and `account`. Zones, D1
 databases and queues use Cloudflare's ids. R2 buckets and Workers have no id,
@@ -53,6 +54,7 @@ these permissions, for the types you import:
 - D1: Read
 - Queues: Read
 - Workers Scripts: Read
+- Zone WAF: Read, for `firewall`
 - DNS: Read, for `dns-record`
 
 ## Source options
@@ -78,6 +80,10 @@ Cloudflare sends it.
 
 ## Limits
 
+- A WAF rule's `description` has its action and expression. `action` is only
+  set for rules that block (`deny`) or skip (`allow`). Rules are sorted, so
+  their order isn't the order Cloudflare runs them in. Disabled rules are left
+  out, and so are managed rulesets and rate limits.
 - R2 buckets in a jurisdiction (such as `eu`) aren't listed, only the
   account's default buckets.
 - Zones are always `public`, and Workers don't get a `runtime`.
