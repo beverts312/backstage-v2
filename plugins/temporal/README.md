@@ -59,16 +59,44 @@ app:
           title: Workflows
 ```
 
+## Security
+
+- Temporal has no sign-in of its own in many setups, so Backstage's permissions
+  decide who sees what here. Hidden buttons are only a convenience: the backend
+  checks every request.
+- Inputs and results may have secrets in them. Only give
+  `temporal.workflow.payload.read` to those who may read all of them.
+- **Run now** starts real work with the worker's access. Only give
+  `temporal.schedule.control` to those who may do what the schedules do.
+- **Open in Temporal** goes to Temporal's own UI, where Backstage's permissions
+  don't apply.
+
+More is in [temporal-backend](../temporal-backend/README.md#security).
+
 ## Development
 
 Start each of these from the root of the repository, in its own terminal:
 
-1. A Temporal server, such as `temporal server start-dev`.
-2. `yarn workspace dev-backend start`
-3. Optionally the
-   [sample worker](../scaffolder-backend-module-temporal/README.md#sample-worker),
-   for runs that finish.
-4. `yarn workspace @beverts312/backstage-plugin-temporal start`
+```sh
+# A Temporal server, and a worker with sample workflows and a schedule
+yarn workspace @beverts312/backstage-plugin-scaffolder-backend-module-temporal dev:temporal
+yarn workspace dev-backend start
+yarn workspace @beverts312/backstage-plugin-temporal start
+```
 
 Then open <http://localhost:3000/temporal> and pick a user: an admin, a reader, or
-one without access. Add `?switch-user` to pick another.
+one without access. The [sample worker](../scaffolder-backend-module-temporal/README.md#sample-worker)
+has made a schedule, `sample-greeting`, that has run once. Add `?switch-user` to
+the URL to pick another user.
+
+To use the Temporal server from Docker Compose instead, start that as in
+[temporal](../../temporal/README.md#only-temporal), and `dev:worker` in place of
+`dev:temporal`.
+
+The e2e tests also run in CI. To run only them, from the root directory:
+
+```sh
+E2E_ONLY=temporal yarn test:e2e --project=@beverts312/backstage-plugin-temporal
+```
+
+They start a Temporal server of their own.

@@ -1,4 +1,5 @@
-// Compiles and runs the sample worker. Temporal compiles the workflows itself.
+// Compiles and runs the sample worker, with --server also a Temporal server.
+// Temporal compiles the workflows itself.
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
@@ -15,4 +16,6 @@ await build({
   packages: 'external',
 });
 const { default: worker } = await import(outfile);
-await worker.runWorker(path('workflows/index.ts'));
+await worker.runWorker(path('workflows/index.ts'), {
+  withServer: process.argv.includes('--server'),
+});

@@ -45,6 +45,22 @@ temporal:
 What templates may do is separate. That is in
 [`temporal.scaffolder.allow`](../scaffolder-backend-module-temporal/README.md).
 
+## Security
+
+- **Who has access**: whatever is configured in `temporal.connections` can be
+  browsed by everyone with the permissions. Leave out namespaces that Backstage
+  shouldn't show. Don't expose Temporal itself, or its UI, to more people than
+  it is meant for: these permissions don't apply there.
+- **Secrets**: inputs, results, memos and the arguments of schedules need
+  `temporal.workflow.payload.read`. Error messages and the notes on schedules
+  don't, so keep secrets out of those.
+- **Schedules**: triggering one starts its workflow with all of its worker's
+  access, such as to cloud accounts or repositories.
+- **Audit events**: every request for payloads, and every pause, unpause and
+  trigger, is one, also if it is refused. Browsing without payloads is not.
+- **Not possible**: starting, cancelling or signalling workflows, changing
+  schedules in other ways, and raw Temporal queries.
+
 ## API
 
 | Method and path               | Permission                | Does                                         |
@@ -122,7 +138,9 @@ to update the server types here and the client in
 runs this plugin with mock users and the permission policy. Alice is a reader:
 
 ```sh
-docker compose up temporal # in the root of the repository
+# In another terminal: a Temporal server, and a worker with samples
+yarn workspace @beverts312/backstage-plugin-scaffolder-backend-module-temporal dev:temporal
+
 curl -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/alice"}' \
   http://localhost:7007/api/temporal/namespaces
 ```

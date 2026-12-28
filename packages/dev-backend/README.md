@@ -81,6 +81,9 @@ template starts a workflow on the sample worker; see
 [scaffolder-backend-module-temporal](../../plugins/scaffolder-backend-module-temporal/README.md#sample-worker)
 for how to run both. Nothing else here needs them.
 
+To browse it, with the sample worker's runs and schedule, see
+[temporal](../../plugins/temporal/README.md#development).
+
 Its namespaces are at `/api/temporal/namespaces`. The admin is in
 `temporal-admins` and Alice in `temporal-readers`, so Bob can't see them.
 

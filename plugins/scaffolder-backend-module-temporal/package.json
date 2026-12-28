@@ -22,6 +22,7 @@
   },
   "scripts": {
     "build": "backstage-cli package build",
+    "dev:temporal": "node dev/worker/start.mjs --server",
     "dev:worker": "node dev/worker/start.mjs",
     "lint": "backstage-cli package lint",
     "test": "backstage-cli package test",

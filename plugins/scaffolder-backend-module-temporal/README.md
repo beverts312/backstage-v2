@@ -120,17 +120,32 @@ know.
 
 ## Sample worker
 
-It needs a Temporal server on `localhost:7233`. Start the one in
-[temporal](../../temporal/README.md), then run this from the repo root:
+This starts it with a Temporal server of its own, from the repo root:
 
 ```sh
-yarn workspace @beverts312/backstage-plugin-scaffolder-backend-module-temporal dev:worker
+yarn workspace @beverts312/backstage-plugin-scaffolder-backend-module-temporal dev:temporal
 ```
+
+The server is at `localhost:7233`, and its UI at <http://localhost:8233>. It
+forgets everything when it stops. The first start downloads the Temporal CLI; to
+use one you have, set `TEMPORAL_CLI_PATH` to it.
+
+To use a server that is already running, such as the one in
+[temporal](../../temporal/README.md), run `dev:worker` instead.
 
 It listens on the task queue `backstage-samples` in the namespace `default`, so
 it doesn't mix with the real worker's `backstage` queue on the same server. Set
 `TEMPORAL_ADDRESS` or `TEMPORAL_NAMESPACE` to use another server. Restart it
 after changing its code.
+
+It creates a schedule, `sample-greeting`, that runs `greet` at 9:00 UTC on
+weekdays, and once when it is created. It leaves a schedule with that ID alone if
+there is one. Delete it when you no longer need it, as it stays on the server
+without the worker:
+
+```sh
+temporal schedule delete --schedule-id sample-greeting
+```
 
 To try it from a template, start the [dev backend](../../packages/dev-backend)
 and a dev app with the scaffolder, such as `yarn start` in `plugins/govee`. Then
