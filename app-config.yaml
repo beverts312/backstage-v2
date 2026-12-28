@@ -249,6 +249,14 @@ govee:
 hue:
   # Users and groups who may control Philips Hue lights.
   admins: []
+temporal:
+  # Temporal clusters that backend plugins may use; see plugins/temporal-node.
+  # This is the one from temporal/docker-compose.yml.
+  connections:
+    - name: local
+      address: localhost:7233
+      namespaces: [default]
+      uiBaseUrl: http://localhost:8233
 ubiquiti:
   # Users and groups who may see the live status of UniFi devices, and connected
   # clients.

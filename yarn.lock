@@ -5926,6 +5926,21 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-temporal-node@workspace:plugins/temporal-node":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-temporal-node@workspace:plugins/temporal-node"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config": "npm:^1.3.11"
+    "@backstage/errors": "npm:^1.4.0"
+    "@temporalio/client": "npm:^1.28.0"
+    long: "npm:^5.3.2"
+    protobufjs: "npm:^8.7.1"
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-ubiquiti-backend@workspace:^, @beverts312/backstage-plugin-ubiquiti-backend@workspace:plugins/ubiquiti-backend":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-ubiquiti-backend@workspace:plugins/ubiquiti-backend"
@@ -13631,7 +13646,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@temporalio/client@npm:1.28.0":
+"@temporalio/client@npm:1.28.0, @temporalio/client@npm:^1.28.0":
   version: 1.28.0
   resolution: "@temporalio/client@npm:1.28.0"
   dependencies:
