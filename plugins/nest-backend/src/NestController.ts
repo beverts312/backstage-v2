@@ -15,18 +15,16 @@ import {
   BasicPermission,
 } from '@backstage/plugin-permission-common';
 import {
-  NestState,
   NestStateChange,
   nestStateControlPermission,
   nestStateReadPermission,
   NestThermostat,
+  NestThermostatList,
+  NestThermostatWithState,
 } from '@beverts312/backstage-plugin-nest-common';
 import { NestService } from '@beverts312/backstage-plugin-nest-node';
 
 type AuditorRequest = Parameters<AuditorService['createEvent']>[0]['request'];
-
-/** A thermostat, and what it reports. */
-export type NestThermostatWithState = NestThermostat & { state: NestState };
 
 /**
  * What users may do with thermostats: the Nest service with permission checks
@@ -43,9 +41,7 @@ export class NestController {
     },
   ) {}
 
-  async list(
-    credentials: BackstageCredentials,
-  ): Promise<{ configured: boolean; items: NestThermostatWithState[] }> {
+  async list(credentials: BackstageCredentials): Promise<NestThermostatList> {
     await this.authorize(credentials, nestStateReadPermission);
     const { nest } = this.options;
     try {

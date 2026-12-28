@@ -60,6 +60,7 @@
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^",
     "@beverts312/backstage-plugin-govee-backend": "workspace:^",
     "@beverts312/backstage-plugin-hue-backend": "workspace:^",
+    "@beverts312/backstage-plugin-nest-backend": "workspace:^",
     "@beverts312/backstage-plugin-pages-backend": "workspace:^",
     "@beverts312/backstage-plugin-rss-backend": "workspace:^",
     "@beverts312/backstage-plugin-s3-backend": "workspace:^",
