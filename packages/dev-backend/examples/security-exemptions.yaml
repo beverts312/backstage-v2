@@ -1,0 +1,56 @@
+# Example exemptions for the Security plugin, for the results of
+# security-scans.yaml. `startsInDays` and `endsInDays` count from when the dev
+# backend starts. The admin makes the decisions.
+
+# In effect, and about to end.
+- entityRef: resource:default/bastion
+  policyId: EX_NET_01
+  requestedBy: user:default/admin
+  reason: to-be-decommissioned
+  comment: It is replaced by the VPN this month.
+  endsInDays: 12
+  decisions:
+    - { decision: approve, comment: The instance is only used for the move. }
+# In effect for one of the two components that have this CVE.
+- entityRef: component:default/payments-worker
+  vulnerabilityId: GHSA-fake-fake-0001
+  requestedBy: user:default/alice
+  reason: accepted-risk
+  comment: The worker makes requests, but doesn't take any.
+  endsInDays: 90
+  decisions:
+    - { decision: approve, comment: Agreed. Upgrade it with the next release. }
+# Waits for a decision.
+- entityRef: component:default/status-page
+  policyId: EX_CODE_01
+  requestedBy: user:default/alice
+  reason: false-positive
+  comment: The token in config/default.json is an example, and gives no access.
+  endsInDays: 180
+# Approved for later.
+- entityRef: resource:default/legacy-cert
+  policyId: EX_CERT_01
+  requestedBy: user:default/admin
+  reason: to-be-decommissioned
+  comment: Nothing uses it after the move to the new domain.
+  startsInDays: 3
+  endsInDays: 33
+  decisions:
+    - { decision: approve, comment: Fine once the move is done. }
+- entityRef: resource:default/orders-db
+  policyId: EX_DB_01
+  requestedBy: user:default/admin
+  reason: proof-of-concept
+  comment: We only try it out.
+  endsInDays: 60
+  decisions:
+    - { decision: reject, comment: It has the orders of real customers. }
+- entityRef: resource:default/sessions-cache
+  policyId: EX_DB_02
+  requestedBy: user:default/admin
+  reason: accepted-risk
+  comment: Sessions last an hour.
+  endsInDays: 60
+  decisions:
+    - { decision: approve, comment: For now. }
+    - { decision: revoke, comment: Sessions have email addresses since today. }

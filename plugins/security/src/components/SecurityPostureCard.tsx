@@ -59,7 +59,7 @@ export function SummaryRows(props: {
  * @public
  */
 export function SecurityPostureCard() {
-  const result = usePosture();
+  const { result } = usePosture();
   const tabLink = useRouteRef(securityContentRouteRef);
   if (!result || result.status === 'hidden') {
     return null;

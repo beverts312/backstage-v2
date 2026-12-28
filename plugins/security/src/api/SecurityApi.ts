@@ -3,15 +3,20 @@ import {
   ApplicationPosture,
   ChangePolicyStateRequest,
   CreatePolicyRequest,
+  DecideExemptionRequest,
   EntityPosture,
+  Exemption,
+  ExemptionList,
   FindingList,
   ImportPoliciesRequest,
+  ListExemptions,
   ListFindings,
   ListPolicies,
   Policy,
   PolicyImportResult,
   PolicyList,
   PolicyRevisionList,
+  RequestExemptionRequest,
   UpdatePolicyRequest,
 } from '@beverts312/backstage-plugin-security-common';
 
@@ -44,6 +49,14 @@ export interface SecurityApi {
   ): Promise<Policy>;
   /** Saves all of a bundle or, if something is in the way, nothing. */
   importPolicies(request: ImportPoliciesRequest): Promise<PolicyImportResult>;
+  /** Those of entities whose findings the user may see. */
+  listExemptions(query: ListExemptions['query']): Promise<ExemptionList>;
+  requestExemption(request: RequestExemptionRequest): Promise<Exemption>;
+  /** Approves, rejects or revokes one. */
+  decideExemption(
+    id: string,
+    request: DecideExemptionRequest,
+  ): Promise<Exemption>;
 }
 
 /** @public */

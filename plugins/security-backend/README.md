@@ -6,9 +6,8 @@ CVEs for the applications and infrastructure in the catalog.
 It is at its start (see
 [the epic](https://github.com/beverts312/backstage-v2/issues/278)). It has the
 permissions, and APIs for the policy library, for scanners and CI jobs to report
-what they find, and to read how entities and applications do.
-[`security`](../security/README.md) shows the results on entity pages. Policies
-can't be edited in the UI yet.
+what they find, to read how entities and applications do, and for exemptions.
+[`security`](../security/README.md) has the pages.
 
 ## Installation
 
@@ -229,12 +228,12 @@ security:
 
 These routes need `security.finding.read`, and only use what the caller may see:
 
-| Route                                                 | Has                                                                                                                      |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `GET /entities/{kind}/{namespace}/{name}/posture`     | the status of each policy on an entity, by source and scope, and its last scans                                          |
-| `GET /applications/{kind}/{namespace}/{name}/posture` | a system or component, added up with its [parts and resources](#catalog-entities), and each of those                     |
-| `GET /findings`                                       | findings, by state, type, severity, policy, vulnerability, entity, application, owner, kind, `spec.type` and first found |
-| `GET /overview`                                       | how many entities are compliant, and how many findings and vulnerabilities are open                                      |
+| Route                                                 | Has                                                                                                                                                              |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /entities/{kind}/{namespace}/{name}/posture`     | the status of each policy on an entity, by source and scope, and its last scans                                                                                  |
+| `GET /applications/{kind}/{namespace}/{name}/posture` | a system or component, added up with its [parts and resources](#catalog-entities), and each of those                                                             |
+| `GET /findings`                                       | findings, by state, whether they are [exempt](#exemptions), type, severity, policy, vulnerability, entity, application, owner, kind, `spec.type` and first found |
+| `GET /overview`                                       | how many entities are compliant, and how many findings and vulnerabilities are open                                                                              |
 
 Only policies that are `enabled` and whose targets match the entity count, here
 and in the findings. A policy can have results from several sources and scopes.
@@ -243,7 +242,7 @@ and in the findings. A policy can have results from several sources and scopes.
 | Status          | When                                                                  |
 | --------------- | --------------------------------------------------------------------- |
 | `fail`          | one failed, however long ago, or failed and couldn't be checked since |
-| `exempt`        | the same, but there is an exemption. There are none yet               |
+| `exempt`        | the same, but there is an [exemption](#exemptions) now                |
 | `error`         | one couldn't be checked                                               |
 | `stale`         | one passed, but more than 30 days ago                                 |
 | `pass`          | all passed                                                            |
@@ -251,7 +250,7 @@ and in the findings. A policy can have results from several sources and scopes.
 
 An entity or application is:
 
-- **`non-compliant`** if any policy fails;
+- **`non-compliant`** if any policy fails without an exemption;
 - **`incomplete`** if none is known to fail, but some have an error, are stale or
   weren't evaluated;
 - **`compliant`** if every policy passes or is exempt;
@@ -259,7 +258,9 @@ An entity or application is:
 
 There is no score, so one failure is never averaged out. Vulnerabilities are
 counted beside this and don't change it. One that several sources found counts
-once, with the worst severity.
+once, with the worst severity. Those that are exempt are counted apart, in
+`exemptVulnerabilities`. One that is exempt on one part of an application, but not
+on another, isn't exempt for the application.
 
 - **A resource that parts of an application share counts once.**
 - **Someone who may not see all parts** of an application gets
@@ -274,6 +275,65 @@ To change when results are stale:
 security:
   staleAfter: { days: 14 }
 ```
+
+## Exemptions
+
+An exemption accepts that an entity fails a policy, or has a vulnerability, for a
+while:
+
+| Route                             | Does                                                                                                        |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `GET /exemptions`                 | lists them, by state, entity, application, policy, vulnerability and end. Needs `security.finding.read`     |
+| `POST /exemptions`                | requests one. Needs `security.exemption.request` and `security.finding.read` for the entity                 |
+| `POST /exemptions/{id}/decisions` | approves, rejects or revokes one. Needs `security.exemption.approve`, and to see the findings of the entity |
+
+```json
+{
+  "entityRef": "resource:default/orders-db",
+  "policyId": "ACME_DB_01",
+  "reason": "to-be-decommissioned",
+  "comment": "Replaced by the new cluster in March",
+  "endsAt": "2027-03-31T22:00:00Z"
+}
+```
+
+- It is for one entity, and either a policy that applies to it (`policyId`) or a
+  vulnerability that was found in it (`vulnerabilityId`). It covers all findings of
+  that policy or vulnerability there, but not on the entity's parts.
+- The reason is `accepted-risk`, `to-be-decommissioned`, `proof-of-concept`,
+  `false-positive` or `other`.
+- **It counts only once it is approved, and only between `startsAt` and
+  `endsAt`.** That is worked out from the time of each request, so it doesn't
+  depend on a scheduled task.
+- **Every one ends**, by default after a year at most. To go on, request another
+  one with a later `startsAt`. Only one request for the same thing can wait at a
+  time.
+- **Failures stay visible**: a policy is `exempt` rather than `pass`, and findings
+  have `exemptUntil`.
+- Every step needs a `comment`, and is an audit event with it and who did it:
+  `exemption-request`, `exemption-approve`, `exemption-reject` or
+  `exemption-revoke`. Admins may approve their own requests, as there may be only
+  one of them. `isOwnRequest` in the event says so.
+- They are kept, also after they end, until the entity is deleted.
+
+| State       | Meaning                                             | Can be             |
+| ----------- | --------------------------------------------------- | ------------------ |
+| `requested` | waits for a decision                                | approved, rejected |
+| `scheduled` | approved, but hasn't started                        | revoked            |
+| `active`    | counts                                              | revoked            |
+| `ended`     | is past its end, also if nobody decided before that |                    |
+| `rejected`  | never counted                                       |                    |
+| `revoked`   | an admin ended it                                   |                    |
+
+To allow only shorter ones:
+
+```yaml
+security:
+  exemptions:
+    maxDuration: { days: 90 }
+```
+
+This doesn't change those that were requested before.
 
 ## Catalog entities
 

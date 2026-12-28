@@ -10,6 +10,11 @@ import crossFetch from 'cross-fetch';
 import { pluginId } from '../pluginId';
 import * as parser from 'uri-template';
 import { GetHealth200Response } from '../models/GetHealth200Response.model';
+import { DecideExemptionRequest } from '../models/DecideExemptionRequest.model';
+import { Exemption } from '../models/Exemption.model';
+import { ExemptionList } from '../models/ExemptionList.model';
+import { ExemptionState } from '../models/ExemptionState.model';
+import { RequestExemptionRequest } from '../models/RequestExemptionRequest.model';
 import { ChangePolicyStateRequest } from '../models/ChangePolicyStateRequest.model';
 import { CreatePolicyRequest } from '../models/CreatePolicyRequest.model';
 import { ImportPoliciesRequest } from '../models/ImportPoliciesRequest.model';
@@ -54,6 +59,37 @@ export interface RequestOptions {
  * @public
  */
 export type GetHealth = {};
+/**
+ * @public
+ */
+export type DecideExemption = {
+  path: {
+    exemptionId: string;
+  };
+  body: DecideExemptionRequest;
+};
+/**
+ * @public
+ */
+export type ListExemptions = {
+  query: {
+    state?: Array<ExemptionState>;
+    entityRef?: string;
+    applicationRef?: string;
+    policyId?: string;
+    vulnerabilityId?: string;
+    endsBefore?: string;
+    sort?: 'newest' | 'ending';
+    limit?: number;
+    offset?: number;
+  };
+};
+/**
+ * @public
+ */
+export type RequestExemption = {
+  body: RequestExemptionRequest;
+};
 /**
  * @public
  */
@@ -164,6 +200,7 @@ export type ListFindings = {
     entityKind?: 'Component' | 'System' | 'API' | 'Resource';
     entityType?: Array<string>;
     firstSeenBefore?: string;
+    exempt?: boolean;
     sort?: FindingSort;
     limit?: number;
     offset?: number;
@@ -211,6 +248,93 @@ export class DefaultApiClient {
         ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
       },
       method: 'GET',
+    });
+  }
+
+  /**
+   * Approve or reject a request, or revoke an exemption that was approved. Requires `security.exemption.approve`, and `security.finding.read` on the entity.
+   * @param exemptionId -
+   * @param decideExemptionRequest -
+   */
+  public async decideExemption(
+    // @ts-ignore
+    request: DecideExemption,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<Exemption>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/exemptions/{exemptionId}/decisions`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      exemptionId: request.path.exemptionId,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
+    });
+  }
+
+  /**
+   * List the exemptions of entities that the caller may see. Requires `security.finding.read`.
+   * @param state - Only exemptions in one of these states.
+   * @param entityRef - Only exemptions of this entity, without its parts.
+   * @param applicationRef - Only exemptions of this system or component, its parts, and the resources that these directly depend on.
+   * @param policyId - The ID of a policy, ignoring case. Not an alias.
+   * @param vulnerabilityId - The CVE or GHSA ID of a vulnerability, or another.
+   * @param endsBefore - Only exemptions that end before this ISO 8601 timestamp.
+   * @param sort - By when they were requested, newest first, if left out. &#x60;ending&#x60; is by when they end, the first to end first.
+   * @param limit -
+   * @param offset -
+   */
+  public async listExemptions(
+    // @ts-ignore
+    request: ListExemptions,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<ExemptionList>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/exemptions{?state*,entityRef,applicationRef,policyId,vulnerabilityId,endsBefore,sort,limit,offset}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      ...request.query,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Request an exemption from a policy or for a vulnerability. Requires `security.exemption.request` and `security.finding.read` on the entity.
+   * @param requestExemptionRequest -
+   */
+  public async requestExemption(
+    // @ts-ignore
+    request: RequestExemption,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<Exemption>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/exemptions`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
     });
   }
 
@@ -529,6 +653,7 @@ export class DefaultApiClient {
    * @param entityKind - Only findings of entities of this kind.
    * @param entityType - Only findings of entities with one of these &#x60;spec.type&#x60;s.
    * @param firstSeenBefore - Only findings that were first found before this ISO 8601 timestamp.
+   * @param exempt - Only findings that have an exemption now, or only those that don\&#39;t.
    * @param sort -
    * @param limit -
    * @param offset -
@@ -540,7 +665,7 @@ export class DefaultApiClient {
   ): Promise<TypedResponse<FindingList>> {
     const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
 
-    const uriTemplate = `/findings{?state,type,severity*,policyId,vulnerabilityId,entityRef,applicationRef,ownerRef*,entityKind,entityType*,firstSeenBefore,sort,limit,offset}`;
+    const uriTemplate = `/findings{?state,type,severity*,policyId,vulnerabilityId,entityRef,applicationRef,ownerRef*,entityKind,entityType*,firstSeenBefore,exempt,sort,limit,offset}`;
 
     const uri = parser.parse(uriTemplate).expand({
       ...request.query,

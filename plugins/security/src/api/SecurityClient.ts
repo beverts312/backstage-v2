@@ -5,16 +5,21 @@ import {
   ApplicationPosture,
   ChangePolicyStateRequest,
   CreatePolicyRequest,
+  DecideExemptionRequest,
   DefaultApiClient,
   EntityPosture,
+  Exemption,
+  ExemptionList,
   FindingList,
   ImportPoliciesRequest,
+  ListExemptions,
   ListFindings,
   ListPolicies,
   Policy,
   PolicyImportResult,
   PolicyList,
   PolicyRevisionList,
+  RequestExemptionRequest,
   UpdatePolicyRequest,
 } from '@beverts312/backstage-plugin-security-common';
 import { SecurityApi } from './SecurityApi';
@@ -101,5 +106,21 @@ export class SecurityClient implements SecurityApi {
     request: ImportPoliciesRequest,
   ): Promise<PolicyImportResult> {
     return bodyOf(await this.client.importPolicies({ body: request }));
+  }
+
+  async listExemptions(query: ListExemptions['query']): Promise<ExemptionList> {
+    return bodyOf(await this.client.listExemptions({ query }));
+  }
+
+  async requestExemption(request: RequestExemptionRequest): Promise<Exemption> {
+    return bodyOf(await this.client.requestExemption({ body: request }));
+  }
+
+  async decideExemption(
+    id: string,
+    request: DecideExemptionRequest,
+  ): Promise<Exemption> {
+    const path = { exemptionId: id };
+    return bodyOf(await this.client.decideExemption({ path, body: request }));
   }
 }

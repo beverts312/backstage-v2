@@ -9,6 +9,7 @@ import { batches } from './batches';
 const VULNERABILITIES = 'security_vulnerabilities';
 const ALIASES = 'security_vulnerability_aliases';
 const FINDINGS = 'security_findings';
+const EXEMPTIONS = 'security_exemptions';
 
 /** Any number that nothing else in the plugin's database uses. */
 const LOCK_KEY = 280_286;
@@ -22,6 +23,20 @@ export function normalizeVulnerabilityId(id: string): string {
     return id.toUpperCase();
   }
   return /^ghsa-/i.test(id) ? `GHSA-${id.slice(5).toLowerCase()}` : id;
+}
+
+/** The ID that a vulnerability is stored under, given any that it has. */
+export async function findStoredId(knex: Knex, id: string): Promise<string> {
+  const alias = normalizeVulnerabilityId(id.trim());
+  const row = await knex(ALIASES).where({ alias }).first();
+  return row?.vulnerability_id ?? alias;
+}
+
+/** Keeps vulnerabilities from being made one until the transaction ends. */
+export async function lockVulnerabilities(tx: Knex.Transaction) {
+  if (tx.client.config.client === 'pg') {
+    await tx.raw('SELECT pg_advisory_xact_lock(?)', [LOCK_KEY]);
+  }
 }
 
 /**
@@ -42,9 +57,7 @@ export async function saveVulnerabilities(
   }
   // Reports take turns from here until they are saved. Otherwise one could add
   // a vulnerability while another makes the same one part of a third.
-  if (tx.client.config.client === 'pg') {
-    await tx.raw('SELECT pg_advisory_xact_lock(?)', [LOCK_KEY]);
-  }
+  await lockVulnerabilities(tx);
   const items = reported
     .map(item => ({
       item,
@@ -118,6 +131,9 @@ async function mergeInto(tx: Knex.Transaction, from: string, to: string) {
       .where({ vulnerability_id: from })
       .update({ vulnerability_id: to });
     await moveFindings(tx, from, to);
+    await tx(EXEMPTIONS)
+      .where({ vulnerability_id: from })
+      .update({ vulnerability_id: to });
     await tx(VULNERABILITIES).where({ id: from }).delete();
   }
   await tx(ALIASES)

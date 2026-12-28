@@ -9,16 +9,19 @@ import {
   Link,
   Text,
 } from '@backstage/ui';
+import { usePermission } from '@backstage/plugin-permission-react';
 import {
+  Exemption,
   PolicyCheckResult,
   PolicyPosture,
   PolicyResultStatus,
+  securityExemptionRequestPermission,
 } from '@beverts312/backstage-plugin-security-common';
 import { useCallback } from 'react';
 import { securityApiRef } from '../api';
 import { policyRouteRef } from '../routes';
 import { useLoad } from '../useLoad';
-import { formatTime } from './format';
+import { EXEMPTION_STATES, formatDate, formatTime } from './format';
 import { Heading, PolicyTexts } from './PolicyTexts';
 import { loading, LoadError, SeverityLabel, StatusLabel } from './parts';
 
@@ -47,12 +50,21 @@ function Check({ check }: { check: PolicyCheckResult }) {
 
 /** What a policy requires, how to fix it, and who checked it here and when. */
 export function PolicyDialog(props: {
+  entityRef: string;
   item: PolicyPosture;
+  /** The one that counts now, or may later. */
+  exemption?: Exemption;
   onClose: () => void;
+  /** To request an exemption. */
+  onRequest: () => void;
 }) {
-  const { item, onClose } = props;
+  const { entityRef, item, exemption, onClose, onRequest } = props;
   const { id, name, category, severity } = item.policy;
   const securityApi = useApi(securityApiRef);
+  const { allowed: canRequest } = usePermission({
+    permission: securityExemptionRequestPermission,
+    resourceRef: entityRef,
+  });
   const policyRoute = useRouteRef(policyRouteRef);
   const { value: policy, error } = useLoad(
     useCallback(() => securityApi.getPolicy(id), [securityApi, id]),
@@ -69,6 +81,15 @@ export function PolicyDialog(props: {
               {id} · {category}
             </Text>
           </Flex>
+          {exemption && (
+            <div>
+              <Heading>Exemption</Heading>
+              <Text as="p">
+                {EXEMPTION_STATES[exemption.state].label}, until{' '}
+                {formatDate(exemption.endsAt)}
+              </Text>
+            </div>
+          )}
           <div>
             <Heading>Checks</Heading>
             {item.checks.length ? (
@@ -93,6 +114,11 @@ export function PolicyDialog(props: {
         </Flex>
       </DialogBody>
       <DialogFooter>
+        {canRequest && item.status === 'fail' && !exemption && (
+          <Button variant="primary" onPress={onRequest}>
+            Request an exemption
+          </Button>
+        )}
         <Button variant="secondary" slot="close">
           Close
         </Button>

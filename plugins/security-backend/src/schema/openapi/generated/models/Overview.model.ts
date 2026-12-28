@@ -19,5 +19,13 @@ export interface Overview {
    */
   entities: Array<ComplianceCounts>;
   openFindings: VulnerabilitySeverityCounts;
+  /**
+   * Open findings that are exempt. These aren\'t in `openFindings`.
+   */
+  exemptFindings: number;
   vulnerabilities: VulnerabilitySeverityCounts;
+  /**
+   * Open vulnerabilities that are exempt wherever they were found. These aren\'t in `vulnerabilities`.
+   */
+  exemptVulnerabilities: number;
 }

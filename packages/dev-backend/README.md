@@ -71,7 +71,8 @@ draft postmortem template; a runbook attached to the `status-page` component
 group, which Bob cannot see.
 
 Security policies are seeded from `examples/security-policies.yaml`, in every
-state, and reports of three fake scanners from `examples/security-scans.yaml`.
+state, reports of three fake scanners from `examples/security-scans.yaml`, and
+exemptions from `examples/security-exemptions.yaml`.
 See [Security](#security).
 
 Search uses the in-memory Lunr engine. Glossary terms and published pages are
@@ -80,7 +81,7 @@ added or published.
 
 ## Security
 
-The example policies and reports have every result that a policy can have so far:
+The example policies and reports have every result that a policy can have:
 
 | Result        | Example                                                             |
 | ------------- | ------------------------------------------------------------------- |
@@ -89,18 +90,24 @@ The example policies and reports have every result that a policy can have so far
 | error         | `EX_SECRET_01` on `orders-db-password`, which couldn't be checked   |
 | stale         | `EX_BUCKET_01` on `analytics-exports`, last checked 120 days ago    |
 | not evaluated | `EX_REPO_01` on `payments-worker`, as no report has a result for it |
+| exempt        | `EX_NET_01` on `bastion`, which ends in 12 days                     |
 
 `EX_COST_01` is a draft, `EX_LOG_01` is disabled and `EX_OLD_01` is retired, each
 with a result. `CVE-1900-0001` affects `payments-api` and `payments-worker`, and
 one of the two scanners that found it calls it by its GHSA ID. The two components
 share `orders-db`. None of these CVEs and packages exist.
 
+There is an exemption in every state but "ended", as one can't be made with an end
+that has passed. `CVE-1900-0001` is exempt on `payments-worker`, but not on
+`payments-api`, so it still counts for the system that they are parts of. Alice's
+request for `EX_CODE_01` on `status-page` waits for the admin.
+
 The admin is in `security-admins`. Alice owns `status-page` and `payments-worker`,
 but not the resources they depend on. Bob owns nothing.
 
 Run `yarn start` in `plugins/security` to see all this on the entity pages, for
 example at `/catalog/default/system/payments/security`, and the policies at
-`/security/policies`.
+`/security/policies`, and the exemptions at `/security/exemptions`.
 
 To try the import there as the admin, choose `examples/security-import.yaml`. It
 adds a policy, skips the retired one, and asks what to do with `EX_DB_01`, as that

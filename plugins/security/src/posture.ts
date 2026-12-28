@@ -39,7 +39,7 @@ const sum = (counts: object) =>
 
 /** Whether a policy applies to it, or something was reported about it. */
 const hasContent = (summary: PostureSummary) =>
-  Boolean(summary.lastScannedAt) ||
+  Boolean(summary.lastScannedAt || summary.exemptVulnerabilities) ||
   sum(summary.policies) + sum(summary.vulnerabilities) > 0;
 
 async function load(api: SecurityApi, entity: Entity): Promise<PostureResult> {
@@ -115,6 +115,22 @@ export class PostureLoader {
 
   get(entity: Entity): Promise<PostureResult> {
     return this.entryOf(entity).promise;
+  }
+
+  /**
+   * Asks again after a change. What there was stays until there is an answer,
+   * and if there is none, so the page never loses its tab.
+   */
+  async refresh(entity: Entity): Promise<PostureResult> {
+    const entry = this.entryOf(entity);
+    await entry.promise;
+    const result = await load(this.api, entity);
+    if (result.status !== 'failed') {
+      entry.result = result;
+      entry.promise = Promise.resolve(result);
+      entry.settledAt = Date.now();
+    }
+    return entry.result ?? result;
   }
 
   private entryOf(entity: Entity): Entry {

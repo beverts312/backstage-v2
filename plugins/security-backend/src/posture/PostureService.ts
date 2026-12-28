@@ -23,8 +23,9 @@ import {
   VulnerabilitySeverityCounts,
 } from '@beverts312/backstage-plugin-security-common';
 import { isApplicationKind } from '../catalog/entities';
+import { EntityScope } from '../database/entityScope';
 import {
-  EntityScope,
+  exemptionKey,
   ListFindingsOptions,
   PostureCheck,
   PostureEntity,
@@ -77,8 +78,10 @@ class Totals {
     medium: 0,
     low: 0,
   };
-  /** The worst severity of each vulnerability. */
+  /** The worst severity of each vulnerability, where it isn't exempt. */
   readonly vulnerabilities = new Map<string, VulnerabilitySeverity>();
+  /** Vulnerabilities that are exempt somewhere. */
+  private readonly exempt = new Set<string>();
   lastScannedAt?: string;
 
   addPolicy(policy: PolicyReference, status: PolicyStatus) {
@@ -95,6 +98,15 @@ class Totals {
     if (!current || rank(severity) < rank(current)) {
       this.vulnerabilities.set(id, severity);
     }
+  }
+
+  addExemptVulnerability(id: string) {
+    this.exempt.add(id);
+  }
+
+  /** How many vulnerabilities are exempt wherever they were found. */
+  countExempt(): number {
+    return [...this.exempt].filter(id => !this.vulnerabilities.has(id)).length;
   }
 
   addScan(succeededAt: string | undefined) {
@@ -118,6 +130,7 @@ class Totals {
     other.vulnerabilities.forEach((severity, id) =>
       this.addVulnerability(id, severity),
     );
+    other.exempt.forEach(id => this.exempt.add(id));
     this.addScan(other.lastScannedAt);
   }
 
@@ -131,6 +144,7 @@ class Totals {
       policies: this.policies,
       failing: this.failing,
       vulnerabilities: countSeverities(this.vulnerabilities.values()),
+      exemptVulnerabilities: this.countExempt(),
       ...(this.lastScannedAt && { lastScannedAt: this.lastScannedAt }),
     };
   }
@@ -161,6 +175,15 @@ export class PostureService {
   constructor(
     private readonly options: { store: PostureStore; staleAfterMs: number },
   ) {}
+
+  /** Whether an entity is known, and one that the caller may see. */
+  async isVisible(
+    entityRef: string,
+    access: SecurityEntityAccess,
+  ): Promise<boolean> {
+    const found = await this.options.store.listEntities({ access, entityRef });
+    return found.length > 0;
+  }
 
   /** One entity by itself. Undefined if the caller may not see it. */
   async getEntity(
@@ -227,10 +250,12 @@ export class PostureService {
   /** Counts over everything that the caller may see. */
   async getOverview(access: SecurityEntityAccess): Promise<Overview> {
     const { store } = this.options;
-    const [totals, members, findings] = await Promise.all([
+    const open = { entities: { access }, state: 'open' } as const;
+    const [totals, members, findings, exemptFindings] = await Promise.all([
       this.evaluate({ access }),
       store.listMembers({ access }),
-      store.countFindings({ entities: { access }, state: 'open' }),
+      store.countFindings({ ...open, exempt: false }),
+      store.countFindings({ ...open, exempt: true }),
     ]);
 
     const partsOf = new Map<string, string[]>();
@@ -267,7 +292,9 @@ export class PostureService {
       isLimited: access !== 'all',
       entities: [...counts.values()],
       openFindings: { ...countSeverities([]), ...Object.fromEntries(findings) },
+      exemptFindings: [...exemptFindings.values()].reduce((a, b) => a + b, 0),
       vulnerabilities: countSeverities(everything.vulnerabilities.values()),
+      exemptVulnerabilities: everything.countExempt(),
     };
   }
 
@@ -285,13 +312,14 @@ export class PostureService {
     ) => void,
   ): Promise<Map<string, Totals>> {
     const { store, staleAfterMs } = this.options;
-    const [entities, policies, checks, vulnerabilities, scans] =
+    const [entities, policies, checks, vulnerabilities, scans, exempt] =
       await Promise.all([
         store.listEntities(scope),
         store.listEnabledPolicies(),
         store.listChecks(scope),
         store.listVulnerabilities(scope),
         store.listScans(scope),
+        store.listExempt(scope),
       ]);
     const now = new Date();
 
@@ -314,7 +342,13 @@ export class PostureService {
         const total = new Totals();
         for (const policy of applying(entity)) {
           const found = checksOf.get(entity.entityRef)?.get(policy.id) ?? [];
-          const status = policyStatus(found, { now, staleAfterMs });
+          const status = policyStatus(found, {
+            now,
+            staleAfterMs,
+            exempt: exempt.has(
+              exemptionKey(entity.entityRef, 'policy', policy.id),
+            ),
+          });
           total.addPolicy(policy, status);
           onPolicy?.(policy, status, found);
         }
@@ -322,7 +356,14 @@ export class PostureService {
       }),
     );
     for (const { entityRef, vulnerabilityId, severity } of vulnerabilities) {
-      totals.get(entityRef)?.addVulnerability(vulnerabilityId, severity);
+      const total = totals.get(entityRef);
+      if (
+        exempt.has(exemptionKey(entityRef, 'vulnerability', vulnerabilityId))
+      ) {
+        total?.addExemptVulnerability(vulnerabilityId);
+      } else {
+        total?.addVulnerability(vulnerabilityId, severity);
+      }
     }
     for (const { entityRef, succeededAt } of scans) {
       totals.get(entityRef)?.addScan(succeededAt);

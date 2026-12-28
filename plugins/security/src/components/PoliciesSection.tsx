@@ -1,12 +1,21 @@
-import { Button, Cell, Row, TableBody, Text } from '@backstage/ui';
+import { Cell, Row, TableBody, Text } from '@backstage/ui';
 import {
+  Exemption,
   PolicyPosture,
   PolicyStatus,
 } from '@beverts312/backstage-plugin-security-common';
-import { CSSProperties, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { findExemption } from '../exemptions';
 import { formatTime, SEVERITIES, STATUSES } from './format';
-import { DataTable, Section, SeverityLabel, StatusLabel } from './parts';
+import {
+  DataTable,
+  NameButton,
+  Section,
+  SeverityLabel,
+  StatusLabel,
+} from './parts';
 import { PolicyDialog } from './PolicyDialog';
+import { RequestExemptionDialog } from './RequestExemptionDialog';
 
 const COLUMNS = [
   { id: 'policy', label: 'Policy', width: '35%' },
@@ -15,16 +24,6 @@ const COLUMNS = [
   { id: 'category', label: 'Category' },
   { id: 'checked', label: 'Last checked' },
 ];
-
-const NAME_STYLE: CSSProperties = {
-  height: 'auto',
-  padding: 0,
-  justifyContent: 'start',
-  textAlign: 'start',
-  whiteSpace: 'normal',
-  textDecoration: 'underline',
-  fontWeight: 'inherit',
-};
 
 const STATUS_ORDER = Object.keys(STATUSES) as PolicyStatus[];
 const SEVERITY_ORDER = Object.keys(SEVERITIES);
@@ -43,13 +42,20 @@ const lastChecked = ({ checks }: PolicyPosture) =>
 
 /** The policies that apply to an entity itself, and how it does on each. */
 export function PoliciesSection(props: {
+  entityRef: string;
   policies: PolicyPosture[];
+  /** Those of this entity that count now, or may later. */
+  exemptions: Exemption[];
+  /** After an exemption was requested. */
+  onChanged: () => void;
   /** Whether results of parts are shown elsewhere. */
   hasParts: boolean;
 }) {
-  const { policies, hasParts } = props;
+  const { entityRef, policies, exemptions, hasParts, onChanged } = props;
   const sorted = useMemo(() => [...policies].sort(byUrgency), [policies]);
   const [openId, setOpenId] = useState<string>();
+  const [requestId, setRequestId] = useState<string>();
+  const requested = policies.find(({ policy }) => policy.id === requestId);
   const open = policies.find(({ policy }) => policy.id === openId);
   return (
     <Section
@@ -65,15 +71,7 @@ export function PoliciesSection(props: {
               return (
                 <Row key={id} id={id} textValue={name}>
                   <Cell>
-                    <Button
-                      variant="tertiary"
-                      size="small"
-                      // As wide as the column, and on several lines if needed.
-                      style={NAME_STYLE}
-                      onPress={() => setOpenId(id)}
-                    >
-                      {name}
-                    </Button>
+                    <NameButton name={name} onPress={() => setOpenId(id)} />
                   </Cell>
                   <Cell>
                     <StatusLabel value={item.status} />
@@ -98,7 +96,26 @@ export function PoliciesSection(props: {
         <Text color="secondary">No policies apply to it.</Text>
       )}
       {open && (
-        <PolicyDialog item={open} onClose={() => setOpenId(undefined)} />
+        <PolicyDialog
+          entityRef={entityRef}
+          item={open}
+          exemption={findExemption(exemptions, {
+            entityRef,
+            policy: open.policy,
+          })}
+          onClose={() => setOpenId(undefined)}
+          onRequest={() => {
+            setOpenId(undefined);
+            setRequestId(open.policy.id);
+          }}
+        />
+      )}
+      {requested && (
+        <RequestExemptionDialog
+          subject={{ entityRef, policy: requested.policy }}
+          onClose={() => setRequestId(undefined)}
+          onRequested={onChanged}
+        />
       )}
     </Section>
   );
