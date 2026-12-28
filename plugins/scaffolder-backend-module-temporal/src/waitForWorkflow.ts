@@ -1,4 +1,3 @@
-import { once } from 'node:events';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { LoggerService } from '@backstage/backend-plugin-api';
 import {
@@ -7,9 +6,7 @@ import {
   WorkflowNotFoundError,
 } from '@temporalio/client';
 import type { StartedWorkflow } from './startWorkflow';
-
-/** For requests that Temporal or a worker should answer right away. */
-const REQUEST_TIMEOUT_MS = 10_000;
+import { REQUEST_TIMEOUT_MS, messagesOf, waitFor } from './waitFor';
 
 export interface WaitOptions {
   timeoutMs: number;
@@ -19,19 +16,6 @@ export interface WaitOptions {
   cancelOnAbort: boolean;
   progress?: { query: string; intervalMs: number };
   logger: LoggerService;
-}
-
-/** The messages of an error and its causes, without repeats. */
-function messagesOf(error: unknown): string {
-  const messages: string[] = [];
-  let next = error;
-  while (next instanceof Error) {
-    if (next.message && !messages.includes(next.message)) {
-      messages.push(next.message);
-    }
-    next = next.cause;
-  }
-  return messages.join(': ') || 'no reason was given';
 }
 
 /** Writes what a query returns to the log when it changes. Never returns. */
@@ -105,14 +89,12 @@ export async function waitForWorkflow(
   const { timeoutMs, signal, cancelOnAbort, progress, logger } = options;
   const { workflowId, runId, url } = workflow;
   const where = url ? `: ${url}` : '';
-  const stop = new AbortController();
 
-  const result = async () => {
+  const result = async (stop: AbortSignal) => {
     try {
-      const value = await client.withAbortSignal(stop.signal, () =>
+      return await client.withAbortSignal(stop, () =>
         client.workflow.getHandle(workflowId, runId).result(),
       );
-      return { value };
     } catch (e) {
       if (e instanceof WorkflowFailedError) {
         throw new Error(
@@ -128,33 +110,15 @@ export async function waitForWorkflow(
       );
     }
   };
-  const timeout = async () => {
-    await sleep(timeoutMs, undefined, { signal: stop.signal });
-    return 'timeout' as const;
-  };
-  const abort = async () => {
-    if (!signal!.aborted) {
-      await once(signal!, 'abort', { signal: stop.signal });
-    }
-    return 'aborted' as const;
-  };
 
-  let outcome: { value: unknown } | 'timeout' | 'aborted';
-  try {
-    outcome = await Promise.race([
-      // First, as it also has to win if the task was cancelled already.
-      ...(signal ? [abort()] : []),
-      result(),
-      timeout(),
+  const outcome = await waitFor({ timeoutMs, signal }, stop =>
+    Promise.race([
+      result(stop),
       ...(progress
-        ? [logProgress(client, workflow, progress, logger, stop.signal)]
+        ? [logProgress(client, workflow, progress, logger, stop)]
         : []),
-    ]);
-  } finally {
-    // Ends the others, and removes the listener from the task's signal, which
-    // outlives this step.
-    stop.abort();
-  }
+    ]),
+  );
 
   if (outcome === 'timeout') {
     logger.warn(`Workflow '${workflowId}' is still running${where}`);

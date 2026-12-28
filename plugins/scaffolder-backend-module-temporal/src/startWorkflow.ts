@@ -40,15 +40,16 @@ export interface StartedWorkflow {
 }
 
 /**
- * The same for every attempt at a step, so a retry finds its workflow. The
- * hash keeps the iterations of an `each` step apart, as they share a step ID.
+ * An ID that is the same for every attempt at a step, so a retry finds what an
+ * earlier one did. The hash of the input keeps the iterations of an `each` step
+ * apart, as they share a step ID.
  */
-function defaultWorkflowId(
+export function stepId(
   ctx: Pick<ActionContext<any, any>, 'task' | 'step'>,
-  { namespace, taskQueue, workflowType, args }: StartInput,
+  input: unknown[],
 ): string {
   const hash = createHash('sha256')
-    .update(JSON.stringify([namespace, taskQueue, workflowType, args ?? []]))
+    .update(JSON.stringify(input))
     .digest('hex')
     .slice(0, 12);
   return ['backstage', ctx.task.id, ctx.step?.id, hash]
@@ -96,7 +97,8 @@ export function prepareStart(
     searchAttributes: input.searchAttributes,
     ...extra,
   });
-  const workflowId = input.workflowId ?? defaultWorkflowId(ctx, input);
+  const workflowId =
+    input.workflowId ?? stepId(ctx, [namespace, taskQueue, workflowType, args]);
   return {
     config,
     workflowId,

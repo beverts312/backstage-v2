@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { ConflictError, NotFoundError } from '@backstage/errors';
+import { ConflictError } from '@backstage/errors';
 import type { ActionContext } from '@backstage/plugin-scaffolder-node';
 import {
   Client,
@@ -8,11 +8,8 @@ import {
   WorkflowNotFoundError,
 } from '@temporalio/client';
 import { readTemporalScaffolderConfig } from './config';
-import {
-  assertAllowed,
-  assertNamespaceAllowed,
-  checkInputSize,
-} from './policy';
+import { ExistingTarget, find, findAllowed } from './findWorkflow';
+import { assertNamespaceAllowed, checkInputSize } from './policy';
 import {
   ActionDeps,
   StartContext,
@@ -31,22 +28,6 @@ export interface Signal {
 }
 
 type SignalContext = StartContext & Pick<ActionContext<any, any>, 'checkpoint'>;
-
-/** The workflow, or undefined if Temporal doesn't have it. */
-async function find(
-  client: Client,
-  workflowId: string,
-  runId?: string,
-): Promise<WorkflowExecutionDescription | undefined> {
-  try {
-    return await client.workflow.getHandle(workflowId, runId).describe();
-  } catch (e) {
-    if (e instanceof WorkflowNotFoundError) {
-      return undefined;
-    }
-    throw e;
-  }
-}
 
 /**
  * Runs `send`, unless an earlier attempt at this task did that for the same
@@ -121,7 +102,7 @@ const describeSignal = ({ signalName, signalArgs = [] }: Signal) =>
 export async function signalWorkflow(
   deps: ActionDeps,
   ctx: SignalContext,
-  target: { namespace: string; workflowId: string; runId?: string },
+  target: ExistingTarget,
   signal: Signal,
 ): Promise<StartedWorkflow> {
   const { namespace, workflowId, runId } = target;
@@ -137,20 +118,7 @@ export async function signalWorkflow(
     return dryRunWorkflow(deps, namespace, workflowId, runId);
   }
 
-  const client = await deps.temporal.getClient(namespace);
-  const workflow = await find(client, workflowId, runId);
-  if (!workflow) {
-    throw new NotFoundError(
-      `There is no workflow '${workflowId}'${
-        runId ? ` with run ID '${runId}'` : ''
-      } in namespace '${namespace}'`,
-    );
-  }
-  assertAllowed(config, {
-    namespace,
-    taskQueue: workflow.taskQueue,
-    workflowType: workflow.type,
-  });
+  const { client, workflow } = await findAllowed(deps, config, target);
   const found = toStartedWorkflow(deps, ctx, namespace, workflow);
   await signalRun(ctx, client, workflow, signal);
   return found;

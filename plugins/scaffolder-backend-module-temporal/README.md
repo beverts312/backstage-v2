@@ -1,9 +1,17 @@
 # scaffolder-backend-module-temporal
 
 Scaffolder actions that let software templates start
-[Temporal](https://temporal.io) workflows, wait for their result and signal them. Actions that
-query and update workflows are planned in
-[#138](https://github.com/beverts312/backstage-v2/issues/138).
+[Temporal](https://temporal.io) workflows, wait for their result, and signal, query
+and update them.
+
+| Action                                                                  | Does                                                |
+| ----------------------------------------------------------------------- | --------------------------------------------------- |
+| [`temporal:workflow:start`](#temporalworkflowstart)                     | Starts a workflow                                   |
+| [`temporal:workflow:execute`](#temporalworkflowexecute)                 | Starts a workflow and waits for its result          |
+| [`temporal:workflow:signal`](#temporalworkflowsignal)                   | Sends a signal                                      |
+| [`temporal:workflow:signalWithStart`](#temporalworkflowsignalwithstart) | Sends a signal, and starts the workflow if needed   |
+| [`temporal:workflow:query`](#temporalworkflowquery)                     | Asks a workflow for something, without changing it  |
+| [`temporal:workflow:update`](#temporalworkflowupdate)                   | Changes a running workflow and waits for the result |
 
 ## Setup
 
@@ -169,6 +177,58 @@ steps:
       signalArgs:
         - ${{ parameters.item }}
 ```
+
+## `temporal:workflow:query`
+
+Queries a workflow, also one that has ended, and outputs the `result`. Its worker
+has to be running, and to answer within 10 seconds.
+
+```yaml
+steps:
+  - id: progress
+    name: Get the progress
+    action: temporal:workflow:query
+    input:
+      namespace: default
+      workflowId: ${{ parameters.workflowId }}
+      queryName: progress
+```
+
+It also takes a `runId` (default: the latest run) and `args`.
+
+## `temporal:workflow:update`
+
+Sends an update to a running workflow, waits, and outputs the `result`. If the
+workflow's validator refuses the update, the step fails with its message.
+
+```yaml
+steps:
+  - id: rename
+    name: Rename
+    action: temporal:workflow:update
+    input:
+      namespace: default
+      workflowId: ${{ parameters.workflowId }}
+      updateName: rename
+      args:
+        - ${{ parameters.name }}
+```
+
+| Input                                   | Meaning                                                      |
+| --------------------------------------- | ------------------------------------------------------------ |
+| `namespace`, `workflowId`, `updateName` | What to send, and where. Required. It goes to the latest run |
+| `args`                                  | A list of the update's arguments. Default: none              |
+| `updateId`                              | Default: made from the task, the step and the input          |
+| `timeout`                               | How long to wait, such as `30m`. Default: `10m`              |
+
+- **Temporal runs an update with the same ID once**, and gives a retry the result
+  of the first time. That is also so if the update failed after the workflow had
+  accepted it. Set an `updateId` of your own for `each` over equal items.
+- **An update can't be cancelled.** After the timeout, or if the task is cancelled,
+  it may still happen.
+
+For both actions, who may use them is as for `temporal:workflow:signal`, everyone
+who can see the task can see the result, and a dry run has no result.
 
 ## Retries and cancelled tasks
 
