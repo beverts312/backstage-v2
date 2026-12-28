@@ -7,6 +7,9 @@ Shared contract for the Security plugin.
   `security.exemption.approve` and `security.report.create`, and
   `securityPermissions`.
   [security-backend](../security-backend/README.md#permissions) explains them.
+- **Policies**: `policyIdSchema` and `policyContentSchema` validate them,
+  `POLICY_STATE_CHANGES` has the states each state can change to, and
+  `policyAcceptsResults` says whether a state takes results.
 - **API client**: `DefaultApiClient`, generated from the spec in
   [security-backend](../security-backend/README.md). Run `yarn generate` there
   after changing it.

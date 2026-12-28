@@ -36,7 +36,8 @@
   "dependencies": {
     "@backstage/plugin-permission-common": "^0.9.13",
     "cross-fetch": "^4.1.0",
-    "uri-template": "^2.0.0"
+    "uri-template": "^2.0.0",
+    "zod": "^4.0.0"
   },
   "devDependencies": {
     "@backstage/cli": "^0.36.8"

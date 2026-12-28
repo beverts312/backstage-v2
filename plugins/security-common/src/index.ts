@@ -7,7 +7,11 @@
  *
  * @packageDocumentation
  */
-export { SECURITY_ENTITY_RESOURCE_TYPE, SECURITY_PLUGIN_ID } from './constants';
+export {
+  SECURITY_ENTITY_KINDS,
+  SECURITY_ENTITY_RESOURCE_TYPE,
+  SECURITY_PLUGIN_ID,
+} from './constants';
 export {
   securityExemptionApprovePermission,
   securityExemptionRequestPermission,
@@ -17,4 +21,11 @@ export {
   securityPolicyReadPermission,
   securityReportCreatePermission,
 } from './permissions';
-export { DefaultApiClient } from './schema/openapi';
+export {
+  normalizePolicyId,
+  policyAcceptsResults,
+  policyContentSchema,
+  policyIdSchema,
+  POLICY_STATE_CHANGES,
+} from './policies';
+export * from './schema/openapi';

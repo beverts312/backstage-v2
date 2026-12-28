@@ -12,7 +12,95 @@ import { GetHealth200Response } from '../models/GetHealth200Response.model';
 export type GetHealth = {
   response: GetHealth200Response;
 };
+import { ChangePolicyStateRequest } from '../models/ChangePolicyStateRequest.model';
+import { CreatePolicyRequest } from '../models/CreatePolicyRequest.model';
+import { Policy } from '../models/Policy.model';
+import { PolicyList } from '../models/PolicyList.model';
+import { PolicyRevisionList } from '../models/PolicyRevisionList.model';
+import { PolicySeverity } from '../models/PolicySeverity.model';
+import { PolicyState } from '../models/PolicyState.model';
+import { PolicyTargetKind } from '../models/PolicyTargetKind.model';
+import { UpdatePolicyRequest } from '../models/UpdatePolicyRequest.model';
+
+/**
+ * @public
+ */
+export type ChangePolicyState = {
+  path: {
+    policyId: string;
+  };
+  body: ChangePolicyStateRequest;
+  response: Policy | Error | Error;
+};
+/**
+ * @public
+ */
+export type CreatePolicy = {
+  body: CreatePolicyRequest;
+  response: Policy | Error | Error;
+};
+/**
+ * @public
+ */
+export type GetPolicy = {
+  path: {
+    policyId: string;
+  };
+  response: Policy | Error;
+};
+/**
+ * @public
+ */
+export type ListPolicies = {
+  query: {
+    q?: string;
+    category?: Array<string>;
+    severity?: Array<PolicySeverity>;
+    state?: Array<PolicyState>;
+    targetKind?: PolicyTargetKind;
+    targetType?: string;
+    targetVendor?: string;
+    limit?: number;
+    offset?: number;
+  };
+  response: PolicyList | Error;
+};
+/**
+ * @public
+ */
+export type ListPolicyRevisions = {
+  path: {
+    policyId: string;
+  };
+  query: {
+    limit?: number;
+    offset?: number;
+  };
+  response: PolicyRevisionList | Error;
+};
+/**
+ * @public
+ */
+export type UpdatePolicy = {
+  path: {
+    policyId: string;
+  };
+  body: UpdatePolicyRequest;
+  response: Policy | Error | Error;
+};
 
 export type EndpointMap = {
   '#get|/health': GetHealth;
+
+  '#post|/policies/{policyId}/state': ChangePolicyState;
+
+  '#post|/policies': CreatePolicy;
+
+  '#get|/policies/{policyId}': GetPolicy;
+
+  '#get|/policies': ListPolicies;
+
+  '#get|/policies/{policyId}/revisions': ListPolicyRevisions;
+
+  '#put|/policies/{policyId}': UpdatePolicy;
 };

@@ -5,8 +5,8 @@ CVEs for the applications and infrastructure in the catalog.
 
 It is at its start (see
 [the epic](https://github.com/beverts312/backstage-v2/issues/278)). It has the
-permissions, a copy of the catalog's entities and a way to match reports to them,
-but no routes except `GET /health`.
+permissions, an API for the policy library, a copy of the catalog's entities and
+a way to match reports to them. It has no findings yet, and no pages.
 
 ## Installation
 
@@ -67,6 +67,44 @@ backend:
 
 If several config files have `externalAccess`, the last one **replaces** the
 others, so put all tokens in the same file.
+
+## Policies
+
+A policy says what is required, why, how to fix it, how severe a failure is and
+which entities it applies to. The routes are under `/api/security`:
+
+| Route                          | Does                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------ |
+| `GET /policies`                | lists policies, by `q`, `category`, `severity`, `state` and target, without the long texts |
+| `POST /policies`               | creates a policy, as a draft                                                               |
+| `GET /policies/{id}`           | gets a policy                                                                              |
+| `PUT /policies/{id}`           | replaces its content                                                                       |
+| `POST /policies/{id}/state`    | enables, disables, retires or brings it back                                               |
+| `GET /policies/{id}/revisions` | lists what it was after each change, who made it and why                                   |
+
+`DefaultApiClient` in `@beverts312/backstage-plugin-security-common` has a method
+for each.
+
+- **IDs can't be changed.** `aliases` are the IDs that scanners use for the same
+  thing. No two policies can share an ID or alias, and case is ignored.
+- **`targets`** are the entities it applies to, by `kind` and optionally
+  `spec.type` and `spec.vendor`. An entity has to match one of them.
+- **Changes need the `baseRevision`** that they are based on. If the policy has
+  changed since, the answer is 409 and nothing is saved.
+- **Only users can make changes**, not access tokens. Each one is a revision, and
+  an [audit event](https://backstage.io/docs/backend-system/core-services/auditor):
+  `policy-create`, `policy-update` or `policy-state-change`.
+
+| State      | Meaning                                        | Can change to                    |
+| ---------- | ---------------------------------------------- | -------------------------------- |
+| `draft`    | not in use yet                                 | `enabled`, `disabled`, `retired` |
+| `enabled`  | counts for compliance                          | `disabled`, `retired`            |
+| `disabled` | doesn't count for now                          | `enabled`, `retired`             |
+| `retired`  | no longer used: no edits, and takes no results | `disabled`                       |
+
+Policies are never deleted, so old results always have one to refer to. A retired
+policy keeps its ID and aliases. To give an alias to its successor, remove it
+before you retire the policy.
 
 ## Catalog entities
 

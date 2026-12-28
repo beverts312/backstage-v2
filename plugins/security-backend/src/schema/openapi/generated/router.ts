@@ -22,6 +22,11 @@ export const spec = {
       url: '/',
     },
   ],
+  tags: [
+    {
+      name: 'Policies',
+    },
+  ],
   paths: {
     '/health': {
       get: {
@@ -46,6 +51,752 @@ export const spec = {
                 },
               },
             },
+          },
+        },
+      },
+    },
+    '/policies': {
+      get: {
+        operationId: 'ListPolicies',
+        tags: ['Policies'],
+        summary:
+          'List policies, sorted by ID. Requires `security.policy.read`.',
+        parameters: [
+          {
+            name: 'q',
+            in: 'query',
+            description:
+              'Only policies with this text in their ID, name, an alias or the description, ignoring case.',
+            schema: {
+              type: 'string',
+              maxLength: 200,
+            },
+          },
+          {
+            name: 'category',
+            in: 'query',
+            description: 'Only policies in one of these categories.',
+            schema: {
+              type: 'array',
+              items: {
+                type: 'string',
+              },
+            },
+          },
+          {
+            name: 'severity',
+            in: 'query',
+            description: 'Only policies with one of these severities.',
+            schema: {
+              type: 'array',
+              items: {
+                $ref: '#/components/schemas/PolicySeverity',
+              },
+            },
+          },
+          {
+            name: 'state',
+            in: 'query',
+            description: 'Only policies in one of these states.',
+            schema: {
+              type: 'array',
+              items: {
+                $ref: '#/components/schemas/PolicyState',
+              },
+            },
+          },
+          {
+            name: 'targetKind',
+            in: 'query',
+            description:
+              'Only policies that can apply to entities of this kind.',
+            schema: {
+              $ref: '#/components/schemas/PolicyTargetKind',
+            },
+          },
+          {
+            name: 'targetType',
+            in: 'query',
+            description:
+              'Only policies that can apply to entities of this `spec.type`, which includes those for every type.',
+            schema: {
+              type: 'string',
+            },
+          },
+          {
+            name: 'targetVendor',
+            in: 'query',
+            description:
+              'Only policies that can apply to resources of this `spec.vendor`, which includes those for every vendor.',
+            schema: {
+              type: 'string',
+            },
+          },
+          {
+            name: 'limit',
+            in: 'query',
+            schema: {
+              type: 'integer',
+              minimum: 1,
+              maximum: 500,
+              default: 100,
+            },
+          },
+          {
+            $ref: '#/components/parameters/offset',
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'A page of policies.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/PolicyList',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+      post: {
+        operationId: 'CreatePolicy',
+        tags: ['Policies'],
+        summary:
+          'Create a policy, as a draft. Requires `security.policy.manage`.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                $ref: '#/components/schemas/CreatePolicyRequest',
+              },
+            },
+          },
+        },
+        responses: {
+          '201': {
+            description: 'The created policy.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/Policy',
+                },
+              },
+            },
+          },
+          '409': {
+            $ref: '#/components/responses/ConflictResponse',
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/policies/{policyId}': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/policyId',
+        },
+      ],
+      get: {
+        operationId: 'GetPolicy',
+        tags: ['Policies'],
+        summary: 'Get a policy. Requires `security.policy.read`.',
+        responses: {
+          '200': {
+            description: 'The policy.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/Policy',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+      put: {
+        operationId: 'UpdatePolicy',
+        tags: ['Policies'],
+        summary:
+          'Replace the content of a policy. If nothing is different, no revision is made. Requires `security.policy.manage`.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                $ref: '#/components/schemas/UpdatePolicyRequest',
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'The updated policy.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/Policy',
+                },
+              },
+            },
+          },
+          '409': {
+            $ref: '#/components/responses/ConflictResponse',
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/policies/{policyId}/state': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/policyId',
+        },
+      ],
+      post: {
+        operationId: 'ChangePolicyState',
+        tags: ['Policies'],
+        summary:
+          'Enable, disable, retire or bring back a policy. Requires `security.policy.manage`.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                $ref: '#/components/schemas/ChangePolicyStateRequest',
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'The policy in its new state.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/Policy',
+                },
+              },
+            },
+          },
+          '409': {
+            $ref: '#/components/responses/ConflictResponse',
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/policies/{policyId}/revisions': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/policyId',
+        },
+      ],
+      get: {
+        operationId: 'ListPolicyRevisions',
+        tags: ['Policies'],
+        summary:
+          'List the revisions of a policy, newest first. Requires `security.policy.read`.',
+        parameters: [
+          {
+            name: 'limit',
+            in: 'query',
+            schema: {
+              type: 'integer',
+              minimum: 1,
+              maximum: 100,
+              default: 20,
+            },
+          },
+          {
+            $ref: '#/components/parameters/offset',
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'A page of revisions.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/PolicyRevisionList',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+  },
+  components: {
+    parameters: {
+      policyId: {
+        name: 'policyId',
+        in: 'path',
+        required: true,
+        description: 'The ID of a policy, ignoring case. Not an alias.',
+        schema: {
+          type: 'string',
+        },
+      },
+      offset: {
+        name: 'offset',
+        in: 'query',
+        schema: {
+          type: 'integer',
+          minimum: 0,
+          default: 0,
+        },
+      },
+    },
+    responses: {
+      ConflictResponse: {
+        description:
+          "The ID or an alias is already used by another policy, the policy has changed since `baseRevision`, or its state doesn't allow this.",
+        content: {
+          'application/json': {
+            schema: {
+              $ref: '#/components/schemas/Error',
+            },
+          },
+        },
+      },
+      ErrorResponse: {
+        description: 'An error.',
+        content: {
+          'application/json': {
+            schema: {
+              $ref: '#/components/schemas/Error',
+            },
+          },
+        },
+      },
+    },
+    schemas: {
+      Error: {
+        type: 'object',
+        required: ['error', 'response'],
+        properties: {
+          error: {
+            type: 'object',
+            required: ['name', 'message'],
+            properties: {
+              name: {
+                type: 'string',
+              },
+              message: {
+                type: 'string',
+              },
+            },
+          },
+          request: {
+            type: 'object',
+            required: ['method', 'url'],
+            properties: {
+              method: {
+                type: 'string',
+              },
+              url: {
+                type: 'string',
+              },
+            },
+          },
+          response: {
+            type: 'object',
+            required: ['statusCode'],
+            properties: {
+              statusCode: {
+                type: 'number',
+              },
+            },
+          },
+        },
+      },
+      PolicySeverity: {
+        type: 'string',
+        enum: ['critical', 'high', 'medium', 'low'],
+      },
+      PolicyState: {
+        type: 'string',
+        description:
+          "`draft` is not in use yet. `enabled` counts for compliance, `disabled` does not for now. `retired` is no longer used, takes no new results, and can't be edited.",
+        enum: ['draft', 'enabled', 'disabled', 'retired'],
+      },
+      PolicyTargetKind: {
+        type: 'string',
+        enum: ['Component', 'System', 'API', 'Resource'],
+      },
+      PolicyTarget: {
+        type: 'object',
+        description: 'Entities that a policy applies to.',
+        additionalProperties: false,
+        required: ['kind'],
+        properties: {
+          kind: {
+            $ref: '#/components/schemas/PolicyTargetKind',
+          },
+          type: {
+            type: 'string',
+            description:
+              'The `spec.type`, such as `bucket`. Every type if left out.',
+            minLength: 1,
+            maxLength: 100,
+          },
+          vendor: {
+            type: 'string',
+            description:
+              'The `spec.vendor` of resources, such as `aws`. Every vendor if left out.',
+            minLength: 1,
+            maxLength: 100,
+          },
+        },
+      },
+      PolicyContent: {
+        type: 'object',
+        description: 'What can be edited in a policy.',
+        additionalProperties: false,
+        required: [
+          'name',
+          'category',
+          'severity',
+          'description',
+          'remediation',
+          'targets',
+          'aliases',
+        ],
+        properties: {
+          name: {
+            type: 'string',
+            minLength: 1,
+            maxLength: 200,
+          },
+          category: {
+            type: 'string',
+            minLength: 1,
+            maxLength: 100,
+          },
+          severity: {
+            $ref: '#/components/schemas/PolicySeverity',
+          },
+          description: {
+            type: 'string',
+            description: 'What is required and why, in Markdown.',
+            minLength: 1,
+            maxLength: 20000,
+          },
+          remediation: {
+            type: 'string',
+            description: 'How to fix a failure, in Markdown. May be empty.',
+            maxLength: 20000,
+          },
+          targets: {
+            type: 'array',
+            description: 'It applies to entities that match any of these.',
+            minItems: 1,
+            maxItems: 50,
+            items: {
+              $ref: '#/components/schemas/PolicyTarget',
+            },
+          },
+          aliases: {
+            type: 'array',
+            description:
+              'Other IDs that scanners report for this policy, such as the ID of their own rule.',
+            maxItems: 100,
+            items: {
+              type: 'string',
+              minLength: 1,
+              maxLength: 200,
+            },
+          },
+        },
+      },
+      PolicySnapshot: {
+        type: 'object',
+        description: 'The content and state of a policy at one revision.',
+        additionalProperties: false,
+        required: ['content', 'state'],
+        properties: {
+          content: {
+            $ref: '#/components/schemas/PolicyContent',
+          },
+          state: {
+            $ref: '#/components/schemas/PolicyState',
+          },
+        },
+      },
+      CreatePolicyRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['id', 'policy'],
+        properties: {
+          id: {
+            type: 'string',
+            description:
+              "Letters, digits, `.`, `_`, `:` and `-`, starting with a letter or digit. It can't be changed later.",
+            minLength: 1,
+            maxLength: 200,
+          },
+          policy: {
+            $ref: '#/components/schemas/PolicyContent',
+          },
+          comment: {
+            $ref: '#/components/schemas/PolicyComment',
+          },
+        },
+      },
+      UpdatePolicyRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['policy', 'baseRevision'],
+        properties: {
+          policy: {
+            $ref: '#/components/schemas/PolicyContent',
+          },
+          baseRevision: {
+            $ref: '#/components/schemas/PolicyBaseRevision',
+          },
+          comment: {
+            $ref: '#/components/schemas/PolicyComment',
+          },
+        },
+      },
+      ChangePolicyStateRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['state', 'baseRevision'],
+        properties: {
+          state: {
+            $ref: '#/components/schemas/PolicyState',
+          },
+          baseRevision: {
+            $ref: '#/components/schemas/PolicyBaseRevision',
+          },
+          comment: {
+            $ref: '#/components/schemas/PolicyComment',
+          },
+        },
+      },
+      PolicyBaseRevision: {
+        type: 'integer',
+        description: 'The revision that the change was based on.',
+        minimum: 1,
+      },
+      PolicyComment: {
+        type: 'string',
+        description: 'Why the change was made.',
+        maxLength: 2000,
+      },
+      PolicySummary: {
+        type: 'object',
+        description: 'A policy without its long texts.',
+        additionalProperties: false,
+        required: [
+          'id',
+          'name',
+          'category',
+          'severity',
+          'targets',
+          'aliases',
+          'state',
+          'revision',
+          'createdBy',
+          'createdAt',
+          'updatedBy',
+          'updatedAt',
+        ],
+        properties: {
+          id: {
+            type: 'string',
+          },
+          name: {
+            type: 'string',
+          },
+          category: {
+            type: 'string',
+          },
+          severity: {
+            $ref: '#/components/schemas/PolicySeverity',
+          },
+          targets: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/PolicyTarget',
+            },
+          },
+          aliases: {
+            type: 'array',
+            items: {
+              type: 'string',
+            },
+          },
+          state: {
+            $ref: '#/components/schemas/PolicyState',
+          },
+          revision: {
+            type: 'integer',
+            description: 'The number of the current revision, starting at 1.',
+          },
+          createdBy: {
+            type: 'string',
+          },
+          createdAt: {
+            type: 'string',
+            description: 'An ISO 8601 timestamp.',
+          },
+          updatedBy: {
+            type: 'string',
+          },
+          updatedAt: {
+            type: 'string',
+            description: 'An ISO 8601 timestamp.',
+          },
+        },
+      },
+      Policy: {
+        type: 'object',
+        description: 'A policy.',
+        additionalProperties: false,
+        required: [
+          'id',
+          'name',
+          'category',
+          'severity',
+          'description',
+          'remediation',
+          'targets',
+          'aliases',
+          'state',
+          'revision',
+          'createdBy',
+          'createdAt',
+          'updatedBy',
+          'updatedAt',
+        ],
+        properties: {
+          id: {
+            type: 'string',
+          },
+          name: {
+            type: 'string',
+          },
+          category: {
+            type: 'string',
+          },
+          severity: {
+            $ref: '#/components/schemas/PolicySeverity',
+          },
+          description: {
+            type: 'string',
+            description: 'What is required and why, in Markdown.',
+          },
+          remediation: {
+            type: 'string',
+            description: 'How to fix a failure, in Markdown.',
+          },
+          targets: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/PolicyTarget',
+            },
+          },
+          aliases: {
+            type: 'array',
+            items: {
+              type: 'string',
+            },
+          },
+          state: {
+            $ref: '#/components/schemas/PolicyState',
+          },
+          revision: {
+            type: 'integer',
+            description: 'The number of the current revision, starting at 1.',
+          },
+          createdBy: {
+            type: 'string',
+          },
+          createdAt: {
+            type: 'string',
+            description: 'An ISO 8601 timestamp.',
+          },
+          updatedBy: {
+            type: 'string',
+          },
+          updatedAt: {
+            type: 'string',
+            description: 'An ISO 8601 timestamp.',
+          },
+        },
+      },
+      PolicyList: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['items', 'totalCount'],
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/PolicySummary',
+            },
+          },
+          totalCount: {
+            type: 'integer',
+          },
+        },
+      },
+      PolicyRevision: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['revision', 'snapshot', 'authorRef', 'createdAt'],
+        properties: {
+          revision: {
+            type: 'integer',
+          },
+          snapshot: {
+            $ref: '#/components/schemas/PolicySnapshot',
+          },
+          authorRef: {
+            type: 'string',
+            description: 'The user who made the change.',
+          },
+          comment: {
+            $ref: '#/components/schemas/PolicyComment',
+          },
+          createdAt: {
+            type: 'string',
+            description: 'An ISO 8601 timestamp.',
+          },
+        },
+      },
+      PolicyRevisionList: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['items', 'totalCount'],
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/PolicyRevision',
+            },
+          },
+          totalCount: {
+            type: 'integer',
           },
         },
       },

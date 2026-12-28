@@ -10,6 +10,7 @@ import {
 import { CatalogSync, readCatalogSyncConfig } from './catalog/CatalogSync';
 import { EntityStore } from './database/EntityStore';
 import { applyDatabaseMigrations } from './database/migrations';
+import { PolicyStore } from './database/PolicyStore';
 import {
   securityEntityPermissionResourceRef,
   securityEntityRules,
@@ -26,22 +27,28 @@ export const securityPlugin = createBackendPlugin({
   register(env) {
     env.registerInit({
       deps: {
+        auditor: coreServices.auditor,
         auth: coreServices.auth,
         catalog: catalogServiceRef,
         config: coreServices.rootConfig,
         database: coreServices.database,
+        httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
         logger: coreServices.logger,
+        permissions: coreServices.permissions,
         permissionsRegistry: coreServices.permissionsRegistry,
         scheduler: coreServices.scheduler,
       },
       async init({
+        auditor,
         auth,
         catalog,
         config,
         database,
+        httpAuth,
         httpRouter,
         logger,
+        permissions,
         permissionsRegistry,
         scheduler,
       }) {
@@ -74,7 +81,14 @@ export const securityPlugin = createBackendPlugin({
           fn: () => sync.refresh(),
         });
 
-        httpRouter.use(await createRouter());
+        httpRouter.use(
+          await createRouter({
+            auditor,
+            httpAuth,
+            permissions,
+            policies: new PolicyStore(knex),
+          }),
+        );
         httpRouter.addAuthPolicy({
           path: '/health',
           allow: 'unauthenticated',
