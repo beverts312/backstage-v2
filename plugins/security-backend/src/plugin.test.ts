@@ -4,6 +4,7 @@ import {
   startTestBackend,
   TestDatabases,
 } from '@backstage/backend-test-utils';
+import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import {
   securityFindingReadPermission,
   securityPermissions,
@@ -23,7 +24,11 @@ describe('securityPlugin', () => {
     const knex = await databases.init('SQLITE_3');
     await applyDatabaseMigrations(knex);
     const { server } = await startTestBackend({
-      features: [securityPlugin, mockServices.database.factory({ knex })],
+      features: [
+        securityPlugin,
+        catalogServiceMock.factory(),
+        mockServices.database.factory({ knex }),
+      ],
     });
     return { knex, server };
   }

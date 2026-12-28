@@ -150,6 +150,12 @@ hue:
       applicationKey: fake-application-key
 
 security:
+  catalog:
+    # Often, to see changes to owners soon.
+    schedule:
+      frequency: { minutes: 1 }
+      timeout: { minutes: 1 }
+      initialDelay: { seconds: 10 }
   admins:
     - group:default/security-admins
 

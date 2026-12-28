@@ -3,7 +3,11 @@ import { MIGRATIONS_DIRECTORY } from './migrations';
 
 jest.setTimeout(60_000);
 
-const TABLES = ['security_entities', 'security_entity_owners'];
+const TABLES = [
+  'security_entities',
+  'security_entity_owners',
+  'security_application_members',
+];
 
 describe('migrations', () => {
   const databases = TestDatabases.create({ ids: ['POSTGRES_17', 'SQLITE_3'] });
