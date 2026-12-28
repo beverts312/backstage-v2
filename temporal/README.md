@@ -25,6 +25,24 @@ After pulling new code, run `docker compose up -d --build` again. To stop, run
 Nothing starts workflows yet. Run them by hand from the UI (**Start
 Workflow**), with the task queue `backstage` and a JSON input.
 
+### `helloWorldWorkflow`
+
+Returns a greeting and changes nothing. Run it after setup to check that
+Temporal and the worker work.
+
+```json
+{ "name": "Backstage" }
+```
+
+The result is `"Hello, Backstage!"`. Without a name, it greets the world. To
+run it from a terminal, in this folder:
+
+```sh
+docker compose run --rm --no-deps --entrypoint temporal namespace \
+  workflow execute --task-queue backstage --type helloWorldWorkflow \
+  --input '{"name":"Backstage"}'
+```
+
 ### `entityRepoWorkflow`
 
 Clones the GitHub repo of an entity, runs an action in it, publishes what
