@@ -1,0 +1,17 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { NamespacePage } from './NamespacePage';
+import { NamespacesPage } from './NamespacesPage';
+import { SchedulesTab } from './SchedulesTab';
+import { WorkflowsTab } from './WorkflowsTab';
+
+/** The plugin's routes. */
+export const TemporalPage = () => (
+  <Routes>
+    <Route path="/" element={<NamespacesPage />} />
+    <Route path="/:namespace" element={<NamespacePage />}>
+      <Route index element={<Navigate to="workflows" replace />} />
+      <Route path="workflows" element={<WorkflowsTab />} />
+      <Route path="schedules" element={<SchedulesTab />} />
+    </Route>
+  </Routes>
+);

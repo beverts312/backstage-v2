@@ -20,6 +20,7 @@ export { DefaultApiClient } from './schema/openapi';
 export type {
   TemporalActivityState,
   TemporalConnection,
+  TemporalError,
   TemporalFailure,
   TemporalNamespace,
   TemporalNamespaceList,
