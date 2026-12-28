@@ -5,8 +5,8 @@ CVEs for the applications and infrastructure in the catalog.
 
 It is at its start (see
 [the epic](https://github.com/beverts312/backstage-v2/issues/278)). It has the
-permissions, an API for the policy library, a copy of the catalog's entities and
-a way to match reports to them. It has no findings yet, and no pages.
+permissions, an API for the policy library, and one for scanners and CI jobs to
+report what they find. There are no routes to read findings yet, and no pages.
 
 ## Installation
 
@@ -106,6 +106,71 @@ Policies are never deleted, so old results always have one to refer to. A retire
 policy keeps its ID and aliases. To give an alias to its successor, remove it
 before you retire the policy.
 
+## Reports
+
+A scanner or CI job reports what it found about one entity. `$TOKEN` is an
+[access token](#access-tokens) with `security.report.create`:
+
+```bash
+curl https://backstage.example.com/api/security/reports \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
+    "target": { "githubRepo": "acme/payments-api" },
+    "scope": "deps",
+    "status": "succeeded",
+    "completedAt": "2027-01-15T10:00:00Z",
+    "commit": "4f6926e",
+    "policies": [
+      { "id": "ACME_DB_01", "result": "fail", "message": "Backups are off" }
+    ],
+    "vulnerabilities": [
+      { "id": "CVE-2026-0001", "aliases": ["GHSA-aaaa-bbbb-cccc"],
+        "severity": "high", "cvss": 7.5, "package": "openssl",
+        "installed": "3.0.1", "fixed": "3.0.2" }
+    ]
+  }'
+```
+
+```json
+{
+  "reportId": "0b0f8a52-6a0e-4d4f-a7e2-6f3d5e0c8f11",
+  "entityRef": "component:default/payments-api",
+  "source": "my-scanner",
+  "outcome": "recorded",
+  "findings": { "opened": 1, "reopened": 0, "resolved": 0, "unchanged": 0 },
+  "notRecorded": [{ "id": "ACME_DB_01", "reason": "unknown-policy" }]
+}
+```
+
+- **The source is the `subject` of the token**, so give each scanner its own.
+- **A succeeded report is the full result** for its source, entity and `scope`.
+  Findings that it leaves out are resolved, and so are all of them if it leaves
+  out `policies` or `vulnerabilities`. Use another `scope` for a scan that covers
+  something else. Scopes and sources don't affect each other.
+- **A failed report** has an `error` and no results, and resolves nothing.
+- **Only newer reports count**, by `completedAt`. The `outcome` of another is
+  `repeated` or `outdated`, and it changes nothing.
+- **`notRecorded`** has the policies that don't exist or are retired. Everything
+  else in the report is still recorded.
+- A policy with the result `error` couldn't be checked, so its findings stay.
+- A report has at most 10,000 policy results, 10,000 vulnerabilities and 10 MB.
+
+A finding is the same one as in the last report if it has the same policy and
+`subject`, or the same vulnerability, `package` and `subject`. The `subject` is a
+part of the entity, such as a file, port or key. **Leave out what changes between
+scans**, such as line numbers, and put that in the `message`.
+
+A vulnerability with a CVE and a GHSA ID is one vulnerability, once any report has
+one as the alias of the other.
+
+Old reports and resolved findings are deleted once a day. These are the defaults:
+
+```yaml
+security:
+  retention:
+    reports: { days: 90 }
+    resolvedFindings: { days: 365 }
+```
+
 ## Catalog entities
 
 Results belong to a catalog entity: a `Component`, `System`, `API` or
@@ -151,6 +216,7 @@ A report says what it is about in one of these ways:
 ## Development
 
 `packages/dev-backend` has this plugin with mock users: the admin is in
-`security-admins`, Alice owns some entities through `sre`, and Bob has no access.
+`security-admins`, Alice owns some entities through `sre`, and Bob has no access. To
+send it a report, use `mock-service-token` as the access token.
 
 After changing `src/schema/openapi.yaml`, run `yarn generate`.

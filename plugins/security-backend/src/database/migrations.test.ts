@@ -11,6 +11,12 @@ const TABLES = [
   'security_policy_names',
   'security_policy_targets',
   'security_policy_revisions',
+  'security_scans',
+  'security_reports',
+  'security_policy_results',
+  'security_vulnerabilities',
+  'security_vulnerability_aliases',
+  'security_findings',
 ];
 
 describe('migrations', () => {

@@ -14,14 +14,12 @@ import {
   PolicyTargetKind,
 } from '@beverts312/backstage-plugin-security-common';
 import { Knex } from 'knex';
+import { batches } from './batches';
 
 const POLICIES = 'security_policies';
 const NAMES = 'security_policy_names';
 const TARGETS = 'security_policy_targets';
 const REVISIONS = 'security_policy_revisions';
-
-/** How many values to put in one `whereIn`. */
-const BATCH_SIZE = 500;
 
 /** Who makes a change, and why. */
 export interface PolicyChange {
@@ -216,10 +214,10 @@ export class PolicyStore {
   ): Promise<Map<string, { policyId: string; state: PolicyState }>> {
     const byName = new Map<string, { policyId: string; state: PolicyState }>();
     const names = [...new Set(ids.map(normalizePolicyId))];
-    for (let i = 0; i < names.length; i += BATCH_SIZE) {
+    for (const batch of batches(names)) {
       const rows = await this.knex(`${NAMES} as n`)
         .join(`${POLICIES} as p`, 'p.id', 'n.policy_id')
-        .whereIn('n.normalized_name', names.slice(i, i + BATCH_SIZE))
+        .whereIn('n.normalized_name', batch)
         .select('n.normalized_name', 'p.id', 'p.state');
       for (const row of rows) {
         byName.set(row.normalized_name, { policyId: row.id, state: row.state });
@@ -434,8 +432,7 @@ export class PolicyStore {
     const ids = rows.map(row => row.id);
     const targets = new Map<string, PolicyTarget[]>(ids.map(id => [id, []]));
     const aliases = new Map<string, string[]>(ids.map(id => [id, []]));
-    for (let i = 0; i < ids.length; i += BATCH_SIZE) {
-      const batch = ids.slice(i, i + BATCH_SIZE);
+    for (const batch of batches(ids)) {
       for (const { policy_id, kind, type, vendor } of await knex<TargetRow>(
         TARGETS,
       )

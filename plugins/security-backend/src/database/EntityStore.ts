@@ -1,8 +1,6 @@
 import { Knex } from 'knex';
 import { SecurityEntity } from '../permissions';
-
-/** How many rows or refs to put in one query. */
-const BATCH_SIZE = 500;
+import { batches } from './batches';
 
 /** The entities of the catalog, and the members of its applications. */
 export interface CatalogSnapshot {
@@ -217,12 +215,4 @@ async function syncPairs(
       .onConflict(columns)
       .ignore();
   }
-}
-
-function batches<T>(items: T[]): T[][] {
-  const result: T[][] = [];
-  for (let i = 0; i < items.length; i += BATCH_SIZE) {
-    result.push(items.slice(i, i + BATCH_SIZE));
-  }
-  return result;
 }
