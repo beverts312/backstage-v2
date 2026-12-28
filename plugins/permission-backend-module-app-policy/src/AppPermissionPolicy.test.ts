@@ -30,6 +30,11 @@ import {
   hueStateReadPermission,
 } from '@beverts312/backstage-plugin-hue-common';
 import {
+  nestPermissions,
+  nestStateControlPermission,
+  nestStateReadPermission,
+} from '@beverts312/backstage-plugin-nest-common';
+import {
   pagesPageCreatePermission,
   pagesPageDeletePermission,
   pagesPageManageAccessPermission,
@@ -276,6 +281,13 @@ describe.each([
     all: goveePermissions,
     otherPlugin: 'hue',
   },
+  {
+    plugin: 'nest',
+    read: nestStateReadPermission,
+    control: nestStateControlPermission,
+    all: nestPermissions,
+    otherPlugin: 'govee',
+  },
 ])('$plugin rules', ({ plugin, read, control, all, otherPlugin }) => {
   const ALLOW = { result: AuthorizeResult.ALLOW };
   const DENY = { result: AuthorizeResult.DENY };
@@ -288,7 +300,7 @@ describe.each([
     await expect(policy.handle({ permission })).resolves.toEqual(DENY);
   });
 
-  it('lets only its admins control lights', async () => {
+  it('lets only its admins control devices', async () => {
     const permission = control;
     await expect(policy.handle({ permission }, admin)).resolves.toEqual(ALLOW);
     await expect(policy.handle({ permission }, alice)).resolves.toEqual(DENY);
@@ -299,7 +311,7 @@ describe.each([
     ['nothing is configured', {}],
     ['its admins are empty', { [plugin]: { admins: [] } }],
     ['only other plugins have admins', { [otherPlugin]: { admins: [ADMINS] } }],
-  ])('lets nobody control lights when %s', async (_, config) => {
+  ])('lets nobody control devices when %s', async (_, config) => {
     const permission = control;
     for (const user of [alice, admin, undefined]) {
       await expect(

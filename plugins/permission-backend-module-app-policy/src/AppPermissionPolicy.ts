@@ -13,6 +13,7 @@ import { calendarPolicy } from './calendarPolicy';
 import { glossaryPolicy } from './glossaryPolicy';
 import { goveePolicy } from './goveePolicy';
 import { huePolicy } from './huePolicy';
+import { nestPolicy } from './nestPolicy';
 import { pagesPolicy } from './pagesPolicy';
 import { securityPolicy } from './securityPolicy';
 import { temporalPolicy } from './temporalPolicy';
@@ -51,6 +52,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
     calendar: calendarPolicy,
     hue: huePolicy,
     govee: goveePolicy,
+    nest: nestPolicy,
     security: securityPolicy,
     temporal: temporalPolicy,
     ubiquiti: ubiquitiPolicy,
