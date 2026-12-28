@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Content } from '@backstage/core-components';
+import { Content, InfoCard, Link } from '@backstage/core-components';
 import { CatalogTable } from '@backstage/plugin-catalog';
 import {
   EntityKindFilter,
@@ -8,6 +8,8 @@ import {
 } from '@backstage/plugin-catalog-react';
 import type { HomePageLayoutProps } from '@backstage/plugin-home-react/alpha';
 import Grid from '@material-ui/core/Grid';
+
+const PROJECT_URL = 'https://github.com/users/beverts312/projects/3/views/7';
 
 const SystemsTable = () => {
   const { updateFilters } = useEntityList();
@@ -34,7 +36,16 @@ export const HomePageLayout = ({ widgets }: HomePageLayoutProps) => {
           {widget('HomePageSearchBar')}
         </Grid>
         <Grid item xs={12} md={4} lg={3}>
-          {widget('HomePageStarredEntities')}
+          <Grid container spacing={3}>
+            <Grid item xs={12}>
+              {widget('HomePageStarredEntities')}
+            </Grid>
+            <Grid item xs={12}>
+              <InfoCard title="Links">
+                <Link to={PROJECT_URL}>Backstage project</Link>
+              </InfoCard>
+            </Grid>
+          </Grid>
         </Grid>
         <Grid item xs={12} md={8} lg={9}>
           <EntityListProvider>

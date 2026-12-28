@@ -15,7 +15,7 @@ const entity = (kind: string, name: string) => ({
 });
 
 describe('homeModule', () => {
-  it('shows search, starred entities and systems, and cannot be edited', async () => {
+  it('shows search, starred entities, links and systems, and cannot be edited', async () => {
     renderTestApp({
       features: [catalogPlugin, searchPlugin, homePlugin, homeModule],
       initialRouteEntries: ['/home'],
@@ -39,6 +39,12 @@ describe('homeModule', () => {
     expect(
       await screen.findByText('Your Starred Entities'),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /Backstage project/ }),
+    ).toHaveAttribute(
+      'href',
+      'https://github.com/users/beverts312/projects/3/views/7',
+    );
     expect(await screen.findByTestId('search-bar-next')).toBeVisible();
     expect(screen.queryByText('website')).not.toBeInTheDocument();
 
