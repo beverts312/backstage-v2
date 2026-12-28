@@ -41,3 +41,21 @@ spec:
   type: website
   lifecycle: production
   owner: group:default/sre
+---
+# The sample worker of plugins/scaffolder-backend-module-temporal, for the
+# TemporalWorkflowPicker field.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: temporal-samples
+  title: Temporal samples
+  description: A Temporal worker with sample workflows.
+  annotations:
+    temporal.io/namespace: default
+    temporal.io/task-queue: backstage-samples
+    temporal.io/workflow-types: greet, provision, awaitApproval, rename
+spec:
+  type: worker
+  lifecycle: experimental
+  owner: group:default/sre
+  system: developer-portal

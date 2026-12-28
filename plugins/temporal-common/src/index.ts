@@ -9,6 +9,13 @@
  */
 export { TEMPORAL_PLUGIN_ID } from './constants';
 export {
+  TEMPORAL_NAMESPACE_ANNOTATION,
+  TEMPORAL_TASK_QUEUE_ANNOTATION,
+  TEMPORAL_WORKFLOW_TYPES_ANNOTATION,
+  getTemporalWorker,
+} from './entity';
+export type { TemporalWorker } from './entity';
+export {
   temporalNamespaceReadPermission,
   temporalPermissions,
   temporalScheduleControlPermission,

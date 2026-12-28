@@ -6112,6 +6112,33 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-scaffolder-temporal@workspace:^, @beverts312/backstage-plugin-scaffolder-temporal@workspace:plugins/scaffolder-temporal":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-scaffolder-temporal@workspace:plugins/scaffolder-temporal"
+  dependencies:
+    "@backstage/catalog-client": "npm:^1.16.4"
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/errors": "npm:^1.4.0"
+    "@backstage/frontend-plugin-api": "npm:^1.0.0"
+    "@backstage/frontend-test-utils": "npm:^1.0.0"
+    "@backstage/plugin-catalog-react": "npm:^4.0.0"
+    "@backstage/plugin-scaffolder": "npm:^1.41.0"
+    "@backstage/plugin-scaffolder-react": "npm:^3.0.0"
+    "@backstage/ui": "npm:^0.20.0"
+    "@beverts312/backstage-plugin-temporal-common": "workspace:^"
+    "@testing-library/dom": "npm:^10.0.0"
+    "@testing-library/jest-dom": "npm:^6.0.0"
+    "@testing-library/react": "npm:^16.0.0"
+    "@testing-library/user-event": "npm:^14.0.0"
+    react: "npm:^18.0.0"
+    react-router-dom: "npm:^6.30.2"
+  peerDependencies:
+    react: ^18.0.0
+    react-router-dom: ^6.30.2
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-search-backend-module-glossary@workspace:^, @beverts312/backstage-plugin-search-backend-module-glossary@workspace:plugins/search-backend-module-glossary":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-search-backend-module-glossary@workspace:plugins/search-backend-module-glossary"
@@ -6214,6 +6241,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-temporal-common@workspace:plugins/temporal-common"
   dependencies:
+    "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/cli": "npm:^0.36.8"
     "@backstage/plugin-permission-common": "npm:^0.9.13"
     cross-fetch: "npm:^4.1.0"
@@ -6254,6 +6282,7 @@ __metadata:
     "@backstage/plugin-permission-react": "npm:^0.5.7"
     "@backstage/plugin-scaffolder": "npm:^1.41.0"
     "@backstage/ui": "npm:^0.20.0"
+    "@beverts312/backstage-plugin-scaffolder-temporal": "workspace:^"
     "@beverts312/backstage-plugin-temporal-common": "workspace:^"
     "@internationalized/date": "npm:^3.12.4"
     "@playwright/test": "npm:^1.32.3"
@@ -16564,6 +16593,7 @@ __metadata:
     "@beverts312/backstage-plugin-pages": "workspace:^"
     "@beverts312/backstage-plugin-places": "workspace:^"
     "@beverts312/backstage-plugin-rss": "workspace:^"
+    "@beverts312/backstage-plugin-scaffolder-temporal": "workspace:^"
     "@beverts312/backstage-plugin-temporal": "workspace:^"
     "@beverts312/backstage-plugin-ubiquiti": "workspace:^"
     "@material-ui/core": "npm:^4.12.2"

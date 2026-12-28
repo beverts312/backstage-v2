@@ -6,6 +6,10 @@ Shared contract for the Temporal plugin.
   `temporal.workflow.payload.read`, `temporal.schedule.read` and
   `temporal.schedule.control`, all basic permissions, and `temporalPermissions`.
   [temporal-backend](../temporal-backend/README.md#permissions) explains them.
+- **Worker annotations**: `getTemporalWorker(entity)` reads which Temporal worker a
+  catalog entity runs, and there are constants for the annotations' names.
+  [scaffolder-temporal](../scaffolder-temporal/README.md#worker-annotations)
+  explains them.
 - **API client**: `DefaultApiClient` and its types, generated from the spec in
   [temporal-backend](../temporal-backend/README.md). Run `yarn generate` there
   after changing it.

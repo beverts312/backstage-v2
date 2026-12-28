@@ -1,0 +1,38 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: temporal-pick-workflow
+  title: Run a Temporal workflow
+  description: Pick a worker from the catalog and one of its workflows
+spec:
+  owner: group:default/sre
+  type: temporal
+  parameters:
+    - title: Workflow
+      required: [workflow, name]
+      properties:
+        workflow:
+          title: Workflow
+          description: Only those that need no more than a name.
+          type: object
+          ui:field: TemporalWorkflowPicker
+          ui:options:
+            allowedWorkflowTypes: [greet, provision, rename]
+        name:
+          title: Name
+          type: string
+          default: Backstage
+  steps:
+    - id: start
+      name: Start the workflow
+      action: temporal:workflow:start
+      input:
+        namespace: ${{ parameters.workflow.namespace }}
+        taskQueue: ${{ parameters.workflow.taskQueue }}
+        workflowType: ${{ parameters.workflow.workflowType }}
+        args:
+          - name: ${{ parameters.name }}
+  output:
+    links:
+      - title: See the workflow in Temporal
+        url: ${{ steps.start.output.url }}

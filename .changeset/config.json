@@ -81,6 +81,7 @@
     ],
     [
       "@beverts312/backstage-plugin-scaffolder-backend-module-temporal",
+      "@beverts312/backstage-plugin-scaffolder-temporal",
       "@beverts312/backstage-plugin-temporal",
       "@beverts312/backstage-plugin-temporal-backend",
       "@beverts312/backstage-plugin-temporal-common",
