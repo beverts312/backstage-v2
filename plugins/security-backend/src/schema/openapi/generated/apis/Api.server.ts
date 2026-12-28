@@ -153,6 +153,8 @@ import { FindingState } from '../models/FindingState.model';
 import { FindingType } from '../models/FindingType.model';
 import { Overview } from '../models/Overview.model';
 import { PostureSummaryList } from '../models/PostureSummaryList.model';
+import { VulnerabilityDetails } from '../models/VulnerabilityDetails.model';
+import { VulnerabilityList } from '../models/VulnerabilityList.model';
 import { VulnerabilitySeverity } from '../models/VulnerabilitySeverity.model';
 
 /**
@@ -182,6 +184,15 @@ export type GetEntityPosture = {
  */
 export type GetOverview = {
   response: Overview | Error;
+};
+/**
+ * @public
+ */
+export type GetVulnerability = {
+  path: {
+    vulnerabilityId: string;
+  };
+  response: VulnerabilityDetails | Error;
 };
 /**
  * @public
@@ -219,6 +230,20 @@ export type ListFindings = {
     offset?: number;
   };
   response: FindingList | Error;
+};
+/**
+ * @public
+ */
+export type ListVulnerabilities = {
+  query: {
+    q?: string;
+    severity?: Array<VulnerabilitySeverity>;
+    ownerRef?: Array<string>;
+    exempt?: boolean;
+    limit?: number;
+    offset?: number;
+  };
+  response: VulnerabilityList | Error;
 };
 import { CreateReportRequest } from '../models/CreateReportRequest.model';
 import { ReportReceipt } from '../models/ReportReceipt.model';
@@ -262,9 +287,13 @@ export type EndpointMap = {
 
   '#get|/overview': GetOverview;
 
+  '#get|/vulnerabilities/{vulnerabilityId}': GetVulnerability;
+
   '#get|/entities': ListEntities;
 
   '#get|/findings': ListFindings;
+
+  '#get|/vulnerabilities': ListVulnerabilities;
 
   '#post|/reports': CreateReport;
 };

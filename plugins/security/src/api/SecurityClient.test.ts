@@ -47,6 +47,30 @@ describe('SecurityClient', () => {
     });
   });
 
+  it('lists vulnerabilities, and gets one by any ID', async () => {
+    const { client, fetch } = setup(200, {});
+    await client.listVulnerabilities({
+      q: 'open ssl',
+      severity: ['critical', 'high'],
+      ownerRef: ['group:default/sre'],
+      exempt: false,
+    });
+    await client.getVulnerability('SNYK/1 2');
+    const [[listUrl], [oneUrl]] = fetch.mock.calls;
+    const { pathname, searchParams } = new URL(listUrl);
+    expect(pathname).toBe('/api/security/vulnerabilities');
+    expect([...searchParams].sort()).toEqual([
+      ['exempt', 'false'],
+      ['ownerRef', 'group:default/sre'],
+      ['q', 'open ssl'],
+      ['severity', 'critical'],
+      ['severity', 'high'],
+    ]);
+    expect(oneUrl).toBe(
+      'http://test/api/security/vulnerabilities/SNYK%2F1%202',
+    );
+  });
+
   it('reads the overview and lists entities', async () => {
     const { client, fetch } = setup(200, {});
     await client.getOverview();

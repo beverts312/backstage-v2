@@ -489,6 +489,91 @@ paths:
                 $ref: '#/components/schemas/FindingList'
         default:
           $ref: '#/components/responses/ErrorResponse'
+  /vulnerabilities:
+    get:
+      operationId: ListVulnerabilities
+      tags: [Posture]
+      summary: >-
+        List the open vulnerabilities of the entities that the caller may see,
+        worst first. Requires `security.finding.read`.
+      description: >-
+        Each is listed once, however many entities have it and whichever of its
+        IDs a source used. Everything about it, such as its severity, only comes
+        from the entities that match.
+      parameters:
+        - name: q
+          in: query
+          description: >-
+            Only those with this text in one of their IDs, their summary, or the
+            name of a package, ignoring case.
+          schema:
+            type: string
+            maxLength: 200
+        - name: severity
+          in: query
+          description: Only those with one of these severities.
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/VulnerabilitySeverity'
+        - name: ownerRef
+          in: query
+          allowReserved: true
+          description: Only those of entities with one of these owners.
+          schema:
+            type: array
+            items:
+              type: string
+        - name: exempt
+          in: query
+          description: >-
+            Only those that are exempt on every entity that has them, or only the
+            others.
+          schema:
+            type: boolean
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: A page of vulnerabilities.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VulnerabilityList'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /vulnerabilities/{vulnerabilityId}:
+    parameters:
+      - name: vulnerabilityId
+        in: path
+        required: true
+        description: The CVE or GHSA ID of the vulnerability, or another.
+        schema:
+          type: string
+    get:
+      operationId: GetVulnerability
+      tags: [Posture]
+      summary: >-
+        Get an open vulnerability, with the applications that it affects.
+        Requires `security.finding.read`.
+      description: >-
+        Not found if no entity that the caller may see has it. `GET /findings`
+        has its packages and versions.
+      responses:
+        '200':
+          description: The vulnerability.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VulnerabilityDetails'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
   /exemptions:
     get:
       operationId: ListExemptions
@@ -1433,6 +1518,158 @@ components:
         By severity, worst first, if left out. The others are by when they were
         first found.
       enum: [severity, oldest, newest]
+    VulnerabilityFix:
+      type: string
+      description: >-
+        Whether a source knows a version that fixes it, for all packages that
+        have it, some of them or none.
+      enum: [all, some, none]
+    VulnerabilitySummary:
+      type: object
+      description: >-
+        An open vulnerability. Its severity is the worst that was reported, where
+        it isn't exempt. If it is exempt everywhere, it is the worst of all.
+      additionalProperties: false
+      required:
+        - id
+        - aliases
+        - severity
+        - fix
+        - entityCount
+        - exemptEntityCount
+        - isExempt
+        - firstSeenAt
+      properties:
+        id:
+          type: string
+          description: Its CVE ID, if that is known.
+        aliases:
+          type: array
+          description: Its other IDs.
+          items:
+            type: string
+        summary:
+          type: string
+        severity:
+          $ref: '#/components/schemas/VulnerabilitySeverity'
+        cvss:
+          type: number
+          description: The highest CVSS base score that was reported.
+        fix:
+          $ref: '#/components/schemas/VulnerabilityFix'
+        entityCount:
+          type: integer
+          description: How many entities have it, without what they are part of.
+        exemptEntityCount:
+          type: integer
+          description: How many of these are exempt from it.
+        isExempt:
+          type: boolean
+          description: Whether all of them are.
+        firstSeenAt:
+          type: string
+          description: An ISO 8601 timestamp.
+    VulnerabilityList:
+      type: object
+      additionalProperties: false
+      required: [items, totalCount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/VulnerabilitySummary'
+        totalCount:
+          type: integer
+          description: How many match the filters, on all pages.
+    VulnerabilitySourceSeverity:
+      type: object
+      description: The worst that one source says, of what the severity is from.
+      additionalProperties: false
+      required: [source, severity]
+      properties:
+        source:
+          type: string
+        severity:
+          $ref: '#/components/schemas/VulnerabilitySeverity'
+        cvss:
+          type: number
+    AffectedApplication:
+      type: object
+      additionalProperties: false
+      required: [entityRef, affectedRefs, isExempt]
+      properties:
+        entityRef:
+          type: string
+          description: A system or component.
+        affectedRefs:
+          type: array
+          description: >-
+            What has the vulnerability: the application itself, its parts, or the
+            resources that these directly depend on.
+          items:
+            type: string
+        isExempt:
+          type: boolean
+          description: Whether all of these are exempt.
+    VulnerabilityDetails:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - aliases
+        - severity
+        - fix
+        - entityCount
+        - exemptEntityCount
+        - isExempt
+        - firstSeenAt
+        - links
+        - severities
+        - applications
+      properties:
+        id:
+          type: string
+          description: Its CVE ID, if that is known.
+        aliases:
+          type: array
+          description: Its other IDs.
+          items:
+            type: string
+        summary:
+          type: string
+        severity:
+          $ref: '#/components/schemas/VulnerabilitySeverity'
+        cvss:
+          type: number
+          description: The highest CVSS base score that was reported.
+        fix:
+          $ref: '#/components/schemas/VulnerabilityFix'
+        entityCount:
+          type: integer
+          description: How many entities have it, without what they are part of.
+        exemptEntityCount:
+          type: integer
+          description: How many of these are exempt from it.
+        isExempt:
+          type: boolean
+          description: Whether all of them are.
+        firstSeenAt:
+          type: string
+          description: An ISO 8601 timestamp.
+        links:
+          type: array
+          description: Web pages about it.
+          items:
+            type: string
+        severities:
+          type: array
+          description: What each source says, worst first.
+          items:
+            $ref: '#/components/schemas/VulnerabilitySourceSeverity'
+        applications:
+          type: array
+          items:
+            $ref: '#/components/schemas/AffectedApplication'
     FindingVulnerability:
       type: object
       additionalProperties: false

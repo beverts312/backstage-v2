@@ -13,6 +13,7 @@ import {
   ListExemptions,
   ListFindings,
   ListPolicies,
+  ListVulnerabilities,
   Overview,
   Policy,
   PolicyImportResult,
@@ -21,6 +22,8 @@ import {
   PostureSummaryList,
   RequestExemptionRequest,
   UpdatePolicyRequest,
+  VulnerabilityDetails,
+  VulnerabilityList,
 } from '@beverts312/backstage-plugin-security-common';
 
 /**
@@ -38,6 +41,12 @@ export interface SecurityApi {
   /** Those same entities, worst first. */
   listEntities(query: ListEntities['query']): Promise<PostureSummaryList>;
   listFindings(query: ListFindings['query']): Promise<FindingList>;
+  /** Each open vulnerability of those entities once, worst first. */
+  listVulnerabilities(
+    query: ListVulnerabilities['query'],
+  ): Promise<VulnerabilityList>;
+  /** One of these by any of its IDs, with the applications that it affects. */
+  getVulnerability(id: string): Promise<VulnerabilityDetails>;
   getPolicy(id: string): Promise<Policy>;
   listPolicies(query: ListPolicies['query']): Promise<PolicyList>;
   /** The categories that policies have, sorted. */

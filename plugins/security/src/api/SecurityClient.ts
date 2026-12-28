@@ -16,6 +16,7 @@ import {
   ListExemptions,
   ListFindings,
   ListPolicies,
+  ListVulnerabilities,
   Overview,
   Policy,
   PolicyImportResult,
@@ -24,6 +25,8 @@ import {
   PostureSummaryList,
   RequestExemptionRequest,
   UpdatePolicyRequest,
+  VulnerabilityDetails,
+  VulnerabilityList,
 } from '@beverts312/backstage-plugin-security-common';
 import { SecurityApi } from './SecurityApi';
 
@@ -73,6 +76,17 @@ export class SecurityClient implements SecurityApi {
 
   async listFindings(query: ListFindings['query']): Promise<FindingList> {
     return bodyOf(await this.client.listFindings({ query }));
+  }
+
+  async listVulnerabilities(
+    query: ListVulnerabilities['query'],
+  ): Promise<VulnerabilityList> {
+    return bodyOf(await this.client.listVulnerabilities({ query }));
+  }
+
+  async getVulnerability(id: string): Promise<VulnerabilityDetails> {
+    const path = { vulnerabilityId: id };
+    return bodyOf(await this.client.getVulnerability({ path }));
   }
 
   async getPolicy(id: string): Promise<Policy> {

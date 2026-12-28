@@ -3,9 +3,14 @@ import {
   SubRouteRef,
   useRouteRef,
 } from '@backstage/frontend-plugin-api';
-import { entitiesRouteRef, findingsRouteRef } from './routes';
+import {
+  entitiesRouteRef,
+  findingsRouteRef,
+  vulnerabilitiesRouteRef,
+} from './routes';
 import { EntityFilter } from './components/EntityFilters';
 import { FindingFilter } from './components/FindingFilters';
+import { VulnerabilityFilter } from './components/VulnerabilityFilters';
 
 type Params<T extends string> = Partial<Record<T, string>>;
 
@@ -22,6 +27,10 @@ function useListLink<T extends string>(
 /** Links to the findings that match some filters. */
 export const useFindingsLink = () =>
   useListLink<FindingFilter>(findingsRouteRef);
+
+/** Links to the CVEs that match some filters. */
+export const useVulnerabilitiesLink = () =>
+  useListLink<VulnerabilityFilter>(vulnerabilitiesRouteRef);
 
 /** Links to the entities that match some filters. */
 export const useEntitiesLink = () =>

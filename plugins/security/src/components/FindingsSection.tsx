@@ -20,6 +20,7 @@ import {
   SeverityLabel,
   TwoLines,
 } from './parts';
+import { VulnerabilityLink } from './VulnerabilityLink';
 
 const PAGE_SIZE = 20;
 
@@ -84,8 +85,8 @@ const TYPES: Record<
         label: 'CVE',
         width: '28%',
         render: ({ vulnerability }) => (
-          <TwoLines
-            title={vulnerability?.id ?? ''}
+          <VulnerabilityLink
+            id={vulnerability?.id ?? ''}
             description={vulnerability?.summary}
           />
         ),

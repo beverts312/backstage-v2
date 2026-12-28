@@ -14,6 +14,7 @@ import { ExemptionStore, readMaxExemptionMs } from './database/ExemptionStore';
 import { applyDatabaseMigrations } from './database/migrations';
 import { PolicyStore } from './database/PolicyStore';
 import { PostureStore } from './database/PostureStore';
+import { VulnerabilityStore } from './database/VulnerabilityStore';
 import { ReportStore } from './database/ReportStore';
 import {
   securityEntityPermissionResourceRef,
@@ -104,6 +105,7 @@ export const securityPlugin = createBackendPlugin({
           await createRouter({
             auditor,
             exemptions: new ExemptionStore(knex, { maxDurationMs }),
+            vulnerabilities: new VulnerabilityStore(knex),
             httpAuth,
             permissions,
             policies,

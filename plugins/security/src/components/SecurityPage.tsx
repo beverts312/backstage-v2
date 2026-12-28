@@ -6,12 +6,19 @@ import { FindingsPage } from './FindingsPage';
 import { OverviewPage } from './OverviewPage';
 import { PoliciesPage } from './PoliciesPage';
 import { PolicyPage } from './PolicyPage';
+import { VulnerabilitiesPage } from './VulnerabilitiesPage';
+import { VulnerabilityPage } from './VulnerabilityPage';
 
 /** The plugin's routes. */
 export const SecurityPage = () => (
   <Routes>
     <Route path="/" element={<OverviewPage />} />
     <Route path="/findings" element={<FindingsPage />} />
+    <Route path="/vulnerabilities" element={<VulnerabilitiesPage />} />
+    <Route
+      path="/vulnerabilities/:vulnerabilityId"
+      element={<VulnerabilityPage />}
+    />
     <Route path="/entities" element={<EntitiesPage />} />
     <Route path="/policies" element={<PoliciesPage />} />
     <Route path="/policies/:policyId" element={<PolicyPage />} />

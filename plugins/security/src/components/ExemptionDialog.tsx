@@ -29,6 +29,7 @@ import {
 } from './format';
 import { messageOf, Rows } from './parts';
 import { Heading } from './PolicyTexts';
+import { VulnerabilityLink } from './VulnerabilityLink';
 
 type Decision = DecideExemptionRequest['decision'];
 
@@ -112,7 +113,11 @@ export function ExemptionDialog(props: {
           <Rows
             rows={[
               ['State', EXEMPTION_STATES[state].label],
-              [policy ? 'Policy' : 'CVE', (policy ?? vulnerability)?.id],
+              ['Policy', policy?.id],
+              [
+                'CVE',
+                vulnerability && <VulnerabilityLink id={vulnerability.id} />,
+              ],
               ['About', vulnerability?.summary],
               ['Entity', <EntityRefLink entityRef={entityRef} />],
               ['Reason', EXEMPTION_REASONS[exemption.reason]],

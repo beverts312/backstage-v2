@@ -126,6 +126,11 @@ export function SelectFilter(props: {
   );
 }
 
+export const EXEMPT = {
+  no: { label: 'Not exempt' },
+  yes: { label: 'Exempt' },
+};
+
 /** Options for a select, with the labels of these. */
 export const optionsOf = (
   labels: Record<string, { label: string }>,

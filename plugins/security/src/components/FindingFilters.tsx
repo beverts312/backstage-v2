@@ -9,6 +9,7 @@ import {
 import { useCallback, useMemo } from 'react';
 import { addDays } from '../exemptions';
 import {
+  EXEMPT,
   FilterBar,
   oneOf,
   optionsOf,
@@ -39,7 +40,6 @@ const TYPES: Record<FindingType, { label: string }> = {
 };
 /** Days since they were first found. */
 const AGES = ['7', '30', '90', '365'] as const;
-const EXEMPT = { no: { label: 'Not exempt' }, yes: { label: 'Exempt' } };
 const SORTS: Record<Exclude<FindingSort, 'severity'>, { label: string }> = {
   oldest: { label: 'Oldest' },
   newest: { label: 'Newest' },

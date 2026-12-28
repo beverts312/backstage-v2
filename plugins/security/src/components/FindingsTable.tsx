@@ -5,6 +5,7 @@ import { Finding } from '@beverts312/backstage-plugin-security-common';
 import { policyRouteRef } from '../routes';
 import { formatDate } from './format';
 import { DataTable, SeverityLabel, TwoLines } from './parts';
+import { VulnerabilityLink } from './VulnerabilityLink';
 
 const COLUMNS = [
   { id: 'finding', label: 'Finding', width: '40%' },
@@ -23,8 +24,8 @@ function FindingCell({ finding }: { finding: Finding }) {
   if (vulnerability) {
     const { id, summary, installed } = vulnerability;
     return (
-      <TwoLines
-        title={id}
+      <VulnerabilityLink
+        id={id}
         description={join([
           [vulnerability.package, installed].filter(Boolean).join(' '),
           subject,

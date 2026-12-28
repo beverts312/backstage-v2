@@ -94,7 +94,8 @@ The example policies and reports have every result that a policy can have:
 
 `EX_COST_01` is a draft, `EX_LOG_01` is disabled and `EX_OLD_01` is retired, each
 with a result. `CVE-1900-0001` affects `payments-api` and `payments-worker`, and
-one of the two scanners that found it calls it by its GHSA ID. The two components
+one of the two scanners that found it calls it by its GHSA ID and says it is less
+severe. See `/security/vulnerabilities/CVE-1900-0001`. The two components
 share `orders-db`. None of these CVEs and packages exist.
 
 There is an exemption in every state but "ended", as one can't be made with an end
