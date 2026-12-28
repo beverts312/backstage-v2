@@ -12,6 +12,10 @@ import * as parser from 'uri-template';
 import { GetHealth200Response } from '../models/GetHealth200Response.model';
 import { TemporalNamespace } from '../models/TemporalNamespace.model';
 import { TemporalNamespaceList } from '../models/TemporalNamespaceList.model';
+import { TemporalScheduleDetail } from '../models/TemporalScheduleDetail.model';
+import { TemporalScheduleList } from '../models/TemporalScheduleList.model';
+import { TemporalScheduleNote } from '../models/TemporalScheduleNote.model';
+import { TemporalSchedulePayloads } from '../models/TemporalSchedulePayloads.model';
 import { TemporalWorkflowRunDetail } from '../models/TemporalWorkflowRunDetail.model';
 import { TemporalWorkflowRunList } from '../models/TemporalWorkflowRunList.model';
 import { TemporalWorkflowRunPayloads } from '../models/TemporalWorkflowRunPayloads.model';
@@ -50,6 +54,65 @@ export type GetNamespace = {
  * @public
  */
 export type ListNamespaces = {};
+/**
+ * @public
+ */
+export type GetSchedule = {
+  path: {
+    namespace: string;
+    scheduleId: string;
+  };
+};
+/**
+ * @public
+ */
+export type GetSchedulePayloads = {
+  path: {
+    namespace: string;
+    scheduleId: string;
+  };
+};
+/**
+ * @public
+ */
+export type ListSchedules = {
+  path: {
+    namespace: string;
+  };
+  query: {
+    limit?: number;
+    cursor?: string;
+  };
+};
+/**
+ * @public
+ */
+export type PauseSchedule = {
+  path: {
+    namespace: string;
+    scheduleId: string;
+  };
+  body: TemporalScheduleNote;
+};
+/**
+ * @public
+ */
+export type TriggerSchedule = {
+  path: {
+    namespace: string;
+    scheduleId: string;
+  };
+};
+/**
+ * @public
+ */
+export type UnpauseSchedule = {
+  path: {
+    namespace: string;
+    scheduleId: string;
+  };
+  body: TemporalScheduleNote;
+};
 /**
  * @public
  */
@@ -174,6 +237,179 @@ export class DefaultApiClient {
         ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
       },
       method: 'GET',
+    });
+  }
+
+  /**
+   * Get a schedule, without its arguments.
+   * @param namespace - The name of a namespace that a connection in the config has.
+   * @param scheduleId -
+   */
+  public async getSchedule(
+    // @ts-ignore
+    request: GetSchedule,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<TemporalScheduleDetail>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/namespaces/{namespace}/schedules/{scheduleId}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      namespace: request.path.namespace,
+      scheduleId: request.path.scheduleId,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Get the arguments and memo of a schedule, which can have secrets in them. Only for users, and audited.
+   * @param namespace - The name of a namespace that a connection in the config has.
+   * @param scheduleId -
+   */
+  public async getSchedulePayloads(
+    // @ts-ignore
+    request: GetSchedulePayloads,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<TemporalSchedulePayloads>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/namespaces/{namespace}/schedules/{scheduleId}/payloads`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      namespace: request.path.namespace,
+      scheduleId: request.path.scheduleId,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * List schedules. A change can take a few seconds to show here.
+   * @param namespace - The name of a namespace that a connection in the config has.
+   * @param limit - The most schedules to return. Defaults to 50.
+   * @param cursor - The &#x60;nextCursor&#x60; of the previous page.
+   */
+  public async listSchedules(
+    // @ts-ignore
+    request: ListSchedules,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<TemporalScheduleList>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/namespaces/{namespace}/schedules{?limit,cursor}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      namespace: request.path.namespace,
+      ...request.query,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Pause a schedule. Only for users, and audited.
+   * @param namespace - The name of a namespace that a connection in the config has.
+   * @param scheduleId -
+   * @param temporalScheduleNote -
+   */
+  public async pauseSchedule(
+    // @ts-ignore
+    request: PauseSchedule,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<void>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/namespaces/{namespace}/schedules/{scheduleId}/pause`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      namespace: request.path.namespace,
+      scheduleId: request.path.scheduleId,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
+    });
+  }
+
+  /**
+   * Run a schedule now, also if it is paused. If a run is active, the overlap policy of the schedule decides what happens, so there may be no new run. Only for users, and audited.
+   * @param namespace - The name of a namespace that a connection in the config has.
+   * @param scheduleId -
+   */
+  public async triggerSchedule(
+    // @ts-ignore
+    request: TriggerSchedule,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<void>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/namespaces/{namespace}/schedules/{scheduleId}/trigger`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      namespace: request.path.namespace,
+      scheduleId: request.path.scheduleId,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+    });
+  }
+
+  /**
+   * Unpause a schedule. Only for users, and audited.
+   * @param namespace - The name of a namespace that a connection in the config has.
+   * @param scheduleId -
+   * @param temporalScheduleNote -
+   */
+  public async unpauseSchedule(
+    // @ts-ignore
+    request: UnpauseSchedule,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<void>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/namespaces/{namespace}/schedules/{scheduleId}/unpause`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      namespace: request.path.namespace,
+      scheduleId: request.path.scheduleId,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
     });
   }
 
