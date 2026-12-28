@@ -30,6 +30,76 @@ export type GetNamespace = {
 export type ListNamespaces = {
   response: TemporalNamespaceList | Error;
 };
+import { TemporalScheduleDetail } from '../models/TemporalScheduleDetail.model';
+import { TemporalScheduleList } from '../models/TemporalScheduleList.model';
+import { TemporalScheduleNote } from '../models/TemporalScheduleNote.model';
+import { TemporalSchedulePayloads } from '../models/TemporalSchedulePayloads.model';
+
+/**
+ * @public
+ */
+export type GetSchedule = {
+  path: {
+    namespace: string;
+    scheduleId: string;
+  };
+  response: TemporalScheduleDetail | Error;
+};
+/**
+ * @public
+ */
+export type GetSchedulePayloads = {
+  path: {
+    namespace: string;
+    scheduleId: string;
+  };
+  response: TemporalSchedulePayloads | Error;
+};
+/**
+ * @public
+ */
+export type ListSchedules = {
+  path: {
+    namespace: string;
+  };
+  query: {
+    limit?: number;
+    cursor?: string;
+  };
+  response: TemporalScheduleList | Error;
+};
+/**
+ * @public
+ */
+export type PauseSchedule = {
+  path: {
+    namespace: string;
+    scheduleId: string;
+  };
+  body: TemporalScheduleNote;
+  response: void | Error;
+};
+/**
+ * @public
+ */
+export type TriggerSchedule = {
+  path: {
+    namespace: string;
+    scheduleId: string;
+  };
+  response: void | Error;
+};
+/**
+ * @public
+ */
+export type UnpauseSchedule = {
+  path: {
+    namespace: string;
+    scheduleId: string;
+  };
+  body: TemporalScheduleNote;
+  response: void | Error;
+};
 import { TemporalWorkflowRunDetail } from '../models/TemporalWorkflowRunDetail.model';
 import { TemporalWorkflowRunList } from '../models/TemporalWorkflowRunList.model';
 import { TemporalWorkflowRunPayloads } from '../models/TemporalWorkflowRunPayloads.model';
@@ -84,6 +154,18 @@ export type EndpointMap = {
   '#get|/namespaces/{namespace}': GetNamespace;
 
   '#get|/namespaces': ListNamespaces;
+
+  '#get|/namespaces/{namespace}/schedules/{scheduleId}': GetSchedule;
+
+  '#get|/namespaces/{namespace}/schedules/{scheduleId}/payloads': GetSchedulePayloads;
+
+  '#get|/namespaces/{namespace}/schedules': ListSchedules;
+
+  '#post|/namespaces/{namespace}/schedules/{scheduleId}/pause': PauseSchedule;
+
+  '#post|/namespaces/{namespace}/schedules/{scheduleId}/trigger': TriggerSchedule;
+
+  '#post|/namespaces/{namespace}/schedules/{scheduleId}/unpause': UnpauseSchedule;
 
   '#get|/namespaces/{namespace}/workflows/{workflowId}/runs/{runId}': GetWorkflowRun;
 

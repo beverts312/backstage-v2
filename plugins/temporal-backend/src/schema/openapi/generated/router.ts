@@ -12,7 +12,7 @@ export const spec = {
     title: 'temporal',
     version: '1',
     description:
-      'The Temporal plugin API: the namespaces of the configured self-hosted Temporal clusters, and the workflow runs in them.',
+      'The Temporal plugin API: the namespaces of the configured self-hosted Temporal clusters, and the workflow runs and schedules in them.',
     license: {
       name: 'UNLICENSED',
     },
@@ -28,6 +28,9 @@ export const spec = {
     },
     {
       name: 'Workflows',
+    },
+    {
+      name: 'Schedules',
     },
   ],
   paths: {
@@ -293,6 +296,206 @@ export const spec = {
         },
       },
     },
+    '/namespaces/{namespace}/schedules': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/namespace',
+        },
+      ],
+      get: {
+        operationId: 'ListSchedules',
+        tags: ['Schedules'],
+        summary:
+          'List schedules. A change can take a few seconds to show here.',
+        parameters: [
+          {
+            name: 'limit',
+            in: 'query',
+            description: 'The most schedules to return. Defaults to 50.',
+            schema: {
+              type: 'integer',
+              minimum: 1,
+              maximum: 100,
+            },
+          },
+          {
+            name: 'cursor',
+            in: 'query',
+            description: 'The `nextCursor` of the previous page.',
+            schema: {
+              type: 'string',
+              minLength: 1,
+            },
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'A page of schedules.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/TemporalScheduleList',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/namespaces/{namespace}/schedules/{scheduleId}': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/namespace',
+        },
+        {
+          $ref: '#/components/parameters/scheduleId',
+        },
+      ],
+      get: {
+        operationId: 'GetSchedule',
+        tags: ['Schedules'],
+        summary: 'Get a schedule, without its arguments.',
+        responses: {
+          '200': {
+            description: 'The schedule.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/TemporalScheduleDetail',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/namespaces/{namespace}/schedules/{scheduleId}/payloads': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/namespace',
+        },
+        {
+          $ref: '#/components/parameters/scheduleId',
+        },
+      ],
+      get: {
+        operationId: 'GetSchedulePayloads',
+        tags: ['Schedules'],
+        summary:
+          'Get the arguments and memo of a schedule, which can have secrets in them. Only for users, and audited.',
+        responses: {
+          '200': {
+            description: 'The payloads.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/TemporalSchedulePayloads',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/namespaces/{namespace}/schedules/{scheduleId}/pause': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/namespace',
+        },
+        {
+          $ref: '#/components/parameters/scheduleId',
+        },
+      ],
+      post: {
+        operationId: 'PauseSchedule',
+        tags: ['Schedules'],
+        summary: 'Pause a schedule. Only for users, and audited.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                $ref: '#/components/schemas/TemporalScheduleNote',
+              },
+            },
+          },
+        },
+        responses: {
+          '204': {
+            description: 'Temporal accepted it.',
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/namespaces/{namespace}/schedules/{scheduleId}/unpause': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/namespace',
+        },
+        {
+          $ref: '#/components/parameters/scheduleId',
+        },
+      ],
+      post: {
+        operationId: 'UnpauseSchedule',
+        tags: ['Schedules'],
+        summary: 'Unpause a schedule. Only for users, and audited.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                $ref: '#/components/schemas/TemporalScheduleNote',
+              },
+            },
+          },
+        },
+        responses: {
+          '204': {
+            description: 'Temporal accepted it.',
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/namespaces/{namespace}/schedules/{scheduleId}/trigger': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/namespace',
+        },
+        {
+          $ref: '#/components/parameters/scheduleId',
+        },
+      ],
+      post: {
+        operationId: 'TriggerSchedule',
+        tags: ['Schedules'],
+        summary:
+          'Run a schedule now, also if it is paused. If a run is active, the overlap policy of the schedule decides what happens, so there may be no new run. Only for users, and audited.',
+        responses: {
+          '204': {
+            description: 'Temporal accepted it.',
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
   },
   components: {
     parameters: {
@@ -308,6 +511,14 @@ export const spec = {
       },
       workflowId: {
         name: 'workflowId',
+        in: 'path',
+        required: true,
+        schema: {
+          type: 'string',
+        },
+      },
+      scheduleId: {
+        name: 'scheduleId',
         in: 'path',
         required: true,
         schema: {
@@ -716,6 +927,314 @@ export const spec = {
             additionalProperties: {
               $ref: '#/components/schemas/TemporalPayload',
             },
+          },
+        },
+      },
+      TemporalScheduleCalendar: {
+        type: 'object',
+        additionalProperties: false,
+        required: [
+          'second',
+          'minute',
+          'hour',
+          'dayOfMonth',
+          'month',
+          'dayOfWeek',
+          'year',
+        ],
+        properties: {
+          second: {
+            type: 'string',
+            description: 'As in cron, such as `1-5` or `*`. So are the others.',
+          },
+          minute: {
+            type: 'string',
+          },
+          hour: {
+            type: 'string',
+          },
+          dayOfMonth: {
+            type: 'string',
+          },
+          month: {
+            type: 'string',
+          },
+          dayOfWeek: {
+            type: 'string',
+            description: '0 is Sunday.',
+          },
+          year: {
+            type: 'string',
+          },
+          comment: {
+            type: 'string',
+          },
+        },
+      },
+      TemporalScheduleInterval: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['everySeconds'],
+        properties: {
+          everySeconds: {
+            type: 'number',
+          },
+          offsetSeconds: {
+            type: 'number',
+          },
+        },
+      },
+      TemporalScheduleSpec: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['calendars', 'intervals', 'excluded'],
+        properties: {
+          calendars: {
+            type: 'array',
+            description:
+              'It runs at the times of any of these, and of any interval.',
+            items: {
+              $ref: '#/components/schemas/TemporalScheduleCalendar',
+            },
+          },
+          intervals: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/TemporalScheduleInterval',
+            },
+          },
+          excluded: {
+            type: 'array',
+            description: "It doesn't run at these times.",
+            items: {
+              $ref: '#/components/schemas/TemporalScheduleCalendar',
+            },
+          },
+          startTime: {
+            type: 'string',
+          },
+          endTime: {
+            type: 'string',
+          },
+          jitterSeconds: {
+            type: 'number',
+            description: 'Each run starts up to this much later.',
+          },
+          timezone: {
+            type: 'string',
+            description: 'For the calendars. UTC if not set.',
+          },
+        },
+      },
+      TemporalScheduleRun: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          scheduledTime: {
+            type: 'string',
+          },
+          startTime: {
+            type: 'string',
+          },
+          workflowId: {
+            type: 'string',
+          },
+          runId: {
+            type: 'string',
+            description: 'The first run, if it continued as new.',
+          },
+          status: {
+            $ref: '#/components/schemas/TemporalWorkflowStatus',
+          },
+        },
+      },
+      TemporalSchedule: {
+        type: 'object',
+        additionalProperties: false,
+        required: [
+          'scheduleId',
+          'paused',
+          'spec',
+          'recentRuns',
+          'nextRunTimes',
+        ],
+        properties: {
+          scheduleId: {
+            type: 'string',
+          },
+          workflowType: {
+            type: 'string',
+          },
+          paused: {
+            type: 'boolean',
+          },
+          note: {
+            type: 'string',
+            description: 'Such as why it is paused.',
+          },
+          spec: {
+            $ref: '#/components/schemas/TemporalScheduleSpec',
+          },
+          recentRuns: {
+            type: 'array',
+            description: 'The latest first.',
+            items: {
+              $ref: '#/components/schemas/TemporalScheduleRun',
+            },
+          },
+          nextRunTimes: {
+            type: 'array',
+            description: 'When it runs next, or would if it were not paused.',
+            items: {
+              type: 'string',
+            },
+          },
+        },
+      },
+      TemporalScheduleList: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['items'],
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/TemporalSchedule',
+            },
+          },
+          nextCursor: {
+            type: 'string',
+            description: 'For the next page. Not set on the last one.',
+          },
+        },
+      },
+      TemporalOverlapPolicy: {
+        type: 'string',
+        description:
+          'What happens if a run is still active when the next one is due.',
+        enum: [
+          'skip',
+          'buffer-one',
+          'buffer-all',
+          'cancel-other',
+          'terminate-other',
+          'allow-all',
+        ],
+      },
+      TemporalScheduleDetail: {
+        type: 'object',
+        additionalProperties: false,
+        required: [
+          'scheduleId',
+          'paused',
+          'spec',
+          'recentRuns',
+          'nextRunTimes',
+          'overlapPolicy',
+          'pauseOnFailure',
+          'runCount',
+          'activeRuns',
+        ],
+        properties: {
+          scheduleId: {
+            type: 'string',
+          },
+          workflowType: {
+            type: 'string',
+          },
+          paused: {
+            type: 'boolean',
+          },
+          note: {
+            type: 'string',
+            description: 'Such as why it is paused.',
+          },
+          spec: {
+            $ref: '#/components/schemas/TemporalScheduleSpec',
+          },
+          recentRuns: {
+            type: 'array',
+            description: 'The latest first.',
+            items: {
+              $ref: '#/components/schemas/TemporalScheduleRun',
+            },
+          },
+          nextRunTimes: {
+            type: 'array',
+            description: 'When it runs next, or would if it were not paused.',
+            items: {
+              type: 'string',
+            },
+          },
+          taskQueue: {
+            type: 'string',
+          },
+          workflowId: {
+            type: 'string',
+            description: 'What the workflow IDs of its runs start with.',
+          },
+          overlapPolicy: {
+            $ref: '#/components/schemas/TemporalOverlapPolicy',
+          },
+          pauseOnFailure: {
+            type: 'boolean',
+          },
+          runCount: {
+            type: 'integer',
+          },
+          remainingRuns: {
+            type: 'integer',
+            description: 'Not set if there is no limit.',
+          },
+          activeRuns: {
+            type: 'array',
+            description:
+              "Always empty with `allow-all`, as Temporal doesn't keep track then.",
+            items: {
+              $ref: '#/components/schemas/TemporalWorkflowRef',
+            },
+          },
+          createTime: {
+            type: 'string',
+          },
+          updateTime: {
+            type: 'string',
+          },
+          uiUrl: {
+            type: 'string',
+            description: 'The schedule in the Temporal UI.',
+          },
+        },
+      },
+      TemporalSchedulePayloads: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['input', 'memo'],
+        properties: {
+          input: {
+            type: 'array',
+            description: 'The arguments for each run.',
+            items: {
+              $ref: '#/components/schemas/TemporalPayload',
+            },
+          },
+          memo: {
+            type: 'object',
+            additionalProperties: {
+              $ref: '#/components/schemas/TemporalPayload',
+            },
+          },
+        },
+      },
+      TemporalScheduleNote: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          note: {
+            type: 'string',
+            description:
+              'Why. Temporal keeps it with the schedule, after who did it.',
+            maxLength: 500,
           },
         },
       },

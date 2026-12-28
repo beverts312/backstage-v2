@@ -17,12 +17,17 @@ import {
 } from '@backstage/plugin-permission-common';
 import {
   temporalNamespaceReadPermission,
+  temporalScheduleControlPermission,
+  temporalScheduleReadPermission,
   temporalWorkflowPayloadReadPermission,
   temporalWorkflowReadPermission,
 } from '@beverts312/backstage-plugin-temporal-common';
 import { TemporalClientService } from '@beverts312/backstage-plugin-temporal-node';
+import { JsonObject } from '@backstage/types';
 import express from 'express';
 import { createOpenApiRouter } from './schema/openapi';
+import { ScheduleAction, ScheduleRef, Schedules } from './Schedules';
+import { TemporalRequests } from './TemporalRequests';
 import { WorkflowRuns } from './WorkflowRuns';
 
 export interface RouterOptions {
@@ -33,11 +38,25 @@ export interface RouterOptions {
   temporal: TemporalClientService;
 }
 
+type AnyRequest = express.Request<any, any, any, any, any>;
+
+/** The note that Temporal keeps with a schedule, with who did it. */
+function toNote(
+  type: 'pause' | 'unpause',
+  user: string,
+  note?: string,
+): string {
+  const done = type === 'pause' ? 'Paused' : 'Unpaused';
+  return `${done} by ${user} in Backstage${note ? `: ${note}` : ''}`;
+}
+
 export async function createRouter(
   options: RouterOptions,
 ): Promise<express.Router> {
   const { auditor, httpAuth, logger, permissions, temporal } = options;
-  const runs = new WorkflowRuns({ logger, temporal });
+  const requests = new TemporalRequests(temporal, logger);
+  const runs = new WorkflowRuns(requests, temporal);
+  const schedules = new Schedules(requests, temporal);
   const router = await createOpenApiRouter({ middleware: [express.json()] });
 
   async function check(
@@ -53,10 +72,41 @@ export async function createRouter(
   }
 
   async function authorize(
-    req: express.Request<any, any, any, any, any>,
+    req: AnyRequest,
     permission: BasicPermission,
   ): Promise<void> {
     await check(await httpAuth.credentials(req), permission);
+  }
+
+  /**
+   * Does something that is audited, also if the user may not do it. Only for
+   * users: permission checks always allow other services.
+   */
+  async function audited<T>(
+    req: AnyRequest,
+    action: {
+      eventId: string;
+      meta: JsonObject;
+      permission: BasicPermission;
+    },
+    run: (user: string) => Promise<T>,
+  ): Promise<T> {
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    const event = await auditor.createEvent({
+      eventId: action.eventId,
+      severityLevel: 'medium',
+      request: req,
+      meta: action.meta,
+    });
+    try {
+      await check(credentials, action.permission);
+      const result = await run(credentials.principal.userEntityRef);
+      await event.success();
+      return result;
+    } catch (e) {
+      await event.fail({ error: toError(e) });
+      throw e;
+    }
   }
 
   router.get('/health', (_req, res) => {
@@ -102,24 +152,92 @@ export async function createRouter(
   router.get(
     '/namespaces/:namespace/workflows/:workflowId/runs/:runId/payloads',
     async (req, res) => {
-      // Permission checks always allow services, so these are only for users.
-      const credentials = await httpAuth.credentials(req, { allow: ['user'] });
-      const { namespace, workflowId, runId } = req.params;
-      const event = await auditor.createEvent({
-        eventId: 'workflow-payload-read',
-        severityLevel: 'medium',
-        request: req as unknown as express.Request,
-        meta: { namespace, workflowId, runId },
-      });
-      try {
-        await check(credentials, temporalWorkflowPayloadReadPermission);
-        const payloads = await runs.getPayloads(req.params);
-        await event.success();
-        res.set('Cache-Control', 'no-store').json(payloads);
-      } catch (e) {
-        await event.fail({ error: toError(e) });
-        throw e;
-      }
+      const payloads = await audited(
+        req,
+        {
+          eventId: 'workflow-payload-read',
+          meta: { ...req.params },
+          permission: temporalWorkflowPayloadReadPermission,
+        },
+        () => runs.getPayloads(req.params),
+      );
+      res.set('Cache-Control', 'no-store').json(payloads);
+    },
+  );
+
+  router.get('/namespaces/:namespace/schedules', async (req, res) => {
+    await authorize(req, temporalScheduleReadPermission);
+    res.json(await schedules.list(req.params.namespace, req.query));
+  });
+
+  router.get(
+    '/namespaces/:namespace/schedules/:scheduleId',
+    async (req, res) => {
+      await authorize(req, temporalScheduleReadPermission);
+      res.json(await schedules.get(req.params));
+    },
+  );
+
+  router.get(
+    '/namespaces/:namespace/schedules/:scheduleId/payloads',
+    async (req, res) => {
+      const payloads = await audited(
+        req,
+        {
+          eventId: 'schedule-payload-read',
+          meta: { ...req.params },
+          permission: temporalWorkflowPayloadReadPermission,
+        },
+        () => schedules.getPayloads(req.params),
+      );
+      res.set('Cache-Control', 'no-store').json(payloads);
+    },
+  );
+
+  async function control(
+    req: AnyRequest,
+    ref: ScheduleRef,
+    type: ScheduleAction['type'],
+    note?: string,
+  ): Promise<void> {
+    await audited(
+      req,
+      {
+        eventId: `schedule-${type}`,
+        meta: { ...ref, ...(note ? { note } : {}) },
+        permission: temporalScheduleControlPermission,
+      },
+      user =>
+        schedules.control(
+          ref,
+          type === 'trigger'
+            ? { type }
+            : { type, note: toNote(type, user, note) },
+        ),
+    );
+  }
+
+  router.post(
+    '/namespaces/:namespace/schedules/:scheduleId/pause',
+    async (req, res) => {
+      await control(req, req.params, 'pause', req.body.note);
+      res.status(204).end();
+    },
+  );
+
+  router.post(
+    '/namespaces/:namespace/schedules/:scheduleId/unpause',
+    async (req, res) => {
+      await control(req, req.params, 'unpause', req.body.note);
+      res.status(204).end();
+    },
+  );
+
+  router.post(
+    '/namespaces/:namespace/schedules/:scheduleId/trigger',
+    async (req, res) => {
+      await control(req, req.params, 'trigger');
+      res.status(204).end();
     },
   );
 

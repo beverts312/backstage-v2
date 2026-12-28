@@ -6161,6 +6161,7 @@ __metadata:
     "@backstage/errors": "npm:^1.4.0"
     "@backstage/plugin-permission-common": "npm:^0.9.13"
     "@backstage/repo-tools": "npm:^0.19.3"
+    "@backstage/types": "npm:^1.2.2"
     "@beverts312/backstage-plugin-temporal-common": "workspace:^"
     "@beverts312/backstage-plugin-temporal-node": "workspace:^"
     "@temporalio/client": "npm:^1.28.0"

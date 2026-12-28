@@ -1,10 +1,4 @@
-import { LoggerService } from '@backstage/backend-plugin-api';
-import {
-  InputError,
-  NotFoundError,
-  ServiceUnavailableError,
-  toError,
-} from '@backstage/errors';
+import { NotFoundError } from '@backstage/errors';
 import {
   TemporalActivityState,
   TemporalFailure,
@@ -18,8 +12,16 @@ import {
   TemporalWorkflowStatus,
 } from '@beverts312/backstage-plugin-temporal-common';
 import { TemporalClientService } from '@beverts312/backstage-plugin-temporal-node';
-import { Client, isGrpcServiceError } from '@temporalio/client';
+import {
+  DEFAULT_LIMIT,
+  fromCursor,
+  present,
+  STATUSES,
+  toCursor,
+  toTime,
+} from './convert';
 import { toPayload, toPayloads } from './payloads';
+import { TemporalRequests, WorkflowService } from './TemporalRequests';
 import { toVisibilityQuery, WorkflowRunFilter } from './visibilityQuery';
 
 export interface WorkflowRunRef {
@@ -28,14 +30,12 @@ export interface WorkflowRunRef {
   runId: string;
 }
 
-type WorkflowService = Client['workflowService'];
 type DescribeResponse = Awaited<
   ReturnType<WorkflowService['describeWorkflowExecution']>
 >;
 type RawInfo = NonNullable<DescribeResponse['workflowExecutionInfo']>;
 type RawActivity = DescribeResponse['pendingActivities'][number];
 type RawFailure = NonNullable<RawActivity['lastFailure']>;
-type RawTimestamp = NonNullable<RawInfo['startTime']>;
 type HistoryEvent = NonNullable<
   NonNullable<
     Awaited<
@@ -44,30 +44,11 @@ type HistoryEvent = NonNullable<
   >['events']
 >[number];
 
-const TIMEOUT_MS = 10_000;
-const DEFAULT_LIMIT = 50;
-
-/** gRPC status codes. */
-const INVALID_ARGUMENT = 3;
-const NOT_FOUND = 5;
-
 /** `HISTORY_EVENT_FILTER_TYPE_CLOSE_EVENT` in Temporal's API. */
 const CLOSE_EVENT = 2;
 
 /** What temporal:workflow:start puts in the memo starts with this. */
 const BACKSTAGE_MEMO = 'backstage.';
-
-/** By their number in Temporal's API. */
-const STATUSES: Record<number, TemporalWorkflowStatus> = {
-  1: 'running',
-  2: 'completed',
-  3: 'failed',
-  4: 'canceled',
-  5: 'terminated',
-  6: 'continued-as-new',
-  7: 'timed-out',
-  8: 'paused',
-};
 
 /** By their number in Temporal's API. */
 const ACTIVITY_STATES: Record<number, TemporalActivityState> = {
@@ -77,23 +58,6 @@ const ACTIVITY_STATES: Record<number, TemporalActivityState> = {
   4: 'paused',
   5: 'pause-requested',
 };
-
-/** Leaves out what is not set, as `null`, `undefined`, an empty text or 0. */
-function present<T extends object>(
-  values: T,
-): { [K in keyof T]?: NonNullable<T[K]> } {
-  return Object.fromEntries(
-    Object.entries(values).filter(([, value]) => value),
-  ) as { [K in keyof T]?: NonNullable<T[K]> };
-}
-
-function toTime(time: RawTimestamp | null | undefined): string | undefined {
-  if (!time) {
-    return undefined;
-  }
-  const ms = Number(time.seconds ?? 0) * 1000 + (time.nanos ?? 0) / 1e6;
-  return new Date(ms).toISOString();
-}
 
 function toRun(info: RawInfo): TemporalWorkflowRun {
   return {
@@ -156,16 +120,10 @@ function toInitiator(memo: RawInfo['memo']): TemporalWorkflowInitiator {
 
 /** Reads workflow runs. Whoever calls this has checked the permissions. */
 export class WorkflowRuns {
-  private readonly logger: LoggerService;
-  private readonly temporal: TemporalClientService;
-
-  constructor(options: {
-    logger: LoggerService;
-    temporal: TemporalClientService;
-  }) {
-    this.logger = options.logger;
-    this.temporal = options.temporal;
-  }
+  constructor(
+    private readonly requests: TemporalRequests,
+    private readonly temporal: TemporalClientService,
+  ) {}
 
   async list(
     namespace: string,
@@ -173,19 +131,17 @@ export class WorkflowRuns {
   ): Promise<TemporalWorkflowRunList> {
     const { limit = DEFAULT_LIMIT, cursor, ...filter } = options;
     const query = toVisibilityQuery(filter);
-    const page = await this.call(namespace, service =>
+    const page = await this.requests.send(namespace, service =>
       service.listWorkflowExecutions({
         namespace,
         pageSize: limit,
         query,
-        ...(cursor ? { nextPageToken: Buffer.from(cursor, 'base64url') } : {}),
+        ...fromCursor(cursor),
       }),
     );
     return {
       items: page.executions.map(toRun),
-      ...present({
-        nextCursor: Buffer.from(page.nextPageToken ?? []).toString('base64url'),
-      }),
+      ...toCursor(page.nextPageToken),
     };
   }
 
@@ -235,7 +191,7 @@ export class WorkflowRuns {
   }
 
   private async describe({ namespace, workflowId, runId }: WorkflowRunRef) {
-    const response = await this.call(namespace, service =>
+    const response = await this.requests.send(namespace, service =>
       service.describeWorkflowExecution({
         namespace,
         execution: { workflowId, runId },
@@ -268,7 +224,7 @@ export class WorkflowRuns {
     { namespace, workflowId, runId }: WorkflowRunRef,
     which: 'first' | 'close',
   ): Promise<HistoryEvent | undefined> {
-    const { history } = await this.call(namespace, service =>
+    const { history } = await this.requests.send(namespace, service =>
       service.getWorkflowExecutionHistory({
         namespace,
         execution: { workflowId, runId },
@@ -277,39 +233,5 @@ export class WorkflowRuns {
       }),
     );
     return history?.events?.[0];
-  }
-
-  /**
-   * Every request goes through here. `getClient` refuses a namespace that is
-   * not configured.
-   */
-  private async call<T>(
-    namespace: string,
-    request: (service: WorkflowService) => Promise<T>,
-  ): Promise<T> {
-    try {
-      const client = await this.temporal.getClient(namespace);
-      return await client.withDeadline(Date.now() + TIMEOUT_MS, () =>
-        request(client.workflowService),
-      );
-    } catch (e) {
-      const error = toError(e);
-      if (error.name === 'InputError') {
-        throw error;
-      }
-      if (isGrpcServiceError(e) && e.code === NOT_FOUND) {
-        throw new NotFoundError(
-          `Temporal has no such namespace or workflow run: ${e.details}`,
-        );
-      }
-      if (isGrpcServiceError(e) && e.code === INVALID_ARGUMENT) {
-        throw new InputError(`Temporal refused the request: ${e.details}`);
-      }
-      // The error can have internal addresses in it.
-      this.logger.warn(`Request to Temporal for '${namespace}' failed`, error);
-      throw new ServiceUnavailableError(
-        `Temporal is unavailable for namespace '${namespace}'`,
-      );
-    }
   }
 }

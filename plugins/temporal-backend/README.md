@@ -3,8 +3,7 @@
 The backend of the Temporal plugin. It lets users browse the self-hosted
 [Temporal](https://temporal.io) clusters in the app config.
 
-So far it has namespaces and workflow runs. Schedules and the pages to browse
-them are planned in [#138](https://github.com/beverts312/backstage-v2/issues/138).
+It is only an API so far. The pages to browse Temporal are planned in [#138](https://github.com/beverts312/backstage-v2/issues/138).
 
 ## Installation
 
@@ -26,8 +25,8 @@ These are basic permissions, so they are for every configured namespace:
 | `temporal.namespace.read`        | see namespaces                                                  |
 | `temporal.workflow.read`         | see workflow runs, without inputs and results                   |
 | `temporal.workflow.payload.read` | see inputs, results, custom memo and the arguments of schedules |
-| `temporal.schedule.read`         | see schedules. Not used yet                                     |
-| `temporal.schedule.control`      | pause, unpause and trigger schedules. Not used yet              |
+| `temporal.schedule.read`         | see schedules, without their arguments                          |
+| `temporal.schedule.control`      | pause, unpause and trigger schedules                            |
 
 **Your permission policy decides who has them.** Backstage's default policy
 allows everything to everyone who is signed in, and self-hosted Temporal often
@@ -80,6 +79,38 @@ These are under `/namespaces/{namespace}/workflows`:
 - `payloads` is only for users, not other services, and every request is an audit
   event, `temporal.workflow-payload-read`, also a refused one. A payload that
   isn't JSON, or is over 256 KiB, only has its encoding and size.
+
+### Schedules
+
+These are under `/namespaces/{namespace}/schedules`:
+
+| Path                         | Permission                       | Does                                |
+| ---------------------------- | -------------------------------- | ----------------------------------- |
+| `GET /`                      | `temporal.schedule.read`         | A page of schedules                 |
+| `GET /{scheduleId}`          | `temporal.schedule.read`         | One schedule                        |
+| `GET /{scheduleId}/payloads` | `temporal.workflow.payload.read` | Its arguments and memo              |
+| `POST /{scheduleId}/pause`   | `temporal.schedule.control`      | Pause it, with an optional `note`   |
+| `POST /{scheduleId}/unpause` | `temporal.schedule.control`      | Unpause it, with an optional `note` |
+| `POST /{scheduleId}/trigger` | `temporal.schedule.control`      | Run it now, also if it is paused    |
+
+- **Whoever may trigger a schedule starts its workflow**, with everything that
+  its worker can change.
+- Triggering follows the schedule's own overlap policy. With `skip`, which is
+  Temporal's default, nothing starts while a run is active. The response is the
+  same, so look at the schedule's `recentRuns` to see whether there is a new one.
+- Triggers within the same second only start one run, as Temporal gives them the
+  same workflow ID.
+- `activeRuns` is always empty for a schedule with `allow-all`, as Temporal doesn't
+  keep track of them.
+- Pausing and unpausing replace the note on the schedule with who did it, and
+  their `note`.
+- The list can be a few seconds behind. `GET /{scheduleId}` is up to date.
+- `payloads` and the three actions are only for users, not other services. Every
+  request is an audit event, also a refused one: `temporal.schedule-payload-read`,
+  `temporal.schedule-pause`, `temporal.schedule-unpause` and
+  `temporal.schedule-trigger`.
+
+Schedules can't be created, changed or deleted here.
 
 The spec is in `src/schema/openapi.yaml`. After changing it, run `yarn generate`
 to update the server types here and the client in
