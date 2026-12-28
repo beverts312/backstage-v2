@@ -1,0 +1,59 @@
+import { SecurityClient } from './SecurityClient';
+
+function setup(status: number, body: object) {
+  const fetch = jest.fn(
+    async (_url: string, _init?: RequestInit) =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+  );
+  const client = new SecurityClient({
+    discoveryApi: { getBaseUrl: async () => 'http://test/api/security' },
+    fetchApi: { fetch } as any,
+  });
+  return { client, fetch };
+}
+
+describe('SecurityClient', () => {
+  it('reads the posture of entities and applications', async () => {
+    const { client, fetch } = setup(200, { summary: {} });
+    await expect(
+      client.getEntityPosture('resource:default/orders-db'),
+    ).resolves.toEqual({ summary: {} });
+    await client.getApplicationPosture('system:prod/payments');
+    await client.getPolicy('EX_DB_01');
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      'http://test/api/security/entities/resource/default/orders-db/posture',
+      'http://test/api/security/applications/system/prod/payments/posture',
+      'http://test/api/security/policies/EX_DB_01',
+    ]);
+  });
+
+  it('lists findings', async () => {
+    const { client, fetch } = setup(200, { items: [], totalCount: 0 });
+    await client.listFindings({
+      type: 'policy',
+      state: 'open',
+      applicationRef: 'system:default/payments',
+      limit: 20,
+    });
+    const { searchParams } = new URL(fetch.mock.calls[0][0]);
+    expect(Object.fromEntries(searchParams)).toEqual({
+      type: 'policy',
+      state: 'open',
+      applicationRef: 'system:default/payments',
+      limit: '20',
+    });
+  });
+
+  it('throws the error of the backend', async () => {
+    const { client } = setup(403, {
+      error: { name: 'NotAllowedError', message: 'No' },
+      response: { statusCode: 403 },
+    });
+    await expect(
+      client.getEntityPosture('resource:default/orders-db'),
+    ).rejects.toMatchObject({ statusCode: 403 });
+  });
+});

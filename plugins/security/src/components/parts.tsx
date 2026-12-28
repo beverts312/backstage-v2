@@ -1,0 +1,184 @@
+import { ResponseError } from '@backstage/errors';
+import {
+  Alert,
+  Card,
+  CardBody,
+  CardHeader,
+  Column,
+  Flex,
+  Skeleton,
+  TableHeader,
+  TableRoot,
+  Text,
+} from '@backstage/ui';
+import {
+  Compliance,
+  PolicyStatus,
+  VulnerabilitySeverity,
+} from '@beverts312/backstage-plugin-security-common';
+import {
+  RiCheckboxCircleLine,
+  RiCloseCircleLine,
+  RiErrorWarningLine,
+  RiHistoryLine,
+  RiIndeterminateCircleLine,
+  RiQuestionLine,
+  RiShieldCheckLine,
+  type RemixiconComponentType,
+} from '@remixicon/react';
+import { ComponentProps, ReactNode } from 'react';
+import { COMPLIANCE, SEVERITIES, STATUSES } from './format';
+
+const COMPLIANCE_ICONS: Record<Compliance, RemixiconComponentType> = {
+  compliant: RiCheckboxCircleLine,
+  'non-compliant': RiCloseCircleLine,
+  incomplete: RiQuestionLine,
+  'not-applicable': RiIndeterminateCircleLine,
+};
+
+const STATUS_ICONS: Record<PolicyStatus, RemixiconComponentType> = {
+  pass: RiCheckboxCircleLine,
+  fail: RiCloseCircleLine,
+  exempt: RiShieldCheckLine,
+  error: RiErrorWarningLine,
+  stale: RiHistoryLine,
+  'not-evaluated': RiQuestionLine,
+};
+
+/** An icon and a word, so it doesn't depend on seeing the color. */
+function Label(props: {
+  icon: RemixiconComponentType;
+  label: string;
+  color: ComponentProps<typeof Text>['color'];
+}) {
+  return (
+    <Text
+      color={props.color}
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+    >
+      <props.icon size={16} aria-hidden style={{ flexShrink: 0 }} />
+      {props.label}
+    </Text>
+  );
+}
+
+export function ComplianceLabel({ value }: { value: Compliance }) {
+  return <Label icon={COMPLIANCE_ICONS[value]} {...COMPLIANCE[value]} />;
+}
+
+export function StatusLabel({ value }: { value: PolicyStatus }) {
+  return <Label icon={STATUS_ICONS[value]} {...STATUSES[value]} />;
+}
+
+export function SeverityLabel({ value }: { value: VulnerabilitySeverity }) {
+  const { label, color } = SEVERITIES[value];
+  return (
+    <Text color={color} weight={value === 'critical' ? 'bold' : 'regular'}>
+      {label}
+    </Text>
+  );
+}
+
+export function Section(props: {
+  title: string;
+  description?: ReactNode;
+  children: ReactNode;
+}) {
+  const { title, description, children } = props;
+  return (
+    <Card role="region" aria-label={title}>
+      <CardHeader>
+        <Text as="h3" variant="title-x-small">
+          {title}
+        </Text>
+        {description && (
+          <Text as="p" variant="body-small" color="secondary">
+            {description}
+          </Text>
+        )}
+      </CardHeader>
+      <CardBody>{children}</CardBody>
+    </Card>
+  );
+}
+
+/** Label and value. Those without a value are left out. */
+export function Rows(props: {
+  rows: Array<[label: string, value: ReactNode]>;
+}) {
+  return (
+    <dl
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'max-content 1fr',
+        gap: 'var(--bui-space-2) var(--bui-space-4)',
+        margin: 0,
+      }}
+    >
+      {props.rows
+        .filter(([, value]) => value !== undefined)
+        .map(([label, value]) => (
+          <div key={label} style={{ display: 'contents' }}>
+            <dt>
+              <Text variant="body-small" color="secondary">
+                {label}
+              </Text>
+            </dt>
+            <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>
+              <Text>{value}</Text>
+            </dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+
+/** A table that scrolls sideways where there is no room. */
+export function DataTable(props: {
+  label: string;
+  columns: Array<{ id: string; label: string; width?: string }>;
+  /** The table's body. */
+  children: ReactNode;
+}) {
+  return (
+    <div style={{ overflowX: 'auto' }}>
+      <TableRoot aria-label={props.label} style={{ minWidth: 720 }}>
+        <TableHeader columns={props.columns}>
+          {({ id, label, width }) => (
+            <Column
+              id={id}
+              isRowHeader={id === props.columns[0].id}
+              style={{ width }}
+            >
+              {label}
+            </Column>
+          )}
+        </TableHeader>
+        {props.children}
+      </TableRoot>
+    </div>
+  );
+}
+
+export const loading = (
+  <Flex direction="column" gap="2" role="status" aria-label="Loading">
+    <Skeleton height={20} />
+    <Skeleton height={20} width="60%" />
+  </Flex>
+);
+
+/** The backend's own message, rather than that a request failed. */
+export const messageOf = (error: Error) =>
+  ResponseError.is(error) ? error.cause.message : error.message;
+
+export function LoadError(props: { error: Error; what: string }) {
+  return (
+    <Alert
+      status="danger"
+      icon
+      role="alert"
+      title={`Could not get ${props.what}`}
+      description={messageOf(props.error)}
+    />
+  );
+}
