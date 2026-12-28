@@ -1,8 +1,8 @@
 # scaffolder-backend-module-temporal
 
 Scaffolder actions that let software templates start
-[Temporal](https://temporal.io) workflows. Actions that wait for, signal, query
-and update workflows are planned in
+[Temporal](https://temporal.io) workflows, and wait for their result. Actions that
+signal, query and update workflows are planned in
 [#138](https://github.com/beverts312/backstage-v2/issues/138).
 
 ## Setup
@@ -66,6 +66,53 @@ workflow. The step fails if that has another type, or isn't allowed.
 A dry run checks the input and the access policy, but doesn't contact Temporal.
 The task log has the size of the input and not the input itself. The input is
 readable in the Temporal UI, so don't pass secrets to a workflow.
+
+## `temporal:workflow:execute`
+
+Starts a workflow, or joins the one with the same ID, and waits for its result.
+
+```yaml
+steps:
+  - id: provision
+    name: Provision the bucket
+    action: temporal:workflow:execute
+    input:
+      namespace: default
+      taskQueue: infra
+      workflowType: provisionBucket
+      args:
+        - name: ${{ parameters.name }}
+      timeout: 5m
+output:
+  text:
+    - title: Bucket
+      content: ${{ steps.provision.output.result.arn }}
+```
+
+It has the inputs and outputs of `temporal:workflow:start`, and these:
+
+| Input              | Meaning                                                                                            |
+| ------------------ | -------------------------------------------------------------------------------------------------- |
+| `timeout`          | How long to wait, such as `30m`. Default: `10m`                                                    |
+| `progressQuery`    | A query of the workflow. What it returns is written to the task log when it changes. Default: none |
+| `progressInterval` | How often to send that query, at least a second apart. Default: `10s`                              |
+| `cancelOnAbort`    | Whether cancelling the task cancels the workflow, also one that it joined. Default: `true`         |
+
+The extra output is `result`, what the workflow returned. A dry run has none.
+
+- **The step fails if the workflow does**, with the reason that Temporal has and
+  its causes.
+- **After the timeout the step fails, but the workflow goes on.** The error links
+  to it. A retry of the task joins it again, and waits for as long again. To stop
+  the workflow itself after some time, set `workflowExecutionTimeout`.
+- **Everyone who can see the task can see the result and the progress**, so they
+  shouldn't have secrets in them.
+- **For anything that takes hours, use `temporal:workflow:start`.** A waiting task
+  takes one of the backend's 10 slots for tasks.
+- If the workflow continues as new, the step waits for the last run, but only
+  shows the progress of the first.
+
+## Retries and cancelled tasks
 
 [Task recovery, cancellation and long waits](docs/task-recovery.md) records how the
 actions behave when a task is retried, recovered or cancelled.

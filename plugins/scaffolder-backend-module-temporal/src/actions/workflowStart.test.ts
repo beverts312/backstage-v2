@@ -19,6 +19,7 @@ const running = {
   taskQueue: 'samples',
   runId: 'run-1',
   status: { name: 'RUNNING' },
+  raw: {},
 };
 
 function setup(allow: object[] = [{ namespace: 'default' }]) {

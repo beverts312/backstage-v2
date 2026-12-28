@@ -31,6 +31,8 @@ export interface StartInput extends WorkflowTarget {
 export interface StartedWorkflow {
   workflowId: string;
   runId: string;
+  /** The first of the runs it continued as new from, or `runId`. */
+  firstRunId: string;
   /** Not set if the cluster has no `uiBaseUrl`. */
   url?: string;
 }
@@ -89,7 +91,7 @@ export async function startWorkflow(
   if (ctx.isDryRun) {
     const url = deps.temporal.getUiUrl(namespace, workflowId);
     ctx.logger.info(`Dry run: would start ${summary}`);
-    return { workflowId, runId: 'dry-run', url };
+    return { workflowId, runId: 'dry-run', firstRunId: 'dry-run', url };
   }
 
   const client = await deps.temporal.getClient(namespace);
@@ -118,7 +120,8 @@ export async function startWorkflow(
       url ? `: ${url}` : ''
     }`,
   );
-  return { workflowId, runId, url };
+  const firstRunId = workflow.raw.workflowExecutionInfo?.firstRunId || runId;
+  return { workflowId, runId, firstRunId, url };
 }
 
 async function startOrJoin(
