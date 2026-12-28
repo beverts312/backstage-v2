@@ -97,11 +97,14 @@ function PlanText(props: {
 function Target(props: {
   href?: string;
   label: string;
+  /** The ref of the room it is, if it is one. */
+  room?: string;
+  isCurrent?: boolean;
   onActive: (active: boolean) => void;
   onFocus?: () => void;
   children: ReactNode;
 }) {
-  const { href, label, onActive, onFocus, children } = props;
+  const { href, label, room, isCurrent, onActive, onFocus, children } = props;
   const hover = {
     onPointerEnter: () => onActive(true),
     onPointerLeave: () => onActive(false),
@@ -117,6 +120,8 @@ function Target(props: {
     <Link
       to={href}
       aria-label={label}
+      aria-current={isCurrent || undefined}
+      data-room={room}
       {...hover}
       onFocus={() => {
         onActive(true);
@@ -309,7 +314,11 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
     </PlanText>
   ));
 
-  const activeRoom = drawnRooms.find(room => room.ref === active);
+  // A highlighted room has a color for it, unless a layer gives it another.
+  const outlinedRooms = drawnRooms.filter(
+    room =>
+      room.ref === active || (layer?.rooms && highlighted.includes(room.ref)),
+  );
   const activeItem = markers.find(({ key }) => key === active);
 
   return (
@@ -332,6 +341,8 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
         {drawnRooms.map(room => (
           <Target
             key={room.ref}
+            room={room.ref}
+            isCurrent={highlighted.includes(room.ref)}
             href={room.href}
             label={[
               room.title,
@@ -382,6 +393,15 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
               strokeLinejoin="round"
             />
           ))}
+          {outlinedRooms.map(room => (
+            <path
+              key={room.ref}
+              d={pathOf(room.pixels)}
+              stroke={COLORS.active}
+              strokeWidth={3}
+              strokeLinejoin="round"
+            />
+          ))}
           {drawnRooms.flatMap(room =>
             (room.openings ?? []).map((opening, i) => {
               const from = toPixels(opening.from);
@@ -401,14 +421,6 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
                 </g>
               );
             }),
-          )}
-          {activeRoom && (
-            <path
-              d={pathOf(activeRoom.pixels)}
-              stroke={COLORS.active}
-              strokeWidth={3}
-              strokeLinejoin="round"
-            />
           )}
         </g>
 

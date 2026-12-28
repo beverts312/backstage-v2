@@ -10,6 +10,15 @@ export type {
   PlanLayerBlueprintParams,
   PlanLayerReporterProps,
 } from './PlanLayerBlueprint';
+export {
+  RoomSectionBlueprint,
+  roomSectionDataRef,
+} from './RoomSectionBlueprint';
+export type {
+  RoomSection,
+  RoomSectionBlueprintParams,
+  RoomSectionProps,
+} from './RoomSectionBlueprint';
 export type {
   PlanLayerData,
   PlanLayerInput,

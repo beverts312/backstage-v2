@@ -19,10 +19,16 @@ and room, and the floor plan with it pointed out. It works for entities of any
 kind, whether the place lists them or they have the
 `places.beverts312.io/located-in` annotation.
 
+Selecting a room of a building opens a **panel** in place of the list, with
+everything in the room by type and a link to its page. `?room=<name>` in the URL
+opens it. A room in another namespace than its building is
+`?room=<namespace>/<name>`.
+
 Other plugins can add **layers** to the Floor plan tab: live data that shows on
 its rooms and items, and in the list. With any installed, a switch above the plan
 turns one on, and `?layer=<id>` in the URL opens it. See
-[places-react](../places-react/README.md) for how to add one.
+[places-react](../places-react/README.md) for how to add one, or a section to the
+room panel.
 
 The list beside a plan also has what isn't on the plan. Something a place lists that isn't in
 the catalog shows as such, and so does a room on a floor that its building
@@ -200,7 +206,7 @@ sight brings it into view.
 ## Development
 
 Run `yarn start` in this package for a page of example plans, which needs no
-backend. Its entity pages have two example layers. For the entity pages, also run `yarn start` in `packages/dev-backend`,
+backend. Its entity pages have two example layers and a room section. For the entity pages, also run `yarn start` in `packages/dev-backend`,
 and open `/catalog/default/place/example-house`.
 
 The e2e tests use the example house. To run them, from the root directory:

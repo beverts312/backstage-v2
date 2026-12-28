@@ -11,6 +11,8 @@ import {
   PlanLayerBlueprint,
   PlanLayerData,
   PlanLayerInput,
+  RoomSectionBlueprint,
+  RoomSectionProps,
   UsePlanLayer,
 } from '@beverts312/backstage-plugin-places-react';
 import { useSyncExternalStore } from 'react';
@@ -26,6 +28,7 @@ function render(
     catalogApi?: any;
     route?: string;
     layers?: ReturnType<typeof layer>[];
+    sections?: ReturnType<typeof section>[];
   } = {},
 ) {
   return renderTestApp({
@@ -33,6 +36,7 @@ function render(
       createTestEntityPage({ entity }),
       extension,
       ...(options.layers ?? []),
+      ...(options.sections ?? []),
     ],
     apis: [
       [
@@ -52,6 +56,16 @@ const layer = (name: string, title: string, useLayer: UsePlanLayer) =>
     // The test app has every extension in a plugin with the ID `test`.
     attachTo: { id: 'entity-content:test/plan', input: 'layers' },
     params: { title, loader: async () => useLayer },
+  });
+
+const section = (
+  name: string,
+  Section: (props: RoomSectionProps) => JSX.Element | null,
+) =>
+  RoomSectionBlueprint.make({
+    name,
+    attachTo: { id: 'entity-content:test/plan', input: 'sections' },
+    params: { loader: async () => Section },
   });
 
 const failing = () =>
@@ -77,7 +91,7 @@ describe('floor plan of a building', () => {
     });
     expect(within(plan).getByRole('link', { name: 'Office' })).toHaveAttribute(
       'href',
-      '/catalog/default/place/office',
+      '/?room=office&floor=ground',
     );
     expect(
       within(plan).getByRole('link', { name: 'Lamp, in Office' }),
@@ -142,6 +156,189 @@ describe('floor plan of a room', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Printer' })).toBeInTheDocument();
     expect(screen.queryByText('Meter')).toBeNull();
+  });
+});
+
+describe('room panel', () => {
+  const panel = (name: string) => screen.findByRole('region', { name });
+  const roomLink = async (name: string) =>
+    within(
+      await screen.findByRole('group', { name: 'My house, Ground floor' }),
+    ).findByRole('link', { name });
+  const list = () => screen.queryByRole('group', { name: /^Everything in/ });
+
+  it('has everything in the room by type, without asking the catalog', async () => {
+    const catalogApi = catalogApiMock({ entities: house() });
+    const requests = [
+      jest.spyOn(catalogApi, 'getEntities'),
+      jest.spyOn(catalogApi, 'getEntitiesByRefs'),
+      jest.spyOn(catalogApi, 'getEntityByRef'),
+    ];
+    const count = () =>
+      requests.reduce((sum, { mock }) => sum + mock.calls.length, 0);
+    render(planContent, building, { catalogApi });
+    const link = await roomLink('Office');
+    const before = count();
+    await userEvent.click(link);
+
+    const office_ = within(await panel('Office'));
+    expect(list()).toBeNull();
+    expect(link).toHaveAttribute('aria-current', 'true');
+    expect(office_.getByRole('link', { name: 'Open room' })).toHaveAttribute(
+      'href',
+      '/catalog/default/place/office',
+    );
+    expect(office_.getByRole('link', { name: 'Lamp' })).toHaveAttribute(
+      'href',
+      '/catalog/default/resource/lamp',
+    );
+    // Only says itself that it is there.
+    expect(office_.getByRole('link', { name: 'Printer' })).toBeInTheDocument();
+    expect(
+      within(office_.getByRole('list', { name: 'Unknown' })).getByText('gone'),
+    ).toBeInTheDocument();
+    expect(office_.queryByText('Meter')).toBeNull();
+    expect(count()).toBe(before);
+  });
+
+  it('gets focus, and gives it back when closed', async () => {
+    render(planContent, building);
+    const link = await roomLink('Office');
+    // The e2e tests open it with Enter, which doesn't follow an SVG link here.
+    await userEvent.click(link);
+    expect(await panel('Office')).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: 'Office' })).toBeNull();
+    expect(link).toHaveFocus();
+    expect(list()).toBeInTheDocument();
+
+    await userEvent.click(link);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Close Office' }),
+    );
+    expect(link).toHaveFocus();
+  });
+
+  it('opens from the list for a room that is not drawn', async () => {
+    render(planContent, building);
+    const inList = await screen.findByRole('link', { name: 'Garage' });
+    await userEvent.click(inList);
+    const garage_ = within(await panel('Garage'));
+    expect(garage_.getByText('Nothing is in this room yet.')).toBeVisible();
+    expect(garage_.getByText('Not on the plan')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByRole('link', { name: 'Garage' })).toHaveFocus();
+  });
+
+  it('opens the room in the URL on its floor, and leaves focus', async () => {
+    render(planContent, building, { route: '/?room=bedroom' });
+    expect(await panel('Bedroom')).not.toHaveFocus();
+    expect(screen.getByRole('radio', { name: 'up' })).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: /Close/ }));
+    // Still on the floor of the room.
+    expect(screen.getByRole('radio', { name: 'up' })).toBeChecked();
+  });
+
+  it('closes on another floor, and ignores an unknown room', async () => {
+    render(planContent, building, { route: '/?room=office' });
+    await panel('Office');
+    await userEvent.click(screen.getByRole('radio', { name: 'up' }));
+    expect(
+      await screen.findByRole('group', { name: 'My house, up' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Office' })).toBeNull();
+  });
+
+  it('shows the list for a room that is not in the building', async () => {
+    render(planContent, building, { route: '/?room=other/office' });
+    await roomLink('Office');
+    expect(screen.queryByRole('region', { name: 'Office' })).toBeNull();
+    expect(list()).toBeInTheDocument();
+  });
+
+  it('shows users and components beside resources', async () => {
+    const user = {
+      apiVersion: 'backstage.io/v1alpha1',
+      kind: 'User',
+      metadata: { name: 'ada', namespace: 'default' },
+      spec: { profile: { displayName: 'Ada' } },
+    };
+    const component = {
+      apiVersion: 'backstage.io/v1alpha1',
+      kind: 'Component',
+      metadata: { name: 'site', namespace: 'default', title: 'Site' },
+      spec: { type: 'website' },
+    };
+    const entities = relate(
+      [
+        place('home', { type: 'building' }, 'Home'),
+        place('study', { type: 'room', parent: 'home' }, 'Study'),
+        resource('lamp', 'Lamp'),
+        user,
+        component,
+      ],
+      [
+        ['user:default/ada', 'place:default/study'],
+        ['component:default/site', 'place:default/study'],
+        ['resource:default/lamp', 'place:default/study'],
+      ],
+    );
+    render(planContent, entities[0], { entities, route: '/?room=study' });
+    const study = within(await panel('Study'));
+    expect(
+      within(study.getByRole('list', { name: 'User' })).getByRole('link'),
+    ).toHaveTextContent('Ada');
+    expect(
+      within(study.getByRole('list', { name: 'Website' })).getByRole('link'),
+    ).toHaveTextContent('Site');
+    expect(study.getByRole('link', { name: 'Lamp' })).toBeInTheDocument();
+  });
+
+  it('starts with the sections of other plugins, and survives a broken one', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    render(planContent, building, {
+      route: '/?room=office',
+      sections: [
+        section('count', ({ room }) => (
+          <p>
+            {room.title} has {room.items?.length}
+          </p>
+        )),
+        section('empty', () => null),
+        section('broken', () => {
+          throw new Error('Oh no');
+        }),
+      ],
+    });
+    const office_ = within(await panel('Office'));
+    const text = await office_.findByText('Office has 3');
+    expect(
+      // eslint-disable-next-line no-bitwise
+      text.compareDocumentPosition(office_.getByText('Lamp')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(await office_.findAllByText(/Oh no/)).not.toHaveLength(0);
+    jest.restoreAllMocks();
+  });
+
+  it('shows the layer that is on', async () => {
+    render(planContent, building, {
+      route: '/?room=office&layer=test/windows',
+      layers: [
+        layer('windows', 'Windows', () => ({
+          rooms: { 'place:default/office': { description: '2 open windows' } },
+        })),
+      ],
+    });
+    expect(
+      await within(await panel('Office')).findByText('2 open windows'),
+    ).toBeInTheDocument();
+  });
+
+  it('is not on the page of a room, which has no other to select', async () => {
+    render(planContent, office, { route: '/?room=office' });
+    await screen.findByRole('group', { name: 'Office' });
+    expect(screen.queryByRole('region', { name: 'Office' })).toBeNull();
   });
 });
 
