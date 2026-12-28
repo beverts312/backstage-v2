@@ -5,6 +5,8 @@ metadata:
   description: Backstage developer portal
   annotations:
     github.com/project-slug: beverts312/backstage-v2
+    # Published to Google Cloud Storage by .github/workflows/techdocs.yml
+    backstage.io/techdocs-ref: dir:.
 spec:
   type: website
   owner: user:bailey

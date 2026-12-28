@@ -1,0 +1,14 @@
+# For production: reads documentation from Google Cloud Storage, where GitHub
+# Actions publishes it. Needs the key of the techdocs-reader service account in
+# deploy/local. Opt in with `--config app-config.techdocs.yaml`; see docs/techdocs.md.
+techdocs:
+  builder: external
+  publisher:
+    type: googleGcs
+    googleGcs:
+      bucketName: ee-main-f6604-techdocs
+      projectId: ee-main-f6604
+      # Only for TechDocs. GOOGLE_APPLICATION_CREDENTIALS would also apply to
+      # other plugins that use Google Cloud.
+      credentials:
+        $file: ./local/techdocs-reader.json

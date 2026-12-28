@@ -39,6 +39,7 @@ dist-types
 
 # MkDocs build output
 site
+.techdocs
 
 # Local configuration files
 *.local.yaml

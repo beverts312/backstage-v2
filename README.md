@@ -97,6 +97,12 @@ a template pick one from the catalog.
 [plugins/temporal-backend](plugins/temporal-backend/README.md) let users browse
 Temporal in Backstage.
 
+## Documentation
+
+[docs](docs/index.md) has guides to this repo. With the READMEs, they are published
+to TechDocs in Backstage when they change on `main`. See
+[docs/techdocs.md](docs/techdocs.md), also to add the docs of another project.
+
 ### npm packages
 
 The plugins are published to npm and versioned separately from the app:

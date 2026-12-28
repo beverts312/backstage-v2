@@ -1,0 +1,38 @@
+# Architecture
+
+One repo has the app, its backend and all of its own plugins, as Yarn workspaces.
+
+| Folder                 | What is in it                                                                       |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| `packages/app`         | The frontend, on Backstage's new frontend system                                    |
+| `packages/backend`     | The production backend, on the new backend system. It also serves the frontend      |
+| `packages/dev-backend` | A backend with example data, mock users and fake devices, for development and tests |
+| `plugins`              | The plugins. Most are published to npm as `@beverts312/*`                           |
+| `temporal`             | Temporal and a worker, for background jobs such as importing cloud resources        |
+| `deploy`               | The production stack                                                                |
+
+## Plugins
+
+A feature is usually split into several packages, named after their role:
+
+- `<name>`: the frontend.
+- `<name>-backend`: the HTTP API.
+- `<name>-common`: types and permissions that both sides use.
+- `<name>-node`: a service or extension point for other backend plugins.
+- `<name>-react`: components for other frontend plugins.
+- `<host>-backend-module-<name>`: adds the feature to another plugin's backend,
+  such as the catalog, search or the scaffolder.
+
+## Where data comes from
+
+- **Catalog:** entities are in the private `beverts312/catalog` repo, and in the
+  `catalog-info.yaml` of each GitHub repo. Backstage finds those by itself.
+- **Database:** Postgres in production, and SQLite in memory for development.
+- **Documentation:** a private Google Cloud Storage bucket; see
+  [TechDocs](techdocs.md).
+
+## Access
+
+People sign in with Google, and have to match a user in the catalog. What they may
+do is decided by the policy in `plugins/permission-backend-module-app-policy`. Most
+plugins have a list of admins in `app-config.yaml`.

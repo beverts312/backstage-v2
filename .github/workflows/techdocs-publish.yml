@@ -1,0 +1,66 @@
+name: Publish TechDocs
+
+# Builds the TechDocs site of a repo and, on main, publishes it to the bucket that
+# Backstage reads. Other repos call this too; see docs/techdocs.md.
+
+on:
+  workflow_call:
+    inputs:
+      entity:
+        description: The entity the docs belong to, as namespace/kind/name.
+        required: true
+        type: string
+      source-dir:
+        description: The folder with mkdocs.yml.
+        default: .
+        type: string
+      prepare:
+        description: A command to run before the site is built.
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+  # To sign in to Google Cloud, which only accepts the main branch of repos added
+  # with scripts/setup-techdocs-gcp.sh.
+  id-token: write
+
+jobs:
+  techdocs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TECHDOCS_CLI: '@techdocs/cli@1.15.1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Prepare
+        if: inputs.prepare != ''
+        run: ${{ inputs.prepare }}
+
+      - name: Build the site
+        env:
+          SOURCE_DIR: ${{ inputs.source-dir }}
+        run: |
+          npx --yes "$TECHDOCS_CLI" generate --verbose \
+            --source-dir "$SOURCE_DIR" --output-dir "$RUNNER_TEMP/site"
+
+      - name: Sign in to Google Cloud
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/267055875320/locations/global/workloadIdentityPools/github/providers/github
+          service_account: techdocs-publisher@ee-main-f6604.iam.gserviceaccount.com
+
+      - name: Publish
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          ENTITY: ${{ inputs.entity }}
+        run: |
+          npx --yes "$TECHDOCS_CLI" publish --publisher-type googleGcs \
+            --storage-name ee-main-f6604-techdocs \
+            --entity "$ENTITY" --directory "$RUNNER_TEMP/site"

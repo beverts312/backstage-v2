@@ -1,0 +1,12 @@
+site_name: Backstage
+site_description: The Backstage portal, and the plugins it is built from
+
+plugins:
+  - techdocs-core
+
+# Has to stay last: scripts/build-techdocs.mjs adds the READMEs to the end.
+nav:
+  - Home: index.md
+  - Architecture: architecture.md
+  - Deployment: deployment.md
+  - TechDocs: techdocs.md

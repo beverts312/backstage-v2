@@ -1,0 +1,20 @@
+# Backstage
+
+This is the documentation of our Backstage portal: the app itself, and the
+plugins it is built from. The code is in
+[beverts312/backstage-v2](https://github.com/beverts312/backstage-v2).
+
+- [Architecture](architecture.md): the parts of the repo, and how they fit
+  together.
+- [Deployment](deployment.md): how production runs, and how to update it.
+- [TechDocs](techdocs.md): how these docs are published, and how to add the docs
+  of another project.
+
+The sections after those are the READMEs of the repo, one for each plugin and
+package. They are added when the docs are published, so they aren't there when
+you run Backstage locally.
+
+## Changing these docs
+
+The guides are in `docs/`, and each README is next to its code. Change them in a
+pull request; merging it publishes them.

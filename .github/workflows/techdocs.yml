@@ -1,0 +1,34 @@
+name: TechDocs
+
+# Builds the docs of this repo, and publishes them from main; see docs/techdocs.md.
+
+on:
+  pull_request:
+    paths: &paths
+      - '**.md'
+      - docs/**
+      - plugins/*/docs/**
+      - mkdocs.yml
+      - scripts/build-techdocs.mjs
+      - .github/workflows/techdocs*.yml
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+# Never stop a run halfway through publishing.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  docs:
+    uses: ./.github/workflows/techdocs-publish.yml
+    with:
+      entity: default/component/backstage-v2
+      prepare: node scripts/build-techdocs.mjs
+      source-dir: .techdocs
