@@ -1,7 +1,6 @@
 /**
- * Scaffolder actions for Temporal. There are none yet; so far the package only
- * has the sample worker in `dev/worker`.
+ * Scaffolder actions for Temporal workflows.
  *
  * @packageDocumentation
  */
-export {};
+export { scaffolderModuleTemporal as default } from './module';

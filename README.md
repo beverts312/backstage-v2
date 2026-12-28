@@ -69,7 +69,9 @@ working on them without signing in through Google.
 resource imports, and changes to an entity's repo as a pull request or a push.
 
 [plugins/temporal-node](plugins/temporal-node/README.md) gives backend plugins a
-client for Temporal.
+client for Temporal, and
+[plugins/scaffolder-backend-module-temporal](plugins/scaffolder-backend-module-temporal/README.md)
+lets software templates start workflows.
 
 ### npm packages
 
@@ -85,7 +87,7 @@ The plugins are published to npm and versioned separately from the app:
 | Company Calendar       | `@beverts312/backstage-plugin-calendar`, `@beverts312/backstage-plugin-calendar-backend`, `@beverts312/backstage-plugin-calendar-common`                                                                                                               |
 | Cloud Storage          | `@beverts312/backstage-plugin-gcs-backend`, `@beverts312/backstage-plugin-gcs-node`                                                                                                                                                                    |
 | Amazon S3              | `@beverts312/backstage-plugin-s3-backend`, `@beverts312/backstage-plugin-s3-node`                                                                                                                                                                      |
-| Temporal               | `@beverts312/backstage-plugin-temporal-node`                                                                                                                                                                                                           |
+| Temporal               | `@beverts312/backstage-plugin-temporal-node`, `@beverts312/backstage-plugin-scaffolder-backend-module-temporal`                                                                                                                                        |
 | RSS Feeds              | `@beverts312/backstage-plugin-rss`, `@beverts312/backstage-plugin-rss-backend`, `@beverts312/backstage-plugin-rss-common`                                                                                                                              |
 | Philips Hue            | `@beverts312/backstage-plugin-hue`, `@beverts312/backstage-plugin-hue-backend`, `@beverts312/backstage-plugin-hue-common`, `@beverts312/backstage-plugin-hue-node`, `@beverts312/backstage-plugin-catalog-backend-module-hue`                          |
 | Govee                  | `@beverts312/backstage-plugin-govee`, `@beverts312/backstage-plugin-govee-backend`, `@beverts312/backstage-plugin-govee-common`, `@beverts312/backstage-plugin-govee-node`, `@beverts312/backstage-plugin-catalog-backend-module-govee`                |

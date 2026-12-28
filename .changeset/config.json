@@ -76,6 +76,10 @@
       "@beverts312/backstage-plugin-places-common"
     ],
     [
+      "@beverts312/backstage-plugin-scaffolder-backend-module-temporal",
+      "@beverts312/backstage-plugin-temporal-node"
+    ],
+    [
       "@beverts312/backstage-plugin-catalog-backend-module-ubiquiti",
       "@beverts312/backstage-plugin-ubiquiti",
       "@beverts312/backstage-plugin-ubiquiti-backend",

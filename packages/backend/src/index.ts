@@ -19,6 +19,10 @@ backend.add(import('@backstage/plugin-scaffolder-backend-module-github'));
 backend.add(
   import('@backstage/plugin-scaffolder-backend-module-notifications'),
 );
+// Templates that start Temporal workflows; see plugins/scaffolder-backend-module-temporal
+backend.add(
+  import('@beverts312/backstage-plugin-scaffolder-backend-module-temporal'),
+);
 
 // techdocs plugin
 backend.add(import('@backstage/plugin-techdocs-backend'));
