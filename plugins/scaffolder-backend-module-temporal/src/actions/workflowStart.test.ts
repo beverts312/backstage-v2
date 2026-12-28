@@ -27,8 +27,8 @@ function setup(allow: object[] = [{ namespace: 'default' }]) {
     firstExecutionRunId: 'run-1',
   }));
   const describeWorkflow = jest.fn(async () => running);
-  const getHandle = jest.fn((_id: string, _runId?: string) => ({
-    describe: describeWorkflow,
+  const getHandle = jest.fn((workflowId: string, _runId?: string) => ({
+    describe: async () => ({ workflowId, ...(await describeWorkflow()) }),
   }));
   const temporal = {
     getClient: jest.fn(async () => ({ workflow: { start, getHandle } } as any)),

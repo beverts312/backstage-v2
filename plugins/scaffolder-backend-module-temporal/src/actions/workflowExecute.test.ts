@@ -9,10 +9,11 @@ function setup() {
   const result = jest.fn(async (): Promise<unknown> => 'done');
   const cancel = jest.fn(async () => {});
   const start = jest.fn(async () => ({ firstExecutionRunId: 'run-1' }));
-  const getHandle = jest.fn((..._: unknown[]) => ({
+  const getHandle = jest.fn((workflowId: unknown, ..._: unknown[]) => ({
     result,
     cancel,
     describe: async () => ({
+      workflowId,
       type: 'greet',
       taskQueue: 'samples',
       runId: 'run-2',

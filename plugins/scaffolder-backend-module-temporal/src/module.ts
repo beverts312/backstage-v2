@@ -5,6 +5,8 @@ import {
 import { scaffolderActionsExtensionPoint } from '@backstage/plugin-scaffolder-node';
 import { temporalClientServiceRef } from '@beverts312/backstage-plugin-temporal-node';
 import { createWorkflowExecuteAction } from './actions/workflowExecute';
+import { createWorkflowSignalAction } from './actions/workflowSignal';
+import { createWorkflowSignalWithStartAction } from './actions/workflowSignalWithStart';
 import { createWorkflowStartAction } from './actions/workflowStart';
 
 /** Adds the `temporal:*` actions to the scaffolder. @public */
@@ -23,6 +25,8 @@ export const scaffolderModuleTemporal = createBackendModule({
         actions.addActions(
           createWorkflowStartAction(deps),
           createWorkflowExecuteAction(deps),
+          createWorkflowSignalAction(deps),
+          createWorkflowSignalWithStartAction(deps),
         );
       },
     });
