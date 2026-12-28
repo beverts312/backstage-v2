@@ -1,13 +1,8 @@
 import { parseEntityRef } from '@backstage/catalog-model';
-import { Content } from '@backstage/core-components';
-import {
-  BreadcrumbEntry,
-  useApi,
-  useRouteRef,
-} from '@backstage/frontend-plugin-api';
+import { useApi, useRouteRef } from '@backstage/frontend-plugin-api';
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
 import { usePermission } from '@backstage/plugin-permission-react';
-import { Button, Flex, Header, Link, Skeleton } from '@backstage/ui';
+import { Flex, Link } from '@backstage/ui';
 import {
   TemporalWorkflowRef,
   TemporalWorkflowRunDetail,
@@ -18,9 +13,9 @@ import { useParams } from 'react-router-dom';
 import { temporalApiRef } from '../api';
 import { taskRouteRef, workflowsRouteRef } from '../routes';
 import { useLoad } from '../useLoad';
-import { useRunLink } from '../useRunLink';
+import { useRunLink } from '../useLinks';
+import { DetailPage } from './DetailPage';
 import { durationOf, formatTime } from './format';
-import { LoadError } from './LoadError';
 import { Failures, InfoCard, Rows } from './parts';
 import { PendingActivities } from './PendingActivities';
 import { RunPayloads } from './RunPayloads';
@@ -120,57 +115,18 @@ function Run(props: { namespace: string } & TemporalWorkflowRef) {
     () => temporalApi.getWorkflowRun(namespace, { workflowId, runId }),
     [temporalApi, namespace, workflowId, runId],
   );
-  const { value: run, error, isLoading, reload } = useLoad(load);
-
-  let body = (
-    <div role="status" aria-label="Loading">
-      <Skeleton height={200} />
-    </div>
-  );
-  if (error) {
-    body = (
-      <LoadError
-        error={error}
-        what="this workflow run"
-        notFound="This workflow run is not in Temporal. Closed runs are only kept for a while."
-      />
-    );
-  } else if (run) {
-    body = <Details namespace={namespace} run={run} />;
-  }
-
   return (
-    <BreadcrumbEntry
-      entry={{ label: namespace, href: workflowsLink?.({ namespace }) ?? '' }}
+    <DetailPage
+      title={workflowId}
+      href={runLink(namespace, { workflowId, runId })}
+      namespace={namespace}
+      listHref={workflowsLink?.({ namespace }) ?? ''}
+      loaded={useLoad(load)}
+      what="this workflow run"
+      notFound="This workflow run is not in Temporal. Closed runs are only kept for a while."
     >
-      <BreadcrumbEntry
-        entry={{
-          label: workflowId,
-          href: runLink(namespace, { workflowId, runId }),
-        }}
-      >
-        <Header
-          title={workflowId}
-          customActions={
-            <Flex gap="3" align="center">
-              {run?.uiUrl && (
-                <Link href={run.uiUrl} target="_blank">
-                  Open in Temporal
-                </Link>
-              )}
-              <Button
-                variant="secondary"
-                onPress={reload}
-                isPending={isLoading}
-              >
-                Refresh
-              </Button>
-            </Flex>
-          }
-        />
-        <Content>{body}</Content>
-      </BreadcrumbEntry>
-    </BreadcrumbEntry>
+      {run => <Details namespace={namespace} run={run} />}
+    </DetailPage>
   );
 }
 
