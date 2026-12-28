@@ -5955,6 +5955,20 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-places-react@workspace:^, @beverts312/backstage-plugin-places-react@workspace:plugins/places-react":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-places-react@workspace:plugins/places-react"
+  dependencies:
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/frontend-plugin-api": "npm:^1.0.0"
+    "@testing-library/jest-dom": "npm:^6.0.0"
+    react: "npm:^18.0.0"
+    zod: "npm:^4.0.0"
+  peerDependencies:
+    react: ^18.0.0
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-places@workspace:^, @beverts312/backstage-plugin-places@workspace:plugins/places":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-places@workspace:plugins/places"
@@ -5968,6 +5982,7 @@ __metadata:
     "@backstage/plugin-catalog-react": "npm:^4.0.0"
     "@backstage/ui": "npm:^0.20.0"
     "@beverts312/backstage-plugin-places-common": "workspace:^"
+    "@beverts312/backstage-plugin-places-react": "workspace:^"
     "@playwright/test": "npm:^1.32.3"
     "@remixicon/react": "npm:^4.6.0"
     "@testing-library/dom": "npm:^10.0.0"

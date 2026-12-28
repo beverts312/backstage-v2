@@ -6,11 +6,17 @@ import {
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
 
 import plugin from '../src';
+import { contentsLayer, statusLayer } from './layers';
 
-/** Floor plans of made-up places, which need no backend. */
+/**
+ * Floor plans of made-up places, which need no backend, and layers for the
+ * entity pages.
+ */
 const examples = createFrontendPlugin({
   pluginId: 'places-examples',
   extensions: [
+    contentsLayer,
+    statusLayer,
     PageBlueprint.make({
       params: {
         path: '/',

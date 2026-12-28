@@ -1,5 +1,6 @@
 import { Flex, Link, Text } from '@backstage/ui';
 import { getItemIcon } from './itemIcon';
+import { PlanMark } from '@beverts312/backstage-plugin-places-react';
 import { FloorPlanItem, FloorPlanProps } from './types';
 
 function Name(props: { title: string; href?: string; weight?: 'bold' }) {
@@ -12,11 +13,18 @@ function Name(props: { title: string; href?: string; weight?: 'bold' }) {
   );
 }
 
+function Description(props: { mark?: PlanMark }) {
+  return props.mark ? (
+    <Text variant="body-small">{props.mark.description}</Text>
+  ) : null;
+}
+
 function Items(props: {
   label: string;
   items: FloorPlanItem[];
   /** Whether the room or floor they are in is drawn. */
   isDrawn: boolean;
+  marks?: Record<string, PlanMark>;
 }) {
   return (
     <ul
@@ -30,6 +38,7 @@ function Items(props: {
             <Flex align="center" gap="2" py="1">
               <Icon size={16} aria-hidden style={{ flexShrink: 0 }} />
               <Name title={item.title} href={item.href} />
+              <Description mark={props.marks?.[item.ref]} />
               {item.isMissing && (
                 <Text variant="body-small" color="secondary">
                   Not in the catalog
@@ -55,7 +64,7 @@ function Items(props: {
  * @public
  */
 export function FloorPlanList(props: FloorPlanProps) {
-  const { label, rooms, items = [] } = props;
+  const { label, rooms, items = [], layer } = props;
   return (
     <Flex direction="column" gap="4" role="group" aria-label={label}>
       {rooms.map(room => (
@@ -64,6 +73,7 @@ export function FloorPlanList(props: FloorPlanProps) {
             <Text as="h3">
               <Name title={room.title} href={room.href} weight="bold" />
             </Text>
+            <Description mark={layer?.rooms?.[room.ref]} />
             {!room.outline && (
               <Text variant="body-small" color="secondary">
                 Not on the plan
@@ -75,6 +85,7 @@ export function FloorPlanList(props: FloorPlanProps) {
               label={`In ${room.title}`}
               items={room.items}
               isDrawn={Boolean(room.outline)}
+              marks={layer?.items}
             />
           )}
         </div>
@@ -84,7 +95,12 @@ export function FloorPlanList(props: FloorPlanProps) {
           <Text as="h3" weight="bold">
             Not in a room
           </Text>
-          <Items label="Not in a room" items={items} isDrawn />
+          <Items
+            label="Not in a room"
+            items={items}
+            isDrawn
+            marks={layer?.items}
+          />
         </div>
       )}
     </Flex>

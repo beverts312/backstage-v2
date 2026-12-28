@@ -19,6 +19,11 @@ and room, and the floor plan with it pointed out. It works for entities of any
 kind, whether the place lists them or they have the
 `places.beverts312.io/located-in` annotation.
 
+Other plugins can add **layers** to the Floor plan tab: live data that shows on
+its rooms and items, and in the list. With any installed, a switch above the plan
+turns one on, and `?layer=<id>` in the URL opens it. See
+[places-react](../places-react/README.md) for how to add one.
+
 The list beside a plan also has what isn't on the plan. Something a place lists that isn't in
 the catalog shows as such, and so does a room on a floor that its building
 doesn't have.
@@ -170,6 +175,8 @@ const floor = {
 - **`FloorPlan`** draws a floor, or a single room, to scale. Outlines, openings
   and positions are as in a parsed `Place`; see
   [places-common](../places-common/README.md#fields).
+- Give both the same `layer` to show live data, as described in
+  [places-react](../places-react/README.md#data).
 - **`FloorPlanList`** has the same as a list, and also what has no outline or
   position, so can't be drawn. Show it with every plan.
 
@@ -193,7 +200,7 @@ sight brings it into view.
 ## Development
 
 Run `yarn start` in this package for a page of example plans, which needs no
-backend. For the entity pages, also run `yarn start` in `packages/dev-backend`,
+backend. Its entity pages have two example layers. For the entity pages, also run `yarn start` in `packages/dev-backend`,
 and open `/catalog/default/place/example-house`.
 
 The e2e tests use the example house. To run them, from the root directory:

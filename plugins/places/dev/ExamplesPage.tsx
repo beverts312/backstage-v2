@@ -11,6 +11,19 @@ import { crowdedRoom, groundFloor, office } from './examples';
 
 const EXAMPLES: FloorPlanProps[] = [
   groundFloor,
+  {
+    ...groundFloor,
+    label: 'Ground floor, by a diverging scale',
+    layer: {
+      rooms: Object.fromEntries(
+        groundFloor.rooms.map(({ ref }, i) => [
+          ref,
+          { value: `${i * 25} %`, description: `${i * 25} %`, level: i / 4 },
+        ]),
+      ),
+      scale: { colors: 'diverging', from: '0 %', to: '100 %' },
+    },
+  },
   { label: 'Office', rooms: [office] },
   crowdedRoom,
   { label: 'Attic', rooms: [{ ref: 'place:default/attic', title: 'Attic' }] },

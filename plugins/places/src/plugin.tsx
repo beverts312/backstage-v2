@@ -1,4 +1,7 @@
-import { createFrontendPlugin } from '@backstage/frontend-plugin-api';
+import {
+  createExtensionInput,
+  createFrontendPlugin,
+} from '@backstage/frontend-plugin-api';
 import {
   EntityCardBlueprint,
   EntityContentBlueprint,
@@ -7,6 +10,7 @@ import {
   PLACES_PLUGIN_ID,
   isPlace,
 } from '@beverts312/backstage-plugin-places-common';
+import { planLayerDataRef } from '@beverts312/backstage-plugin-places-react';
 import { isInPlace } from './api';
 
 /** The address, size and rooms of a building, or the building of a room. */
@@ -33,16 +37,25 @@ export const locatedInCard = EntityCardBlueprint.make({
   },
 });
 
-/** The floor plans of a building or room, and what is in it. */
-export const planContent = EntityContentBlueprint.make({
+/**
+ * The floor plans of a building or room, and what is in it, with the layers
+ * that other plugins add to them.
+ */
+export const planContent = EntityContentBlueprint.makeWithOverrides({
   name: 'plan',
-  params: {
-    path: '/plan',
-    title: 'Floor plan',
-    filter: isPlace,
-    loader: () =>
-      import('./components/PlacePlanContent').then(m => <m.PlacePlanContent />),
-  },
+  inputs: { layers: createExtensionInput([planLayerDataRef]) },
+  factory: (originalFactory, { inputs }) =>
+    originalFactory({
+      path: '/plan',
+      title: 'Floor plan',
+      filter: isPlace,
+      loader: () =>
+        import('./components/PlacePlanContent').then(m => (
+          <m.PlacePlanContent
+            layers={inputs.layers.map(layer => layer.get(planLayerDataRef))}
+          />
+        )),
+    }),
 });
 
 /**
