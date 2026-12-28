@@ -32,7 +32,9 @@ docker compose up -d namespace ui
 Then start the
 [sample worker](../plugins/scaffolder-backend-module-temporal/README.md#sample-worker),
 the dev backend and a dev app, as in
-[plugins/temporal](../plugins/temporal/README.md#development).
+[plugins/temporal](../plugins/temporal/README.md#development). To run a software
+template too, follow
+[Try it](../plugins/scaffolder-backend-module-temporal/README.md#try-it).
 
 ## Browse in Backstage
 

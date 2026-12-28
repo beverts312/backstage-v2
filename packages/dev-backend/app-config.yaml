@@ -72,6 +72,10 @@ catalog:
       target: ./examples/temporal-pick-template.yaml
       rules:
         - allow: [Template]
+    - type: file
+      target: ./examples/temporal-provision-templates.yaml
+      rules:
+        - allow: [Template]
 
 glossary:
   admins:

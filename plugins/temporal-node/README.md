@@ -92,3 +92,18 @@ temporal:
 - **`tls`**: `ca`, `cert` and `key` are PEM text, not paths. Use `$file` for
   mounted files. `tls: {}` uses TLS with the system's certificate authorities.
   Restart the backend after replacing a certificate.
+
+## Security
+
+- **Every plugin with this service can do anything in the configured namespaces**,
+  as the backend and not as a user. Check what a user may do before you call
+  Temporal, as [temporal-backend](../temporal-backend/README.md#security) and
+  [scaffolder-backend-module-temporal](../scaffolder-backend-module-temporal/README.md#security)
+  do.
+- **List `namespaces`**, also on the default connection. Without the list, it gives
+  access to every namespace of the cluster.
+- **Use mTLS** for a cluster on another machine. Without `tls`, everything goes over
+  the network as plain text, and Temporal lets in whoever can reach it. Limit in the
+  cluster what the certificate may do, too.
+- **Keep keys out of the config files**, with `$file` or `$env`. `tls.key` is marked
+  as secret, so it is hidden in logs and never reaches the browser.
