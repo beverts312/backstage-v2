@@ -1,0 +1,24 @@
+import { SchedulerServiceTaskScheduleDefinitionConfig } from '@backstage/backend-plugin-api';
+import { HumanDuration } from '@backstage/types';
+
+export interface Config {
+  security?: {
+    /**
+     * The copy of catalog entities, with their owners and the applications they
+     * are in.
+     */
+    catalog?: {
+      /**
+       * How often to refresh it. Defaults to every 30 minutes, with a 10 minute
+       * timeout, starting a minute after the backend.
+       */
+      schedule?: SchedulerServiceTaskScheduleDefinitionConfig;
+      /**
+       * How long to keep what is recorded about an entity that is gone from the
+       * catalog, in case it comes back. It is hidden meanwhile. Defaults to 30
+       * days.
+       */
+      deleteRemovedAfter?: HumanDuration | string;
+    };
+  };
+}
