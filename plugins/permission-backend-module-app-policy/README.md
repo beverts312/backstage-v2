@@ -28,6 +28,9 @@ hue:
 govee:
   admins:
     - group:default/home
+security:
+  admins:
+    - group:default/security
 temporal:
   admins:
     - group:default/platform
@@ -69,6 +72,20 @@ ubiquiti:
   Each has its own admins. With no `hue.admins` or `govee.admins`, nobody can
   control those lights. The state of lights can
   hint at whether someone is home, so think about who can sign in.
+
+- `security.*`:
+
+  | permission                                             | admin | reader                 | other signed-in user   | no user |
+  | ------------------------------------------------------ | ----- | ---------------------- | ---------------------- | ------- |
+  | `security.policy.read`                                 | allow | allow                  | allow                  | deny    |
+  | `security.finding.read`                                | allow | allow                  | if they own the entity | deny    |
+  | `security.exemption.request`                           | allow | if they own the entity | if they own the entity | deny    |
+  | `security.exemption.approve`, `security.policy.manage` | allow | deny                   | deny                   | deny    |
+  | `security.report.create`                               | deny  | deny                   | deny                   | deny    |
+
+  Readers are the users and groups listed under `security.readers`. Reports only
+  come from access tokens, which Backstage checks without asking this policy;
+  see [security-backend](../security-backend/README.md#permissions).
 
 - `temporal.*`:
 

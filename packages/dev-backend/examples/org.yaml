@@ -54,6 +54,16 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
+  name: security-admins
+  title: Security admins
+  description: Listed under `security.admins`, so they may manage policies and approve exemptions.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
   name: temporal-admins
   title: Temporal admins
   description: Listed under `temporal.admins`, so they may see inputs and results.
@@ -123,6 +133,7 @@ spec:
       pages-admins,
       hue-admins,
       govee-admins,
+      security-admins,
       temporal-admins,
       ubiquiti-admins,
     ]

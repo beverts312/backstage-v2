@@ -51,6 +51,9 @@ yarn start
   `govee.admins` in `app-config.yaml` to let them control the lights. See
   [plugins/govee](plugins/govee/README.md), which has a guide from getting an API
   key to a template that sets your lights.
+- **Security**: security policies, findings and CVEs for the applications and
+  infrastructure in the catalog. In progress: only its permissions are there so
+  far. See [plugins/security-backend](plugins/security-backend/README.md).
 - **Ubiquiti UniFi**: the sites, routers, switches and access points of your
   UniFi consoles in the catalog, with their live status and connected clients.
   Import clients into the catalog by pull request or directly, or associate
@@ -90,6 +93,7 @@ The plugins are published to npm and versioned separately from the app:
 | Company Calendar       | `@beverts312/backstage-plugin-calendar`, `@beverts312/backstage-plugin-calendar-backend`, `@beverts312/backstage-plugin-calendar-common`                                                                                                                  |
 | Cloud Storage          | `@beverts312/backstage-plugin-gcs-backend`, `@beverts312/backstage-plugin-gcs-node`                                                                                                                                                                       |
 | Amazon S3              | `@beverts312/backstage-plugin-s3-backend`, `@beverts312/backstage-plugin-s3-node`                                                                                                                                                                         |
+| Security               | `@beverts312/backstage-plugin-security-backend`, `@beverts312/backstage-plugin-security-common`                                                                                                                                                           |
 | Temporal               | `@beverts312/backstage-plugin-temporal`, `@beverts312/backstage-plugin-temporal-backend`, `@beverts312/backstage-plugin-temporal-common`, `@beverts312/backstage-plugin-temporal-node`, `@beverts312/backstage-plugin-scaffolder-backend-module-temporal` |
 | RSS Feeds              | `@beverts312/backstage-plugin-rss`, `@beverts312/backstage-plugin-rss-backend`, `@beverts312/backstage-plugin-rss-common`                                                                                                                                 |
 | Philips Hue            | `@beverts312/backstage-plugin-hue`, `@beverts312/backstage-plugin-hue-backend`, `@beverts312/backstage-plugin-hue-common`, `@beverts312/backstage-plugin-hue-node`, `@beverts312/backstage-plugin-catalog-backend-module-hue`                             |

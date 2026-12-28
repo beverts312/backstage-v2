@@ -1,0 +1,20 @@
+/**
+ * Common permissions and types for the Security plugin.
+ *
+ * The API client is generated from the OpenAPI spec in
+ * `@beverts312/backstage-plugin-security-backend`; run `yarn generate` in that
+ * package after changing it.
+ *
+ * @packageDocumentation
+ */
+export { SECURITY_ENTITY_RESOURCE_TYPE, SECURITY_PLUGIN_ID } from './constants';
+export {
+  securityExemptionApprovePermission,
+  securityExemptionRequestPermission,
+  securityFindingReadPermission,
+  securityPermissions,
+  securityPolicyManagePermission,
+  securityPolicyReadPermission,
+  securityReportCreatePermission,
+} from './permissions';
+export { DefaultApiClient } from './schema/openapi';

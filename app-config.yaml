@@ -249,6 +249,12 @@ govee:
 hue:
   # Users and groups who may control Philips Hue lights.
   admins: []
+security:
+  # Users and groups who may see the findings and CVEs of every entity. Owners may
+  # always see those of their own.
+  readers: []
+  # Users and groups who may also manage policies and approve exemptions.
+  admins: []
 temporal:
   # Users and groups who may browse Temporal in Backstage.
   readers: []
