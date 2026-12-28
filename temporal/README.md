@@ -22,8 +22,8 @@ After pulling new code, run `docker compose up -d --build` again. To stop, run
 
 ## Workflows
 
-Nothing starts workflows yet. Run them by hand from the UI (**Start
-Workflow**), with the task queue `backstage` and a JSON input.
+Run them by hand from the UI (**Start Workflow**), with the task queue
+`backstage` and a JSON input, or [from a software template](#from-templates).
 
 ### `helloWorldWorkflow`
 
@@ -100,6 +100,31 @@ Backstage's own importer
 ([#163](https://github.com/beverts312/backstage-v2/issues/163)) isn't built
 yet. `cloudResourcesImport.configs` is empty in `app-config.production.yaml`,
 to keep it off in production when it is.
+
+## From templates
+
+Software templates can start workflows with
+[`temporal:workflow:start`](../plugins/scaffolder-backend-module-temporal/README.md).
+For the production stack in `deploy/`, on the same machine:
+
+1. Set `TEMPORAL_WORKER_TOKEN` and add `--config app-config.temporal.yaml`, as in
+   steps 1 and 2 of [Entity refs](#entity-refs). That file also has the
+   connection to Temporal. Docker Desktop and Rancher Desktop on a Mac need
+   nothing else.
+2. Allow the workflows that templates may use, in a config file in
+   `deploy/local`:
+
+   ```yaml
+   temporal:
+     scaffolder:
+       allow:
+         - namespace: default
+           taskQueue: backstage
+           workflowType: helloWorldWorkflow
+   ```
+
+Only allow workflows that everyone who can run a template may use.
+`entityRepoWorkflow` can change every repo that the worker's `GITHUB_TOKEN` can.
 
 ## Adding jobs
 

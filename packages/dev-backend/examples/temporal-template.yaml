@@ -1,0 +1,31 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: temporal-greet
+  title: Greet with Temporal
+  description: Start the sample worker's greet workflow
+spec:
+  owner: group:default/sre
+  type: temporal
+  parameters:
+    - title: Greeting
+      required: [name]
+      properties:
+        name:
+          title: Who to greet
+          type: string
+          default: Backstage
+  steps:
+    - id: greet
+      name: Start the workflow
+      action: temporal:workflow:start
+      input:
+        namespace: default
+        taskQueue: backstage-samples
+        workflowType: greet
+        args:
+          - name: ${{ parameters.name }}
+  output:
+    links:
+      - title: See the greeting in Temporal
+        url: ${{ steps.greet.output.url }}

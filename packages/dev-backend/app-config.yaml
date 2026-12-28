@@ -60,6 +60,10 @@ catalog:
       target: ./examples/govee-template.yaml
       rules:
         - allow: [Template]
+    - type: file
+      target: ./examples/temporal-template.yaml
+      rules:
+        - allow: [Template]
 
 glossary:
   admins:
@@ -136,6 +140,13 @@ hue:
       host: http://localhost:7007/fixtures/hue
       bridgeId: ecb5fafffe000001
       applicationKey: fake-application-key
+
+temporal:
+  # The connection is in the root config. These are the sample worker's workflows.
+  scaffolder:
+    allow:
+      - namespace: default
+        taskQueue: backstage-samples
 
 ubiquiti:
   readers:
