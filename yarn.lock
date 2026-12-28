@@ -19988,6 +19988,7 @@ __metadata:
     "@beverts312/backstage-plugin-search-backend-module-glossary": "workspace:^"
     "@beverts312/backstage-plugin-search-backend-module-pages": "workspace:^"
     "@beverts312/backstage-plugin-security-backend": "workspace:^"
+    "@beverts312/backstage-plugin-security-common": "workspace:^"
     "@beverts312/backstage-plugin-temporal-backend": "workspace:^"
     "@beverts312/backstage-plugin-ubiquiti-backend": "workspace:^"
     "@beverts312/backstage-plugin-ubiquiti-node": "workspace:^"

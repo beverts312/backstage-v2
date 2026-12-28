@@ -25,11 +25,36 @@ metadata:
   name: payments-api
   title: Payments API
   description: The API other services call to take payments.
+  annotations:
+    github.com/project-slug: example/payments-api
 spec:
   type: service
   lifecycle: production
   owner: group:default/platform
   system: payments
+  dependsOn:
+    - resource:default/orders-db
+    - resource:default/orders-db-password
+    - resource:default/order-events
+---
+# Shares a database and a queue with payments-api, so the payments system has
+# them twice, and is owned by a team that doesn't own those.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payments-worker
+  title: Payments worker
+  description: Settles payments and sends refunds in the background.
+  annotations:
+    github.com/project-slug: example/payments-worker
+spec:
+  type: worker
+  lifecycle: production
+  owner: group:default/sre
+  system: payments
+  dependsOn:
+    - resource:default/orders-db
+    - resource:default/order-events
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Component
@@ -37,10 +62,14 @@ metadata:
   name: status-page
   title: Status page
   description: Shows customers the state of our services during incidents.
+  annotations:
+    github.com/project-slug: example/status-page
 spec:
   type: website
   lifecycle: production
   owner: group:default/sre
+  dependsOn:
+    - resource:default/prod-assets
 ---
 # The sample worker of plugins/scaffolder-backend-module-temporal, for the
 # TemporalWorkflowPicker field.

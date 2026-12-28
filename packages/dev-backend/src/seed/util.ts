@@ -11,12 +11,19 @@ export async function json<T>(response: {
   return response.json();
 }
 
-/** Retries `ready` every half second for up to a minute. */
-export async function waitFor(what: string, ready: () => Promise<boolean>) {
+/**
+ * Retries `ready` every half second for up to a minute, until it returns
+ * something, and returns that.
+ */
+export async function waitFor<T>(
+  what: string,
+  ready: () => Promise<T | undefined | false>,
+): Promise<T> {
   for (let attempt = 0; attempt < 120; attempt++) {
     try {
-      if (await ready()) {
-        return;
+      const result = await ready();
+      if (result) {
+        return result;
       }
     } catch {
       // Not listening yet.

@@ -1,0 +1,236 @@
+# Example reports for the Security plugin, from three fake scanners. They are
+# sent when the dev backend starts, and again by `yarn security:report`. The CVEs,
+# packages and files don't exist.
+#
+# `daysAgo` is when the scan was completed. The rest is as in
+# plugins/security-backend/README.md.
+
+# --- The cloud scanner: one report for each resource
+- source: cloud-scanner
+  daysAgo: 20
+  scope: config
+  target: { externalId: 'arn:aws:rds:us-east-1:123456789012:db:orders' }
+  policies:
+    # Fixed by the next scan.
+    - id: fake-cloud/encryption-at-rest
+      result: fail
+      message: Encryption is off
+    - id: fake-cloud/database-backups
+      result: fail
+      message: Automatic backups are off
+- source: cloud-scanner
+  daysAgo: 1
+  scope: config
+  target: { externalId: 'arn:aws:rds:us-east-1:123456789012:db:orders' }
+  policies:
+    - { id: fake-cloud/encryption-at-rest, result: pass }
+    - id: fake-cloud/database-backups
+      result: fail
+      message: Automatic backups are off
+    - id: fake-cloud/cost-centre
+      result: fail
+      message: Has no cost-centre tag
+- source: cloud-scanner
+  daysAgo: 1
+  scope: config
+  target:
+    externalId: arn:aws:elasticache:us-east-1:123456789012:replicationgroup:sessions
+  policies:
+    - id: fake-cloud/encryption-at-rest
+      result: fail
+      message: Encryption is off
+- source: cloud-scanner
+  daysAgo: 1
+  scope: config
+  target: { externalId: 'arn:aws:s3:::example-prod-assets' }
+  policies:
+    - id: fake-cloud/public-bucket
+      result: fail
+      message: Everyone can read every file
+# Not scanned since, so this result is stale.
+- source: cloud-scanner
+  daysAgo: 120
+  scope: config
+  target: { externalId: analytics-exports-4821 }
+  policies:
+    - { id: fake-cloud/public-bucket, result: pass }
+# The scan worked, but one check didn't.
+- source: cloud-scanner
+  daysAgo: 1
+  scope: config
+  target:
+    externalId: arn:aws:secretsmanager:us-east-1:123456789012:secret:orders-db-password-AbCdEf
+  policies:
+    - id: fake-cloud/secret-rotation
+      result: error
+      message: 'Not allowed to read when it was last rotated'
+- source: cloud-scanner
+  daysAgo: 1
+  scope: config
+  target:
+    externalId: arn:aws:ec2:us-east-1:123456789012:instance/i-0123456789abcdef0
+  policies:
+    - id: fake-cloud/open-remote-access
+      result: fail
+      subject: port 22
+      message: Open to 0.0.0.0/0
+    - id: fake-cloud/open-remote-access
+      result: fail
+      subject: port 3389
+      message: Open to 0.0.0.0/0
+- source: cloud-scanner
+  daysAgo: 1
+  scope: config
+  target:
+    externalId: arn:aws:ec2:us-east-1:123456789012:security-group/sg-0123abcd
+  policies:
+    - { id: fake-cloud/open-remote-access, result: pass }
+- source: cloud-scanner
+  daysAgo: 1
+  scope: config
+  target:
+    externalId: arn:aws:acm:us-east-1:123456789012:certificate/11111111-2222-3333-4444-555555555555
+  policies:
+    - { id: fake-cloud/certificate-expiry, result: pass }
+- source: cloud-scanner
+  daysAgo: 1
+  scope: config
+  target:
+    externalId: arn:aws:acm:us-east-1:123456789012:certificate/66666666-7777-8888-9999-000000000000
+  policies:
+    - id: fake-cloud/certificate-expiry
+      result: fail
+      message: Expires in 3 days
+# For a policy that is disabled.
+- source: cloud-scanner
+  daysAgo: 1
+  scope: config
+  target:
+    externalId: arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/prod/50dc6c495c0c9188
+  policies:
+    - id: fake-cloud/access-logs
+      result: fail
+      message: Access logs are off
+# For a policy that is retired after this.
+- source: cloud-scanner
+  daysAgo: 1
+  scope: config
+  target: { externalId: 'arn:aws:sqs:us-east-1:123456789012:order-events' }
+  policies:
+    - { id: fake-cloud/dead-letter-queue, result: pass }
+# The whole scan failed, so nothing is known about this one.
+- source: cloud-scanner
+  daysAgo: 1
+  scope: config
+  target: { externalId: 'arn:aws:eks:us-east-1:123456789012:cluster/prod' }
+  error: The cluster didn't answer within 60 seconds
+
+# --- The repo scanner: one report for each repository
+- source: repo-scanner
+  daysAgo: 2
+  scope: code
+  target: { githubRepo: example/payments-api }
+  commit: 1f0c2a9
+  policies:
+    - { id: fake-code/hardcoded-secret, result: pass }
+    - { id: fake-code/branch-protection, result: pass }
+    - id: fake-code/sql-injection
+      result: fail
+      subject: src/refunds.ts
+      message: The query on line 42 has user input in it
+    - id: fake-code/sql-injection
+      result: fail
+      subject: src/orders.ts
+      message: The query on line 118 has user input in it
+- source: repo-scanner
+  daysAgo: 2
+  scope: code
+  target: { githubRepo: example/status-page }
+  commit: 8b7de01
+  policies:
+    - id: fake-code/hardcoded-secret
+      result: fail
+      subject: config/default.json
+      message: Has what looks like an API token
+    - { id: fake-code/sql-injection, result: pass }
+    - { id: fake-code/branch-protection, result: pass }
+# Has no result for fake-code/branch-protection, so that is not evaluated.
+- source: repo-scanner
+  daysAgo: 2
+  scope: code
+  target: { githubRepo: example/payments-worker }
+  commit: c4410fe
+  policies:
+    - { id: fake-code/hardcoded-secret, result: pass }
+    - { id: fake-code/sql-injection, result: pass }
+
+# --- The dependency scanner: the packages of each repository
+- source: dependency-scanner
+  daysAgo: 30
+  scope: deps
+  target: { githubRepo: example/payments-api }
+  commit: 77a01bc
+  vulnerabilities:
+    - &http
+      id: CVE-1900-0001
+      aliases: [GHSA-fake-fake-0001]
+      severity: critical
+      cvss: 9.8
+      summary: A crafted header lets anyone run code on the server.
+      links: [https://example.com/advisories/CVE-1900-0001]
+      package: example-http
+      installed: 2.3.0
+      fixed: 2.3.1
+    # Fixed by the next scan.
+    - id: CVE-1900-0002
+      severity: high
+      cvss: 7.5
+      summary: A very long password makes signing in take minutes.
+      package: example-auth
+      installed: 1.0.0
+      fixed: 1.0.4
+- source: dependency-scanner
+  daysAgo: 1
+  scope: deps
+  target: { githubRepo: example/payments-api }
+  commit: 1f0c2a9
+  vulnerabilities:
+    - *http
+    - id: CVE-1900-0003
+      severity: medium
+      cvss: 5.3
+      summary: Error pages show the version of the parser.
+      package: example-json
+      installed: 4.1.0
+- source: dependency-scanner
+  daysAgo: 1
+  scope: deps
+  target: { githubRepo: example/payments-worker }
+  commit: c4410fe
+  vulnerabilities:
+    - *http
+- source: dependency-scanner
+  daysAgo: 1
+  scope: deps
+  target: { githubRepo: example/status-page }
+  commit: 8b7de01
+  vulnerabilities:
+    # Has no CVE ID, and no severity yet.
+    - id: GHSA-fake-fake-0002
+      severity: unknown
+      summary: Some links in Markdown can run scripts.
+      package: example-markdown
+      installed: 0.9.2
+      fixed: 0.9.3
+# The repo scanner also looks at packages. It uses another ID for the first one,
+# and thinks it is less severe.
+- source: repo-scanner
+  daysAgo: 2
+  scope: deps
+  target: { githubRepo: example/payments-api }
+  commit: 1f0c2a9
+  vulnerabilities:
+    - id: GHSA-fake-fake-0001
+      severity: high
+      package: example-http
+      installed: 2.3.0
