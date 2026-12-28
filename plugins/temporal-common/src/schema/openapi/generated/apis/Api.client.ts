@@ -12,6 +12,10 @@ import * as parser from 'uri-template';
 import { GetHealth200Response } from '../models/GetHealth200Response.model';
 import { TemporalNamespace } from '../models/TemporalNamespace.model';
 import { TemporalNamespaceList } from '../models/TemporalNamespaceList.model';
+import { TemporalWorkflowRunDetail } from '../models/TemporalWorkflowRunDetail.model';
+import { TemporalWorkflowRunList } from '../models/TemporalWorkflowRunList.model';
+import { TemporalWorkflowRunPayloads } from '../models/TemporalWorkflowRunPayloads.model';
+import { TemporalWorkflowStatus } from '../models/TemporalWorkflowStatus.model';
 
 /**
  * Wraps the Response type to convey a type on the json call.
@@ -46,6 +50,45 @@ export type GetNamespace = {
  * @public
  */
 export type ListNamespaces = {};
+/**
+ * @public
+ */
+export type GetWorkflowRun = {
+  path: {
+    namespace: string;
+    workflowId: string;
+    runId: string;
+  };
+};
+/**
+ * @public
+ */
+export type GetWorkflowRunPayloads = {
+  path: {
+    namespace: string;
+    workflowId: string;
+    runId: string;
+  };
+};
+/**
+ * @public
+ */
+export type ListWorkflowRuns = {
+  path: {
+    namespace: string;
+  };
+  query: {
+    status?: Array<TemporalWorkflowStatus>;
+    workflowType?: string;
+    workflowId?: string;
+    taskQueue?: string;
+    scheduleId?: string;
+    startedAfter?: string;
+    startedBefore?: string;
+    limit?: number;
+    cursor?: string;
+  };
+};
 
 /**
  * @public
@@ -124,6 +167,102 @@ export class DefaultApiClient {
     const uriTemplate = `/namespaces`;
 
     const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Get a workflow run, without its input and result.
+   * @param namespace - The name of a namespace that a connection in the config has.
+   * @param workflowId -
+   * @param runId -
+   */
+  public async getWorkflowRun(
+    // @ts-ignore
+    request: GetWorkflowRun,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<TemporalWorkflowRunDetail>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/namespaces/{namespace}/workflows/{workflowId}/runs/{runId}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      namespace: request.path.namespace,
+      workflowId: request.path.workflowId,
+      runId: request.path.runId,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Get the input, result and custom memo of a workflow run, which can have secrets in them. Only for users, and audited.
+   * @param namespace - The name of a namespace that a connection in the config has.
+   * @param workflowId -
+   * @param runId -
+   */
+  public async getWorkflowRunPayloads(
+    // @ts-ignore
+    request: GetWorkflowRunPayloads,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<TemporalWorkflowRunPayloads>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/namespaces/{namespace}/workflows/{workflowId}/runs/{runId}/payloads`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      namespace: request.path.namespace,
+      workflowId: request.path.workflowId,
+      runId: request.path.runId,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * List workflow runs, the latest first. Filters are combined with \"and\".
+   * @param namespace - The name of a namespace that a connection in the config has.
+   * @param status - Only runs with one of these statuses.
+   * @param workflowType - Only runs of this workflow type.
+   * @param workflowId - Only runs whose workflow ID starts with this.
+   * @param taskQueue - Only runs on this task queue.
+   * @param scheduleId - Only runs that this schedule started.
+   * @param startedAfter - Only runs that started at this time or later, such as &#x60;2026-12-01T00:00:00Z&#x60;.
+   * @param startedBefore - Only runs that started before this time.
+   * @param limit - The most runs to return. Defaults to 50.
+   * @param cursor - The &#x60;nextCursor&#x60; of the previous page, with the same filters.
+   */
+  public async listWorkflowRuns(
+    // @ts-ignore
+    request: ListWorkflowRuns,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<TemporalWorkflowRunList>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/namespaces/{namespace}/workflows{?status*,workflowType,workflowId,taskQueue,scheduleId,startedAfter,startedBefore,limit,cursor}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      namespace: request.path.namespace,
+      ...request.query,
+    });
 
     return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
       headers: {

@@ -42,7 +42,10 @@
     "@backstage/plugin-permission-common": "^0.9.13",
     "@beverts312/backstage-plugin-temporal-common": "workspace:^",
     "@beverts312/backstage-plugin-temporal-node": "workspace:^",
-    "express": "^4.14.0"
+    "@temporalio/client": "^1.28.0",
+    "express": "^4.14.0",
+    "long": "^5.3.2",
+    "protobufjs": "^8.7.1"
   },
   "devDependencies": {
     "@backstage/backend-test-utils": "^1.12.0",

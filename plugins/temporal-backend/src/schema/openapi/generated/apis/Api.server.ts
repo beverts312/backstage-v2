@@ -30,6 +30,53 @@ export type GetNamespace = {
 export type ListNamespaces = {
   response: TemporalNamespaceList | Error;
 };
+import { TemporalWorkflowRunDetail } from '../models/TemporalWorkflowRunDetail.model';
+import { TemporalWorkflowRunList } from '../models/TemporalWorkflowRunList.model';
+import { TemporalWorkflowRunPayloads } from '../models/TemporalWorkflowRunPayloads.model';
+import { TemporalWorkflowStatus } from '../models/TemporalWorkflowStatus.model';
+
+/**
+ * @public
+ */
+export type GetWorkflowRun = {
+  path: {
+    namespace: string;
+    workflowId: string;
+    runId: string;
+  };
+  response: TemporalWorkflowRunDetail | Error;
+};
+/**
+ * @public
+ */
+export type GetWorkflowRunPayloads = {
+  path: {
+    namespace: string;
+    workflowId: string;
+    runId: string;
+  };
+  response: TemporalWorkflowRunPayloads | Error;
+};
+/**
+ * @public
+ */
+export type ListWorkflowRuns = {
+  path: {
+    namespace: string;
+  };
+  query: {
+    status?: Array<TemporalWorkflowStatus>;
+    workflowType?: string;
+    workflowId?: string;
+    taskQueue?: string;
+    scheduleId?: string;
+    startedAfter?: string;
+    startedBefore?: string;
+    limit?: number;
+    cursor?: string;
+  };
+  response: TemporalWorkflowRunList | Error;
+};
 
 export type EndpointMap = {
   '#get|/health': GetHealth;
@@ -37,4 +84,10 @@ export type EndpointMap = {
   '#get|/namespaces/{namespace}': GetNamespace;
 
   '#get|/namespaces': ListNamespaces;
+
+  '#get|/namespaces/{namespace}/workflows/{workflowId}/runs/{runId}': GetWorkflowRun;
+
+  '#get|/namespaces/{namespace}/workflows/{workflowId}/runs/{runId}/payloads': GetWorkflowRunPayloads;
+
+  '#get|/namespaces/{namespace}/workflows': ListWorkflowRuns;
 };
