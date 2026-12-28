@@ -1,0 +1,58 @@
+/* For the static pages /privacy and /terms, which don't load the app. */
+:root {
+  color-scheme: light dark;
+  --background: #ffffff;
+  --text: #18181b;
+  --muted: #52525b;
+  --border: #e4e4e7;
+  --link: #6d28d9;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #070808;
+    --text: #f4f4f5;
+    --muted: #a1a1aa;
+    --border: #27272a;
+    --link: #a78bfa;
+  }
+}
+
+body {
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+  max-width: 42rem;
+  background: var(--background);
+  color: var(--text);
+  font: 1rem/1.6 system-ui, sans-serif;
+}
+
+h1,
+h2 {
+  line-height: 1.25;
+}
+
+h2 {
+  margin-top: 2rem;
+  font-size: 1.25rem;
+}
+
+a {
+  color: var(--link);
+}
+
+li + li {
+  margin-top: 0.5rem;
+}
+
+.updated {
+  color: var(--muted);
+}
+
+footer {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}

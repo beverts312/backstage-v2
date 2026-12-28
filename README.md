@@ -70,6 +70,10 @@ yarn start
   [plugins/ubiquiti-backend](plugins/ubiquiti-backend/README.md) and
   [plugins/catalog-backend-module-ubiquiti](plugins/catalog-backend-module-ubiquiti/README.md).
 
+The privacy policy (`/privacy`) and terms of service (`/terms`) are static HTML
+in `packages/app/public`, so that they can be read without signing in. Update
+them when the app starts to handle new kinds of data.
+
 `packages/dev-backend` runs these plugins with example data and mock users, for
 working on them without signing in through Google.
 
