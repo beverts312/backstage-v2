@@ -30,5 +30,11 @@ export const newPolicyRouteRef = createSubRouteRef({
   path: '/new-policy',
 });
 
+/** The exemptions. */
+export const exemptionsRouteRef = createSubRouteRef({
+  parent: rootRouteRef,
+  path: '/exemptions',
+});
+
 /** The Security tab of an entity page. */
 export const securityContentRouteRef = createRouteRef();

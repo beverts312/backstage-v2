@@ -25,7 +25,7 @@ import {
  * Validates `Place` entities, and emits these relations, each on both ends:
  *
  * - `spec.owner` → `ownedBy` / `ownerOf`
- * - `spec.parent` → the room is `partOf` its building
+ * - `spec.parent` → the room or outdoor place is `partOf` its building
  * - `spec.contents[]` → each item is `partOf` the place
  * - the `places.beverts312.io/located-in` annotation, on an entity of any
  *   kind → the entity is `partOf` the place
@@ -86,7 +86,7 @@ export class PlacesProcessor implements CatalogProcessor {
     if (parsed?.success) {
       const place = parsed.data;
       relate(selfRef, RELATION_OWNED_BY, RELATION_OWNER_OF, place.owner);
-      if (place.type === 'room') {
+      if (place.type !== 'building') {
         putIn(selfRef, place.parent, 'spec.parent');
       }
       place.contents.forEach(({ ref }, i) =>

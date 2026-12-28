@@ -40,7 +40,7 @@ yarn start
   feeds. Add the feeds under `rss.feeds` in `app-config.yaml`; the backend
   fetches, sanitizes and caches them. See [plugins/rss](plugins/rss/README.md)
   and [plugins/rss-backend](plugins/rss-backend/README.md).
-- **Places**: buildings and rooms in the catalog, with floor plans of what is
+- **Places**: buildings, rooms and yards in the catalog, with floor plans of what is
   in them, and where each thing is on its own page. See
   [plugins/places](plugins/places/README.md), which has a guide to adding your
   first building,
@@ -57,8 +57,9 @@ yarn start
   key to a template that sets your lights.
 - **Security** (`/security`): security policies, findings and CVEs for the
   applications and infrastructure in the catalog, on a tab of their entity pages.
-  Members of `security.admins` edit policies, or import them from a file. In
-  progress: results are added through the API. See
+  Members of `security.admins` edit policies, or import them from a file. Owners
+  request exemptions, and the admins decide about them. In progress: results are
+  added through the API. See
   [plugins/security](plugins/security/README.md) and
   [plugins/security-backend](plugins/security-backend/README.md).
 - **Ubiquiti UniFi**: the sites, routers, switches and access points of your
@@ -68,6 +69,10 @@ yarn start
   from connecting a console to the first import,
   [plugins/ubiquiti-backend](plugins/ubiquiti-backend/README.md) and
   [plugins/catalog-backend-module-ubiquiti](plugins/catalog-backend-module-ubiquiti/README.md).
+
+The privacy policy (`/privacy`) and terms of service (`/terms`) are static HTML
+in `packages/app/public`, so that they can be read without signing in. Update
+them when the app starts to handle new kinds of data.
 
 `packages/dev-backend` runs these plugins with example data and mock users, for
 working on them without signing in through Google.

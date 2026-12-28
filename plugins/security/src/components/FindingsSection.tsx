@@ -2,12 +2,14 @@ import { useApi } from '@backstage/frontend-plugin-api';
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
 import { Cell, Row, TableBody, Text } from '@backstage/ui';
 import {
+  Exemption,
   Finding,
   FindingType,
 } from '@beverts312/backstage-plugin-security-common';
-import { ReactNode, useCallback, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useState } from 'react';
 import { securityApiRef } from '../api';
 import { useLoad } from '../useLoad';
+import { ExemptionCell } from './ExemptionCell';
 import { formatDate } from './format';
 import {
   DataTable,
@@ -123,12 +125,19 @@ export function FindingsSection(props: {
   withParts: boolean;
   /** Whether a scan ever succeeded. If not, having none means nothing. */
   isScanned: boolean;
+  /** Those that count now, or may later. */
+  exemptions: Exemption[];
+  /** Another number loads the findings again. */
+  version: number;
+  /** After an exemption was requested. */
+  onChanged: () => void;
 }) {
   const { type, entityRef, withParts, isScanned } = props;
+  const { exemptions, version, onChanged } = props;
   const { title, none, what, columns } = TYPES[type];
   const securityApi = useApi(securityApiRef);
   const [offset, setOffset] = useState(0);
-  const { value, error } = useLoad(
+  const { value, error, reload } = useLoad(
     useCallback(
       () =>
         securityApi.listFindings({
@@ -142,7 +151,28 @@ export function FindingsSection(props: {
       [securityApi, type, entityRef, withParts, offset],
     ),
   );
-  const shown = withParts ? [columns[0], part, ...columns.slice(1)] : columns;
+  useEffect(() => {
+    if (version > 0) {
+      reload();
+    }
+  }, [version, reload]);
+
+  const shown = [
+    columns[0],
+    ...(withParts ? [part] : []),
+    ...columns.slice(1),
+    {
+      id: 'exemption',
+      label: 'Exemption',
+      render: (finding: Finding) => (
+        <ExemptionCell
+          finding={finding}
+          exemptions={exemptions}
+          onRequested={onChanged}
+        />
+      ),
+    },
+  ];
 
   let body: ReactNode = loading;
   if (error) {

@@ -80,6 +80,38 @@ describe('SecurityClient', () => {
     ]);
   });
 
+  it('lists, requests and decides about exemptions', async () => {
+    const { client, fetch } = setup(200, {});
+    await client.listExemptions({
+      state: ['requested', 'active'],
+      entityRef: 'resource:default/orders-db',
+    });
+    const request = {
+      entityRef: 'resource:default/orders-db',
+      policyId: 'EX_1',
+      reason: 'other' as const,
+      comment: 'Why',
+      endsAt: '2027-02-01T00:00:00Z',
+    };
+    await client.requestExemption(request);
+    const decision = { decision: 'approve' as const, comment: 'Fine' };
+    await client.decideExemption('1-2', decision);
+    const calls = fetch.mock.calls.map(([url, init]) => [
+      init?.method,
+      decodeURIComponent(url.replace('http://test/api/security', '')),
+      init?.body && JSON.parse(String(init.body)),
+    ]);
+    expect(calls).toEqual([
+      [
+        'GET',
+        '/exemptions?state=requested&state=active&entityRef=resource:default/orders-db',
+        undefined,
+      ],
+      ['POST', '/exemptions', request],
+      ['POST', '/exemptions/1-2/decisions', decision],
+    ]);
+  });
+
   it('throws the error of the backend', async () => {
     const { client } = setup(403, {
       error: { name: 'NotAllowedError', message: 'No' },

@@ -67,7 +67,15 @@ export function PolicyFailures({ policy }: { policy: Policy }) {
         <DataTable label="Where it fails" columns={COLUMNS}>
           <TableBody>
             {value.items.map(
-              ({ id, entityRef, message, subject, firstSeenAt, source }) => (
+              ({
+                id,
+                entityRef,
+                message,
+                subject,
+                firstSeenAt,
+                source,
+                exemptUntil,
+              }) => (
                 <Row key={id} id={id} textValue={entityRef}>
                   <Cell>
                     <EntityRefLink entityRef={entityRef} />
@@ -75,7 +83,13 @@ export function PolicyFailures({ policy }: { policy: Policy }) {
                   <Cell>
                     <TwoLines
                       title={message ?? 'Failed'}
-                      description={subject}
+                      description={[
+                        subject,
+                        exemptUntil &&
+                          `Exempt until ${formatDate(exemptUntil)}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     />
                   </Cell>
                   <Cell>

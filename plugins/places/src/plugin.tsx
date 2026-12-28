@@ -16,7 +16,10 @@ import {
 } from '@beverts312/backstage-plugin-places-react';
 import { isInPlace } from './api';
 
-/** The address, size and rooms of a building, or the building of a room. */
+/**
+ * The address, size and rooms of a building, or the building of a room or
+ * outdoor place.
+ */
 export const overviewCard = EntityCardBlueprint.make({
   name: 'overview',
   params: {
@@ -41,7 +44,7 @@ export const locatedInCard = EntityCardBlueprint.make({
 });
 
 /**
- * The floor plans of a building or room, and what is in it, with the layers
+ * The floor plans of a building, room or outdoor place, and what is in it, with the layers
  * and room sections that other plugins add to them.
  */
 export const planContent = EntityContentBlueprint.makeWithOverrides({

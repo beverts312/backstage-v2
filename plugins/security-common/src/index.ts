@@ -18,6 +18,7 @@ export {
   SECURITY_ENTITY_RESOURCE_TYPE,
   SECURITY_PLUGIN_ID,
 } from './constants';
+export { exemptionCommentSchema, exemptionRequestSchema } from './exemptions';
 export {
   securityExemptionApprovePermission,
   securityExemptionRequestPermission,

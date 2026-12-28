@@ -14,6 +14,7 @@ interface Counts {
   policies?: Partial<PolicyStatusCounts>;
   failing?: Partial<PolicySeverityCounts>;
   vulnerabilities?: Partial<VulnerabilitySeverityCounts>;
+  exemptVulnerabilities?: number;
   lastScannedAt?: string;
 }
 
@@ -31,6 +32,7 @@ export function summary(counts: Counts = {}): PostureSummary {
   const severities = { critical: 0, high: 0, medium: 0, low: 0 };
   return {
     entityRef: 'resource:default/thing',
+    exemptVulnerabilities: 0,
     ...counts,
     compliance: complianceOf(policies),
     policies,
@@ -69,6 +71,9 @@ export function mockApi(overrides: Partial<SecurityApi> = {}) {
     updatePolicy: notExpected,
     changePolicyState: notExpected,
     importPolicies: notExpected,
+    listExemptions: async () => ({ items: [], totalCount: 0 }),
+    requestExemption: notExpected,
+    decideExemption: notExpected,
     ...overrides,
   };
   return {
@@ -83,6 +88,9 @@ export function mockApi(overrides: Partial<SecurityApi> = {}) {
     updatePolicy: jest.fn(api.updatePolicy),
     changePolicyState: jest.fn(api.changePolicyState),
     importPolicies: jest.fn(api.importPolicies),
+    listExemptions: jest.fn(api.listExemptions),
+    requestExemption: jest.fn(api.requestExemption),
+    decideExemption: jest.fn(api.decideExemption),
   };
 }
 

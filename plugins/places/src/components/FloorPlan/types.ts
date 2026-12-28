@@ -26,6 +26,8 @@ export interface FloorPlanRoom {
   /** The corners, in the floor's coordinates. Without it, it isn't drawn. */
   outline?: Point[];
   openings?: Opening[];
+  /** Whether it is outside, so without walls. */
+  isOutdoor?: boolean;
   /** Their positions are from the top left corner of the room. */
   items?: FloorPlanItem[];
 }
@@ -38,6 +40,11 @@ export interface FloorPlanProps {
   rooms: FloorPlanRoom[];
   /** What is on the floor but in no room, in the floor's coordinates. */
   items?: FloorPlanItem[];
+  /**
+   * For outdoor places: the building that they are around. It is drawn as one
+   * plain shape, from the outlines of its rooms.
+   */
+  building?: { title: string; outlines: Point[][] };
   /** Refs of the rooms and items to point out. */
   highlighted?: string[];
   /** Live data to show on the rooms and items. */

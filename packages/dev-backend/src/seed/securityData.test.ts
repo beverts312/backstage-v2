@@ -1,12 +1,20 @@
 import { parseEntityYaml } from '@backstage/plugin-catalog-node';
 import {
+  exemptionCommentSchema,
+  exemptionRequestSchema,
   policyContentSchema,
   policyIdSchema,
   reportSchema,
 } from '@beverts312/backstage-plugin-security-common';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { loadSeedPolicies, loadSeedScans, toReport } from './securityData';
+import {
+  loadSeedExemptions,
+  loadSeedPolicies,
+  loadSeedScans,
+  toExemptionRequest,
+  toReport,
+} from './securityData';
 
 const policies = loadSeedPolicies();
 const scans = loadSeedScans();
@@ -73,6 +81,45 @@ describe('security seed data', () => {
         ),
       ).toBe(true);
     }
+  });
+
+  it.each(
+    loadSeedExemptions().map(
+      item =>
+        [
+          `${item.policyId ?? item.vulnerabilityId} ${item.entityRef}`,
+          item,
+        ] as const,
+    ),
+  )('%s is a valid exemption, for something that was reported', (_, item) => {
+    expect(
+      exemptionRequestSchema.safeParse(toExemptionRequest(item)).error?.issues,
+    ).toBe(undefined);
+    for (const { comment } of item.decisions ?? []) {
+      expect(exemptionCommentSchema.safeParse(comment).success).toBe(true);
+    }
+    const entity = entities.find(
+      ({ kind, metadata }) =>
+        `${kind.toLowerCase()}:default/${metadata.name}` === item.entityRef,
+    )!;
+    expect(entity).toBeDefined();
+    const { aliases = [] } = policies.find(p => p.id === item.policyId) ?? {};
+    const isReported = scans.some(({ target, ...scan }) => {
+      const isTarget = target.externalId
+        ? target.externalId === entity.spec?.externalId
+        : target.githubRepo ===
+          entity.metadata.annotations?.['github.com/project-slug'];
+      return (
+        isTarget &&
+        (scan.policies?.some(
+          ({ id, result }) => aliases.includes(id) && result === 'fail',
+        ) ||
+          scan.vulnerabilities?.some(v =>
+            [v.id, ...(v.aliases ?? [])].includes(item.vulnerabilityId ?? ''),
+          ))
+      );
+    });
+    expect(isReported).toBe(true);
   });
 
   it('has only vulnerabilities that can not be real', () => {

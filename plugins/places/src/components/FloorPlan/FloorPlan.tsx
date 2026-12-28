@@ -128,7 +128,15 @@ function Target(props: {
 }
 
 function Plan(props: FloorPlanProps & { bounds: Bounds }) {
-  const { label, rooms, items = [], highlighted = [], layer, bounds } = props;
+  const {
+    label,
+    rooms,
+    items = [],
+    building,
+    highlighted = [],
+    layer,
+    bounds,
+  } = props;
   const { ref, width } = useElementWidth(640);
   const size = { width, height: heightFor(bounds, width) };
   const plan = usePanZoom(bounds, size);
@@ -145,7 +153,25 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
 
   const drawnRooms = rooms
     .filter((room): room is DrawnRoom => Boolean(room.outline))
-    .map(room => ({ ...room, pixels: room.outline.map(toPixels) }));
+    .map(room => ({ ...room, pixels: room.outline.map(toPixels) }))
+    // So that a patio is on top of the yard that it is in.
+    .sort((a, b) =>
+      a.isOutdoor && b.isOutdoor ? getArea(b.outline) - getArea(a.outline) : 0,
+    );
+  const shape = (building?.outlines ?? []).map(outline =>
+    outline.map(toPixels),
+  );
+  const shapeBounds = getBounds(...shape);
+  const buildingLabel: Box | undefined =
+    (building &&
+      shapeBounds &&
+      textWidth(building.title) <= shapeBounds.width && {
+        x: shapeBounds.x + (shapeBounds.width - textWidth(building.title)) / 2,
+        y: shapeBounds.y + (shapeBounds.depth - LINE_HEIGHT) / 2,
+        width: textWidth(building.title),
+        height: LINE_HEIGHT,
+      }) ||
+    undefined;
 
   const everything = useMemo(() => {
     const place = (
@@ -267,6 +293,7 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
   // Names of items, where there is space for them.
   const taken: Box[] = [
     ...roomLabels.map(({ box }) => box),
+    ...(buildingLabel ? [buildingLabel] : []),
     ...markers.map(({ marker }) => ({
       x: marker.x - MARKER / 2,
       y: marker.y - MARKER / 2,
@@ -373,14 +400,48 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
           </Target>
         ))}
 
+        {/* Above the yards, one of which may go all the way round it. */}
+        {shape.length > 0 && (
+          <g aria-hidden data-testid="building">
+            {shape.map((points, i) => (
+              <path
+                key={i}
+                d={pathOf(points)}
+                stroke={COLORS.wall}
+                strokeWidth={6}
+              />
+            ))}
+            {/* Covers the walls between rooms, and the seams there. */}
+            {shape.map((points, i) => (
+              <path
+                key={i}
+                d={pathOf(points)}
+                fill={COLORS.building}
+                stroke={COLORS.building}
+                strokeWidth={2}
+              />
+            ))}
+          </g>
+        )}
+        {building && buildingLabel && (
+          <PlanText
+            x={buildingLabel.x + buildingLabel.width / 2}
+            y={buildingLabel.y}
+            anchor="middle"
+          >
+            {building.title}
+          </PlanText>
+        )}
+
         {/* Above every room, so that none covers another's walls or doors. */}
         <g aria-hidden fill="none" style={{ pointerEvents: 'none' }}>
           {drawnRooms.map(room => (
             <path
               key={room.ref}
               d={pathOf(room.pixels)}
-              stroke={COLORS.wall}
-              strokeWidth={3}
+              stroke={room.isOutdoor ? COLORS.detail : COLORS.wall}
+              strokeWidth={room.isOutdoor ? 1 : 3}
+              strokeDasharray={room.isOutdoor ? '6 4' : undefined}
               strokeLinejoin="round"
             />
           ))}
@@ -573,7 +634,8 @@ function ActiveLabel(props: { text: string; marker: Point; size: PixelSize }) {
 
 /**
  * Draws a floor, or a single room, to scale: walls, doors, windows, and what is
- * there. Rooms and items link to their pages. It can be zoomed and panned with
+ * there. Outdoor places have no walls, and can be drawn around the shape of
+ * their building. Rooms and items link to their pages. It can be zoomed and panned with
  * a mouse, touch or the keyboard.
  *
  * What has no outline or position isn't drawn. Show a {@link FloorPlanList}
@@ -582,8 +644,9 @@ function ActiveLabel(props: { text: string; marker: Point; size: PixelSize }) {
  * @public
  */
 export function FloorPlan(props: FloorPlanProps) {
-  const { rooms, items = [] } = props;
+  const { rooms, items = [], building } = props;
   const bounds = getBounds(
+    ...(building?.outlines ?? []),
     ...rooms.map(({ outline }) => outline ?? []),
     items.flatMap(({ position }) => position ?? []),
   );

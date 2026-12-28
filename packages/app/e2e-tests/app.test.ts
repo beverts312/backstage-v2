@@ -24,3 +24,27 @@ test('App should render the Google sign-in page', async ({ page }) => {
   await expect(page.getByText('Sign in using Google')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign In' })).toBeVisible();
 });
+
+// Static files in public/, as pages of the app are behind sign-in
+for (const { path, heading } of [
+  { path: '/privacy', heading: 'Privacy Policy' },
+  { path: '/terms', heading: 'Terms of Service' },
+]) {
+  test(`${path} should open from the sign-in page`, async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: heading }).click();
+
+    await expect(
+      page.getByRole('heading', { level: 1, name: heading }),
+    ).toBeVisible();
+    await expect(page.getByText('Sign in using Google')).toBeHidden();
+  });
+
+  test(`${path} should be readable without signing in`, async ({ page }) => {
+    await page.goto(path);
+
+    await expect(
+      page.getByRole('heading', { level: 1, name: heading }),
+    ).toBeVisible();
+  });
+}

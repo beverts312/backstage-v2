@@ -483,6 +483,241 @@ describe('rooms without an outline', () => {
   });
 });
 
+describe('outdoor places', () => {
+  const YARDS = [
+    place(
+      'back-yard',
+      {
+        type: 'outdoor',
+        category: 'yard',
+        parent: 'house',
+        floor: 'ground',
+        outline: { x: -10, y: 12, width: 40, depth: 30 },
+        contents: [{ ref: 'grill', position: { x: 5, y: 3 } }],
+      },
+      'Back yard',
+    ),
+    place('front-yard', { type: 'outdoor', parent: 'house' }, 'Front yard'),
+    place(
+      'terrace',
+      {
+        type: 'outdoor',
+        parent: 'house',
+        floor: 'roof',
+        outline: { x: 0, y: 0, width: 5, depth: 5 },
+      },
+      'Terrace',
+    ),
+    resource('grill', 'Grill'),
+    resource('hose', 'Hose'),
+  ];
+  const withYards = (entities = house()) =>
+    relate(
+      [...entities, ...YARDS],
+      [
+        ['resource:default/printer', 'place:default/office'],
+        ['resource:default/hose', 'place:default/back-yard'],
+      ],
+    );
+  const outdoors = () =>
+    screen.findByRole('group', { name: 'My house, Outdoors' });
+
+  it('are beside the floors, around the shape of the building', async () => {
+    const entities = withYards();
+    render(planContent, entities[0], { entities });
+    await userEvent.click(
+      await screen.findByRole('radio', { name: 'Outdoors' }),
+    );
+    const plan = within(await outdoors());
+    expect(plan.getByRole('link', { name: 'Back yard' })).toHaveAttribute(
+      'href',
+      '/?floor=outdoors&room=back-yard',
+    );
+    expect(
+      plan.getByRole('link', { name: 'Grill, in Back yard' }),
+    ).toBeInTheDocument();
+    // Only the ground floor, which is the office.
+    expect(plan.getByTestId('building').querySelectorAll('path')).toHaveLength(
+      2,
+    );
+    expect(plan.getByText('My house')).toBeInTheDocument();
+    expect(plan.queryByRole('link', { name: 'Office' })).toBeNull();
+
+    // Not measured, and on a floor there isn't.
+    const tiles = within(
+      screen.getByRole('group', {
+        name: 'Not measured in My house, Outdoors',
+      }),
+    );
+    expect(tiles.getByRole('link', { name: 'Front yard' })).toBeVisible();
+    expect(tiles.getByRole('link', { name: 'Terrace' })).toBeVisible();
+    expect(tiles.getByText(/where places are/)).toBeVisible();
+    expect(screen.getByText('Attic (roof), Terrace (roof)')).toBeVisible();
+  });
+
+  it('leave the floors as they were', async () => {
+    const shapes = async (entities: Entity[]) => {
+      const { unmount } = render(planContent, entities[0], { entities });
+      const plan = await screen.findByRole('group', {
+        name: 'My house, Ground floor',
+      });
+      const html = plan.innerHTML;
+      expect(screen.queryByRole('link', { name: 'Back yard' })).toBeNull();
+      const switches = screen.getAllByRole('radio').length;
+      unmount();
+      return { html, switches };
+    };
+    const before = await shapes(house());
+    const after = await shapes(withYards());
+    expect(after.html).toBe(before.html);
+    expect([before.switches, after.switches]).toEqual([2, 3]);
+  });
+
+  it('open from the URL, with a panel and layers', async () => {
+    const entities = withYards();
+    render(planContent, entities[0], {
+      entities,
+      route: '/?room=back-yard&layer=test/count',
+      layers: [
+        layer('count', 'Count', ({ rooms }) => ({
+          rooms: Object.fromEntries(
+            rooms.map(({ ref, items = [] }) => [
+              ref,
+              { description: `${items.length} things` },
+            ]),
+          ),
+        })),
+      ],
+    });
+    await outdoors();
+    const yard = within(
+      await screen.findByRole('region', { name: 'Back yard' }),
+    );
+    expect(yard.getByRole('link', { name: 'Hose' })).toBeInTheDocument();
+    expect(yard.getByRole('link', { name: 'Open place' })).toHaveAttribute(
+      'href',
+      '/catalog/default/place/back-yard',
+    );
+    expect(await yard.findByText('2 things')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Front yard, 0 things' }),
+    ).toBeInTheDocument();
+  });
+
+  it('are at ?floor=outdoors, unless a floor has that ID', async () => {
+    const entities = withYards();
+    const { unmount } = render(planContent, entities[0], {
+      entities,
+      route: '/?floor=outdoors',
+    });
+    await outdoors();
+    unmount();
+
+    const other = relate([
+      place(
+        'house',
+        {
+          type: 'building',
+          floors: [{ id: 'outdoors', title: 'Deck level' }, { id: 'top' }],
+        },
+        'My house',
+      ),
+      ...YARDS,
+    ]);
+    render(planContent, other[0], {
+      entities: other,
+      route: '/?floor=outdoors',
+    });
+    expect(
+      await screen.findByRole('radio', { name: 'Deck level' }),
+    ).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Outdoors' }));
+    await outdoors();
+    expect(screen.getByRole('radio', { name: 'Outdoors' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Deck level' })).not.toBeChecked();
+  });
+
+  it('work for a building without floors', async () => {
+    const shed = place('house', { type: 'building' }, 'Shed');
+    const only = relate([shed, YARDS[1]]);
+    const { unmount } = render(planContent, only[0], { entities: only });
+    expect(
+      await screen.findByRole('group', { name: 'Shed, Outdoors' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).toBeNull();
+    unmount();
+
+    const both = relate([
+      shed,
+      YARDS[1],
+      place('nook', { type: 'room', parent: 'house' }, 'Nook'),
+    ]);
+    render(planContent, both[0], { entities: both });
+    expect(
+      await screen.findByRole('group', { name: 'Shed, Indoors' }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: 'Outdoors' }));
+    expect(
+      await screen.findByRole('group', { name: 'Shed, Outdoors' }),
+    ).toBeInTheDocument();
+  });
+
+  it('have a page of their own', async () => {
+    const entities = withYards();
+    const yard = entities.find(
+      ({ metadata }) => metadata.name === 'back-yard',
+    )!;
+    const { unmount } = render(planContent, yard, { entities });
+    const plan = within(
+      await screen.findByRole('group', { name: 'Back yard' }),
+    );
+    expect(plan.getByRole('img', { name: 'Back yard' })).toBeInTheDocument();
+    expect(
+      plan.getByRole('link', { name: 'Grill, in Back yard' }),
+    ).toBeInTheDocument();
+    unmount();
+
+    render(overviewCard, yard, { entities });
+    expect(await screen.findByText('Outdoor place')).toBeInTheDocument();
+    expect(await screen.findByText('1,200 ft²')).toBeInTheDocument();
+    expect(screen.getByText('Level with')).toBeInTheDocument();
+  });
+
+  it('are not counted as rooms of the building', async () => {
+    const entities = withYards();
+    render(overviewCard, entities[0], { entities });
+    expect(
+      await screen.findByText('245 ft² (1 of 4 rooms not measured)'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('4')).toBeInTheDocument();
+    expect(
+      screen.getByText('Back yard, Front yard, Terrace'),
+    ).toBeInTheDocument();
+  });
+
+  it('show where something in them is', async () => {
+    const entities = withYards();
+    const find = (name: string) =>
+      entities.find(({ metadata }) => metadata.name === name)!;
+    const { unmount } = render(locatedInCard, find('grill'), { entities });
+    const plan = within(
+      await screen.findByRole('group', {
+        name: 'My house, Outdoors, Back yard',
+      }),
+    );
+    expect(plan.getByTestId('building')).toBeInTheDocument();
+    expect(
+      plan.getByRole('img', { name: 'Grill, in Back yard' }),
+    ).toBeInTheDocument();
+    unmount();
+
+    render(locatedInCard, find('hose'), { entities });
+    expect(
+      await screen.findByText('Only the outdoor place is known'),
+    ).toBeInTheDocument();
+  });
+});
+
 describe('layers', () => {
   const OFFICE = 'place:default/office';
   const LAMP = 'resource:default/lamp';

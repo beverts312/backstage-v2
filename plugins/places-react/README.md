@@ -56,7 +56,8 @@ export const useWindowsLayer: UsePlanLayer = ({ rooms }) => {
 };
 ```
 
-The hook only runs while its layer is on. It gets the rooms and items on show,
+The hook only runs while its layer is on. It gets the rooms, or outdoor places,
+and items on show,
 which stay the same arrays until something else is. Whenever it returns
 something new, the plan follows, and keeps its zoom and focus. If it throws, the
 error shows above the plan, which still works.

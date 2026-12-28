@@ -76,6 +76,7 @@ const system = (name: string, title?: string): Entity => ({
 });
 const PLACES = [
   place('house-hall', 'Hall', { type: 'room', parent: 'house' }),
+  place('house-yard', 'Back yard', { type: 'outdoor', parent: 'house' }),
   place('cabin', 'Cabin', { type: 'building' }),
   place('house', 'House', { type: 'building' }),
   // Of another plugin that has the same kind.
@@ -541,7 +542,7 @@ describe('import', () => {
     await userEvent.click(await placeOf('Doorbell'));
     expect(
       (await screen.findAllByRole('option')).map(o => o.textContent),
-    ).toEqual(['Cabin', 'House', 'House / Hall']);
+    ).toEqual(['Cabin', 'House', 'House / Back yard', 'House / Hall']);
     await userEvent.click(screen.getByRole('option', { name: 'House / Hall' }));
     await choose('Printer', 'Cabin');
     // It can be taken back.

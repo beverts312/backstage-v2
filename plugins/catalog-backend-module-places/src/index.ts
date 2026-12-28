@@ -1,5 +1,6 @@
 /**
- * Catalog backend module that adds the `Place` kind, for buildings and rooms.
+ * Catalog backend module that adds the `Place` kind, for buildings, rooms and outdoor
+ * places.
  *
  * @packageDocumentation
  */

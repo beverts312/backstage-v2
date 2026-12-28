@@ -9,8 +9,8 @@ import {
 import useAsync from 'react-use/lib/useAsync';
 
 /**
- * The buildings and rooms in the catalog, each building before its rooms. There
- * are none without the places plugin.
+ * The buildings, rooms and outdoor places in the catalog, each building before
+ * what is part of it. There are none without the places plugin.
  */
 export function usePlaces() {
   const catalogApi = useApi(catalogApiRef);
@@ -25,7 +25,7 @@ export function usePlaces() {
         id: stringifyEntityRef(entity),
         title: entity.metadata.title ?? entity.metadata.name,
         parent:
-          spec?.success && spec.data.type === 'room'
+          spec?.success && spec.data.type !== 'building'
             ? spec.data.parent
             : undefined,
       };
@@ -33,7 +33,7 @@ export function usePlaces() {
     const titles = new Map(places.map(({ id, title }) => [id, title]));
     return places
       .map(({ id, title, parent }) => {
-        // Every building can have a kitchen.
+        // Every building can have a kitchen or back yard.
         const building = parent && titles.get(parent);
         return { id, label: building ? `${building} / ${title}` : title };
       })

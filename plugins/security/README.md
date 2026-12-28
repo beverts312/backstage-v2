@@ -10,8 +10,8 @@ takes the reports of scanners.
 
 It is at its start (see
 [the epic](https://github.com/beverts312/backstage-v2/issues/278)). Admins can
-import and edit policies, but there are no pages yet to request exemptions or see
-all findings at once.
+import and edit policies, and owners can request exemptions, but there is no page
+yet with all findings at once.
 
 ## Installation
 
@@ -26,11 +26,11 @@ Apps that use package discovery (`app.packages: all`) pick it up automatically.
 
 ## What it adds
 
-| Extension                      | Shows                                                                                                    |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `page:security`                | the policies, at `/security/policies`. Also a sidebar item                                               |
-| `entity-card:security/posture` | whether the entity is compliant, with failing policies and CVEs by severity                              |
-| `entity-content:security`      | a tab with each policy, open findings and CVEs, and scans that failed. A policy opens with how to fix it |
+| Extension                      | Shows                                                                                                             |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `page:security`                | the policies and exemptions, at `/security`. Also a sidebar item                                                  |
+| `entity-card:security/posture` | whether the entity is compliant, with failing policies and CVEs by severity                                       |
+| `entity-content:security`      | a tab with each policy, open findings, CVEs, exemptions, and scans that failed. A policy opens with how to fix it |
 
 For systems and components, both count their parts and the resources that those
 depend on, and the tab has the results of each part.
@@ -60,6 +60,24 @@ would change before it saves anything. If a policy was edited since the last
 import, and the file would undo that, you choose whether to keep or overwrite it.
 
 ![The import dialog, asking about an edited policy](docs/import.png)
+
+### Exemptions
+
+If a failure or CVE is acceptable for a while, users with
+`security.exemption.request` for the entity can request an exemption on its
+Security tab: from a policy that fails, or beside a finding or CVE. It needs a
+reason, an explanation and a last day.
+
+Users with `security.exemption.approve` approve, reject or revoke it, on that tab
+or on `/security/exemptions`, and say why. That page has every exemption that the
+user may see. It can be limited to those that wait for a decision, and to those
+that end within 30 days.
+
+![The exemptions page](docs/exemptions.png)
+
+An exemption covers the policy or CVE on one entity, not on its parts. It starts
+and ends by itself, and the failure stays on the page as "Exempt" meanwhile. See
+[the rules](../security-backend/README.md#exemptions).
 
 ### What isn't a pass
 

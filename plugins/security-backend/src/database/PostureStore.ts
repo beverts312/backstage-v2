@@ -1,4 +1,3 @@
-import { PermissionCriteria } from '@backstage/plugin-permission-common';
 import {
   Finding,
   FindingList,
@@ -10,27 +9,14 @@ import {
   PolicyResultStatus,
   PolicySeverity,
   PolicyTarget,
-  PolicyTargetKind,
   ScanStatus,
   VULNERABILITY_SEVERITIES,
   VulnerabilitySeverity,
 } from '@beverts312/backstage-plugin-security-common';
 import { Knex } from 'knex';
-import { SecurityEntityAccess, SecurityEntityFilter } from '../permissions';
-import { normalizeVulnerabilityId } from './vulnerabilities';
-
-/** Which entities to read about. Those gone from the catalog are left out. */
-export interface EntityScope {
-  /** What the caller may see. Required, so that it can't be forgotten. */
-  access: SecurityEntityAccess;
-  entityRef?: string;
-  /** This application, and what it is made of. */
-  applicationRef?: string;
-  /** Owned by one of these. */
-  ownerRefs?: string[];
-  kind?: PolicyTargetKind;
-  types?: string[];
-}
+import { EntityScope, entityRefsIn } from './entityScope';
+import { whereActive } from './ExemptionStore';
+import { findStoredId } from './vulnerabilities';
 
 /** An entity that policies can apply to. */
 export interface PostureEntity {
@@ -60,6 +46,8 @@ export interface FindingFilter {
   policyId?: string;
   vulnerabilityId?: string;
   firstSeenBefore?: Date;
+  /** Whether they have an exemption that counts now. */
+  exempt?: boolean;
 }
 
 export interface ListFindingsOptions extends FindingFilter {
@@ -101,7 +89,36 @@ const SEVERITY = 'coalesce(f.severity, p.severity)';
 
 const toIso = (value: DbTimestamp) => new Date(value).toISOString();
 
-const lower = (values: string[]) => values.map(value => value.toLowerCase());
+/** Names what an exemption is about. */
+export const exemptionKey = (
+  entityRef: string,
+  type: FindingType,
+  id: string,
+): string => JSON.stringify([entityRef, type, id]);
+
+type Subject = Pick<
+  FindingRow,
+  'entity_ref' | 'policy_id' | 'vulnerability_id'
+>;
+
+const keyOfRow = (row: Subject) =>
+  row.policy_id !== null
+    ? exemptionKey(row.entity_ref, 'policy', row.policy_id)
+    : exemptionKey(row.entity_ref, 'vulnerability', row.vulnerability_id!);
+
+/** When the exemption for each thing ends: the last one, if there are several. */
+function endsByKey(
+  rows: Array<Subject & { ends_at: DbTimestamp }>,
+): Map<string, Date> {
+  const ends = new Map<string, Date>();
+  for (const row of rows) {
+    const key = keyOfRow(row);
+    const end = new Date(row.ends_at);
+    const other = ends.get(key);
+    ends.set(key, other && other > end ? other : end);
+  }
+  return ends;
+}
 
 /** Reads what is recorded about the entities that a caller may see. */
 export class PostureStore {
@@ -109,7 +126,7 @@ export class PostureStore {
 
   async listEntities(scope: EntityScope): Promise<PostureEntity[]> {
     const rows = await this.knex('security_entities')
-      .whereIn('entity_ref', this.refsIn(scope))
+      .whereIn('entity_ref', entityRefsIn(this.knex, scope))
       .orderBy('entity_ref')
       .select('entity_ref', 'type', 'vendor');
     return rows.map(row => ({
@@ -129,7 +146,7 @@ export class PostureStore {
     const rows = await this.knex('security_application_members as m')
       .join('security_entities as e', 'e.entity_ref', 'm.entity_ref')
       .whereNull('e.removed_at')
-      .whereIn('m.application_ref', this.refsIn(scope))
+      .whereIn('m.application_ref', entityRefsIn(this.knex, scope))
       .select('m.application_ref', 'm.entity_ref');
     return rows.map(row => ({
       applicationRef: row.application_ref,
@@ -183,7 +200,7 @@ export class PostureStore {
   async listChecks(scope: EntityScope): Promise<PostureCheck[]> {
     const [rows, open] = await Promise.all([
       this.knex('security_policy_results')
-        .whereIn('entity_ref', this.refsIn(scope))
+        .whereIn('entity_ref', entityRefsIn(this.knex, scope))
         .whereIn(
           'policy_id',
           this.knex('security_policies')
@@ -194,7 +211,7 @@ export class PostureStore {
       this.knex('security_findings')
         .where({ state: 'open' })
         .whereNotNull('policy_id')
-        .whereIn('entity_ref', this.refsIn(scope))
+        .whereIn('entity_ref', entityRefsIn(this.knex, scope))
         .groupBy('entity_ref', 'source', 'scope', 'policy_id')
         .select('entity_ref', 'source', 'scope', 'policy_id')
         .count({ count: '*' }),
@@ -225,7 +242,7 @@ export class PostureStore {
     const rows = await this.knex('security_findings')
       .where({ state: 'open' })
       .whereNotNull('vulnerability_id')
-      .whereIn('entity_ref', this.refsIn(scope))
+      .whereIn('entity_ref', entityRefsIn(this.knex, scope))
       .distinct('entity_ref', 'vulnerability_id', 'severity');
     return rows.map(row => ({
       entityRef: row.entity_ref,
@@ -234,12 +251,20 @@ export class PostureStore {
     }));
   }
 
+  /** What has an exemption that counts now, as an `exemptionKey`. */
+  async listExempt(scope: EntityScope): Promise<Set<string>> {
+    const rows = await whereActive(
+      this.knex('security_exemptions as x'),
+    ).whereIn('x.entity_ref', entityRefsIn(this.knex, scope));
+    return new Set(rows.map(keyOfRow));
+  }
+
   /** The last scans, by source and scope. */
   async listScans(
     scope: EntityScope,
   ): Promise<Array<ScanStatus & { entityRef: string }>> {
     const rows = await this.knex('security_scans')
-      .whereIn('entity_ref', this.refsIn(scope))
+      .whereIn('entity_ref', entityRefsIn(this.knex, scope))
       .orderBy(['entity_ref', 'source', 'scope']);
     return rows.map(row => {
       const succeeded = row.succeeded_at && new Date(row.succeeded_at);
@@ -294,19 +319,32 @@ export class PostureStore {
         'p.severity as policy_severity',
         'v.summary',
       );
-    return { items: rows.map(toFinding), totalCount: Number(count) };
+    const refs = [...new Set(rows.map(row => row.entity_ref))];
+    const exemptions = await whereActive(
+      this.knex('security_exemptions as x'),
+    ).whereIn('x.entity_ref', refs);
+    const ends = endsByKey(exemptions);
+    return {
+      items: rows.map(row => {
+        const until = ends.get(keyOfRow(row));
+        return {
+          ...toFinding(row),
+          ...(until && { exemptUntil: until.toISOString() }),
+        };
+      }),
+      totalCount: Number(count),
+    };
   }
 
   /** The filter with the ID that the vulnerability is stored under. */
   private async withStoredId<T extends FindingFilter>(filter: T): Promise<T> {
-    if (filter.vulnerabilityId === undefined) {
-      return filter;
-    }
-    const id = normalizeVulnerabilityId(filter.vulnerabilityId.trim());
-    const alias = await this.knex('security_vulnerability_aliases')
-      .where({ alias: id })
-      .first();
-    return { ...filter, vulnerabilityId: alias?.vulnerability_id ?? id };
+    const { vulnerabilityId } = filter;
+    return vulnerabilityId === undefined
+      ? filter
+      : {
+          ...filter,
+          vulnerabilityId: await findStoredId(this.knex, vulnerabilityId),
+        };
   }
 
   /**
@@ -314,13 +352,13 @@ export class PostureStore {
    * enabled and apply to the entity, as `policyAppliesTo` says it.
    */
   private findings(filter: FindingFilter): Knex.QueryBuilder {
-    const { state, type, severities, firstSeenBefore } = filter;
+    const { state, type, severities, firstSeenBefore, exempt } = filter;
     const query = this.knex('security_findings as f')
       .join('security_entities as e', 'e.entity_ref', 'f.entity_ref')
       .leftJoin('security_policies as p', 'p.id', 'f.policy_id')
       .leftJoin('security_vulnerabilities as v', 'v.id', 'f.vulnerability_id')
       .where('f.state', state)
-      .whereIn('f.entity_ref', this.refsIn(filter.entities))
+      .whereIn('f.entity_ref', entityRefsIn(this.knex, filter.entities))
       .where(or =>
         or
           .whereNotNull('f.vulnerability_id')
@@ -354,74 +392,20 @@ export class PostureStore {
     if (firstSeenBefore) {
       query.where('f.first_seen_at', '<', firstSeenBefore);
     }
-    return query;
-  }
-
-  /** A subquery for the refs of the entities in a scope. */
-  private refsIn(scope: EntityScope): Knex.QueryBuilder {
-    const { access, entityRef, applicationRef, ownerRefs, kind, types } = scope;
-    const query = this.knex('security_entities as s')
-      .whereNull('s.removed_at')
-      .select('s.entity_ref');
-    if (access !== 'all') {
-      query.where(allowed => this.applyCriteria(allowed, access));
-    }
-    if (entityRef !== undefined) {
-      query.where('s.entity_ref', entityRef.toLowerCase());
-    }
-    if (applicationRef !== undefined) {
-      const ref = applicationRef.toLowerCase();
-      query.where(or =>
-        or
-          .where('s.entity_ref', ref)
-          .orWhereIn(
-            's.entity_ref',
-            this.knex('security_application_members')
-              .where({ application_ref: ref })
-              .select('entity_ref'),
-          ),
-      );
-    }
-    if (ownerRefs?.length) {
-      this.whereOwnedBy(query, lower(ownerRefs));
-    }
-    if (kind) {
-      query.where('s.entity_ref', 'like', `${kind.toLowerCase()}:%`);
-    }
-    if (types?.length) {
-      query.whereIn('s.type', lower(types));
-    }
-    return query;
-  }
-
-  private whereOwnedBy(query: Knex.QueryBuilder, ownerRefs: string[]) {
-    query.whereIn(
-      's.entity_ref',
-      this.knex('security_entity_owners')
-        .whereIn('owner_ref', ownerRefs)
-        .select('entity_ref'),
-    );
-  }
-
-  private applyCriteria(
-    query: Knex.QueryBuilder,
-    criteria: PermissionCriteria<SecurityEntityFilter>,
-  ) {
-    if ('allOf' in criteria) {
-      for (const part of criteria.allOf) {
-        query.where(sub => this.applyCriteria(sub, part));
+    if (exempt !== undefined) {
+      const exemption = whereActive(this.knex('security_exemptions as x'))
+        .select(this.knex.raw('1'))
+        .whereRaw('x.entity_ref = f.entity_ref')
+        .whereRaw(
+          '(x.policy_id = f.policy_id or x.vulnerability_id = f.vulnerability_id)',
+        );
+      if (exempt) {
+        query.whereExists(exemption);
+      } else {
+        query.whereNotExists(exemption);
       }
-    } else if ('anyOf' in criteria) {
-      query.where(any => {
-        for (const part of criteria.anyOf) {
-          any.orWhere(sub => this.applyCriteria(sub, part));
-        }
-      });
-    } else if ('not' in criteria) {
-      query.whereNot(sub => this.applyCriteria(sub, criteria.not));
-    } else {
-      this.whereOwnedBy(query, lower(criteria.claims));
     }
+    return query;
   }
 }
 

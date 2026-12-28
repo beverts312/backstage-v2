@@ -1,6 +1,7 @@
 import { ResponseError } from '@backstage/errors';
 import {
   Alert,
+  Button,
   Card,
   CardBody,
   CardHeader,
@@ -27,7 +28,7 @@ import {
   RiShieldCheckLine,
   type RemixiconComponentType,
 } from '@remixicon/react';
-import { ComponentProps, ReactNode } from 'react';
+import { ComponentProps, CSSProperties, ReactNode, useId } from 'react';
 import { COMPLIANCE, SEVERITIES, STATUSES } from './format';
 
 const COMPLIANCE_ICONS: Record<Compliance, RemixiconComponentType> = {
@@ -161,6 +162,30 @@ export function DataTable(props: {
   );
 }
 
+const NAME_STYLE: CSSProperties = {
+  height: 'auto',
+  padding: 0,
+  justifyContent: 'start',
+  textAlign: 'start',
+  whiteSpace: 'normal',
+  textDecoration: 'underline',
+  fontWeight: 'inherit',
+};
+
+/** Opens a row. As wide as its column, and on several lines if needed. */
+export function NameButton(props: { name: string; onPress: () => void }) {
+  return (
+    <Button
+      variant="tertiary"
+      size="small"
+      style={NAME_STYLE}
+      onPress={props.onPress}
+    >
+      {props.name}
+    </Button>
+  );
+}
+
 export function TwoLines(props: { title: string; description?: string }) {
   return (
     <div style={{ overflowWrap: 'anywhere' }}>
@@ -205,6 +230,43 @@ export const loading = (
     <Skeleton height={20} width="60%" />
   </Flex>
 );
+
+/** The browser's own date input. The value is as `2027-01-31`, or empty. */
+export function DateInput(props: {
+  label: string;
+  value: string;
+  isInvalid?: boolean;
+  onChange: (value: string) => void;
+}) {
+  const { label, value, isInvalid, onChange } = props;
+  const id = useId();
+  return (
+    <Flex direction="column" gap="1">
+      <label htmlFor={id}>
+        <Text variant="body-small" weight="bold">
+          {label}
+        </Text>
+      </label>
+      <input
+        id={id}
+        type="date"
+        required
+        value={value}
+        aria-invalid={isInvalid || undefined}
+        onChange={event => onChange(event.target.value)}
+        style={{
+          height: 32,
+          padding: '0 8px',
+          border: '1px solid var(--bui-border-1)',
+          borderRadius: 4,
+          background: 'var(--bui-bg-neutral-1)',
+          color: 'var(--bui-fg-primary)',
+          font: 'inherit',
+        }}
+      />
+    </Flex>
+  );
+}
 
 /** The backend's own message, rather than that a request failed. */
 export const messageOf = (error: Error) =>
