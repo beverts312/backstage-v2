@@ -11,7 +11,7 @@ import { ReactNode, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getItemIcon } from './itemIcon';
 import { PlanLegend } from './PlanLegend';
-import { colorOf } from './planColors';
+import { COLORS, colorOf } from './planColors';
 import {
   Box,
   LINE_HEIGHT,
@@ -31,15 +31,6 @@ import { FloorPlanItem, FloorPlanProps, FloorPlanRoom } from './types';
 import { useElementWidth } from './useElementWidth';
 import { usePanZoom } from './usePanZoom';
 
-const COLORS = {
-  background: 'var(--bui-bg-neutral-1)',
-  room: 'var(--bui-bg-neutral-2)',
-  activeRoom: 'var(--bui-announcement-bg-subdued)',
-  wall: 'var(--bui-fg-primary)',
-  detail: 'var(--bui-fg-secondary)',
-  active: 'var(--bui-announcement-fg-subdued)',
-  text: 'var(--bui-fg-primary)',
-};
 const ICON = 16;
 /** In square pixels, so that markers cover up to half of a room. */
 const SPACE_PER_MARKER = 2 * MARKER * MARKER;

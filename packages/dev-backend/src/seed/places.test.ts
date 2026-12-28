@@ -57,6 +57,14 @@ describe('places seed data', () => {
     expect(rooms.length).toBeGreaterThan(drawn.length);
   });
 
+  it('has a building where no room is measured', () => {
+    const cabin = rooms.filter(
+      ({ parent }) => parent === 'place:default/example-cabin',
+    );
+    expect(cabin.length).toBeGreaterThan(1);
+    expect(cabin.filter(({ outline }) => outline)).toEqual([]);
+  });
+
   it('has rooms that fill each floor', () => {
     for (const { id } of house.floors) {
       const areas = drawn

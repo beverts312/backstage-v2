@@ -111,6 +111,28 @@ test.describe('places', () => {
     await expect(page).not.toHaveURL(/layer=/);
   });
 
+  test('shows a building that is not measured', async ({ page }) => {
+    await page.goto('/catalog/default/place/example-cabin/plan');
+    const ground = plan(page, 'Example cabin, Ground floor');
+    await expect(ground.getByText(/^Not measured yet/)).toBeVisible();
+    await page.getByRole('radio', { name: 'Contents' }).click();
+    // An item is above the link of its tile.
+    await ground.getByRole('link', { name: 'Radio, in Den' }).click();
+    await expect(page).toHaveURL(/resource\/radio/);
+    await page.goBack();
+    await ground
+      .getByRole('link', { name: 'Den, 2 things', exact: true })
+      .click({ position: { x: 20, y: 15 } });
+    await expect(page.getByRole('region', { name: 'Den' })).toBeFocused();
+
+    await page.getByRole('radio', { name: 'Loft' }).click();
+    await expect(
+      plan(page, 'Example cabin, Loft').getByRole('link', {
+        name: 'Sleeping loft, 1 thing',
+      }),
+    ).toBeVisible();
+  });
+
   test('fits on a phone', async ({ browser }) => {
     const page = await (
       await browser.newContext({ viewport: { width: 375, height: 700 } })

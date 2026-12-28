@@ -19,6 +19,9 @@ and room, and the floor plan with it pointed out. It works for entities of any
 kind, whether the place lists them or they have the
 `places.beverts312.io/located-in` annotation.
 
+Rooms that nobody measured show as **tiles**, below the plan or in place of it if
+none are. A tile has everything the plan has of a room, except where it is.
+
 Selecting a room of a building opens a **panel** in place of the list, with
 everything in the room by type and a link to its page. `?room=<name>` in the URL
 opens it. A room in another namespace than its building is
@@ -125,7 +128,8 @@ processing error, which names the field that is wrong.
    middle.
 
 Rooms that share a wall can share its line, so the thickness of walls can be left
-out. A room without an outline is fine: it is listed, but not drawn.
+out. A room without an outline is fine: it shows as a tile, and not on
+the plan.
 
 ### Putting things in it
 
@@ -181,10 +185,12 @@ const floor = {
 - **`FloorPlan`** draws a floor, or a single room, to scale. Outlines, openings
   and positions are as in a parsed `Place`; see
   [places-common](../places-common/README.md#fields).
-- Give both the same `layer` to show live data, as described in
-  [places-react](../places-react/README.md#data).
+- **`RoomTiles`** shows rooms without an outline as tiles.
 - **`FloorPlanList`** has the same as a list, and also what has no outline or
   position, so can't be drawn. Show it with every plan.
+
+Give them all the same `layer` to show live data, as described in
+[places-react](../places-react/README.md#data).
 
 An item's icon depends on words in its `type`, such as `light`, `printer` or
 `camera`, or on its kind if it is a component, system, user or group.

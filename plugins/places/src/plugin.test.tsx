@@ -221,13 +221,15 @@ describe('room panel', () => {
 
   it('opens from the list for a room that is not drawn', async () => {
     render(planContent, building);
-    const inList = await screen.findByRole('link', { name: 'Garage' });
+    await roomLink('Office');
+    const inList = within(list()!).getByRole('link', { name: 'Garage' });
     await userEvent.click(inList);
     const garage_ = within(await panel('Garage'));
     expect(garage_.getByText('Nothing is in this room yet.')).toBeVisible();
     expect(garage_.getByText('Not on the plan')).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
-    expect(screen.getByRole('link', { name: 'Garage' })).toHaveFocus();
+    // The first of its links, which is its tile.
+    expect(screen.getAllByRole('link', { name: 'Garage' })[0]).toHaveFocus();
   });
 
   it('opens the room in the URL on its floor, and leaves focus', async () => {
@@ -339,6 +341,145 @@ describe('room panel', () => {
     render(planContent, office, { route: '/?room=office' });
     await screen.findByRole('group', { name: 'Office' });
     expect(screen.queryByRole('region', { name: 'Office' })).toBeNull();
+  });
+});
+
+describe('rooms without an outline', () => {
+  const cabin = () =>
+    relate(
+      [
+        place(
+          'cabin',
+          {
+            type: 'building',
+            floors: [{ id: 'down', title: 'Downstairs' }, { id: 'loft' }],
+          },
+          'Cabin',
+        ),
+        place(
+          'den',
+          {
+            type: 'room',
+            parent: 'cabin',
+            floor: 'down',
+            contents: [
+              { ref: 'resource:default/lamp', position: { x: 1, y: 1 } },
+              { ref: 'resource:default/gone' },
+            ],
+          },
+          'Den',
+        ),
+        place('nook', { type: 'room', parent: 'cabin', floor: 'loft' }, 'Nook'),
+        resource('lamp', 'Lamp'),
+        resource('stove', 'Stove'),
+      ],
+      [['resource:default/stove', 'place:default/cabin']],
+    );
+  const layers = () => [
+    layer('windows', 'Windows', () => ({
+      rooms: {
+        'place:default/den': {
+          value: '2 open',
+          description: '2 open windows',
+          tone: 'warning',
+        },
+      },
+      items: {
+        'resource:default/lamp': { value: 'on', description: 'switched on' },
+      },
+      tones: { warning: 'Open' },
+    })),
+  ];
+
+  it('has a tile for each room of each floor', async () => {
+    const entities = cabin();
+    render(planContent, entities[0], { entities });
+    const down = within(
+      await screen.findByRole('group', { name: 'Cabin, Downstairs' }),
+    );
+    expect(down.getByText(/^Not measured yet/)).toBeInTheDocument();
+    expect(down.getByRole('link', { name: 'Den' })).toBeInTheDocument();
+    expect(down.getByRole('link', { name: 'Lamp, in Den' })).toHaveAttribute(
+      'href',
+      '/catalog/default/resource/lamp',
+    );
+    expect(
+      down.getByRole('img', { name: 'gone, in Den, not in the catalog' }),
+    ).toBeInTheDocument();
+    expect(down.getByRole('link', { name: 'Stove' })).toBeInTheDocument();
+    expect(screen.queryByText('Nothing is drawn here yet.')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Zoom' })).toBeNull();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'loft' }));
+    const loft = await screen.findByRole('group', { name: 'Cabin, loft' });
+    expect(within(loft).getByRole('link', { name: 'Nook' })).toBeVisible();
+  });
+
+  it('shows a layer, with its legend', async () => {
+    const entities = cabin();
+    render(planContent, entities[0], {
+      entities,
+      route: '/?layer=test/windows',
+      layers: layers(),
+    });
+    expect(
+      await screen.findByRole('link', { name: 'Den, 2 open windows' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('2 open')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Lamp, in Den, switched on' }),
+    ).toHaveTextContent('Lamp on');
+    expect(screen.getByRole('group', { name: 'Legend' })).toHaveTextContent(
+      'Open',
+    );
+  });
+
+  it('opens the panel from a tile, and returns focus to it', async () => {
+    const entities = cabin();
+    render(planContent, entities[0], { entities });
+    const tiles = await screen.findByRole('group', {
+      name: 'Cabin, Downstairs',
+    });
+    const den = within(tiles).getByRole('link', { name: 'Den' });
+    await userEvent.click(den);
+    expect(await screen.findByRole('region', { name: 'Den' })).toHaveFocus();
+    expect(den).toHaveAttribute('aria-current', 'true');
+    await userEvent.keyboard('{Escape}');
+    expect(den).toHaveFocus();
+  });
+
+  it('has them below the plan if others are drawn', async () => {
+    render(planContent, building, {
+      route: '/?layer=test/windows',
+      layers: layers(),
+    });
+    const tiles = within(
+      await screen.findByRole('group', {
+        name: 'Not measured in My house, Ground floor',
+      }),
+    );
+    expect(tiles.getByRole('link', { name: 'Garage' })).toBeInTheDocument();
+    expect(tiles.queryByRole('link', { name: 'Office' })).toBeNull();
+    // The one of the plan.
+    expect(
+      await screen.findAllByRole('group', { name: 'Legend' }),
+    ).toHaveLength(1);
+  });
+
+  it('has none if all are drawn', async () => {
+    render(planContent, office);
+    await screen.findByRole('group', { name: 'Office' });
+    expect(screen.queryByText(/^Not measured yet/)).toBeNull();
+  });
+
+  it('has one on the page of the room, without a link to itself', async () => {
+    const entities = cabin();
+    render(planContent, entities[1], { entities });
+    const tiles = within(await screen.findByRole('group', { name: 'Den' }));
+    expect(tiles.getByRole('img', { name: 'Den' })).toBeInTheDocument();
+    expect(
+      tiles.getByRole('link', { name: 'Lamp, in Den' }),
+    ).toBeInTheDocument();
   });
 });
 

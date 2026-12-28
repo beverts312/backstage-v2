@@ -1,5 +1,5 @@
 # A house for the places plugin, with two floors of 30 by 24 feet, and things
-# in it. Some are lights on the fake Hue bridge or of the fake
+# in it, and a cabin that isn't measured. Some are lights on the fake Hue bridge or of the fake
 # Govee account, which are generated, so can
 # only be put in a room from here.
 ---
@@ -192,6 +192,61 @@ spec:
   contents:
     - ref: hue-light-000000000005
 ---
+# Nobody has measured any of it, so its rooms show as tiles.
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: example-cabin
+  title: Example cabin
+  description: A building with rooms, and no outlines.
+spec:
+  type: building
+  category: cabin
+  owner: group:default/platform
+  floors:
+    - id: ground
+      title: Ground floor
+    - id: loft
+      title: Loft
+---
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: example-cabin-den
+  title: Den
+spec:
+  type: room
+  owner: group:default/platform
+  parent: example-cabin
+  floor: ground
+  contents:
+    - ref: wood-stove
+    - ref: radio
+---
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: example-cabin-porch
+  title: Porch
+spec:
+  type: room
+  owner: group:default/platform
+  parent: example-cabin
+  floor: ground
+---
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: example-cabin-loft
+  title: Sleeping loft
+spec:
+  type: room
+  owner: group:default/platform
+  parent: example-cabin
+  floor: loft
+  contents:
+    - ref: bunk-bed
+---
 apiVersion: backstage.io/v1alpha1
 kind: Resource
 metadata:
@@ -276,4 +331,31 @@ metadata:
     places.beverts312.io/located-in: example-house-office
 spec:
   type: printer
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: wood-stove
+  title: Wood stove
+spec:
+  type: appliance
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: radio
+  title: Radio
+spec:
+  type: speaker
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: bunk-bed
+  title: Bunk bed
+spec:
+  type: furniture
   owner: group:default/platform
