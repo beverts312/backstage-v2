@@ -11,6 +11,7 @@ import { catalogApiMock } from '@backstage/plugin-catalog-react/testUtils';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
 import {
+  TemporalScheduleDetail,
   TemporalWorkflowRunDetail,
   TemporalWorkflowStatus,
 } from '@beverts312/backstage-plugin-temporal-common';
@@ -45,6 +46,45 @@ const detail = (
   ...run('one'),
   pendingActivities: [],
   uiUrl: 'http://ui/one',
+  ...more,
+});
+
+const spec = {
+  calendars: [
+    {
+      second: '0',
+      minute: '30',
+      hour: '3',
+      dayOfMonth: '*',
+      month: '*',
+      dayOfWeek: '1-5',
+      year: '*',
+    },
+  ],
+  intervals: [{ everySeconds: 7200, offsetSeconds: 900 }],
+  excluded: [],
+};
+const schedule = (
+  more: Partial<TemporalScheduleDetail> = {},
+): TemporalScheduleDetail => ({
+  scheduleId: 'nightly',
+  workflowType: 'import',
+  paused: false,
+  spec,
+  recentRuns: [
+    {
+      startTime: '2026-12-01T03:30:00.000Z',
+      workflowId: 'nightly-1',
+      runId: 'run-1',
+      status: 'failed',
+    },
+  ],
+  nextRunTimes: ['2027-12-02T03:30:00.000Z'],
+  overlapPolicy: 'skip',
+  pauseOnFailure: false,
+  runCount: 1,
+  activeRuns: [],
+  uiUrl: 'http://ui/nightly',
   ...more,
 });
 
@@ -83,11 +123,7 @@ function Location() {
   return null;
 }
 
-function render(
-  path: string,
-  api: Partial<TemporalApi> = {},
-  mayReadPayloads = true,
-) {
+function render(path: string, api: Partial<TemporalApi> = {}, isAdmin = true) {
   const temporalApi: TemporalApi = {
     listNamespaces: async () => ({
       connections: [{ name: 'local' }],
@@ -97,6 +133,12 @@ function render(
     listWorkflowRuns: async () => ({ items: [run('one')] }),
     getWorkflowRun: async (_, { workflowId }) => detail({ workflowId }),
     getWorkflowRunPayloads: async () => ({ input: [], memo: {} }),
+    listSchedules: async () => ({ items: [schedule()] }),
+    getSchedule: async () => schedule(),
+    getSchedulePayloads: async () => ({ input: [], memo: {} }),
+    pauseSchedule: async () => {},
+    unpauseSchedule: async () => {},
+    triggerSchedule: async () => {},
     ...api,
   };
   const listWorkflowRuns = jest.spyOn(temporalApi, 'listWorkflowRuns');
@@ -115,9 +157,7 @@ function render(
         permissionApiRef,
         {
           authorize: async () => ({
-            result: mayReadPayloads
-              ? AuthorizeResult.ALLOW
-              : AuthorizeResult.DENY,
+            result: isAdmin ? AuthorizeResult.ALLOW : AuthorizeResult.DENY,
           }),
         },
       ],
@@ -143,6 +183,16 @@ describe('namespaces', () => {
     expect(row.getByText('1 day')).toBeInTheDocument();
     // There is only one.
     expect(screen.queryByText('Connection')).toBeNull();
+  });
+
+  it('can have the name of a column', async () => {
+    render('/temporal', {
+      listNamespaces: async () => ({
+        connections: [{ name: 'local' }],
+        items: [namespace('name'), namespace('state')],
+      }),
+    });
+    expect(await screen.findByRole('link', { name: 'state' })).toBeVisible();
   });
 
   it('opens the only one', async () => {
@@ -526,9 +576,242 @@ describe('workflow run', () => {
   });
 });
 
-it('has a tab for schedules', async () => {
-  render(WORKFLOWS);
-  await userEvent.click(await screen.findByRole('link', { name: 'Schedules' }));
-  expect(await screen.findByText(/can't be shown/)).toBeInTheDocument();
-  expect(location.pathname).toBe('/temporal/default/schedules');
+const SCHEDULES = '/temporal/default/schedules';
+
+describe('schedules', () => {
+  it('lists them', async () => {
+    render(WORKFLOWS, {
+      listSchedules: async () => ({
+        items: [
+          schedule(),
+          schedule({ scheduleId: 'b', paused: true, recentRuns: [] }),
+        ],
+      }),
+    });
+    await userEvent.click(
+      await screen.findByRole('link', { name: 'Schedules' }),
+    );
+    const link = await screen.findByRole('link', { name: 'nightly' });
+    expect(link).toHaveAttribute('href', `${SCHEDULES}/nightly`);
+    const row = within(link.closest('[role="row"], tr') as HTMLElement);
+    for (const text of [
+      'import',
+      'Weekdays at 03:30 (UTC)',
+      'and 1 more',
+      'Active',
+      'Failed',
+      /Dec \d+, 2027/,
+    ]) {
+      expect(row.getByText(text)).toBeInTheDocument();
+    }
+    const paused = within(
+      screen
+        .getByRole('link', { name: 'b' })
+        .closest('[role="row"], tr') as HTMLElement,
+    );
+    expect(paused.getByText('Paused')).toBeInTheDocument();
+    // It won't run then.
+    expect(paused.queryByText(/2027/)).toBeNull();
+  });
+
+  it('goes to the next page', async () => {
+    render(SCHEDULES, {
+      listSchedules: async (_, query) =>
+        query?.cursor
+          ? // Also the ID of a column.
+            { items: [schedule({ scheduleId: 'last' })] }
+          : { items: [schedule()], nextCursor: 'x' },
+    });
+    await screen.findByText('nightly');
+    await userEvent.click(button('Next page'));
+    expect(await screen.findByText('last')).toBeInTheDocument();
+    expect(location.search).toBe('?cursor=x');
+  });
+
+  it('says when there are none', async () => {
+    render(SCHEDULES, { listSchedules: async () => ({ items: [] }) });
+    expect(
+      await screen.findByText('There are no schedules in this namespace.'),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    [403, 'You are not allowed to see schedules'],
+    [503, "Temporal can't be reached"],
+  ])('says why there is nothing on a %d', async (status, text) => {
+    render(SCHEDULES, { listSchedules: () => failure(status) });
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+});
+
+describe('schedule', () => {
+  const SCHEDULE = `${SCHEDULES}/a%2Fb`;
+  const dialog = async () => within(await screen.findByRole('dialog'));
+
+  it('shows it, with its runs', async () => {
+    render(SCHEDULE, {
+      getSchedule: async () =>
+        schedule({
+          note: 'Hello',
+          remainingRuns: 0,
+          activeRuns: [{ workflowId: 'nightly-2', runId: 'run-2' }],
+        }),
+    });
+    expect(await screen.findByText('Hello')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'a/b' })).toBeInTheDocument();
+    expect(valueOf('Runs')).toHaveTextContent('Weekdays at 03:30 (UTC)');
+    expect(valueOf('Runs')).toHaveTextContent('Every 2h, offset by 15m');
+    expect(valueOf('Runs left')).toHaveTextContent('0');
+    expect(screen.queryByText('Next runs')).toBeNull();
+    for (const [name, href] of [
+      ['nightly-1', `${WORKFLOWS}/nightly-1/run-1`],
+      ['nightly-2', `${WORKFLOWS}/nightly-2/run-2`],
+      ['All runs of this schedule', `${WORKFLOWS}?scheduleId=nightly`],
+    ]) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute('href', href);
+    }
+  });
+
+  it('has no actions or input for readers', async () => {
+    const getSchedulePayloads = jest.fn();
+    render(SCHEDULE, { getSchedulePayloads }, false);
+    await screen.findByText('Overview');
+    // The permissions are asked for after that.
+    await new Promise(resolve => setTimeout(resolve, 50));
+    for (const name of ['Run now', 'Pause', 'Unpause', 'Input']) {
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    }
+    expect(getSchedulePayloads).not.toHaveBeenCalled();
+  });
+
+  it('shows the input when opened', async () => {
+    render(SCHEDULE, {
+      getSchedulePayloads: async () => ({
+        input: [{ encoding: 'json/plain', sizeBytes: 5, value: 'aws' }],
+        memo: {},
+      }),
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Input' }));
+    expect(await screen.findByText('"aws"')).toBeVisible();
+  });
+
+  it('pauses after a confirmation, with a note', async () => {
+    let paused = false;
+    const pauseSchedule = jest.fn(async () => {
+      paused = true;
+    });
+    render(SCHEDULE, {
+      getSchedule: async () => schedule({ paused }),
+      pauseSchedule,
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Pause' }));
+    const open = await dialog();
+    expect(open.getByText('nightly')).toBeInTheDocument();
+    expect(open.getByText('import')).toBeInTheDocument();
+    expect(pauseSchedule).not.toHaveBeenCalled();
+    await userEvent.type(open.getByLabelText(/Note/), ' Broken ');
+    await userEvent.click(open.getByRole('button', { name: 'Pause' }));
+    expect(
+      await screen.findByRole('button', { name: 'Unpause' }),
+    ).toBeVisible();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(pauseSchedule.mock.calls).toEqual([
+      ['default', 'nightly', 'Broken'],
+    ]);
+  });
+
+  it('unpauses', async () => {
+    const unpauseSchedule = jest.fn(async () => {});
+    render(SCHEDULE, {
+      getSchedule: async () => schedule({ paused: true }),
+      unpauseSchedule,
+    });
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Unpause' }),
+    );
+    await userEvent.click(
+      (await dialog()).getByRole('button', { name: 'Unpause' }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(unpauseSchedule.mock.calls).toEqual([
+      ['default', 'nightly', undefined],
+    ]);
+  });
+
+  it('does nothing when canceled', async () => {
+    const triggerSchedule = jest.fn(async () => {});
+    render(SCHEDULE, { triggerSchedule });
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Run now' }),
+    );
+    await userEvent.click(
+      (await dialog()).getByRole('button', { name: 'Cancel' }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(triggerSchedule).not.toHaveBeenCalled();
+  });
+
+  it('runs now, and links to the run', async () => {
+    let recentRuns = schedule().recentRuns;
+    const triggerSchedule = jest.fn(async () => {
+      recentRuns = [{ workflowId: 'nightly-2', runId: 'run-2' }, ...recentRuns];
+    });
+    render(SCHEDULE, {
+      getSchedule: async () => schedule({ recentRuns }),
+      triggerSchedule,
+    });
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Run now' }),
+    );
+    const open = await dialog();
+    expect(open.getByText('import')).toBeInTheDocument();
+    expect(open.getByText(/still active, this does nothing/)).toBeVisible();
+    await userEvent.click(open.getByRole('button', { name: 'Run now' }));
+    expect(
+      await open.findByRole('link', { name: 'nightly-2' }, { timeout: 3000 }),
+    ).toHaveAttribute('href', `${WORKFLOWS}/nightly-2/run-2`);
+    expect(triggerSchedule.mock.calls).toEqual([['default', 'nightly']]);
+  });
+
+  it('says when no run started', async () => {
+    render(SCHEDULE);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Run now' }),
+    );
+    const open = await dialog();
+    await userEvent.click(open.getByRole('button', { name: 'Run now' }));
+    expect(
+      await open.findByText('No new run was seen yet', {}, { timeout: 4500 }),
+    ).toBeVisible();
+    expect(open.queryByRole('button', { name: 'Run now' })).toBeNull();
+  }, 10_000);
+
+  it.each([
+    ['Pause', false, 'Could not pause the schedule'],
+    ['Unpause', true, 'Could not unpause the schedule'],
+    ['Run now', false, 'Could not run the schedule'],
+  ])('says when it could not %s', async (name, paused, title) => {
+    const fail = () => failure(503, 'Offline');
+    render(SCHEDULE, {
+      getSchedule: async () => schedule({ paused }),
+      pauseSchedule: fail,
+      unpauseSchedule: fail,
+      triggerSchedule: fail,
+    });
+    await userEvent.click(await screen.findByRole('button', { name }));
+    const open = await dialog();
+    await userEvent.click(open.getByRole('button', { name }));
+    const alert = await open.findByRole('alert');
+    expect(alert).toHaveTextContent(title);
+    expect(alert).toHaveTextContent('Offline');
+    // To try again.
+    expect(open.getByRole('button', { name })).toBeEnabled();
+  });
+
+  it('says when it is gone', async () => {
+    render(SCHEDULE, { getSchedule: () => failure(404) });
+    expect(
+      await screen.findByText(/This schedule is not in Temporal/),
+    ).toBeInTheDocument();
+  });
 });

@@ -70,3 +70,6 @@ export function formatRetention(seconds: number | undefined): string {
 export function formatSize(bytes: number): string {
   return bytes < 1024 ? `${bytes} bytes` : `${Math.round(bytes / 1024)} KB`;
 }
+
+/** A table crashes if a row has the same ID as a column. */
+export const rowId = (name: string) => `row/${name}`;

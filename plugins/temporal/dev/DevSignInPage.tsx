@@ -17,13 +17,13 @@ const users = [
     ref: 'user:default/admin',
     name: 'Ada Admin',
     groups: ['group:default/temporal-admins'],
-    role: 'Temporal admin: may also see inputs and results.',
+    role: 'Temporal admin: may also see inputs and results, and control schedules.',
   },
   {
     ref: 'user:default/alice',
     name: 'Alice Owner',
     groups: ['group:default/sre', 'group:default/temporal-readers'],
-    role: 'Temporal reader: may see namespaces and workflow runs, without inputs and results.',
+    role: 'Temporal reader: may see namespaces, workflow runs and schedules, without inputs and results.',
   },
   {
     ref: 'user:default/bob',

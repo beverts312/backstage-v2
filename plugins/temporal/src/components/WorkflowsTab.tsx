@@ -1,8 +1,4 @@
-import {
-  useApi,
-  useAppLocation,
-  useAppSearchParams,
-} from '@backstage/frontend-plugin-api';
+import { useApi, useAppSearchParams } from '@backstage/frontend-plugin-api';
 import {
   Button,
   Cell,
@@ -16,10 +12,11 @@ import { TemporalWorkflowRun } from '@beverts312/backstage-plugin-temporal-commo
 import { useCallback } from 'react';
 import { temporalApiRef } from '../api';
 import { useLoad } from '../useLoad';
-import { useRunLink } from '../useRunLink';
+import { useRunLink } from '../useLinks';
 import { durationOf, formatTime } from './format';
 import { LoadError } from './LoadError';
 import { useNamespace } from './NamespacePage';
+import { PageButtons } from './PageButtons';
 import { filterFromParams, filterToParams } from './runFilter';
 import { RunFilterForm } from './RunFilterForm';
 import { RunStatus } from './RunStatus';
@@ -72,18 +69,12 @@ const columnsWith = (
   },
 ];
 
-/** The cursors of the pages before this one. Shared links don't have it. */
-interface PageState {
-  previous?: Array<string | null>;
-}
-
 /** Workflow runs in a namespace. The filter and page are in the URL. */
 export function WorkflowsTab() {
   const { name: namespace } = useNamespace();
   const temporalApi = useApi(temporalApiRef);
   const runLink = useRunLink();
   const [params, setParams] = useAppSearchParams();
-  const previous = (useAppLocation().state as PageState | null)?.previous ?? [];
 
   const cursor = params.get('cursor');
   const filter = filterFromParams(params);
@@ -98,14 +89,6 @@ export function WorkflowsTab() {
     [temporalApi, namespace, filterParams, cursor],
   );
   const { value, error, isLoading, reload } = useLoad(load);
-
-  const goTo = (next: string | null, state: PageState = {}) => {
-    const target = new URLSearchParams(filterParams);
-    if (next) {
-      target.set('cursor', next);
-    }
-    setParams(target, { state });
-  };
 
   let empty = 'There are no workflow runs in this namespace.';
   if (cursor) {
@@ -156,38 +139,7 @@ export function WorkflowsTab() {
           }
         />
       )}
-      {(cursor || value?.nextCursor) && (
-        <Flex gap="2" justify="end">
-          <Button
-            variant="tertiary"
-            isDisabled={!cursor}
-            onPress={() => goTo(null)}
-          >
-            First page
-          </Button>
-          <Button
-            variant="secondary"
-            isDisabled={!previous.length}
-            onPress={() =>
-              goTo(previous[previous.length - 1], {
-                previous: previous.slice(0, -1),
-              })
-            }
-          >
-            Previous page
-          </Button>
-          <Button
-            variant="secondary"
-            // Until then, it is the next page of what was there before.
-            isDisabled={isLoading || !value?.nextCursor}
-            onPress={() =>
-              goTo(value!.nextCursor!, { previous: [...previous, cursor] })
-            }
-          >
-            Next page
-          </Button>
-        </Flex>
-      )}
+      <PageButtons nextCursor={value?.nextCursor} isLoading={isLoading} />
     </Flex>
   );
 }

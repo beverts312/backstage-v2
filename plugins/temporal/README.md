@@ -1,7 +1,7 @@
 # @beverts312/backstage-plugin-temporal
 
 Browse [Temporal](https://temporal.io) in Backstage: namespaces, and the
-workflow runs in them. Built on the new frontend system.
+workflow runs and schedules in them. Built on the new frontend system.
 
 ![Workflow runs](docs/workflows.png)
 
@@ -15,11 +15,18 @@ workflow runs in them. Built on the new frontend system.
   show to users with `temporal.workflow.payload.read`, and are loaded when they
   are opened, which is an audit event. For the event history, use **Open in
   Temporal**.
-- Its **schedules** can't be shown yet.
+- Its **schedules** are in the other tab: when they run, whether they are paused,
+  and their last and next run. A schedule's page links to the runs it started.
+- Users with `temporal.schedule.control` can **pause**, **unpause** and **run** a
+  schedule there, after a confirmation. **Run now** starts real work, also if the
+  schedule is paused. It follows the schedule's overlap policy, so it may not
+  start anything while another run is active; it says so if it sees no new run.
 
 ![A workflow run](docs/run.png)
 
-Runs don't update by themselves: use **Refresh**.
+![A schedule](docs/schedule.png)
+
+The pages don't update by themselves: use **Refresh**.
 
 ## Installation
 

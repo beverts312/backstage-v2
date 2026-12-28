@@ -2,6 +2,9 @@ import { createApiRef } from '@backstage/frontend-plugin-api';
 import {
   TemporalNamespace,
   TemporalNamespaceList,
+  TemporalScheduleDetail,
+  TemporalScheduleList,
+  TemporalSchedulePayloads,
   TemporalWorkflowRef,
   TemporalWorkflowRunDetail,
   TemporalWorkflowRunList,
@@ -67,6 +70,47 @@ export interface TemporalApi {
     namespace: string,
     run: TemporalWorkflowRef,
   ): Promise<TemporalWorkflowRunPayloads>;
+
+  /** A page of schedules. Needs `temporal.schedule.read`. */
+  listSchedules(
+    namespace: string,
+    query?: { limit?: number; cursor?: string },
+  ): Promise<TemporalScheduleList>;
+
+  /** One schedule. Needs `temporal.schedule.read`. */
+  getSchedule(
+    namespace: string,
+    scheduleId: string,
+  ): Promise<TemporalScheduleDetail>;
+
+  /**
+   * The arguments and memo of a schedule. Needs
+   * `temporal.workflow.payload.read`, and each call is an audit event.
+   */
+  getSchedulePayloads(
+    namespace: string,
+    scheduleId: string,
+  ): Promise<TemporalSchedulePayloads>;
+
+  /** Needs `temporal.schedule.control`. */
+  pauseSchedule(
+    namespace: string,
+    scheduleId: string,
+    note?: string,
+  ): Promise<void>;
+
+  /** Needs `temporal.schedule.control`. */
+  unpauseSchedule(
+    namespace: string,
+    scheduleId: string,
+    note?: string,
+  ): Promise<void>;
+
+  /**
+   * Runs a schedule now. That follows its overlap policy, so it may not start
+   * anything. Needs `temporal.schedule.control`.
+   */
+  triggerSchedule(namespace: string, scheduleId: string): Promise<void>;
 }
 
 /**

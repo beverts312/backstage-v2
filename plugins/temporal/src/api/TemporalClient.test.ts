@@ -12,7 +12,7 @@ function setup(status: number, body: object) {
     discoveryApi: { getBaseUrl: async () => 'http://test/api/temporal' },
     fetchApi: { fetch } as any,
   });
-  return { client, urls: () => fetch.mock.calls.map(([url]) => url) };
+  return { client, fetch, urls: () => fetch.mock.calls.map(([url]) => url) };
 }
 
 describe('TemporalClient', () => {
@@ -48,11 +48,38 @@ describe('TemporalClient', () => {
     ]);
   });
 
+  it('reads and controls schedules', async () => {
+    const { client, urls, fetch } = setup(200, {});
+    await client.listSchedules('default', { cursor: 'x' });
+    await client.getSchedule('default', 'a/b');
+    await client.getSchedulePayloads('default', 'a/b');
+    // These have no body.
+    fetch.mockImplementation(async () => new Response(null, { status: 204 }));
+    await client.pauseSchedule('default', 'a/b', 'Why');
+    await client.unpauseSchedule('default', 'a/b');
+    await client.triggerSchedule('default', 'a/b');
+    const base = 'http://test/api/temporal/namespaces/default/schedules';
+    expect(urls()).toEqual([
+      `${base}?cursor=x`,
+      `${base}/a%2Fb`,
+      `${base}/a%2Fb/payloads`,
+      `${base}/a%2Fb/pause`,
+      `${base}/a%2Fb/unpause`,
+      `${base}/a%2Fb/trigger`,
+    ]);
+    expect(fetch.mock.calls.slice(3).map(([, init]) => init?.body)).toEqual([
+      '{"note":"Why"}',
+      '{}',
+      undefined,
+    ]);
+  });
+
   it("throws the backend's errors", async () => {
     const { client } = setup(503, {
       error: { name: 'ServiceUnavailableError', message: 'offline' },
       response: { statusCode: 503 },
     });
+    await expect(client.triggerSchedule('a', 'b')).rejects.toThrow();
     await expect(client.listNamespaces()).rejects.toMatchObject({
       statusCode: 503,
       cause: { message: 'offline' },

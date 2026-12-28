@@ -19,6 +19,12 @@ export const runRouteRef = createSubRouteRef({
   path: '/:namespace/workflows/:workflowId/:runId',
 });
 
+/** One schedule. */
+export const scheduleRouteRef = createSubRouteRef({
+  parent: rootRouteRef,
+  path: '/:namespace/schedules/:scheduleId',
+});
+
 /** A scaffolder task, which can have started a run. */
 export const taskRouteRef = createExternalRouteRef({
   params: ['taskId'],

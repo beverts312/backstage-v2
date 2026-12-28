@@ -11,6 +11,7 @@ import { TemporalClient, temporalApiRef } from './api';
 import {
   rootRouteRef,
   runRouteRef,
+  scheduleRouteRef,
   schedulesRouteRef,
   taskRouteRef,
   workflowsRouteRef,
@@ -53,6 +54,7 @@ export const temporalPlugin = createFrontendPlugin({
     workflows: workflowsRouteRef,
     workflowRun: runRouteRef,
     schedules: schedulesRouteRef,
+    schedule: scheduleRouteRef,
   },
   externalRoutes: { scaffolderTask: taskRouteRef },
 });

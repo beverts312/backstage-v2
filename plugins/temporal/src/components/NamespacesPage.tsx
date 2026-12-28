@@ -19,7 +19,7 @@ import { Navigate } from 'react-router-dom';
 import { temporalApiRef } from '../api';
 import { workflowsRouteRef } from '../routes';
 import { useLoad } from '../useLoad';
-import { formatRetention } from './format';
+import { formatRetention, rowId } from './format';
 import { LoadError } from './LoadError';
 
 const ERRORS: Record<TemporalError, string> = {
@@ -120,7 +120,7 @@ export function NamespacesPage() {
         ) : (
           <Table
             columnConfig={columns}
-            data={value?.items.map(item => ({ ...item, id: item.name }))}
+            data={value?.items.map(item => ({ ...item, id: rowId(item.name) }))}
             isPending={isLoading}
             isStale={isLoading && !!value}
             pagination={{ type: 'none' }}
