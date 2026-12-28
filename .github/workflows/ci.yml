@@ -47,5 +47,16 @@ jobs:
       - name: Lint
         run: yarn lint:all
 
+      # A PR runs the tests of the packages it changes and of those that depend
+      # on them. Main runs everything, and so does a PR that changes the shared
+      # test setup, which --since does not see.
       - name: Test
-        run: yarn test
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            git diff --quiet origin/main...HEAD -- \
+              package.json .yarnrc.yml .yarn .github/workflows/ci.yml
+          then
+            yarn test --since origin/main
+          else
+            yarn test
+          fi
