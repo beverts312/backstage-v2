@@ -6,6 +6,7 @@ import {
   PermissionsService,
 } from '@backstage/backend-plugin-api';
 import {
+  InputError,
   NotAllowedError,
   NotFoundError,
   ServiceUnavailableError,
@@ -15,6 +16,7 @@ import {
   BasicPermission,
 } from '@backstage/plugin-permission-common';
 import {
+  NestMode,
   NestStateChange,
   nestStateControlPermission,
   nestStateReadPermission,
@@ -25,6 +27,41 @@ import {
 import { NestService } from '@beverts312/backstage-plugin-nest-node';
 
 type AuditorRequest = Parameters<AuditorService['createEvent']>[0]['request'];
+
+/** A change, or a temperature for a thermostat that only heats or cools. */
+export interface NestChangeRequest extends NestStateChange {
+  /** What to heat or cool to, whichever the mode does. */
+  temperatureCelsius?: number;
+}
+
+/** Says whether the temperature is one to heat or to cool to. */
+function toStateChange(
+  { temperatureCelsius, ...change }: NestChangeRequest,
+  name: string,
+  current: NestMode | undefined,
+): NestStateChange {
+  if (temperatureCelsius === undefined) {
+    return change;
+  }
+  switch (change.mode ?? current) {
+    case 'heat':
+      return { ...change, heatCelsius: temperatureCelsius };
+    case 'cool':
+      return { ...change, coolCelsius: temperatureCelsius };
+    case 'heat-cool':
+      throw new InputError(
+        `Nest ${name} both heats and cools. Set heat and cool instead of temperature`,
+      );
+    case 'off':
+      throw new InputError(
+        `Nest ${name} is off. Set a mode too, to set a temperature`,
+      );
+    default:
+      throw new InputError(
+        `The mode of Nest ${name} is not known. Set a mode too, to set a temperature`,
+      );
+  }
+}
 
 /**
  * What users may do with thermostats: the Nest service with permission checks
@@ -81,7 +118,7 @@ export class NestController {
   async change(
     credentials: BackstageCredentials,
     deviceId: string,
-    change: NestStateChange,
+    change: NestChangeRequest,
     request?: AuditorRequest,
   ): Promise<NestThermostatWithState> {
     const { auditor, auth, nest } = this.options;
@@ -105,7 +142,12 @@ export class NestController {
       await this.authorize(credentials, nestStateControlPermission);
       // First, as failing after the change would say that it did not work.
       const found = await this.find(deviceId);
-      thermostat = { ...found, state: await nest.setState(deviceId, change) };
+      const { mode } = await nest.getState(deviceId);
+      const stateChange = toStateChange(change, found.name, mode);
+      thermostat = {
+        ...found,
+        state: await nest.setState(deviceId, stateChange),
+      };
     } catch (error) {
       await event.fail({ error: error as Error });
       throw this.toPublic(error);

@@ -230,6 +230,15 @@ curl -X PATCH -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/adm
   http://localhost:7007/api/nest/thermostats/FAKE_Bedroom_AbCdEfGhIjKlMnOpQrStUvWxYz-0123456789
 ```
 
+MCP clients can set it too. This is what one would send for the same:
+
+```sh
+curl -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/admin"}' \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"nest.set-state","arguments":{"targets":["nest-thermostat-b543f3bea8c8"],"temperature":21.5,"unit":"celsius"}}}' \
+  http://localhost:7007/api/mcp-actions/v1
+```
+
 This lists its devices, as Google would:
 
 ```sh
