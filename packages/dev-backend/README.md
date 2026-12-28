@@ -211,6 +211,20 @@ curl -H 'Govee-API-Key: fake-api-key' \
   http://localhost:7007/fixtures/govee/router/api/v1/device/control
 ```
 
+## Fake Nest account
+
+A fake of Google's APIs for Nest runs at `/fixtures/nest`, and is the account in
+`app-config.yaml`. It has the thermostats described in
+[nest-node](../../plugins/nest-node/README.md#without-an-account), and starts over
+when the backend does. No plugin here uses it yet: they come with the
+[Nest epic](https://github.com/beverts312/backstage-v2/issues/326). This lists its
+devices, as Google would:
+
+```sh
+curl -H 'Authorization: Bearer fake-access-token' \
+  http://localhost:7007/fixtures/nest/v1/enterprises/fake-project/devices
+```
+
 ## Fake UniFi console and GitHub
 
 These are for the Ubiquiti plugins

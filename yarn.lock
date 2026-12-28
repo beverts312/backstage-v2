@@ -5879,6 +5879,29 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-nest-common@workspace:^, @beverts312/backstage-plugin-nest-common@workspace:plugins/nest-common":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-nest-common@workspace:plugins/nest-common"
+  dependencies:
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/errors": "npm:^1.4.0"
+  languageName: unknown
+  linkType: soft
+
+"@beverts312/backstage-plugin-nest-node@workspace:^, @beverts312/backstage-plugin-nest-node@workspace:plugins/nest-node":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-nest-node@workspace:plugins/nest-node"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config": "npm:^1.3.11"
+    "@backstage/errors": "npm:^1.4.0"
+    "@beverts312/backstage-plugin-nest-common": "workspace:^"
+    google-auth-library: "npm:^9.15.1"
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-pages-backend@workspace:^, @beverts312/backstage-plugin-pages-backend@workspace:plugins/pages-backend":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-pages-backend@workspace:plugins/pages-backend"
@@ -20080,6 +20103,7 @@ __metadata:
     "@beverts312/backstage-plugin-govee-node": "workspace:^"
     "@beverts312/backstage-plugin-hue-backend": "workspace:^"
     "@beverts312/backstage-plugin-hue-node": "workspace:^"
+    "@beverts312/backstage-plugin-nest-node": "workspace:^"
     "@beverts312/backstage-plugin-pages-backend": "workspace:^"
     "@beverts312/backstage-plugin-pages-common": "workspace:^"
     "@beverts312/backstage-plugin-places-common": "workspace:^"
