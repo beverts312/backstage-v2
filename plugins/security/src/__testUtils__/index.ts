@@ -2,6 +2,7 @@ import { ResponseError } from '@backstage/errors';
 import {
   complianceOf,
   EntityPosture,
+  Overview,
   PolicySeverityCounts,
   PolicyStatusCounts,
   PostureSummary,
@@ -47,6 +48,19 @@ export const entityPosture = (counts?: Counts): EntityPosture => ({
   scans: [],
 });
 
+const noSeverities = { critical: 0, high: 0, medium: 0, low: 0, unknown: 0 };
+
+/** Of someone who may see everything, while there is nothing. */
+export const overview = (more: Partial<Overview> = {}): Overview => ({
+  isLimited: false,
+  entities: [],
+  openFindings: noSeverities,
+  exemptFindings: 0,
+  vulnerabilities: noSeverities,
+  exemptVulnerabilities: 0,
+  ...more,
+});
+
 const notExpected = async () => {
   throw new Error('Not expected');
 };
@@ -60,6 +74,8 @@ export function mockApi(overrides: Partial<SecurityApi> = {}) {
       hasHiddenParts: false,
       parts: [summary()],
     }),
+    getOverview: async () => overview(),
+    listEntities: async () => ({ items: [], totalCount: 0 }),
     listFindings: async () => ({ items: [], totalCount: 0 }),
     getPolicy: async () => {
       throw new Error('No such policy');
@@ -79,6 +95,8 @@ export function mockApi(overrides: Partial<SecurityApi> = {}) {
   return {
     getEntityPosture: jest.fn(api.getEntityPosture),
     getApplicationPosture: jest.fn(api.getApplicationPosture),
+    getOverview: jest.fn(api.getOverview),
+    listEntities: jest.fn(api.listEntities),
     listFindings: jest.fn(api.listFindings),
     getPolicy: jest.fn(api.getPolicy),
     listPolicies: jest.fn(api.listPolicies),

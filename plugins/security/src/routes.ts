@@ -6,6 +6,18 @@ import {
 /** The pages of the plugin, at `/security`. */
 export const rootRouteRef = createRouteRef();
 
+/** Findings, with filters. */
+export const findingsRouteRef = createSubRouteRef({
+  parent: rootRouteRef,
+  path: '/findings',
+});
+
+/** How entities do, with filters. */
+export const entitiesRouteRef = createSubRouteRef({
+  parent: rootRouteRef,
+  path: '/entities',
+});
+
 /** The policies. */
 export const policiesRouteRef = createSubRouteRef({
   parent: rootRouteRef,

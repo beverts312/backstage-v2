@@ -47,6 +47,30 @@ describe('SecurityClient', () => {
     });
   });
 
+  it('reads the overview and lists entities', async () => {
+    const { client, fetch } = setup(200, {});
+    await client.getOverview();
+    await client.listEntities({
+      kind: ['System', 'Component'],
+      compliance: ['non-compliant'],
+      ownerRef: ['group:default/sre'],
+      limit: 5,
+    });
+    const [[overviewUrl], [entitiesUrl]] = fetch.mock.calls;
+    expect(overviewUrl).toBe('http://test/api/security/overview');
+    const { pathname, searchParams } = new URL(entitiesUrl);
+    expect(pathname).toBe('/api/security/entities');
+    expect([...searchParams]).toEqual(
+      expect.arrayContaining([
+        ['kind', 'System'],
+        ['kind', 'Component'],
+        ['compliance', 'non-compliant'],
+        ['ownerRef', 'group:default/sre'],
+        ['limit', '5'],
+      ]),
+    );
+  });
+
   it('lists and imports policies', async () => {
     const { client, fetch } = setup(200, {});
     await client.listPolicies({ limit: 50, offset: 100 });

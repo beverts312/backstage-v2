@@ -56,10 +56,10 @@ yarn start
   [plugins/govee](plugins/govee/README.md), which has a guide from getting an API
   key to a template that sets your lights.
 - **Security** (`/security`): security policies, findings and CVEs for the
-  applications and infrastructure in the catalog, on a tab of their entity pages.
-  Members of `security.admins` edit policies, or import them from a file. Owners
-  request exemptions, and the admins decide about them. In progress: results are
-  added through the API. See
+  applications and infrastructure in the catalog, in an overview and on a tab of
+  their entity pages. Members of `security.admins` edit policies, or import them
+  from a file. Owners request exemptions, and the admins decide about them. In
+  progress: results are added through the API. See
   [plugins/security](plugins/security/README.md) and
   [plugins/security-backend](plugins/security-backend/README.md).
 - **Ubiquiti UniFi**: the sites, routers, switches and access points of your
