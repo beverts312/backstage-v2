@@ -63,6 +63,7 @@
     "@beverts312/backstage-plugin-pages-backend": "workspace:^",
     "@beverts312/backstage-plugin-rss-backend": "workspace:^",
     "@beverts312/backstage-plugin-s3-backend": "workspace:^",
+    "@beverts312/backstage-plugin-scaffolder-backend-module-temporal": "workspace:^",
     "@beverts312/backstage-plugin-search-backend-module-glossary": "workspace:^",
     "@beverts312/backstage-plugin-search-backend-module-pages": "workspace:^",
     "@beverts312/backstage-plugin-ubiquiti-backend": "workspace:^",

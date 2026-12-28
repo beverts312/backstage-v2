@@ -74,6 +74,13 @@ Search uses the in-memory Lunr engine. Glossary terms and published pages are
 indexed every 10 seconds, so new ones can be searched soon after they are
 added or published.
 
+## Temporal
+
+Unlike the other systems here, Temporal is a real server. The `temporal-greet`
+template starts a workflow on the sample worker; see
+[scaffolder-backend-module-temporal](../../plugins/scaffolder-backend-module-temporal/README.md#sample-worker)
+for how to run both. Nothing else here needs them.
+
 ## Fake Hue bridge
 
 A fake Philips Hue bridge runs at `/fixtures/hue`, and is the `home` bridge in

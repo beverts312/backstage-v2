@@ -1,4 +1,5 @@
-# Lets the Temporal worker read entities from the catalog, and nothing else.
+# For production, with the stack in temporal/ on the same machine. Lets its worker
+# read entities from the catalog, and nothing else, and lets Backstage reach it.
 # Opt in with `--config app-config.temporal.yaml`; see temporal/README.md.
 backend:
   auth:
@@ -10,3 +11,14 @@ backend:
         accessRestrictions:
           - plugin: catalog
             permission: catalog.entity.read
+
+# Templates can't use any workflows until temporal.scaffolder.allow lists them; see
+# plugins/scaffolder-backend-module-temporal.
+temporal:
+  connections:
+    - name: local
+      # The host, as seen from the Backstage container.
+      address: ${TEMPORAL_ADDRESS:-host.docker.internal:7233}
+      namespaces: [default]
+      # Opened by the browser, so by default links only work on that machine.
+      uiBaseUrl: ${TEMPORAL_UI_URL:-http://localhost:8233}
