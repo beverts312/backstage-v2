@@ -10,7 +10,97 @@ const HOUSE = '/catalog/default/place/example-house';
 const plan = (page: Page, name: string) =>
   page.getByRole('group', { name, exact: true });
 
+const in3d = (page: Page) => page.getByRole('img', { name: /, in 3D$/ });
+
+test.describe('places in 3D', () => {
+  test('shows a floor, opens a room, and keeps both in 2D and back', async ({
+    page,
+  }) => {
+    await page.goto(`${HOUSE}/plan?floor=ground`);
+    await expect(in3d(page).locator('canvas')).toBeVisible();
+    // Below its name, where there is nothing else.
+    const name = in3d(page).getByText('Kitchen');
+    await expect(name).toBeVisible();
+    const { x, y, width } = (await name.boundingBox())!;
+    await page.mouse.click(x + width / 2, y + 30);
+    await expect(page).toHaveURL(/room=example-house-kitchen/);
+    const panel = page.getByRole('region', { name: 'Kitchen' });
+    await expect(panel).toBeFocused();
+
+    await page.getByRole('radio', { name: '2D' }).click();
+    await expect(plan(page, 'Example house, Ground floor')).toBeVisible();
+    await expect(page.locator('canvas')).toHaveCount(0);
+    await expect(panel).toBeVisible();
+    // Also the next time, without it in the URL.
+    await page.goto(`${HOUSE}/plan?floor=upstairs`);
+    await expect(plan(page, 'Example house, Upstairs')).toBeVisible();
+    await page.getByRole('radio', { name: '3D' }).click();
+    await expect(in3d(page).locator('canvas')).toBeVisible();
+
+    await page.getByRole('radio', { name: 'All floors' }).click();
+    await expect(in3d(page).getByText('Bedroom')).toBeVisible();
+    await expect(in3d(page).getByText('Back yard')).toBeVisible();
+  });
+
+  test('turns by dragging and with buttons, which selects nothing', async ({
+    page,
+  }) => {
+    await page.goto(`${HOUSE}/plan`);
+    const name = in3d(page).getByText('Kitchen');
+    await expect(name).toBeVisible();
+    const box = async () => (await name.boundingBox())!;
+    const before = await box();
+    await page.mouse.move(before.x + 10, before.y + 30);
+    await page.mouse.down();
+    await page.mouse.move(before.x - 60, before.y + 30, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(async () => (await box()).x).not.toBe(before.x);
+    await expect(page).not.toHaveURL(/room=/);
+    await page.getByRole('button', { name: 'Fit to view' }).click();
+    await expect.poll(async () => (await box()).x).toBeCloseTo(before.x, 0);
+    await page.getByRole('button', { name: 'Turn left' }).click();
+    await expect.poll(async () => (await box()).x).not.toBe(before.x);
+  });
+
+  test('is 2D without WebGL, and only downloads 3D to show it', async ({
+    page,
+  }) => {
+    const loaded: string[] = [];
+    page.on('request', request => loaded.push(request.url()));
+    await page.goto(`${HOUSE}/plan?view=2d`);
+    await expect(plan(page, 'Example house, Ground floor')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(loaded.filter(url => /three|Plan3D_Plan3D/.test(url))).toEqual([]);
+    await page.getByRole('radio', { name: '3D' }).click();
+    await expect(in3d(page).locator('canvas')).toBeVisible();
+    expect(loaded.some(url => /three|Plan3D_Plan3D/.test(url))).toBe(true);
+
+    await page.addInitScript(() => {
+      const { getContext } = HTMLCanvasElement.prototype;
+      HTMLCanvasElement.prototype.getContext = function get(
+        this: HTMLCanvasElement,
+        type: string,
+        ...rest: any[]
+      ) {
+        return type === 'webgl2'
+          ? null
+          : (getContext as any).call(this, type, ...rest);
+      } as typeof getContext;
+    });
+    await page.goto(`${HOUSE}/plan?floor=all`);
+    await expect(page.getByText(/this browser can't show 3D/)).toBeVisible();
+    await expect(plan(page, 'Example house, Ground floor')).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'All floors' })).toHaveCount(
+      0,
+    );
+  });
+});
+
 test.describe('places', () => {
+  test.beforeEach(({ page }) =>
+    page.addInitScript(() => localStorage.setItem('places.view', '2d')),
+  );
+
   test('from a house to a room, a light in it and back', async ({ page }) => {
     await page.goto(HOUSE);
     await expect(page.getByText('1 Example Street')).toBeVisible();
@@ -166,12 +256,16 @@ test.describe('places', () => {
     const page = await (
       await browser.newContext({ viewport: { width: 375, height: 700 } })
     ).newPage();
+    const getOverflow = () =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
     await page.goto(`${HOUSE}/plan?layer=places-examples/contents`);
     await expect(plan(page, 'Example house, Ground floor')).toBeVisible();
     await expect(page.getByRole('group', { name: 'Legend' })).toBeVisible();
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
+    expect(await getOverflow()).toBeLessThanOrEqual(0);
+    await page.getByRole('radio', { name: '3D' }).click();
+    await expect(in3d(page).locator('canvas')).toBeVisible();
+    expect(await getOverflow()).toBeLessThanOrEqual(0);
   });
 });

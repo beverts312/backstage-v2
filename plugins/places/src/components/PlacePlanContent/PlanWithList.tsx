@@ -1,4 +1,4 @@
-import { Card, CardBody, Flex, Grid } from '@backstage/ui';
+import { Alert, Box, Card, CardBody, Flex, Grid, Text } from '@backstage/ui';
 import {
   PlanLayer,
   RoomSection,
@@ -10,7 +10,11 @@ import {
   FloorPlanProps,
   RoomTiles,
 } from '../FloorPlan';
+import { LazyPlan3D } from '../Plan3D/LazyPlan3D';
+import { Model3D } from '../Plan3D/model';
 import { RoomPanel } from './RoomPanel';
+import { Switch } from './Switch';
+import { ViewChoice, ViewMode } from './use3d';
 import { usePlanLayer } from './usePlanLayer';
 
 /** What other plugins add to the plan. */
@@ -38,21 +42,65 @@ function findRoomLink(container: HTMLElement | null, ref: string) {
     : element?.querySelector<HTMLElement>('a');
 }
 
+/** For plans that can also be shown in 3D. */
+export interface PlanIn3D {
+  model?: Model3D;
+  /** Whether there is no 2D plan of it. */
+  isOnly3d?: boolean;
+  /** Names of what the 3D view doesn't have. */
+  leftOut?: string[];
+  choice: ViewChoice;
+}
+
+const MODES: { id: ViewMode; title: string }[] = [
+  { id: '3d', title: '3D' },
+  { id: '2d', title: '2D' },
+];
+
 /** The rooms that can be drawn on a plan, and the others as tiles below it. */
-function PlanOrTiles(props: FloorPlanProps) {
-  const { label, rooms, items = [] } = props;
+function PlanOrTiles(
+  props: FloorPlanProps & {
+    /** To show in place of the 2D plan. */
+    in3d?: { model: Model3D; leftOut: string[]; onFail: () => void };
+  },
+) {
+  const { in3d, ...plan } = props;
+  const { label, rooms, items = [], highlighted = [], layer } = plan;
   const unmeasured = rooms.filter(({ outline }) => !outline);
   const isDrawn =
     unmeasured.length < rooms.length || items.some(({ position }) => position);
   if (!isDrawn && (rooms.length || items.length)) {
-    return <RoomTiles {...props} />;
+    return <RoomTiles {...plan} />;
   }
   return (
     <Flex direction="column" gap="4">
-      <FloorPlan {...props} />
+      {in3d ? (
+        <div>
+          <LazyPlan3D
+            label={label}
+            model={in3d.model}
+            rooms={rooms}
+            highlighted={highlighted}
+            onFail={in3d.onFail}
+          />
+          {in3d.leftOut.length > 0 && (
+            <Text as="p" variant="body-small" color="secondary">
+              Not in 3D, as nobody measured the height:{' '}
+              {in3d.leftOut.join(', ')}
+            </Text>
+          )}
+          {layer && (
+            <Text as="p" variant="body-small" color="secondary">
+              The layer shows in the list, and on the plan in 2D.
+            </Text>
+          )}
+        </div>
+      ) : (
+        <FloorPlan {...plan} />
+      )}
       {unmeasured.length > 0 && (
         <RoomTiles
-          {...props}
+          {...plan}
           label={`Not measured in ${label}`}
           rooms={unmeasured}
           // As on the plan, or only in the list.
@@ -67,9 +115,20 @@ function PlanOrTiles(props: FloorPlanProps) {
 /** A plan, and beside it a list of everything or a panel about one room. */
 export function PlanWithList(
   props: Omit<FloorPlanProps, 'layer' | 'highlighted'> &
-    PlanExtensions & { selection?: RoomSelection },
+    PlanExtensions &
+    PlanIn3D & { selection?: RoomSelection },
 ) {
-  const { layers, sections, selection, ...plan } = props;
+  const {
+    layers,
+    sections,
+    selection,
+    model,
+    isOnly3d,
+    leftOut = [],
+    choice,
+    ...plan
+  } = props;
+  const is3d = !choice.problem && (isOnly3d || choice.mode === '3d');
   const { layer, controls } = usePlanLayer(layers, plan);
   const room = plan.rooms.find(({ ref }) => ref === selection?.selected);
   const rooms = selection
@@ -99,7 +158,33 @@ export function PlanWithList(
   return (
     <Card>
       <CardBody>
-        {controls}
+        <Flex
+          gap="4"
+          justify="between"
+          align="start"
+          style={{ flexWrap: 'wrap' }}
+        >
+          {controls ?? <span />}
+          {model && !isOnly3d && choice.problem !== 'unsupported' && (
+            <Box mb="4">
+              <Switch
+                label="View"
+                options={MODES}
+                selected={is3d ? '3d' : '2d'}
+                onChange={id => choice.choose(id as ViewMode)}
+              />
+            </Box>
+          )}
+        </Flex>
+        {choice.problem === 'failed' && (
+          <Alert
+            status="warning"
+            icon
+            role="alert"
+            title="The 3D view stopped working, so this is in 2D"
+            mb="4"
+          />
+        )}
         <div ref={container}>
           <Grid.Root columns={{ initial: '1', md: '3' }} gap="4">
             <Grid.Item colSpan={{ initial: '1', md: '2' }}>
@@ -108,7 +193,17 @@ export function PlanWithList(
                 rooms={rooms}
                 layer={layer}
                 highlighted={highlighted}
+                in3d={
+                  model && is3d
+                    ? { model, leftOut, onFail: choice.onFail }
+                    : undefined
+                }
               />
+              {model && choice.problem === 'unsupported' && (
+                <Text as="p" variant="body-small" color="secondary">
+                  This is in 2D, as this browser can't show 3D.
+                </Text>
+              )}
             </Grid.Item>
             <Grid.Item>
               {room && selection ? (

@@ -24,7 +24,30 @@ import {
 import { useSyncExternalStore } from 'react';
 import { house, place, relate, resource } from './__testUtils__/house';
 import { isInPlace } from './api';
+import { hasWebGL } from './components/Plan3D/webgl';
+import type { Plan3DProps } from './components/Plan3D/Plan3D';
 import { locatedInCard, overviewCard, planContent } from './plugin';
+
+// There is no WebGL here. The e2e tests have the real one.
+jest.mock('./components/Plan3D/webgl', () => ({ hasWebGL: jest.fn() }));
+jest.mock('./components/Plan3D/Plan3D', () => ({
+  Plan3D: ({ label, highlighted, rooms, onFail }: Plan3DProps) => (
+    <div role="img" aria-label={`${label}, in 3D`}>
+      <button onClick={onFail}>Break</button>
+      {rooms.map(({ ref, href }) => (
+        <span key={ref} data-testid={ref}>
+          {href}
+          {highlighted.includes(ref) && ' selected'}
+        </span>
+      ))}
+    </div>
+  ),
+}));
+
+beforeEach(() => {
+  jest.mocked(hasWebGL).mockReset().mockReturnValue(true);
+  localStorage.clear();
+});
 
 function render(
   extension: typeof overviewCard | typeof planContent | typeof locatedInCard,
@@ -132,7 +155,10 @@ describe('floor plan of a building', () => {
 
   it('is the same with heights', async () => {
     const plan = async (entities: Entity[]) => {
-      const { unmount } = render(planContent, entities[0], { entities });
+      const { unmount } = render(planContent, entities[0], {
+        entities,
+        route: '/?view=2d',
+      });
       const drawn = await screen.findByRole('group', {
         name: 'My house, Ground floor',
       });
@@ -197,6 +223,116 @@ describe('floor plan of a building', () => {
   it('says why it could not load', async () => {
     render(planContent, building, { catalogApi: failing() });
     expect(await screen.findByRole('alert')).toHaveTextContent('No catalog');
+  });
+});
+
+describe('3D', () => {
+  const tall = () =>
+    house().map((entity): Entity => {
+      const spec = entity.spec as any;
+      return spec.floors
+        ? {
+            ...entity,
+            spec: {
+              ...spec,
+              floors: spec.floors.map((floor: object) => ({
+                ...floor,
+                height: 9,
+              })),
+            },
+          }
+        : entity;
+    });
+  const open = (route = '/', more = {}) =>
+    render(planContent, tall()[0], { entities: tall(), route, ...more });
+  const in3d = (name: string) =>
+    screen.findByRole('img', { name: `My house, ${name}, in 3D` });
+  const in2d = (name: string) =>
+    screen.findByRole('group', { name: `My house, ${name}` });
+  const view = (name: string) => screen.getByRole('radio', { name });
+
+  it('comes first, and has a switch that is remembered', async () => {
+    const { unmount } = open();
+    await in3d('Ground floor');
+    await userEvent.click(view('2D'));
+    await in2d('Ground floor');
+    unmount();
+    const again = open();
+    await in2d('Ground floor');
+    again.unmount();
+    // The URL comes first.
+    open('/?view=3d');
+    await in3d('Ground floor');
+  });
+
+  it('keeps the floor, room and layer on the way to 2D and back', async () => {
+    const layers = [layer('heat', 'Heat', () => ({}))];
+    open('/?room=bedroom&layer=test/heat&view=3d', { layers });
+    await in3d('up');
+    expect(screen.getByTestId('place:default/bedroom')).toHaveTextContent(
+      'selected',
+    );
+    for (const [name, find] of [
+      ['2D', in2d],
+      ['3D', in3d],
+    ] as const) {
+      await userEvent.click(view(name));
+      await find('up');
+      expect(screen.getByRole('region', { name: 'Bedroom' })).toBeVisible();
+      expect(view('Heat')).toBeChecked();
+    }
+  });
+
+  it('is 2D for a layer, unless 3D is asked for', async () => {
+    open('/?layer=test/heat', { layers: [layer('heat', 'Heat', () => ({}))] });
+    await in2d('Ground floor');
+    await userEvent.click(view('3D'));
+    await in3d('Ground floor');
+    expect(screen.getByText(/The layer shows in the list/)).toBeVisible();
+  });
+
+  it('has all floors at once, only in 3D', async () => {
+    localStorage.setItem('places.view', '2d');
+    open();
+    await in2d('Ground floor');
+    await userEvent.click(view('All floors'));
+    await in3d('All floors');
+    expect(screen.queryByRole('radio', { name: '2D' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Bedroom' })).toBeVisible();
+  });
+
+  it('is 2D if it stops working, and can be tried again', async () => {
+    open('/?floor=all');
+    await in3d('All floors');
+    await userEvent.click(screen.getByRole('button', { name: 'Break' }));
+    await in2d('Ground floor');
+    expect(screen.getByRole('alert')).toHaveTextContent('stopped working');
+    await userEvent.click(view('3D'));
+    await screen.findByRole('img', { name: /, in 3D$/ });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('is 2D without WebGL, and says so', async () => {
+    jest.mocked(hasWebGL).mockReturnValue(false);
+    open('/?view=3d');
+    await in2d('Ground floor');
+    expect(screen.getByText(/this browser can't show 3D/)).toBeVisible();
+    expect(screen.queryByRole('radio', { name: '3D' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'All floors' })).toBeNull();
+  });
+
+  it('is not there without heights', async () => {
+    render(planContent, building, { route: '/?view=3d' });
+    await in2d('Ground floor');
+    expect(screen.queryByRole('radio', { name: '3D' })).toBeNull();
+    expect(hasWebGL).not.toHaveBeenCalled();
+  });
+
+  it('shows a room by itself, with the height of its floor', async () => {
+    render(planContent, tall()[1], { entities: tall() });
+    expect(
+      await screen.findByRole('img', { name: 'Office, in 3D' }),
+    ).toBeVisible();
   });
 });
 
