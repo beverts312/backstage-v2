@@ -23,7 +23,10 @@ test.describe('cloud resources', () => {
 
     // Overview: the AWS name for the type, the account term, the region and a
     // console link built from the ARN.
-    await expect(page.getByText('RDS database')).toBeVisible();
+    // The neighborhood card has the type too, once it has loaded.
+    await expect(
+      page.getByRole('definition').filter({ hasText: 'RDS database' }),
+    ).toBeVisible();
     await expect(page.getByText('AWS account')).toBeVisible();
     await expect(page.getByText('us-east-1').first()).toBeVisible();
     await expect(
@@ -282,29 +285,37 @@ test.describe('cloud resources', () => {
   test('the catalog can be filtered by vendor', async ({ page }) => {
     await signInAs(page, 'Bob Reader', '/catalog?filters[kind]=resource');
 
-    // All the resources, whatever the vendor. Other plugins have some too, so
-    // how many there are isn't for this test to say.
-    await expect(
-      page.getByRole('link', { name: 'analytics-exports', exact: true }),
-    ).toBeVisible();
-    await expect(page.getByText(/^All Resources \(\d+\)$/)).toBeVisible();
+    const resource = (name: string) =>
+      page.getByRole('link', { name, exact: true });
+    const search = page.getByRole('textbox', { name: 'Search' });
+    // How many resources match the search and filters. Not in the title while
+    // that is loading. Examples get added, so only compare it.
+    const total = async () =>
+      Number(
+        (
+          await page.getByText(/^All Resources \(\d+\)$/).textContent()
+        )?.replace(/\D/g, ''),
+      );
+
+    // One of Cloudflare's and one of AWS's. Searching keeps both on the first
+    // page, however many resources there are.
+    await search.fill('cdn');
+    await expect(resource('assets-cdn')).toBeVisible();
+    await expect(resource('storefront-cdn')).toBeVisible();
+    const totalBefore = await total();
 
     await page.getByRole('textbox', { name: 'Vendor' }).click();
     await expect(page.getByRole('option', { name: 'aws' })).toBeVisible();
     await expect(page.getByRole('option', { name: 'google' })).toBeVisible();
     await page.getByRole('option', { name: 'cloudflare' }).click();
 
-    // Only Cloudflare's: the account, the zone, two records, the CDN and the
-    // worker.
-    await expect(page.getByText('Resources (6)')).toBeVisible();
-    await expect(
-      page.getByRole('link', { name: 'edge-router', exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('link', { name: 'assets-cdn', exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('link', { name: 'analytics-exports', exact: true }),
-    ).toHaveCount(0);
+    // Only Cloudflare's is left.
+    await expect.poll(total).toBeLessThan(totalBefore);
+    await expect(resource('storefront-cdn')).toHaveCount(0);
+    await expect(resource('assets-cdn')).toBeVisible();
+
+    // Another of Cloudflare's, which the first search left out.
+    await search.fill('edge-router');
+    await expect(resource('edge-router')).toBeVisible();
   });
 });
