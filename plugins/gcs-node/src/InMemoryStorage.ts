@@ -106,26 +106,35 @@ export class InMemoryStorage implements StorageLike {
     });
     return {
       file,
-      async getFiles({ prefix, delimiter, maxResults }) {
-        const files: StorageFileLike[] = [];
-        const prefixes = new Set<string>();
-        for (const [key, stored] of [...store.entries()].sort()) {
+      async getFiles({ prefix, delimiter, maxResults, pageToken }) {
+        // Files and folders share a page and its limit, as in Cloud Storage.
+        const entries = new Set<string>();
+        for (const key of store.keys()) {
           if (!key.startsWith(prefix)) {
             continue;
           }
-          const rest = key.slice(prefix.length);
-          const cut = rest.indexOf(delimiter);
-          if (cut >= 0) {
-            prefixes.add(`${prefix}${rest.slice(0, cut + 1)}`);
-          } else {
-            files.push({
-              ...file(key),
-              metadata: toMetadata(key, stored),
-            });
-          }
+          const cut = delimiter ? key.indexOf(delimiter, prefix.length) : -1;
+          entries.add(cut >= 0 ? key.slice(0, cut + 1) : key);
         }
-        const page = maxResults ? files.slice(0, maxResults) : files;
-        return [page, null, { prefixes: [...prefixes] }];
+        const rest = [...entries]
+          .sort()
+          .filter(entry => pageToken === undefined || entry > pageToken);
+        const page = rest.slice(0, maxResults);
+        const isFolder = (entry: string) =>
+          delimiter !== undefined &&
+          entry.indexOf(delimiter, prefix.length) >= 0;
+        return [
+          page
+            .filter(entry => !isFolder(entry))
+            .map(entry => ({
+              ...file(entry),
+              metadata: toMetadata(entry, store.get(entry)!),
+            })),
+          page.length < rest.length
+            ? { pageToken: page[page.length - 1] }
+            : null,
+          { prefixes: page.filter(isFolder) },
+        ];
       },
     };
   }

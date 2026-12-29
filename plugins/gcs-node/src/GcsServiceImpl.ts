@@ -23,6 +23,15 @@ function isNotFound(error: unknown): boolean {
   return (error as { code?: number } | undefined)?.code === 404;
 }
 
+/** Whether a listed key gets the same object back when it is read. */
+function isReadableKey(key: string): boolean {
+  try {
+    return normalizeKey(key) === key;
+  } catch {
+    return false;
+  }
+}
+
 /** Fails a stream with `ObjectTooLargeError` once it passes `maxBytes`. */
 function limitBytes(maxBytes: number | undefined): Transform {
   let seen = 0;
@@ -150,7 +159,7 @@ class BucketHandle implements GcsBucket {
     const folder = normalizePrefix(options.prefix ?? '');
     const [files, next, response] = await this.bucket.getFiles({
       prefix: `${this.prefix}${folder}`,
-      delimiter: '/',
+      ...(options.recursive ? {} : { delimiter: '/' }),
       autoPaginate: false,
       ...(options.maxResults ? { maxResults: options.maxResults } : {}),
       ...(options.pageToken ? { pageToken: options.pageToken } : {}),
@@ -160,7 +169,8 @@ class BucketHandle implements GcsBucket {
         .filter(file => file.metadata)
         .map(file => this.toInfo(file.metadata!))
         // A "folder" placeholder object is not content.
-        .filter(info => !info.key.endsWith('/')),
+        .filter(info => !info.key.endsWith('/'))
+        .filter(info => !options.recursive || isReadableKey(info.key)),
       prefixes: (response?.prefixes ?? []).map(p =>
         p.slice(this.prefix.length),
       ),

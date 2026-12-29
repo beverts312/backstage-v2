@@ -2,6 +2,9 @@ import { ConfigReader } from '@backstage/config';
 import { NotFoundError } from '@backstage/errors';
 import { Readable } from 'stream';
 import { createInMemoryGcsService } from './createGcsService';
+import { GcsServiceImpl } from './GcsServiceImpl';
+import { InMemoryStorage } from './InMemoryStorage';
+import { GcsBucket, GcsListOptions, GcsListResult } from './types';
 import { ObjectTooLargeError } from './errors';
 
 const service = () =>
@@ -22,6 +25,20 @@ async function readAll(stream: Readable): Promise<string> {
     chunks.push(Buffer.from(chunk));
   }
   return Buffer.concat(chunks).toString();
+}
+
+async function listPages(
+  bucket: GcsBucket,
+  options: GcsListOptions,
+): Promise<GcsListResult[]> {
+  const pages: GcsListResult[] = [];
+  let pageToken: string | undefined;
+  do {
+    const page = await bucket.list({ ...options, pageToken });
+    pages.push(page);
+    pageToken = page.nextPageToken;
+  } while (pageToken);
+  return pages;
 }
 
 describe('GcsService', () => {
@@ -103,6 +120,56 @@ describe('GcsService', () => {
     const d = await bucket.list({ prefix: 'd' });
     expect(d.objects.map(o => o.key)).toEqual(['d/b.txt']);
     expect(d.prefixes).toEqual(['d/e/']);
+  });
+
+  it('lists every folder below the prefix, over several pages', async () => {
+    const files = service().bucket('files');
+    const bucket = files.withPrefix('in');
+    const put = (key: string) =>
+      files.put(key, Buffer.from('x'), { contentType: 'text/plain' });
+    for (const key of ['in/d/e/c', 'in/a', 'out', 'in/d/b', 'in/z', 'in/d/f']) {
+      await put(key);
+    }
+
+    const pages = await listPages(bucket, { recursive: true, maxResults: 2 });
+    expect(pages.map(p => p.objects.map(o => o.key))).toEqual([
+      ['a', 'd/b'],
+      ['d/e/c', 'd/f'],
+      ['z'],
+    ]);
+    expect(pages.flatMap(p => p.prefixes)).toEqual([]);
+
+    const below = await bucket.list({ prefix: 'd', recursive: true });
+    expect(below.objects.map(o => o.key)).toEqual(['d/b', 'd/e/c', 'd/f']);
+    expect(below.nextPageToken).toBeUndefined();
+  });
+
+  it('pages through one folder level, with a folder only once', async () => {
+    const bucket = service().bucket('files');
+    for (const key of ['a', 'd/1', 'd/2', 'e']) {
+      await bucket.put(key, Buffer.from('x'), { contentType: 'text/plain' });
+    }
+    const pages = await listPages(bucket, { maxResults: 1 });
+    expect(
+      pages.map(p => [...p.objects.map(o => o.key), ...p.prefixes]),
+    ).toEqual([['a'], ['d/'], ['e']]);
+  });
+
+  it('leaves out what cannot be read from a recursive list', async () => {
+    const storage = new InMemoryStorage();
+    const names = ['root/', 'root/d/', 'root/d/ok', 'root//ok', 'root/a//b'];
+    for (const name of [...names, 'root/../x', 'root/a\\b']) {
+      await storage
+        .bucket('files')
+        .file(name)
+        .save(Buffer.from('x'), { resumable: false, contentType: 'a/b' });
+    }
+    const bucket = new GcsServiceImpl(
+      [{ name: 'files', prefix: 'root/', http: 'none' }],
+      () => storage,
+    ).bucket('files');
+    const { objects } = await bucket.list({ recursive: true });
+    expect(objects.map(o => o.key)).toEqual(['d/ok']);
   });
 
   it('enforces content types and size limits', async () => {
