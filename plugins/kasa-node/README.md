@@ -92,6 +92,37 @@ protected outlet can't be switched as a whole. Protection follows a device to
 another address. In doubt it protects more, for example the whole strip if it
 doesn't have that outlet, and the log says so.
 
+## Without devices
+
+`kasa-node/testUtils` has a home with fake ones, which speak the real protocol.
+Each listens at a port of its own, only on this machine:
+
+```ts
+import {
+  FAKE_KASA,
+  FakeKasa,
+} from '@beverts312/backstage-plugin-kasa-node/testUtils';
+
+const fake = await FakeKasa.start();
+const config = new ConfigReader({ kasa: fake.config });
+// ...
+fake.devices.strip.set({ on: true, outlet: 2 }); // as if at the wall
+fake.devices.plug.set({ online: false }); // as if unplugged
+await kasa.setState(FAKE_KASA.dimmer, { brightness: 20 });
+await fake.close();
+```
+
+| Name      | Device                                                                       |
+| --------- | ---------------------------------------------------------------------------- |
+| `plug`    | Coffee machine                                                               |
+| `strip`   | Desk strip, with the outlets Monitor, Desk lamp and Freezer, a protected one |
+| `switch`  | Porch light, which is on                                                     |
+| `dimmer`  | Dining room, with weak Wi-Fi                                                 |
+| `offline` | Garage fan, which doesn't answer until it is set online                      |
+
+There is also an address that refuses connections, as devices that need a login do.
+[dev-backend](../../packages/dev-backend/README.md#fake-kasa-devices) runs these too.
+
 ## With real devices
 
 The protocol is not documented by TP-Link. This follows

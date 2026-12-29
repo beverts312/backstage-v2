@@ -1,10 +1,11 @@
 import { spawn } from 'child_process';
 import { resolve } from 'path';
-import { stripSysinfo, StubKasa } from './__testUtils__/StubKasa';
+import { FakeKasaDevice } from './testUtils/FakeKasaDevice';
+import { stripSysinfo } from './testUtils/sysinfo';
 
 const SCRIPT = resolve(__dirname, '../scripts/check-real-devices.mjs');
 
-async function run(stub: StubKasa, ...args: string[]) {
+async function run(stub: FakeKasaDevice, ...args: string[]) {
   const child = spawn(process.execPath, [SCRIPT, '127.0.0.1', ...args], {
     env: {
       PATH: process.env.PATH,
@@ -27,9 +28,9 @@ async function run(stub: StubKasa, ...args: string[]) {
 }
 
 describe('check-real-devices', () => {
-  let strip: StubKasa;
+  let strip: FakeKasaDevice;
   beforeEach(async () => {
-    strip = await StubKasa.start(stripSysinfo('32'));
+    strip = await FakeKasaDevice.start(stripSysinfo('32'));
   });
   afterEach(() => strip.close());
 

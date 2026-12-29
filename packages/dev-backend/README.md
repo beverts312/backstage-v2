@@ -225,6 +225,24 @@ curl -H 'Govee-API-Key: fake-api-key' \
   http://localhost:7007/fixtures/govee/router/api/v1/device/control
 ```
 
+## Fake Kasa devices
+
+Fake TP-Link Kasa devices run at the ports in `kasa.hosts` in `app-config.yaml`.
+They are described in
+[kasa-node](../../plugins/kasa-node/README.md#without-devices), and start over when
+the backend does. Nothing in Backstage shows them yet.
+
+This turns on the second outlet of the strip, as if at the strip itself. The
+others are `plug`, `switch`, `dimmer` and `offline`:
+
+```sh
+curl -X PATCH -H 'Content-Type: application/json' -d '{"on":true,"outlet":2}' \
+  http://localhost:7007/fixtures/kasa/strip
+```
+
+It also takes `brightness`, for the dimmer, and `online`, which is as if the device
+was plugged in or out.
+
 ## Fake Nest account
 
 A fake of Google's APIs for Nest runs at `/fixtures/nest`, and is the account in

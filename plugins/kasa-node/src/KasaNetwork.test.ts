@@ -2,14 +2,10 @@ import { mockServices } from '@backstage/backend-test-utils';
 import { KasaEvent } from '@beverts312/backstage-plugin-kasa-common';
 import { KasaProtection } from './config';
 import { KasaNetwork } from './KasaNetwork';
-import {
-  LATITUDE,
-  stripSysinfo,
-  StubKasa,
-  sysinfo,
-} from './__testUtils__/StubKasa';
+import { FakeKasaDevice } from './testUtils/FakeKasaDevice';
+import { LATITUDE, stripSysinfo, sysinfo } from './testUtils/sysinfo';
 
-const idOf = (stub: StubKasa) => stub.info.deviceId;
+const idOf = (stub: FakeKasaDevice) => stub.info.deviceId;
 
 async function waitFor(check: () => unknown) {
   const deadline = Date.now() + 3_000;
@@ -27,19 +23,19 @@ async function waitFor(check: () => unknown) {
 }
 
 describe('KasaNetwork', () => {
-  const stubs: StubKasa[] = [];
+  const stubs: FakeKasaDevice[] = [];
   let network: KasaNetwork | undefined;
   let events: KasaEvent[];
   let logs: string[];
 
   const add = async (info: Record<string, any>) => {
-    const stub = await StubKasa.start(info);
+    const stub = await FakeKasaDevice.start(info);
     stubs.push(stub);
     return stub;
   };
 
   const start = (
-    devices: StubKasa[],
+    devices: FakeKasaDevice[],
     options: {
       protections?: KasaProtection[];
       pollIntervalMs?: number;

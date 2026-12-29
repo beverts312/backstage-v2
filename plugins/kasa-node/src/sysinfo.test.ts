@@ -1,4 +1,4 @@
-import { LATITUDE, stripSysinfo, sysinfo } from './__testUtils__/StubKasa';
+import { LATITUDE, stripSysinfo, sysinfo } from './testUtils/sysinfo';
 import { readSysinfo } from './sysinfo';
 
 describe('readSysinfo', () => {
