@@ -28,6 +28,7 @@ import { FloorPlanProps } from '../FloorPlan';
 import { InvalidPlace } from '../InvalidPlace';
 import { PlanExtensions, PlanWithList } from './PlanWithList';
 import { Switch } from './Switch';
+import { useAllowedLayers } from './useAllowedLayers';
 import { useUrlState } from './useUrlState';
 
 /**
@@ -217,6 +218,8 @@ function RoomPlan(props: {
  */
 export function PlacePlanContent(props: PlanExtensions) {
   const { entity } = useEntity();
+  const layers = useAllowedLayers(props.layers);
+  const extensions = { ...props, layers };
   const parsed = getPlaceSpec(entity);
   if (!parsed) {
     return null;
@@ -225,8 +228,8 @@ export function PlacePlanContent(props: PlanExtensions) {
     return <InvalidPlace errors={parsed.errors} />;
   }
   return parsed.data.type === 'building' ? (
-    <BuildingPlan entity={entity} spec={parsed.data} extensions={props} />
+    <BuildingPlan entity={entity} spec={parsed.data} extensions={extensions} />
   ) : (
-    <RoomPlan entity={entity} spec={parsed.data} extensions={props} />
+    <RoomPlan entity={entity} spec={parsed.data} extensions={extensions} />
   );
 }

@@ -72,7 +72,7 @@ yarn start
   [plugins/security-backend](plugins/security-backend/README.md) and
   [plugins/search-backend-module-security](plugins/search-backend-module-security/README.md).
 - **Sensors**: temperature, humidity, light and motion in the rooms of a place. In
-  progress: entity pages show live readings, but there is no vendor yet. See
+  progress: entity pages and floor plans show live readings, but there is no vendor yet. See
   [plugins/sensors](plugins/sensors/README.md), [plugins/sensors-backend](plugins/sensors-backend/README.md) and
   [plugins/sensors-node](plugins/sensors-node/README.md).
 - **Ubiquiti UniFi**: the sites, routers, switches and access points of your

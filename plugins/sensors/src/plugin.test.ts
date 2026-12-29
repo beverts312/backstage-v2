@@ -7,5 +7,13 @@ describe('sensorsPlugin', () => {
     expect(() =>
       sensorsPlugin.getExtension('entity-card:sensors/readings'),
     ).not.toThrow();
+    for (const measure of ['temperature', 'humidity', 'light', 'motion']) {
+      expect(() =>
+        sensorsPlugin.getExtension(`plan-layer:sensors/${measure}` as any),
+      ).not.toThrow();
+    }
+    expect(() =>
+      sensorsPlugin.getExtension('room-section:sensors/readings'),
+    ).not.toThrow();
   });
 });

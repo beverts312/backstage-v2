@@ -51,6 +51,7 @@
     "@backstage/plugin-catalog-react": "^4.0.0",
     "@backstage/ui": "^0.20.0",
     "@beverts312/backstage-plugin-live-reload-react": "workspace:^",
+    "@beverts312/backstage-plugin-places-react": "workspace:^",
     "@beverts312/backstage-plugin-sensors-common": "workspace:^"
   },
   "peerDependencies": {

@@ -3,6 +3,7 @@ import {
   createExtensionBlueprint,
   createExtensionDataRef,
 } from '@backstage/frontend-plugin-api';
+import { BasicPermission } from '@backstage/plugin-permission-common';
 import { memo, useEffect } from 'react';
 import { z } from 'zod';
 import { PlanLayerData, PlanLayerInput, UsePlanLayer } from './types';
@@ -20,6 +21,8 @@ export interface PlanLayer {
   /** Unique, such as `my-plugin/windows`. */
   id: string;
   title: string;
+  /** Users without it don't get the layer. */
+  permission?: BasicPermission;
   /**
    * Loads and runs the layer, and reports its data. It shows nothing itself
    * but its loading and errors, so whatever happens to it, the plan stays.
@@ -31,6 +34,11 @@ export interface PlanLayer {
 export interface PlanLayerBlueprintParams {
   /** Its name in the switch above the plan. */
   title: string;
+  /**
+   * What users need to have the layer in the switch. This is only for show: the
+   * backend with the data has to check it too.
+   */
+  permission?: BasicPermission;
   /** Gets the hook with its data, when the layer is first turned on. */
   loader: () => Promise<UsePlanLayer>;
 }
@@ -68,6 +76,7 @@ export const PlanLayerBlueprint = createExtensionBlueprint({
     yield planLayerDataRef({
       id: node.spec.id.replace(`${KIND}:`, ''),
       title: config.title ?? params.title,
+      permission: params.permission,
       Reporter: ExtensionBoundary.lazyComponent(node, () =>
         params.loader().then(createReporter),
       ),

@@ -165,6 +165,7 @@ async function createDescribe(
           'metadata.name',
           'metadata.namespace',
           'metadata.title',
+          'metadata.annotations',
           'spec.type',
           'spec.profile',
         ],
@@ -185,6 +186,7 @@ async function createDescribe(
           ...item,
           title: titleOf(entity),
           type: typeof type === 'string' ? type : undefined,
+          annotations: entity.metadata.annotations,
           href: hrefOf(item.ref),
         };
       })
