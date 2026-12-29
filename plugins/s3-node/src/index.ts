@@ -4,7 +4,11 @@
  * @packageDocumentation
  */
 export { s3ServiceRef } from './serviceRef';
-export { createS3Service, createInMemoryS3Service } from './createS3Service';
+export {
+  createS3Bucket,
+  createS3Service,
+  createInMemoryS3Service,
+} from './createS3Service';
 export { ObjectTooLargeError } from './errors';
 export {
   readS3Config,

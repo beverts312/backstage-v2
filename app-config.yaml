@@ -277,6 +277,13 @@ pages:
   #     frequency: { minutes: 30 }
   #     timeout: { minutes: 10 }
   #     initialDelay: { minutes: 1 }
+global:
+  storage:
+    # Users and groups who may list, download, upload and delete the objects of every
+    # S3 and Cloud Storage bucket in the catalog, on its page. That can include
+    # secrets, such as those in Terraform state. Nobody may by default. The backend
+    # also needs access itself; see docs/storage-browser.md.
+    admin: []
 glossary:
   admins: [group:default/admins]
 calendar:

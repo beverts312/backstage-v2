@@ -11,6 +11,8 @@ plugins it is built from. The code is in
   of another project.
 - [Entities from a bucket](bucket-catalog.md): how the catalog reads YAML files in
   Google Cloud Storage.
+- [Browsing buckets](storage-browser.md): who may browse and change the files of S3
+  and Cloud Storage buckets, and how to set it up.
 - [Media assets](media.md): how to get from files in a bucket or folder to assets that
   play.
 

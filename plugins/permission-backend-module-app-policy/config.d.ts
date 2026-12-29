@@ -1,4 +1,14 @@
 export interface Config {
+  global?: {
+    storage?: {
+      /**
+       * User or group entity refs whose members may list, download, upload and
+       * delete the objects of every S3 and Cloud Storage bucket in the catalog.
+       * Nobody may by default.
+       */
+      admin?: string[];
+    };
+  };
   pages?: {
     /**
      * Group entity refs whose members may do anything with any page.

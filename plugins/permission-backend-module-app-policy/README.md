@@ -54,6 +54,15 @@ ubiquiti:
     - group:default/home
 ```
 
+Those of the storage plugin are in `global.storage.admin` instead:
+
+```yaml
+global:
+  storage:
+    admin:
+      - group:default/admins
+```
+
 ## Rules
 
 - `pages.*`: everyone is allowed until the Pages rules exist (#6).
@@ -164,6 +173,16 @@ ubiquiti:
   Readers are the users and groups listed under `sensors.readers`. With neither
   setting, everything is denied, even to signed-in users: motion shows whether
   someone is home. Live updates only go to the same users and groups.
+
+- `storage.*`:
+
+  | permission                                                             | in `global.storage.admin` | anyone else |
+  | ---------------------------------------------------------------------- | ------------------------- | ----------- |
+  | `storage.object.read`, `storage.object.write`, `storage.object.delete` | allow                     | deny        |
+
+  Without that setting, everything is denied, even to signed-in users. It is for every
+  bucket in the catalog, so it goes around the rules for contacts and media assets whose
+  files are in one.
 
 - `temporal.*`:
 

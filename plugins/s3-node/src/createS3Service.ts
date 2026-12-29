@@ -1,12 +1,12 @@
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { Config } from '@backstage/config';
-import { S3Client } from '@aws-sdk/client-s3';
+import { S3Client, S3ClientConfig } from '@aws-sdk/client-s3';
 import { AwsS3Client } from './AwsS3Client';
 import { readS3Config } from './config';
 import { readS3Credentials } from './credentials';
 import { InMemoryS3Client } from './InMemoryS3Client';
-import { S3ServiceImpl } from './S3ServiceImpl';
-import { S3ClientLike, S3Service } from './types';
+import { BucketHandle, S3ServiceImpl } from './S3ServiceImpl';
+import { S3Bucket, S3ClientLike, S3Service } from './types';
 
 /**
  * Creates the service for the buckets in `s3.buckets`. Buckets with the same
@@ -51,6 +51,40 @@ export function createS3Service(options: {
     }
     return client;
   });
+}
+
+/**
+ * A bucket that is not in `s3.buckets`, for plugins that find out which bucket to use
+ * in another way, and so have to check access to it themselves.
+ *
+ * @public
+ */
+export function createS3Bucket(options: {
+  name: string;
+  region: string;
+  credentials: S3ClientConfig['credentials'];
+  /** The AWS account that must own the bucket. S3 refuses it otherwise. */
+  expectedBucketOwner?: string;
+  /** The largest object a write may create, in bytes. */
+  maxBytes?: number;
+}): S3Bucket {
+  const { name, region, credentials, expectedBucketOwner, maxBytes } = options;
+  const client = new S3Client({
+    region,
+    credentials,
+    // The region may be missing or wrong where the name comes from.
+    followRegionRedirects: true,
+  });
+  return new BucketHandle(
+    {
+      name,
+      prefix: '',
+      http: 'none',
+      ...(maxBytes !== undefined ? { maxBytes } : {}),
+    },
+    new AwsS3Client(client, { expectedBucketOwner }),
+    '',
+  );
 }
 
 /**

@@ -26,6 +26,7 @@ import { sensorsFixturesModule } from './seed/sensorsFixtures';
 import { glossarySeedModule } from './seed/seedGlossary';
 import { pagesSeedModule } from './seed/seedPages';
 import { securitySeedModule } from './seed/seedSecurity';
+import { storageFixturesServiceFactory } from './seed/storageFixtures';
 import { unifiFixturesPlugin } from './seed/unifiFixtures';
 import { catalogUserInfoServiceFactory } from './userInfo';
 
@@ -61,6 +62,8 @@ backend.add(import('@beverts312/backstage-plugin-media-backend'));
 backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-gcs'));
 backend.add(bucketFixturesServiceFactory);
 backend.add(s3FixturesServiceFactory);
+backend.add(import('@beverts312/backstage-plugin-storage-backend'));
+backend.add(storageFixturesServiceFactory);
 
 backend.add(
   import('@backstage/plugin-catalog-backend-module-scaffolder-entity-model'),

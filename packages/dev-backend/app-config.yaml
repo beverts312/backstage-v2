@@ -120,6 +120,11 @@ s3:
   buckets:
     - name: example-media
 
+global:
+  storage:
+    admin:
+      - group:default/storage-admins
+
 glossary:
   admins:
     - group:default/glossary-admins

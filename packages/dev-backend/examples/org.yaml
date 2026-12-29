@@ -134,6 +134,16 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
+  name: storage-admins
+  title: Storage admins
+  description: Listed under `global.storage.admin`, so they may browse and change every bucket.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
   name: temporal-admins
   title: Temporal admins
   description: Listed under `temporal.admins`, so they may see inputs and results.
@@ -209,6 +219,7 @@ spec:
       nest-admins,
       security-admins,
       sensors-admins,
+      storage-admins,
       temporal-admins,
       ubiquiti-admins,
     ]

@@ -4,7 +4,13 @@
  * @packageDocumentation
  */
 export { gcsServiceRef } from './serviceRef';
-export { createGcsService, createInMemoryGcsService } from './createGcsService';
+export {
+  createGcsBucket,
+  createGcsService,
+  createInMemoryGcsService,
+} from './createGcsService';
+export { readGcsCredentials } from './credentials';
+export type { GcsCredentials } from './credentials';
 export { ObjectTooLargeError } from './errors';
 export {
   readGcsConfig,
