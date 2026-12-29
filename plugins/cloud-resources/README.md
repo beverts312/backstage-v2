@@ -40,7 +40,7 @@ see the [field reference](docs/field-reference.md). The catalog must allow the
 
 ## Entity cards
 
-Three cards go on the catalog entity overview. Each is filtered to cloud
+These cards go on the catalog entity overview. Each is filtered to cloud
 resources, so other resources keep the default page. Like any entity card,
 they can be moved or hidden in `app-config.yaml`.
 
@@ -49,6 +49,24 @@ they can be moved or hidden in `app-config.yaml`.
 | `entity-card:cloud-resources/overview`          | Vendor, account, region, environment, ID and a console link. The link comes from the vendor registry and falls back to the first `metadata.links` entry. |
 | `entity-card:cloud-resources/details`           | The fields specific to the type, such as a certificate's expiry or a database's engine and version.                                                      |
 | `entity-card:cloud-resources/related-resources` | Lives in, contains, depends on and used by, from the catalog relations.                                                                                  |
+
+### Neighborhood card
+
+`entity-card:cloud-resources/neighborhood` is a small diagram of what is right
+next to a resource, or to a system or component that uses resources directly,
+with a link to the [full diagram](#system-diagram). It is **off by default**.
+Turn it on in `app-config.yaml`. Cards that are listed there come before the
+others:
+
+```yaml
+app:
+  extensions:
+    - entity-card:cloud-resources/neighborhood
+```
+
+It shows at most 10 neighbors, and says how many there are. The account isn't
+one of them. `account` and `network` resources don't have the card, as they have
+a [topology](#topology).
 
 ## Account page and vendor filter
 

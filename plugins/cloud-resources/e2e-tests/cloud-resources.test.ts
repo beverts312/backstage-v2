@@ -43,7 +43,9 @@ test.describe('cloud resources', () => {
       page.getByRole('link', { name: 'aws-prod' }).first(),
     ).toBeVisible();
     await expect(page.getByText('Depends on')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'prod-vpc' })).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'prod-vpc', exact: true }),
+    ).toBeVisible();
   });
 
   test('other vendors use their own terms and links', async ({ page }) => {
@@ -171,6 +173,28 @@ test.describe('cloud resources', () => {
 
     await diagram.getByRole('link', { name: /^orders-db,/ }).click();
     await expect(page).toHaveURL(/\/resource\/orders-db$/);
+  });
+
+  test('the neighborhood card leads to the full diagram', async ({ page }) => {
+    await signInAs(page, 'Bob Reader', resourcePath('order-handler'));
+
+    // On in the dev app's config, as it is off by default.
+    const card = page.getByRole('group', {
+      name: 'Neighborhood of order-handler',
+    });
+    await expect(
+      card.getByRole('link', { name: /^order-events,/ }),
+    ).toBeVisible();
+    // Two steps away.
+    await expect(
+      card.getByRole('link', { name: /^order-events-dlq,/ }),
+    ).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Open full diagram' }).click();
+    await expect(page).toHaveURL(/\/resource\/order-handler\/diagram$/);
+    await expect(
+      page.getByRole('group', { name: 'Diagram of order-handler' }),
+    ).toBeVisible();
   });
 
   test('an account lists its child accounts', async ({ page }) => {
