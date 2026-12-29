@@ -204,6 +204,70 @@ it can reach the media stores, but has no token for GitHub or a cloud account.
 - A file that can't be read isn't tried again. Other problems, such as a store that can't
   be reached, are tried four times in about ten minutes.
 
+## Profile search
+
+A third worker, in [sherlock-worker](sherlock-worker), looks for usernames on 41 social
+sites with [Sherlock](https://github.com/sherlock-project/sherlock). It is for the
+contacts plugin, and in Python, as Sherlock is. It asks many sites and reads what they
+answer, so it is apart from the others and has no credentials.
+
+1. In `.env`, set `COMPOSE_PROFILES=sherlock`, or `media,sherlock` for both.
+2. Run `docker compose up -d --build`.
+
+Run it from a home network. Sites block data centers and VPNs more.
+
+`findProfilesWorkflow`, on the task queue `sherlock`, changes nothing:
+
+```json
+{ "usernames": ["example"], "sites": ["GitHub", "YouTube"] }
+```
+
+`usernames` has at most 5. Without `sites`, it searches all those in
+[sites.json](sherlock-worker/sherlock_worker/sites.json). The result has every username
+and site:
+
+```json
+{
+  "results": [
+    {
+      "username": "example",
+      "site": "GitHub",
+      "status": "found",
+      "url": "https://www.github.com/example",
+      "reason": null
+    },
+    {
+      "username": "example",
+      "site": "YouTube",
+      "status": "unknown",
+      "url": null,
+      "reason": "blocked"
+    }
+  ]
+}
+```
+
+- `status` is `found`, `not-found` or `unknown`. For `unknown`, `reason` is `blocked`,
+  `failed`, `timeout` or `unsupported-site`, which isn't in `sites.json`.
+- **A profile that was found may be someone else's.** It only means that somebody has that
+  username.
+- One site failing doesn't fail the search. After 5 minutes, sites that haven't answered
+  are `unknown`.
+- The query `progress` returns how many checks are `done`, and the `total`. The workflow
+  can be cancelled.
+- Don't put the name of a person in the workflow ID. The usernames and results are in
+  Temporal until it deletes the run, and `temporal.admins` can see them.
+
+| Setting in `.env` | Default |                                                                    |
+| ----------------- | ------- | ------------------------------------------------------------------ |
+| `SHERLOCK_JOBS`   | `10`    | How many sites to check at the same time                           |
+| `SHERLOCK_FAKE`   | `false` | `true` returns made-up results, without asking any site. For tests |
+
+The sites are a fixed copy from Sherlock's list, so results only change with a commit. To
+update it, run `uv run scripts/update_sites.py` in `sherlock-worker`, and review the
+changes. [#388](https://github.com/beverts312/backstage-v2/issues/388) says how the sites
+were chosen, and why some are missing.
+
 ## Adding jobs
 
 **An action** is enough for one step in one repo. Write a `RepoAction` like
@@ -268,6 +332,15 @@ yarn workspace @internal/temporal-media-worker bundle
 
 The tests download a Temporal server. For those of the media worker, `TEMPORAL_CLI_PATH`
 can be a `temporal` that you have already.
+
+The Sherlock worker needs [uv](https://docs.astral.sh/uv/) instead of Yarn. In
+`temporal/sherlock-worker`:
+
+```sh
+uv run pytest
+uv run ruff check . && uv run ruff format .
+SHERLOCK_FAKE=true uv run python -m sherlock_worker # with Temporal on localhost:7233
+```
 
 Upgrade the `@temporalio/*` packages together. Upgrade the server with
 `TEMPORAL_VERSION` in `docker-compose.yml`, one minor version at a time; the

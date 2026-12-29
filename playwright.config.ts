@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { resolve } from 'node:path';
 import { defineConfig } from '@playwright/test';
 import { generateProjects } from '@backstage/e2e-test-utils/playwright';
 
@@ -207,6 +208,33 @@ const SENSORS_SERVERS = [
   },
 ];
 
+/** The media plugin's, likewise, with a folder to scan that starts empty. */
+const MEDIA_PROJECT = '@beverts312/backstage-plugin-media';
+const MEDIA_E2E_CONFIG = '../../plugins/media/e2e-tests/app-config.yaml';
+const MEDIA_APP_URL = 'http://localhost:3014';
+// The tests put files in it, and find it by this variable.
+process.env.MEDIA_E2E_INBOX = resolve(
+  __dirname,
+  'node_modules/.cache/media-e2e-inbox',
+);
+
+/** Needs no credentials or other servers, so CI starts it too. */
+const MEDIA_SERVERS = [
+  {
+    // An empty folder looks like a disk that isn't mounted, so it gets a file.
+    command: `rm -rf "$MEDIA_E2E_INBOX" && mkdir -p "$MEDIA_E2E_INBOX" && touch "$MEDIA_E2E_INBOX/.keep" && yarn workspace dev-backend start --config ${MEDIA_E2E_CONFIG}`,
+    port: 7021,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+  {
+    command: `yarn workspace ${MEDIA_PROJECT} start --config e2e-tests/app-config.yaml`,
+    url: MEDIA_APP_URL,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+];
+
 /** The temporal plugin's, likewise, with its own Temporal server and worker. */
 const TEMPORAL_PROJECT = '@beverts312/backstage-plugin-temporal';
 const TEMPORAL_E2E_CONFIG = '../../plugins/temporal/e2e-tests/app-config.yaml';
@@ -237,7 +265,7 @@ const TEMPORAL_SERVERS = [
 ];
 
 /**
- * `E2E_ONLY=cloud-resources`, `hue`, `govee`, `nest`, `places`, `security`,
+ * `E2E_ONLY=cloud-resources`, `hue`, `govee`, `media`, `nest`, `places`, `security`,
  * `sensors`, `temporal` or `ubiquiti` starts only what that plugin's tests need, e.g. in CI. Run them
  * with `--project` and the plugin's package name.
  */
@@ -249,6 +277,8 @@ function webServers<T>(all: T[]) {
       return HUE_SERVERS;
     case 'govee':
       return GOVEE_SERVERS;
+    case 'media':
+      return MEDIA_SERVERS;
     case 'nest':
       return NEST_SERVERS;
     case 'places':
@@ -276,6 +306,7 @@ const DEV_APP_URLS: Record<string, string> = {
   [PAGES_PROJECT]: process.env.PLAYWRIGHT_PAGES_URL ?? PAGES_APP_URL,
   [HUE_PROJECT]: process.env.PLAYWRIGHT_HUE_URL ?? HUE_APP_URL,
   [GOVEE_PROJECT]: process.env.PLAYWRIGHT_GOVEE_URL ?? GOVEE_APP_URL,
+  [MEDIA_PROJECT]: process.env.PLAYWRIGHT_MEDIA_URL ?? MEDIA_APP_URL,
   [NEST_PROJECT]: process.env.PLAYWRIGHT_NEST_URL ?? NEST_APP_URL,
   [PLACES_PROJECT]: process.env.PLAYWRIGHT_PLACES_URL ?? PLACES_APP_URL,
   [SECURITY_PROJECT]: process.env.PLAYWRIGHT_SECURITY_URL ?? SECURITY_APP_URL,
@@ -359,6 +390,7 @@ export default defineConfig({
     ...CLOUD_RESOURCES_SERVERS,
     ...HUE_SERVERS,
     ...GOVEE_SERVERS,
+    ...MEDIA_SERVERS,
     ...NEST_SERVERS,
     ...PLACES_SERVERS,
     ...SECURITY_SERVERS,

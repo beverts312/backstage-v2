@@ -299,16 +299,16 @@ async function checkPower(connection, info) {
     (Date.UTC(year, month - 1, mday, hour, min, sec) - Date.now()) / 1000,
   );
   // One at a time, as some devices have little memory for a reply.
-  const stat = async (command, args) => {
+  const stat = async (name, args) => {
     const reply = await connection.ask({
       ...targets[0],
-      emeter: { [command]: args },
+      emeter: { [name]: args },
     });
     const {
       day_list: days,
       month_list: months,
       err_code,
-    } = reply.emeter?.[command] ?? {};
+    } = reply.emeter?.[name] ?? {};
     const list = days ?? months ?? [];
     return {
       errorCode: err_code,

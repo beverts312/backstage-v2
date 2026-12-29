@@ -6059,6 +6059,46 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-kasa-backend@workspace:plugins/kasa-backend":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-kasa-backend@workspace:plugins/kasa-backend"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config": "npm:^1.3.11"
+    "@backstage/errors": "npm:^1.4.0"
+    "@backstage/plugin-permission-common": "npm:^0.9.13"
+    "@beverts312/backstage-plugin-kasa-common": "workspace:^"
+    "@beverts312/backstage-plugin-kasa-node": "workspace:^"
+  languageName: unknown
+  linkType: soft
+
+"@beverts312/backstage-plugin-kasa-common@workspace:^, @beverts312/backstage-plugin-kasa-common@workspace:plugins/kasa-common":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-kasa-common@workspace:plugins/kasa-common"
+  dependencies:
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/errors": "npm:^1.4.0"
+    "@backstage/plugin-permission-common": "npm:^0.9.13"
+  languageName: unknown
+  linkType: soft
+
+"@beverts312/backstage-plugin-kasa-node@workspace:^, @beverts312/backstage-plugin-kasa-node@workspace:plugins/kasa-node":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-kasa-node@workspace:plugins/kasa-node"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config": "npm:^1.3.11"
+    "@backstage/errors": "npm:^1.4.0"
+    "@backstage/types": "npm:^1.2.2"
+    "@beverts312/backstage-plugin-kasa-common": "workspace:^"
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-lights-common@workspace:^, @beverts312/backstage-plugin-lights-common@workspace:plugins/lights-common":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-lights-common@workspace:plugins/lights-common"
@@ -6220,6 +6260,7 @@ __metadata:
     "@backstage/plugin-permission-react": "npm:^0.5.7"
     "@backstage/ui": "npm:^0.20.0"
     "@beverts312/backstage-plugin-media-common": "workspace:^"
+    "@playwright/test": "npm:^1.32.3"
     "@remixicon/react": "npm:^4.6.0"
     "@testing-library/dom": "npm:^10.0.0"
     "@testing-library/jest-dom": "npm:^6.0.0"
@@ -8499,6 +8540,7 @@ __metadata:
     "@beverts312/backstage-plugin-glossary-common": "workspace:^"
     "@beverts312/backstage-plugin-govee-common": "workspace:^"
     "@beverts312/backstage-plugin-hue-common": "workspace:^"
+    "@beverts312/backstage-plugin-kasa-common": "workspace:^"
     "@beverts312/backstage-plugin-media-common": "workspace:^"
     "@beverts312/backstage-plugin-nest-common": "workspace:^"
     "@beverts312/backstage-plugin-pages-backend": "workspace:^"
@@ -20806,6 +20848,7 @@ __metadata:
     "@beverts312/backstage-plugin-govee-node": "workspace:^"
     "@beverts312/backstage-plugin-hue-backend": "workspace:^"
     "@beverts312/backstage-plugin-hue-node": "workspace:^"
+    "@beverts312/backstage-plugin-kasa-node": "workspace:^"
     "@beverts312/backstage-plugin-media-backend": "workspace:^"
     "@beverts312/backstage-plugin-media-common": "workspace:^"
     "@beverts312/backstage-plugin-nest-backend": "workspace:^"

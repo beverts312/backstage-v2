@@ -159,6 +159,31 @@ services:
     cpus: ${MEDIA_CPUS:-2}
     mem_limit: ${MEDIA_MEMORY:-2g}
 
+  # Finds social profiles by username, with Sherlock. Only with
+  # COMPOSE_PROFILES=sherlock; see "Profile search" in README.md. It asks many sites, so
+  # it has no credentials and no files of this stack.
+  sherlock-worker:
+    profiles: [sherlock]
+    build:
+      context: sherlock-worker
+    image: backstage-sherlock-worker:local
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 40s
+    depends_on:
+      namespace:
+        condition: service_completed_successfully
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      SHERLOCK_JOBS: ${SHERLOCK_JOBS:-10}
+      SHERLOCK_FAKE: ${SHERLOCK_FAKE:-false}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    cpus: 1
+    mem_limit: 1g
+
 volumes:
   postgres-data:
   media-work:

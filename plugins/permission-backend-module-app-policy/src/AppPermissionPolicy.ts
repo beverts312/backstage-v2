@@ -15,6 +15,7 @@ import { contactsPolicy } from './contactsPolicy';
 import { glossaryPolicy } from './glossaryPolicy';
 import { goveePolicy } from './goveePolicy';
 import { huePolicy } from './huePolicy';
+import { kasaPolicy } from './kasaPolicy';
 import { mediaPolicy } from './mediaPolicy';
 import { nestPolicy } from './nestPolicy';
 import { pagesPolicy } from './pagesPolicy';
@@ -67,6 +68,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
     scaffolder: scaffolderPolicy,
     hue: huePolicy,
     govee: goveePolicy,
+    kasa: kasaPolicy,
     media: mediaPolicy,
     nest: nestPolicy,
     security: securityPolicy,

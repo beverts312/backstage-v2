@@ -1,0 +1,47 @@
+# Layered over the dev app's and dev backend's config by the root
+# playwright.config.ts, so the e2e tests have their own ports and never reuse
+# a running `yarn start` (or the other plugins' e2e servers).
+app:
+  baseUrl: http://localhost:3014
+backend:
+  baseUrl: http://localhost:7021
+  listen:
+    port: 7021
+  cors:
+    origin: http://localhost:3014
+
+media:
+  # The same as in packages/dev-backend/app-config.yaml, and one to scan.
+  stores:
+    - name: nas
+      type: file
+      root: ${DEV_BACKEND_MEDIA_ROOT}
+    - name: s3
+      type: s3
+      bucket: example-media
+    - name: gcs
+      type: gcs
+      bucket: example-media
+    - name: inbox
+      type: file
+      # An empty folder, which playwright.config.ts makes.
+      root: ${MEDIA_E2E_INBOX}
+  ingest:
+    - id: inbox
+      store: inbox
+      layout: folder
+      defaults:
+        owner: group:default/sre
+      writeTo: { type: sidecar }
+      schedule:
+        frequency: { seconds: 5 }
+        timeout: { minutes: 1 }
+        initialDelay: { seconds: 5 }
+
+# The same fake GitHub as packages/dev-backend/app-config.yaml, on this backend's
+# port. It is served by the dev backend itself, and has the example assets.
+integrations:
+  github:
+    - host: github.example
+      apiBaseUrl: http://localhost:7021/fixtures/github
+      token: fake-token

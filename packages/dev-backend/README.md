@@ -17,11 +17,11 @@ Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`
 
 `examples/org.yaml` is loaded into the catalog:
 
-| User                 | Groups                                                                                                                                                                                                                            | In the glossary                                 | In the calendar                                    | In pages                                                             | With Hue and Govee lights, and Nest                                      | With UniFi networks                                            | With sensors                                   | With contacts                                         |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------- |
-| `user:default/admin` | `glossary-admins`, `calendar-admins`, `contacts-admins`, `pages-admins`, `hue-admins`, `govee-admins`, `media-admins`, `nest-admins`, `security-admins`, `sensors-admins`, `storage-admins`, `temporal-admins`, `ubiquiti-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             | an admin (`hue.admins`, `govee.admins`, `nest.admins`), may control them | an admin (`ubiquiti.admins`), may also import and associate    | an admin (`sensors.admins`), may see readings  | an admin (`contacts.admins`), may see and change them |
-| `user:default/alice` | `sre`, `contacts-readers`, `sensors-readers`, `temporal-readers`, `ubiquiti-readers`                                                                                                                                              | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | may only see them                                                        | a reader (`ubiquiti.readers`), may see live status and clients | a reader (`sensors.readers`), may see readings | a reader (`contacts.readers`), may see them           |
-| `user:default/bob`   | none                                                                                                                                                                                                                              | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                                                        | may only see what is in the catalog                            | may only see what is in the catalog            | can't see that there are any                          |
+| User                 | Groups                                                                                                                                                                                                                                           | In the glossary                                 | In the calendar                                    | In pages                                                             | With Hue and Govee lights, Nest and Kasa                                                | With UniFi networks                                            | With sensors                                   | With contacts                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------- |
+| `user:default/admin` | `glossary-admins`, `calendar-admins`, `contacts-admins`, `pages-admins`, `hue-admins`, `govee-admins`, `kasa-admins`, `media-admins`, `nest-admins`, `security-admins`, `sensors-admins`, `storage-admins`, `temporal-admins`, `ubiquiti-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             | an admin (`hue.admins`, `govee.admins`, `nest.admins`, `kasa.admins`), may control them | an admin (`ubiquiti.admins`), may also import and associate    | an admin (`sensors.admins`), may see readings  | an admin (`contacts.admins`), may see and change them |
+| `user:default/alice` | `sre`, `contacts-readers`, `sensors-readers`, `temporal-readers`, `ubiquiti-readers`                                                                                                                                                             | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | may only see them                                                                       | a reader (`ubiquiti.readers`), may see live status and clients | a reader (`sensors.readers`), may see readings | a reader (`contacts.readers`), may see them           |
+| `user:default/bob`   | none                                                                                                                                                                                                                                             | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                                                                       | may only see what is in the catalog                            | may only see what is in the catalog            | can't see that there are any                          |
 
 `examples/catalog.yaml` adds the `developer-portal`, `payments` and `storefront`
 systems and their components, and the `status-page` component. Some example
@@ -224,6 +224,24 @@ curl -H 'Govee-API-Key: fake-api-key' \
   -d '{"requestId":"1","payload":{"sku":"H6000","device":"AA:BB:CC:DD:EE:FF:00:03","capability":{"type":"devices.capabilities.on_off","instance":"powerSwitch","value":1}}}' \
   http://localhost:7007/fixtures/govee/router/api/v1/device/control
 ```
+
+## Fake Kasa devices
+
+Fake TP-Link Kasa devices run at the ports in `kasa.hosts` in `app-config.yaml`.
+They are described in
+[kasa-node](../../plugins/kasa-node/README.md#without-devices), and start over when
+the backend does. Nothing in Backstage shows them yet.
+
+This turns on the second outlet of the strip, as if at the strip itself. The
+others are `plug`, `switch`, `dimmer` and `offline`:
+
+```sh
+curl -X PATCH -H 'Content-Type: application/json' -d '{"on":true,"outlet":2}' \
+  http://localhost:7007/fixtures/kasa/strip
+```
+
+It also takes `brightness`, for the dimmer, and `online`, which is as if the device
+was plugged in or out.
 
 ## Fake Nest account
 

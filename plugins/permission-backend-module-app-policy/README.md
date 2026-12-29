@@ -31,6 +31,9 @@ hue:
 govee:
   admins:
     - group:default/home
+kasa:
+  admins:
+    - group:default/home
 media:
   admins:
     - group:default/admins
@@ -134,15 +137,17 @@ global:
   [catalog-backend-module-media](../catalog-backend-module-media/README.md), which has
   the rule for assets. Without it, every request to the catalog fails.
 
-- `hue.*`, `govee.*` and `nest.*`:
+- `hue.*`, `govee.*`, `nest.*` and `kasa.*`:
 
-  | permission                                                       | admin | signed-in user | no user |
-  | ---------------------------------------------------------------- | ----- | -------------- | ------- |
-  | `hue.state.read`, `govee.state.read`, `nest.state.read`          | allow | allow          | deny    |
-  | `hue.state.control`, `govee.state.control`, `nest.state.control` | allow | deny           | deny    |
+  | permission                                                                             | admin | signed-in user | no user |
+  | -------------------------------------------------------------------------------------- | ----- | -------------- | ------- |
+  | `hue.state.read`, `govee.state.read`, `nest.state.read`, `kasa.state.read`             | allow | allow          | deny    |
+  | `hue.state.control`, `govee.state.control`, `nest.state.control`, `kasa.state.control` | allow | deny           | deny    |
 
   Each has its own admins. Without them, nobody can control those
-  lights or thermostats. Their state can hint at whether someone is home, so think
+  lights, thermostats or devices. Nobody can switch the devices in
+  [`kasa.protected`](../kasa-node/README.md#protecting-devices), not even admins. The
+  state of all these can hint at whether someone is home, so think
   about who can sign in.
 
 - `security.*`:

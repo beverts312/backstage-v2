@@ -1,0 +1,43 @@
+name: Sherlock worker
+
+on:
+  pull_request:
+    paths: &paths
+      - 'temporal/sherlock-worker/**'
+      - '.github/workflows/sherlock-worker.yml'
+  push:
+    branches: [main]
+    paths: *paths
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: temporal/sherlock-worker
+    steps:
+      - uses: actions/checkout@v4
+
+      # The version in the Dockerfile.
+      - name: Install uv
+        run: pipx install uv==0.11.32
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check . && uv run ruff format --check .
+
+      - name: Test
+        run: uv run pytest
+
+      - name: Build the image
+        run: docker build .

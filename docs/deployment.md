@@ -44,7 +44,12 @@ These are optional, and go in `BACKSTAGE_EXTRA_ARGS`:
 | `app-config.techdocs.yaml`    | Reads documentation from Google Cloud Storage; see [TechDocs](techdocs.md)                        |
 | `app-config.gcs-catalog.yaml` | Adds entities from a Google Cloud Storage bucket; see [Entities from a bucket](bucket-catalog.md) |
 | `app-config.temporal.yaml`    | Connects to the Temporal stack on the same machine                                                |
-| `local/app-config.local.yaml` | Settings of this machine only, such as a Hue bridge                                               |
+| `local/app-config.local.yaml` | Settings of this machine only, such as a Hue bridge or [media stores](media.md)                   |
+
+## Media
+
+`MEDIA_FOLDER` in `deploy/.env` gives Backstage a folder of the machine, as `/media`. It
+can write there. [Media assets](media.md) has the rest.
 
 ## Secrets
 
