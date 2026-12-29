@@ -23,14 +23,20 @@ Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`
 | `user:default/alice` | `sre`, `temporal-readers`, `ubiquiti-readers`                                                                                                              | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | may only see them                                                        | a reader (`ubiquiti.readers`), may see live status and clients |
 | `user:default/bob`   | none                                                                                                                                                       | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                                                        | may only see what is in the catalog                            |
 
-`examples/catalog.yaml` adds the `developer-portal` and `payments` systems
-and the `payments-api`, `payments-worker` and `status-page` components. Some
-example events are about them, and they depend on some of the cloud resources.
+`examples/catalog.yaml` adds the `developer-portal`, `payments` and `storefront`
+systems and their components, and the `status-page` component. Some example
+events are about them, and most depend on some of the cloud resources.
 
-`examples/cloud-resources.yaml` adds 33 cloud resources for the cloud
+`examples/cloud-resources.yaml` adds cloud resources for the cloud
 resources plugin: every type, across `aws`, `google`, `cloudflare` and
 `github`, with account hierarchies and references between them. A test
 (`src/seed/cloudResources.test.ts`) runs them through the catalog processor.
+
+The `storefront` system is there for the topology and diagrams: DNS, a CDN, a
+bucket, a load balancer, services on a cluster and their data, in an account
+and network of its own. Its network is peered with two others, in other
+accounts. Start at `/catalog/default/system/storefront/diagram` or
+`/catalog/default/resource/storefront-vpc/topology`.
 
 `examples/places.yaml` adds a two-floor house with eight rooms, and things in
 them, including lights on the fake Hue bridge and of the fake Govee account below, and

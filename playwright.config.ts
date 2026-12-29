@@ -41,6 +41,22 @@ const CLOUD_RESOURCES_E2E_CONFIG =
   '../../plugins/cloud-resources/e2e-tests/app-config.yaml';
 const CLOUD_RESOURCES_APP_URL = 'http://localhost:3004';
 
+/** Needs no credentials or other servers, so CI starts it too. */
+const CLOUD_RESOURCES_SERVERS = [
+  {
+    command: `yarn workspace dev-backend start --config ${CLOUD_RESOURCES_E2E_CONFIG}`,
+    port: 7011,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+  {
+    command: `yarn workspace ${CLOUD_RESOURCES_PROJECT} start --config e2e-tests/app-config.yaml`,
+    url: CLOUD_RESOURCES_APP_URL,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+];
+
 /** The pages plugin's, likewise, with its own dev backend. */
 const PAGES_PROJECT = '@beverts312/backstage-plugin-pages';
 const PAGES_E2E_CONFIG = '../../plugins/pages/e2e-tests/app-config.yaml';
@@ -158,11 +174,13 @@ const TEMPORAL_SERVERS = [
 ];
 
 /**
- * `E2E_ONLY=hue`, `govee`, `places`, `temporal` or `ubiquiti` starts only what that plugin's tests
- * need, e.g. in CI. Run them with `--project` and the plugin's package name.
+ * `E2E_ONLY=cloud-resources`, `hue`, `govee`, `places`, `temporal` or
+ * `ubiquiti` starts only what that plugin's tests need, e.g. in CI. Run them with `--project` and the plugin's package name.
  */
 function webServers<T>(all: T[]) {
   switch (process.env.E2E_ONLY) {
+    case 'cloud-resources':
+      return CLOUD_RESOURCES_SERVERS;
     case 'hue':
       return HUE_SERVERS;
     case 'govee':
@@ -254,18 +272,6 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command: `yarn workspace dev-backend start --config ${CLOUD_RESOURCES_E2E_CONFIG}`,
-      port: 7011,
-      reuseExistingServer: true,
-      timeout: 120_000,
-    },
-    {
-      command: `yarn workspace ${CLOUD_RESOURCES_PROJECT} start --config e2e-tests/app-config.yaml`,
-      url: CLOUD_RESOURCES_APP_URL,
-      reuseExistingServer: true,
-      timeout: 120_000,
-    },
-    {
       command: `yarn workspace dev-backend start --config ${PAGES_E2E_CONFIG}`,
       port: 7012,
       reuseExistingServer: true,
@@ -277,6 +283,7 @@ export default defineConfig({
       reuseExistingServer: true,
       timeout: 120_000,
     },
+    ...CLOUD_RESOURCES_SERVERS,
     ...HUE_SERVERS,
     ...GOVEE_SERVERS,
     ...PLACES_SERVERS,

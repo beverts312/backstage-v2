@@ -131,4 +131,6 @@ See [how diagrams are drawn](docs/diagram-rendering.md) for why it works this wa
 
 ## Development
 
-Run `yarn start` in this package to serve the plugin on its own.
+Run `yarn start` in this package to serve the plugin on its own, with `yarn start`
+in `packages/dev-backend` alongside for example resources. The `storefront`
+system and `storefront-vpc` network have the most to draw.

@@ -71,6 +71,44 @@ spec:
   dependsOn:
     - resource:default/prod-assets
 ---
+# On cloud resources of its own, in an account and network of its own.
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: storefront
+  title: Storefront
+  description: The web shop.
+spec:
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: storefront-web
+  title: Storefront web
+  description: The pages of the shop.
+spec:
+  type: website
+  lifecycle: production
+  owner: group:default/platform
+  system: storefront
+  dependsOn:
+    - resource:default/storefront-web
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: storefront-checkout
+  title: Storefront checkout
+  description: Takes orders in the shop.
+spec:
+  type: service
+  lifecycle: production
+  owner: group:default/platform
+  system: storefront
+  dependsOn:
+    - resource:default/storefront-checkout
+---
 # The sample worker of plugins/scaffolder-backend-module-temporal, for the
 # TemporalWorkflowPicker field.
 apiVersion: backstage.io/v1alpha1
