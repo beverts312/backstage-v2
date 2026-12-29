@@ -40,7 +40,8 @@
     ],
     [
       "@beverts312/backstage-plugin-catalog-backend-module-media",
-      "@beverts312/backstage-plugin-media-common"
+      "@beverts312/backstage-plugin-media-common",
+      "@beverts312/backstage-plugin-media-node"
     ],
     [
       "@beverts312/backstage-plugin-rss",

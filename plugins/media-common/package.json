@@ -20,7 +20,8 @@
     "role": "common-library",
     "pluginId": "media",
     "pluginPackages": [
-      "@beverts312/backstage-plugin-media-common"
+      "@beverts312/backstage-plugin-media-common",
+      "@beverts312/backstage-plugin-media-node"
     ]
   },
   "sideEffects": false,

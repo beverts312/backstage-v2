@@ -34,16 +34,16 @@ The title, description and tags are in `metadata`, as for any entity.
 
 ### Files
 
-| Field             |                                                                                                |
-| ----------------- | ---------------------------------------------------------------------------------------------- |
-| `role`            | Required. `original`, `mezzanine`, `proxy`, `thumbnail`, `captions` or `other`.                |
-| `label`           | Tells files with the same role apart, such as `720p`. Required for `other`.                    |
-| `store`           | Required. The name of a store, with only `a-z`, `0-9` and `-`. Never a URL or bucket.          |
-| `path`            | Required. Where the file is in the store, without a leading `/`, and with no `.` or `..` part. |
-| `mimeType`        | Required. Without parameters, such as `video/mp4`. A thumbnail has to be an image.             |
-| `size`            | In bytes.                                                                                      |
-| `width`, `height` | In pixels.                                                                                     |
-| `codec`           | Free text, such as `h264`.                                                                     |
+| Field             |                                                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `role`            | Required. `original`, `mezzanine`, `proxy`, `thumbnail`, `captions` or `other`.                                                |
+| `label`           | Tells files with the same role apart, such as `720p`. Required for `other`.                                                    |
+| `store`           | Required. The name of a [store](../media-node/README.md#configuration), with only `a-z`, `0-9` and `-`. Never a URL or bucket. |
+| `path`            | Required. Where the file is in the store, without a leading `/`, and with no `.` or `..` part.                                 |
+| `mimeType`        | Required. Without parameters, such as `video/mp4`. A thumbnail has to be an image.                                             |
+| `size`            | In bytes.                                                                                                                      |
+| `width`, `height` | In pixels.                                                                                                                     |
+| `codec`           | Free text, such as `h264`.                                                                                                     |
 
 A role can be there more than once, but not the same file.
 
