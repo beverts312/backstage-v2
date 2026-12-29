@@ -1,14 +1,22 @@
 # kasa-backend
 
-The backend of the Kasa plugin. **It has no API yet**, and is neither published
-nor in the app's backend: that comes with
-[#393](https://github.com/beverts312/backstage-v2/issues/393). So far it has:
+The backend of the Kasa plugin: an API to see and switch TP-Link Kasa plugs, power
+strips, wall switches and dimmers, with permission checks, audit events and live
+updates. It talks to them over the local network, without TP-Link's cloud.
 
-- **Connections** to the Kasa devices in the catalog.
-- **Permissions**: `kasa.state.read` to see devices and whether they are on, and
-  `kasa.state.control` to switch and dim them.
-- **`KasaController`**: what the API will use. It checks those permissions, and
-  records changes.
+[kasa](../kasa/README.md) has the card for entity pages.
+
+## Installation
+
+```sh
+yarn --cwd packages/backend add @beverts312/backstage-plugin-kasa-backend
+```
+
+```ts
+// packages/backend/src/index.ts
+backend.add(import('@backstage/plugin-signals-backend'));
+backend.add(import('@beverts312/backstage-plugin-kasa-backend'));
+```
 
 ## Connecting devices
 
@@ -66,6 +74,9 @@ prevent accidents, and is no defense against people who may edit the catalog.
 
 ## Who may do what
 
+`kasa.state.read` is to see devices and whether they are on, and
+`kasa.state.control` to switch and dim them.
+
 The app's
 [permission policy](../permission-backend-module-app-policy/README.md) lets
 signed-in users see devices, and only `kasa.admins` control them:
@@ -79,6 +90,44 @@ kasa:
 With no `kasa.admins`, nobody can control devices. Static tokens never can, as only
 users may. Admins can't switch
 [protected devices](#protecting-devices) either.
+
+## API
+
+| Method and path                            | Permission           | Does                         |
+| ------------------------------------------ | -------------------- | ---------------------------- |
+| `GET /devices`                             | `kasa.state.read`    | Every device, with its state |
+| `GET /devices/{kind}/{namespace}/{name}`   | `kasa.state.read`    | One device, by its entity    |
+| `PATCH /devices/{kind}/{namespace}/{name}` | `kasa.state.control` | Switch or dim a device       |
+
+This turns on the second outlet of a strip. Without `outlet`, it is all of them:
+
+```sh
+curl -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"on": true, "outlet": 2}' \
+  http://localhost:7007/api/kasa/devices/resource/default/desk-strip
+```
+
+A dimmer also takes `brightness`, from 1 to 100, which turns it on. When something is
+wrong:
+
+| Status | When                                                               |
+| ------ | ------------------------------------------------------------------ |
+| 400    | The device can't do it. Says why                                   |
+| 403    | You may not switch devices, or this one is protected. Says which   |
+| 404    | No entity with that name is a Kasa device                          |
+| 502    | The device refused, or the connection was lost and it did not work |
+| 503    | The device can't be reached. The log says why, with its address    |
+
+The spec is in `src/schema/openapi.yaml`. After changing it, run `yarn generate`
+to update the server types here and the client in
+`@beverts312/backstage-plugin-kasa-common`.
+
+## Live updates
+
+When devices change, are added or go away, there is a signal on the channel `kasa`:
+`{ "entityRefs": ["resource:default/desk-strip"] }`. Everyone who is signed in gets it,
+so it doesn't say what changed: ask the API. A change made at the wall shows after the
+next poll, within 10 seconds unless `kasa.pollInterval` says otherwise.
 
 ## Audit events
 

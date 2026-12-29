@@ -20,6 +20,7 @@
     "role": "common-library",
     "pluginId": "kasa",
     "pluginPackages": [
+      "@beverts312/backstage-plugin-kasa",
       "@beverts312/backstage-plugin-kasa-backend",
       "@beverts312/backstage-plugin-kasa-common",
       "@beverts312/backstage-plugin-kasa-node"
@@ -37,7 +38,9 @@
   "dependencies": {
     "@backstage/catalog-model": "^1.10.3",
     "@backstage/errors": "^1.4.0",
-    "@backstage/plugin-permission-common": "^0.9.13"
+    "@backstage/plugin-permission-common": "^0.9.13",
+    "cross-fetch": "^4.1.0",
+    "uri-template": "^2.0.0"
   },
   "devDependencies": {
     "@backstage/cli": "^0.36.8"

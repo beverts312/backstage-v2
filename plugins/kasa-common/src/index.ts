@@ -1,9 +1,13 @@
 /**
  * Common types, validation and entity helpers for the Kasa plugin.
  *
+ * The API client is generated from the OpenAPI spec in
+ * `@beverts312/backstage-plugin-kasa-backend`; run `yarn generate` in that
+ * package after changing it.
+ *
  * @packageDocumentation
  */
-export { KASA_PLUGIN_ID } from './constants';
+export { KASA_PLUGIN_ID, KASA_SIGNALS_CHANNEL } from './constants';
 export {
   isKasaDevice,
   KASA_DEVICE_ANNOTATION,
@@ -22,3 +26,5 @@ export type {
   KasaOutlet,
   KasaStateChange,
 } from './types';
+export { DefaultApiClient } from './schema/openapi';
+export type { KasaDeviceList } from './schema/openapi';
