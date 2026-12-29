@@ -61,6 +61,12 @@
       "@beverts312/backstage-plugin-s3-node"
     ],
     [
+      "@beverts312/backstage-plugin-storage",
+      "@beverts312/backstage-plugin-storage-backend",
+      "@beverts312/backstage-plugin-storage-common",
+      "@beverts312/backstage-plugin-storage-node"
+    ],
+    [
       "@beverts312/backstage-plugin-cloud-resources-import",
       "@beverts312/backstage-plugin-cloud-resources-import-aws",
       "@beverts312/backstage-plugin-cloud-resources-import-cloudflare",
@@ -87,6 +93,12 @@
       "@beverts312/backstage-plugin-nest-common",
       "@beverts312/backstage-plugin-nest-node",
       "@beverts312/backstage-plugin-sensors-backend-module-nest"
+    ],
+    [
+      "@beverts312/backstage-plugin-kasa",
+      "@beverts312/backstage-plugin-kasa-backend",
+      "@beverts312/backstage-plugin-kasa-common",
+      "@beverts312/backstage-plugin-kasa-node"
     ],
     [
       "@beverts312/backstage-plugin-lights",

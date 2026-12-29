@@ -1,4 +1,14 @@
 export interface Config {
+  global?: {
+    storage?: {
+      /**
+       * User or group entity refs whose members may list, download, upload and
+       * delete the objects of every S3 and Cloud Storage bucket in the catalog.
+       * Nobody may by default.
+       */
+      admin?: string[];
+    };
+  };
   pages?: {
     /**
      * Group entity refs whose members may do anything with any page.
@@ -42,6 +52,14 @@ export interface Config {
     /**
      * User or group entity refs whose members may control Govee lights.
      * Every signed-in user may see their state.
+     */
+    admins?: string[];
+  };
+  kasa?: {
+    /**
+     * User or group entity refs whose members may control Kasa devices, except
+     * those with `kasa.beverts312.io/protected`. Every signed-in user may see
+     * their state.
      */
     admins?: string[];
   };

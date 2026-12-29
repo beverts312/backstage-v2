@@ -45,6 +45,7 @@
     "@beverts312/backstage-plugin-glossary-common": "workspace:^",
     "@beverts312/backstage-plugin-govee-common": "workspace:^",
     "@beverts312/backstage-plugin-hue-common": "workspace:^",
+    "@beverts312/backstage-plugin-kasa-common": "workspace:^",
     "@beverts312/backstage-plugin-media-common": "workspace:^",
     "@beverts312/backstage-plugin-nest-common": "workspace:^",
     "@beverts312/backstage-plugin-pages-backend": "workspace:^",
@@ -64,6 +65,7 @@
     "@backstage/plugin-scaffolder-backend": "^4.3.0",
     "@backstage/plugin-search-backend": "^2.1.9",
     "@backstage/plugin-search-backend-module-catalog": "^0.3.21",
+    "@beverts312/backstage-plugin-storage-common": "workspace:^",
     "@types/supertest": "^7.0.0",
     "supertest": "^7.0.0"
   },

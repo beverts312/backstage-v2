@@ -30,6 +30,11 @@ import {
   hueStateReadPermission,
 } from '@beverts312/backstage-plugin-hue-common';
 import {
+  kasaPermissions,
+  kasaStateControlPermission,
+  kasaStateReadPermission,
+} from '@beverts312/backstage-plugin-kasa-common';
+import {
   nestPermissions,
   nestStateControlPermission,
   nestStateReadPermission,
@@ -51,6 +56,7 @@ import {
   securityPolicyReadPermission,
   securityReportCreatePermission,
 } from '@beverts312/backstage-plugin-security-common';
+import { storagePermissions } from '@beverts312/backstage-plugin-storage-common';
 import {
   temporalNamespaceReadPermission,
   temporalPermissions,
@@ -288,6 +294,13 @@ describe.each([
     control: nestStateControlPermission,
     all: nestPermissions,
     otherPlugin: 'govee',
+  },
+  {
+    plugin: 'kasa',
+    read: kasaStateReadPermission,
+    control: kasaStateControlPermission,
+    all: kasaPermissions,
+    otherPlugin: 'nest',
   },
 ])('$plugin rules', ({ plugin, read, control, all, otherPlugin }) => {
   const ALLOW = { result: AuthorizeResult.ALLOW };
@@ -554,6 +567,46 @@ describe('sensors rules', () => {
     ['nothing is configured', {}],
     ['both lists are empty', { sensors: { readers: [], admins: [] } }],
     ['only other plugins have admins', { hue: { admins: [ADMINS, READERS] } }],
+  ])('denies everyone when %s', async (_, config) => {
+    expect(await decide(config)).toEqual([DENY, DENY, DENY, DENY]);
+  });
+});
+
+describe('storage rules', () => {
+  const { ALLOW, DENY } = AuthorizeResult;
+  /** The decisions for a user in the admin group, two other users and no user. */
+  const decide = async (config: object) =>
+    Promise.all(
+      [admin, teamMember, alice, undefined].map(async user => {
+        const results = await Promise.all(
+          storagePermissions.map(async permission => {
+            const policy = createPolicy(config);
+            return (await policy.handle({ permission }, user)).result;
+          }),
+        );
+        // Everyone may do all or nothing, so more than one is a mistake.
+        return [...new Set(results)].join(' and ');
+      }),
+    );
+
+  it('lets users in global.storage.admin do everything, by group or themselves', async () => {
+    expect(await decide({ global: { storage: { admin: [ADMINS] } } })).toEqual([
+      ALLOW,
+      DENY,
+      DENY,
+      DENY,
+    ]);
+    expect(
+      await decide({
+        global: { storage: { admin: ['user:default/alice', ADMINS] } },
+      }),
+    ).toEqual([ALLOW, DENY, ALLOW, DENY]);
+  });
+
+  it.each([
+    ['nothing is configured', {}],
+    ['the list is empty', { global: { storage: { admin: [] } } }],
+    ['only another setting has admins', { storage: { admins: [ADMINS] } }],
   ])('denies everyone when %s', async (_, config) => {
     expect(await decide(config)).toEqual([DENY, DENY, DENY, DENY]);
   });

@@ -31,6 +31,9 @@ hue:
 govee:
   admins:
     - group:default/home
+kasa:
+  admins:
+    - group:default/home
 media:
   admins:
     - group:default/admins
@@ -49,6 +52,15 @@ temporal:
 ubiquiti:
   admins:
     - group:default/home
+```
+
+Those of the storage plugin are in `global.storage.admin` instead:
+
+```yaml
+global:
+  storage:
+    admin:
+      - group:default/admins
 ```
 
 ## Rules
@@ -125,15 +137,17 @@ ubiquiti:
   [catalog-backend-module-media](../catalog-backend-module-media/README.md), which has
   the rule for assets. Without it, every request to the catalog fails.
 
-- `hue.*`, `govee.*` and `nest.*`:
+- `hue.*`, `govee.*`, `nest.*` and `kasa.*`:
 
-  | permission                                                       | admin | signed-in user | no user |
-  | ---------------------------------------------------------------- | ----- | -------------- | ------- |
-  | `hue.state.read`, `govee.state.read`, `nest.state.read`          | allow | allow          | deny    |
-  | `hue.state.control`, `govee.state.control`, `nest.state.control` | allow | deny           | deny    |
+  | permission                                                                             | admin | signed-in user | no user |
+  | -------------------------------------------------------------------------------------- | ----- | -------------- | ------- |
+  | `hue.state.read`, `govee.state.read`, `nest.state.read`, `kasa.state.read`             | allow | allow          | deny    |
+  | `hue.state.control`, `govee.state.control`, `nest.state.control`, `kasa.state.control` | allow | deny           | deny    |
 
   Each has its own admins. Without them, nobody can control those
-  lights or thermostats. Their state can hint at whether someone is home, so think
+  lights, thermostats or devices. Nobody can switch the devices in
+  [`kasa.beverts312.io/protected`](../kasa-backend/README.md#protecting-devices), not even admins. The
+  state of all these can hint at whether someone is home, so think
   about who can sign in.
 
 - `security.*`:
@@ -159,6 +173,16 @@ ubiquiti:
   Readers are the users and groups listed under `sensors.readers`. With neither
   setting, everything is denied, even to signed-in users: motion shows whether
   someone is home. Live updates only go to the same users and groups.
+
+- `storage.*`:
+
+  | permission                                                             | in `global.storage.admin` | anyone else |
+  | ---------------------------------------------------------------------- | ------------------------- | ----------- |
+  | `storage.object.read`, `storage.object.write`, `storage.object.delete` | allow                     | deny        |
+
+  Without that setting, everything is denied, even to signed-in users. It is for every
+  bucket in the catalog, so it goes around the rules for contacts and media assets whose
+  files are in one.
 
 - `temporal.*`:
 

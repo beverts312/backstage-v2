@@ -17,6 +17,9 @@ It needs [media-backend](../media-backend/README.md), which serves the files. Fo
 in buckets, also add the bucket's host to the
 [content security policy](../media-backend/README.md#content-security-policy), or they don't load.
 
+[Media assets](../../docs/media.md) goes through all of it for one deployment, from a bucket
+or folder to an asset that plays, with the permissions that a bucket needs.
+
 ## Browse
 
 `/media` shows the assets that you may see, as cards with their thumbnail, or an icon
@@ -66,3 +69,12 @@ Run `yarn start` here and in [packages/dev-backend](../../packages/dev-backend/R
 and sign in as one of its users. Add `?switch-user` to any URL to choose another.
 It has [example media](../../packages/dev-backend/README.md#example-media) of every type,
 including restricted and broken ones.
+
+The e2e tests also run in CI. To run only them, from the root directory:
+
+```bash
+E2E_ONLY=media yarn test:e2e --project=@beverts312/backstage-plugin-media
+```
+
+They put files in `node_modules/.cache/media-e2e-inbox`, which their dev backend scans
+and empties when it starts.

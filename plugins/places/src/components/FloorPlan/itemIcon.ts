@@ -35,7 +35,7 @@ const KINDS: Record<string, RemixiconComponentType> = {
 /** The first with a word that is in the entity's type is used. */
 const TYPES: [RegExp, RemixiconComponentType][] = [
   [/light|lamp/, RiLightbulbLine],
-  [/accessory|remote|switch/, RiRemoteControlLine],
+  [/accessory|remote|switch|dimmer/, RiRemoteControlLine],
   [/printer/, RiPrinterLine],
   [/router|access-point|network/, RiRouterLine],
   [/server|nas|storage/, RiServerLine],
@@ -50,7 +50,7 @@ const TYPES: [RegExp, RemixiconComponentType][] = [
   [/bed/, RiHotelBedLine],
   [/furniture|sofa|chair/, RiSofaLine],
   [/appliance|fridge/, RiFridgeLine],
-  [/plug|power/, RiPlugLine],
+  [/plug|power|outlet/, RiPlugLine],
 ];
 
 /** The icon for an entity, by its `spec.type` or else its kind. */

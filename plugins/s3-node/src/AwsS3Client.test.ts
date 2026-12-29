@@ -49,3 +49,26 @@ it('also refuses to write over an object when it uploads in parts', async () => 
   ]);
   expect(sent.at(-1)!.input).toMatchObject({ IfNoneMatch: '*' });
 });
+
+it('names the account that must own the bucket in every request', async () => {
+  const client = new S3Client({
+    region: 'eu-central-1',
+    credentials: { accessKeyId: 'a', secretAccessKey: 'b' },
+  });
+  const send = jest.spyOn(client, 'send').mockImplementation(async () => ({}));
+  const s3 = new AwsS3Client(client, { expectedBucketOwner: '123456789012' });
+  const object = { bucket: 'b', key: 'k' };
+  await s3.putObject({
+    ...object,
+    body: Buffer.from('x'),
+    contentType: 'text/plain',
+  });
+  await s3.headObject(object);
+  await s3.getObject(object);
+  await s3.deleteObject(object);
+  await s3.listObjects({ bucket: 'b', prefix: '' });
+  expect(send).toHaveBeenCalledTimes(5);
+  for (const [{ input }] of send.mock.calls) {
+    expect(input).toMatchObject({ ExpectedBucketOwner: '123456789012' });
+  }
+});

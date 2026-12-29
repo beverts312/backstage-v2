@@ -277,6 +277,13 @@ pages:
   #     frequency: { minutes: 30 }
   #     timeout: { minutes: 10 }
   #     initialDelay: { minutes: 1 }
+global:
+  storage:
+    # Users and groups who may list, download, upload and delete the objects of every
+    # S3 and Cloud Storage bucket in the catalog, on its page. That can include
+    # secrets, such as those in Terraform state. Nobody may by default. The backend
+    # also needs access itself; see docs/storage-browser.md.
+    admin: []
 glossary:
   admins: [group:default/admins]
 calendar:
@@ -311,6 +318,9 @@ media:
   # Assets are edited on their pages by a commit to the folder media of this repo.
   catalogRepo:
     url: https://github.com/beverts312/catalog
+kasa:
+  # Users and groups who may control Kasa devices, except protected ones.
+  admins: [group:default/admins]
 nest:
   # Users and groups who may control Nest thermostats.
   admins: [group:default/admins]

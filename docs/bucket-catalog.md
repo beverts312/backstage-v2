@@ -1,12 +1,12 @@
 # Entities from a bucket
 
 Besides GitHub, the catalog can read entities from YAML files in a private Google
-Cloud Storage bucket, `evertsenterprises-bs`. Backstage only reads the bucket. It
+Cloud Storage bucket, `evertsenterprises-catalog`. Backstage only reads the bucket. It
 looks every 10 minutes, so a file that is added, changed or deleted shows in the
 catalog soon after.
 
 ```text
-gs://evertsenterprises-bs/**/*.yaml ──> Backstage, every 10 minutes ──> catalog
+gs://evertsenterprises-catalog/**/*.yaml ──> Backstage, every 10 minutes ──> catalog
 ```
 
 Files can be in any folder, end in `.yaml` or `.yml`, and have several entities. They
@@ -20,10 +20,11 @@ project. Run it in the checkout that production runs from:
 
 ```sh
 project=ee-main-f6604 # or another project
-bucket=evertsenterprises-bs
+bucket=evertsenterprises-catalog
 reader=backstage-catalog-reader
 
-# The bucket. It can't be made public.
+# The bucket, which can't be made public. Ours is made with Terraform, so skip this
+# unless you use another one.
 gcloud storage buckets create "gs://$bucket" --project="$project" \
   --location=us-central1 --uniform-bucket-level-access --public-access-prevention
 
@@ -66,11 +67,11 @@ run it again.
    ```
 
    ```sh
-   gcloud storage cp example.yaml gs://evertsenterprises-bs/
+   gcloud storage cp example.yaml gs://evertsenterprises-catalog/
    ```
 
 4. Within 10 minutes it is at `/catalog/default/system/bucket-example`. The log has a
-   line for each scan, starting with `Scanned bucket evertsenterprises-bs`.
+   line for each scan, starting with `Scanned bucket evertsenterprises-catalog`.
 
 To replace the key, create a new one in the same place, run
 `./deploy/deploy-local.sh --recreate`, and then delete the old one in Google Cloud.

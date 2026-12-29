@@ -2,7 +2,7 @@
  * A backend for working on the app's plugins locally and for e2e tests. It
  * runs the real catalog, permission policy, search, scaffolder, signals,
  * glossary, calendar, pages and rss plugins, and a fake Hue bridge, Govee and
- * Nest accounts, UniFi console, GitHub, sensors and
+ * Nest accounts, Kasa devices, UniFi console, GitHub, sensors and
  * buckets, but signs in with mock tokens, so any user in
  * examples/org.yaml can be used without an identity provider. See the README. Never deploy it.
  */
@@ -19,12 +19,14 @@ import { calendarSeedModule } from './seed/seedCalendar';
 import { githubFixturesPlugin } from './seed/githubFixtures';
 import { goveeFixturesPlugin } from './seed/goveeFixtures';
 import { hueFixturesPlugin } from './seed/hueFixtures';
+import { kasaFixturesPlugin } from './seed/kasaFixtures';
 import { nestFixturesPlugin } from './seed/nestFixtures';
 import { rssFixturesPlugin } from './seed/rssFixtures';
 import { sensorsFixturesModule } from './seed/sensorsFixtures';
 import { glossarySeedModule } from './seed/seedGlossary';
 import { pagesSeedModule } from './seed/seedPages';
 import { securitySeedModule } from './seed/seedSecurity';
+import { storageFixturesServiceFactory } from './seed/storageFixtures';
 import { unifiFixturesPlugin } from './seed/unifiFixtures';
 import { catalogUserInfoServiceFactory } from './userInfo';
 
@@ -60,6 +62,8 @@ backend.add(import('@beverts312/backstage-plugin-media-backend'));
 backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-gcs'));
 backend.add(bucketFixturesServiceFactory);
 backend.add(s3FixturesServiceFactory);
+backend.add(import('@beverts312/backstage-plugin-storage-backend'));
+backend.add(storageFixturesServiceFactory);
 
 backend.add(
   import('@backstage/plugin-catalog-backend-module-scaffolder-entity-model'),
@@ -108,6 +112,9 @@ backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-govee'),
 );
 backend.add(goveeFixturesPlugin);
+
+backend.add(import('@beverts312/backstage-plugin-kasa-backend'));
+backend.add(kasaFixturesPlugin);
 
 backend.add(import('@beverts312/backstage-plugin-nest-backend'));
 backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-nest'));

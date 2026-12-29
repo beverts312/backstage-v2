@@ -11,3 +11,5 @@ nav:
   - Deployment: deployment.md
   - TechDocs: techdocs.md
   - Entities from a bucket: bucket-catalog.md
+  - Browsing buckets: storage-browser.md
+  - Media assets: media.md

@@ -84,6 +84,16 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
+  name: kasa-admins
+  title: Kasa admins
+  description: Listed under `kasa.admins`, so they may control Kasa devices.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
   name: nest-admins
   title: Nest admins
   description: Listed under `nest.admins`, so they may control thermostats.
@@ -117,6 +127,16 @@ metadata:
   name: sensors-readers
   title: Sensors readers
   description: Listed under `sensors.readers`, so they may see readings.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: storage-admins
+  title: Storage admins
+  description: Listed under `global.storage.admin`, so they may browse and change every bucket.
 spec:
   type: team
   children: []
@@ -194,10 +214,12 @@ spec:
       pages-admins,
       hue-admins,
       govee-admins,
+      kasa-admins,
       media-admins,
       nest-admins,
       security-admins,
       sensors-admins,
+      storage-admins,
       temporal-admins,
       ubiquiti-admins,
     ]

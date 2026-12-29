@@ -15,13 +15,19 @@ import { contactsPolicy } from './contactsPolicy';
 import { glossaryPolicy } from './glossaryPolicy';
 import { goveePolicy } from './goveePolicy';
 import { huePolicy } from './huePolicy';
+import { kasaPolicy } from './kasaPolicy';
 import { mediaPolicy } from './mediaPolicy';
 import { nestPolicy } from './nestPolicy';
 import { pagesPolicy } from './pagesPolicy';
 import { securityPolicy } from './securityPolicy';
 import { sensorsPolicy } from './sensorsPolicy';
+import { storagePolicy } from './storagePolicy';
 import { temporalPolicy } from './temporalPolicy';
 import { ubiquitiPolicy } from './ubiquitiPolicy';
+
+/** The setting with a plugin's admins. */
+const adminsKey = (plugin: string) =>
+  plugin === 'storage' ? 'global.storage.admin' : `${plugin}.admins`;
 
 /** Decides one plugin's permissions. */
 type PluginPolicy = (
@@ -35,7 +41,10 @@ export interface PolicyContext {
   user?: PolicyQueryUser;
   /** The entity refs the user owns through, or empty for no user. */
   ownershipEntityRefs(): Promise<string[]>;
-  /** Whether the user is in one of the groups in `<plugin>.admins`. */
+  /**
+   * Whether the user is in one of the groups in `<plugin>.admins`, or for
+   * storage, `global.storage.admin`.
+   */
   isAdmin(plugin: string): Promise<boolean>;
   /** Whether the user is in one of the groups in `<plugin>.readers`. */
   isReader(plugin: string): Promise<boolean>;
@@ -59,10 +68,12 @@ export class AppPermissionPolicy implements PermissionPolicy {
     scaffolder: scaffolderPolicy,
     hue: huePolicy,
     govee: goveePolicy,
+    kasa: kasaPolicy,
     media: mediaPolicy,
     nest: nestPolicy,
     security: securityPolicy,
     sensors: sensorsPolicy,
+    storage: storagePolicy,
     temporal: temporalPolicy,
     ubiquiti: ubiquitiPolicy,
   };
@@ -70,7 +81,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
   constructor(config: Config, private readonly userInfo: UserInfoService) {
     this.groups = new Map(
       [
-        ...Object.keys(this.plugins).map(plugin => `${plugin}.admins`),
+        ...Object.keys(this.plugins).map(adminsKey),
         'contacts.readers',
         'security.readers',
         'sensors.readers',
@@ -114,7 +125,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
     return {
       user,
       ownershipEntityRefs,
-      isAdmin: plugin => isIn(`${plugin}.admins`),
+      isAdmin: plugin => isIn(adminsKey(plugin)),
       isReader: plugin => isIn(`${plugin}.readers`),
     };
   }

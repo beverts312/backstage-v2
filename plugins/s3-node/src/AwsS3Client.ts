@@ -15,10 +15,21 @@ const unquote = (etag: string | undefined) => etag?.replace(/^"|"$/g, '');
 
 /** `S3ClientLike` on top of the AWS SDK. @internal */
 export class AwsS3Client implements S3ClientLike {
-  constructor(private readonly client: S3Client) {}
+  /** Sent with every request, so S3 refuses the bucket of another account. */
+  private readonly owner: { ExpectedBucketOwner?: string };
+
+  constructor(
+    private readonly client: S3Client,
+    options: { expectedBucketOwner?: string } = {},
+  ) {
+    this.owner = options.expectedBucketOwner
+      ? { ExpectedBucketOwner: options.expectedBucketOwner }
+      : {};
+  }
 
   async putObject(input: Parameters<S3ClientLike['putObject']>[0]) {
     const params = {
+      ...this.owner,
       Bucket: input.bucket,
       Key: input.key,
       Body: input.body,
@@ -39,7 +50,11 @@ export class AwsS3Client implements S3ClientLike {
 
   async headObject(input: { bucket: string; key: string }) {
     const out = await this.client.send(
-      new HeadObjectCommand({ Bucket: input.bucket, Key: input.key }),
+      new HeadObjectCommand({
+        ...this.owner,
+        Bucket: input.bucket,
+        Key: input.key,
+      }),
     );
     return {
       size: out.ContentLength ?? 0,
@@ -55,6 +70,7 @@ export class AwsS3Client implements S3ClientLike {
     const { range } = input;
     const out = await this.client.send(
       new GetObjectCommand({
+        ...this.owner,
         Bucket: input.bucket,
         Key: input.key,
         ...(range ? { Range: `bytes=${range.start}-${range.end}` } : {}),
@@ -70,6 +86,7 @@ export class AwsS3Client implements S3ClientLike {
       // fields then make the types differ, though they are the same.
       this.client as any,
       new GetObjectCommand({
+        ...this.owner,
         Bucket: input.bucket,
         Key: input.key,
         ...(contentType ? { ResponseContentType: contentType } : {}),
@@ -83,13 +100,18 @@ export class AwsS3Client implements S3ClientLike {
 
   async deleteObject(input: { bucket: string; key: string }) {
     await this.client.send(
-      new DeleteObjectCommand({ Bucket: input.bucket, Key: input.key }),
+      new DeleteObjectCommand({
+        ...this.owner,
+        Bucket: input.bucket,
+        Key: input.key,
+      }),
     );
   }
 
   async listObjects(input: Parameters<S3ClientLike['listObjects']>[0]) {
     const out = await this.client.send(
       new ListObjectsV2Command({
+        ...this.owner,
         Bucket: input.bucket,
         Prefix: input.prefix,
         ...(input.delimiter ? { Delimiter: input.delimiter } : {}),

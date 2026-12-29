@@ -123,6 +123,9 @@ backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-gcs'));
 // s3 plugin: serves Amazon S3 buckets over HTTP; see plugins/s3-backend
 backend.add(import('@beverts312/backstage-plugin-s3-backend'));
 
+// storage plugin: browse the buckets in the catalog; see plugins/storage
+backend.add(import('@beverts312/backstage-plugin-storage-backend'));
+
 // media plugin: serves the files of media assets; see plugins/media-backend
 backend.add(import('@beverts312/backstage-plugin-media-backend'));
 
@@ -135,6 +138,9 @@ backend.add(import('@beverts312/backstage-plugin-govee-backend'));
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-govee'),
 );
+
+// kasa plugin: TP-Link Kasa devices; see plugins/kasa-backend
+backend.add(import('@beverts312/backstage-plugin-kasa-backend'));
 
 // nest plugin: Nest thermostats; see plugins/nest-backend
 backend.add(import('@beverts312/backstage-plugin-nest-backend'));

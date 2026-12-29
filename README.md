@@ -56,6 +56,10 @@ yarn start
   [plugins/catalog-backend-module-places](plugins/catalog-backend-module-places/README.md),
   [plugins/places-react](plugins/places-react/README.md) for showing live data on
   the plans, and the [field reference](plugins/places-common/README.md#fields).
+- **Storage**: a tab on the pages of S3 and Cloud Storage buckets to browse, download,
+  upload and delete their objects, for those in `global.storage.admin`. See
+  [plugins/storage](plugins/storage/README.md), and
+  [docs/storage-browser.md](docs/storage-browser.md) to set it up in production.
 - **Media** (`/media`): audio, video and images in the catalog, with their files in
   object storage or a mounted folder. Browse them by thumbnail, and play them on their
   pages. Each asset can say who may see it. Assets are added as YAML, or
@@ -76,6 +80,12 @@ yarn start
   them control the thermostats. See [plugins/nest](plugins/nest/README.md), which
   has a guide from registering with Google to a template that sets your
   thermostats.
+- **Kasa** (`/kasa`): see and switch TP-Link Kasa plugs, power strips, wall switches
+  and dimmers over the local network. The devices are those in the catalog with an
+  annotation, and UniFi says where they are. Add users or groups to `kasa.admins` in
+  `app-config.yaml` to let them switch the devices. See
+  [plugins/kasa](plugins/kasa/README.md), and
+  [plugins/kasa-backend](plugins/kasa-backend/README.md) to connect and protect them.
 - **Security** (`/security`): security policies, findings and CVEs for the
   applications and infrastructure in the catalog, in an overview and on a tab of
   their entity pages. Each CVE has a page with where you are affected. Frameworks show how
@@ -114,6 +124,7 @@ working on them without signing in through Google.
 [temporal](temporal/README.md) has a Docker Compose stack for
 [Temporal](https://temporal.io) and a worker for jobs around Backstage: cloud
 resource imports, and changes to an entity's repo as a pull request or a push.
+Optional workers make thumbnails of media, and find social profiles by username.
 
 [plugins/temporal-node](plugins/temporal-node/README.md) gives backend plugins a
 client for Temporal, and
@@ -157,9 +168,11 @@ The plugins are published to npm and versioned separately from the app:
 | Philips Hue            | `@beverts312/backstage-plugin-hue`, `@beverts312/backstage-plugin-hue-backend`, `@beverts312/backstage-plugin-hue-common`, `@beverts312/backstage-plugin-hue-node`, `@beverts312/backstage-plugin-catalog-backend-module-hue`                                                                                 |
 | Govee                  | `@beverts312/backstage-plugin-govee`, `@beverts312/backstage-plugin-govee-backend`, `@beverts312/backstage-plugin-govee-common`, `@beverts312/backstage-plugin-govee-node`, `@beverts312/backstage-plugin-catalog-backend-module-govee`                                                                       |
 | Nest                   | `@beverts312/backstage-plugin-nest`, `@beverts312/backstage-plugin-nest-backend`, `@beverts312/backstage-plugin-nest-common`, `@beverts312/backstage-plugin-nest-node`, `@beverts312/backstage-plugin-catalog-backend-module-nest`, `@beverts312/backstage-plugin-sensors-backend-module-nest`                |
+| Kasa                   | `@beverts312/backstage-plugin-kasa`, `@beverts312/backstage-plugin-kasa-backend`, `@beverts312/backstage-plugin-kasa-common`, `@beverts312/backstage-plugin-kasa-node`                                                                                                                                        |
 | Lights                 | `@beverts312/backstage-plugin-lights`, `@beverts312/backstage-plugin-lights-common`, `@beverts312/backstage-plugin-lights-react`                                                                                                                                                                              |
 | Live reload            | `@beverts312/backstage-plugin-live-reload-react`                                                                                                                                                                                                                                                              |
 | Media                  | `@beverts312/backstage-plugin-media`, `@beverts312/backstage-plugin-catalog-backend-module-media`, `@beverts312/backstage-plugin-media-backend`, `@beverts312/backstage-plugin-media-common`, `@beverts312/backstage-plugin-media-node`                                                                       |
+| Storage                | `@beverts312/backstage-plugin-storage`, `@beverts312/backstage-plugin-storage-backend`, `@beverts312/backstage-plugin-storage-common`, `@beverts312/backstage-plugin-storage-node`                                                                                                                            |
 | Places                 | `@beverts312/backstage-plugin-places`, `@beverts312/backstage-plugin-catalog-backend-module-places`, `@beverts312/backstage-plugin-places-common`, `@beverts312/backstage-plugin-places-react`                                                                                                                |
 | Sensors                | `@beverts312/backstage-plugin-sensors`, `@beverts312/backstage-plugin-sensors-backend`, `@beverts312/backstage-plugin-sensors-common`, `@beverts312/backstage-plugin-sensors-node`                                                                                                                            |
 | Ubiquiti UniFi         | `@beverts312/backstage-plugin-ubiquiti`, `@beverts312/backstage-plugin-ubiquiti-backend`, `@beverts312/backstage-plugin-ubiquiti-common`, `@beverts312/backstage-plugin-ubiquiti-node`, `@beverts312/backstage-plugin-catalog-backend-module-ubiquiti`                                                        |
@@ -181,7 +194,7 @@ of those that depend on them. Run the same tests locally with
 `yarn test --since origin/main`. On `main`, and when a pull request changes the
 root `package.json`, the Yarn setup or `ci.yml`, CI runs all unit tests.
 
-CI runs the e2e tests of the cloud-resources, hue, govee, nest, places, security, sensors, temporal and ubiquiti plugins only when
+CI runs the e2e tests of the cloud-resources, hue, govee, media, nest, places, security, sensors, temporal and ubiquiti plugins only when
 files of that plugin, the workspace packages it needs or its fixtures change.
 These are the `paths` in `.github/workflows/e2e-<plugin>.yml`: add to them when
 a plugin gets another workspace dependency. Changes to shared files, such as
