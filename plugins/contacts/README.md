@@ -1,0 +1,71 @@
+# @beverts312/backstage-plugin-contacts
+
+Shows what you know about people on their page in the Backstage catalog: birthday,
+job, phone numbers, social profiles and relationships. They can be contacts, who can't
+sign in, or any other `User`.
+
+[contacts-common](../contacts-common/README.md#fields) has the fields, and the
+[catalog module](../catalog-backend-module-contacts/README.md) adds contacts to the
+catalog. **Read its warning first**: without a permission policy, everyone can see
+them.
+
+## Installation
+
+```bash
+# From your root directory
+yarn --cwd packages/app add @beverts312/backstage-plugin-contacts
+```
+
+Apps with `app.packages: all` find it by themselves. Others add it to the `features`
+of `createApp`.
+
+Some of Backstage's own cards are empty for contacts, or would show the same again.
+This hides them there:
+
+```yaml
+# app-config.yaml
+app:
+  extensions:
+    - entity-card:org/user-profile:
+        config:
+          filter:
+            $all:
+              - kind: user
+              - $not: { metadata.namespace: contacts }
+    - entity-card:org/ownership:
+        config:
+          filter:
+            $all:
+              - kind: { $in: [group, user] }
+              - $not: { metadata.namespace: contacts }
+    - entity-card:catalog-graph/relations:
+        config:
+          filter:
+            $not: { metadata.namespace: contacts }
+    - entity-card:catalog/links:
+        config:
+          filter:
+            $all:
+              - metadata.links: { $exists: true }
+              - $not:
+                  kind: user
+                  metadata.links: { $contains: { type: social } }
+```
+
+## Cards
+
+| Extension                            | On                                  | Shows                                                                                                                        |
+| ------------------------------------ | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `entity-card:contacts/details`       | Contacts, users with details        | Birthday with their age and the days to the next, location, job and phone numbers. For contacts also email and an edit link. |
+| `entity-card:contacts/profiles`      | Users with a link of `type: social` | Those links with the icon of the site, and then their other links.                                                           |
+| `entity-card:contacts/relationships` | Users with relationships            | Whom they have a relationship with, by what those are to them.                                                               |
+
+A relationship shows on the pages of both people. On the page of someone who can sign
+in, the card asks the catalog which contacts know them, and it only gives those that
+the viewer may see. Everyone else sees no card.
+
+## Development
+
+Run `yarn start` here and in [packages/dev-backend](../../packages/dev-backend/README.md),
+which has made-up contacts. Sign in as one of its users, and open
+`/catalog/contacts/user/jane-example`. Add `?switch-user` to any URL to choose another.

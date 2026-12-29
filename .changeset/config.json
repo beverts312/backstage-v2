@@ -35,6 +35,7 @@
     ],
     [
       "@beverts312/backstage-plugin-catalog-backend-module-contacts",
+      "@beverts312/backstage-plugin-contacts",
       "@beverts312/backstage-plugin-contacts-common"
     ],
     [

@@ -22,6 +22,34 @@ app:
     - page:govee: false
     - page:hue: false
 
+    # Contacts own nothing, are in no groups, and the graph doesn't know their
+    # relations. The contacts plugin shows their email address, and the links of
+    # users that have social profiles.
+    - entity-card:org/user-profile:
+        config:
+          filter:
+            $all:
+              - kind: user
+              - $not: { metadata.namespace: contacts }
+    - entity-card:org/ownership:
+        config:
+          filter:
+            $all:
+              - kind: { $in: [group, user] }
+              - $not: { metadata.namespace: contacts }
+    - entity-card:catalog-graph/relations:
+        config:
+          filter:
+            $not: { metadata.namespace: contacts }
+    - entity-card:catalog/links:
+        config:
+          filter:
+            $all:
+              - metadata.links: { $exists: true }
+              - $not:
+                  kind: user
+                  metadata.links: { $contains: { type: social } }
+
     # The home page layout is fixed, see packages/app/src/modules/home.
     # - page:home:
     #     config:
