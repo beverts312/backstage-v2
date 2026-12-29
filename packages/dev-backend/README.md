@@ -233,7 +233,8 @@ are described in [kasa-node](../../plugins/kasa-node/README.md#without-devices),
 start over when the backend does.
 
 To see and switch them, run `yarn start` in `plugins/kasa` and open `/kasa`, or one, such as
-`/catalog/default/resource/example-kasa-strip`. The API is at `/api/kasa`. This turns on the coffee machine as
+`/catalog/default/resource/example-kasa-strip`. The `switch-kasa-devices` template, at `/create`
+there, switches several at once. The API is at `/api/kasa`. This turns on the coffee machine as
 the admin:
 
 ```sh
@@ -252,6 +253,15 @@ curl -X PATCH -H 'Content-Type: application/json' -d '{"on":true,"outlet":2}' \
 
 It also takes `brightness`, for the dimmer, and `online`, which is as if the device
 was plugged in or out.
+
+MCP clients can switch them too. This is what one would send to turn on the desk lamp:
+
+```sh
+curl -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/admin"}' \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kasa.set-state","arguments":{"targets":["example-kasa-strip"],"outlet":2,"on":true}}}' \
+  http://localhost:7007/api/mcp-actions/v1
+```
 
 ## Fake Nest account
 

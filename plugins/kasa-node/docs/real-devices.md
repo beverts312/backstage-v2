@@ -26,7 +26,7 @@ needs a login.**
 KP200 answered the container when it was asked directly, but not right after a
 scan. The likely reason is that Docker on a Mac can't handle that many attempts
 to connect to addresses that nothing uses. That is not confirmed. The plugins
-don't scan, as addresses come from config.
+don't scan, as addresses come from UniFi.
 
 ## Decided
 

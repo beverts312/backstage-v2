@@ -7,6 +7,7 @@ import {
 } from '@backstage/frontend-plugin-api';
 import { SignInPageBlueprint } from '@backstage/plugin-app-react';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
+import scaffolderPlugin from '@backstage/plugin-scaffolder/alpha';
 import { SignalClient } from '@backstage/plugin-signals';
 import signalsPlugin from '@backstage/plugin-signals/alpha';
 import { signalApiRef } from '@backstage/plugin-signals-react';
@@ -55,7 +56,8 @@ const devSignals = createFrontendModule({
 });
 
 // Run `yarn start` in packages/dev-backend alongside: it has fake Kasa devices,
-// entities for them, and mock users. Open /kasa, or one of them, such as
+// entities for them, and mock users. Open /kasa,
+// /create for the example template, or one of them, such as
 // /catalog/default/resource/example-kasa-strip. Some are in the house at
 // /catalog/default/place/example-house/plan?layer=kasa/devices.
 createDevApp({
@@ -63,6 +65,7 @@ createDevApp({
     plugin,
     catalogPlugin,
     placesPlugin,
+    scaffolderPlugin,
     signalsPlugin,
     devSignals,
     devSignIn,

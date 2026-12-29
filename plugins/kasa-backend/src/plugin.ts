@@ -2,6 +2,7 @@ import {
   coreServices,
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
+import { actionsRegistryServiceRef } from '@backstage/backend-plugin-api/alpha';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import {
   KASA_PLUGIN_ID,
@@ -10,6 +11,7 @@ import {
 import { createKasaService } from '@beverts312/backstage-plugin-kasa-node';
 import { signalsServiceRef } from '@backstage/plugin-signals-node';
 import { ubiquitiServiceRef } from '@beverts312/backstage-plugin-ubiquiti-node';
+import { registerKasaActions } from './actions';
 import { KasaController } from './KasaController';
 import { KasaDeviceFinder } from './KasaDeviceFinder';
 import { createRouter } from './router';
@@ -25,6 +27,7 @@ export const kasaPlugin = createBackendPlugin({
   register(env) {
     env.registerInit({
       deps: {
+        actionsRegistry: actionsRegistryServiceRef,
         auditor: coreServices.auditor,
         auth: coreServices.auth,
         catalog: catalogServiceRef,
@@ -41,6 +44,8 @@ export const kasaPlugin = createBackendPlugin({
       },
       async init(deps) {
         const {
+          actionsRegistry,
+          catalog,
           config,
           httpAuth,
           httpRouter,
@@ -57,6 +62,7 @@ export const kasaPlugin = createBackendPlugin({
         publishKasaSignals({ kasa, logger, signals });
 
         const controller = new KasaController({ ...deps, kasa });
+        registerKasaActions({ actionsRegistry, catalog, controller });
         httpRouter.use(await createRouter({ controller, httpAuth }));
         httpRouter.addAuthPolicy({ path: '/health', allow: 'unauthenticated' });
 

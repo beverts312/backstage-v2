@@ -1,0 +1,19 @@
+# Layered over the dev app's and dev backend's config by the root
+# playwright.config.ts, so the e2e tests have their own ports and never reuse
+# a running `yarn start` (or the other plugins' e2e servers).
+app:
+  baseUrl: http://localhost:3015
+backend:
+  baseUrl: http://localhost:7022
+  listen:
+    port: 7022
+  cors:
+    origin: http://localhost:3015
+
+# The same fake console as in packages/dev-backend/app-config.yaml, on this
+# backend's port. It says where the fake Kasa devices are.
+ubiquiti:
+  consoles:
+    - name: home
+      host: http://localhost:7022/fixtures/unifi
+      apiKey: fake-api-key

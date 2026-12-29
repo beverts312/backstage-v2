@@ -7,6 +7,7 @@ backend:
       - catalog
       - govee
       - hue
+      - kasa
       - nest
       - scaffolder
 
@@ -89,6 +90,10 @@ catalog:
         - allow: [Template]
     - type: file
       target: ./examples/govee-template.yaml
+      rules:
+        - allow: [Template]
+    - type: file
+      target: ./examples/kasa-template.yaml
       rules:
         - allow: [Template]
     - type: file
