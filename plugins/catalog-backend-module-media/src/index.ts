@@ -7,3 +7,4 @@
 
 export { catalogModuleMedia as default } from './module';
 export { MediaProcessor } from './MediaProcessor';
+export { hasMediaRole, mediaConditions } from './permissions';

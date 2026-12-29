@@ -31,6 +31,9 @@ hue:
 govee:
   admins:
     - group:default/home
+media:
+  admins:
+    - group:default/admins
 nest:
   admins:
     - group:default/home
@@ -71,37 +74,56 @@ ubiquiti:
 
   With no `calendar.admins`, nobody can create, change or delete events.
 
-- `contacts.*`, `catalog.*` and `scaffolder.*`, which keep contacts private. A
-  contact is any entity in the namespace `contacts`:
+- `catalog.*`, `contacts.*`, `media.*` and `scaffolder.*`, which hide contacts and
+  restricted media assets. Everything else in the catalog and the scaffolder is
+  allowed.
 
-  | permission                                                                       | admin | reader | anyone else |
-  | -------------------------------------------------------------------------------- | ----- | ------ | ----------- |
-  | `catalog.entity.read` on a contact                                               | allow | allow  | deny        |
-  | `catalog.entity.refresh`, `catalog.entity.delete` on a contact                   | allow | deny   | deny        |
-  | the same on any other entity                                                     | allow | allow  | allow       |
-  | `catalog.location.create`, `catalog.location.analyze`, `catalog.entity.validate` | allow | allow  | deny        |
-  | `scaffolder.template.dry-run`                                                    | allow | allow  | deny        |
-  | `contacts.*`                                                                     | allow | deny   | deny        |
+  A contact is any entity in the namespace `contacts`. Admins and readers are the
+  users and groups listed under `contacts.admins` and `contacts.readers`. With
+  neither setting, nobody sees contacts:
 
-  Readers are the users and groups listed under `contacts.readers`. With neither
-  setting, nobody sees contacts.
+  | on a contact                                      | admin | reader | anyone else |
+  | ------------------------------------------------- | ----- | ------ | ----------- |
+  | `catalog.entity.read`                             | allow | allow  | deny        |
+  | `catalog.entity.refresh`, `catalog.entity.delete` | allow | deny   | deny        |
+  | `contacts.*`                                      | allow | deny   | deny        |
 
-  **Without access to contacts, someone can't import or validate entities, or
-  dry-run templates.** Each of those makes the backend read a URL that the caller
-  chooses. It has access to the catalog repo, so it would read a contact's file
-  for them. New permissions of the catalog are denied to them too, until they are
-  added to `catalogPolicy`. Everything else in the scaffolder is allowed.
+  A `MediaAsset` says itself who may do what, in
+  [`spec.access`](../media-common/README.md#access). `media.admins` may do anything
+  with any asset:
+
+  | on a media asset                                     | admin or owner of the asset, or in `media.admins` | editor | reader | anyone else                      |
+  | ---------------------------------------------------- | ------------------------------------------------- | ------ | ------ | -------------------------------- |
+  | `catalog.entity.read`, `catalog.entity.refresh`      | allow                                             | allow  | allow  | only if the asset has no readers |
+  | `media.asset.update`                                 | allow                                             | allow  | deny   | deny                             |
+  | `media.asset.access.update`, `catalog.entity.delete` | allow                                             | deny   | deny   | deny                             |
+
+  The two are separate: access to all contacts gives none to media, and the other way
+  around.
+
+  **To import or validate entities, or to dry-run templates, takes both** access to
+  contacts, as an admin or reader, and `media.admins`. These are
+  `catalog.location.create`, `catalog.location.analyze`, `catalog.entity.validate`
+  and `scaffolder.template.dry-run`. Each of those makes the backend read a URL that
+  the caller chooses. It has access to the catalog repo, so it would read the file of
+  a contact or asset for them. New permissions of the catalog need both too, until
+  they are added to `catalogPolicy`.
 
   What this doesn't do:
 
   - Tokens of services skip this policy, so those with `catalog.entity.read` can
-    read contacts.
-  - It hides entities, not fields or refs. An entity that isn't a contact, but names
-    one, such as a component with a contact as its owner, shows its name. The
-    [catalog module](../catalog-backend-module-contacts/README.md#privacy) never puts
-    a relation to a contact on another entity.
+    read contacts and restricted assets.
+  - It hides entities, not fields or refs. An entity that everyone can see, but names
+    a hidden one, such as a component with a contact as its owner, shows its name. The
+    catalog modules for [contacts](../catalog-backend-module-contacts/README.md#privacy)
+    and [media](../catalog-backend-module-media/README.md#relations) never put a
+    relation to a hidden entity on another one.
   - A template that fetches a URL from its input can be used by anyone to read a
-    contact's file. Don't add one.
+    contact's or asset's file. Don't add one.
+
+  The catalog needs
+  [catalog-backend-module-media](../catalog-backend-module-media/README.md), which has
+  the rule for assets. Without it, every request to the catalog fails.
 
 - `hue.*`, `govee.*` and `nest.*`:
 

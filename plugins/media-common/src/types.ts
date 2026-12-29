@@ -1,11 +1,18 @@
 import { Entity } from '@backstage/catalog-model';
-import { MEDIA_ASSET_TYPES, MEDIA_FILE_ROLES } from './constants';
+import {
+  MEDIA_ACCESS_ROLES,
+  MEDIA_ASSET_TYPES,
+  MEDIA_FILE_ROLES,
+} from './constants';
 
 /** @public */
 export type MediaAssetType = (typeof MEDIA_ASSET_TYPES)[number];
 
 /** @public */
 export type MediaFileRole = (typeof MEDIA_FILE_ROLES)[number];
+
+/** @public */
+export type MediaAccessRole = (typeof MEDIA_ACCESS_ROLES)[number];
 
 /** One of the files of an asset. @public */
 export interface MediaFile {

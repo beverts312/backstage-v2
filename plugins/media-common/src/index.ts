@@ -6,4 +6,5 @@
 
 export * from './constants';
 export * from './entity';
+export * from './permissions';
 export * from './types';

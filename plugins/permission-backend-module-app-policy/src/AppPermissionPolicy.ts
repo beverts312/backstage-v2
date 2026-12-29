@@ -10,14 +10,12 @@ import {
   PolicyQueryUser,
 } from '@backstage/plugin-permission-node';
 import { calendarPolicy } from './calendarPolicy';
-import {
-  catalogPolicy,
-  contactsPolicy,
-  scaffolderPolicy,
-} from './contactsPolicy';
+import { catalogPolicy, scaffolderPolicy } from './catalogPolicy';
+import { contactsPolicy } from './contactsPolicy';
 import { glossaryPolicy } from './glossaryPolicy';
 import { goveePolicy } from './goveePolicy';
 import { huePolicy } from './huePolicy';
+import { mediaPolicy } from './mediaPolicy';
 import { nestPolicy } from './nestPolicy';
 import { pagesPolicy } from './pagesPolicy';
 import { securityPolicy } from './securityPolicy';
@@ -61,6 +59,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
     scaffolder: scaffolderPolicy,
     hue: huePolicy,
     govee: goveePolicy,
+    media: mediaPolicy,
     nest: nestPolicy,
     security: securityPolicy,
     sensors: sensorsPolicy,

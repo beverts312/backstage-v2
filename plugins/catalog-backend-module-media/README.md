@@ -69,8 +69,8 @@ spec:
 [media-common](../media-common/README.md#fields) lists every field. Whether a store
 or file exists isn't checked.
 
-`spec.access` can say who may view an asset, but
-[nothing enforces it yet](../media-common/README.md#access).
+`spec.access` can say who may view, edit and manage an asset. It needs a permission
+policy; see [below](#permissions).
 
 ## Relations
 
@@ -81,6 +81,42 @@ or file exists isn't checked.
 
 If an asset has `access.readers`, the relations are only on the asset. On its owner or
 system, they would show its name to everyone.
+
+## Permissions
+
+**Without a permission policy that uses them, `spec.access` does nothing**, and
+everyone who is signed in can see every asset.
+
+The module adds a rule to the catalog, `HAS_MEDIA_ROLE`, and exports conditions for
+it. This hides restricted assets, and leaves other entities alone:
+
+```ts
+import {
+  catalogConditions,
+  createCatalogConditionalDecision,
+} from '@backstage/plugin-catalog-backend/alpha';
+import { mediaConditions } from '@beverts312/backstage-plugin-catalog-backend-module-media';
+
+// In your policy, for the catalog.entity.read permission:
+return createCatalogConditionalDecision(permission, {
+  anyOf: [
+    { not: catalogConditions.isEntityKind({ kinds: ['MediaAsset'] }) },
+    mediaConditions.hasMediaRole({
+      role: 'reader',
+      claims: user.info.ownershipEntityRefs,
+    }),
+  ],
+});
+```
+
+`role` is `reader`, `editor` or `admin`, and each also allows those
+with a role after it. The owner
+is an admin. Use `editor` for `media.asset.update`, and `admin` for
+`media.asset.access.update` and `catalog.entity.delete`.
+
+Also deny `catalog.location.create`, `catalog.location.analyze` and
+`catalog.entity.validate` to those who may not see every asset, if the backend can read
+the files of your assets. With those, it would read one for them.
 
 ## Errors
 
