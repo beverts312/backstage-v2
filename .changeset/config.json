@@ -43,6 +43,7 @@
       "@beverts312/backstage-plugin-rss-common"
     ],
     [
+      "@beverts312/backstage-plugin-catalog-backend-module-gcs",
       "@beverts312/backstage-plugin-gcs-backend",
       "@beverts312/backstage-plugin-gcs-node"
     ],
