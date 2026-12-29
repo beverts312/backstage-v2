@@ -10,7 +10,9 @@ an account for these buckets only, and not for everything in the backend that
 uses Google Cloud, set its key in [`gcs.credentials`](#configuration).
 
 The HTTP side, which serves objects to browsers, is in
-[gcs-backend](../gcs-backend/README.md).
+[gcs-backend](../gcs-backend/README.md). To add the entities in a bucket's files
+to the catalog, use
+[catalog-backend-module-gcs](../catalog-backend-module-gcs/README.md).
 
 ## Using it
 

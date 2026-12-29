@@ -1,0 +1,24 @@
+# For production: adds the entities in the YAML files of a Google Cloud Storage
+# bucket to the catalog. Needs the key of a service account that can read it, in
+# deploy/local. Opt in with `--config app-config.gcs-catalog.yaml`; see
+# docs/bucket-catalog.md.
+gcs:
+  # Only for these buckets. GOOGLE_APPLICATION_CREDENTIALS would also apply to
+  # other plugins that use Google Cloud.
+  credentials:
+    $file: ./local/gcs-reader.json
+  buckets:
+    - name: evertsenterprises-bs
+
+catalog:
+  providers:
+    gcs:
+      evertsenterprises:
+        bucket: evertsenterprises-bs
+        pattern: '**/*.{yaml,yml}'
+        # Whoever can write to the bucket can change these. Don't add User or
+        # Group without need, as they decide who can sign in.
+        allow: [Component, System, API, Resource]
+        schedule:
+          frequency: { minutes: 10 }
+          timeout: { minutes: 3 }

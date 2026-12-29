@@ -10,6 +10,10 @@ catalog, and keeps them in sync.
 backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-gcs'));
 ```
 
+The backend needs to read the bucket. Give a service account
+`roles/storage.objectViewer` on it, and use its key as `gcs.credentials`, or
+Application Default Credentials.
+
 ## Configuration
 
 Each entry of `catalog.providers.gcs` is a provider with its own settings.
@@ -54,6 +58,13 @@ A bad config stops the backend from starting.
 allowing `User` or `Group`, as those decide who can sign in and what they may do,
 or `Template`. `Location` is refused, as it could add entities from outside the
 bucket.
+
+### Text from other files
+
+The catalog itself resolves placeholders such as `$text: ./openapi.yaml`, not this
+module. For files in a bucket they need `integrations.googleGcs`, which has its own
+credentials and isn't limited to `gcs.buckets`. Without it, put the text in the
+entity's file.
 
 ## When entities change
 

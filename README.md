@@ -31,6 +31,10 @@ yarn start
   [plugins/cloud-resources](plugins/cloud-resources/README.md), its
   [field reference](plugins/cloud-resources/docs/field-reference.md) and
   [plugins/catalog-backend-module-cloud-resources](plugins/catalog-backend-module-cloud-resources/README.md).
+- **Entities from Cloud Storage**: adds the entities in the YAML files of Google
+  Cloud Storage buckets to the catalog, and keeps them in sync. See
+  [plugins/catalog-backend-module-gcs](plugins/catalog-backend-module-gcs/README.md),
+  and [docs/bucket-catalog.md](docs/bucket-catalog.md) to set it up in production.
 - **Company Calendar**: company events managed by calendar admins, with a
   calendar page and cards to show them elsewhere. Add users or groups to
   `calendar.admins` in `app-config.yaml` to let them manage events. See

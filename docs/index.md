@@ -9,6 +9,8 @@ plugins it is built from. The code is in
 - [Deployment](deployment.md): how production runs, and how to update it.
 - [TechDocs](techdocs.md): how these docs are published, and how to add the docs
   of another project.
+- [Entities from a bucket](bucket-catalog.md): how the catalog reads YAML files in
+  Google Cloud Storage.
 
 The sections after those are the READMEs of the repo, one for each plugin and
 package. They are added when the docs are published, so they aren't there when
