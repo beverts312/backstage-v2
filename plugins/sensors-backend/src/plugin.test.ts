@@ -23,6 +23,10 @@ import {
   createSensorEntity,
   sensorsExtensionPoint,
 } from '@beverts312/backstage-plugin-sensors-node';
+import {
+  FAKE_SENSOR,
+  FakeSensorProvider,
+} from '@beverts312/backstage-plugin-sensors-node/testUtils';
 import request from 'supertest';
 import { sensorsPlugin } from './plugin';
 
@@ -256,23 +260,18 @@ describe('sensorsPlugin', () => {
   });
 
   it('tells only admins and readers what changed, and not how', async () => {
-    let push!: Parameters<NonNullable<SensorProvider['subscribe']>>[0];
-    const { publish } = await start({
-      providers: [
-        provider('acme', {
-          subscribe: listener => {
-            push = listener;
-            return () => {};
-          },
-        }),
-      ],
+    const fake = new FakeSensorProvider();
+    const entity = sensorEntity('fake', FAKE_SENSOR.all);
+    const { app, publish } = await start({
+      entities: [entity],
+      providers: [fake],
     });
     publish.mockClear();
     publish.mockRejectedValueOnce(new Error('must not matter'));
-    push(new Map([['hall', office]]));
-    push(new Map([['office', { ...office, reachable: false }]]));
+    fake.set(FAKE_SENSOR.climate, { humidity: 80 });
+    fake.set(FAKE_SENSOR.all, { temperature: 30 });
     expect(publish.mock.calls.flat()).toEqual(
-      ['acme/hall', 'acme/office'].map(id => ({
+      ['fake/climate', 'fake/all'].map(id => ({
         recipients: {
           type: 'user',
           entityRef: ['group:default/admins', 'user:default/a'],
@@ -281,6 +280,8 @@ describe('sensorsPlugin', () => {
         message: { type: 'state', sensorIds: [id] },
       })),
     );
+    const { body } = await app.get(urlOf(entity)).expect(200);
+    expect(body.state.readings.temperature.value).toBe(30);
   });
 
   it('sends no signal by default', async () => {

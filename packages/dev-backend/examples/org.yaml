@@ -74,6 +74,26 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
+  name: sensors-admins
+  title: Sensors admins
+  description: Listed under `sensors.admins`, so they may see readings.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: sensors-readers
+  title: Sensors readers
+  description: Listed under `sensors.readers`, so they may see readings.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
   name: temporal-admins
   title: Temporal admins
   description: Listed under `temporal.admins`, so they may see inputs and results.
@@ -145,6 +165,7 @@ spec:
       govee-admins,
       nest-admins,
       security-admins,
+      sensors-admins,
       temporal-admins,
       ubiquiti-admins,
     ]
@@ -156,7 +177,7 @@ metadata:
 spec:
   profile:
     displayName: Alice Owner
-  memberOf: [sre, temporal-readers, ubiquiti-readers]
+  memberOf: [sre, sensors-readers, temporal-readers, ubiquiti-readers]
 ---
 apiVersion: backstage.io/v1alpha1
 kind: User

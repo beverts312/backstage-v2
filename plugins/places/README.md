@@ -249,7 +249,8 @@ Run `yarn start` in this package for a page of example plans, which needs no
 backend. Its entity pages have two example layers and a room section. For the entity pages, also run `yarn start` in `packages/dev-backend`,
 and open `/catalog/default/place/example-house`.
 
-The e2e tests use the example house. To run them, from the root directory:
+The e2e tests use the example house, and also run in CI. To run only them, from the
+root directory:
 
 ```sh
 E2E_ONLY=places yarn test:e2e --project=@beverts312/backstage-plugin-places
