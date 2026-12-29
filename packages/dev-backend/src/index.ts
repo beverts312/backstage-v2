@@ -44,6 +44,7 @@ backend.add(
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-media'),
 );
+backend.add(import('@beverts312/backstage-plugin-media-backend'));
 
 backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-gcs'));
 backend.add(bucketFixturesServiceFactory);

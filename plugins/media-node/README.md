@@ -6,6 +6,8 @@ A node library for backend plugins that use the files of
 in S3, Wasabi or Google Cloud Storage, or a folder that is mounted to the backend.
 They all work the same.
 
+To serve files to browsers, use [media-backend](../media-backend/README.md).
+
 ## Using it
 
 ```ts
