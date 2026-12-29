@@ -1,0 +1,29 @@
+[project]
+name = "sherlock-worker"
+version = "0.0.0"
+description = "Temporal worker that finds social profiles by username, with Sherlock"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  # Its Python API isn't stable. After an upgrade, check search.py against it.
+  "sherlock-project==0.16.2",
+  "temporalio==1.38.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "pytest-asyncio>=1,<2", "ruff>=0.14"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 90
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC"]

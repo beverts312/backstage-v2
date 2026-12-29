@@ -110,6 +110,7 @@ working on them without signing in through Google.
 [temporal](temporal/README.md) has a Docker Compose stack for
 [Temporal](https://temporal.io) and a worker for jobs around Backstage: cloud
 resource imports, and changes to an entity's repo as a pull request or a push.
+Optional workers make thumbnails of media, and find social profiles by username.
 
 [plugins/temporal-node](plugins/temporal-node/README.md) gives backend plugins a
 client for Temporal, and
