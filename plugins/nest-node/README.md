@@ -63,8 +63,8 @@ nest:
     maxCelsius: 30
 ```
 
-The [decision record](docs/official-api.md#setting-it-up) has the steps to get
-these. Without the first four, the plugin does nothing. A bad config stops the
+The [guide of the Nest plugin](../nest/README.md#2-connect-your-account) has the
+steps to get these. Without the first four, the plugin does nothing. A bad config stops the
 backend from starting.
 
 `events` is optional. With it, changes made elsewhere show within seconds. Without
@@ -76,6 +76,36 @@ are used.
 
 Run a single backend instance. Each event goes to only one of those that share a
 subscription, and each one counts only its own requests.
+
+### With Docker
+
+With [`deploy/docker-compose.prod.yml`](../../deploy/docker-compose.prod.yml), put
+the config and the key for events in `deploy/local/`, which git ignores:
+
+```yaml
+# deploy/local/app-config.local.yaml
+nest:
+  projectId: ${NEST_PROJECT_ID}
+  clientId: ${NEST_CLIENT_ID}
+  clientSecret: ${NEST_CLIENT_SECRET}
+  refreshToken: ${NEST_REFRESH_TOKEN}
+  events:
+    subscription: projects/<Google Cloud project>/subscriptions/nest-backstage
+    keyFile: local/nest-events.json
+  admins:
+    - group:default/home
+```
+
+```sh
+# deploy/.env
+BACKSTAGE_EXTRA_ARGS=--config local/app-config.local.yaml
+NEST_PROJECT_ID=<from the Device Access Console>
+NEST_CLIENT_ID=<the OAuth client>
+NEST_CLIENT_SECRET=<its secret>
+NEST_REFRESH_TOKEN=<from the sign-in script>
+```
+
+If you already have that file, for a Hue bridge for example, add `nest` to it.
 
 ## Request limits
 

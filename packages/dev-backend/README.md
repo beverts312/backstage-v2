@@ -221,7 +221,8 @@ when the backend does.
 
 Its thermostats are in the catalog, such as
 `/catalog/default/resource/nest-thermostat-b543f3bea8c8`. To control
-them, run `yarn start` in `plugins/nest` and open one. The API is at
+them, run `yarn start` in `plugins/nest` and open `/nest`. The
+`set-nest-thermostats` template, at `/create` there, sets several at once. The API is at
 `/api/nest`. This sets the one upstairs to 21.5 °C, as the admin:
 
 ```sh

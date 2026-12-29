@@ -34,6 +34,9 @@ other fields that Google sends, such as which device it is about.
 
 ## Setting it up
 
+This is how it was done here. To do it yourself, follow the
+[guide of the Nest plugin](../../nest/README.md#2-connect-your-account).
+
 1. **Google Cloud project:** enable the Smart Device Management API and the
    Pub/Sub API. It can belong to an organization.
 2. **OAuth:** the user type has to be **External**, and the status **In
@@ -88,5 +91,9 @@ client and topic could stay with the organization.
       can forbid such keys.
 - [ ] A temperature right after a new mode, or after turning eco off. Google may
       need some time in between.
-- [ ] The epic's limits and errors, against Google's documentation. It could not
-      be opened from where this was written.
+- [x] The epic's limits and errors, against
+      [Google's documentation](https://developers.google.com/nest/device-access/project/limits),
+      on 2026-12-29. The limits are the same: 5 commands a minute and 100 an hour for
+      a thermostat, 10 commands and 5 lists a minute for the account. For heating and
+      cooling, it only says that cool has to be higher than heat. Also, some models
+      refuse eco while they are off.
