@@ -180,7 +180,7 @@ of those that depend on them. Run the same tests locally with
 `yarn test --since origin/main`. On `main`, and when a pull request changes the
 root `package.json`, the Yarn setup or `ci.yml`, CI runs all unit tests.
 
-CI runs the e2e tests of the cloud-resources, hue, govee, nest, places, security, sensors, temporal and ubiquiti plugins only when
+CI runs the e2e tests of the cloud-resources, hue, govee, media, nest, places, security, sensors, temporal and ubiquiti plugins only when
 files of that plugin, the workspace packages it needs or its fixtures change.
 These are the `paths` in `.github/workflows/e2e-<plugin>.yml`: add to them when
 a plugin gets another workspace dependency. Changes to shared files, such as

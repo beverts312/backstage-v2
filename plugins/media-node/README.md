@@ -70,7 +70,8 @@ media:
       root: /media/nas # an absolute path
 ```
 
-Region, endpoint, keys and `prefix` of a bucket are in
+[Media assets](../../docs/media.md#1-give-access-to-the-files) has the permissions that a
+bucket needs. Region, endpoint, keys and `prefix` of a bucket are in
 [`s3.buckets`](../s3-node/README.md#configuration) or
 [`gcs.buckets`](../gcs-node/README.md#configuration). `maxBytes` and
 `allowedContentTypes` there also apply to writes to the store.
