@@ -45,5 +45,5 @@ and goes on where it was. If a file is missing or can't be played, it says which
 
 Run `yarn start` here and in [packages/dev-backend](../../packages/dev-backend/README.md),
 and sign in as one of its users. Add `?switch-user` to any URL to choose another.
-The dev backend has no media assets yet. Add a store and a location of your own to its
-`app-config.yaml`; [media-node](../media-node/README.md#configuration) has the fields.
+It has [example media](../../packages/dev-backend/README.md#example-media) of every type,
+including restricted and broken ones.

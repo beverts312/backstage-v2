@@ -23,13 +23,13 @@ const users = [
     ref: 'user:default/alice',
     name: 'Alice Owner',
     groups: ['group:default/sre'],
-    role: 'In the SRE group.',
+    role: 'In the SRE group: owns, edits or views some restricted assets.',
   },
   {
     ref: 'user:default/bob',
     name: 'Bob Reader',
     groups: [],
-    role: 'In no group: may only see assets that everyone may see.',
+    role: 'In no group: may only see one restricted asset.',
   },
 ];
 

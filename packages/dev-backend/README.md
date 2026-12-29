@@ -10,7 +10,7 @@ yarn start   # in this directory; listens on http://localhost:7007
 ```
 
 Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`,
-`plugins/rss`, `plugins/hue`, `plugins/govee`, `plugins/nest`, `plugins/sensors`, `plugins/security`, `plugins/temporal`, `plugins/ubiquiti` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
+`plugins/media`, `plugins/rss`, `plugins/hue`, `plugins/govee`, `plugins/nest`, `plugins/sensors`, `plugins/security`, `plugins/temporal`, `plugins/ubiquiti` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
 `plugins/places` has a dev app too, without users to pick.
 
 ## Users
@@ -298,8 +298,8 @@ curl -X PATCH -H 'Content-Type: application/json' \
 
 The catalog also reads a Cloud Storage bucket, through the
 [Google Cloud Storage module](../../plugins/catalog-backend-module-gcs/README.md).
-The bucket is in memory, so it needs no Google account, and nothing here can reach
-a real one. It has the files in `examples/bucket`:
+The bucket `example-catalog` is in memory, so it needs no Google account, and nothing
+here can reach a real one. It has the files in `examples/bucket`:
 
 | File                    | Provider | What it shows                                                                      |
 | ----------------------- | -------- | ---------------------------------------------------------------------------------- |
@@ -321,6 +321,33 @@ curl -X DELETE http://localhost:7007/fixtures/gcs/example-catalog/shop/gift-card
 
 If a folder has no files left, its entities stay, as that is more likely a mistake
 than meant. The bucket starts over when the backend does.
+
+## Example media
+
+`examples/media.yaml` has media assets for the [media plugin](../../plugins/media/README.md).
+Run `yarn start` there, and open `/media`. Their files are in `examples/media`, and
+are served from three stores: the folder `nas`, and the in-memory buckets `s3` and
+`gcs`. Signed URLs for the buckets work as real ones do, but lead to
+`/fixtures/signed-s3` and `/fixtures/signed-gcs`.
+
+| Asset              | What it shows                                                       |
+| ------------------ | ------------------------------------------------------------------- |
+| `fractal-zoom`     | A video with captions, a proxy in the folder and the original in S3 |
+| `game-of-life`     | A video in Cloud Storage                                            |
+| `chimes`           | Audio with a cover                                                  |
+| `sunset`           | An image                                                            |
+| `lost-tape`        | A file that isn't in its store                                      |
+| `corrupt-video`    | A video and a thumbnail that can't be read                          |
+| `old-tape`         | A format that no browser plays, to download                         |
+| `planning-session` | Restricted: Alice owns it, through the group `sre`                  |
+| `launch-jingle`    | Restricted: Alice may edit it                                       |
+| `launch-poster`    | Restricted: Alice may only view it                                  |
+| `bobs-demo`        | Restricted: only Bob, who owns it, may see it                       |
+
+Everyone may see the others. Ada, a media admin, may see and manage them all.
+
+To see what happens when a signed URL expires, set `media.signedUrls.ttl` to
+`{ seconds: 15 }`. `scripts/make-example-media.sh` makes the files, with ffmpeg.
 
 ## Fake UniFi console and GitHub
 
