@@ -5,7 +5,9 @@ plugin a service, `gcsServiceRef`, for the buckets listed in the app config.
 Nothing else can be reached: a bucket that is not listed is refused.
 
 Credentials are Application Default Credentials, such as Workload Identity on
-GKE, a service account on the host or `GOOGLE_APPLICATION_CREDENTIALS`.
+GKE, a service account on the host or `GOOGLE_APPLICATION_CREDENTIALS`. To use
+an account for these buckets only, and not for everything in the backend that
+uses Google Cloud, set its key in [`gcs.credentials`](#configuration).
 
 The HTTP side, which serves objects to browsers, is in
 [gcs-backend](../gcs-backend/README.md).
@@ -34,6 +36,19 @@ control character or a backslash, so a plugin cannot leave its prefix. A
 missing object is a `NotFoundError`, a content type the bucket does not allow
 is an `InputError` and a write over `maxBytes` is an `ObjectTooLargeError`.
 
+`list` gives one folder level, with the folders below it in `prefixes`. With
+`recursive: true` it gives the objects at any depth instead, except those whose
+name fails the checks above. Go on until there is no `nextPageToken`:
+
+```ts
+let pageToken: string | undefined;
+do {
+  const page = await bucket.list({ recursive: true, pageToken });
+  // page.objects
+  pageToken = page.nextPageToken;
+} while (pageToken);
+```
+
 For tests, `createInMemoryGcsService({ config })` follows the same rules with
 no network.
 
@@ -41,7 +56,9 @@ no network.
 
 ```yaml
 gcs:
-  projectId: my-project # optional, if it cannot be found from the environment
+  projectId: my-project # optional, if it cannot be found from the key or environment
+  credentials: # optional: a service account key, as JSON text or an object
+    $file: ./local/gcs-reader.json
   buckets:
     - name: my-bucket
       prefix: sites/ # optional: confine everything to this folder
@@ -54,4 +71,5 @@ gcs:
   sandboxActiveContent: true # serve HTML and SVG in a CSP sandbox
 ```
 
-A bad config stops the backend from starting.
+A bad config stops the backend from starting. The key is a secret: keep its file
+out of Git.

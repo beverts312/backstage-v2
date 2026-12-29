@@ -29,6 +29,16 @@ export interface GcsReadOptions {
 export interface GcsListOptions {
   /** A folder below the handle's prefix. */
   prefix?: string;
+  /**
+   * List the objects in every folder below the prefix too, instead of one
+   * folder level. `prefixes` is then empty. An object that can't be read
+   * through the handle, because its name fails the key checks, is left out.
+   */
+  recursive?: boolean;
+  /**
+   * The most entries in one page. A page can have fewer, or none, and still
+   * have a next one, so go on until there is no `nextPageToken`.
+   */
   maxResults?: number;
   pageToken?: string;
 }
@@ -36,7 +46,10 @@ export interface GcsListOptions {
 /** @public */
 export interface GcsListResult {
   objects: GcsObjectInfo[];
-  /** The folders directly below the listed prefix, each ending in `/`. */
+  /**
+   * The folders directly below the listed prefix, each ending in `/`. Empty
+   * for a recursive list.
+   */
   prefixes: string[];
   nextPageToken?: string;
 }
@@ -74,7 +87,7 @@ export interface GcsBucket {
   read(key: string, options?: GcsReadOptions): Promise<Readable>;
   /** Deletes an object. Deleting a missing object is not an error. */
   delete(key: string): Promise<void>;
-  /** Lists one folder level. */
+  /** Lists one folder level, or all of them with `recursive`. */
   list(options?: GcsListOptions): Promise<GcsListResult>;
 }
 
@@ -121,7 +134,8 @@ export interface StorageBucketLike {
   file(name: string): StorageFileLike;
   getFiles(options: {
     prefix: string;
-    delimiter: string;
+    /** Without it, objects at any depth are listed. */
+    delimiter?: string;
     autoPaginate: false;
     maxResults?: number;
     pageToken?: string;
