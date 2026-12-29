@@ -45,6 +45,9 @@ a cabin that nobody has measured, and a workshop with a height for only one of i
 floors. A test
 (`src/seed/places.test.ts`) checks that everything is where it can be.
 
+`examples/contacts.yaml` adds a few made-up contacts, whom only `admin` and `alice`
+can see. Start at `/catalog/contacts/user/jane-example`.
+
 A user owns what they and their groups own, as with a real sign-in, so the
 app's permission policy (`plugins/permission-backend-module-app-policy`)
 decides as it would in production.

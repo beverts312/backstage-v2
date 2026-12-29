@@ -1,0 +1,99 @@
+import { parseEntityRef, stringifyEntityRef } from '@backstage/catalog-model';
+import { z } from 'zod';
+import { RELATIONSHIP_INVERSES } from './constants';
+import { RelationshipType } from './types';
+
+// None of the messages repeat a value, as errors are logged.
+
+const text = z
+  .string({ error: 'Must be text. Put numbers in quotes' })
+  .trim()
+  .min(1, 'Must not be empty');
+
+/** Whether it is `YYYY-MM-DD` or `MM-DD`, and in the calendar. */
+function isBirthday(value: string): boolean {
+  const match = value.match(/^(?:(\d{4})-)?(\d{2})-(\d{2})$/);
+  if (!match) {
+    return false;
+  }
+  // Without a year, 29 February is fine, as in 2000.
+  const [year, month, day] = [match[1] ?? '2000', match[2], match[3]];
+  const date = new Date(`${year}-${month}-${day}T00:00:00Z`);
+  // A day too many, such as 31 April, would become one in the next month.
+  return !isNaN(date.getTime()) && date.getUTCDate() === Number(day);
+}
+
+const isUnique = (values: string[]) => new Set(values).size === values.length;
+
+/** Strict, so a misspelled field is an error rather than ignored. */
+export const detailsSchema = z.strictObject({
+  birthday: text
+    .refine(isBirthday, "Must be a date as '1990-06-14', or '06-14'")
+    .optional(),
+  location: text.optional(),
+  company: text.optional(),
+  title: text.optional(),
+  phones: z
+    .array(
+      z.strictObject({
+        label: text.optional(),
+        number: text.regex(
+          /^\+?[\d\s().-]*\d[\d\s().-]*$/,
+          'Must be a phone number',
+        ),
+      }),
+    )
+    .default([]),
+  usernames: z
+    .array(
+      text.regex(
+        /^[\p{L}\p{N}_.][\p{L}\p{N}_.-]*$/u,
+        'Must be a username, without @ or a URL',
+      ),
+    )
+    .refine(isUnique, 'Must not have the same username twice')
+    .default([]),
+});
+
+const types = Object.keys(RELATIONSHIP_INVERSES) as RelationshipType[];
+
+/** @param namespace - The entity's own, for refs that don't have one. */
+export function createRelationshipsSchema(namespace: string) {
+  const target = text.transform((value, ctx) => {
+    try {
+      const ref = parseEntityRef(value, {
+        defaultKind: 'user',
+        defaultNamespace: namespace,
+      });
+      if (ref.kind.toLowerCase() === 'user') {
+        return stringifyEntityRef(ref);
+      }
+    } catch {
+      // The same message, as the error has the value.
+    }
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Must be a user, as user:contacts/jane-example',
+    });
+    return z.NEVER;
+  });
+
+  return z
+    .array(
+      z
+        .strictObject({
+          type: z.enum(types, { error: `Must be one of ${types.join(', ')}` }),
+          target,
+          label: text.optional(),
+        })
+        .refine(({ type, label }) => (type === 'other') === Boolean(label), {
+          path: ['label'],
+          message: 'Is required for the type other, and only allowed there',
+        }),
+    )
+    .refine(
+      list => isUnique(list.map(r => `${r.type} ${r.target}`)),
+      'Must not have the same relationship twice',
+    )
+    .default([]);
+}

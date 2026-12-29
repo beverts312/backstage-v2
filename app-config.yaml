@@ -190,6 +190,11 @@ catalog:
       target: https://github.com/beverts312/catalog/blob/main/places/*.{yaml,yml}
       rules:
         - allow: [Place]
+    # People who can't sign in, and only `contacts.readers` and admins may see.
+    - type: url
+      target: https://github.com/beverts312/catalog/blob/main/contacts/*.{yaml,yml}
+      rules:
+        - allow: [User]
 
     ## Uncomment these lines to add more example data
     # - type: url
