@@ -97,6 +97,23 @@ export class InMemoryStorage implements StorageLike {
         }
         return [stored.data];
       },
+      /** Has what was asked for, but there is nothing at the address. */
+      async getSignedUrl(options) {
+        const { accessibleAt, expires, responseType, responseDisposition } =
+          options;
+        const url = new URL('https://gcs.invalid');
+        url.pathname = [name, ...key.split('/')]
+          .map(encodeURIComponent)
+          .join('/');
+        url.search = new URLSearchParams({
+          'X-Goog-Expires': String((expires - accessibleAt) / 1000),
+          ...(responseType ? { 'response-content-type': responseType } : {}),
+          ...(responseDisposition
+            ? { 'response-content-disposition': responseDisposition }
+            : {}),
+        }).toString();
+        return [url.toString()];
+      },
       async delete(options) {
         if (!store.delete(key) && !options?.ignoreNotFound) {
           throw apiError(404, `No such object: ${key}`);

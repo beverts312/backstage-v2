@@ -51,6 +51,29 @@ do {
 } while (pageToken);
 ```
 
+### Signed URLs
+
+`signedReadUrl` gives a URL that reads one object straight from Cloud Storage, whole
+or by range, so its bytes don't go through the backend:
+
+```ts
+const url = await bucket.signedReadUrl('a/clip.mp4', {
+  expiresIn: 15 * 60, // seconds, at most 7 days
+  contentType: 'video/mp4', // optional: instead of the object's own
+  download: 'My clip.mp4', // optional: save it under this name, not show it
+});
+```
+
+- **Anyone who has the URL can use it until it expires.** Check first that the user may
+  read the object, keep `expiresIn` short, and don't log the URL.
+- It doesn't notice that an object is missing, or that the account can't read it. The
+  account needs `storage.objects.get`.
+- With a service account key, in `gcs.credentials` or
+  `GOOGLE_APPLICATION_CREDENTIALS`, it signs by itself. Without one, such as with
+  Workload Identity, each URL takes a request to the IAM API. That API has to be on,
+  and the account needs the role `roles/iam.serviceAccountTokenCreator` on itself.
+  Your own `gcloud` login can't sign.
+
 For tests, `createInMemoryGcsService({ config })` follows the same rules with
 no network.
 

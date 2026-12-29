@@ -3,6 +3,7 @@ import { Readable, Transform, pipeline } from 'stream';
 import { S3BucketConfig, isAllowedContentType } from './config';
 import { ObjectTooLargeError } from './errors';
 import { normalizeKey, normalizePrefix } from './keys';
+import { signedReadHeaders } from './signedUrls';
 import {
   ObjectHead,
   S3Bucket,
@@ -13,6 +14,7 @@ import {
   S3PutOptions,
   S3ReadOptions,
   S3Service,
+  S3SignedReadUrlOptions,
 } from './types';
 
 function isNotFound(error: unknown): boolean {
@@ -24,6 +26,15 @@ function isNotFound(error: unknown): boolean {
     e?.name === 'NoSuchKey' ||
     e?.$metadata?.httpStatusCode === 404
   );
+}
+
+/** Whether a listed key gets the same object back when it is read. */
+function isReadableKey(key: string): boolean {
+  try {
+    return normalizeKey(key) === key;
+  } catch {
+    return false;
+  }
 }
 
 /** Fails a stream with `ObjectTooLargeError` once it passes `maxBytes`. */
@@ -144,6 +155,18 @@ class BucketHandle implements S3Bucket {
     }
   }
 
+  async signedReadUrl(
+    key: string,
+    options: S3SignedReadUrlOptions,
+  ): Promise<string> {
+    return this.client.signGetObject({
+      bucket: this.name,
+      key: this.fullKey(key),
+      expiresIn: options.expiresIn,
+      ...signedReadHeaders(options),
+    });
+  }
+
   async delete(key: string): Promise<void> {
     await this.client.deleteObject({
       bucket: this.name,
@@ -156,7 +179,7 @@ class BucketHandle implements S3Bucket {
     const out = await this.client.listObjects({
       bucket: this.name,
       prefix: `${this.prefix}${folder}`,
-      delimiter: '/',
+      ...(options.recursive ? {} : { delimiter: '/' }),
       ...(options.maxResults ? { maxKeys: options.maxResults } : {}),
       ...(options.pageToken ? { continuationToken: options.pageToken } : {}),
     });
@@ -169,7 +192,8 @@ class BucketHandle implements S3Bucket {
           size: o.size,
           etag: o.etag ?? '',
           updated: o.lastModified ?? new Date(0),
-        })),
+        }))
+        .filter(info => !options.recursive || isReadableKey(info.key)),
       prefixes: out.prefixes.map(p => p.slice(this.prefix.length)),
       ...(out.nextContinuationToken
         ? { nextPageToken: out.nextContinuationToken }

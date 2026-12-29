@@ -96,6 +96,23 @@ export class InMemoryS3Client implements S3ClientLike {
     return Readable.from([data]);
   }
 
+  /** Has what was asked for, but there is nothing at the address. */
+  async signGetObject(input: Parameters<S3ClientLike['signGetObject']>[0]) {
+    const { bucket, key, expiresIn, contentType, contentDisposition } = input;
+    const url = new URL('https://s3.invalid');
+    url.pathname = [bucket, ...key.split('/')]
+      .map(encodeURIComponent)
+      .join('/');
+    url.search = new URLSearchParams({
+      'X-Amz-Expires': String(expiresIn),
+      ...(contentType ? { 'response-content-type': contentType } : {}),
+      ...(contentDisposition
+        ? { 'response-content-disposition': contentDisposition }
+        : {}),
+    }).toString();
+    return url.toString();
+  }
+
   async deleteObject(input: { bucket: string; key: string }) {
     this.store(input.bucket).delete(input.key);
   }
@@ -112,7 +129,7 @@ export class InMemoryS3Client implements S3ClientLike {
         continue;
       }
       const rest = key.slice(prefix.length);
-      const cut = rest.indexOf(delimiter);
+      const cut = delimiter ? rest.indexOf(delimiter) : -1;
       if (cut < 0) {
         entries.push({ name: key, object });
         continue;

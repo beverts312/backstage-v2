@@ -192,4 +192,32 @@ describe('GcsService', () => {
     });
     expect(info.size).toBe(4);
   });
+
+  it('signs URLs that stay inside the prefix', async () => {
+    const sub = service().bucket('files').withPrefix('sub');
+    const url = new URL(
+      await sub.signedReadUrl('/a b/ü?#.mp4', {
+        expiresIn: 60,
+        contentType: 'video/mp4',
+        download: 'clip.mp4',
+      }),
+    );
+    expect(url.host).toBe('gcs.invalid');
+    expect(decodeURIComponent(url.pathname)).toBe(
+      '/files/root/sub/a b/ü?#.mp4',
+    );
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      'X-Goog-Expires': '60',
+      'response-content-type': 'video/mp4',
+      'response-content-disposition': expect.stringContaining('clip.mp4'),
+    });
+    for (const key of ['../k', 'a/../../k', '', 'a//k', 'a\\..\\k']) {
+      await expect(sub.signedReadUrl(key, { expiresIn: 60 })).rejects.toThrow(
+        /Invalid key/,
+      );
+    }
+    await expect(sub.signedReadUrl('k', { expiresIn: 0 })).rejects.toThrow(
+      /expiresIn/,
+    );
+  });
 });

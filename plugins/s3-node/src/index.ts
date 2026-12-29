@@ -21,4 +21,5 @@ export type {
   S3PutOptions,
   S3ReadOptions,
   S3Service,
+  S3SignedReadUrlOptions,
 } from './types';

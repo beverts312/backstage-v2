@@ -3,13 +3,15 @@ import { Config } from '@backstage/config';
 import { S3Client } from '@aws-sdk/client-s3';
 import { AwsS3Client } from './AwsS3Client';
 import { readS3Config } from './config';
+import { readS3Credentials } from './credentials';
 import { InMemoryS3Client } from './InMemoryS3Client';
 import { S3ServiceImpl } from './S3ServiceImpl';
 import { S3ClientLike, S3Service } from './types';
 
 /**
- * Creates the service for the buckets in `s3.buckets`. An S3 client is made
- * for each region on first use, with the AWS SDK's default credentials.
+ * Creates the service for the buckets in `s3.buckets`. Buckets with the same
+ * settings share an S3 client, which is made on first use. It has the bucket's own
+ * `credentials`, or else the AWS SDK's default ones.
  *
  * @public
  */
@@ -25,23 +27,29 @@ export function createS3Service(options: {
       ? `S3 buckets enabled: ${buckets.map(b => b.name).join(', ')}`
       : 'No S3 buckets are configured in s3.buckets',
   );
+  const credentials = readS3Credentials(options.config);
   const clients = new Map<string, S3ClientLike>();
   return new S3ServiceImpl(buckets, bucket => {
-    const bucketRegion = bucket.region ?? region;
-    const id = bucketRegion ?? '';
-    if (!clients.has(id)) {
-      clients.set(
-        id,
-        new AwsS3Client(
-          new S3Client({
-            ...(bucketRegion ? { region: bucketRegion } : {}),
-            ...(endpoint ? { endpoint } : {}),
-            forcePathStyle,
-          }),
-        ),
+    const ownCredentials = credentials.get(bucket.name);
+    const settings = {
+      region: bucket.region ?? region,
+      endpoint: bucket.endpoint ?? endpoint,
+      forcePathStyle: bucket.forcePathStyle ?? forcePathStyle,
+    };
+    const id = JSON.stringify([settings, ownCredentials && bucket.name]);
+    let client = clients.get(id);
+    if (!client) {
+      client = new AwsS3Client(
+        new S3Client({
+          ...(settings.region ? { region: settings.region } : {}),
+          ...(settings.endpoint ? { endpoint: settings.endpoint } : {}),
+          forcePathStyle: settings.forcePathStyle,
+          ...(ownCredentials ? { credentials: ownCredentials } : {}),
+        }),
       );
+      clients.set(id, client);
     }
-    return clients.get(id)!;
+    return client;
   });
 }
 
