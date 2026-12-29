@@ -6,7 +6,10 @@ import {
 } from '@backstage/catalog-model';
 import { InputError } from '@backstage/errors';
 import { parseEntityYaml } from '@backstage/plugin-catalog-node';
-import { GcsBucket } from '@beverts312/backstage-plugin-gcs-node';
+import {
+  GcsBucket,
+  GcsObjectInfo,
+} from '@beverts312/backstage-plugin-gcs-node';
 import { minimatch } from 'minimatch';
 import { AllowedEntity } from './config';
 
@@ -19,13 +22,13 @@ export function fixedFolder(pattern: string): string {
   return (varies < 0 ? folders : folders.slice(0, varies)).join('/');
 }
 
-/** The keys of all objects in the bucket that match the pattern, sorted. */
+/** All objects in the bucket that match the pattern, sorted by key. */
 export async function listFiles(
   bucket: GcsBucket,
   pattern: string,
   signal?: AbortSignal,
-): Promise<string[]> {
-  const keys: string[] = [];
+): Promise<GcsObjectInfo[]> {
+  const objects: GcsObjectInfo[] = [];
   let pageToken: string | undefined;
   do {
     signal?.throwIfAborted();
@@ -34,12 +37,14 @@ export async function listFiles(
       recursive: true,
       ...(pageToken ? { pageToken } : {}),
     });
-    keys.push(...page.objects.map(object => object.key));
+    objects.push(...page.objects);
     pageToken = page.nextPageToken;
   } while (pageToken);
-  return keys
-    .filter(key => minimatch(key, pattern, { nocomment: true, nonegate: true }))
-    .sort();
+  return objects
+    .filter(({ key }) =>
+      minimatch(key, pattern, { nocomment: true, nonegate: true }),
+    )
+    .sort((a, b) => (a.key < b.key ? -1 : 1));
 }
 
 /** The object's page in Google Cloud, which asks for a Google sign-in. */
