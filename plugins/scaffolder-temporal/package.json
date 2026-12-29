@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-scaffolder-temporal",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "A field for software templates that picks a Temporal workflow from the catalog",
   "main": "src/index.ts",

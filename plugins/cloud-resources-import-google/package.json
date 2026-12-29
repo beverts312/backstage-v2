@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-cloud-resources-import-google",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "Apache-2.0",
   "description": "Google Cloud provider for the cloud resources importer: organizations, folders, projects and their resources, from Cloud Asset Inventory",
   "main": "src/index.ts",

@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-ubiquiti-backend",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "Backend for the Ubiquiti UniFi plugin: an API to see the live status of a site and its clients",
   "main": "src/index.ts",

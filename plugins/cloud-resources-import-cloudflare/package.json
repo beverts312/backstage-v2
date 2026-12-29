@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-cloud-resources-import-cloudflare",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "Apache-2.0",
   "description": "Cloudflare provider for the cloud resources importer: accounts, zones, R2, D1, Queues and Workers",
   "main": "src/index.ts",

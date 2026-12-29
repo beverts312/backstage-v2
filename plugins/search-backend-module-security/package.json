@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-search-backend-module-security",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "Indexes security policies for Backstage search",
   "main": "src/index.ts",

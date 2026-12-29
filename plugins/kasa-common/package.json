@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-kasa-common",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "Types, validation and entity helpers for the TP-Link Kasa plugin",
   "main": "src/index.ts",

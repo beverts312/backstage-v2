@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-contacts",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "Birthdays, phone numbers, social profiles and relationships of people in Backstage",
   "main": "src/index.ts",

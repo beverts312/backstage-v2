@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-temporal-node",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "Node library for backend plugins that start and talk to Temporal workflows",
   "main": "src/index.ts",
