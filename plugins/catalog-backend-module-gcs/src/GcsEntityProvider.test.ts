@@ -37,13 +37,14 @@ describe('GcsEntityProvider', () => {
       });
       const applyMutation = jest.fn(async (_: any) => {});
       await entityProvider.connect({ applyMutation, refresh: async () => {} });
-      const sync = async () => {
+      const sync = async (): Promise<string[]> => {
         await entityProvider.sync();
-        return applyMutation.mock.lastCall![0].entities.map(
+        const [mutation] = applyMutation.mock.lastCall ?? [{}];
+        return (mutation.entities ?? []).map(
           (item: { entity: Entity }) => item.entity.metadata.name,
         );
       };
-      return { applyMutation, sync };
+      return { applyMutation, provider: entityProvider, sync };
     };
     return { bucket, connect, put };
   }
@@ -138,23 +139,121 @@ describe('GcsEntityProvider', () => {
     );
   });
 
+  /** Names in the last mutation, which has to be of this type. */
+  const provided = (applyMutation: jest.Mock, type: 'full' | 'delta') => {
+    const [mutation] = applyMutation.mock.lastCall!;
+    expect(mutation.type).toBe(type);
+    expect(mutation.removed ?? []).toEqual([]);
+    return (mutation.entities ?? mutation.added).map(
+      (item: { entity: Entity }) =>
+        item.entity.metadata.title ?? item.entity.metadata.name,
+    );
+  };
+
+  it('downloads only what changed', async () => {
+    const { bucket, connect, put } = setup();
+    for (let i = 0; i < 12; i++) {
+      await put(`${i}.yaml`, yaml('API', `api-${i}`));
+    }
+    let active = 0;
+    let most = 0;
+    const download = bucket.download.bind(bucket);
+    const spy = jest.spyOn(bucket, 'download').mockImplementation(async key => {
+      most = Math.max(most, ++active);
+      await new Promise(done => setTimeout(done, 1));
+      active--;
+      return download(key);
+    });
+    const { applyMutation, sync } = await connect();
+    // The one at startup, and one with no changes.
+    await sync();
+    expect(spy).toHaveBeenCalledTimes(12);
+    expect(most).toBe(5);
+    expect(provided(applyMutation, 'full')).toHaveLength(12);
+    expect(logger.info).toHaveBeenLastCalledWith(
+      'Scanned bucket files: 12 files, 0 downloaded, 0 broken, 12 entities',
+    );
+
+    spy.mockClear();
+    await put('3.yaml', yaml('API', 'api-3', '  title: new\n'));
+    await sync();
+    expect(spy.mock.calls).toEqual([['3.yaml']]);
+    expect(provided(applyMutation, 'full')).toContain('new');
+  });
+
   it.each([
     ['broken YAML', 'a: [1'],
     ['text', 'hello'],
     ['no name', 'apiVersion: a/b\nkind: API\nmetadata: {}\n'],
-    ['a valid and an invalid entity', `${yaml('API', 'b')}---\nkind: API\n`],
-  ])('changes nothing for a file with %s', async (_, text) => {
-    const { connect, put } = setup();
+    ['a valid and an invalid entity', `${yaml('API', 'c')}---\nkind: API\n`],
+    ['too many bytes', `${yaml('API', 'c')}#${'x'.repeat(5 * 1024 * 1024)}`],
+  ])('uses the last good version of a file with %s', async (_, text) => {
+    const { bucket, connect, put } = setup();
     await put('a.yaml', yaml('API', 'a'));
+    await put('gone.yaml', yaml('API', 'gone'));
     const { applyMutation, sync } = await connect();
     await sync();
-    applyMutation.mockClear();
-    await put('bad.yaml', text);
-    await expect(sync()).rejects.toThrow('1 of 2 files');
-    expect(applyMutation).not.toHaveBeenCalled();
+
+    // The rest is still updated, removals too.
+    await put('a.yaml', text);
+    await put('b.yaml', yaml('API', 'b'));
+    await bucket.delete('gone.yaml');
+    await sync();
+    expect(provided(applyMutation, 'full')).toEqual(['a', 'b']);
+
+    // A broken file is reported each time, but not downloaded again.
+    const download = jest.spyOn(bucket, 'download');
+    logger.error.mockClear();
+    await sync();
+    expect(download).not.toHaveBeenCalled();
+    expect(provided(applyMutation, 'full')).toEqual(['a', 'b']);
     expect(logger.error).toHaveBeenCalledWith(
-      expect.stringContaining('bad.yaml'),
+      expect.stringMatching(/^a\.yaml is broken, so its last good version/),
     );
+
+    await put('a.yaml', yaml('API', 'a', '  title: fixed\n'));
+    await sync();
+    expect(provided(applyMutation, 'full')).toEqual(['fixed', 'b']);
+  });
+
+  it('does not download a file that is too big', async () => {
+    const { bucket, connect, put } = setup();
+    await put('a.yaml', 'x'.repeat(5 * 1024 * 1024 + 1));
+    const download = jest.spyOn(bucket, 'download');
+    await (await connect()).sync();
+    expect(download).not.toHaveBeenCalled();
+  });
+
+  it('removes nothing while a file is broken since the start', async () => {
+    const { bucket, connect, put } = setup();
+    await put('a.yaml', yaml('API', 'a'));
+    await put('b.yaml', yaml('API', 'b'));
+    await put('bad.yaml', 'a: [1');
+    const { applyMutation, sync } = await connect();
+    await sync();
+    expect(provided(applyMutation, 'delta')).toEqual(['a', 'b']);
+    await bucket.delete('b.yaml');
+    await sync();
+    expect(provided(applyMutation, 'delta')).toEqual(['a']);
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringMatching(/No entity is removed until .*: bad\.yaml$/),
+    );
+
+    await put('bad.yaml', yaml('API', 'good'));
+    await sync();
+    expect(provided(applyMutation, 'full')).toEqual(['a', 'good']);
+  });
+
+  it('still removes entities if a new file is broken', async () => {
+    const { bucket, connect, put } = setup();
+    await put('a.yaml', yaml('API', 'a'));
+    await put('b.yaml', yaml('API', 'b'));
+    const { applyMutation, sync } = await connect();
+    await sync();
+    await put('new.yaml', 'a: [1');
+    await bucket.delete('b.yaml');
+    await sync();
+    expect(provided(applyMutation, 'full')).toEqual(['a']);
   });
 
   it('changes nothing if the bucket cannot be read, and tries again', async () => {
@@ -166,10 +265,29 @@ describe('GcsEntityProvider', () => {
 
     jest.spyOn(bucket, 'list').mockRejectedValueOnce(new Error('no list'));
     await expect(sync()).rejects.toThrow('no list');
+    await put('b.yaml', yaml('API', 'b'));
     jest.spyOn(bucket, 'download').mockRejectedValueOnce(new Error('no file'));
     await expect(sync()).rejects.toThrow('no file');
     expect(applyMutation).not.toHaveBeenCalled();
-    await expect(sync()).resolves.toEqual(['a']);
+    await sync();
+    expect(provided(applyMutation, 'full')).toEqual(['a', 'b']);
+  });
+
+  it('counts a file deleted between listing and download as deleted', async () => {
+    const { bucket, connect, put } = setup();
+    await put('a.yaml', yaml('API', 'a'));
+    await put('b.yaml', yaml('API', 'b'));
+    const { applyMutation, sync } = await connect();
+    await sync();
+    await put('b.yaml', yaml('API', 'b2'));
+    const list = bucket.list.bind(bucket);
+    jest.spyOn(bucket, 'list').mockImplementationOnce(async options => {
+      const result = await list(options);
+      await bucket.delete('b.yaml');
+      return result;
+    });
+    await sync();
+    expect(provided(applyMutation, 'full')).toEqual(['a']);
   });
 
   it('keeps the entities if no file matches', async () => {
@@ -179,10 +297,20 @@ describe('GcsEntityProvider', () => {
     await sync();
     applyMutation.mockClear();
     await bucket.delete('a.yaml');
-    await sync().catch(() => {});
+    await sync();
     expect(applyMutation).not.toHaveBeenCalled();
     expect(logger.warn).toHaveBeenCalledWith(
       expect.stringContaining('No file in bucket files matches'),
     );
+  });
+
+  it('stops when the scan is aborted', async () => {
+    const { connect, put } = setup();
+    await put('a.yaml', yaml('API', 'a'));
+    const { applyMutation, provider } = await connect();
+    await provider.sync();
+    applyMutation.mockClear();
+    await expect(provider.sync(AbortSignal.abort())).rejects.toThrow(/abort/i);
+    expect(applyMutation).not.toHaveBeenCalled();
   });
 });

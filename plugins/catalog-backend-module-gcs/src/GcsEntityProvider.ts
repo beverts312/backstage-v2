@@ -7,9 +7,27 @@ import {
   EntityProvider,
   EntityProviderConnection,
 } from '@backstage/plugin-catalog-node';
-import { GcsBucket, GcsService } from '@beverts312/backstage-plugin-gcs-node';
+import {
+  GcsBucket,
+  GcsObjectInfo,
+  GcsService,
+} from '@beverts312/backstage-plugin-gcs-node';
 import { GcsProviderConfig } from './config';
 import { fileUrl, isAllowed, listFiles, parseFile } from './files';
+
+/** How many files to download at the same time. */
+const CONCURRENCY = 5;
+/** Far more than entities need. A bigger file is treated as broken. */
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+
+/** What is known of a file, as of one version of it. */
+interface KnownFile {
+  etag: string;
+  /** From its last good version. Without one, undefined. */
+  entities?: Entity[];
+  /** What is wrong with this version. */
+  problem?: string;
+}
 
 /**
  * Provides the entities in the YAML files of a bucket that match a pattern.
@@ -23,6 +41,9 @@ export class GcsEntityProvider implements EntityProvider {
   private readonly taskRunner: SchedulerServiceTaskRunner;
   private connection?: EntityProviderConnection;
   private last: Promise<void> = Promise.resolve();
+  private readonly known = new Map<string, KnownFile>();
+  /** Whether this process has replaced all entities at least once. */
+  private hasReplaced = false;
 
   constructor(options: {
     config: GcsProviderConfig;
@@ -53,8 +74,9 @@ export class GcsEntityProvider implements EntityProvider {
   }
 
   /**
-   * Makes the catalog match the bucket. If anything in it can't be read, this
-   * throws and all entities stay as they are.
+   * Makes the catalog match the bucket. Broken files keep the entities of their
+   * last good version. If the bucket or a file can't be read, this throws and
+   * all entities stay as they are.
    */
   sync(signal?: AbortSignal): Promise<void> {
     // One at a time, so an older scan never replaces a newer one.
@@ -65,7 +87,12 @@ export class GcsEntityProvider implements EntityProvider {
 
   private async syncNow(signal?: AbortSignal) {
     const { bucket, pattern } = this.config;
-    const files = await listFiles(this.bucket, pattern, signal);
+    const objects = await listFiles(this.bucket, pattern, signal);
+    const downloaded = await this.update(objects, signal);
+    // Without those that were deleted since they were listed.
+    const files = objects
+      .map(({ key }) => key)
+      .filter(key => this.known.has(key));
     // More likely a mistake in the pattern or prefix than a bucket that was
     // emptied, and using it would remove every entity.
     if (!files.length) {
@@ -75,50 +102,124 @@ export class GcsEntityProvider implements EntityProvider {
       return;
     }
 
-    const entities = this.select(await this.readFiles(files, signal));
-    signal?.throwIfAborted();
+    const broken = files.filter(file => this.known.get(file)!.problem);
+    for (const file of broken) {
+      const { entities, problem } = this.known.get(file)!;
+      this.logger.error(
+        `${file} is broken${
+          entities ? ', so its last good version is used' : ''
+        }: ${problem}`,
+      );
+    }
+    // From before this process, the catalog may have entities of a file that
+    // is broken now. Which ones isn't known, so nothing can be removed. Once
+    // all have been replaced, a file with no good version never had any there.
+    const unknown = this.hasReplaced
+      ? []
+      : broken.filter(file => !this.known.get(file)!.entities);
+
+    const entities = this.select(files);
     const locationKey = this.getProviderName();
-    await this.connection!.applyMutation({
-      type: 'full',
-      entities: entities.map(entity => ({ entity, locationKey })),
-    });
+    const deferred = entities.map(entity => ({ entity, locationKey }));
+    signal?.throwIfAborted();
+    if (unknown.length) {
+      this.logger.warn(
+        `No entity is removed until these files are fixed or deleted: ${unknown.join(
+          ', ',
+        )}`,
+      );
+      await this.connection!.applyMutation({
+        type: 'delta',
+        added: deferred,
+        removed: [],
+      });
+    } else {
+      await this.connection!.applyMutation({
+        type: 'full',
+        entities: deferred,
+      });
+      this.hasReplaced = true;
+    }
+
+    const current = new Set(files);
+    for (const file of this.known.keys()) {
+      if (!current.has(file)) {
+        this.known.delete(file);
+      }
+    }
     this.logger.info(
-      `Provided ${entities.length} entities from ${files.length} files in bucket ${bucket}`,
+      `Scanned bucket ${bucket}: ${files.length} files, ${downloaded} downloaded, ${broken.length} broken, ${entities.length} entities`,
     );
   }
 
-  private async readFiles(
-    files: string[],
+  /**
+   * Reads the files that changed since the last scan, and gives how many it
+   * downloaded. What was read is remembered even if another one fails.
+   */
+  private async update(
+    objects: GcsObjectInfo[],
     signal?: AbortSignal,
-  ): Promise<Map<string, Entity[]>> {
-    const read = new Map<string, Entity[]>();
-    let broken = 0;
-    for (const file of files) {
-      signal?.throwIfAborted();
-      const data = await this.bucket.download(file);
-      try {
-        read.set(file, parseFile(data, fileUrl(this.bucket, file)));
-      } catch (error) {
-        // Go on, to report all broken files at once.
-        broken++;
-        this.logger.error(
-          `Could not read ${file}: ${(error as Error).message}`,
-        );
+  ): Promise<number> {
+    const changed = objects.filter(
+      ({ key, etag }) => this.known.get(key)?.etag !== etag,
+    );
+    let downloaded = 0;
+    let failure: { error: unknown } | undefined;
+    const worker = async () => {
+      while (changed.length && !failure) {
+        const object = changed.shift()!;
+        try {
+          signal?.throwIfAborted();
+          if (await this.read(object)) {
+            downloaded++;
+          }
+        } catch (error) {
+          failure ??= { error };
+        }
       }
+    };
+    await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+    if (failure) {
+      throw failure.error;
     }
-    if (broken) {
-      throw new Error(
-        `${broken} of ${files.length} files in bucket ${this.config.bucket} are broken, so the entities are kept`,
-      );
+    return downloaded;
+  }
+
+  /** Remembers what is in a file now, and gives whether it was downloaded. */
+  private async read({ key, etag, size }: GcsObjectInfo): Promise<boolean> {
+    const entities = this.known.get(key)?.entities;
+    if (size > MAX_FILE_BYTES) {
+      const problem = `it has ${size} bytes, over the limit of ${MAX_FILE_BYTES}`;
+      this.known.set(key, { etag, entities, problem });
+      return false;
     }
-    return read;
+    let data: Buffer;
+    try {
+      data = await this.bucket.download(key);
+    } catch (error) {
+      if ((error as Error).name === 'NotFoundError') {
+        this.known.delete(key);
+        return false;
+      }
+      throw error;
+    }
+    try {
+      this.known.set(key, {
+        etag,
+        entities: parseFile(data, fileUrl(this.bucket, key)),
+      });
+    } catch (error) {
+      const problem = (error as Error).message;
+      this.known.set(key, { etag, entities, problem });
+    }
+    return true;
   }
 
   /** The entities to supply: allowed, and each one once. */
-  private select(files: Map<string, Entity[]>): Entity[] {
+  private select(files: string[]): Entity[] {
     const selected = new Map<string, { entity: Entity; file: string }>();
-    for (const [file, entities] of files) {
-      for (const entity of entities) {
+    for (const file of files) {
+      for (const entity of this.known.get(file)!.entities ?? []) {
         const ref = stringifyEntityRef(entity);
         const first = selected.get(ref);
         if (!isAllowed(entity, this.config.allow)) {

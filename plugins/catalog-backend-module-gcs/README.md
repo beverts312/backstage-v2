@@ -60,13 +60,23 @@ bucket.
 Files are read at startup and on the schedule. The refresh button on an entity
 doesn't read its file again.
 
-- If a file is deleted or no longer matches, its entities are removed.
-- If the bucket or a file can't be read, or a file has an invalid entity,
-  **nothing changes until a later scan succeeds**. The log says which file it is.
-- If no file matches at all, the entities are kept, as that is more likely a
-  mistake in the pattern.
-- An entity that `allow` doesn't have is left out, and the rest of its file is
-  used. If two files have the same entity, the first by name is used. Both are
-  logged.
-- When a provider is removed from the config, its entities are removed too,
-  unless `catalog.orphanProviderStrategy` is `keep`.
+| What happens                                           | Result                                                                                 |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| A file is deleted, or no longer matches                | Its entities are removed                                                               |
+| The bucket or a file can't be read                     | Nothing changes, and the next scan tries again                                         |
+| A file has an invalid entity or YAML, or is over 5 MiB | The whole file keeps its last good version. The rest is updated                        |
+| A file is already broken when the backend starts       | Entities are added and updated, but none is removed until the file is fixed or deleted |
+| `allow` doesn't have an entity                         | It is left out. The rest of its file is used                                           |
+| Two files have the same entity                         | The first by name is used                                                              |
+| The entity already comes from elsewhere                | The catalog keeps the existing one                                                     |
+| No file matches at all                                 | Entities are kept, as that is more likely a mistake in the pattern                     |
+| A provider is removed from the config                  | Its entities are removed, unless `catalog.orphanProviderStrategy` is `keep`            |
+
+All but the first and last are logged, with the file or entity. Each scan also
+logs how many files it found, downloaded and found broken, and how many entities
+it supplied. Only files that changed are downloaded, except in the first scan
+after a start.
+
+Last good versions are kept in memory. If you run several replicas of the
+backend, set `scope: local` in the `schedule`, so that each one scans and knows
+the latest.
