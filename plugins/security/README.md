@@ -10,22 +10,134 @@ takes the reports of scanners.
 
 ## Installation
 
-Install [the backend](../security-backend/README.md#installation) first, then:
+You need a Backstage app on the new frontend and backend systems, with something
+in its catalog:
 
 ```bash
 # From your root directory
+yarn --cwd packages/backend add @beverts312/backstage-plugin-security-backend
 yarn --cwd packages/app add @beverts312/backstage-plugin-security
 ```
 
-Apps that use package discovery (`app.packages: all`) pick it up automatically.
+```ts
+// packages/backend/src/index.ts
+backend.add(import('@beverts312/backstage-plugin-security-backend'));
+```
+
+Apps that use package discovery (`app.packages: all`) pick up the frontend
+automatically. [Your first finding](#your-first-finding) shows that it works.
+
+To find policies in Backstage's search, also install
+[`search-backend-module-security`](../search-backend-module-security/README.md).
+
+## Your first finding
+
+This reports a made-up CVE of one component, shows it on the component's page and
+removes it again. It takes a few minutes.
+
+### 1. Decide who may see findings
+
+Findings are a list of what is weak. Backstage's default permission policy shows
+them to **everyone who is signed in**, so
+[decide who may see them](../security-backend/README.md#permissions) before you
+report real ones. In this repository, add yourself to a group in `security.admins`.
+
+### 2. Make a token
+
+A scanner reports with an access token. Make one, and keep it as a secret:
+
+```bash
+export SECURITY_SCANNER_TOKEN=$(node -p 'require("crypto").randomBytes(24).toString("base64")')
+echo "$SECURITY_SCANNER_TOKEN"
+```
+
+Add it to your `app-config.yaml`, limited to sending reports:
+
+```yaml
+backend:
+  auth:
+    externalAccess:
+      - type: static
+        options:
+          token: ${SECURITY_SCANNER_TOKEN}
+          subject: my-scanner
+        accessRestrictions:
+          - plugin: security
+            permission: security.report.create
+```
+
+**If you have an `externalAccess` list already, add the token to it**, also if that
+list is in another config file. Lists aren't merged: the one in the last file
+[replaces the others](../security-backend/README.md#access-tokens).
+
+Then start Backstage in the same terminal, where `SECURITY_SCANNER_TOKEN` is set.
+
+### 3. Send a report
+
+In another terminal, set `SECURITY_SCANNER_TOKEN` to the same token. Set
+`ENTITY` to a component, system or resource of your catalog:
+
+```bash
+export BACKSTAGE_URL=http://localhost:7007
+export ENTITY=component:default/example-website
+
+curl "$BACKSTAGE_URL/api/security/reports" \
+  -H "Authorization: Bearer $SECURITY_SCANNER_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "target": { "entityRef": "'"$ENTITY"'" },
+    "scope": "test",
+    "status": "succeeded",
+    "completedAt": "'"$(date -u +%Y-%m-%dT%H:%M:%SZ)"'",
+    "vulnerabilities": [
+      { "id": "CVE-1900-0001", "severity": "high", "summary": "Not a real one",
+        "package": "made-up", "installed": "1.0.0", "fixed": "1.0.1" }
+    ]
+  }'
+```
+
+In the answer, `outcome` is `recorded` and `findings.opened` is 1. If not:
+
+| Answer | Why                                                                                                         |
+| ------ | ----------------------------------------------------------------------------------------------------------- |
+| 400    | something is wrong in the report, or the entity is of another kind. The message says what                   |
+| 401    | the backend has another token or none. A later config file may have replaced the list                       |
+| 403    | `accessRestrictions` has another plugin or permission                                                       |
+| 404    | the entity isn't in the catalog. Just after a start, it may not be there yet: try again after half a minute |
+
+### 4. See it
+
+Open the entity in Backstage. It has a **Security** tab with the CVE, and
+`/security` counts it. No tab? Then you may not see its findings, see step 1. An
+entity gets the tab once something is reported about it or a policy applies to it,
+so reload a page that was open before.
+
+### 5. Resolve it
+
+Send the report again with `"vulnerabilities": []`. A report is everything that
+the scanner found, so the CVE is resolved.
+
+If your backend keeps its database in memory, as new apps do, a restart also
+removes all reports.
+
+### Next
+
+- **Add a policy** as an admin at `/security/policies`, or
+  [import many from a file](../security-backend/README.md#importing-policies-and-frameworks).
+  Once it is enabled, scanners can report whether entities pass it.
+- **Report from CI**, for example the known vulnerabilities of your packages
+  [from GitHub Actions](../security-backend/README.md#from-github-actions).
+- **See [the rules](../security-backend/README.md#compliance)** for when an entity
+  is compliant.
 
 ## What it adds
 
-| Extension                      | Shows                                                                                                             |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `page:security`                | the overview, findings, CVEs, entities, policies and exemptions, at `/security`. Also a sidebar item              |
-| `entity-card:security/posture` | whether the entity is compliant, with failing policies and CVEs by severity                                       |
-| `entity-content:security`      | a tab with each policy, open findings, CVEs, exemptions, and scans that failed. A policy opens with how to fix it |
+| Extension                                                                | Shows                                                                                                                    |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `page:security`                                                          | the overview, findings, CVEs, entities, policies, frameworks and exemptions, at `/security`. Also a sidebar item         |
+| `entity-card:security/posture`                                           | whether the entity is compliant, with failing policies and CVEs by severity                                              |
+| `search-result-list-item:security`, `search-filter-result-type:security` | policies in search results, and a filter for them, with [the search module](../search-backend-module-security/README.md) |
+| `entity-content:security`                                                | a tab with each policy, open findings, CVEs, exemptions, and scans that failed. A policy opens with how to fix it        |
 
 For systems and components, both count their parts and the resources that those
 depend on, and the tab has the results of each part.
@@ -191,3 +303,10 @@ Run `yarn start` in `packages/dev-backend` and in this directory, and open
 can sign in as a user who sees everything, one who sees their own entities, or one
 who sees nothing. See
 [the example data](../../packages/dev-backend/README.md#security).
+
+The end-to-end test reports a CVE, exempts it and resolves it in a browser:
+
+```bash
+# From the root directory
+E2E_ONLY=security CI=1 yarn test:e2e --project=@beverts312/backstage-plugin-security
+```

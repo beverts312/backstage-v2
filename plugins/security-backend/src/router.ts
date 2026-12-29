@@ -241,7 +241,7 @@ export async function createRouter(options: {
   router.get('/policies', async (req, res) => {
     await authorizeRead(req);
     const { q, category, severity, state, limit, offset } = req.query;
-    const { targetKind, targetType, targetVendor } = req.query;
+    const { targetKind, targetType, targetVendor, withDescription } = req.query;
     res.json(
       await policies.listPolicies({
         q,
@@ -249,6 +249,7 @@ export async function createRouter(options: {
         severities: severity,
         states: state,
         target: { kind: targetKind, type: targetType, vendor: targetVendor },
+        withDescription,
         limit: Number(limit ?? 100),
         offset: Number(offset ?? 0),
       }),

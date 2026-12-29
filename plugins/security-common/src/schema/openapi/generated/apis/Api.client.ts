@@ -200,6 +200,7 @@ export type ListPolicies = {
     targetKind?: PolicyTargetKind;
     targetType?: string;
     targetVendor?: string;
+    withDescription?: boolean;
     limit?: number;
     offset?: number;
   };
@@ -759,6 +760,7 @@ export class DefaultApiClient {
    * @param targetKind - Only policies that can apply to entities of this kind.
    * @param targetType - Only policies that can apply to entities of this &#x60;spec.type&#x60;, which includes those for every type.
    * @param targetVendor - Only policies that can apply to resources of this &#x60;spec.vendor&#x60;, which includes those for every vendor.
+   * @param withDescription - Also give the &#x60;description&#x60; of each policy.
    * @param limit -
    * @param offset -
    */
@@ -769,7 +771,7 @@ export class DefaultApiClient {
   ): Promise<TypedResponse<PolicyList>> {
     const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
 
-    const uriTemplate = `/policies{?q,category*,severity*,state*,targetKind,targetType,targetVendor,limit,offset}`;
+    const uriTemplate = `/policies{?q,category*,severity*,state*,targetKind,targetType,targetVendor,withDescription,limit,offset}`;
 
     const uri = parser.parse(uriTemplate).expand({
       ...request.query,

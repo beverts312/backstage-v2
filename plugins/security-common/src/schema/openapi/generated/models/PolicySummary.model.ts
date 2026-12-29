@@ -8,13 +8,17 @@ import { PolicyState } from '../models/PolicyState.model';
 import { PolicyTarget } from '../models/PolicyTarget.model';
 
 /**
- * A policy without its long texts.
+ * A policy without its long texts, except for the description if that was asked for.
  * @public
  */
 export interface PolicySummary {
   id: string;
   name: string;
   category: string;
+  /**
+   * Only with `withDescription`. Markdown.
+   */
+  description?: string;
   severity: PolicySeverity;
   targets: Array<PolicyTarget>;
   aliases: Array<string>;

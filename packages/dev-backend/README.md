@@ -83,7 +83,7 @@ state, a made-up framework from `examples/security-frameworks.yaml`, reports of 
 exemptions from `examples/security-exemptions.yaml`.
 See [Security](#security).
 
-Search uses the in-memory Lunr engine. Glossary terms and published pages are
+Search uses the in-memory Lunr engine. Glossary terms, published pages and security policies are
 indexed every 10 seconds, so new ones can be searched soon after they are
 added or published.
 

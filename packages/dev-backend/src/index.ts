@@ -59,6 +59,9 @@ backend.add(
   import('@beverts312/backstage-plugin-search-backend-module-glossary'),
 );
 backend.add(import('@beverts312/backstage-plugin-search-backend-module-pages'));
+backend.add(
+  import('@beverts312/backstage-plugin-search-backend-module-security'),
+);
 
 backend.add(import('@beverts312/backstage-plugin-glossary-backend'));
 backend.add(glossarySeedModule);

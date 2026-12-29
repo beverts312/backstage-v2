@@ -124,6 +124,12 @@ rss:
 
 search:
   collators:
+    security:
+      # Index new policies quickly, so they can be searched soon after.
+      schedule:
+        frequency: { seconds: 10 }
+        timeout: { minutes: 1 }
+        initialDelay: { seconds: 3 }
     pages:
       # Index published pages quickly, so they can be searched soon after.
       schedule:

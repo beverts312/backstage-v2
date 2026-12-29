@@ -88,6 +88,11 @@ paths:
             which includes those for every vendor.
           schema:
             type: string
+        - name: withDescription
+          in: query
+          description: Also give the `description` of each policy.
+          schema:
+            type: boolean
         - name: limit
           in: query
           schema:
@@ -1124,7 +1129,9 @@ components:
       maxLength: 2000
     PolicySummary:
       type: object
-      description: A policy without its long texts.
+      description: >-
+        A policy without its long texts, except for the description if that was
+        asked for.
       additionalProperties: false
       required:
         - id
@@ -1146,6 +1153,9 @@ components:
           type: string
         category:
           type: string
+        description:
+          type: string
+          description: Only with `withDescription`. Markdown.
         severity:
           $ref: '#/components/schemas/PolicySeverity'
         targets:
