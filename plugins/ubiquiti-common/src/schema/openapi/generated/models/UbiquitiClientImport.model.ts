@@ -34,4 +34,8 @@ export interface UbiquitiClientImport {
    * The ref of the building or room that the client is in, from the places plugin.
    */
   place?: string;
+  /**
+   * Whether it is a TP-Link Kasa device, for the kasa plugin.
+   */
+  isKasaDevice?: boolean;
 }

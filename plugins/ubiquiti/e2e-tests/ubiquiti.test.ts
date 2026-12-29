@@ -155,8 +155,15 @@ test.describe('ubiquiti', () => {
     await dialog.getByRole('combobox', { name: 'System' }).click();
     const system = page.getByRole('option').first();
     await system.click();
+    const kasa = dialog.getByRole('switch', { name: 'Kasa device' });
+    await kasa.focus();
+    await page.keyboard.press('Space');
+    await expect(kasa).toBeChecked();
     await dialog.getByRole('button', { name: 'Preview' }).click();
     await expect(dialog.getByText(/system: system:default/)).toBeVisible();
+    await expect(
+      dialog.getByText(/kasa\.beverts312\.io\/device: 'true'/),
+    ).toBeVisible();
     await dialog.getByRole('button', { name: 'Import directly' }).click();
     await expect(dialog.getByText('Imported', { exact: true })).toBeVisible();
     const url = await dialog

@@ -24,8 +24,8 @@ The devices are those in the catalog. Their addresses come from UniFi, so this n
 [a UniFi console](../ubiquiti-node/README.md) in `ubiquiti.consoles`.
 
 1. [Import the device](../ubiquiti/README.md) from the **Clients** tab of its UniFi
-   site, or write its entity yourself.
-2. Add `kasa.beverts312.io/device: 'true'` to it:
+   site, with **Kasa device** turned on, or write its entity yourself.
+2. Its file then has these annotations:
 
 ```yaml
 apiVersion: backstage.io/v1alpha1

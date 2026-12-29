@@ -1,5 +1,13 @@
 import { useApi } from '@backstage/frontend-plugin-api';
-import { Alert, Button, Combobox, Flex, Text, TextField } from '@backstage/ui';
+import {
+  Alert,
+  Button,
+  Combobox,
+  Flex,
+  Switch,
+  Text,
+  TextField,
+} from '@backstage/ui';
 import { usePermission } from '@backstage/plugin-permission-react';
 import {
   ubiquitiClientImportDirectPermission,
@@ -33,6 +41,8 @@ interface Entry {
   system?: string;
   /** The ref of the building or room that it is in. */
   place?: string;
+  /** Whether the kasa plugin should have it. */
+  isKasaDevice?: boolean;
 }
 
 function toEntries(clients: ImportableClient[]): Entry[] {
@@ -60,7 +70,7 @@ function EntryFields(props: {
   onRemove: () => void;
 }) {
   const { entry, problems, systems, places, onChange, onRemove } = props;
-  const { client, name, title, system, place } = entry;
+  const { client, name, title, system, place, isKasaDevice = false } = entry;
   const id = useId();
   const problemWith = (field: UbiquitiImportProblem['field']) =>
     problems.find(problem => problem.field === field)?.message;
@@ -147,6 +157,18 @@ function EntryFields(props: {
             />
           )}
         </div>
+        <Switch
+          label="Kasa device"
+          isSelected={isKasaDevice}
+          onChange={value => onChange({ isKasaDevice: value })}
+        />
+        {isKasaDevice && (
+          <Text variant="body-small" color="secondary">
+            For TP-Link Kasa plugs, strips, switches and dimmers. Kasa admins
+            can then switch it from Backstage, unless its file also says that it
+            is protected.
+          </Text>
+        )}
       </Flex>
     </div>
   );
@@ -209,7 +231,7 @@ export function ImportDialog(props: {
   };
 
   const imports = () =>
-    entries.map(({ client, name, title, system, place }) => ({
+    entries.map(({ client, name, title, system, place, isKasaDevice }) => ({
       macAddress: client.macAddress,
       name: name.trim(),
       ...(title.trim() && { title: title.trim() }),
@@ -217,6 +239,7 @@ export function ImportDialog(props: {
       owner,
       ...(system && { system }),
       ...(place && { place }),
+      ...(isKasaDevice && { isKasaDevice }),
     }));
 
   const preview = () =>

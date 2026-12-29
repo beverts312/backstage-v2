@@ -163,7 +163,9 @@ Users with `ubiquiti.client.import` can add clients to the catalog:
 2. Set an owner and a type for all of them, and check their names. With the
    [places plugin](../places/README.md), you can also choose the building, room or yard
    that each one is in. It is then listed there, and has a **Located in** card.
-   If the catalog has systems, you can choose one for each client too.
+   If the catalog has systems, you can choose one for each client too. Turn on
+   **Kasa device** for TP-Link plugs, strips, switches and dimmers that the
+   [kasa plugin](../kasa/README.md) should have.
 3. **Preview** shows the files, or marks what is wrong with a client.
 4. **Open pull request** adds the files to the catalog repo. If that fails,
    everything stays as it was, to try again.

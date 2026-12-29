@@ -10,6 +10,7 @@ on:
       - 'plugins/catalog-backend-module-ubiquiti/**'
       - 'plugins/catalog-repo-node/**'
       - 'plugins/places-common/**'
+      - 'plugins/kasa-common/**'
       - 'packages/dev-backend/src/seed/unifiFixtures.ts'
       - 'packages/dev-backend/src/seed/githubFixtures.ts'
       - 'packages/dev-backend/examples/ubiquiti-associations.yaml'
