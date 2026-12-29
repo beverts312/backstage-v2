@@ -4,6 +4,7 @@ import { promisify } from 'util';
 import { GcsBucketConfig, isAllowedContentType } from './config';
 import { ObjectTooLargeError } from './errors';
 import { normalizeKey, normalizePrefix } from './keys';
+import { signedReadHeaders } from './signedUrls';
 import {
   GcsBucket,
   GcsListOptions,
@@ -12,6 +13,7 @@ import {
   GcsPutOptions,
   GcsReadOptions,
   GcsService,
+  GcsSignedReadUrlOptions,
   StorageBucketLike,
   StorageFileLike,
   StorageLike,
@@ -149,6 +151,26 @@ class BucketHandle implements GcsBucket {
     out.on('close', () => source.destroy());
     source.pipe(out);
     return out;
+  }
+
+  async signedReadUrl(
+    key: string,
+    options: GcsSignedReadUrlOptions,
+  ): Promise<string> {
+    const file = this.file(key);
+    const { contentType, contentDisposition } = signedReadHeaders(options);
+    const now = Date.now();
+    const [url] = await file.getSignedUrl({
+      version: 'v4',
+      action: 'read',
+      accessibleAt: now,
+      expires: now + options.expiresIn * 1000,
+      ...(contentType ? { responseType: contentType } : {}),
+      ...(contentDisposition
+        ? { responseDisposition: contentDisposition }
+        : {}),
+    });
+    return url;
   }
 
   async delete(key: string): Promise<void> {

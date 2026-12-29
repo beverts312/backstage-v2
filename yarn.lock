@@ -1376,6 +1376,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@aws-sdk/s3-request-presigner@npm:^3.350.0":
+  version: 3.1185.0
+  resolution: "@aws-sdk/s3-request-presigner@npm:3.1185.0"
+  dependencies:
+    "@aws-sdk/core": "npm:^3.981.3"
+    "@aws-sdk/signature-v4-multi-region": "npm:^3.996.53"
+    "@aws-sdk/types": "npm:^3.975.2"
+    "@smithy/core": "npm:^3.42.0"
+    "@smithy/types": "npm:^4.21.0"
+    tslib: "npm:^2.6.2"
+  checksum: 10c0/6da804d651eea897f5f416a87692bfd2e4f438991eb4621d5ee759c1c5e04a66959a365434f2c22255a00a428f3db4761e6899c9f2f0b90171777050a0270dfc
+  languageName: node
+  linkType: hard
+
 "@aws-sdk/signature-v4-multi-region@npm:^3.996.53":
   version: 3.996.53
   resolution: "@aws-sdk/signature-v4-multi-region@npm:3.996.53"
@@ -6363,6 +6377,7 @@ __metadata:
   dependencies:
     "@aws-sdk/client-s3": "npm:^3.350.0"
     "@aws-sdk/lib-storage": "npm:^3.350.0"
+    "@aws-sdk/s3-request-presigner": "npm:^3.350.0"
     "@backstage/backend-plugin-api": "npm:^1.12.0"
     "@backstage/backend-test-utils": "npm:^1.12.0"
     "@backstage/cli": "npm:^0.36.8"

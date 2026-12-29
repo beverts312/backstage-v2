@@ -6,14 +6,15 @@ export interface Config {
     /**
      * The default region, if it cannot be found from the environment.
      * Credentials come from the AWS SDK's default chain, such as IAM roles
-     * for service accounts on EKS or `AWS_PROFILE`.
+     * for service accounts on EKS or `AWS_PROFILE`, unless a bucket has its
+     * own.
      * @visibility backend
      */
     region?: string;
 
     /**
      * A custom endpoint, for S3-compatible stores such as MinIO or
-     * Cloudflare R2.
+     * Cloudflare R2. It applies to every bucket without its own.
      * @visibility backend
      */
     endpoint?: string;
@@ -56,6 +57,33 @@ export interface Config {
        * @visibility backend
        */
       region?: string;
+
+      /**
+       * The bucket's endpoint, if it differs from `s3.endpoint`, for buckets
+       * in different stores.
+       * @visibility backend
+       */
+      endpoint?: string;
+
+      /**
+       * If it differs from `s3.forcePathStyle`.
+       * @visibility backend
+       */
+      forcePathStyle?: boolean;
+
+      /**
+       * An access key for this bucket, instead of the default credentials.
+       */
+      credentials?: {
+        /**
+         * @visibility secret
+         */
+        accessKeyId: string;
+        /**
+         * @visibility secret
+         */
+        secretAccessKey: string;
+      };
 
       /**
        * Confines every object to this folder of the bucket.

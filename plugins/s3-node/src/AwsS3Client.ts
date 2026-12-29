@@ -7,6 +7,7 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Readable } from 'stream';
 import { S3ClientLike } from './types';
 
@@ -60,6 +61,24 @@ export class AwsS3Client implements S3ClientLike {
     return out.Body as Readable;
   }
 
+  async signGetObject(input: Parameters<S3ClientLike['signGetObject']>[0]) {
+    const { contentType, contentDisposition } = input;
+    return getSignedUrl(
+      // The packages can each have a copy of the class S3Client extends. Its private
+      // fields then make the types differ, though they are the same.
+      this.client as any,
+      new GetObjectCommand({
+        Bucket: input.bucket,
+        Key: input.key,
+        ...(contentType ? { ResponseContentType: contentType } : {}),
+        ...(contentDisposition
+          ? { ResponseContentDisposition: contentDisposition }
+          : {}),
+      }),
+      { expiresIn: input.expiresIn },
+    );
+  }
+
   async deleteObject(input: { bucket: string; key: string }) {
     await this.client.send(
       new DeleteObjectCommand({ Bucket: input.bucket, Key: input.key }),
@@ -71,7 +90,7 @@ export class AwsS3Client implements S3ClientLike {
       new ListObjectsV2Command({
         Bucket: input.bucket,
         Prefix: input.prefix,
-        Delimiter: input.delimiter,
+        ...(input.delimiter ? { Delimiter: input.delimiter } : {}),
         ...(input.maxKeys ? { MaxKeys: input.maxKeys } : {}),
         ...(input.continuationToken
           ? { ContinuationToken: input.continuationToken }

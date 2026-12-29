@@ -9,6 +9,10 @@ export interface S3BucketConfig {
   name: string;
   /** The bucket's region, if it differs from `s3.region`. */
   region?: string;
+  /** The bucket's endpoint, if it differs from `s3.endpoint`. */
+  endpoint?: string;
+  /** If it differs from `s3.forcePathStyle`. */
+  forcePathStyle?: boolean;
   /** Empty, or ending in `/`. */
   prefix: string;
   http: S3HttpAccess;
@@ -81,6 +85,20 @@ function readRegion(config: Config | undefined, path: string) {
   return region || undefined;
 }
 
+function readEndpoint(config: Config | undefined, path: string) {
+  const endpoint = config?.getOptionalString('endpoint')?.trim();
+  if (!endpoint) {
+    return undefined;
+  }
+  const url = URL.canParse(endpoint) ? new URL(endpoint) : undefined;
+  if (!url || !['http:', 'https:'].includes(url.protocol)) {
+    throw new InputError(
+      `Invalid config at ${path}.endpoint: '${endpoint}' is not an http or https URL`,
+    );
+  }
+  return endpoint;
+}
+
 function readBucket(config: Config, index: number): S3BucketConfig {
   const path = `s3.buckets[${index}]`;
   const name = config.getString('name').trim();
@@ -90,6 +108,8 @@ function readBucket(config: Config, index: number): S3BucketConfig {
     );
   }
   const region = readRegion(config, path);
+  const endpoint = readEndpoint(config, path);
+  const forcePathStyle = config.getOptionalBoolean('forcePathStyle');
   const http = (config.getOptionalString('http') ?? 'none') as S3HttpAccess;
   if (!HTTP_ACCESS.includes(http)) {
     throw new InputError(
@@ -126,6 +146,8 @@ function readBucket(config: Config, index: number): S3BucketConfig {
   return {
     name,
     ...(region ? { region } : {}),
+    ...(endpoint ? { endpoint } : {}),
+    ...(forcePathStyle !== undefined ? { forcePathStyle } : {}),
     prefix: normalizePrefix(
       config.getOptionalString('prefix') ?? '',
       `${path}.prefix`,
@@ -155,20 +177,7 @@ export function readS3Config(config: Config): S3Config {
     }
     seen.add(name);
   }
-  const endpoint = s3?.getOptionalString('endpoint')?.trim();
-  if (endpoint) {
-    let url: URL | undefined;
-    try {
-      url = new URL(endpoint);
-    } catch {
-      url = undefined;
-    }
-    if (!url || !['http:', 'https:'].includes(url.protocol)) {
-      throw new InputError(
-        `Invalid config at s3.endpoint: '${endpoint}' is not an http or https URL`,
-      );
-    }
-  }
+  const endpoint = readEndpoint(s3, 's3');
   // `self` and `none` are only keywords inside quotes, so add them.
   const frameAncestors = (
     s3?.getOptionalStringArray('frameAncestors') ?? ["'self'"]

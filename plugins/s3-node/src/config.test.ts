@@ -63,6 +63,7 @@ describe('readS3Config', () => {
     [{ buckets: [{ name: 'abc', region: 'US East' }] }, /region/],
     [{ region: 'us_east' }, /s3.region/],
     [{ endpoint: 'ftp://x' }, /s3.endpoint/],
+    [{ buckets: [{ name: 'abc', endpoint: 'x' }] }, /buckets\[0\].endpoint/],
     [{ endpoint: 'not a url' }, /s3.endpoint/],
     [{ buckets: [{ name: 'abc', http: 'open' }] }, /s3.buckets\[0\].http/],
     [{ buckets: [{ name: 'abc', maxBytes: 0 }] }, /maxBytes/],

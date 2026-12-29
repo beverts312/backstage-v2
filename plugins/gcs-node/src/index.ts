@@ -20,4 +20,5 @@ export type {
   GcsPutOptions,
   GcsReadOptions,
   GcsService,
+  GcsSignedReadUrlOptions,
 } from './types';

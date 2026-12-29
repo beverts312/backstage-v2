@@ -3,6 +3,8 @@ import { NotFoundError } from '@backstage/errors';
 import { Readable } from 'stream';
 import { createInMemoryS3Service } from './createS3Service';
 import { ObjectTooLargeError } from './errors';
+import { InMemoryS3Client } from './InMemoryS3Client';
+import { S3ServiceImpl } from './S3ServiceImpl';
 
 const service = () =>
   createInMemoryS3Service({
@@ -141,5 +143,74 @@ describe('S3Service', () => {
       contentType: 'text/plain',
     });
     expect(info.size).toBe(4);
+  });
+
+  it('lists every folder below the prefix, over several pages', async () => {
+    const bucket = service().bucket('files');
+    const keys = ['a', 'b/c', 'b/d/e', 'f'];
+    for (const key of keys) {
+      await bucket.put(key, Buffer.from('x'), { contentType: 'text/plain' });
+    }
+    const found: string[] = [];
+    let pageToken: string | undefined;
+    do {
+      const page = await bucket.list({
+        recursive: true,
+        maxResults: 3,
+        pageToken,
+      });
+      expect(page.prefixes).toEqual([]);
+      found.push(...page.objects.map(o => o.key));
+      pageToken = page.nextPageToken;
+    } while (pageToken);
+    expect(found).toEqual(keys);
+    const below = await bucket.list({ recursive: true, prefix: 'b' });
+    expect(below.objects.map(o => o.key)).toEqual(['b/c', 'b/d/e']);
+  });
+
+  it('leaves out what cannot be read from a recursive list', async () => {
+    const client = new InMemoryS3Client();
+    for (const key of ['root/ok', 'root/d/', 'root/a//b', 'root/../x', 'no']) {
+      await client.putObject({
+        bucket: 'files',
+        key,
+        body: Buffer.from('x'),
+        contentType: 'text/plain',
+      });
+    }
+    const bucket = new S3ServiceImpl(
+      [{ name: 'files', prefix: 'root/', http: 'none' }],
+      () => client,
+    ).bucket('files');
+    const { objects } = await bucket.list({ recursive: true });
+    expect(objects.map(o => o.key)).toEqual(['ok']);
+  });
+
+  it('signs URLs that stay inside the prefix', async () => {
+    const sub = service().bucket('files').withPrefix('sub');
+    const url = new URL(
+      await sub.signedReadUrl('/a b/ü?#.mp4', {
+        expiresIn: 60,
+        contentType: 'video/mp4',
+        download: 'clip.mp4',
+      }),
+    );
+    expect(url.host).toBe('s3.invalid');
+    expect(decodeURIComponent(url.pathname)).toBe(
+      '/files/root/sub/a b/ü?#.mp4',
+    );
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      'X-Amz-Expires': '60',
+      'response-content-type': 'video/mp4',
+      'response-content-disposition': expect.stringContaining('clip.mp4'),
+    });
+    for (const key of ['../k', 'a/../../k', '', 'a//k', 'a\\..\\k']) {
+      await expect(sub.signedReadUrl(key, { expiresIn: 60 })).rejects.toThrow(
+        /Invalid key/,
+      );
+    }
+    await expect(sub.signedReadUrl('k', { expiresIn: 0 })).rejects.toThrow(
+      /expiresIn/,
+    );
   });
 });

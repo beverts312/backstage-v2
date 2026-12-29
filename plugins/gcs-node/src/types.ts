@@ -26,6 +26,16 @@ export interface GcsReadOptions {
 }
 
 /** @public */
+export interface GcsSignedReadUrlOptions {
+  /** How long the URL works, in seconds. At most 7 days. */
+  expiresIn: number;
+  /** The Content-Type to answer with, instead of the object's own. */
+  contentType?: string;
+  /** Makes browsers save the object, under this file name, and not show it. */
+  download?: string;
+}
+
+/** @public */
 export interface GcsListOptions {
   /** A folder below the handle's prefix. */
   prefix?: string;
@@ -85,6 +95,12 @@ export interface GcsBucket {
    * `NotFoundError`, so call `head` first if you need to know up front.
    */
   read(key: string, options?: GcsReadOptions): Promise<Readable>;
+  /**
+   * A URL that reads an object straight from Cloud Storage, whole or by range. Anyone
+   * who has it can use it until it expires, so check access first and don't log
+   * it. It doesn't check that the object exists.
+   */
+  signedReadUrl(key: string, options: GcsSignedReadUrlOptions): Promise<string>;
   /** Deletes an object. Deleting a missing object is not an error. */
   delete(key: string): Promise<void>;
   /** Lists one folder level, or all of them with `recursive`. */
@@ -125,6 +141,15 @@ export interface StorageFileLike {
   }): Readable;
   getMetadata(): Promise<[Record<string, unknown>, unknown?]>;
   download(): Promise<[Buffer]>;
+  getSignedUrl(options: {
+    version: 'v4';
+    action: 'read';
+    /** In milliseconds since the epoch. */
+    accessibleAt: number;
+    expires: number;
+    responseType?: string;
+    responseDisposition?: string;
+  }): Promise<[string]>;
   delete(options?: { ignoreNotFound?: boolean }): Promise<unknown>;
   metadata?: Record<string, unknown>;
 }

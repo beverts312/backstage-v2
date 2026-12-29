@@ -38,9 +38,29 @@ export interface S3ReadOptions {
 }
 
 /** @public */
+export interface S3SignedReadUrlOptions {
+  /** How long the URL works, in seconds. At most 7 days. */
+  expiresIn: number;
+  /** The Content-Type to answer with, instead of the object's own. */
+  contentType?: string;
+  /** Makes browsers save the object, under this file name, and not show it. */
+  download?: string;
+}
+
+/** @public */
 export interface S3ListOptions {
   /** A folder below the handle's prefix. */
   prefix?: string;
+  /**
+   * List the objects in every folder below the prefix too, instead of one
+   * folder level. `prefixes` is then empty. An object that can't be read
+   * through the handle, because its name fails the key checks, is left out.
+   */
+  recursive?: boolean;
+  /**
+   * The most entries in one page. A page can have fewer, or none, and still
+   * have a next one, so go on until there is no `nextPageToken`.
+   */
   maxResults?: number;
   pageToken?: string;
 }
@@ -48,7 +68,10 @@ export interface S3ListOptions {
 /** @public */
 export interface S3ListResult {
   objects: S3ObjectSummary[];
-  /** The folders directly below the listed prefix, each ending in `/`. */
+  /**
+   * The folders directly below the listed prefix, each ending in `/`. Empty
+   * for a recursive list.
+   */
   prefixes: string[];
   nextPageToken?: string;
 }
@@ -81,9 +104,15 @@ export interface S3Bucket {
   download(key: string): Promise<Buffer>;
   /** Streams an object. Rejects with `NotFoundError` if there is none. */
   read(key: string, options?: S3ReadOptions): Promise<Readable>;
+  /**
+   * A URL that reads an object straight from S3, whole or by range. Anyone
+   * who has it can use it until it expires, so check access first and don't log
+   * it. It doesn't check that the object exists.
+   */
+  signedReadUrl(key: string, options: S3SignedReadUrlOptions): Promise<string>;
   /** Deletes an object. Deleting a missing object is not an error. */
   delete(key: string): Promise<void>;
-  /** Lists one folder level. */
+  /** Lists one folder level, or all of them with `recursive`. */
   list(options?: S3ListOptions): Promise<S3ListResult>;
 }
 
@@ -130,11 +159,20 @@ export interface S3ClientLike {
     key: string;
     range?: { start: number; end: number };
   }): Promise<Readable>;
+  /** Only signs; it sends no request. */
+  signGetObject(input: {
+    bucket: string;
+    key: string;
+    expiresIn: number;
+    contentType?: string;
+    contentDisposition?: string;
+  }): Promise<string>;
   deleteObject(input: { bucket: string; key: string }): Promise<void>;
   listObjects(input: {
     bucket: string;
     prefix: string;
-    delimiter: string;
+    /** Without it, objects at any depth are listed. */
+    delimiter?: string;
     maxKeys?: number;
     continuationToken?: string;
   }): Promise<{

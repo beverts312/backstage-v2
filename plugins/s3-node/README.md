@@ -6,8 +6,10 @@ else can be reached: a bucket that is not listed is refused.
 
 Credentials come from the AWS SDK's default chain, such as IAM roles for
 service accounts on EKS, an instance role, `AWS_PROFILE` or
-`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. S3-compatible stores such as
-MinIO or Cloudflare R2 work through `s3.endpoint`.
+`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. A bucket can have its own key
+instead. S3-compatible stores such as MinIO, Wasabi or Cloudflare R2 work through
+an `endpoint`, for all buckets or for one. See
+[Buckets in different stores](#buckets-in-different-stores).
 
 The HTTP side, which serves objects to browsers, is in
 [s3-backend](../s3-backend/README.md).
@@ -36,9 +38,35 @@ control character or a backslash, so a plugin cannot leave its prefix. A
 missing object is a `NotFoundError`, a content type the bucket does not allow
 is an `InputError` and a write over `maxBytes` is an `ObjectTooLargeError`.
 
-A stream is uploaded in parts, so its length need not be known. `list` gives
-each object's key, size, ETag and time; S3 lists no content type or metadata,
-so call `head` for those. S3 stores metadata names in lower case.
+A stream is uploaded in parts, so its length need not be known. S3 stores metadata
+names in lower case.
+
+`list` gives one folder level, with the folders below it in `prefixes`. With
+`recursive: true` it gives the objects at any depth instead, except those whose
+name fails the checks above. Go on until there is no `nextPageToken`. It gives each
+object's key, size, ETag and time; S3 lists no content type or metadata, so call
+`head` for those.
+
+### Signed URLs
+
+`signedReadUrl` gives a URL that reads one object straight from S3, whole or by
+range, so its bytes don't go through the backend:
+
+```ts
+const url = await bucket.signedReadUrl('a/clip.mp4', {
+  expiresIn: 15 * 60, // seconds, at most 7 days
+  contentType: 'video/mp4', // optional: instead of the object's own
+  download: 'My clip.mp4', // optional: save it under this name, not show it
+});
+```
+
+- **Anyone who has the URL can use it until it expires.** Check first that the user may
+  read the object, keep `expiresIn` short, and don't log the URL.
+- With temporary credentials, such as those of a role, it stops working when they
+  expire, also if that is before `expiresIn`.
+- It makes no request, so it doesn't notice that an object is missing, or that the
+  credentials can't read it. They need `s3:GetObject`.
+- It is for `GET`. S3 refuses it for `HEAD`.
 
 For tests, `createInMemoryS3Service({ config })` follows the same rules with
 no network.
@@ -53,6 +81,11 @@ s3:
   buckets:
     - name: my-bucket
       region: eu-west-1 # optional: if it differs from s3.region
+      endpoint: https://s3.example.com # optional: if it differs from s3.endpoint
+      forcePathStyle: true # optional: if it differs from s3.forcePathStyle
+      credentials: # optional: a key for this bucket only
+        accessKeyId: ${MY_BUCKET_ACCESS_KEY_ID}
+        secretAccessKey: ${MY_BUCKET_SECRET_ACCESS_KEY}
       prefix: sites/ # optional: confine everything to this folder
       http: none # none (default), authenticated or public
       maxBytes: 10485760 # optional: limit for writes
@@ -64,3 +97,23 @@ s3:
 ```
 
 A bad config stops the backend from starting.
+
+### Buckets in different stores
+
+This uses AWS and Wasabi at the same time:
+
+```yaml
+s3:
+  region: us-east-1
+  buckets:
+    - name: acme-documents
+    - name: acme-media
+      region: eu-central-1
+      endpoint: https://s3.eu-central-1.wasabisys.com
+      credentials:
+        accessKeyId: ${WASABI_ACCESS_KEY_ID}
+        secretAccessKey: ${WASABI_SECRET_ACCESS_KEY}
+```
+
+Leave `s3.endpoint` out if any bucket is on AWS, as it applies to every bucket without
+its own. Bucket names have to differ, also between stores.
