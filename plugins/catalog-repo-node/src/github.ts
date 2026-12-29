@@ -208,6 +208,33 @@ export async function readGithubRepoFiles(options: {
   return { files: await readBlobs(client, repo, wanted), sha };
 }
 
+/**
+ * Reads one file as it is in a commit. Undefined if there is none.
+ *
+ * @public
+ */
+export async function readGithubRepoFile(options: {
+  client: GithubClient;
+  repo: Pick<GithubRepo, 'owner' | 'name'>;
+  path: string;
+  /** Of the commit, such as from `getBranchSha`. */
+  sha: string;
+}): Promise<string | undefined> {
+  const { client, repo, path, sha } = options;
+  try {
+    const { data } = await client.request(
+      'GET /repos/{owner}/{repo}/contents/{path}',
+      { owner: repo.owner, repo: repo.name, path, ref: sha },
+    );
+    return typeof data.content === 'string'
+      ? Buffer.from(data.content, 'base64').toString('utf8')
+      : undefined;
+  } catch (e) {
+    if ((e as { status?: number }).status === 404) return undefined;
+    throw e;
+  }
+}
+
 /** Makes the tree of a commit with changes on top. Returns its SHA. */
 async function createTree(
   client: GithubClient,

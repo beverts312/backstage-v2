@@ -3,13 +3,16 @@ import {
   SchedulerServiceTaskRunner,
 } from '@backstage/backend-plugin-api';
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
+import { EventsService } from '@backstage/plugin-events-node';
 import {
   EntityProvider,
   EntityProviderConnection,
 } from '@backstage/plugin-catalog-node';
 import {
+  MEDIA_YAML_CHANGED_TOPIC,
   MediaFileInfo,
   MediaStore,
+  MediaYamlChangedEvent,
 } from '@beverts312/backstage-plugin-media-node';
 import { isDeepStrictEqual } from 'util';
 import { IngestConfig } from './config';
@@ -58,6 +61,7 @@ export class MediaIngestProvider implements EntityProvider {
   private readonly yamlStore?: MediaStore;
   private readonly git?: GitWriter;
   private readonly deriver?: ScanDeriver;
+  private readonly events?: EventsService;
   private readonly logger: LoggerService;
   private readonly taskRunner: SchedulerServiceTaskRunner;
   private connection?: EntityProviderConnection;
@@ -66,6 +70,8 @@ export class MediaIngestProvider implements EntityProvider {
   private readonly sidecars = new Map<string, KnownSidecar>();
   /** When each file was first seen as it is now. */
   private seen = new Map<string, { etag: string; at: number }>();
+  /** YAML that Backstage has written, so there is no need to wait. */
+  private readonly complete = new Map<string, { etag: string; at: number }>();
   /** The last good version of each asset, by the key of its group. */
   private assets = new Map<string, Entity>();
   /** Which group has each entity ref. */
@@ -83,6 +89,7 @@ export class MediaIngestProvider implements EntityProvider {
     yamlStore?: MediaStore;
     git?: GitWriter;
     deriver?: ScanDeriver;
+    events?: EventsService;
     logger: LoggerService;
     taskRunner: SchedulerServiceTaskRunner;
   }) {
@@ -91,6 +98,7 @@ export class MediaIngestProvider implements EntityProvider {
     this.yamlStore = options.yamlStore;
     this.git = options.git;
     this.deriver = options.deriver;
+    this.events = options.events;
     this.logger = options.logger.child({ target: this.getProviderName() });
     this.taskRunner = options.taskRunner;
   }
@@ -105,6 +113,21 @@ export class MediaIngestProvider implements EntityProvider {
     this.sync().catch(error =>
       this.logger.error(`Could not scan: ${messageOf(error)}`),
     );
+    await this.events?.subscribe({
+      id: this.getProviderName(),
+      topics: [MEDIA_YAML_CHANGED_TOPIC],
+      onEvent: async ({ eventPayload }) => {
+        const { scanId, store, path, etag } =
+          eventPayload as MediaYamlChangedEvent;
+        if (scanId === this.config.id) {
+          this.complete.set(`${store}:${path}`, { etag, at: Date.now() });
+          // Not awaited, as whoever wrote it doesn't need to wait for a scan.
+          this.sync().catch(error =>
+            this.logger.error(`Could not scan: ${messageOf(error)}`),
+          );
+        }
+      },
+    });
     await this.taskRunner.run({
       id: `${this.getProviderName()}:sync`,
       fn: signal => this.sync(signal),
@@ -133,7 +156,7 @@ export class MediaIngestProvider implements EntityProvider {
     const started = Date.now();
     const infos = await this.list(this.store, path, signal);
     const yaml = await this.listYaml(signal);
-    const waiting = this.findWaiting(infos, yaml);
+    const waiting = this.findWaiting(infos, yaml, started);
     const sizes = new Map(infos.map(info => [info.path, info.size]));
     const groups = groupFiles(infos, { layout, root: path, store });
     this.deriver?.addDetails(groups);
@@ -194,8 +217,12 @@ export class MediaIngestProvider implements EntityProvider {
           );
           continue;
         }
-        const from = source ? { ...group, sidecar: source } : group;
-        assets.set(group.key, toEntity(from, plan.content, this.config));
+        assets.set(
+          group.key,
+          toEntity(group, plan.content, this.config, {
+            yamlPath: plan.write?.path ?? source?.path,
+          }),
+        );
         if (
           (plan.content?.spec as Fields | undefined)?.files &&
           !getScan(plan.content)
@@ -373,9 +400,8 @@ export class MediaIngestProvider implements EntityProvider {
               ifMatch: existing?.etag ?? null,
             },
           );
-          // It is complete, so there is no need to wait. It is read again, as someone
-          // else may have changed it right after.
-          this.seen.set(sidecarKey(store, path), { etag, at: 0 });
+          // It is read again, as someone else may have changed it right after.
+          this.complete.set(sidecarKey(store, path), { etag, at: Date.now() });
           written++;
         } catch (error) {
           if ((error as Error).name === 'ConflictError') {
@@ -483,12 +509,14 @@ export class MediaIngestProvider implements EntityProvider {
 
   /**
    * The files that may still be being copied. Buckets only show complete files, but
-   * some tools put an empty one there first. In a folder, a file has to stay the same for a while. By its own time that is known at
-   * once, unless the clock of a NAS is ahead.
+   * some tools put an empty one there first. In a folder, a file has to stay the same for
+   * a while. By its own time that is known at once, unless the clock of a NAS is ahead.
    */
   private findWaiting(
     infos: MediaFileInfo[],
     yaml: Map<string, MediaFileInfo>,
+    /** When this scan started to list them. */
+    started: number,
   ): Set<MediaFileInfo> {
     const now = Date.now();
     const seen: typeof this.seen = new Map();
@@ -500,13 +528,24 @@ export class MediaIngestProvider implements EntityProvider {
       const at = before?.etag === etag ? before.at : now;
       seen.set(key, { etag, at });
       const age = now - Math.min(at, updated.getTime());
-      if ((store.type === 'file' || size === 0) && age < SETTLE_MS) {
+      const isComplete = this.complete.get(key)?.etag === etag;
+      if (
+        (store.type === 'file' || size === 0) &&
+        age < SETTLE_MS &&
+        !isComplete
+      ) {
         waiting.add(info);
       }
     };
     infos.forEach(info => check(this.store, info));
     [...yaml.values()].forEach(info => check(this.yamlStore!, info));
     this.seen = seen;
+    for (const [key, { etag, at }] of this.complete) {
+      // The list may be from before it was written.
+      if (at < started && seen.get(key)?.etag !== etag) {
+        this.complete.delete(key);
+      }
+    }
     return waiting;
   }
 

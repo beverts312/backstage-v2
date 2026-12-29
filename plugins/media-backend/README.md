@@ -1,7 +1,8 @@
 # @beverts312/backstage-plugin-media-backend
 
 A backend plugin that serves the files of [media assets](../media-common/README.md) to
-browsers. Someone can load a file if they may see the asset in the catalog.
+browsers, and changes the YAML of assets. Someone can load a file if they may see the
+asset in the catalog.
 
 ## Installation
 
@@ -27,6 +28,40 @@ media:
   signedUrls:
     ttl: { minutes: 60 } # optional: how long a link to a file in a bucket works
 ```
+
+### Editing assets
+
+Editors can change an asset on its page if its YAML is
+
+- in a store, from a scan with
+  [`writeTo`](../catalog-backend-module-media/README.md#writing-yaml) `sidecar` or `store`,
+- in the repo and folder of a scan with `writeTo` `git`, or
+- in `media.catalogRepo`:
+
+```yaml
+media:
+  catalogRepo:
+    url: https://github.com/acme/catalog
+    branch: main # the default
+    path: media # the default: the folder with the assets, at any depth
+```
+
+For other assets, the page says where the YAML is.
+
+- **Changes to a repo are commits to `branch`**, without a pull request. They need
+  `integrations.github` with `contents: write`, and a branch that takes commits from it.
+  The message names the asset and who changed it, but not what they changed.
+- Only the fields that are different are written. Comments and other fields stay.
+- A scan that adds files at the same time is no conflict. A change to the same asset by
+  someone else is, and gives 409.
+- Changes to YAML in a store show at once if the catalog runs in the same backend, or with
+  the [events backend](https://backstage.io/docs/plugins/events/). Otherwise, they show
+  after the next scan.
+- The owner or one of the admins has to be a user, or a group with members, in the catalog,
+  so that a typo can't leave an asset that nobody can manage. This doesn't check that they
+  can sign in. `media.admins` can always change it.
+- Each try is in the [audit log](https://backstage.io/docs/backend-system/core-services/auditor)
+  as `asset-update`, with who, which asset and which fields, but not what is in them.
 
 ### Content security policy
 
@@ -77,6 +112,28 @@ For others, `GET` says that there is nothing to make, and `POST` gives 403.
 `state` is `idle`, `running`, `failed` with a `reason`, or `unavailable` if Temporal can't
 be reached. `isArriving` is true if a file has been made that isn't in the catalog yet.
 
+### Changing an asset
+
+`GET /api/media/details/<namespace>/<name>` gives what the asset's YAML says, for those
+with `media.asset.update` for it. If Backstage can't write there, `isEditable` is false,
+and `source` says where it is.
+
+`PUT` changes it. `version` is the one from `GET`. `details` and `sharing` can each be left
+out, but have to be complete otherwise. `sharing` also takes `media.asset.access.update`.
+
+```json
+{
+  "version": "…",
+  "change": {
+    "details": { "title": "Beach at dawn", "tags": ["drone"] },
+    "sharing": {
+      "owner": "group:default/studio",
+      "access": { "editors": ["user:default/jane"] }
+    }
+  }
+}
+```
+
 ### From a browser
 
 `<video>`, `<audio>` and `<img>` can't send a token, so they use the user cookie. Get it
@@ -94,5 +151,5 @@ Backstage again then, and go back to the same time.
   the asset.
 - Only images, audio, video and captions are shown. Anything else is downloaded.
 - SVG has a policy that blocks scripts, and so does everything that is downloaded.
-- Neither the log nor an error has a path, bucket or signed URL in it. A redirect does,
-  and so does the name of a download.
+- When it serves files, neither the log nor an error has a path, bucket or signed URL in
+  it. A redirect does, and so does the name of a download. Editors do see where the YAML is.

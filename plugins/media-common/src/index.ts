@@ -9,3 +9,11 @@ export * from './entity';
 export * from './permissions';
 export * from './types';
 export type { MediaDeriveInfo } from './derive';
+export { getMediaAssetAdmins, parseMediaAssetChange } from './edit';
+export type {
+  MediaAssetChange,
+  MediaAssetChangeProblem,
+  MediaAssetDetails,
+  MediaAssetEditInfo,
+  MediaAssetSharing,
+} from './edit';

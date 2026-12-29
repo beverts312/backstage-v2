@@ -4,6 +4,7 @@ import { createGithubClient } from '../client';
 import {
   closePullRequest,
   publishPullRequest,
+  readGithubRepoFile,
   readGithubRepoFiles,
 } from '../github';
 import { FakeGithub } from './FakeGithub';
@@ -125,6 +126,23 @@ describe('FakeGithub over HTTP', () => {
       });
     expect(await (await read('entities/b.yaml')).text()).toBe('b: é\n');
     expect((await read('entities/none.yaml')).status).toBe(404);
+  });
+
+  it('reads one file as it is in a commit', async () => {
+    const { fake, client } = await setup();
+    const sha = fake.refs.get('heads/main')!;
+    const read = (path: string) =>
+      readGithubRepoFile({ client, repo, path, sha });
+    expect(await read('entities/b.yaml')).toBe('b: é\n');
+    expect(await read('entities/none.yaml')).toBeUndefined();
+    await expect(
+      readGithubRepoFile({
+        client: (await setup('wrong')).client,
+        repo,
+        path: 'entities/b.yaml',
+        sha,
+      }),
+    ).rejects.toMatchObject({ status: 401 });
   });
 
   it('shows a pull request to a browser', async () => {

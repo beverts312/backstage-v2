@@ -28,11 +28,11 @@ without the field come last.
 
 ## Cards on the asset's page
 
-| Extension                   | Shows                                                                                        |
-| --------------------------- | -------------------------------------------------------------------------------------------- |
-| `entity-card:media/player`  | A player for audio and video, with captions, or the image. Audio has its thumbnail as cover. |
-| `entity-card:media/files`   | Every file, with its role, format, size and store, to download.                              |
-| `entity-card:media/details` | When it was made, how long it is, and who can view, edit and manage it.                      |
+| Extension                   | Shows                                                                                            |
+| --------------------------- | ------------------------------------------------------------------------------------------------ |
+| `entity-card:media/player`  | A player for audio and video, with captions, or the image. Audio has its thumbnail as cover.     |
+| `entity-card:media/files`   | Every file, with its role, format, size and store, to download.                                  |
+| `entity-card:media/details` | When it was made, how long it is, and who can view, edit and manage it. Editors can change that. |
 
 The player takes the first file that the browser says it can play: the proxy, then the
 mezzanine, then the original. People can choose another, and it goes on at the same time.
@@ -44,6 +44,21 @@ and goes on where it was. If a file is missing or can't be played, it says which
 If the asset comes from a scan with
 [`derive`](../catalog-backend-module-media/README.md#thumbnails-and-proxies) and lacks a
 thumbnail or proxy, its editors can have it made with **Generate** in the files card.
+
+## Editing an asset
+
+Those who may edit an asset have **Edit** in the details card. It changes the asset's YAML,
+where [media-backend](../media-backend/README.md#editing-assets) can write to it, and
+otherwise says where that is.
+
+| Who                  | Can change                                           |
+| -------------------- | ---------------------------------------------------- |
+| Editors              | The title, description, tags and system              |
+| Admins and the owner | Also the owner, and who can view, edit and manage it |
+
+If someone else changed the same asset in the meantime, nothing is saved, and what you
+typed stays in the form. The page shows a change as soon as the catalog has it, normally
+in a few seconds.
 
 ## Development
 

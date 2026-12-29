@@ -33,3 +33,5 @@ export type {
   MediaStoresService,
   MediaStoreType,
 } from './types';
+export { MEDIA_YAML_CHANGED_TOPIC } from './events';
+export type { MediaYamlChangedEvent } from './events';

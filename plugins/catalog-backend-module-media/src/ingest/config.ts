@@ -10,7 +10,10 @@ import {
   MediaAssetSpec,
   getMediaAssetSpec,
 } from '@beverts312/backstage-plugin-media-common';
-import { GithubRepo } from '@beverts312/backstage-plugin-catalog-repo-node';
+import {
+  GithubRepo,
+  readGithubRepoConfig,
+} from '@beverts312/backstage-plugin-catalog-repo-node';
 
 /** How files make up assets: one folder for each, or by the start of their names. */
 export type IngestLayout = 'folder' | 'flat';
@@ -62,11 +65,11 @@ function readWriteTo(
   if (type !== 'store' && type !== 'git') {
     throw invalid('type', `'${type}' is not one of sidecar, store, git`);
   }
-  const path = config.getString('path').replace(/^\/|\/$/g, '');
-  if (!isPath(path)) {
-    throw invalid('path', `'${path}' must be a folder`);
-  }
   if (type === 'store') {
+    const path = config.getString('path').replace(/^\/|\/$/g, '');
+    if (!isPath(path)) {
+      throw invalid('path', `'${path}' must be a folder`);
+    }
     const store = config.getString('store');
     if (!stores.includes(store)) {
       throw invalid('store', `'${store}' is not in media.stores`);
@@ -82,17 +85,8 @@ function readWriteTo(
     }
     return { type, store, path };
   }
-  const url = config.getString('url').replace(/(\.git)?\/*$/, '');
-  const [, owner, name] =
-    url.match(/^https?:\/\/[^/?#@]+\/([\w.-]+)\/([\w.-]+)$/) ?? [];
-  if (!name) {
-    throw invalid(
-      'url',
-      'must be a repo, such as https://github.com/me/catalog',
-    );
-  }
-  const branch = config.getOptionalString('branch') ?? 'main';
-  return { type, url, repo: { owner, name, branch, path } };
+  const { url, ...repo } = readGithubRepoConfig(config, `${at}.writeTo`);
+  return { type, url, repo };
 }
 
 function readDefaults(config: Config, at: string): IngestConfig['defaults'] {

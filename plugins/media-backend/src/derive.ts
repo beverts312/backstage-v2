@@ -3,21 +3,14 @@ import {
   LoggerService,
   PermissionsService,
 } from '@backstage/backend-plugin-api';
-import {
-  Entity,
-  KubernetesValidatorFunctions,
-  stringifyEntityRef,
-} from '@backstage/catalog-model';
+import { Entity } from '@backstage/catalog-model';
 import {
   ConflictError,
   NotAllowedError,
-  NotFoundError,
   ServiceUnavailableError,
 } from '@backstage/errors';
 import { CatalogService } from '@backstage/plugin-catalog-node';
-import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import {
-  MEDIA_ASSET_KIND,
   MediaDeriveInfo,
   getMediaAssetSpec,
   mediaAssetUpdatePermission,
@@ -30,6 +23,7 @@ import {
 } from '@beverts312/backstage-plugin-media-node';
 import express from 'express';
 import Router from 'express-promise-router';
+import { createAssetFinder } from './asset';
 
 const NOTHING: MediaDeriveInfo = {
   missing: [],
@@ -49,27 +43,13 @@ export function createDeriveRouter(options: {
   permissions: PermissionsService;
   stores: MediaStoresService;
 }): express.Router {
-  const { catalog, deriver, httpAuth, logger, permissions, stores } = options;
+  const { deriver, logger, stores } = options;
   const router = Router();
+  const find = createAssetFinder(options);
 
-  /** The asset, as the user who asks, and whether they may edit it. */
   async function findAsset(req: express.Request) {
-    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
-    const { namespace, name } = req.params;
-    const ref = stringifyEntityRef({ kind: MEDIA_ASSET_KIND, namespace, name });
-    const entity =
-      KubernetesValidatorFunctions.isValidNamespace(namespace.toLowerCase()) &&
-      KubernetesValidatorFunctions.isValidObjectName(name)
-        ? await catalog.getEntityByRef(ref, { credentials })
-        : undefined;
-    if (!entity) {
-      throw new NotFoundError('Media asset not found');
-    }
-    const [{ result }] = await permissions.authorize(
-      [{ permission: mediaAssetUpdatePermission, resourceRef: ref }],
-      { credentials },
-    );
-    return { entity, ref, canEdit: result === AuthorizeResult.ALLOW };
+    const { entity, ref, can } = await find(req, [mediaAssetUpdatePermission]);
+    return { entity, ref, canEdit: can[0] };
   }
 
   /** What can be made, without what is there already but not in the catalog yet. */

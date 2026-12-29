@@ -1,0 +1,126 @@
+import {
+  CommonValidatorFunctions,
+  DEFAULT_NAMESPACE,
+} from '@backstage/catalog-model';
+import { z } from 'zod';
+import { createMediaAssetSchema } from './schemas';
+import { MediaAccess } from './types';
+
+/** What editors of an asset can change. @public */
+export interface MediaAssetDetails {
+  title?: string;
+  description?: string;
+  tags: string[];
+  /** Entity ref, as `kind:namespace/name`. */
+  system?: string;
+}
+
+/** What only its admins can change: who may do what with it. @public */
+export interface MediaAssetSharing {
+  /** Entity ref, as `kind:namespace/name`. */
+  owner: string;
+  access?: MediaAccess;
+}
+
+/** A change to an asset. What is left out stays as it is. @public */
+export interface MediaAssetChange {
+  details?: MediaAssetDetails;
+  sharing?: MediaAssetSharing;
+}
+
+/** An asset as its YAML has it, to change, and what the user may do. @public */
+export type MediaAssetEditInfo =
+  | {
+      isEditable: true;
+      /** Changes with what is here, and not when a scan updates the files. */
+      version: string;
+      details: MediaAssetDetails;
+      sharing: MediaAssetSharing;
+      /** Whether they may also change `sharing`. */
+      canShare: boolean;
+      /** Where it is written, for people. */
+      source: string;
+      /** The file on GitHub, if it is there. */
+      url?: string;
+    }
+  | {
+      /** Backstage can't write to where the YAML is. */
+      isEditable: false;
+      source: string;
+      url?: string;
+      /** What has to be put right there first. */
+      problem?: string;
+    };
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Must be at most ${max} characters`)
+    .transform(value => value || undefined)
+    .optional();
+
+const createChangeSchema = (namespace: string) => {
+  const { owner, system, access } = createMediaAssetSchema(namespace).shape;
+  return z.strictObject({
+    details: z
+      .strictObject({
+        title: optionalText(500),
+        description: optionalText(20_000),
+        tags: z
+          .array(
+            z
+              .string()
+              .trim()
+              .refine(
+                CommonValidatorFunctions.isValidTag,
+                'Must have only a-z, 0-9, +, # and :, with single dashes between them, and at most 63 characters',
+              ),
+          )
+          .transform(tags => [...new Set(tags)]),
+        system,
+      })
+      .optional(),
+    sharing: z.strictObject({ owner, access }).optional(),
+  });
+};
+
+/** One thing that is wrong, with the path of its field. @public */
+export interface MediaAssetChangeProblem {
+  path: string;
+  message: string;
+}
+
+/**
+ * Validates a change. Entity refs become `kind:namespace/name` in lower case.
+ *
+ * @param namespace - The asset's own, for refs that have none.
+ * @public
+ */
+export function parseMediaAssetChange(
+  input: unknown,
+  namespace: string = DEFAULT_NAMESPACE,
+):
+  | { success: true; data: MediaAssetChange }
+  | { success: false; problems: MediaAssetChangeProblem[] } {
+  const result = createChangeSchema(namespace).safeParse(input);
+  return result.success
+    ? { success: true, data: result.data }
+    : {
+        success: false,
+        problems: result.error.issues.map(({ path, message }) => ({
+          path: path.join('.'),
+          message,
+        })),
+      };
+}
+
+/**
+ * Who can manage an asset: its owner, and `access.admins`. Members of `media.admins` in
+ * the app config can too.
+ *
+ * @public
+ */
+export function getMediaAssetAdmins(sharing: MediaAssetSharing): string[] {
+  return [...new Set([sharing.owner, ...(sharing.access?.admins ?? [])])];
+}
