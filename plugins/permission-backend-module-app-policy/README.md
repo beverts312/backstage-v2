@@ -34,6 +34,9 @@ nest:
 security:
   admins:
     - group:default/security
+sensors:
+  admins:
+    - group:default/home
 temporal:
   admins:
     - group:default/platform
@@ -89,6 +92,16 @@ ubiquiti:
   Readers are the users and groups listed under `security.readers`. Reports only
   come from access tokens, which Backstage checks without asking this policy;
   see [security-backend](../security-backend/README.md#permissions).
+
+- `sensors.*`:
+
+  | permission             | admin | reader | anyone else |
+  | ---------------------- | ----- | ------ | ----------- |
+  | `sensors.reading.read` | allow | allow  | deny        |
+
+  Readers are the users and groups listed under `sensors.readers`. With neither
+  setting, everything is denied, even to signed-in users: motion shows whether
+  someone is home. Live updates only go to the same users and groups.
 
 - `temporal.*`:
 

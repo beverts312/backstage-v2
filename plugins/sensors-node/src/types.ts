@@ -19,7 +19,8 @@ export interface SensorProvider {
 
   /**
    * How often `getStates` may be called without going over the vendor's limits,
-   * however many people are looking. The backend has a default.
+   * however many people are looking. From 1 second to 1
+   * day, and every minute by default.
    */
   pollInterval?: HumanDuration;
 

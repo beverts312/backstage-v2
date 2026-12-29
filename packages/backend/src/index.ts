@@ -124,6 +124,9 @@ backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-nest'));
 // security plugin: policies, findings and CVEs; see plugins/security-backend
 backend.add(import('@beverts312/backstage-plugin-security-backend'));
 
+// sensors plugin: what sensors measure; see plugins/sensors-backend
+backend.add(import('@beverts312/backstage-plugin-sensors-backend'));
+
 // temporal plugin: browse Temporal clusters; see plugins/temporal-backend
 backend.add(import('@beverts312/backstage-plugin-temporal-backend'));
 

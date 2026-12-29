@@ -16,6 +16,7 @@ import { huePolicy } from './huePolicy';
 import { nestPolicy } from './nestPolicy';
 import { pagesPolicy } from './pagesPolicy';
 import { securityPolicy } from './securityPolicy';
+import { sensorsPolicy } from './sensorsPolicy';
 import { temporalPolicy } from './temporalPolicy';
 import { ubiquitiPolicy } from './ubiquitiPolicy';
 
@@ -54,6 +55,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
     govee: goveePolicy,
     nest: nestPolicy,
     security: securityPolicy,
+    sensors: sensorsPolicy,
     temporal: temporalPolicy,
     ubiquiti: ubiquitiPolicy,
   };
@@ -63,6 +65,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
       [
         ...Object.keys(this.plugins).map(plugin => `${plugin}.admins`),
         'security.readers',
+        'sensors.readers',
         'temporal.readers',
         'ubiquiti.readers',
       ].map(key => [key, config.getOptionalStringArray(key) ?? []]),
