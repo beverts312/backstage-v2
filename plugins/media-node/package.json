@@ -19,6 +19,7 @@
     "role": "node-library",
     "pluginId": "media",
     "pluginPackages": [
+      "@beverts312/backstage-plugin-media",
       "@beverts312/backstage-plugin-media-backend",
       "@beverts312/backstage-plugin-media-common",
       "@beverts312/backstage-plugin-media-node"
