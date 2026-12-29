@@ -3,31 +3,33 @@
 Backstage can show and play audio, video and images that are in a bucket or in a folder on
 the production machine. This is how to get from there to an asset that plays at `/media`.
 
-```text
-bucket or folder, and YAML that names its files ──> catalog ──> /media
-```
+An asset is a YAML file in the catalog repo that names its media files. Backstage doesn't
+look for media files by itself, and doesn't make thumbnails or smaller copies.
 
 A file in a bucket goes from the bucket to the browser, and not through ngrok. A file in a
 folder does go through ngrok, so keep big ones in a bucket.
 
-If the bucket is in the catalog already, go to
-[A bucket in the catalog](#a-bucket-in-the-catalog).
+A place with media files is called a store. You need at least one:
 
-You need a bucket or a folder, not both. The names here, such as `acme-media`, are
-examples.
+| Store                                                   | Set it up                                                                 |
+| ------------------------------------------------------- | ------------------------------------------------------------------------- |
+| An S3 or Google Cloud Storage bucket in the catalog     | [On its entity](#a-bucket-in-the-catalog), then [step 3](#3-add-an-asset) |
+| A folder, Wasabi, or a bucket that isn't in the catalog | In the app config, with steps [1](#1-give-access-to-the-files) to 3       |
+
+The names here, such as `acme-media`, are examples.
 
 ## A bucket in the catalog
 
 An Amazon S3 or Google Cloud Storage bucket that has an entity in the
 [catalog repo](https://github.com/beverts312/catalog), under `aws/` or `google/`, needs no
-settings of its own here. For Wasabi and folders, go on with
-[step 1](#1-give-access-to-the-files).
+settings of its own here.
 
 Do this once, for all buckets:
 
-1. Give Backstage access to them, as in the
-   [storage browser](storage-browser.md#setting-up-aws). You don't need storage admins for it.
-   For only the media buckets on Google Cloud, give its account the role on those.
+1. Give Backstage access to them, as for the storage browser on
+   [AWS](storage-browser.md#setting-up-aws) or
+   [Google Cloud](storage-browser.md#setting-up-google-cloud). You don't need storage admins
+   for it. Reading is enough for media.
 2. Let browsers load files from them, in `deploy/local/app-config.local.yaml`:
 
    ```yaml
@@ -51,6 +53,9 @@ Do this once, for all buckets:
    ```sh
    BACKSTAGE_EXTRA_ARGS=--config app-config.storage.yaml --config local/app-config.local.yaml
    ```
+
+   If you use only one of AWS and Google Cloud, first see
+   [Turning it on](storage-browser.md#turning-it-on).
 
 Then, for each bucket, add `media` to the `spec` of its entity in the catalog repo:
 
@@ -231,26 +236,30 @@ spec:
       mimeType: image/jpeg
 ```
 
-[media-common](../plugins/media-common/README.md#fields) lists every field.
+- `store` is the name from `spec.media` of the bucket, or from `media.stores`. `path` starts at
+  the store, so without the `path` in `spec.media`.
+- The page plays the first file that the browser can: the `proxy`, then the `original`. At
+  `/media`, an asset without a `thumbnail` has an icon.
+- [media-common](../plugins/media-common/README.md#fields) lists every field.
 
 > [!IMPORTANT]
 > Everyone who can sign in sees an asset, unless it has `access` with `readers`; see
 > [Who sees what](#who-sees-what).
 
-It shows at `/media` once the catalog has read the repo again. **Edit** on its page changes it with a commit to
-`main`, for which `GITHUB_TOKEN` in `deploy/.env` has to be able to write to the contents of
+It shows at `/media` once the catalog has read the repo again. **Edit** on its page
+changes it with a commit to `main`, for which `GITHUB_TOKEN` in `deploy/.env` has to be able to write to the contents of
 the repo.
 
 ## Who sees what
 
 Someone who can see an asset can also download all of its files.
 
-| Who                                          | Can                                         |
-| -------------------------------------------- | ------------------------------------------- |
-| Everyone who can sign in                     | See it, unless it has `spec.access.readers` |
-| `spec.access.readers`                        | See it                                      |
-| `spec.access.editors`                        | Also change its title, tags and so on       |
-| The owner, `spec.access.admins` and `admins` | Also change its owner and access            |
+| Who                                                | Can                                         |
+| -------------------------------------------------- | ------------------------------------------- |
+| Everyone who can sign in                           | See it, unless it has `spec.access.readers` |
+| `spec.access.readers`                              | See it                                      |
+| `spec.access.editors`                              | Also change its title, tags and so on       |
+| The owner, `spec.access.admins` and `media.admins` | Also change its owner and access            |
 
 - Whoever can read the catalog repo sees the names of restricted assets in it.
 - The link to a file in a bucket works for an hour, for anyone who has it.

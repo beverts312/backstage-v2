@@ -47,8 +47,8 @@ and goes on where it was. If a file is missing or can't be played, it says which
 ## Editing an asset
 
 Those who may edit an asset have **Edit** in the details card. It changes the asset's YAML,
-where [media-backend](../media-backend/README.md#editing-assets) can write to it, and
-otherwise says where that is.
+with a commit to [`media.catalogRepo`](../media-backend/README.md#editing-assets). If the YAML
+is somewhere else, it says where.
 
 | Who                  | Can change                                           |
 | -------------------- | ---------------------------------------------------- |
