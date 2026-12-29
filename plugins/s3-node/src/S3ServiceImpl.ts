@@ -54,7 +54,8 @@ function limitBytes(maxBytes: number | undefined): Transform {
   });
 }
 
-class BucketHandle implements S3Bucket {
+/** @internal */
+export class BucketHandle implements S3Bucket {
   constructor(
     private readonly settings: S3BucketConfig,
     private readonly client: S3ClientLike,

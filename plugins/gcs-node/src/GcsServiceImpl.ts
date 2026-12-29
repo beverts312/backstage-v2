@@ -51,7 +51,8 @@ function limitBytes(maxBytes: number | undefined): Transform {
   });
 }
 
-class BucketHandle implements GcsBucket {
+/** @internal */
+export class BucketHandle implements GcsBucket {
   constructor(
     private readonly settings: GcsBucketConfig,
     private readonly bucket: StorageBucketLike,

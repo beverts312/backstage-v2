@@ -80,6 +80,12 @@ const url = await bucket.signedReadUrl('a/clip.mp4', {
 For tests, `createInMemoryGcsService({ config })` follows the same rules with
 no network.
 
+### Buckets that aren't in the config
+
+`createGcsBucket` gives a bucket by its name, with credentials. Nothing limits
+which one, so the plugin has to check that, and who asks.
+[storage-node](../storage-node/README.md) uses it for the buckets in the catalog.
+
 ## Configuration
 
 ```yaml
