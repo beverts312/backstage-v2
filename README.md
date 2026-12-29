@@ -56,6 +56,10 @@ yarn start
   [plugins/catalog-backend-module-places](plugins/catalog-backend-module-places/README.md),
   [plugins/places-react](plugins/places-react/README.md) for showing live data on
   the plans, and the [field reference](plugins/places-common/README.md#fields).
+- **Storage**: a tab on the pages of S3 and Cloud Storage buckets to browse, download,
+  upload and delete their objects, for those in `global.storage.admin`. See
+  [plugins/storage](plugins/storage/README.md), and
+  [docs/storage-browser.md](docs/storage-browser.md) to set it up in production.
 - **Media** (`/media`): audio, video and images in the catalog, with their files in
   object storage or a mounted folder. Browse them by thumbnail, and play them on their
   pages. Each asset can say who may see it. Assets are added as YAML, or
@@ -159,6 +163,7 @@ The plugins are published to npm and versioned separately from the app:
 | Lights                 | `@beverts312/backstage-plugin-lights`, `@beverts312/backstage-plugin-lights-common`, `@beverts312/backstage-plugin-lights-react`                                                                                                                                                                              |
 | Live reload            | `@beverts312/backstage-plugin-live-reload-react`                                                                                                                                                                                                                                                              |
 | Media                  | `@beverts312/backstage-plugin-media`, `@beverts312/backstage-plugin-catalog-backend-module-media`, `@beverts312/backstage-plugin-media-backend`, `@beverts312/backstage-plugin-media-common`, `@beverts312/backstage-plugin-media-node`                                                                       |
+| Storage                | `@beverts312/backstage-plugin-storage`, `@beverts312/backstage-plugin-storage-backend`, `@beverts312/backstage-plugin-storage-common`, `@beverts312/backstage-plugin-storage-node`                                                                                                                            |
 | Places                 | `@beverts312/backstage-plugin-places`, `@beverts312/backstage-plugin-catalog-backend-module-places`, `@beverts312/backstage-plugin-places-common`, `@beverts312/backstage-plugin-places-react`                                                                                                                |
 | Sensors                | `@beverts312/backstage-plugin-sensors`, `@beverts312/backstage-plugin-sensors-backend`, `@beverts312/backstage-plugin-sensors-common`, `@beverts312/backstage-plugin-sensors-node`                                                                                                                            |
 | Ubiquiti UniFi         | `@beverts312/backstage-plugin-ubiquiti`, `@beverts312/backstage-plugin-ubiquiti-backend`, `@beverts312/backstage-plugin-ubiquiti-common`, `@beverts312/backstage-plugin-ubiquiti-node`, `@beverts312/backstage-plugin-catalog-backend-module-ubiquiti`                                                        |

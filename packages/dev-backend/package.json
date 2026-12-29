@@ -75,6 +75,8 @@
     "@beverts312/backstage-plugin-sensors-backend": "workspace:^",
     "@beverts312/backstage-plugin-sensors-common": "workspace:^",
     "@beverts312/backstage-plugin-sensors-node": "workspace:^",
+    "@beverts312/backstage-plugin-storage-backend": "workspace:^",
+    "@beverts312/backstage-plugin-storage-node": "workspace:^",
     "@beverts312/backstage-plugin-temporal-backend": "workspace:^",
     "@beverts312/backstage-plugin-ubiquiti-backend": "workspace:^",
     "@beverts312/backstage-plugin-ubiquiti-node": "workspace:^",

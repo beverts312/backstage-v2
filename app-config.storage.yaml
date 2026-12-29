@@ -1,0 +1,13 @@
+# For production: the credentials with which storage admins browse the buckets in the
+# catalog. Opt in with `--config app-config.storage.yaml`; see docs/storage-browser.md.
+# Who the admins are is in `global.storage.admin`.
+storage:
+  aws:
+    credentials:
+      accessKeyId: ${STORAGE_AWS_ACCESS_KEY_ID}
+      secretAccessKey: ${STORAGE_AWS_SECRET_ACCESS_KEY}
+    # Assumed for buckets in other accounts than that of the key.
+    role: OrganizationAccountAccessRole
+  google:
+    credentials:
+      $file: ./local/storage-browser.json
