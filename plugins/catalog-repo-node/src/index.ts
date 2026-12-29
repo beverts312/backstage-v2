@@ -6,6 +6,12 @@
 export { createGithubClient } from './client';
 export { setEntityAnnotations } from './annotations';
 export {
+  entityToYaml,
+  getEntityFromYaml,
+  removeEntityFromYaml,
+  updateEntityInYaml,
+} from './entities';
+export {
   closePullRequest,
   commitToBaseBranch,
   getBranchSha,

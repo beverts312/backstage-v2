@@ -5,7 +5,7 @@ import { RelationshipType } from './types';
 
 // None of the messages repeat a value, as errors are logged.
 
-const text = z
+export const text = z
   .string({ error: 'Must be text. Put numbers in quotes' })
   .trim()
   .min(1, 'Must not be empty');

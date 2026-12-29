@@ -1,6 +1,37 @@
-import { createFrontendPlugin } from '@backstage/frontend-plugin-api';
+import {
+  ApiBlueprint,
+  createFrontendPlugin,
+  discoveryApiRef,
+  fetchApiRef,
+  PageBlueprint,
+} from '@backstage/frontend-plugin-api';
 import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
+import { RiContactsBook2Line } from '@remixicon/react';
+import { ContactsClient, contactsApiRef } from './api';
 import { hasDetails, hasProfiles } from './filters';
+import { rootRouteRef } from './routes';
+
+/** The contacts API, backed by the contacts backend. */
+export const contactsApi = ApiBlueprint.make({
+  params: defineParams =>
+    defineParams({
+      api: contactsApiRef,
+      deps: { discoveryApi: discoveryApiRef, fetchApi: fetchApiRef },
+      factory: ({ discoveryApi, fetchApi }) =>
+        new ContactsClient({ discoveryApi, fetchApi }),
+    }),
+});
+
+/** The contacts that the user may see, and a form to add one. */
+export const contactsPage = PageBlueprint.make({
+  params: {
+    path: '/contacts',
+    title: 'Contacts',
+    icon: <RiContactsBook2Line size={20} />,
+    routeRef: rootRouteRef,
+    loader: () => import('./components').then(m => <m.ContactsPage />),
+  },
+});
 
 /** Birthday, location, job and phone numbers. */
 export const detailsCard = EntityCardBlueprint.make({
@@ -39,5 +70,12 @@ export const relationshipsCard = EntityCardBlueprint.make({
 export const contactsPlugin = createFrontendPlugin({
   pluginId: 'contacts',
   info: { packageJson: () => import('../package.json') },
-  extensions: [detailsCard, profilesCard, relationshipsCard],
+  extensions: [
+    contactsApi,
+    contactsPage,
+    detailsCard,
+    profilesCard,
+    relationshipsCard,
+  ],
+  routes: { root: rootRouteRef },
 });

@@ -75,6 +75,25 @@ order, formatting and other entities in the file stay as they are. An entity
 written in a less common layout, such as `metadata: { name: tv }`, still gets
 the right content, but its file may be reformatted.
 
+## Editing entities
+
+`updateEntityInYaml` makes an entity in a file equal to an object, for any of its
+fields. Comments, key order and quotes stay, and so do other entities, but spacing may
+change. `getEntityFromYaml` reads it first, `removeEntityFromYaml` takes it out, and
+`entityToYaml` writes a new one:
+
+```ts
+const tv = { kind: 'Resource', namespace: 'default', name: 'tv' };
+const entity = getEntityFromYaml(file.content, tv)!;
+const content = updateEntityInYaml(file.content, tv, {
+  ...entity,
+  spec: { ...entity.spec, owner: 'group:default/family' },
+});
+```
+
+What it wrote is read again to check it, and it throws rather than give a file that
+says anything else.
+
 ## Without GitHub
 
 `FakeGithub` behaves like GitHub for one repo, for tests and local development.

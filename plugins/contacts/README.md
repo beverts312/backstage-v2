@@ -1,13 +1,14 @@
 # @beverts312/backstage-plugin-contacts
 
 Shows what you know about people on their page in the Backstage catalog: birthday,
-job, phone numbers, social profiles and relationships. They can be contacts, who can't
+job, phone numbers, social profiles and relationships. Has a list of your contacts, and
+a form to add, change and delete them. They can be contacts, who can't
 sign in, or any other `User`.
 
 [contacts-common](../contacts-common/README.md#fields) has the fields, and the
 [catalog module](../catalog-backend-module-contacts/README.md) adds contacts to the
 catalog. **Read its warning first**: without a permission policy, everyone can see
-them.
+them. The form needs [the backend plugin](../contacts-backend/README.md).
 
 ## Installation
 
@@ -52,13 +53,26 @@ app:
                   metadata.links: { $contains: { type: social } }
 ```
 
+## Adding and changing contacts
+
+`/contacts` lists the contacts that the viewer may see. Those with the permission
+`contacts.contact.write` have a button there to add one, and one on the details card
+of each contact to change or delete it. Others see neither.
+
+A change is a commit, and shows once the catalog has read it, which normally takes a
+few seconds and up to half a minute after a delete. If someone else changed the contact while the
+form was open, it says so, and keeps what you typed until you load the contact again.
+
+The page is in the sidebar of apps that list every page. To show it only to those who
+can add contacts, as this repo's app does, wrap its item in `RequirePermission`.
+
 ## Cards
 
-| Extension                            | On                                  | Shows                                                                                                                        |
-| ------------------------------------ | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `entity-card:contacts/details`       | Contacts, users with details        | Birthday with their age and the days to the next, location, job and phone numbers. For contacts also email and an edit link. |
-| `entity-card:contacts/profiles`      | Users with a link of `type: social` | Those links with the icon of the site, and then their other links.                                                           |
-| `entity-card:contacts/relationships` | Users with relationships            | Whom they have a relationship with, by what those are to them.                                                               |
+| Extension                            | On                                  | Shows                                                                                                                                 |
+| ------------------------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `entity-card:contacts/details`       | Contacts, users with details        | Birthday with their age and the days to the next, location, job and phone numbers. For contacts also email and a button to edit them. |
+| `entity-card:contacts/profiles`      | Users with a link of `type: social` | Those links with the icon of the site, and then their other links.                                                                    |
+| `entity-card:contacts/relationships` | Users with relationships            | Whom they have a relationship with, by what those are to them.                                                                        |
 
 A relationship shows on the pages of both people. On the page of someone who can sign
 in, the card asks the catalog which contacts know them, and it only gives those that

@@ -49,14 +49,15 @@ catalog:
       target: https://github.example/example/catalog/blob/main/ubiquiti/**/*.{yaml,yml}
       rules:
         - allow: [Resource]
+    # examples/contacts.yaml, and those that the contacts plugin adds.
+    - type: url
+      target: https://github.example/example/catalog/blob/main/contacts/*.{yaml,yml}
+      rules:
+        - allow: [User]
     - type: file
       target: ./examples/org.yaml
       rules:
         - allow: [User, Group]
-    - type: file
-      target: ./examples/contacts.yaml
-      rules:
-        - allow: [User]
     - type: file
       target: ./examples/catalog.yaml
       rules:
@@ -135,6 +136,8 @@ calendar:
       color: '#8250df'
 
 contacts:
+  catalogRepo:
+    url: https://github.example/example/catalog
   readers:
     - group:default/contacts-readers
   admins:

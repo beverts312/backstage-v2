@@ -15,6 +15,10 @@ catalog.
   which validates and reads a user's details and relationships.
 - **Birthdays** (`birthday.ts`): `getBirthday`, with the age and the days until the next
   one. 29 February is on 1 March in other years.
+- **Forms** (`contactInput.ts`): `parseContactInput`, which checks the fields of a form
+  by the same rules, and `isContactName`, `toContactName` and `getContactRef` for names.
+- **API client** (`schema/openapi`): `DefaultApiClient`, generated from the
+  [backend plugin](../contacts-backend/README.md)'s OpenAPI spec.
 - **Permissions** (`permissions.ts`): `contactsContactWritePermission`,
   `contactsProfilesSearchPermission` and `contactsPermissions`.
 

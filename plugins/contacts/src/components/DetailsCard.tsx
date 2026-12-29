@@ -1,4 +1,4 @@
-import { ANNOTATION_EDIT_URL, UserEntity } from '@backstage/catalog-model';
+import { UserEntity } from '@backstage/catalog-model';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { Flex, Link, Text } from '@backstage/ui';
 import {
@@ -7,6 +7,7 @@ import {
   isContact,
 } from '@beverts312/backstage-plugin-contacts-common';
 import { getShownDetails, hasDetails } from '../filters';
+import { EditContactButton } from './EditContactButton';
 import { Field, Fields, TitledCard } from './Fields';
 
 function formatDate({ year, month, day }: Birthday) {
@@ -42,8 +43,8 @@ function describeBirthday({ age, daysUntil }: Birthday) {
  * Entity page card with the birthday, location, job and phone numbers of a user.
  * Renders nothing for other users without any of them.
  *
- * For contacts it also has the email address and a link to edit them. Others have
- * those in the user card of Backstage, which is mostly about groups.
+ * For contacts it also has the email address and a button to change them, for
+ * those who may. Others have the address in the user card of Backstage.
  *
  * @public
  */
@@ -55,24 +56,9 @@ export function DetailsCard() {
   const details = getShownDetails(entity);
   const contact = isContact(entity);
   const email = contact && (entity as UserEntity).spec.profile?.email;
-  const editUrl = contact && entity.metadata.annotations?.[ANNOTATION_EDIT_URL];
   const birthday = details?.birthday && getBirthday(details.birthday);
   return (
-    <TitledCard
-      title="Details"
-      action={
-        editUrl && (
-          <Link
-            href={editUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Edit details"
-          >
-            Edit
-          </Link>
-        )
-      }
-    >
+    <TitledCard title="Details" action={contact && <EditContactButton />}>
       {!details && !email && <Text color="secondary">None yet</Text>}
       <Fields>
         {birthday && (

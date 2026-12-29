@@ -8,6 +8,7 @@ import notificationsPlugin from '@backstage/plugin-notifications/alpha';
 import searchPlugin from '@backstage/plugin-search/alpha';
 import userSettingsPlugin from '@backstage/plugin-user-settings/alpha';
 import calendarPlugin from '@beverts312/backstage-plugin-calendar';
+import contactsPlugin from '@beverts312/backstage-plugin-contacts';
 import glossaryPlugin from '@beverts312/backstage-plugin-glossary';
 import lightsPlugin from '@beverts312/backstage-plugin-lights';
 import pagesPlugin from '@beverts312/backstage-plugin-pages';
@@ -26,6 +27,7 @@ describe('SidebarContent', () => {
         catalogGraphPlugin,
         catalogImportPlugin,
         calendarPlugin,
+        contactsPlugin,
         glossaryPlugin,
         lightsPlugin,
         pagesPlugin,
@@ -74,5 +76,10 @@ describe('SidebarContent', () => {
 
     await userEvent.click(toggle);
     expect(screen.queryByRole('link', { name: 'News' })).toBeNull();
+
+    // Allowed here, as permissions are off
+    expect(
+      await screen.findByRole('link', { name: 'Contacts' }),
+    ).toBeInTheDocument();
   }, 30000);
 });

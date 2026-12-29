@@ -39,6 +39,9 @@ catalog:
 
 ## Adding contacts
 
+Add files as below, or use the form of [the backend plugin](../contacts-backend/README.md),
+which writes them for you.
+
 ```yaml
 # contacts/jane-example.yaml
 apiVersion: backstage.io/v1alpha1
