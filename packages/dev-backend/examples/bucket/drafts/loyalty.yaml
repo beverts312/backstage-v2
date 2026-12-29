@@ -1,0 +1,8 @@
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: loyalty
+  title: Loyalty points
+  description: An idea. From the folder that also has a broken file.
+spec:
+  owner: group:default/platform

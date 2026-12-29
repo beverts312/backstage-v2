@@ -1,0 +1,7 @@
+# Has no name on purpose, to see how a broken file is reported.
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  title: Broken
+spec:
+  owner: group:default/platform

@@ -21,6 +21,22 @@ integrations:
 catalog:
   # The fake GitHub has no rate limit. This is merged with the root config's.
   processingInterval: { minutes: 2 }
+  providers:
+    # Two folders of the example bucket below.
+    gcs:
+      shop:
+        bucket: example-catalog
+        pattern: shop/**/*.yaml
+        # Often, to see soon what changing a file does.
+        schedule: &bucketSchedule
+          frequency: { seconds: 10 }
+          timeout: { minutes: 1 }
+      # Has a broken file, so nothing from here is removed until that is fixed.
+      drafts:
+        bucket: example-catalog
+        pattern: drafts/**/*.yaml
+        allow: [System]
+        schedule: *bucketSchedule
   # Replaces the root locations, which need a GitHub token.
   locations:
     # In the fake GitHub's catalog repo.
@@ -85,6 +101,12 @@ catalog:
       target: ./examples/temporal-provision-templates.yaml
       rules:
         - allow: [Template]
+
+# Kept in memory by packages/dev-backend itself (src/seed/bucketFixtures.ts), with
+# the files in examples/bucket.
+gcs:
+  buckets:
+    - name: example-catalog
 
 glossary:
   admins:

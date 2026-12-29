@@ -39,6 +39,7 @@
     "@beverts312/backstage-plugin-calendar-common": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-cloud-resources": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-contacts": "workspace:^",
+    "@beverts312/backstage-plugin-catalog-backend-module-gcs": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-govee": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-hue": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-nest": "workspace:^",
@@ -47,6 +48,7 @@
     "@beverts312/backstage-plugin-catalog-repo-node": "workspace:^",
     "@beverts312/backstage-plugin-cloud-resources-common": "workspace:^",
     "@beverts312/backstage-plugin-contacts-common": "workspace:^",
+    "@beverts312/backstage-plugin-gcs-node": "workspace:^",
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^",
     "@beverts312/backstage-plugin-glossary-common": "workspace:^",
     "@beverts312/backstage-plugin-govee-backend": "workspace:^",
@@ -74,6 +76,7 @@
     "@internal/backstage-plugin-permission-backend-module-app-policy": "workspace:^",
     "better-sqlite3": "^12.0.0",
     "express": "^4.14.0",
+    "express-promise-router": "^4.1.0",
     "luxon": "^3.4.3",
     "yaml": "^2.0.0"
   },
