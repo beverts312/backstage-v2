@@ -9,6 +9,7 @@ import {
 } from '@backstage/catalog-model';
 import { InputError } from '@backstage/errors';
 import { CatalogService } from '@backstage/plugin-catalog-node';
+import { KASA_DEVICE_ANNOTATION } from '@beverts312/backstage-plugin-kasa-common';
 import { LOCATED_IN_ANNOTATION } from '@beverts312/backstage-plugin-places-common';
 import {
   getUbiquitiSiteEntityRef,
@@ -297,8 +298,8 @@ function toRef(
 }
 
 function toYaml(site: UbiquitiSiteRef, entry: UbiquitiClientImport): string {
-  const { name, title, description, macAddress, type, owner, system, place } =
-    entry;
+  const { name, title, description, macAddress, type, owner } = entry;
+  const { system, place, isKasaDevice } = entry;
   const document = new Document({
     apiVersion: 'backstage.io/v1alpha1',
     kind: 'Resource',
@@ -310,6 +311,7 @@ function toYaml(site: UbiquitiSiteRef, entry: UbiquitiClientImport): string {
         [UBIQUITI_SITE_ANNOTATION]: getUbiquitiSiteEntityRef(site),
         [UBIQUITI_CLIENT_MAC_ANNOTATION]: macAddress,
         ...(place && { [LOCATED_IN_ANNOTATION]: place }),
+        ...(isKasaDevice && { [KASA_DEVICE_ANNOTATION]: 'true' }),
       },
     },
     spec: { type, owner, ...(system && { system }) },

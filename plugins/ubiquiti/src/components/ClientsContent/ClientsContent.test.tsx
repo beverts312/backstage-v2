@@ -626,6 +626,37 @@ describe('import', () => {
     ]);
   });
 
+  it('can say which clients are Kasa devices', async () => {
+    const { importClients, previewImport } = await render();
+    const dialog = await startImport('Doorbell', 'Printer', 'Phone');
+    const toggle = (name: string) =>
+      within(dialog.getByRole('group', { name })).getByRole('switch', {
+        name: 'Kasa device',
+      });
+    expect(toggle('Doorbell')).not.toBeChecked();
+    await userEvent.click(toggle('Printer'));
+    expect(toggle('Printer')).toBeChecked();
+    expect(dialog.getByText(/Kasa admins can/)).toBeInTheDocument();
+    // It can be taken back.
+    await userEvent.click(toggle('Phone'));
+    await userEvent.click(toggle('Phone'));
+
+    await userEvent.click(dialog.getByRole('button', { name: 'Preview' }));
+    await userEvent.click(await dialog.findByRole('button', { name: 'Back' }));
+    expect(toggle('Printer')).toBeChecked();
+    await userEvent.click(dialog.getByRole('button', { name: 'Preview' }));
+    await userEvent.click(
+      await dialog.findByRole('button', { name: 'Open pull request' }),
+    );
+    await dialog.findByText('Pull request opened');
+    const sent = importClients.mock.calls[0][1];
+    expect(sent.filter(c => c.isKasaDevice).map(c => c.title)).toEqual([
+      'Printer',
+    ]);
+    expect(sent).toHaveLength(3);
+    expect(previewImport).toHaveBeenLastCalledWith(SITE, sent);
+  });
+
   it('can import without a pull request', async () => {
     const { importClients, listClients } = await render();
     const dialog = await startImport('Doorbell');

@@ -532,6 +532,11 @@ export const spec = {
             description:
               'The ref of the building or room that the client is in, from the places plugin.',
           },
+          isKasaDevice: {
+            type: 'boolean',
+            description:
+              'Whether it is a TP-Link Kasa device, for the kasa plugin.',
+          },
         },
       },
       UbiquitiImportRequest: {

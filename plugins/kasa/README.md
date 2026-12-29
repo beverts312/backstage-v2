@@ -50,10 +50,10 @@ backend. Your site is then in the catalog if you also have the
 
 ### 3. Add your devices to the catalog
 
-1. [Import a device](../ubiquiti/README.md#4-import-a-client) from the **Clients** tab
-   of its site. You can also write the entity yourself, with the MAC address that is in
-   the Kasa app.
-2. Add `kasa.beverts312.io/device: 'true'` to its annotations:
+[Import a device](../ubiquiti/README.md#4-import-a-client) from the **Clients** tab of
+its site, and turn on **Kasa device** in the dialog. For a device that is in the catalog
+already, add the annotation `kasa.beverts312.io/device: 'true'` to its file. You can also
+write the entity yourself, with the MAC address that is in the Kasa app:
 
 ```yaml
 metadata:

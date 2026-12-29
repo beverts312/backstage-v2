@@ -446,8 +446,9 @@ describe('ubiquitiPlugin', () => {
           description: 'By the door',
           system: 'network',
           place: 'hall',
+          isKasaDevice: true,
         },
-        player,
+        { ...player, isKasaDevice: false },
       ];
       const preview = await send(app, PREVIEW, ...clients);
       expect(preview.body.problems).toEqual([]);
@@ -485,6 +486,8 @@ describe('ubiquitiPlugin', () => {
               'resource:default/ubiquiti-site-home-default',
             'ubiquiti.beverts312.io/client-mac': DOORBELL_MAC,
             'places.beverts312.io/located-in': 'place:default/hall',
+            // A string, as the catalog refuses other annotations.
+            'kasa.beverts312.io/device': 'true',
           },
         },
         spec: {
@@ -495,7 +498,7 @@ describe('ubiquitiPlugin', () => {
       });
       expect(
         github.filesOn(pull.head)['ubiquiti/home-default/tv.yaml'],
-      ).not.toContain('located-in');
+      ).not.toMatch(/located-in|kasa/);
       expect(pull.title).toBe(
         'Add 2 network clients from UniFi site home-default',
       );
