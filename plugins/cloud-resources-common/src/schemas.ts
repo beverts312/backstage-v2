@@ -53,6 +53,51 @@ const rotationSchema = z.object({
   interval: text.optional(),
 });
 
+const days = z.number().int().positive();
+
+// Strict, and never without a condition on age or versions: with a misspelt
+// condition dropped, a delete rule would apply to every object.
+const lifecycleRuleSchema = z
+  .strictObject({
+    action: z.enum(['delete', 'set-storage-class', 'abort-multipart-upload']),
+    storageClass: text.optional(),
+    ageDays: days.optional(),
+    noncurrentDays: days.optional(),
+    newerVersions: z.number().int().positive().optional(),
+    prefixes: z.array(text).min(1).optional(),
+  })
+  .superRefine((rule, ctx) => {
+    const issue = (message: string) =>
+      ctx.addIssue({ code: 'custom', message });
+    if (rule.action === 'abort-multipart-upload') {
+      if (rule.ageDays === undefined) {
+        issue('abort-multipart-upload needs ageDays');
+      }
+      if (
+        rule.noncurrentDays !== undefined ||
+        rule.newerVersions !== undefined
+      ) {
+        issue('abort-multipart-upload only takes ageDays and prefixes');
+      }
+    } else if (
+      rule.ageDays === undefined &&
+      rule.noncurrentDays === undefined &&
+      rule.newerVersions === undefined
+    ) {
+      issue('A rule needs ageDays, noncurrentDays or newerVersions');
+    }
+    if ((rule.action === 'set-storage-class') !== !!rule.storageClass) {
+      issue('storageClass is required for set-storage-class, and only for it');
+    }
+  });
+
+const corsRuleSchema = z.object({
+  origins: z.array(text).min(1),
+  methods: z.array(text).min(1),
+  responseHeaders: z.array(text).optional(),
+  maxAgeSeconds: count.optional(),
+});
+
 /**
  * The fields of every cloud resource type. All are optional.
  *
@@ -83,6 +128,10 @@ export const cloudResourceSchemas = {
     versioning: z.boolean().optional(),
     publicAccess: z.boolean().optional(),
     encryptionKey: entityRefSchema.optional(),
+    storageClass: text.optional(),
+    labels: z.record(z.string(), z.string()).optional(),
+    lifecycleRules: z.array(lifecycleRuleSchema).optional(),
+    cors: z.array(corsRuleSchema).optional(),
   }),
   database: resource({
     engine: text.optional(),

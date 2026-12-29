@@ -224,6 +224,18 @@ spec:
   versioning: true
   publicAccess: false
   encryptionKey: prod-data-key
+  storageClass: STANDARD
+  labels:
+    team: platform
+  lifecycleRules:
+    - action: delete
+      noncurrentDays: 30
+    - action: abort-multipart-upload
+      ageDays: 7
+  cors:
+    - origins: ['https://www.example.com']
+      methods: [GET]
+      maxAgeSeconds: 3600
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource
