@@ -2,13 +2,15 @@
  * A backend for working on the app's plugins locally and for e2e tests. It
  * runs the real catalog, permission policy, search, scaffolder, signals,
  * glossary, calendar, pages and rss plugins, and a fake Hue bridge, Govee and
- * Nest accounts, UniFi console, GitHub and sensors, but signs in with mock tokens, so any user in
+ * Nest accounts, UniFi console, GitHub, sensors and
+ * Cloud Storage bucket, but signs in with mock tokens, so any user in
  * examples/org.yaml can be used without an identity provider. See the README. Never deploy it.
  */
 
 import { createBackend } from '@backstage/backend-defaults';
 import { mockServices } from '@backstage/backend-test-utils';
 import { devHttpAuthServiceFactory } from './httpAuth';
+import { bucketFixturesServiceFactory } from './seed/bucketFixtures';
 import { calendarSeedModule } from './seed/seedCalendar';
 import { githubFixturesPlugin } from './seed/githubFixtures';
 import { goveeFixturesPlugin } from './seed/goveeFixtures';
@@ -39,6 +41,9 @@ backend.add(
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-contacts'),
 );
+
+backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-gcs'));
+backend.add(bucketFixturesServiceFactory);
 
 backend.add(
   import('@backstage/plugin-catalog-backend-module-scaffolder-entity-model'),

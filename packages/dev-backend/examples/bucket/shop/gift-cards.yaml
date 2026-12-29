@@ -1,0 +1,21 @@
+# In the dev backend's example bucket; see "Example bucket" in the README.
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: gift-cards
+  title: Gift cards
+  description: Selling and redeeming gift cards. From a file in a bucket.
+spec:
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: gift-cards-api
+  title: Gift cards API
+  description: The API that the shop calls to redeem gift cards.
+spec:
+  type: service
+  lifecycle: production
+  owner: group:default/platform
+  system: gift-cards

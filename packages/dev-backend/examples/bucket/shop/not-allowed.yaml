@@ -1,0 +1,7 @@
+# The provider doesn't allow users, so this one is left out and logged.
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: from-a-bucket
+spec:
+  memberOf: []

@@ -293,6 +293,34 @@ curl -X PATCH -H 'Content-Type: application/json' \
   http://localhost:7007/fixtures/sensors/all
 ```
 
+## Example bucket
+
+The catalog also reads a Cloud Storage bucket, through the
+[Google Cloud Storage module](../../plugins/catalog-backend-module-gcs/README.md).
+The bucket is in memory, so it needs no Google account, and nothing here can reach
+a real one. It has the files in `examples/bucket`:
+
+| File                    | Provider | What it shows                                                                      |
+| ----------------------- | -------- | ---------------------------------------------------------------------------------- |
+| `shop/gift-cards.yaml`  | `shop`   | Two entities in one file, such as `/catalog/default/system/gift-cards`             |
+| `shop/not-allowed.yaml` | `shop`   | A user, which is left out as the provider doesn't allow users                      |
+| `drafts/loyalty.yaml`   | `drafts` | A system beside a broken file, `/catalog/default/system/loyalty`                   |
+| `drafts/broken.yaml`    | `drafts` | An entity with no name. Nothing from `drafts` is removed until it is fixed or gone |
+
+The backend's log says what is wrong with the second and the last. Files can be
+listed, read, changed and deleted, and the catalog follows within about 15 seconds:
+
+```sh
+curl http://localhost:7007/fixtures/gcs/example-catalog
+curl http://localhost:7007/fixtures/gcs/example-catalog/shop/gift-cards.yaml > gift-cards.yaml
+# Edit it, then:
+curl -T gift-cards.yaml http://localhost:7007/fixtures/gcs/example-catalog/shop/gift-cards.yaml
+curl -X DELETE http://localhost:7007/fixtures/gcs/example-catalog/shop/gift-cards.yaml
+```
+
+If a folder has no files left, its entities stay, as that is more likely a mistake
+than meant. The bucket starts over when the backend does.
+
 ## Fake UniFi console and GitHub
 
 These are for the Ubiquiti plugins
