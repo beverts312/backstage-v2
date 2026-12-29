@@ -32,8 +32,11 @@ export class NestHome {
   /** Read again after this, however new `readAt` is. */
   private expiresAt = Infinity;
   private reading?: Promise<Map<string, Thermostat>>;
-  /** Whether events come in. */
+  /** Whether events come in, so that what is known stays right. */
   private live = false;
+  /** Whether Google told about a thermostat since the start. */
+  private heard = false;
+  private startedAt = Infinity;
 
   constructor(options: {
     config: NestConfig;
@@ -58,6 +61,7 @@ export class NestHome {
 
   start() {
     if (this.config.events) {
+      this.startedAt = Date.now();
       void this.listen();
     }
   }
@@ -184,28 +188,47 @@ export class NestHome {
     });
   }
 
-  /** Follows Google's events until the service stops. */
+  /**
+   * Follows Google's events until the service stops. A subscription can be read
+   * even if Google sends nothing to its topic, so that says little: events are
+   * only relied on after the first one.
+   */
   private async listen() {
     const { signal } = this.abort;
     let retryMs = this.limits.retryMs;
     let failed = false;
+    let waiting = false;
     while (!signal.aborted) {
       const startedAt = performance.now();
       let waitMs = this.limits.pullMs;
       try {
         // Google sends no events until the devices were read once.
-        await this.getThermostats();
+        if (
+          this.live ||
+          !this.thermostats ||
+          performance.now() >= this.expiresAt
+        ) {
+          await this.getThermostats();
+        }
         const { events, ackIds } = await this.client.pullEvents();
         if (failed) {
           // Some events may never come, so start over from a full reading.
           this.expiresAt = performance.now();
           await this.getThermostats();
-          this.logger.info('Nest events come in again');
+          if (this.heard) {
+            this.logger.info('Nest events come in again');
+          }
         }
-        this.live = true;
         failed = false;
         retryMs = this.limits.retryMs;
         this.handle(events);
+        this.live = this.heard;
+        if (!this.heard && !waiting) {
+          waiting = true;
+          this.logger.info(
+            'Waiting for the first Nest event. Until then, states can be old',
+          );
+        }
         if (ackIds.length) {
           await this.client.acknowledge(ackIds);
         }
@@ -248,6 +271,15 @@ export class NestHome {
         if (thermostat) {
           thermostat.apply(resourceUpdate.traits, at);
           changed.add(thermostat);
+          // An older one can be from before the topic was disconnected.
+          if (!this.heard && at >= this.startedAt) {
+            this.heard = true;
+            this.logger.info('Nest events come in');
+            if (!this.isFresh()) {
+              // Something can have changed before events came in.
+              this.expiresAt = performance.now();
+            }
+          }
         } else if (!this.others.has(id)) {
           // A new one. Once is enough, if reading does not give it.
           this.expiresAt = performance.now();
