@@ -27,6 +27,8 @@ A feature is usually split into several packages, named after their role:
 
 - **Catalog:** entities are in the private `beverts312/catalog` repo, and in the
   `catalog-info.yaml` of each GitHub repo. Backstage finds those by itself.
+  Production can also read a Google Cloud Storage bucket; see
+  [Entities from a bucket](bucket-catalog.md).
 - **Database:** Postgres in production, and SQLite in memory for development.
 - **Documentation:** a private Google Cloud Storage bucket; see
   [TechDocs](techdocs.md).

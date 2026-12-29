@@ -10,3 +10,4 @@ nav:
   - Architecture: architecture.md
   - Deployment: deployment.md
   - TechDocs: techdocs.md
+  - Entities from a bucket: bucket-catalog.md

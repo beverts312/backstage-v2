@@ -39,11 +39,12 @@ Later files win over earlier ones:
 
 These are optional, and go in `BACKSTAGE_EXTRA_ARGS`:
 
-| File                          | What it does                                                               |
-| ----------------------------- | -------------------------------------------------------------------------- |
-| `app-config.techdocs.yaml`    | Reads documentation from Google Cloud Storage; see [TechDocs](techdocs.md) |
-| `app-config.temporal.yaml`    | Connects to the Temporal stack on the same machine                         |
-| `local/app-config.local.yaml` | Settings of this machine only, such as a Hue bridge                        |
+| File                          | What it does                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- |
+| `app-config.techdocs.yaml`    | Reads documentation from Google Cloud Storage; see [TechDocs](techdocs.md)                        |
+| `app-config.gcs-catalog.yaml` | Adds entities from a Google Cloud Storage bucket; see [Entities from a bucket](bucket-catalog.md) |
+| `app-config.temporal.yaml`    | Connects to the Temporal stack on the same machine                                                |
+| `local/app-config.local.yaml` | Settings of this machine only, such as a Hue bridge                                               |
 
 ## Secrets
 
