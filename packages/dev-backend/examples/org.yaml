@@ -84,6 +84,16 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
+  name: kasa-admins
+  title: Kasa admins
+  description: Listed under `kasa.admins`, so they may control Kasa devices.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
   name: nest-admins
   title: Nest admins
   description: Listed under `nest.admins`, so they may control thermostats.
@@ -194,6 +204,7 @@ spec:
       pages-admins,
       hue-admins,
       govee-admins,
+      kasa-admins,
       media-admins,
       nest-admins,
       security-admins,

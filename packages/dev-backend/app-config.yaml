@@ -210,6 +210,22 @@ hue:
       bridgeId: ecb5fafffe000001
       applicationKey: fake-application-key
 
+# Fake devices, run by packages/dev-backend itself (src/seed/kasaFixtures.ts).
+kasa:
+  admins:
+    - group:default/kasa-admins
+  hosts:
+    - 127.0.0.1:17131
+    - 127.0.0.1:17132
+    - 127.0.0.1:17133
+    - 127.0.0.1:17134
+    - 127.0.0.1:17135
+    # Refuses connections, as devices that need a login do.
+    - 127.0.0.1:1
+  protected:
+    - '00:00:5e:00:53:32/3'
+  pollInterval: { seconds: 2 }
+
 media:
   admins:
     - group:default/media-admins

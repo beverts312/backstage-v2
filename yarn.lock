@@ -6059,6 +6059,21 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-kasa-backend@workspace:plugins/kasa-backend":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-kasa-backend@workspace:plugins/kasa-backend"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config": "npm:^1.3.11"
+    "@backstage/errors": "npm:^1.4.0"
+    "@backstage/plugin-permission-common": "npm:^0.9.13"
+    "@beverts312/backstage-plugin-kasa-common": "workspace:^"
+    "@beverts312/backstage-plugin-kasa-node": "workspace:^"
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-kasa-common@workspace:^, @beverts312/backstage-plugin-kasa-common@workspace:plugins/kasa-common":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-kasa-common@workspace:plugins/kasa-common"
@@ -6066,10 +6081,11 @@ __metadata:
     "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/cli": "npm:^0.36.8"
     "@backstage/errors": "npm:^1.4.0"
+    "@backstage/plugin-permission-common": "npm:^0.9.13"
   languageName: unknown
   linkType: soft
 
-"@beverts312/backstage-plugin-kasa-node@workspace:plugins/kasa-node":
+"@beverts312/backstage-plugin-kasa-node@workspace:^, @beverts312/backstage-plugin-kasa-node@workspace:plugins/kasa-node":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-kasa-node@workspace:plugins/kasa-node"
   dependencies:
@@ -8439,6 +8455,7 @@ __metadata:
     "@beverts312/backstage-plugin-glossary-common": "workspace:^"
     "@beverts312/backstage-plugin-govee-common": "workspace:^"
     "@beverts312/backstage-plugin-hue-common": "workspace:^"
+    "@beverts312/backstage-plugin-kasa-common": "workspace:^"
     "@beverts312/backstage-plugin-media-common": "workspace:^"
     "@beverts312/backstage-plugin-nest-common": "workspace:^"
     "@beverts312/backstage-plugin-pages-backend": "workspace:^"
@@ -20743,6 +20760,7 @@ __metadata:
     "@beverts312/backstage-plugin-govee-node": "workspace:^"
     "@beverts312/backstage-plugin-hue-backend": "workspace:^"
     "@beverts312/backstage-plugin-hue-node": "workspace:^"
+    "@beverts312/backstage-plugin-kasa-node": "workspace:^"
     "@beverts312/backstage-plugin-media-backend": "workspace:^"
     "@beverts312/backstage-plugin-media-common": "workspace:^"
     "@beverts312/backstage-plugin-nest-backend": "workspace:^"

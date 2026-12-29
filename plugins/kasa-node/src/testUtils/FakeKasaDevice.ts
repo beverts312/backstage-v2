@@ -1,42 +1,24 @@
 import { AddressInfo, createServer, Server, Socket } from 'net';
 import { encodeMessage, MessageReader } from '../protocol';
 
-export const LATITUDE = 123456;
-
-/** The sysinfo of a device, with the fields that real ones have. */
-export function sysinfo(id: string, more: Record<string, unknown> = {}) {
-  return {
-    err_code: 0,
-    mic_type: 'IOT.SMARTPLUGSWITCH',
-    model: 'HS103(US)',
-    alias: `Device ${id}`,
-    deviceId: id.padEnd(40, '0'),
-    mac: `00:00:5E:00:53:${id}`,
-    sw_ver: '1.0.3 Build 1',
-    hw_ver: '5.0',
-    rssi: -50,
-    latitude_i: LATITUDE,
-    longitude_i: LATITUDE,
-    feature: 'TIM',
-    relay_state: 0,
-    ...more,
-  } as Record<string, any>;
+/** A change made at the device itself. @public */
+export interface FakeKasaChange {
+  on?: boolean;
+  /** Only for dimmers. Unlike in Backstage, this doesn't turn it on. */
+  brightness?: number;
+  /** Which outlet of a strip to switch, from 1. All of them if left out. */
+  outlet?: number;
+  /** Whether it answers, as if unplugged when false. */
+  online?: boolean;
 }
 
-export function stripSysinfo(id: string, outlets = 3) {
-  const { relay_state: _, ...info } = sysinfo(id, { model: 'HS300(US)' });
-  return {
-    ...info,
-    children: Array.from({ length: outlets }, (_child, i) => ({
-      id: `${info.deviceId}0${i}`,
-      alias: `Outlet ${id}-${i + 1}`,
-      state: 0,
-    })),
-  } as Record<string, any>;
-}
-
-/** Speaks the protocol of a Kasa device, at an address of its own. */
-export class StubKasa {
+/**
+ * One fake device, at a port of its own on this machine. It speaks the real
+ * protocol.
+ *
+ * @public
+ */
+export class FakeKasaDevice {
   /** Everything it was asked to change. */
   readonly commands: any[] = [];
   /** How many connections were made. */
@@ -47,36 +29,78 @@ export class StubKasa {
     socket: Socket,
   ) => 'ignore' | { raw: string } | undefined;
   private readonly sockets = new Set<Socket>();
-  private port = 0;
+  private online = true;
 
-  private constructor(private server: Server, public info: any) {}
+  private constructor(
+    private readonly server: Server,
+    /** What it says of itself: its `sysinfo`. */
+    public info: Record<string, any>,
+    private port: number,
+  ) {}
 
-  static async start(info: Record<string, any>): Promise<StubKasa> {
-    const stub: StubKasa = new StubKasa(
-      createServer(socket => stub.onConnection(socket)),
+  /** Uses any free port if none is given. */
+  static async start(
+    info: Record<string, any>,
+    port = 0,
+  ): Promise<FakeKasaDevice> {
+    const device: FakeKasaDevice = new FakeKasaDevice(
+      createServer(socket => device.onConnection(socket)),
       info,
+      port,
     );
-    await stub.listen();
-    return stub;
+    await device.listen();
+    return device;
   }
 
-  get address() {
+  /** As in `kasa.hosts`. */
+  get host(): string {
+    return `127.0.0.1:${this.port}`;
+  }
+
+  get address(): { host: string; port: number } {
     return { host: '127.0.0.1', port: this.port };
   }
 
+  /** Changes it as if at the wall, or with the Kasa app. */
+  set({ on, brightness, outlet, online }: FakeKasaChange): void {
+    const { children } = this.info;
+    if (brightness !== undefined) {
+      this.info.brightness = brightness;
+    }
+    if (on !== undefined && children) {
+      children.forEach((child: { state: number }, i: number) => {
+        if (outlet === undefined || outlet === i + 1) {
+          child.state = Number(on);
+        }
+      });
+    } else if (on !== undefined) {
+      this.info.relay_state = Number(on);
+    }
+    if (online !== undefined) {
+      this.online = online;
+      if (!online) {
+        this.dropConnections();
+      }
+    }
+  }
+
   /** Comes back at the same address, if it was there before. */
-  async listen() {
-    await new Promise<void>(resolve => {
-      this.server.listen(this.port, '127.0.0.1', resolve);
+  async listen(): Promise<void> {
+    await new Promise<void>((resolve, reject) => {
+      this.server.once('error', reject);
+      this.server.listen(this.port, '127.0.0.1', () => {
+        this.server.off('error', reject);
+        resolve();
+      });
     });
     this.port = (this.server.address() as AddressInfo).port;
   }
 
-  dropConnections() {
+  dropConnections(): void {
     this.sockets.forEach(socket => socket.destroy());
   }
 
-  async close() {
+  async close(): Promise<void> {
     if (!this.server.listening) return;
     const closed = new Promise(resolve => {
       this.server.close(resolve);
@@ -87,6 +111,10 @@ export class StubKasa {
 
   private onConnection(socket: Socket) {
     this.connections++;
+    if (!this.online) {
+      socket.destroy();
+      return;
+    }
     this.sockets.add(socket);
     socket.on('close', () => this.sockets.delete(socket));
     socket.on('error', () => {});
@@ -104,7 +132,8 @@ export class StubKasa {
     });
   }
 
-  answer({ context, ...request }: any) {
+  /** Does what is asked, and gives the answer to send. */
+  answer({ context, ...request }: any): unknown {
     if (request.system?.get_sysinfo) {
       return { system: { get_sysinfo: this.info } };
     }

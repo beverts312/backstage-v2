@@ -311,6 +311,9 @@ media:
   # Assets are edited on their pages by a commit to the folder media of this repo.
   catalogRepo:
     url: https://github.com/beverts312/catalog
+kasa:
+  # Users and groups who may control Kasa devices, except protected ones.
+  admins: [group:default/admins]
 nest:
   # Users and groups who may control Nest thermostats.
   admins: [group:default/admins]

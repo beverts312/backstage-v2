@@ -4,7 +4,8 @@ import {
 } from '@backstage/backend-plugin-api';
 import { mockServices, startTestBackend } from '@backstage/backend-test-utils';
 import { kasaServiceRef } from './serviceRef';
-import { StubKasa, sysinfo } from './__testUtils__/StubKasa';
+import { FakeKasaDevice } from './testUtils/FakeKasaDevice';
+import { sysinfo } from './testUtils/sysinfo';
 import { KasaService } from './types';
 
 async function startWith(kasa?: object) {
@@ -31,7 +32,7 @@ async function startWith(kasa?: object) {
 
 describe('kasaServiceRef', () => {
   it('uses the devices in config', async () => {
-    const plug = await StubKasa.start(sysinfo('31'));
+    const plug = await FakeKasaDevice.start(sysinfo('31'));
     const { service, stop } = await startWith({
       hosts: [`127.0.0.1:${plug.address.port}`],
     });

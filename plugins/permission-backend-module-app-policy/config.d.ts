@@ -45,6 +45,13 @@ export interface Config {
      */
     admins?: string[];
   };
+  kasa?: {
+    /**
+     * User or group entity refs whose members may control Kasa devices, except
+     * those in `kasa.protected`. Every signed-in user may see their state.
+     */
+    admins?: string[];
+  };
   media?: {
     /**
      * User or group entity refs whose members may see, edit and manage every

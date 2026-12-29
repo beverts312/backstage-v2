@@ -5,6 +5,21 @@
   "description": "Node library for backend plugins that read and control TP-Link Kasa devices",
   "main": "src/index.ts",
   "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testUtils": "./src/testUtils.ts",
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "testUtils": [
+        "src/testUtils.ts"
+      ],
+      "package.json": [
+        "package.json"
+      ]
+    }
+  },
   "publishConfig": {
     "access": "public"
   },
@@ -17,6 +32,7 @@
     "role": "node-library",
     "pluginId": "kasa",
     "pluginPackages": [
+      "@beverts312/backstage-plugin-kasa-backend",
       "@beverts312/backstage-plugin-kasa-common",
       "@beverts312/backstage-plugin-kasa-node"
     ]
