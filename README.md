@@ -58,8 +58,8 @@ yarn start
   the plans, and the [field reference](plugins/places-common/README.md#fields).
 - **Media** (`/media`): audio, video and images in the catalog, with their files in
   object storage or a mounted folder. Browse them by thumbnail, and play them on their
-  pages. Each asset can say who may see it. Assets are added as YAML; finding them in
-  storage is in progress. See [plugins/media](plugins/media/README.md),
+  pages. Each asset can say who may see it. Assets are added as YAML, or
+  found by scanning a store. See [plugins/media](plugins/media/README.md),
   [plugins/catalog-backend-module-media](plugins/catalog-backend-module-media/README.md)
   and the [field reference](plugins/media-common/README.md#fields).
 - **Lights** (`/lights`): the Philips Hue and Govee lights on one page, with
