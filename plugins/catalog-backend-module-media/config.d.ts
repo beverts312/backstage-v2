@@ -1,0 +1,53 @@
+import { SchedulerServiceTaskScheduleDefinitionConfig } from '@backstage/backend-plugin-api';
+
+export interface Config {
+  media?: {
+    /**
+     * Folders to scan for media files, which become assets in the catalog.
+     */
+    ingest?: Array<{
+      /**
+       * Names the scan, with only a-z, 0-9 and -. With another one, its assets are
+       * removed and added again.
+       */
+      id: string;
+
+      /**
+       * The store to scan. It has to be in `media.stores`.
+       */
+      store: string;
+
+      /**
+       * The folder to scan, at any depth. The default is the whole store.
+       */
+      path?: string;
+
+      /**
+       * `folder` makes one asset of the files in each folder. `flat` makes one of the
+       * files whose names start the same, such as beach.mov and beach.proxy.mp4.
+       */
+      layout: 'folder' | 'flat';
+
+      /**
+       * For what the YAML of an asset doesn't say.
+       */
+      defaults: {
+        /** An entity ref of a group or user. */
+        owner: string;
+        /** An entity ref of a system. */
+        system?: string;
+        /** Without `readers`, everyone who is signed in can see new assets. */
+        access?: {
+          readers?: string[];
+          editors?: string[];
+          admins?: string[];
+        };
+      };
+
+      /**
+       * How often to scan. The default is every 30 minutes.
+       */
+      schedule?: SchedulerServiceTaskScheduleDefinitionConfig;
+    }>;
+  };
+}
