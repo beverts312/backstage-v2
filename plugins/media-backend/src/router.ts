@@ -164,6 +164,11 @@ export function createRouter(options: RouterOptions): express.Router {
       res.removeHeader('Last-Modified');
       throw error;
     }
+    if (res.destroyed) {
+      // Cancelled in the meantime. In Node 24, `pipeline` leaves the read open then.
+      body.destroy();
+      return;
+    }
     res.status(status).set(headers);
     try {
       // Each end stops the other, so a cancelled request stops the read.
