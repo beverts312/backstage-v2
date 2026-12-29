@@ -13,7 +13,8 @@ backend.
 > short.
 
 Media assets use the same credentials, for buckets that are
-[media stores](media.md#a-bucket-in-the-catalog). That works without any storage admin.
+[media stores](media.md#a-bucket-in-the-catalog). That works without any storage admin. Storage
+admins can also [import a file](media.md#import-a-file-from-a-bucket) as a media asset.
 
 ## Size and cost
 

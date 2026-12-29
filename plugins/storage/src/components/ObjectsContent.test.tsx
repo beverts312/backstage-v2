@@ -11,6 +11,7 @@ import {
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { StorageObjectList } from '@beverts312/backstage-plugin-storage-common';
+import { ObjectAction } from '@beverts312/backstage-plugin-storage-react';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SWRConfig } from 'swr';
@@ -57,6 +58,7 @@ const failure = async (status: number, message: string) => {
 async function render(
   api: Partial<StorageApi> = {},
   allowed = ['read', 'write', 'delete'],
+  actions?: ObjectAction[],
 ) {
   const storageApi = {
     listObjects: jest.fn(async (_: unknown, folder: string) =>
@@ -88,7 +90,7 @@ async function render(
         ]}
       >
         <EntityProvider entity={entity}>
-          <ObjectsContent />
+          <ObjectsContent actions={actions} />
         </EntityProvider>
       </TestApiProvider>
     </SWRConfig>,
@@ -119,6 +121,39 @@ describe('ObjectsContent', () => {
     expect(crumbs.getByText('docs')).toHaveAttribute('aria-current', 'page');
     await userEvent.click(crumbs.getByRole('button', { name: 'acme-files' }));
     expect(await screen.findByText('top.txt')).toBeInTheDocument();
+  });
+
+  it('shows the actions of other plugins for the objects they are for', async () => {
+    const listObjects = jest.fn(async () =>
+      page({ objects: [object('a.mov'), object('b.txt'), object('/c.mov')] }),
+    );
+    await render(
+      { listObjects },
+      ['read'],
+      [
+        {
+          id: 'media/import',
+          title: 'Import',
+          filter: ({ key }, { metadata }) =>
+            key.endsWith('.mov') && metadata.name === 'files',
+          Dialog: ({ entity: of, object: { key }, onClose }) => (
+            <div role="dialog">
+              {of.metadata.name}: {key}
+              <button onClick={onClose}>Close</button>
+            </div>
+          ),
+        },
+      ],
+    );
+    // Not for one that can't be opened either.
+    const buttons = await screen.findAllByRole('button', { name: /^Import/ });
+    expect(buttons.map(b => b.getAttribute('aria-label'))).toEqual([
+      'Import a.mov',
+    ]);
+    await userEvent.click(buttons[0]);
+    expect(screen.getByRole('dialog')).toHaveTextContent('files: a.mov');
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('loads more pages', async () => {

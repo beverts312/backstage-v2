@@ -1,5 +1,6 @@
 import {
   ApiBlueprint,
+  createExtensionInput,
   createFrontendPlugin,
   discoveryApiRef,
   fetchApiRef,
@@ -14,6 +15,7 @@ import {
   storageObjectReadPermission,
   storageUsageReadPermission,
 } from '@beverts312/backstage-plugin-storage-common';
+import { objectActionDataRef } from '@beverts312/backstage-plugin-storage-react';
 import { StorageClient, storageApiRef } from './api';
 
 /** The storage API, backed by the storage backend. */
@@ -27,16 +29,26 @@ export const storageApi = ApiBlueprint.make({
 });
 
 /** The objects in a bucket, on its entity page. Only for those who may see them. */
-export const objectsContent = EntityContentBlueprint.make({
+export const objectsContent = EntityContentBlueprint.makeWithOverrides({
   name: 'objects',
   if: { permissions: { $contains: storageObjectReadPermission.name } },
-  params: {
-    path: '/objects',
-    title: 'Objects',
-    filter: entity => getBucketLocation(entity) !== undefined,
-    loader: () =>
-      import('./components/ObjectsContent').then(m => <m.ObjectsContent />),
+  inputs: {
+    actions: createExtensionInput([objectActionDataRef]),
   },
+  factory: (originalFactory, { inputs }) =>
+    originalFactory({
+      path: '/objects',
+      title: 'Objects',
+      filter: entity => getBucketLocation(entity) !== undefined,
+      loader: () =>
+        import('./components/ObjectsContent').then(m => (
+          <m.ObjectsContent
+            actions={inputs.actions.map(action =>
+              action.get(objectActionDataRef),
+            )}
+          />
+        )),
+    }),
 });
 
 /** How large a bucket is and about what that costs, on its entity page. */
