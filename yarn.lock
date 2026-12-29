@@ -6059,6 +6059,30 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-kasa-common@workspace:^, @beverts312/backstage-plugin-kasa-common@workspace:plugins/kasa-common":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-kasa-common@workspace:plugins/kasa-common"
+  dependencies:
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/errors": "npm:^1.4.0"
+  languageName: unknown
+  linkType: soft
+
+"@beverts312/backstage-plugin-kasa-node@workspace:plugins/kasa-node":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-kasa-node@workspace:plugins/kasa-node"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config": "npm:^1.3.11"
+    "@backstage/errors": "npm:^1.4.0"
+    "@backstage/types": "npm:^1.2.2"
+    "@beverts312/backstage-plugin-kasa-common": "workspace:^"
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-lights-common@workspace:^, @beverts312/backstage-plugin-lights-common@workspace:plugins/lights-common":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-lights-common@workspace:plugins/lights-common"
