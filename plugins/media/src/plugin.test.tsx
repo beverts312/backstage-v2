@@ -7,7 +7,13 @@ describe('mediaPlugin', () => {
 
   it('has a card for each part', () => {
     expect(mediaPlugin.pluginId).toBe('media');
-    for (const name of ['player', 'files', 'details'] as const) {
+    for (const name of [
+      'player',
+      'files',
+      'details',
+      'metadata',
+      'workflows',
+    ] as const) {
       expect(() =>
         mediaPlugin.getExtension(`entity-card:media/${name}`),
       ).not.toThrow();

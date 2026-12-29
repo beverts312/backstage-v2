@@ -8,7 +8,7 @@ import { InputError } from '@backstage/errors';
 
 /**
  * Where Backstage puts what it makes, as full entity refs of buckets in the catalog. Each
- * is also the name of a store. Nothing makes thumbnails or proxies yet.
+ * is also the name of a store.
  *
  * @public
  */

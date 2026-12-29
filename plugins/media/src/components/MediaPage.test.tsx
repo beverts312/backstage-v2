@@ -143,6 +143,29 @@ describe('MediaPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('searches and filters by metadata', async () => {
+    const pixel = asset('pixel', 'Harbour', {
+      metadata: { camera: 'Google Pixel', resolution: '7 MP' },
+    });
+    const canon = asset('canon', 'Hills', {
+      metadata: { camera: 'Canon EOS R5' },
+    });
+    await render([beach, pixel, canon], '?filters[text]=pixel');
+    await waitFor(() => expect(titles()).toEqual(['Harbour']));
+    const search = screen.getByRole('searchbox', { name: 'Search media' });
+    expect(search).toHaveValue('pixel');
+    await userEvent.clear(search);
+    await waitFor(() => expect(titles()).toHaveLength(3));
+
+    const camera = (await screen.findByText('Camera')).parentElement!;
+    await userEvent.click(within(camera).getByRole('textbox'));
+    await userEvent.click(await screen.findByText('Canon EOS R5'));
+    await waitFor(() => expect(titles()).toEqual(['Hills']));
+    expect(screen.getByText('Resolution')).toBeInTheDocument();
+    // No asset has one.
+    expect(screen.queryByText('Orientation')).not.toBeInTheDocument();
+  });
+
   it('says that there is nothing yet', async () => {
     await render([component]);
     expect(

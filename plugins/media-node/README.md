@@ -153,8 +153,8 @@ Each is the entity ref of a bucket from `media.buckets.locations`, and `acme-med
 | Setting           | What goes there                                                                       |
 | ----------------- | ------------------------------------------------------------------------------------- |
 | `entityBucket`    | The YAML of [imported assets](../media-backend/README.md#importing-files). Not public |
-| `thumbnailBucket` | Thumbnails. Nothing makes them yet                                                    |
-| `proxyBucket`     | Proxies. Nothing makes them yet                                                       |
+| `thumbnailBucket` | Thumbnails that [workflows](../media-backend/README.md#workflows) make                |
+| `proxyBucket`     | Proxies and other files that workflows make                                           |
 
 > [!WARNING] > **Whoever can write to `entityBucket` can add assets** with any file in any store or bucket,
 > and set their owner and access.

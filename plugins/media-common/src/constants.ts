@@ -27,3 +27,6 @@ export const MEDIA_FILE_ROLES = [
  * @public
  */
 export const MEDIA_ACCESS_ROLES = ['reader', 'editor', 'admin'] as const;
+
+/** How a picture is held, as it is shown. @public */
+export const MEDIA_ORIENTATIONS = ['landscape', 'portrait', 'square'] as const;

@@ -108,7 +108,7 @@ test.describe('media', () => {
       await expect.poll(() => isLoaded(picture)).toBe(true);
     }
 
-    await page.getByRole('textbox', { name: 'Search' }).fill('chimes');
+    await page.getByRole('searchbox', { name: 'Search media' }).fill('chimes');
     await expect(cards(page)).toHaveCount(1);
     await expect(page).toHaveURL(/text.*=chimes/);
     await page.reload();
@@ -231,7 +231,9 @@ test.describe('media', () => {
     await expect(card(page, 'Planning session')).toBeVisible();
     await expect(card(other, 'Bob')).toBeVisible();
     await expect(card(other, 'Planning session')).toHaveCount(0);
-    await other.getByRole('textbox', { name: 'Search' }).fill('planning');
+    await other
+      .getByRole('searchbox', { name: 'Search media' })
+      .fill('planning');
     await expect(
       other.getByText('No media assets match these filters.'),
     ).toBeVisible();

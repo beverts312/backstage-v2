@@ -33,5 +33,54 @@ export interface Config {
        */
       ttl?: HumanDuration | string;
     };
+
+    /**
+     * Temporal workflows that editors can run on assets, by their ID. `proxy`,
+     * `thumbnail` and `metadata` are there without any config.
+     */
+    workflows?: {
+      [id: string]: {
+        /**
+         * Defaults to true.
+         * @visibility backend
+         */
+        enabled?: boolean;
+        /**
+         * What people see. Required, except for the built-in ones.
+         * @visibility backend
+         */
+        title?: string;
+        /** @visibility backend */
+        description?: string;
+        /**
+         * The Temporal namespace. Defaults to `default`.
+         * @visibility backend
+         */
+        namespace?: string;
+        /**
+         * Required, except for the built-in ones, which use `media`.
+         * @visibility backend
+         */
+        taskQueue?: string;
+        /**
+         * The name of the workflow in the worker. Required, except for the built-in ones.
+         * @visibility backend
+         */
+        workflowType?: string;
+        /**
+         * Entity refs of the users and groups who may run it, if they may edit the asset.
+         * Without it, everyone who may edit the asset can.
+         * @visibility backend
+         */
+        allow?: string[];
+        /**
+         * Which assets it is for, as a filter predicate on their entity, such as
+         * `spec.type: video`. The built-in ones are only for assets they can work with,
+         * whatever is here.
+         * @visibility backend
+         */
+        filter?: object;
+      };
+    };
   };
 }

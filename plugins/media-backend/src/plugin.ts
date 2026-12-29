@@ -13,6 +13,11 @@ import {
   mediaStoresServiceRef,
   readMediaDefaults,
 } from '@beverts312/backstage-plugin-media-node';
+import {
+  readTemporalConfig,
+  temporalClientServiceRef,
+} from '@beverts312/backstage-plugin-temporal-node';
+import { tmpdir } from 'os';
 import { readSignedUrlTtl } from './config';
 import { MediaEditor } from './edit/MediaEditor';
 import { createEditRouter } from './edit/router';
@@ -20,11 +25,17 @@ import { EntityBucket } from './EntityBucket';
 import { MediaImporter } from './import/MediaImporter';
 import { createImportRouter } from './import/router';
 import { createRouter } from './router';
+import { readWorkflows } from './workflows/config';
+import { MediaWorkflows } from './workflows/MediaWorkflows';
+import { createWorkflowRouter } from './workflows/router';
+import { RunResults } from './workflows/RunResults';
+import { createRunRouter } from './workflows/runRouter';
+import { RunStore } from './workflows/RunStore';
 
 /**
  * Backend plugin that serves the files of media assets to those who may see the
- * asset in the catalog, changes assets for those who may edit them, and makes assets of
- * files in buckets.
+ * asset in the catalog, changes assets for those who may edit them, makes assets of files
+ * in buckets, and runs workflows on assets.
  *
  * @public
  */
@@ -37,6 +48,7 @@ export const mediaPlugin = createBackendPlugin({
         auth: coreServices.auth,
         catalog: catalogServiceRef,
         config: coreServices.rootConfig,
+        database: coreServices.database,
         events: eventsServiceRef,
         httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
@@ -44,12 +56,15 @@ export const mediaPlugin = createBackendPlugin({
         permissions: coreServices.permissions,
         permissionsRegistry: coreServices.permissionsRegistry,
         stores: mediaStoresServiceRef,
+        temporal: temporalClientServiceRef,
+        userInfo: coreServices.userInfo,
       },
       async init({
         auditor,
         auth,
         catalog,
         config,
+        database,
         events,
         httpAuth,
         httpRouter,
@@ -57,11 +72,30 @@ export const mediaPlugin = createBackendPlugin({
         permissions,
         permissionsRegistry,
         stores,
+        temporal,
+        userInfo,
       }) {
-        const { entityBucket } = readMediaDefaults(config);
+        const defaults = readMediaDefaults(config);
+        const { entityBucket } = defaults;
+        const workflows = readWorkflows(config);
         const entities = entityBucket
           ? new EntityBucket({ ref: entityBucket, stores, events, logger })
           : undefined;
+        const editor = new MediaEditor({
+          auth,
+          catalog,
+          config,
+          entities,
+          integrations: ScmIntegrations.fromConfig(config),
+          logger,
+        });
+        const runner =
+          workflows.length && readTemporalConfig(config).connections.length
+            ? new MediaWorkflows({
+                runs: await RunStore.create(database),
+                temporal,
+              })
+            : undefined;
         permissionsRegistry.addPermissions([mediaAssetImportPermission]);
         httpRouter.use(
           createRouter({
@@ -76,18 +110,30 @@ export const mediaPlugin = createBackendPlugin({
           createEditRouter({
             auditor,
             catalog,
-            editor: new MediaEditor({
-              auth,
-              catalog,
-              config,
-              entities,
-              integrations: ScmIntegrations.fromConfig(config),
-              logger,
-            }),
+            editor,
             httpAuth,
             permissions,
           }),
         );
+        httpRouter.use(
+          createWorkflowRouter({
+            ...{ auditor, catalog, editor, httpAuth, logger, permissions },
+            ...{ runner, userInfo, workflows },
+          }),
+        );
+        if (runner) {
+          httpRouter.use(
+            createRunRouter({
+              ...{ auditor, auth, catalog, httpAuth, logger, runner, stores },
+              results: new RunResults({
+                ...{ defaults, editor, logger, stores },
+                workDir:
+                  config.getOptionalString('backend.workingDirectory') ??
+                  tmpdir(),
+              }),
+            }),
+          );
+        }
         httpRouter.use(
           createImportRouter({
             auditor,

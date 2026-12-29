@@ -1,4 +1,7 @@
-import { MediaFile } from '@beverts312/backstage-plugin-media-common';
+import {
+  MediaFile,
+  MediaLocation,
+} from '@beverts312/backstage-plugin-media-common';
 
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
 
@@ -58,4 +61,25 @@ export function describeFile(file: MediaFile): string {
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+/** Such as `160 kbit/s` or `12.5 Mbit/s`. */
+export function formatBitrate(bitsPerSecond: number): string {
+  return bitsPerSecond < 1e6
+    ? `${Math.round(bitsPerSecond / 1e3)} kbit/s`
+    : `${Number((bitsPerSecond / 1e6).toFixed(1))} Mbit/s`;
+}
+
+export function formatChannels(count: number): string {
+  return { 1: 'mono', 2: 'stereo' }[count] ?? `${count} channels`;
+}
+
+/** Such as `37.3349° N, 122.009° W, 10.5 m`. */
+export function formatLocation(location: MediaLocation): string {
+  const { latitude, longitude, altitude } = location;
+  return [
+    `${Math.abs(latitude)}° ${latitude < 0 ? 'S' : 'N'}`,
+    `${Math.abs(longitude)}° ${longitude < 0 ? 'W' : 'E'}`,
+    ...(altitude === undefined ? [] : [`${altitude} m`]),
+  ].join(', ');
 }

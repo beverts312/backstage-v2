@@ -3,6 +3,7 @@ import {
   MEDIA_ACCESS_ROLES,
   MEDIA_ASSET_TYPES,
   MEDIA_FILE_ROLES,
+  MEDIA_ORIENTATIONS,
 } from './constants';
 
 /** @public */
@@ -53,6 +54,41 @@ export interface MediaAccess {
   admins?: string[];
 }
 
+/** Where something was recorded. @public */
+export interface MediaLocation {
+  /** In degrees, from -90 to 90. */
+  latitude: number;
+  /** In degrees, from -180 to 180. */
+  longitude: number;
+  /** In metres above sea level. */
+  altitude?: number;
+}
+
+/**
+ * What the original says about itself, besides what is in `duration`, `capturedAt` and its
+ * entry in `files`. The workflow "Extract metadata" writes it.
+ *
+ * @public
+ */
+export interface MediaAssetMetadata {
+  /** The make and model, such as `Google Pixel`. */
+  camera?: string;
+  lens?: string;
+  /** In frames per second. */
+  frameRate?: number;
+  /** Of the whole file, in bits per second. */
+  bitrate?: number;
+  /** For video, as `codec` of the file is that of the picture. */
+  audioCodec?: string;
+  audioChannels?: number;
+  /** Of the audio, in hertz. */
+  sampleRate?: number;
+  orientation?: (typeof MEDIA_ORIENTATIONS)[number];
+  /** A name for the size, to filter by, such as `4k` or `12 MP`. */
+  resolution?: string;
+  location?: MediaLocation;
+}
+
 /** The parsed `spec` of a media asset. @public */
 export interface MediaAssetSpec {
   type: MediaAssetType;
@@ -66,6 +102,7 @@ export interface MediaAssetSpec {
   duration?: number;
   /** At least one. */
   files: MediaFile[];
+  metadata?: MediaAssetMetadata;
   access?: MediaAccess;
 }
 

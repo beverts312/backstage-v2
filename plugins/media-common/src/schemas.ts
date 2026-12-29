@@ -5,7 +5,11 @@ import {
   stringifyEntityRef,
 } from '@backstage/catalog-model';
 import { z } from 'zod';
-import { MEDIA_ASSET_TYPES, MEDIA_FILE_ROLES } from './constants';
+import {
+  MEDIA_ASSET_TYPES,
+  MEDIA_FILE_ROLES,
+  MEDIA_ORIENTATIONS,
+} from './constants';
 
 const text = z.string().trim().min(1);
 const pixels = z.number().int().positive();
@@ -128,6 +132,30 @@ const fileSchema = z
     }
   });
 
+const metadataSchema = z
+  .strictObject({
+    camera: text.optional(),
+    lens: text.optional(),
+    frameRate: z.number().positive().optional(),
+    bitrate: z.number().int().positive().optional(),
+    audioCodec: text.optional(),
+    audioChannels: z.number().int().positive().optional(),
+    sampleRate: z.number().int().positive().optional(),
+    orientation: z.enum(MEDIA_ORIENTATIONS).optional(),
+    resolution: text.optional(),
+    location: z
+      .strictObject({
+        latitude: z.number().min(-90).max(90),
+        longitude: z.number().min(-180).max(180),
+        altitude: z.number().optional(),
+      })
+      .optional(),
+  })
+  .refine(
+    metadata => Object.values(metadata).some(value => value !== undefined),
+    'Must not be empty. Leave it out if it is not needed',
+  );
+
 /**
  * The schema of a `MediaAsset`'s spec. It is strict, so a misspelled field is
  * an error rather than ignored. That matters most for `access`.
@@ -169,6 +197,7 @@ export function createMediaAssetSchema(namespace: string) {
           }
         });
       }),
+    metadata: metadataSchema.optional(),
     access: z
       .strictObject({
         readers: accessListSchema.optional(),

@@ -118,6 +118,39 @@ services:
       - ./config/imports:/config/imports:ro
       - ${GOOGLE_CREDENTIALS_FILE:-/dev/null}:/config/google-credentials.json:ro
 
+  # Makes proxies and thumbnails of media assets, and reads their metadata. Only with
+  # COMPOSE_PROFILES=media; see "Media worker" in README.md. It opens files from
+  # anywhere, so its only credential is for the assets that it is working on.
+  media-worker:
+    profiles: [media]
+    build:
+      context: ..
+      dockerfile: temporal/media-worker/Dockerfile
+    image: backstage-media-worker:local
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 40s
+    depends_on:
+      namespace:
+        condition: service_completed_successfully
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      BACKSTAGE_URL: ${BACKSTAGE_URL:-}
+      BACKSTAGE_TOKEN: ${MEDIA_WORKER_TOKEN:-}
+      MEDIA_JOBS: ${MEDIA_JOBS:-1}
+      MEDIA_TIMEOUT_MINUTES: ${MEDIA_TIMEOUT_MINUTES:-360}
+      MEDIA_MAX_OUTPUT_GB: ${MEDIA_MAX_OUTPUT_GB:-10}
+    volumes:
+      - media-work:/work
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    cpus: ${MEDIA_CPUS:-1}
+    mem_limit: ${MEDIA_MEMORY:-2g}
+
   # Finds social profiles by username, with Sherlock. Only with
   # COMPOSE_PROFILES=sherlock; see "Profile search" in README.md. It asks many sites, so
   # it has no credentials and no files of this stack.
@@ -144,4 +177,5 @@ services:
     mem_limit: 1g
 
 volumes:
+  media-work:
   postgres-data:
