@@ -27,6 +27,7 @@ export class Thermostat {
     { value: ApiTraits[string]; at: number }
   >();
   private room?: string;
+  private confirmedAt?: number;
   private sending?: NestStateChange;
   private waiting?: { change: NestStateChange; waiters: Waiter[] };
   /** What listeners were last told about. */
@@ -62,6 +63,20 @@ export class Thermostat {
     return toState(this.toTraits());
   }
 
+  /** When what it reports was last known to be right. */
+  get observedAt(): string | undefined {
+    return this.confirmedAt === undefined
+      ? undefined
+      : new Date(this.confirmedAt).toISOString();
+  }
+
+  /** Nothing is known to be right while it is offline. */
+  confirm(at: number) {
+    if (this.state.reachable) {
+      this.confirmedAt = Math.max(this.confirmedAt ?? at, at);
+    }
+  }
+
   /** Takes over a full reading. Doesn't tell listeners; see `publish`. */
   read(device: ApiDevice, at: number) {
     this.room = device.parentRelations?.[0]?.displayName?.trim() || undefined;
@@ -72,6 +87,7 @@ export class Thermostat {
       }
     }
     this.apply(traits, at);
+    this.confirm(at);
   }
 
   /** Events can come late, and only have some traits. */

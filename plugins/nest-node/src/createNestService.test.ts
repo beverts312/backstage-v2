@@ -25,6 +25,7 @@ describe('createNestService', () => {
     expect(logger.warn).not.toHaveBeenCalled();
     expect(nest.isConfigured()).toBe(false);
     expect(await nest.listDevices()).toEqual([]);
+    expect(await nest.getKnownStates()).toEqual([]);
     await expect(nest.getState(DEVICE_ID)).rejects.toMatchObject({
       name: 'NotFoundError',
     });

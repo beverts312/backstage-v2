@@ -5,9 +5,6 @@ light and motion, whichever vendor a sensor is from.
 
 To add a vendor, see [sensors-node](../sensors-node/README.md#adding-a-vendor).
 
-> [!NOTE]
-> Unstable. This may change until the first vendor uses it.
-
 ## Entities
 
 A sensor is a `Resource` with `spec.type: sensor`. Vendors' catalog modules make

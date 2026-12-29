@@ -191,6 +191,79 @@ describe('NestHome', () => {
     });
   });
 
+  describe('what is known', () => {
+    const known = async (nest: NestHome) => (await nest.getKnownStates())[0];
+    const pause = () => new Promise(resolve => setTimeout(resolve, 20));
+
+    it('asks Google only once, however old it is', async () => {
+      const nest = create({ limits: { stateMs: 0 } });
+      const first = await known(nest);
+      expect(first).toMatchObject({
+        deviceId: DEVICE_ID,
+        state: { humidityPercent: 23 },
+      });
+      expect(Date.parse(first.observedAt!)).toBeGreaterThan(
+        Date.now() - 10_000,
+      );
+      await pause();
+      // Without events, nothing says that it is still right.
+      expect(await known(nest)).toEqual(first);
+      expect(google.count('list')).toBe(1);
+    });
+
+    it('asks again after an hour', async () => {
+      const nest = create({ limits: { resyncMs: 10, stateMs: 0 } });
+      await known(nest);
+      await pause();
+      await known(nest);
+      expect(google.count('list')).toBe(2);
+    });
+
+    it('fails if the last reading did, until one works', async () => {
+      const nest = create({ limits: { stateMs: 0 } });
+      await known(nest);
+      google.answers.list = [{ status: 503 }, { status: 503 }];
+      await expect(nest.listDevices()).rejects.toThrow(/status 503/);
+      await expect(known(nest)).rejects.toThrow(/status 503/);
+      expect(await known(nest)).toMatchObject({ deviceId: DEVICE_ID });
+      await known(nest);
+      expect(google.count('list')).toBe(4);
+    });
+
+    it('stays right while events come in, but not while offline', async () => {
+      const nest = await createLive();
+      const time = async () => Date.parse((await known(nest)).observedAt!);
+      const connected = (status: string, inMs: number) =>
+        eventOf({ [TRAITS.connectivity]: { status } }, inMs);
+      google.sendEvent(eventOf({ [TRAITS.humidity]: HUMID }));
+      await waitFor(() => expect(google.acknowledged).toHaveLength(1));
+      const before = Date.now();
+      await waitFor(async () =>
+        expect(await time()).toBeGreaterThanOrEqual(before),
+      );
+      expect(events).toHaveLength(1);
+
+      google.sendEvent(connected('OFFLINE', 10));
+      await waitFor(async () =>
+        expect((await known(nest)).state.reachable).toBe(false),
+      );
+      const last = await time();
+      await pause();
+      expect(await time()).toBe(last);
+
+      google.sendEvent(connected('ONLINE', 100));
+      await waitFor(async () => expect(await time()).toBeGreaterThan(last));
+      expect(google.count('list')).toBe(1);
+    });
+
+    it('has no time for one that was never online', async () => {
+      google.setTraits({ [TRAITS.connectivity]: { status: 'OFFLINE' } });
+      const state = await known(create({}));
+      expect(state.state.reachable).toBe(false);
+      expect(state).not.toHaveProperty('observedAt');
+    });
+  });
+
   describe('changes', () => {
     it('sends a command, and shows the change already', async () => {
       const nest = create({});

@@ -62,7 +62,8 @@ test.describe('sensors on floor plans', () => {
 
   test.beforeAll(async ({ request }) => {
     await setSensor(request, 'all', { temperature: 21, motion: false });
-    await setSensor(request, 'climate', { temperature: 23, humidity: 45 });
+    // The thermostat has 19.2 °C, so the mean of the living room is 21 °C.
+    await setSensor(request, 'climate', { temperature: 22.8, humidity: 45 });
     await setSensor(request, 'porch', { temperature: 9, light: 400 });
     await setSensor(request, 'back-yard', { temperature: 12 });
   });
@@ -75,7 +76,7 @@ test.describe('sensors on floor plans', () => {
     await radio(page, 'Temperature').click();
     const ground = plan(page, 'Example house, Ground floor');
     const livingRoom = ground.getByRole('link', {
-      name: /^Living room, 22\.0 °C, mean of 2 sensors/,
+      name: /^Living room, 21\.0 °C, mean of 3 sensors/,
     });
     await expect(livingRoom).toBeVisible();
     // Nobody measured the others, and the office's reading is from days ago.
@@ -87,15 +88,22 @@ test.describe('sensors on floor plans', () => {
     ).toBeVisible();
 
     // Changes without a reload.
-    await setSensor(request, 'all', { temperature: 25 });
+    await setSensor(request, 'all', { temperature: 24 });
     await expect(
-      ground.getByRole('link', { name: /^Living room, 24\.0 °C/ }),
+      ground.getByRole('link', { name: /^Living room, 22\.0 °C/ }),
     ).toBeVisible(live);
 
-    await ground.getByRole('link', { name: /^Living room, / }).focus();
+    // The thermostat, which has the name of its room.
+    await expect(
+      ground.getByRole('link', {
+        name: /^Living room, in Living room, 19\.2 °C/,
+      }),
+    ).toBeVisible();
+
+    await ground.getByRole('link', { name: /^Living room, 22\.0 °C/ }).focus();
     await page.keyboard.press('Enter');
     const panel = page.getByRole('region', { name: 'Living room' });
-    await expect(panel.getByText('24.0 °C, mean of 2 sensors')).toBeVisible();
+    await expect(panel.getByText('22.0 °C, mean of 3 sensors')).toBeVisible();
     // Everything in the room, and not only its sensors.
     await expect(panel.getByRole('link', { name: 'Sofa' })).toBeVisible();
 
@@ -103,7 +111,7 @@ test.describe('sensors on floor plans', () => {
       .getByRole('link', { name: 'Living room sensor', exact: true })
       .click();
     await expect(page).toHaveURL(new RegExp(`${SENSOR}$`));
-    await expect(page.getByText('25.0 °C')).toBeVisible();
+    await expect(page.getByText('24.0 °C')).toBeVisible();
     await page
       .getByRole('link', { name: 'Example house', exact: true })
       .click();

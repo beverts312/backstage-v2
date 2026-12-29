@@ -5,7 +5,8 @@ vendor they are from, gives it to those who may see it, and tells their open pag
 when something changes.
 
 > [!NOTE]
-> No vendor is supported yet, so every sensor is without a reading.
+> Each vendor needs a module of its own. There is one for
+> [Nest thermostats](../sensors-backend-module-nest/README.md), and
 > [sensors-node](../sensors-node/README.md#adding-a-vendor) has a guide to adding yours.
 
 ## Installation

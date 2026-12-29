@@ -36,6 +36,9 @@ thermostats has to do that itself, with the permissions in `nest-common`.
 - In `heat-cool`, setting one temperature keeps the other. When the same change
   also sets that mode, it needs both.
 - A waiting change is merged with a later one for the same thermostat.
+- `getKnownStates` gives all states as they are known, and when that was last right.
+  Use it to follow thermostats all the time, as it doesn't ask Google just because a
+  state is old.
 - After a change, `getState` gives what was asked for, until Google tells more.
   After only a new mode, or turning eco off, the temperatures are left out until
   they are known.

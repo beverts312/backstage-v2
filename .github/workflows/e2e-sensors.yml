@@ -8,6 +8,10 @@ on:
       - 'plugins/sensors/**'
       - 'plugins/sensors-*/**'
       - 'plugins/live-reload-react/**'
+      # The thermostats of the example house.
+      - 'plugins/nest-*/**'
+      - 'plugins/catalog-backend-module-nest/**'
+      - 'packages/dev-backend/src/seed/nestFixtures.ts'
       # The tests open the floor plans that the sensors are on.
       - 'plugins/places/**'
       - 'plugins/places-*/**'

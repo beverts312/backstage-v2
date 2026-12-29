@@ -6,7 +6,8 @@ new frontend system.
 ![The card with the readings of a sensor on its entity page](https://raw.githubusercontent.com/beverts312/backstage-v2/main/plugins/sensors/docs/card.png)
 
 > [!NOTE]
-> No vendor is supported yet. [sensors-node](../sensors-node/README.md#adding-a-vendor) has a
+> So far, the only vendor is [Nest](../sensors-backend-module-nest/README.md), for its
+> thermostats. [sensors-node](../sensors-node/README.md#adding-a-vendor) has a
 > guide to adding yours.
 
 ## Installation

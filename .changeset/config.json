@@ -85,7 +85,8 @@
       "@beverts312/backstage-plugin-nest",
       "@beverts312/backstage-plugin-nest-backend",
       "@beverts312/backstage-plugin-nest-common",
-      "@beverts312/backstage-plugin-nest-node"
+      "@beverts312/backstage-plugin-nest-node",
+      "@beverts312/backstage-plugin-sensors-backend-module-nest"
     ],
     [
       "@beverts312/backstage-plugin-lights",

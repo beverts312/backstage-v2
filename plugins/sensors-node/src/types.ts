@@ -29,8 +29,9 @@ export interface SensorProvider {
    *
    * It is called when the backend starts, and then once every `pollInterval`,
    * also for a provider with `subscribe`: pushes get lost, and readings that
-   * stay the same have to be confirmed, or they become stale. Throw if the
-   * vendor can't be reached.
+   * stay the same have to be confirmed, or they become stale. It may give what
+   * is known already instead of asking the vendor, with the `observedAt` of
+   * when that was last right. Throw if the vendor can't be reached.
    */
   getStates(): Promise<SensorStates>;
 

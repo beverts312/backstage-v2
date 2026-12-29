@@ -9,3 +9,5 @@ backend:
     port: 7020
   cors:
     origin: http://localhost:3013
+nest:
+  apiUrl: http://localhost:7020/fixtures/nest
