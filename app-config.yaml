@@ -335,6 +335,13 @@ kasa:
 nest:
   # Users and groups who may control Nest thermostats.
   admins: [group:default/admins]
+places:
+  # Users and groups who may say in which place something is.
+  admins: [group:default/admins]
+  # Where that is changed, with commits to its main branch. Places are in the folder
+  # `places`, which is one of `catalog.locations`.
+  catalogRepo:
+    url: https://github.com/beverts312/catalog
 security:
   # Users and groups who may see the findings and CVEs of every entity. Owners may
   # always see those of their own.

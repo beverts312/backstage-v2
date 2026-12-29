@@ -47,6 +47,7 @@ import {
   pagesPageReadPermission,
   pagesPageUpdatePermission,
 } from '@beverts312/backstage-plugin-pages-common';
+import { placesPlacementWritePermission } from '@beverts312/backstage-plugin-places-common';
 import {
   securityExemptionApprovePermission,
   securityExemptionRequestPermission,
@@ -745,5 +746,27 @@ describe('pages rules', () => {
     ).resolves.toEqual({
       result: AuthorizeResult.DENY,
     });
+  });
+});
+
+describe('places rules', () => {
+  const permission = placesPlacementWritePermission;
+
+  it('lets only admins say where something is', async () => {
+    const policy = createPolicy({ places: { admins: [ADMINS] } });
+    await expect(policy.handle({ permission }, admin)).resolves.toEqual({
+      result: AuthorizeResult.ALLOW,
+    });
+    for (const user of [alice, undefined]) {
+      await expect(policy.handle({ permission }, user)).resolves.toEqual({
+        result: AuthorizeResult.DENY,
+      });
+    }
+    await expect(
+      createPolicy({ nest: { admins: [ADMINS] } }).handle(
+        { permission },
+        admin,
+      ),
+    ).resolves.toEqual({ result: AuthorizeResult.DENY });
   });
 });

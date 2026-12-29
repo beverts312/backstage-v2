@@ -54,8 +54,9 @@ Renaming a thermostat in the app changes the title, and never the entity ref.
 Entities don't have the temperature or anything else that a thermostat reports, so
 using it does not change them.
 
-To put a thermostat in a room of the [places](../places/README.md) plugin, list it in
-the `contents` of the room. The annotation for that can't be used, as the entities
+To put a thermostat in a room of the [places](../places/README.md) plugin, use **Set** on
+its page, which needs [places-backend](../places-backend/README.md), or list it in the
+`contents` of the room. The annotation for that can't be used, as the entities
 are generated.
 
 Nest Temperature Sensors have no entities, as Google's official API does not give

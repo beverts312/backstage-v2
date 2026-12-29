@@ -1,0 +1,114 @@
+openapi: 3.0.3
+info:
+  title: places
+  version: '1'
+  description: >-
+    The places plugin API: say in which place something is, in the catalog repo.
+  license:
+    name: UNLICENSED
+servers:
+  - url: /
+tags:
+  - name: Placement
+paths:
+  /health:
+    get:
+      operationId: GetHealth
+      summary: Liveness check. Does not require authentication.
+      security: []
+      responses:
+        '200':
+          description: The plugin is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+  /placement:
+    put:
+      operationId: SetPlacement
+      tags: [Placement]
+      summary: >-
+        Put an entity in a place, and take it out of any other. The rest of the
+        files, such as comments, stays as it is.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Placement'
+      responses:
+        '200':
+          description: The change was committed, or there was nothing to change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlacementChange'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+components:
+  responses:
+    ErrorResponse:
+      description: An error response from the backend.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [error, request, response]
+      properties:
+        error:
+          type: object
+          required: [name, message]
+          properties:
+            name:
+              type: string
+            message:
+              type: string
+            stack:
+              type: string
+            code:
+              type: string
+        request:
+          type: object
+          required: [method, url]
+          properties:
+            method:
+              type: string
+            url:
+              type: string
+        response:
+          type: object
+          required: [statusCode]
+          properties:
+            statusCode:
+              type: number
+    Placement:
+      type: object
+      additionalProperties: false
+      required: [entityRef]
+      properties:
+        entityRef:
+          type: string
+          maxLength: 300
+          description: The full ref of what to put in a place.
+        placeRef:
+          type: string
+          maxLength: 300
+          description: >-
+            The full ref of the place. Without it, the entity is taken out of
+            every place.
+    PlacementChange:
+      type: object
+      additionalProperties: false
+      properties:
+        commitUrl:
+          type: string
+          description: Not there if there was nothing to change.

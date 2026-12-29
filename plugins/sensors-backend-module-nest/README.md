@@ -21,7 +21,8 @@ yarn --cwd packages/backend add @beverts312/backstage-plugin-sensors-backend-mod
 backend.add(import('@beverts312/backstage-plugin-sensors-backend-module-nest'));
 ```
 
-Then list each thermostat in the `contents` of its room, as with
+Then [choose the room](../places/README.md#putting-a-device-in-a-room) on the page of each
+thermostat, or list it in the `contents` of its room, as with
 [any generated entity](../sensors/README.md#putting-a-sensor-in-a-room). There is nothing
 else to configure.
 

@@ -40,6 +40,9 @@ media:
 nest:
   admins:
     - group:default/home
+places:
+  admins:
+    - group:default/home
 security:
   admins:
     - group:default/security
@@ -152,6 +155,10 @@ global:
   [`kasa.beverts312.io/protected`](../kasa-backend/README.md#protecting-devices), not even admins. The
   state of all these can hint at whether someone is home, so think
   about who can sign in.
+
+- `places.placement.write`, to say in which place something is: only for the users and
+  groups listed under `places.admins`. Without them, nobody can. Who sees places is up to
+  `catalog.entity.read`.
 
 - `security.*`:
 

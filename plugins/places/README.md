@@ -86,8 +86,23 @@ export default createApp({ features: [placesPlugin] });
 > optional.
 
 Its extensions are `entity-card:places/overview`,
-`entity-card:places/located-in` and `entity-content:places/plan`, which can be configured or turned off under
+`entity-card:places/located-in`, `entity-card:places/set-place` and `entity-content:places/plan`, which can be configured or turned off under
 `app.extensions`.
+
+## Putting a device in a room
+
+With [the backend](../places-backend/README.md), those who have `places.placement.write` can
+choose the room of something on its page:
+
+- A device that is in no place, such as a thermostat, light, switch or sensor, has a card
+  **Located in** with the button **Set**.
+- Anything that is in a place has the button **Change** there. That also takes it out.
+
+The room is changed in the repo of your catalog, and shows after a few seconds. The position
+on the floor plan can only be set in the file.
+
+Without the backend, turn the first card off with `entity-card:places/set-place: false`. If
+your permission policy allows what it doesn't know, the button would only give an error.
 
 ## Your first building
 

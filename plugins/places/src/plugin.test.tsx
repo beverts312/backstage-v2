@@ -23,10 +23,16 @@ import {
 } from '@beverts312/backstage-plugin-places-react';
 import { useSyncExternalStore } from 'react';
 import { house, place, relate, resource } from './__testUtils__/house';
-import { isInPlace } from './api';
+import { getPlaceOptions, isInPlace, isUnplacedDevice } from './api';
 import { hasWebGL } from './components/Plan3D/webgl';
 import type { Plan3DProps } from './components/Plan3D/Plan3D';
-import { locatedInCard, overviewCard, planContent } from './plugin';
+import { placesApiRef } from './client';
+import {
+  locatedInCard,
+  overviewCard,
+  planContent,
+  setPlaceCard,
+} from './plugin';
 
 // There is no WebGL here. The e2e tests have the real one.
 jest.mock('./components/Plan3D/webgl', () => ({ hasWebGL: jest.fn() }));
@@ -51,13 +57,18 @@ beforeEach(() => {
 });
 
 function render(
-  extension: typeof overviewCard | typeof planContent | typeof locatedInCard,
+  extension:
+    | typeof overviewCard
+    | typeof planContent
+    | typeof locatedInCard
+    | typeof setPlaceCard,
   entity: Entity,
   options: {
     entities?: Entity[];
     catalogApi?: any;
     route?: string;
     authorize?: () => Promise<{ result: AuthorizeResult }>;
+    setPlace?: jest.Mock;
     layers?: ReturnType<typeof layer>[];
     sections?: ReturnType<typeof section>[];
   } = {},
@@ -75,6 +86,9 @@ function render(
         options.catalogApi ??
           catalogApiMock({ entities: options.entities ?? house() }),
       ],
+      ...(options.setPlace
+        ? [[placesApiRef, { setPlace: options.setPlace }]]
+        : []),
       ...(options.authorize
         ? [[permissionApiRef, { authorize: options.authorize }]]
         : []),
@@ -1345,5 +1359,103 @@ describe('located in', () => {
         relations: [{ type: 'partOf', targetRef: 'system:default/home' }],
       }),
     ).toBe(false);
+  });
+});
+
+describe('setting the place', () => {
+  const find = (name: string) =>
+    house().find(({ metadata }) => metadata.name === name)!;
+  const allow = async () => ({ result: AuthorizeResult.ALLOW });
+  const thermostat: Entity = {
+    ...resource('thermostat', 'Hallway'),
+    spec: { type: 'nest-thermostat' },
+  };
+
+  it('puts a device in its first place, and waits for the catalog', async () => {
+    const user = userEvent.setup();
+    let entities: Entity[] = [...house(), thermostat];
+    const setPlace = jest.fn(async () => {
+      entities = relate(entities, [
+        ['resource:default/thermostat', 'place:default/bedroom'],
+      ]);
+      return { commitUrl: 'https://github.example/commit/1' };
+    });
+    // The test app can't wait for permissions. The e2e tests check them.
+    const card = setPlaceCard.override({
+      if: undefined,
+    }) as typeof setPlaceCard;
+    render(card, thermostat, {
+      authorize: allow,
+      setPlace,
+      catalogApi: catalogApiMock.mock({
+        getEntities: async () => ({ items: entities }),
+        getEntityByRef: async () =>
+          entities.find(({ metadata }) => metadata.name === 'thermostat'),
+      }),
+    });
+    expect(await screen.findByText('Not in a place yet')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Set place' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Where is Hallway?',
+    });
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled();
+    await user.click(
+      await within(dialog).findByRole('button', { name: /Choose a place/ }),
+    );
+    expect(screen.queryByRole('option', { name: 'Not in a place' })).toBeNull();
+    await user.click(
+      await screen.findByRole('option', { name: 'My house › up › Bedroom' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(setPlace).toHaveBeenCalledWith(
+      'resource:default/thermostat',
+      'place:default/bedroom',
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), {
+      timeout: 4000,
+    });
+  });
+
+  it('takes something out of its place, and says why it could not', async () => {
+    const user = userEvent.setup();
+    const setPlace = jest.fn().mockRejectedValue(new Error('No repo'));
+    render(locatedInCard, find('lamp'), { authorize: allow, setPlace });
+    await user.click(
+      await screen.findByRole('button', { name: 'Change place' }),
+    );
+    // Where it is now is chosen.
+    await user.click(await screen.findByRole('button', { name: /› Office/ }));
+    await user.click(
+      await screen.findByRole('option', { name: 'Not in a place' }),
+    );
+    expect(screen.getByText(/takes it out of where it is/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(setPlace).toHaveBeenCalledWith('resource:default/lamp', undefined);
+    expect(await screen.findByRole('alert')).toHaveTextContent('No repo');
+  });
+
+  it('offers it for devices that are in no place', () => {
+    const ofType = (type: string) => ({ ...thermostat, spec: { type } });
+    for (const type of ['nest-thermostat', 'govee-light', 'power-strip']) {
+      expect(isUnplacedDevice(ofType(type))).toBe(true);
+    }
+    for (const type of ['storage-bucket', 'network', 'hue-room', 'website']) {
+      expect(isUnplacedDevice(ofType(type))).toBe(false);
+    }
+    expect(isUnplacedDevice(find('lamp'))).toBe(false);
+  });
+
+  it('names places with their building and floor', async () => {
+    const options = await getPlaceOptions(
+      catalogApiMock({ entities: house() }),
+    );
+    expect(options.map(({ title }) => title)).toEqual([
+      'My house',
+      'My house › Attic',
+      'My house › Garage',
+      'My house › Ground floor › Office',
+      'My house › up › Bedroom',
+    ]);
   });
 });

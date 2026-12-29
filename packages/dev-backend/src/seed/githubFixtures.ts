@@ -11,7 +11,7 @@ import { readFile } from 'fs/promises';
  * plugins can open pull requests without a token or a real repo. It is the
  * only GitHub in the dev app config, under `integrations.github`, and has a
  * catalog repo with examples/catalog-repo.yaml,
- * examples/ubiquiti-associations.yaml and a file for each of
+ * examples/ubiquiti-associations.yaml, examples/places.yaml and a file for each of
  * examples/contacts.yaml and examples/media.yaml in it.
  */
 export const githubFixturesPlugin = createBackendPlugin({
@@ -38,6 +38,7 @@ export const githubFixturesPlugin = createBackendPlugin({
           {
             ...Object.fromEntries(await folder('contacts')),
             ...Object.fromEntries(await folder('media')),
+            'places/example-house.yaml': await example('places.yaml'),
             'entities/home.yaml': await example('catalog-repo.yaml'),
             'ubiquiti-associations/home-default.yaml': await example(
               'ubiquiti-associations.yaml',

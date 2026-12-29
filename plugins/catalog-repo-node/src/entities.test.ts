@@ -99,6 +99,14 @@ describe('updateEntityInYaml', () => {
     ).toBe('sam');
   });
 
+  it('leaves a y that is there, and quotes a new one', () => {
+    const text = update(JANE.replace('{ a: 1 }', '{ x: 1, y: 2 }'), entity => {
+      entity.spec.more = { y: 'no' };
+    });
+    expect(text).toContain('  unknown: { x: 1, y: 2 }\n');
+    expect(text).toContain('  more:\n    "y": "no"\n');
+  });
+
   it('keeps Windows line endings', () => {
     const text = update(JANE.replace(/\n/g, '\r\n'), ({ spec }) => {
       spec.details.title = 'Boss';

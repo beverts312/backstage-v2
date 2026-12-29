@@ -29,6 +29,7 @@
     "pluginId": "places",
     "pluginPackages": [
       "@beverts312/backstage-plugin-places",
+      "@beverts312/backstage-plugin-places-backend",
       "@beverts312/backstage-plugin-places-common",
       "@beverts312/backstage-plugin-places-react"
     ]
@@ -45,6 +46,7 @@
   },
   "dependencies": {
     "@backstage/catalog-model": "^1.10.3",
+    "@backstage/errors": "^1.4.0",
     "@backstage/frontend-plugin-api": "^1.0.0",
     "@backstage/plugin-catalog-react": "^4.0.0",
     "@backstage/plugin-permission-common": "^0.9.13",

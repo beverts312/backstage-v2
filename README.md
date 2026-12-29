@@ -53,6 +53,7 @@ yarn start
   in them, in 2D and 3D, and where each thing is on its own page. See
   [plugins/places](plugins/places/README.md), which has a guide to adding your
   first building,
+  [plugins/places-backend](plugins/places-backend/README.md) for choosing the room of a device on its page,
   [plugins/catalog-backend-module-places](plugins/catalog-backend-module-places/README.md),
   [plugins/places-react](plugins/places-react/README.md) for showing live data on
   the plans, and the [field reference](plugins/places-common/README.md#fields).
@@ -175,7 +176,7 @@ The plugins are published to npm and versioned separately from the app:
 | Live reload            | `@beverts312/backstage-plugin-live-reload-react`                                                                                                                                                                                                                                                              |
 | Media                  | `@beverts312/backstage-plugin-media`, `@beverts312/backstage-plugin-catalog-backend-module-media`, `@beverts312/backstage-plugin-media-backend`, `@beverts312/backstage-plugin-media-common`, `@beverts312/backstage-plugin-media-node`                                                                       |
 | Storage                | `@beverts312/backstage-plugin-storage`, `@beverts312/backstage-plugin-storage-backend`, `@beverts312/backstage-plugin-storage-common`, `@beverts312/backstage-plugin-storage-node`, `@beverts312/backstage-plugin-storage-react`                                                                              |
-| Places                 | `@beverts312/backstage-plugin-places`, `@beverts312/backstage-plugin-catalog-backend-module-places`, `@beverts312/backstage-plugin-places-common`, `@beverts312/backstage-plugin-places-react`                                                                                                                |
+| Places                 | `@beverts312/backstage-plugin-places`, `@beverts312/backstage-plugin-places-backend`, `@beverts312/backstage-plugin-catalog-backend-module-places`, `@beverts312/backstage-plugin-places-common`, `@beverts312/backstage-plugin-places-react`                                                                 |
 | Sensors                | `@beverts312/backstage-plugin-sensors`, `@beverts312/backstage-plugin-sensors-backend`, `@beverts312/backstage-plugin-sensors-common`, `@beverts312/backstage-plugin-sensors-node`                                                                                                                            |
 | Ubiquiti UniFi         | `@beverts312/backstage-plugin-ubiquiti`, `@beverts312/backstage-plugin-ubiquiti-backend`, `@beverts312/backstage-plugin-ubiquiti-common`, `@beverts312/backstage-plugin-ubiquiti-node`, `@beverts312/backstage-plugin-catalog-backend-module-ubiquiti`                                                        |
 

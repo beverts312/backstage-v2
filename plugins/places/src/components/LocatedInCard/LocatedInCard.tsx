@@ -19,6 +19,7 @@ import { Fragment } from 'react';
 import useAsync from 'react-use/lib/useAsync';
 import { EntityLocation, getLocations } from '../../api';
 import { FloorPlan } from '../FloorPlan';
+import { SetPlaceButton } from '../SetPlace';
 
 function Location(props: { location: EntityLocation; entityRef: string }) {
   const { location, entityRef } = props;
@@ -71,9 +72,12 @@ export function LocatedInCard() {
   return (
     <Card>
       <CardHeader>
-        <Text as="h3" variant="title-x-small">
-          Located in
-        </Text>
+        <Flex align="center" justify="between">
+          <Text as="h3" variant="title-x-small">
+            Located in
+          </Text>
+          <SetPlaceButton label="Change" />
+        </Flex>
       </CardHeader>
       <CardBody>
         {error && (

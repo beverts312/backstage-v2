@@ -70,7 +70,8 @@ of them.
 
 ## Putting things in a place
 
-Either list the entity in the place's `spec.contents`, or annotate the entity:
+With [places-backend](../places-backend/README.md), admins can do this on the page of the
+entity. In YAML, either list the entity in the place's `spec.contents`, or annotate the entity:
 
 ```yaml
 metadata:

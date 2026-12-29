@@ -94,6 +94,16 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
+  name: places-admins
+  title: Places admins
+  description: Listed under `places.admins`, so they may say in which place something is.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
   name: nest-admins
   title: Nest admins
   description: Listed under `nest.admins`, so they may control thermostats.
@@ -217,6 +227,7 @@ spec:
       kasa-admins,
       media-admins,
       nest-admins,
+      places-admins,
       security-admins,
       sensors-admins,
       storage-admins,
