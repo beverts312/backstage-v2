@@ -7,6 +7,7 @@ import {
 } from '@backstage/frontend-plugin-api';
 import { SignInPageBlueprint } from '@backstage/plugin-app-react';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
+import scaffolderPlugin from '@backstage/plugin-scaffolder/alpha';
 import { SignalClient } from '@backstage/plugin-signals';
 import signalsPlugin from '@backstage/plugin-signals/alpha';
 import { signalApiRef } from '@backstage/plugin-signals-react';
@@ -54,8 +55,16 @@ const devSignals = createFrontendModule({
 });
 
 // Run `yarn start` in packages/dev-backend alongside: it has a fake Nest
-// account, entities for its thermostats, and mock users. Open /nest, or a
-// thermostat, such as /catalog/default/resource/nest-thermostat-e28aca15ff7e.
+// account, entities for its thermostats, and mock users. Open /nest,
+// /create for the example template, or a thermostat
+// such as /catalog/default/resource/nest-thermostat-e28aca15ff7e.
 createDevApp({
-  features: [plugin, catalogPlugin, signalsPlugin, devSignals, devSignIn],
+  features: [
+    plugin,
+    catalogPlugin,
+    scaffolderPlugin,
+    signalsPlugin,
+    devSignals,
+    devSignIn,
+  ],
 });

@@ -55,6 +55,12 @@ yarn start
   `govee.admins` in `app-config.yaml` to let them control the lights. See
   [plugins/govee](plugins/govee/README.md), which has a guide from getting an API
   key to a template that sets your lights.
+- **Nest** (`/nest`): see your Nest thermostats, and set their temperature, mode
+  and eco from Backstage, software templates and AI agents, through Google's
+  official API. Add users or groups to `nest.admins` in `app-config.yaml` to let
+  them control the thermostats. See [plugins/nest](plugins/nest/README.md), which
+  has a guide from registering with Google to a template that sets your
+  thermostats.
 - **Security** (`/security`): security policies, findings and CVEs for the
   applications and infrastructure in the catalog, in an overview and on a tab of
   their entity pages. Each CVE has a page with where you are affected. Members of `security.admins` edit policies, or import them
@@ -145,7 +151,7 @@ of those that depend on them. Run the same tests locally with
 `yarn test --since origin/main`. On `main`, and when a pull request changes the
 root `package.json`, the Yarn setup or `ci.yml`, CI runs all unit tests.
 
-CI runs the e2e tests of the hue, govee, temporal and ubiquiti plugins only when
+CI runs the e2e tests of the hue, govee, nest, temporal and ubiquiti plugins only when
 files of that plugin, the workspace packages it needs or its fixtures change.
 These are the `paths` in `.github/workflows/e2e-<plugin>.yml`: add to them when
 a plugin gets another workspace dependency. Changes to shared files, such as

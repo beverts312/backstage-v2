@@ -1,0 +1,71 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: set-nest-thermostats
+  title: Set Nest thermostats
+  description: Heat or cool to a temperature, save energy with eco, or turn off
+spec:
+  owner: group:default/nest-admins
+  type: nest
+  parameters:
+    - title: Thermostats
+      required: [targets, setting]
+      properties:
+        targets:
+          title: Thermostats
+          type: array
+          ui:field: MultiEntityPicker
+          ui:options:
+            allowArbitraryValues: false
+            catalogFilter:
+              - kind: Resource
+                spec.type: nest-thermostat
+        setting:
+          title: Set to
+          type: string
+          enum: [heat, cool, eco, 'off']
+          enumNames: [Heat, Cool, Eco, 'Off']
+          ui:widget: radio
+      dependencies:
+        setting:
+          oneOf:
+            - properties:
+                setting: { enum: [eco, 'off'] }
+            - properties:
+                setting: { enum: [heat, cool] }
+                temperature:
+                  title: Temperature
+                  type: number
+                unit:
+                  title: Unit
+                  type: string
+                  enum: [celsius, fahrenheit]
+                  enumNames: [°C, °F]
+                  ui:widget: radio
+              required: [temperature, unit]
+  steps:
+    - id: eco
+      name: Turn on eco
+      if: ${{ parameters.setting === "eco" }}
+      action: nest:set-state
+      input:
+        targets: ${{ parameters.targets }}
+        eco: true
+    - id: set
+      name: Set the thermostats
+      if: ${{ parameters.setting !== "eco" }}
+      action: nest:set-state
+      input:
+        targets: ${{ parameters.targets }}
+        # A temperature can't be set in eco.
+        eco: false
+        mode: ${{ parameters.setting }}
+        temperature: ${{ parameters.temperature }}
+        unit: ${{ parameters.unit }}
+  output:
+    text:
+      - title: Done
+        content: |
+          {% for result in steps.eco.output.results or steps.set.output.results %}
+          - ${{ result.name }} is set to ${{ parameters.setting }}
+          {% endfor %}

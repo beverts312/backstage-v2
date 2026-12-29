@@ -62,6 +62,10 @@ catalog:
       rules:
         - allow: [Template]
     - type: file
+      target: ./examples/nest-template.yaml
+      rules:
+        - allow: [Template]
+    - type: file
       target: ./examples/temporal-template.yaml
       rules:
         - allow: [Template]
