@@ -16,6 +16,7 @@ import {
   MEDIA_ASSET_KIND,
   MediaAccessRole,
   mediaAssetAccessUpdatePermission,
+  mediaAssetImportPermission,
   mediaAssetUpdatePermission,
 } from '@beverts312/backstage-plugin-media-common';
 import type { PolicyContext } from './AppPermissionPolicy';
@@ -47,7 +48,9 @@ export async function exceptMediaWithoutRole(
 /**
  * The rules for what the media plugin adds: editors of an asset may change its
  * details, and its admins and owner also its access. Members of `media.admins`
- * may do so for every asset. Who may view one is up to `catalogPolicy`.
+ * may do so for every asset. Members of `global.storage.admin` may import files from
+ * buckets, as they can read them all. Members of `media.admins` still need to be able to
+ * do that, which media-backend checks. Who may view one is up to `catalogPolicy`.
  */
 export async function mediaPolicy(
   { permission }: PolicyQuery,
@@ -55,6 +58,9 @@ export async function mediaPolicy(
 ): Promise<PolicyDecision> {
   if (await context.isAdmin('media')) {
     return allow;
+  }
+  if (isPermission(permission, mediaAssetImportPermission)) {
+    return (await context.isAdmin('storage')) ? allow : deny;
   }
   if (!context.user) {
     return deny;

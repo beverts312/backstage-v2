@@ -7,6 +7,7 @@ export async function openMediaBucket(
   storage: StorageService,
   name: string,
   target: MediaBucketTarget,
+  { isPublic }: { isPublic: boolean },
 ): Promise<MediaStore> {
   const { path, ...bucketTarget } = target;
   const bucket = await storage.connect(bucketTarget);
@@ -14,5 +15,6 @@ export async function openMediaBucket(
     name,
     target.vendor === 'aws' ? 's3' : 'gcs',
     path ? bucket.withPrefix(path) : bucket,
+    isPublic,
   );
 }

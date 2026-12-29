@@ -48,6 +48,7 @@ export class BucketMediaStore implements MediaStore {
     readonly name: string,
     readonly type: 's3' | 'gcs',
     private readonly bucket: S3Bucket | GcsBucket,
+    readonly isPublic: boolean = false,
   ) {}
 
   async head(path: string): Promise<MediaFileInfo | undefined> {

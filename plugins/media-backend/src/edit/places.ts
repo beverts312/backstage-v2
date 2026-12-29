@@ -8,6 +8,11 @@ import {
   ConfiguredGithubRepo,
   readGithubRepoConfig,
 } from '@beverts312/backstage-plugin-catalog-repo-node';
+import {
+  createMediaEntityLocation,
+  getMediaEntityPath,
+  readMediaDefaults,
+} from '@beverts312/backstage-plugin-media-node';
 
 /** Where the YAML of an asset is. */
 export type Place = {
@@ -16,6 +21,8 @@ export type Place = {
   url?: string;
 } & (
   | { type: 'git'; repo: ConfiguredGithubRepo; path: string }
+  /** In the default entity bucket, under the name of the asset. */
+  | { type: 'bucket'; name: string }
   /** Backstage can't, or isn't configured to, write there. */
   | { type: 'other' }
 );
@@ -23,21 +30,32 @@ export type Place = {
 /** Finds the YAML of assets. */
 export class Places {
   private readonly repo?: ConfiguredGithubRepo;
+  private readonly entityBucket?: string;
 
-  /** Throws if `media.catalogRepo` is wrong. */
+  /** Throws if `media.catalogRepo` or `media.defaults` is wrong. */
   constructor(config: Config) {
     const repo = config.getOptionalConfig('media.catalogRepo');
     this.repo =
       repo && readGithubRepoConfig(repo, 'media.catalogRepo', 'media');
+    this.entityBucket = readMediaDefaults(config).entityBucket;
   }
 
   find(entity: Entity): Place {
-    const { annotations = {} } = entity.metadata;
+    const { annotations = {}, name } = entity.metadata;
     // The catalog sets it, so YAML can't point to another file.
-    const target = (annotations[ANNOTATION_LOCATION] ?? '').replace(
-      /^url:/,
-      '',
-    );
+    const location = annotations[ANNOTATION_LOCATION] ?? '';
+    const { entityBucket } = this;
+    if (
+      entityBucket &&
+      location === createMediaEntityLocation(entityBucket, name)
+    ) {
+      return {
+        type: 'bucket',
+        name,
+        source: `${entityBucket}: ${getMediaEntityPath(name)}`,
+      };
+    }
+    const target = location.replace(/^url:/, '');
     return (
       this.findInRepo(target) ?? {
         type: 'other',

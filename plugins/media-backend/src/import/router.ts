@@ -1,0 +1,130 @@
+import {
+  AuditorService,
+  HttpAuthService,
+  PermissionsService,
+} from '@backstage/backend-plugin-api';
+import {
+  KubernetesValidatorFunctions,
+  parseEntityRef,
+  stringifyEntityRef,
+} from '@backstage/catalog-model';
+import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
+import { CatalogService } from '@backstage/plugin-catalog-node';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
+import {
+  mediaAssetImportPermission,
+  parseMediaAssetChange,
+} from '@beverts312/backstage-plugin-media-common';
+import {
+  isUsableKey,
+  storageObjectReadPermission,
+} from '@beverts312/backstage-plugin-storage-common';
+import express from 'express';
+import Router from 'express-promise-router';
+import { checkAdmins } from '../checkAdmins';
+import { MediaImporter } from './MediaImporter';
+
+/**
+ * Serves `/imports` to those who may import files, and may read any file in a bucket:
+ * `GET` says what to know about a bucket first, and `POST` makes an asset of a file.
+ */
+export function createImportRouter(options: {
+  auditor: AuditorService;
+  catalog: CatalogService;
+  httpAuth: HttpAuthService;
+  importer: MediaImporter;
+  permissions: PermissionsService;
+}): express.Router {
+  const { auditor, catalog, httpAuth, importer, permissions } = options;
+  const router = Router();
+
+  async function authorize(req: express.Request) {
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    const decisions = await permissions.authorize(
+      [
+        { permission: mediaAssetImportPermission },
+        // Who can see the asset can see the file, so they have to be able to already.
+        { permission: storageObjectReadPermission },
+      ],
+      { credentials },
+    );
+    if (decisions.some(({ result }) => result !== AuthorizeResult.ALLOW)) {
+      throw new NotAllowedError(
+        `Needs the permissions ${mediaAssetImportPermission.name} and ${storageObjectReadPermission.name}`,
+      );
+    }
+    return credentials;
+  }
+
+  /** Finds a bucket as the user who asks for it, and gives its full entity ref. */
+  async function findBucket(
+    value: unknown,
+    credentials: Awaited<ReturnType<typeof authorize>>,
+  ): Promise<string> {
+    let ref;
+    try {
+      ref = parseEntityRef(value as string);
+    } catch {
+      throw new InputError('bucket: Must be the entity ref of a bucket');
+    }
+    const isBucket =
+      ref.kind.toLowerCase() === 'resource' &&
+      KubernetesValidatorFunctions.isValidObjectName(ref.name) &&
+      KubernetesValidatorFunctions.isValidNamespace(
+        ref.namespace.toLowerCase(),
+      );
+    const bucket = stringifyEntityRef(ref);
+    if (!isBucket || !(await catalog.getEntityByRef(bucket, { credentials }))) {
+      throw new NotFoundError('There is no such bucket in the catalog');
+    }
+    return bucket;
+  }
+
+  router.get('/imports', async (req, res) => {
+    const credentials = await authorize(req);
+    const bucket = await findBucket(req.query.bucket, credentials);
+    res.json(await importer.getInfo(bucket));
+  });
+
+  router.post('/imports', express.json(), async (req, res) => {
+    const { bucket: wanted, path, details, sharing } = req.body ?? {};
+    const event = await auditor.createEvent({
+      eventId: 'asset-import',
+      severityLevel: 'medium',
+      request: req,
+      meta: { bucket: String(wanted), path: String(path) },
+    });
+    try {
+      const credentials = await authorize(req);
+      const bucket = await findBucket(wanted, credentials);
+      if (typeof path !== 'string' || !isUsableKey(path)) {
+        throw new InputError('path: Must be a file in the bucket');
+      }
+      if (!details || !sharing) {
+        throw new InputError('Must have details and sharing');
+      }
+      const parsed = parseMediaAssetChange({ details, sharing });
+      if (!parsed.success) {
+        throw new InputError(
+          parsed.problems
+            .map(problem => `${problem.path}: ${problem.message}`)
+            .join('; '),
+        );
+      }
+      await checkAdmins(catalog, parsed.data.sharing!, credentials);
+      const result = await importer.import({
+        bucket,
+        path,
+        details: parsed.data.details!,
+        sharing: parsed.data.sharing!,
+      });
+      await event.success({ meta: { asset: result.entityRef } });
+      res.status(201).json(result);
+    } catch (error) {
+      await event.fail({ error: error as Error });
+      throw error;
+    }
+  });
+
+  return router;
+}

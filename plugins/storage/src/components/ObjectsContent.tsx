@@ -1,4 +1,4 @@
-import { DEFAULT_NAMESPACE } from '@backstage/catalog-model';
+import { DEFAULT_NAMESPACE, Entity } from '@backstage/catalog-model';
 import { useApi } from '@backstage/frontend-plugin-api';
 import { useCookieAuthRefresh } from '@backstage/plugin-auth-react';
 import { EntityRefLink, useEntity } from '@backstage/plugin-catalog-react';
@@ -22,10 +22,12 @@ import {
   isUsableFolder,
   isUsableKey,
   STORAGE_PLUGIN_ID,
+  StorageObject,
   storageObjectDeletePermission,
   storageObjectReadPermission,
   storageObjectWritePermission,
 } from '@beverts312/backstage-plugin-storage-common';
+import { ObjectAction } from '@beverts312/backstage-plugin-storage-react';
 import { RiFileLine, RiFolderLine } from '@remixicon/react';
 import { ChangeEvent, CSSProperties, ReactNode, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -59,7 +61,7 @@ const loading = (
 );
 
 /** The entity page tab with the objects of a bucket. */
-export function ObjectsContent() {
+export function ObjectsContent({ actions = [] }: { actions?: ObjectAction[] }) {
   const { entity } = useEntity();
   const { allowed, loading: isLoading } = usePermission({
     permission: storageObjectReadPermission,
@@ -87,6 +89,8 @@ export function ObjectsContent() {
       key={`${namespace}/${name}`}
       bucket={{ namespace, name }}
       location={location}
+      entity={entity}
+      actions={actions}
     />
   );
 }
@@ -138,8 +142,11 @@ function Breadcrumbs(props: {
 function ObjectBrowser(props: {
   bucket: BucketName;
   location: BucketLocation;
+  entity: Entity;
+  /** What other plugins can do with an object. */
+  actions: ObjectAction[];
 }) {
-  const { bucket, location } = props;
+  const { bucket, location, entity, actions } = props;
   const storageApi = useApi(storageApiRef);
   const [params, setParams] = useSearchParams();
   const folder = params.get(FOLDER_PARAM) ?? '';
@@ -159,6 +166,10 @@ function ObjectBrowser(props: {
   const [upload, setUpload] = useState<File>();
   const [toDelete, setToDelete] = useState<string>();
   const [done, setDone] = useState<string>();
+  const [running, setRunning] = useState<{
+    action: ObjectAction;
+    object: StorageObject;
+  }>();
 
   const open = (next: string) => {
     setDone(undefined);
@@ -213,49 +224,68 @@ function ObjectBrowser(props: {
         null,
       ],
     })),
-    ...(list?.objects ?? []).map(({ key, size, updated }) => ({
-      id: key,
-      name: baseName(key),
-      cells: [
-        <span style={NAME_STYLE}>
-          <RiFileLine size={16} aria-label="File" />
-          {isUsableKey(key) ? (
-            <Text>{baseName(key)}</Text>
-          ) : (
-            <Text color="secondary">{key} (can't be opened here)</Text>
-          )}
-        </span>,
-        <Text>{formatSize(size)}</Text>,
-        <Text>{new Date(updated).toLocaleString()}</Text>,
-        isUsableKey(key) && (
-          <Flex gap="2">
-            <Button
-              variant="secondary"
-              size="small"
-              aria-label={`Download ${baseName(key)}`}
-              isDisabled={cookie.status !== 'success'}
-              onPress={() => download(key)}
-            >
-              Download
-            </Button>
-            {canDelete && (
-              <Button
-                variant="tertiary"
-                size="small"
-                destructive
-                aria-label={`Delete ${baseName(key)}`}
-                onPress={() => {
-                  setDone(undefined);
-                  setToDelete(key);
-                }}
-              >
-                Delete
-              </Button>
+    ...(list?.objects ?? []).map(object => {
+      const { key, size, updated } = object;
+      return {
+        id: key,
+        name: baseName(key),
+        cells: [
+          <span style={NAME_STYLE}>
+            <RiFileLine size={16} aria-label="File" />
+            {isUsableKey(key) ? (
+              <Text>{baseName(key)}</Text>
+            ) : (
+              <Text color="secondary">{key} (can't be opened here)</Text>
             )}
-          </Flex>
-        ),
-      ],
-    })),
+          </span>,
+          <Text>{formatSize(size)}</Text>,
+          <Text>{new Date(updated).toLocaleString()}</Text>,
+          isUsableKey(key) && (
+            <Flex gap="2">
+              <Button
+                variant="secondary"
+                size="small"
+                aria-label={`Download ${baseName(key)}`}
+                isDisabled={cookie.status !== 'success'}
+                onPress={() => download(key)}
+              >
+                Download
+              </Button>
+              {actions
+                .filter(({ filter }) => filter?.(object, entity) ?? true)
+                .map(action => (
+                  <Button
+                    key={action.id}
+                    variant="secondary"
+                    size="small"
+                    aria-label={`${action.title} ${baseName(key)}`}
+                    onPress={() => {
+                      setDone(undefined);
+                      setRunning({ action, object });
+                    }}
+                  >
+                    {action.title}
+                  </Button>
+                ))}
+              {canDelete && (
+                <Button
+                  variant="tertiary"
+                  size="small"
+                  destructive
+                  aria-label={`Delete ${baseName(key)}`}
+                  onPress={() => {
+                    setDone(undefined);
+                    setToDelete(key);
+                  }}
+                >
+                  Delete
+                </Button>
+              )}
+            </Flex>
+          ),
+        ],
+      };
+    }),
   ];
 
   return (
@@ -329,16 +359,18 @@ function ObjectBrowser(props: {
       )}
       {rows.length > 0 && (
         <div style={{ overflowX: 'auto' }}>
-          <TableRoot aria-label="Objects" style={{ minWidth: 720 }}>
+          <TableRoot aria-label="Objects" style={{ minWidth: 800 }}>
             <TableHeader>
-              <Column id="name" isRowHeader style={{ width: '45%' }}>
+              <Column id="name" isRowHeader style={{ width: '40%' }}>
                 Name
               </Column>
               <Column id="size">Size</Column>
               <Column id="updated">Modified</Column>
-              <Column id="actions">Actions</Column>
+              <Column id="actions" style={{ width: 280 }}>
+                Actions
+              </Column>
             </TableHeader>
-            <TableBody dependencies={[list, cookie.status, canDelete]}>
+            <TableBody dependencies={[list, cookie.status, canDelete, actions]}>
               {rows.map(({ id, name, cells }) => (
                 <Row key={id} id={id} textValue={name}>
                   {cells.map((cell, i) => (
@@ -384,6 +416,13 @@ function ObjectBrowser(props: {
             setDone('The file is uploaded');
             reload();
           }}
+        />
+      )}
+      {running && (
+        <running.action.Dialog
+          entity={entity}
+          object={running.object}
+          onClose={() => setRunning(undefined)}
         />
       )}
       {toDelete && (

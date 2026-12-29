@@ -239,6 +239,9 @@ media:
   # The bucket storefront-media there is a store too.
   buckets:
     locations: [./examples/cloud-resources.yaml]
+  # Where imported assets go. It is in memory, so they are gone after a restart.
+  defaults:
+    entityBucket: storefront-media
   # They are named after the folders in examples/media.
   stores:
     - name: nas

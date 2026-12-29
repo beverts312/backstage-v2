@@ -5,6 +5,14 @@
  */
 export { mediaStoresServiceRef } from './serviceRef';
 export { createMediaStoresService } from './createMediaStoresService';
+export {
+  createMediaEntityLocation,
+  getMediaEntityPath,
+  MEDIA_ENTITIES_CHANGED_TOPIC,
+  MEDIA_ENTITIES_FOLDER,
+  readMediaDefaults,
+} from './defaults';
+export type { MediaDefaults } from './defaults';
 export type {
   MediaFileInfo,
   MediaListOptions,

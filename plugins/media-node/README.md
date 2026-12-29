@@ -78,7 +78,7 @@ A bad config stops the backend from starting, if it has a plugin that uses the s
 So does a bucket with `http` other than `none`, as people could then read its files
 without access to the asset.
 
-**Assets refer to a store by its name**, so to rename one, change the assets too.
+**Assets refer to a store by its name**, or to a bucket in the catalog by its entity ref, so to rename one, change the assets too.
 
 ### Buckets in the catalog
 
@@ -131,6 +131,33 @@ catalog has read them. No restart is needed.
 - If the catalog can't be reached, the stores stay as they were.
 - Wasabi and other S3-compatible stores have to be in the app config.
 - Writes are limited by `storage.maxUploadBytes`.
+
+**Every bucket from `locations` can be used without `spec.media` too**, by its entity ref, such
+as `resource:default/acme-raw-footage`. That is always the whole bucket. `listStores` leaves
+these out. A public bucket can be used like this, and has `isPublic: true`: its files can be
+read without access to the asset.
+
+### Default buckets
+
+```yaml
+media:
+  defaults:
+    entityBucket: acme-media
+    thumbnailBucket: acme-media # entityBucket if you leave it out
+    proxyBucket: acme-media # entityBucket if you leave it out
+```
+
+Each is the entity ref of a bucket from `media.buckets.locations`, and `acme-media` is short for
+`resource:default/acme-media`. `readMediaDefaults` reads them.
+
+| Setting           | What goes there                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------- |
+| `entityBucket`    | The YAML of [imported assets](../media-backend/README.md#importing-files). Not public |
+| `thumbnailBucket` | Thumbnails. Nothing makes them yet                                                    |
+| `proxyBucket`     | Proxies. Nothing makes them yet                                                       |
+
+> [!WARNING] > **Whoever can write to `entityBucket` can add assets** with any file in any store or bucket,
+> and set their owner and access.
 
 ### Folders
 

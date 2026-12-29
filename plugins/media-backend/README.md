@@ -1,7 +1,7 @@
 # @beverts312/backstage-plugin-media-backend
 
 A backend plugin that serves the files of [media assets](../media-common/README.md) to
-browsers, and changes the YAML of assets. Someone can load a file if they may see the
+browsers, changes the YAML of assets, and makes assets of files in buckets. Someone can load a file if they may see the
 asset in the catalog.
 
 ## Installation
@@ -39,7 +39,8 @@ media:
     path: media # the default: the folder with the assets, at any depth
 ```
 
-For other assets, the page says where the YAML is.
+Assets in the [default entity bucket](#importing-files) can be changed too. For others, the
+page says where the YAML is.
 
 - **Changes are commits to `branch`**, without a pull request. They need
   `integrations.github` with `contents: write`, and a branch that takes commits from it.
@@ -52,6 +53,25 @@ For other assets, the page says where the YAML is.
   can sign in. `media.admins` can always change it.
 - Each try is in the [audit log](https://backstage.io/docs/backend-system/core-services/auditor)
   as `asset-update`, with who, which asset and which fields, but not what is in them.
+
+### Importing files
+
+```yaml
+media:
+  buckets:
+    locations: [https://github.com/acme/catalog/tree/main/google/]
+  defaults:
+    entityBucket: acme-media # the entity of a bucket in the catalog
+```
+
+Files in any bucket from `locations` can then be imported as assets. The YAML of an asset goes
+to `assets/<name>/asset.yaml` in `entityBucket`, and
+[catalog-backend-module-media](../catalog-backend-module-media/README.md) reads it from there.
+[media-node](../media-node/README.md#default-buckets) has the other settings in `defaults`.
+
+- It takes two permissions, `media.asset.import` and `storage.object.read`. **Give the first
+  one only to those who may read every bucket**, as whoever can see the asset can see its file.
+- Each try is in the audit log as `asset-import`, with who, which file and which asset.
 
 ### Content security policy
 
@@ -114,6 +134,25 @@ out, but have to be complete otherwise. `sharing` also takes `media.asset.access
   }
 }
 ```
+
+### Importing a file
+
+`GET /api/media/imports?bucket=<entity ref>` says whether the bucket is public and where the
+YAML would go, or why nothing can be imported. `POST /api/media/imports` makes an asset, and
+answers with its `entityRef` and the `source` of its YAML:
+
+```json
+{
+  "bucket": "resource:default/raw-footage",
+  "path": "2026/beach.mov",
+  "details": { "title": "Beach at dawn", "tags": ["drone"] },
+  "sharing": { "owner": "group:default/studio" }
+}
+```
+
+The name comes from the title, or without one, from the file. It never replaces an asset: a
+second `beach-at-dawn` is `beach-at-dawn-2`. An asset of a file in a public bucket can't have
+`access.readers`.
 
 ### From a browser
 

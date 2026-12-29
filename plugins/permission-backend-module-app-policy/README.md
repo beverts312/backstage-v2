@@ -110,6 +110,9 @@ global:
   | `media.asset.update`                                 | allow                                             | allow  | deny   | deny                             |
   | `media.asset.access.update`, `catalog.entity.delete` | allow                                             | deny   | deny   | deny                             |
 
+  `media.asset.import`, to make assets of files in buckets, is for `global.storage.admin` and
+  `media.admins`. It also takes `storage.object.read`, so in effect it is only for the former.
+
   The two are separate: access to all contacts gives none to media, and the other way
   around.
 

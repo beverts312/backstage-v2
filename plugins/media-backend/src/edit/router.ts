@@ -1,20 +1,14 @@
 import {
   AuditorService,
-  BackstageCredentials,
   HttpAuthService,
   PermissionsService,
 } from '@backstage/backend-plugin-api';
-import {
-  RELATION_HAS_MEMBER,
-  stringifyEntityRef,
-} from '@backstage/catalog-model';
+import { stringifyEntityRef } from '@backstage/catalog-model';
 import { InputError, NotAllowedError } from '@backstage/errors';
 import { CatalogService } from '@backstage/plugin-catalog-node';
 import {
   MEDIA_ASSET_KIND,
   MediaAssetEditInfo,
-  MediaAssetSharing,
-  getMediaAssetAdmins,
   mediaAssetAccessUpdatePermission,
   mediaAssetUpdatePermission,
   parseMediaAssetChange,
@@ -22,6 +16,7 @@ import {
 import express from 'express';
 import Router from 'express-promise-router';
 import { createAssetFinder } from '../asset';
+import { checkAdmins } from '../checkAdmins';
 import { MediaEditor } from './MediaEditor';
 
 const PERMISSIONS = [
@@ -51,28 +46,6 @@ export function createEditRouter(options: {
       throw new NotAllowedError('Only editors of the asset can do this');
     }
     return { ...asset, canShare };
-  }
-
-  /** A typo in the owner could otherwise leave an asset that nobody can manage. */
-  async function checkAdmins(
-    sharing: MediaAssetSharing,
-    credentials: BackstageCredentials,
-  ) {
-    const { items } = await catalog.getEntitiesByRefs(
-      { entityRefs: getMediaAssetAdmins(sharing) },
-      { credentials },
-    );
-    const isSomeone = items.some(
-      entity =>
-        entity?.kind === 'User' ||
-        (entity?.kind === 'Group' &&
-          entity.relations?.some(({ type }) => type === RELATION_HAS_MEMBER)),
-    );
-    if (!isSomeone) {
-      throw new InputError(
-        'Nobody could manage this asset then. Its owner or one of its admins must be a user, or a group with members, in the catalog',
-      );
-    }
   }
 
   router.get('/details/:namespace/:name', async (req, res) => {
@@ -118,7 +91,7 @@ export function createEditRouter(options: {
         version,
         change.data,
         credentials.principal.userEntityRef,
-        sharing => checkAdmins(sharing, credentials),
+        sharing => checkAdmins(catalog, sharing, credentials),
       );
       // Which fields, and never what is in them.
       await event.success({ meta: { ...result } });

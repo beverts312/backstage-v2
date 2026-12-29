@@ -171,14 +171,26 @@ describe('getMediaAssetSpec', () => {
       expect(errorsOfFile({ path })).toEqual([]);
     });
 
-    it.each(['', 'https://example.com', 's3://bucket', 'a/b'])(
-      'refuses the store %j',
-      store => {
-        expect(errorsOfFile({ store })).toEqual([
-          expect.stringMatching(/^spec\.files\.0\.store: /),
-        ]);
-      },
-    );
+    it.each([
+      ['Resource:default/Raw_Footage', 'resource:default/raw_footage'],
+      ['resource:raw.footage', 'resource:default/raw.footage'],
+    ])('takes the bucket %s, with the ref in full', (store, full) => {
+      const files = [{ ...original, store }];
+      expect(read(asset({ files }))?.files[0].store).toBe(full);
+    });
+
+    it.each([
+      '',
+      'https://example.com',
+      's3://bucket',
+      'a/b',
+      'component:default/raw',
+      'resource:',
+    ])('refuses the store %j', store => {
+      expect(errorsOfFile({ store })).toEqual([
+        expect.stringMatching(/^spec\.files\.0\.store: /),
+      ]);
+    });
 
     it('writes MIME types in lower case, and refuses parameters', () => {
       const files = [{ ...original, mimeType: 'Video/MP4' }];

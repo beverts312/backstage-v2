@@ -6,7 +6,7 @@ import { GcsService } from '@beverts312/backstage-plugin-gcs-node';
 import { S3Service } from '@beverts312/backstage-plugin-s3-node';
 import { StorageService } from '@beverts312/backstage-plugin-storage-node';
 import { BucketMediaStore } from './BucketMediaStore';
-import { BucketStores } from './BucketStores';
+import { BucketStores, isBucketRef } from './BucketStores';
 import { readMediaStoresConfig } from './config';
 import { FileMediaStore } from './FileMediaStore';
 import { MediaStore, MediaStoresService } from './types';
@@ -59,9 +59,11 @@ export function createMediaStoresService(options: {
       const store = stores.get(name) ?? (await buckets?.find(name));
       if (!store) {
         throw new NotFoundError(
-          `Store ${name} is not in media.stores${
-            buckets?.isOn ? ', nor a bucket in the catalog' : ''
-          }`,
+          isBucketRef(name)
+            ? `There is no bucket ${name} in the catalog that is from one of media.buckets.locations`
+            : `Store ${name} is not in media.stores${
+                buckets?.isOn ? ', nor a bucket in the catalog' : ''
+              }`,
         );
       }
       return store;

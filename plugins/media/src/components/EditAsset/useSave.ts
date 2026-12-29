@@ -20,6 +20,31 @@ export const isConflict = (error: Error) =>
   ResponseError.is(error) && error.statusCode === 409;
 
 /**
+ * Asks again and again, until it is so. Gives false if that takes too long, or once
+ * `isGone` says that nobody waits any more.
+ */
+export async function waitUntil(
+  check: () => Promise<boolean>,
+  isGone: () => boolean,
+): Promise<boolean> {
+  const deadline = Date.now() + TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, POLL_MS));
+    if (isGone()) {
+      return false;
+    }
+    try {
+      if (await check()) {
+        return true;
+      }
+    } catch {
+      // It is saved, so all there is to do is to ask again.
+    }
+  }
+  return false;
+}
+
+/**
  * Saves a change to an asset, and then waits until the catalog has it. If that takes
  * long, the status is `late`: it is saved, and shows by itself later.
  */
@@ -53,22 +78,18 @@ export function useSave(asset: Entity, onDone: () => void) {
       return;
     }
     setState({ status: 'waiting' });
-    const deadline = Date.now() + TIMEOUT_MS;
-    while (Date.now() < deadline) {
-      await new Promise(resolve => setTimeout(resolve, POLL_MS));
-      if (isGone.current) {
-        return;
-      }
-      try {
-        if ((await getEtag()) !== before) {
-          onDone();
-          return;
-        }
-      } catch {
-        // It is saved, so all there is to do is to ask again.
-      }
+    const isThere = await waitUntil(
+      async () => (await getEtag()) !== before,
+      () => isGone.current,
+    );
+    if (isGone.current) {
+      return;
     }
-    setState({ status: 'late' });
+    if (isThere) {
+      onDone();
+    } else {
+      setState({ status: 'late' });
+    }
   }
 
   return { state, run, reset: () => setState({ status: 'idle' }) };

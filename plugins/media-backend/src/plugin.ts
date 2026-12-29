@@ -4,16 +4,27 @@ import {
 } from '@backstage/backend-plugin-api';
 import { ScmIntegrations } from '@backstage/integration';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
-import { MEDIA_PLUGIN_ID } from '@beverts312/backstage-plugin-media-common';
-import { mediaStoresServiceRef } from '@beverts312/backstage-plugin-media-node';
+import {
+  MEDIA_PLUGIN_ID,
+  mediaAssetImportPermission,
+} from '@beverts312/backstage-plugin-media-common';
+import { eventsServiceRef } from '@backstage/plugin-events-node';
+import {
+  mediaStoresServiceRef,
+  readMediaDefaults,
+} from '@beverts312/backstage-plugin-media-node';
 import { readSignedUrlTtl } from './config';
 import { MediaEditor } from './edit/MediaEditor';
 import { createEditRouter } from './edit/router';
+import { EntityBucket } from './EntityBucket';
+import { MediaImporter } from './import/MediaImporter';
+import { createImportRouter } from './import/router';
 import { createRouter } from './router';
 
 /**
  * Backend plugin that serves the files of media assets to those who may see the
- * asset in the catalog, and changes assets for those who may edit them.
+ * asset in the catalog, changes assets for those who may edit them, and makes assets of
+ * files in buckets.
  *
  * @public
  */
@@ -26,10 +37,12 @@ export const mediaPlugin = createBackendPlugin({
         auth: coreServices.auth,
         catalog: catalogServiceRef,
         config: coreServices.rootConfig,
+        events: eventsServiceRef,
         httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
         logger: coreServices.logger,
         permissions: coreServices.permissions,
+        permissionsRegistry: coreServices.permissionsRegistry,
         stores: mediaStoresServiceRef,
       },
       async init({
@@ -37,12 +50,19 @@ export const mediaPlugin = createBackendPlugin({
         auth,
         catalog,
         config,
+        events,
         httpAuth,
         httpRouter,
         logger,
         permissions,
+        permissionsRegistry,
         stores,
       }) {
+        const { entityBucket } = readMediaDefaults(config);
+        const entities = entityBucket
+          ? new EntityBucket({ ref: entityBucket, stores, events, logger })
+          : undefined;
+        permissionsRegistry.addPermissions([mediaAssetImportPermission]);
         httpRouter.use(
           createRouter({
             catalog,
@@ -60,10 +80,26 @@ export const mediaPlugin = createBackendPlugin({
               auth,
               catalog,
               config,
+              entities,
               integrations: ScmIntegrations.fromConfig(config),
               logger,
             }),
             httpAuth,
+            permissions,
+          }),
+        );
+        httpRouter.use(
+          createImportRouter({
+            auditor,
+            catalog,
+            httpAuth,
+            importer: new MediaImporter({
+              auth,
+              catalog,
+              entities,
+              logger,
+              stores,
+            }),
             permissions,
           }),
         );

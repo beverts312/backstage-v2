@@ -3,8 +3,10 @@
 Backstage can show and play audio, video and images that are in a bucket or in a folder on
 the production machine. This is how to get from there to an asset that plays at `/media`.
 
-An asset is a YAML file in the catalog repo that names its media files. Backstage doesn't
-look for media files by itself, and doesn't make thumbnails or smaller copies.
+An asset is a YAML file that names its media files. You write it in the catalog repo, or
+[import a file](#import-a-file-from-a-bucket) from the page of a bucket, and Backstage writes
+it. Backstage doesn't look for media files by itself, and doesn't make thumbnails or smaller
+copies.
 
 A file in a bucket goes from the bucket to the browser, and not through ngrok. A file in a
 folder does go through ngrok, so keep big ones in a bucket.
@@ -29,7 +31,7 @@ Do this once, for all buckets:
 1. Give Backstage access to them, as for the storage browser on
    [AWS](storage-browser.md#setting-up-aws) or
    [Google Cloud](storage-browser.md#setting-up-google-cloud). You don't need storage admins
-   for it. Reading is enough for media.
+   for it. Reading is enough, except for the bucket that imported assets go to.
 2. Let browsers load files from them, in `deploy/local/app-config.local.yaml`:
 
    ```yaml
@@ -75,6 +77,54 @@ Once that is on `main` and the catalog has read it, the log says
 - If you take `media` or the bucket out, its assets stay in the catalog, but their files don't
   load.
 - If a bucket is in `media.stores` already, take it out there, and use the same name here.
+
+## Import a file from a bucket
+
+A storage admin can make an asset of any video, audio file or image in a bucket that is in
+the catalog. The bucket doesn't need `spec.media`.
+
+### Set it up
+
+Choose a bucket in the catalog for the YAML of imported assets. It can't be public, and
+Backstage has to be able to write to it.
+
+1. Do the three steps for all buckets [above](#a-bucket-in-the-catalog), and set who the
+   [storage admins](storage-browser.md#who-may) are.
+2. Add this to `deploy/local/app-config.local.yaml`, with the name of the bucket's entity, and
+   restart Backstage with `./deploy/deploy-local.sh --recreate`:
+
+   ```yaml
+   media:
+     defaults:
+       entityBucket: acme-media
+       # Both are entityBucket if you leave them out. Nothing uses them yet.
+       thumbnailBucket: acme-media
+       proxyBucket: acme-media
+   ```
+
+> [!WARNING] > **Whoever can write to the default entity bucket can add assets**, with any file of any
+> bucket in the catalog, and decide who sees them. Only let storage admins write to it.
+
+### Import
+
+1. Open the bucket in the catalog, and its tab **Objects**.
+2. Choose **Import** beside a file. Only files with an ending such as `.mov`, `.mp3` or `.jpg`
+   have it.
+3. Check the title, owner and who can view it, and choose **Import**.
+
+The file stays where it is, and is the `original` of the asset. The YAML goes to a folder of
+its own in the default entity bucket, such as `assets/beach-sunrise/asset.yaml`, and the asset
+shows in the catalog after some seconds. If there is a `beach-sunrise` already, the new one is
+`beach-sunrise-2`.
+
+- **Edit** on the asset's page changes the YAML in the bucket.
+- To add a file, such as a proxy, change the YAML yourself. Its `store` can be the name of a
+  store, or the entity ref of a bucket, such as `resource:default/raw-footage`. The catalog
+  looks for changes every 5 minutes.
+- To remove an asset, delete its `asset.yaml`. The media file isn't deleted with it.
+- **If you move or delete the media file, the asset doesn't play any more.**
+- People can read the files of a public bucket without Backstage, so an asset of one can only
+  be for everyone.
 
 ## 1. Give access to the files
 
@@ -237,7 +287,8 @@ spec:
 ```
 
 - `store` is the name from `spec.media` of the bucket, or from `media.stores`. `path` starts at
-  the store, so without the `path` in `spec.media`.
+  the store, so without the `path` in `spec.media`. It can also be the entity ref of a bucket,
+  such as `resource:default/raw-footage`, and then `path` starts at the bucket.
 - The page plays the first file that the browser can: the `proxy`, then the `original`. At
   `/media`, an asset without a `thumbnail` has an icon.
 - [media-common](../plugins/media-common/README.md#fields) lists every field.
@@ -246,9 +297,9 @@ spec:
 > Everyone who can sign in sees an asset, unless it has `access` with `readers`; see
 > [Who sees what](#who-sees-what).
 
-It shows at `/media` once the catalog has read the repo again. **Edit** on its page
-changes it with a commit to `main`, for which `GITHUB_TOKEN` in `deploy/.env` has to be able to write to the contents of
-the repo.
+It shows at `/media` once the catalog has read the repo again. **Edit** on its page changes it
+with a commit to `main`. For that, `GITHUB_TOKEN` in `deploy/.env` has to be able to write to
+the contents of the repo.
 
 ## Who sees what
 
@@ -271,6 +322,10 @@ Someone who can see an asset can also download all of its files.
 - **Backstage doesn't start:** the log says which setting is wrong.
 - **A bucket in the catalog is no store:** the log has its name, and why. It takes some minutes
   after a change on `main`.
+- **There is no Import:** you aren't in `global.storage.admin`, or the file has no ending that
+  Backstage knows. Reload the page after a change, as the app asks once.
+- **"This can't be imported":** the message says what is missing. A bucket has to come from
+  `media.buckets.locations`, which is `aws/` and `google/` in the catalog repo.
 - **An asset doesn't show up:** it takes some minutes after a change on `main`. Otherwise, its
   YAML may have a mistake, which the log names.
 - **The log says that a store can't be reached:** for a folder, check that the disk is

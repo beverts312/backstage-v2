@@ -13,6 +13,9 @@ import {
   MEDIA_PLUGIN_ID,
   MediaAssetChange,
   MediaAssetEditInfo,
+  MediaImportInfo,
+  MediaImportRequest,
+  MediaImportResult,
 } from '@beverts312/backstage-plugin-media-common';
 
 /** Which asset, in the default namespace if there is none. @public */
@@ -52,6 +55,10 @@ export interface MediaApi {
     version: string,
     change: MediaAssetChange,
   ): Promise<{ changed: string[]; commitUrl?: string }>;
+  /** What to know before a file of a bucket is imported. Fails if none can be. */
+  getImportInfo(bucketRef: string): Promise<MediaImportInfo>;
+  /** Makes an asset of a file in a bucket. */
+  importAsset(request: MediaImportRequest): Promise<MediaImportResult>;
 }
 
 /** @public */
@@ -122,18 +129,37 @@ export class MediaClient implements MediaApi {
     );
   }
 
-  private async fetchAsset<T>(
+  getImportInfo(bucketRef: string) {
+    return this.fetchJson<MediaImportInfo>(
+      `imports?bucket=${encodeURIComponent(bucketRef)}`,
+    );
+  }
+
+  importAsset(request: MediaImportRequest) {
+    return this.fetchJson<MediaImportResult>('imports', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    });
+  }
+
+  private fetchAsset<T>(
     what: 'details',
     { namespace = DEFAULT_NAMESPACE, name }: MediaAssetName,
+    init?: RequestInit,
+  ): Promise<T> {
+    return this.fetchJson(
+      `${what}/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}`,
+      init,
+    );
+  }
+
+  private async fetchJson<T>(
+    path: string,
     init: RequestInit = { method: 'GET' },
   ): Promise<T> {
     const baseUrl = await this.discoveryApi.getBaseUrl(MEDIA_PLUGIN_ID);
-    const response = await this.fetchApi.fetch(
-      `${baseUrl}/${what}/${encodeURIComponent(namespace)}/${encodeURIComponent(
-        name,
-      )}`,
-      init,
-    );
+    const response = await this.fetchApi.fetch(`${baseUrl}/${path}`, init);
     if (!response.ok) {
       throw await ResponseError.fromResponse(response);
     }
