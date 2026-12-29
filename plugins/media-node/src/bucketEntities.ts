@@ -1,13 +1,6 @@
-import {
-  ANNOTATION_LOCATION,
-  DEFAULT_NAMESPACE,
-  Entity,
-  parseEntityRef,
-  stringifyEntityRef,
-} from '@backstage/catalog-model';
+import { ANNOTATION_LOCATION, Entity } from '@backstage/catalog-model';
 import { Config } from '@backstage/config';
 import { InputError } from '@backstage/errors';
-import { JsonObject } from '@backstage/types';
 import { readGcsConfig } from '@beverts312/backstage-plugin-gcs-node';
 import { readS3Config } from '@beverts312/backstage-plugin-s3-node';
 import {
@@ -22,9 +15,8 @@ import { STORE_NAME } from './config';
 const name = z
   .string()
   .regex(STORE_NAME, 'Must have only a-z, 0-9 and -, such as raw-footage');
-const settings = z.record(z.string(), z.unknown());
 
-/** `spec.media` of a bucket. What is in `scan` is checked by those who use it. */
+/** `spec.media` of a bucket. */
 const mediaSchema = z.strictObject({
   store: name,
   path: z
@@ -35,17 +27,6 @@ const mediaSchema = z.strictObject({
       "Must be a folder, with no empty, '.' or '..' part",
     )
     .optional(),
-  scan: z
-    .strictObject({
-      id: name.optional(),
-      path: z.string().optional(),
-      layout: z.enum(['folder', 'flat']),
-      defaults: settings.optional(),
-      schedule: settings.optional(),
-      writeTo: settings.optional(),
-      derive: settings.optional(),
-    })
-    .optional(),
 });
 
 /** A media store that the entity of a bucket describes. */
@@ -54,8 +35,6 @@ export interface BucketStoreEntry {
   location: BucketLocation;
   /** The folder in the bucket. Empty for all of it. */
   path: string;
-  /** Like an entry of `media.ingest`. */
-  scan?: JsonObject & { id: string; store: string };
 }
 
 /** GitHub has the same file under both. */
@@ -152,30 +131,6 @@ export function readBucketEntity(
       `${location.bucket} has http in the app config, which lets people read its files without access to the asset. Set it to none`,
     );
   }
-  const { store, path = '', scan } = parsed.data;
-  const { owner } = entity.spec ?? {};
-  return {
-    store,
-    location,
-    path,
-    ...(scan && {
-      scan: {
-        ...(scan as JsonObject),
-        id: scan.id ?? store,
-        store,
-        defaults: {
-          ...(typeof owner === 'string' && {
-            owner: stringifyEntityRef(
-              parseEntityRef(owner, {
-                defaultKind: 'group',
-                defaultNamespace:
-                  entity.metadata.namespace ?? DEFAULT_NAMESPACE,
-              }),
-            ),
-          }),
-          ...(scan.defaults as JsonObject | undefined),
-        },
-      },
-    }),
-  };
+  const { store, path = '' } = parsed.data;
+  return { store, location, path };
 }

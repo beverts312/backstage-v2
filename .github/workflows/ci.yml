@@ -47,10 +47,6 @@ jobs:
       - name: Lint
         run: yarn lint:all
 
-      # For the tests of temporal/media-worker.
-      - name: Install ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
-
       # A PR runs the tests of the packages it changes and of those that depend
       # on them. Main runs everything, and so does a PR that changes the shared
       # test setup, which --since does not see.

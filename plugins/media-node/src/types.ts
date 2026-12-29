@@ -1,4 +1,3 @@
-import { JsonObject } from '@backstage/types';
 import { StorageBucketTarget } from '@beverts312/backstage-plugin-storage-node';
 import { Readable } from 'stream';
 
@@ -69,16 +68,16 @@ export interface MediaSignedReadUrlOptions {
   download?: string;
 }
 
-/** A folder in a bucket, or all of it. @public */
+/** A folder in a bucket, or all of it. */
 export interface MediaBucketTarget extends StorageBucketTarget {
   /** Without a slash at either end. */
   path?: string;
 }
 
 /**
- * A place with media files, from `media.stores` or a bucket in the catalog. Every path is checked, so it can't leave the store. It
- * does no access checks: whoever calls it has to check that the user may see the
- * asset.
+ * A place with media files, from `media.stores` or a bucket in the catalog. Every path is
+ * checked, so it can't leave the store. It does no access checks: whoever calls it has to
+ * check that the user may see the asset.
  *
  * If the store can't be reached, everything here fails. It never looks empty.
  *
@@ -87,11 +86,6 @@ export interface MediaBucketTarget extends StorageBucketTarget {
 export interface MediaStore {
   readonly name: string;
   readonly type: MediaStoreType;
-  /**
-   * For a bucket in the catalog: what a worker without the catalog needs, to open it with
-   * `openMediaBucket`.
-   */
-  readonly target?: MediaBucketTarget;
   /** The file's details, or undefined if there is no such file. */
   head(path: string): Promise<MediaFileInfo | undefined>;
   /** Streams a file. Rejects with `NotFoundError` if there is none. */
@@ -124,26 +118,6 @@ export interface MediaStore {
   ): Promise<string>;
 }
 
-/** A scan that the entity of a bucket asks for. @public */
-export interface MediaBucketScan {
-  /** The bucket. */
-  entityRef: string;
-  /** Changes if the store is somewhere else than before. */
-  storeId: string;
-  /** Like an entry of `media.ingest`. Only its `id` and `store` are checked. */
-  config: JsonObject & { id: string; store: string };
-}
-
-/** @public */
-export interface MediaBucketScans {
-  scans: MediaBucketScan[];
-  /**
-   * False if a bucket has a mistake in its entity. Then don't take a scan that isn't
-   * there for one that was removed.
-   */
-  isComplete: boolean;
-}
-
 /**
  * Access to the stores in `media.stores`, and to buckets in the catalog with
  * `spec.media`.
@@ -158,6 +132,4 @@ export interface MediaStoresService {
   store(name: string): Promise<MediaStore>;
   /** The names of all stores. */
   listStores(): Promise<string[]>;
-  /** The scans of buckets in the catalog. */
-  listScans(): Promise<MediaBucketScans>;
 }

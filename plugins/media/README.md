@@ -44,10 +44,6 @@ Only metadata is loaded until someone presses play.
 The URLs of files in buckets stop working after a while. The player then gets a new one,
 and goes on where it was. If a file is missing or can't be played, it says which.
 
-If the asset comes from a scan with
-[`derive`](../catalog-backend-module-media/README.md#thumbnails-and-proxies) and lacks a
-thumbnail or proxy, its editors can have it made with **Generate** in the files card.
-
 ## Editing an asset
 
 Those who may edit an asset have **Edit** in the details card. It changes the asset's YAML,
@@ -75,6 +71,3 @@ The e2e tests also run in CI. To run only them, from the root directory:
 ```bash
 E2E_ONLY=media yarn test:e2e --project=@beverts312/backstage-plugin-media
 ```
-
-They put files in `node_modules/.cache/media-e2e-inbox`, which their dev backend scans
-and empties when it starts.

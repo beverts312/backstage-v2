@@ -57,7 +57,7 @@ e2e-test-report/
 # Cache
 .cache/
 
-# Keys for temporal/media-worker
+# Keys, from when there was a media worker
 temporal/media.env
 
 # Python, for temporal/sherlock-worker

@@ -13,7 +13,6 @@ import {
 } from '@backstage/errors';
 import { ScmIntegrationRegistry } from '@backstage/integration';
 import { CatalogService } from '@backstage/plugin-catalog-node';
-import { EventsService } from '@backstage/plugin-events-node';
 import {
   commitToBaseBranch,
   createGithubClient,
@@ -26,27 +25,14 @@ import {
   MediaAssetChange,
   MediaAssetSharing,
 } from '@beverts312/backstage-plugin-media-common';
-import {
-  ANNOTATION_MEDIA_SCAN,
-  MEDIA_YAML_CHANGED_TOPIC,
-  MediaStoresService,
-  MediaYamlChangedEvent,
-} from '@beverts312/backstage-plugin-media-node';
 import { createHash } from 'crypto';
-import {
-  changeFields,
-  Defaults,
-  EditableFields,
-  Fields,
-  readFields,
-} from './fields';
+import { changeFields, EditableFields, Fields, readFields } from './fields';
 import { Place, Places } from './places';
 
-/** How often to try when a scan or something else in the repo writes too. */
+/** How often to try when something else in the repo changes too. */
 const ATTEMPTS = 4;
-const MAX_YAML_BYTES = 1024 * 1024;
 
-type WritablePlace = Exclude<Place, { type: 'other' }>;
+type WritablePlace = Extract<Place, { type: 'git' }>;
 
 /** YAML as it is now. */
 interface Snapshot {
@@ -76,37 +62,18 @@ const gone = () =>
 const namespaceOf = ({ metadata }: Entity) =>
   metadata.namespace ?? DEFAULT_NAMESPACE;
 
-/** YAML in a store has one entity, which can leave out its name. */
-const refIn = (place: WritablePlace, entity: Entity) =>
-  place.type === 'git' ? getCompoundEntityRef(entity) : undefined;
-
-function parse(text: string, place: WritablePlace, entity: Entity) {
-  const content = getEntityFromYaml(text, refIn(place, entity)) as
+function parse(text: string, entity: Entity) {
+  const content = getEntityFromYaml(text, getCompoundEntityRef(entity)) as
     | Fields
     | undefined;
-  const name = content?.metadata?.name ?? entity.metadata.name;
-  if (
-    !content ||
-    stringifyEntityRef({
-      kind: String(content.kind),
-      namespace: content.metadata?.namespace,
-      name,
-    }) !== stringifyEntityRef(entity)
-  ) {
+  if (!content) {
     throw new ConflictError('The YAML is now about another asset');
   }
-  // YAML that a scan wrote has the defaults already, unless someone took them out.
-  const isFromScan = Boolean(
-    content.metadata?.annotations?.[ANNOTATION_MEDIA_SCAN],
-  );
-  const defaults: Defaults =
-    place.type === 'store' && !isFromScan ? place.defaults : {};
-  const fields = readFields(content, namespaceOf(entity), defaults);
+  const fields = readFields(content, namespaceOf(entity));
   return {
     content,
-    defaults,
     fields,
-    // Without the files, so that a scan that adds some is no conflict.
+    // Without the files, so that a change to those is no conflict.
     version: createHash('sha256').update(JSON.stringify(fields)).digest('hex'),
   };
 }
@@ -120,25 +87,22 @@ export class MediaEditor {
       auth: AuthService;
       catalog: CatalogService;
       config: Config;
-      events: EventsService;
       integrations: ScmIntegrationRegistry;
       logger: LoggerService;
-      stores: MediaStoresService;
     },
   ) {
-    this.places = new Places(options.config, options.stores);
+    this.places = new Places(options.config);
   }
 
   async get(entity: Entity): Promise<EditInfo> {
-    const place = await this.places.find(entity);
+    const place = this.places.find(entity);
     const { source, url } = place;
     if (place.type === 'other') {
-      const { problem } = place;
-      return { isEditable: false, source, url, problem };
+      return { isEditable: false, source, url };
     }
-    const { text } = await this.read(place, entity, '-');
+    const { text } = await this.readRepo(place, entity, '-');
     try {
-      const { fields, version } = parse(text, place, entity);
+      const { fields, version } = parse(text, entity);
       return { isEditable: true, version, ...fields, source, url };
     } catch (error) {
       if ((error as Error).name !== 'InputError') {
@@ -161,15 +125,15 @@ export class MediaEditor {
     user: string,
     checkSharing: (sharing: MediaAssetSharing) => Promise<void>,
   ): Promise<EditResult> {
-    const place = await this.places.find(entity);
+    const place = this.places.find(entity);
     if (place.type === 'other') {
       throw new InputError(
         `Backstage can't change this asset. Its YAML is in ${place.source}`,
       );
     }
     for (let attempt = 1; ; attempt++) {
-      const snapshot = await this.read(place, entity, user);
-      const now = parse(snapshot.text, place, entity);
+      const snapshot = await this.readRepo(place, entity, user);
+      const now = parse(snapshot.text, entity);
       if (now.version !== version) {
         throw new ConflictError(
           'Someone else changed this asset in the meantime',
@@ -179,7 +143,6 @@ export class MediaEditor {
         now.content,
         namespaceOf(entity),
         change,
-        now.defaults,
       );
       if (!changed.length) {
         return { changed };
@@ -189,7 +152,7 @@ export class MediaEditor {
       }
       const text = updateEntityInYaml(
         snapshot.text,
-        refIn(place, entity),
+        getCompoundEntityRef(entity),
         content,
       );
       try {
@@ -204,66 +167,8 @@ export class MediaEditor {
     }
   }
 
-  private read(
-    place: WritablePlace,
-    entity: Entity,
-    user: string,
-  ): Promise<Snapshot> {
-    return place.type === 'store'
-      ? this.readStore(place)
-      : this.readRepo(place, entity, user);
-  }
-
-  private async readStore(
-    place: Extract<Place, { type: 'store' }>,
-  ): Promise<Snapshot> {
-    const { store: name, path, scanId, source } = place;
-    const { stores, events, logger } = this.options;
-    const { etag, text } = await this.guard(`read ${source}`, async () => {
-      const store = await stores.store(name);
-      const info = await store.head(path);
-      if (!info) {
-        throw gone();
-      }
-      if (info.size > MAX_YAML_BYTES) {
-        throw new InputError('The YAML of this asset is too big');
-      }
-      const chunks: Buffer[] = [];
-      for await (const chunk of await store.read(path)) {
-        chunks.push(chunk);
-      }
-      return { etag: info.etag, text: Buffer.concat(chunks).toString('utf8') };
-    });
-    return {
-      text,
-      write: async next => {
-        const written = await this.guard(`write ${source}`, async () =>
-          (
-            await stores.store(name)
-          ).put(path, Buffer.from(next), {
-            contentType: 'application/yaml',
-            ifMatch: etag,
-          }),
-        );
-        const eventPayload: MediaYamlChangedEvent = {
-          scanId,
-          store: name,
-          path,
-          etag: written.etag,
-        };
-        await events
-          .publish({ topic: MEDIA_YAML_CHANGED_TOPIC, eventPayload })
-          .catch(error =>
-            // It is written, and the next scan reads it.
-            logger.warn(`Could not ask scan ${scanId} to run: ${error}`),
-          );
-        return {};
-      },
-    };
-  }
-
   private async readRepo(
-    place: Extract<Place, { type: 'git' }>,
+    place: WritablePlace,
     entity: Entity,
     user: string,
   ): Promise<Snapshot> {

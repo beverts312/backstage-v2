@@ -4,7 +4,6 @@ import { Readable } from 'stream';
 import { Lock } from './Lock';
 import { checkPath, isValidPath } from './paths';
 import {
-  MediaBucketTarget,
   MediaFileInfo,
   MediaListOptions,
   MediaListResult,
@@ -49,7 +48,6 @@ export class BucketMediaStore implements MediaStore {
     readonly name: string,
     readonly type: 's3' | 'gcs',
     private readonly bucket: S3Bucket | GcsBucket,
-    readonly target?: MediaBucketTarget,
   ) {}
 
   async head(path: string): Promise<MediaFileInfo | undefined> {

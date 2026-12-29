@@ -44,14 +44,10 @@ env.registerInit({
 - A path can't be empty or have `.`, `..` or empty parts, a control character or a
   backslash. Such a path is an `InputError`. `list` leaves out files with such a name.
 - A missing file is a `NotFoundError`, and so is a store that there isn't.
-- `store`, `listStores` and `listScans` may ask the catalog. While Backstage starts, they can
+- `store` and `listStores` may ask the catalog. While Backstage starts, they can
   reject with a `ServiceUnavailableError`, but not for a store in `media.stores`.
 - Errors of the file system can have the path of the folder in them, so don't pass them
   on to users.
-
-`MediaDeriver` has thumbnails and proxies made by the
-[media worker](../../temporal/README.md#media), for scans with `derive`. It doesn't check
-access either. For a bucket in the catalog, it tells the worker where that is.
 
 For tests, give `createMediaStoresService` the in-memory services of
 [s3-node](../s3-node/README.md) and [gcs-node](../gcs-node/README.md).
@@ -113,16 +109,12 @@ spec:
   media:
     store: raw # what assets call it
     path: films # only this folder. The whole bucket if you leave it out
-    scan: # makes assets of its files. Leave it out if you don't want that
-      layout: folder
-      writeTo: { type: sidecar }
 ```
 
-| Field   | What it is                                                                                                                                                                                                                                                      |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `store` | Required. The name of the store, with only a-z, 0-9 and -                                                                                                                                                                                                       |
-| `path`  | The folder that is the store. Assets can't name files outside it                                                                                                                                                                                                |
-| `scan`  | The same as an entry of [`media.ingest`](../catalog-backend-module-media/README.md#scanning-a-store), but without `store`. `id` is the name of the store if you leave it out, and `defaults.owner` the owner of the bucket. Its `path` is a folder in the store |
+| Field   | What it is                                                       |
+| ------- | ---------------------------------------------------------------- |
+| `store` | Required. The name of the store, with only a-z, 0-9 and -        |
+| `path`  | The folder that is the store. Assets can't name files outside it |
 
 The backend opens these buckets with the credentials in `storage`, as the
 [storage browser](../../docs/storage-browser.md) does. Changes count within a minute, once the

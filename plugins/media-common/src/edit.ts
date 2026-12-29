@@ -32,7 +32,7 @@ export interface MediaAssetChange {
 export type MediaAssetEditInfo =
   | {
       isEditable: true;
-      /** Changes with what is here, and not when a scan updates the files. */
+      /** Changes with what is here, and not with the files. */
       version: string;
       details: MediaAssetDetails;
       sharing: MediaAssetSharing;

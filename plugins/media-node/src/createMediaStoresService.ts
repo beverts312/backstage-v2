@@ -67,7 +67,5 @@ export function createMediaStoresService(options: {
       return store;
     },
     listStores: async () => [...names, ...((await buckets?.list()) ?? [])],
-    listScans: async () =>
-      (await buckets?.listScans()) ?? { scans: [], isComplete: true },
   };
 }

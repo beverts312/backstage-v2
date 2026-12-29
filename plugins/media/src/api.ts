@@ -13,7 +13,6 @@ import {
   MEDIA_PLUGIN_ID,
   MediaAssetChange,
   MediaAssetEditInfo,
-  MediaDeriveInfo,
 } from '@beverts312/backstage-plugin-media-common';
 
 /** Which asset, in the default namespace if there is none. @public */
@@ -42,10 +41,6 @@ export interface MediaApi {
   diagnose(url: string): Promise<MediaFileProblem>;
   /** Loads a small file, such as captions. */
   fetchFile(url: string): Promise<Blob>;
-  /** What can be made for an asset. Nothing, for those who can't edit it. */
-  getDeriveInfo(asset: MediaAssetName): Promise<MediaDeriveInfo>;
-  /** Has the missing files made. */
-  derive(asset: MediaAssetName): Promise<MediaDeriveInfo>;
   /** What the YAML of an asset says, or where that is if it can't be changed here. */
   getEditInfo(asset: MediaAssetName): Promise<MediaAssetEditInfo>;
   /**
@@ -107,16 +102,6 @@ export class MediaClient implements MediaApi {
     return response.blob();
   }
 
-  getDeriveInfo(asset: MediaAssetName) {
-    return this.fetchAsset<MediaDeriveInfo>('derived', asset);
-  }
-
-  derive(asset: MediaAssetName) {
-    return this.fetchAsset<MediaDeriveInfo>('derived', asset, {
-      method: 'POST',
-    });
-  }
-
   getEditInfo(asset: MediaAssetName) {
     return this.fetchAsset<MediaAssetEditInfo>('details', asset);
   }
@@ -138,7 +123,7 @@ export class MediaClient implements MediaApi {
   }
 
   private async fetchAsset<T>(
-    what: 'derived' | 'details',
+    what: 'details',
     { namespace = DEFAULT_NAMESPACE, name }: MediaAssetName,
     init: RequestInit = { method: 'GET' },
   ): Promise<T> {

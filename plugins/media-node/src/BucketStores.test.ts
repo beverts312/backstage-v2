@@ -74,7 +74,6 @@ describe('stores from buckets in the catalog', () => {
     expect(store).toMatchObject({
       name: 'raw',
       type: 'gcs',
-      target: { vendor: 'google', bucket: 'acme-raw', path: 'films' },
     });
     await store.put('a.txt', Buffer.from('x'), { contentType: 'text/plain' });
     const bucket = await storage.connect({
@@ -129,7 +128,6 @@ describe('stores from buckets in the catalog', () => {
       entity('raw', { ...google, media: { store: 'raw' } }, location),
     ]);
     await expect(stores.store('raw')).rejects.toThrow('is not in media.stores');
-    expect(await stores.listScans()).toEqual({ scans: [], isComplete: true });
     expect(connect).not.toHaveBeenCalled();
     expect(warnings()).toEqual([
       expect.stringContaining("isn't from one of media.buckets.locations"),
@@ -150,7 +148,6 @@ describe('stores from buckets in the catalog', () => {
     ['a typo', { store: 'raw', pth: 'x' }, {}, 'spec.media: '],
     ['a bad name', { store: 'My Raw' }, {}, 'spec.media.store: '],
     ['a bad path', { store: 'raw', path: 'a/../b' }, {}, 'spec.media.path: '],
-    ['no layout', { store: 'raw', scan: {} }, {}, 'spec.media.scan.layout: '],
     ['public access', { store: 'raw' }, { publicAccess: true }, 'publicAccess'],
     ['no bucket', { store: 'raw' }, { externalId: undefined }, 'externalId'],
     ['a taken name', { store: 'archive' }, {}, 'has a store archive already'],
@@ -159,7 +156,6 @@ describe('stores from buckets in the catalog', () => {
       gcs: { buckets: [{ name: 'other' }] },
       media: { stores: [{ name: 'archive', type: 'gcs', bucket: 'other' }] },
     });
-    expect((await stores.listScans()).isComplete).toBe(false);
     expect(await stores.listStores()).toEqual(['archive']);
     expect(warnings()).toEqual([expect.stringContaining(problem)]);
     expect(connect).not.toHaveBeenCalled();
@@ -179,25 +175,6 @@ describe('stores from buckets in the catalog', () => {
     ]);
     expect(await twice.stores.listStores()).toEqual([]);
     expect(twice.warnings()).toHaveLength(2);
-  });
-
-  it('gives scans, with the owner of the bucket', async () => {
-    const scan = { layout: 'folder', writeTo: { type: 'sidecar' } };
-    const { stores } = setup([raw({ store: 'raw', scan })]);
-    const { scans, isComplete } = await stores.listScans();
-    expect(isComplete).toBe(true);
-    expect(scans).toEqual([
-      {
-        entityRef: 'resource:default/raw',
-        storeId: expect.stringContaining('acme-raw'),
-        config: {
-          ...scan,
-          id: 'raw',
-          store: 'raw',
-          defaults: { owner: 'group:default/studio' },
-        },
-      },
-    ]);
   });
 
   it('notices changes, but not that the catalog is down', async () => {

@@ -46,7 +46,6 @@
     "@beverts312/backstage-plugin-s3-node": "workspace:^",
     "@beverts312/backstage-plugin-storage-common": "workspace:^",
     "@beverts312/backstage-plugin-storage-node": "workspace:^",
-    "@beverts312/backstage-plugin-temporal-node": "workspace:^",
     "zod": "^4.0.0"
   },
   "devDependencies": {

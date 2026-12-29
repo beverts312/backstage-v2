@@ -18,9 +18,7 @@ Without a policy, everyone who is signed in can load every file.
 
 ## Configuration
 
-For [thumbnails and proxies](../catalog-backend-module-media/README.md#thumbnails-and-proxies),
-`media.derive` says which Temporal `namespace` (`default`) and `taskQueue` (`media`) the
-worker has. The stores are in `media.stores`; see
+The stores are in `media.stores`; see
 [media-node](../media-node/README.md#configuration).
 
 ```yaml
@@ -31,12 +29,7 @@ media:
 
 ### Editing assets
 
-Editors can change an asset on its page if its YAML is
-
-- in a store, from a scan with
-  [`writeTo`](../catalog-backend-module-media/README.md#writing-yaml) `sidecar` or `store`,
-- in the repo and folder of a scan with `writeTo` `git`, or
-- in `media.catalogRepo`:
+Editors can change an asset on its page if its YAML is in `media.catalogRepo`:
 
 ```yaml
 media:
@@ -48,15 +41,12 @@ media:
 
 For other assets, the page says where the YAML is.
 
-- **Changes to a repo are commits to `branch`**, without a pull request. They need
+- **Changes are commits to `branch`**, without a pull request. They need
   `integrations.github` with `contents: write`, and a branch that takes commits from it.
   The message names the asset and who changed it, but not what they changed.
 - Only the fields that are different are written. Comments and other fields stay.
-- A scan that adds files at the same time is no conflict. A change to the same asset by
-  someone else is, and gives 409.
-- Changes to YAML in a store show at once if the catalog runs in the same backend, or with
-  the [events backend](https://backstage.io/docs/plugins/events/). Otherwise, they show
-  after the next scan.
+- If someone changes its files at the same time, that is no conflict. A change by someone else
+  to what is edited here is, and gives 409.
 - The owner or one of the admins has to be a user, or a group with members, in the catalog,
   so that a typo can't leave an asset that nobody can manage. This doesn't check that they
   can sign in. `media.admins` can always change it.
@@ -98,19 +88,6 @@ under its own name, instead of showing it.
 | 403    | Called by a plugin. A plugin uses [media-node](../media-node/README.md) instead.        |
 | 404    | No such asset, **or the user may not see it**; the two look the same. Or no such file.  |
 | 503    | The store can't be reached, or refuses. The log says which file and what kind of error. |
-
-### Making files
-
-`GET /api/media/derived/<namespace>/<name>` says what can be made for an asset, and `POST`
-has it made. Both need a token, and are for those with `media.asset.update` for the asset.
-For others, `GET` says that there is nothing to make, and `POST` gives 403.
-
-```json
-{ "missing": ["proxy"], "isArriving": true, "state": "idle" }
-```
-
-`state` is `idle`, `running`, `failed` with a `reason`, or `unavailable` if Temporal can't
-be reached. `isArriving` is true if a file has been made that isn't in the catalog yet.
 
 ### Changing an asset
 

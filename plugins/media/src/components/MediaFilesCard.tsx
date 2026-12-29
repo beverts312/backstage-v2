@@ -3,7 +3,6 @@ import { Flex, Link, Text } from '@backstage/ui';
 import { getMediaAssetSpec } from '@beverts312/backstage-plugin-media-common';
 import { describeFile, nameFile } from '../format';
 import { TitledCard } from './Fields';
-import { GenerateFiles } from './GenerateFiles';
 import { useFileUrls, useMediaCookie } from './useMedia';
 
 /**
@@ -62,7 +61,6 @@ export function MediaFilesCard() {
           </li>
         ))}
       </ul>
-      <GenerateFiles />
     </TitledCard>
   );
 }

@@ -11,7 +11,6 @@ import {
 import { useCookieAuthRefresh } from '@backstage/plugin-auth-react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MediaDeriveInfo } from '@beverts312/backstage-plugin-media-common';
 import { MediaApi, mediaApiRef } from '../api';
 import { MediaDetailsCard } from './MediaDetailsCard';
 import { MediaFilesCard } from './MediaFilesCard';
@@ -60,8 +59,6 @@ const api: jest.Mocked<MediaApi> = {
   getFileUrls: jest.fn(),
   diagnose: jest.fn(),
   fetchFile: jest.fn(),
-  getDeriveInfo: jest.fn(),
-  derive: jest.fn(),
   getEditInfo: jest.fn(),
   updateAsset: jest.fn(),
 };
@@ -105,11 +102,6 @@ describe('cards', () => {
       .mockImplementation(type =>
         ['video/mp4', 'audio/mpeg'].includes(type) ? 'maybe' : '',
       );
-    api.getDeriveInfo.mockResolvedValue({
-      missing: [],
-      isArriving: false,
-      state: 'idle',
-    });
     cookie.mockReturnValue({ status: 'success', data: { expiresAt: '' } });
     api.getFileUrls.mockImplementation(async (_entity, count) =>
       Array.from({ length: count }, (_, i) => ({
@@ -357,85 +349,5 @@ describe('cards', () => {
   it('says that everyone may see an asset without readers', async () => {
     await render(MediaDetailsCard, asset('video', [proxy]));
     expect(screen.getByText('Everyone who is signed in')).toBeInTheDocument();
-  });
-
-  describe('generating files', () => {
-    const show = async (...infos: MediaDeriveInfo[]) => {
-      infos.forEach(info => api.getDeriveInfo.mockResolvedValueOnce(info));
-      await render(MediaFilesCard, asset('video', [original]));
-    };
-    const idle = { isArriving: false, state: 'idle' } as const;
-
-    it('lets editors have missing files made, and follows it', async () => {
-      const running = {
-        missing: ['thumbnail', 'proxy'],
-        isArriving: false,
-        state: 'running',
-      } as MediaDeriveInfo;
-      await show({ ...running, state: 'idle' });
-      api.derive.mockResolvedValue(running);
-      api.getDeriveInfo.mockResolvedValue({
-        missing: [],
-        isArriving: true,
-        state: 'idle',
-      });
-      const button = await screen.findByRole('button', { name: 'Generate' });
-      jest.useFakeTimers();
-      try {
-        fireEvent.click(button);
-        await act(async () => {});
-        expect(api.derive).toHaveBeenCalledWith({
-          namespace: undefined,
-          name: 'film',
-        });
-        expect(screen.getByRole('status')).toHaveTextContent(
-          'Making a thumbnail and a copy that browsers can play…',
-        );
-        expect(button).not.toBeInTheDocument();
-        await act(async () => jest.advanceTimersByTime(5_000));
-      } finally {
-        jest.useRealTimers();
-      }
-      expect(
-        await screen.findByText(/New files are ready/),
-      ).toBeInTheDocument();
-      expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    });
-
-    it('says why it failed, and lets people try again', async () => {
-      await show({
-        missing: ['proxy'],
-        isArriving: false,
-        state: 'failed',
-        reason: "The file can't be read: no moov",
-      });
-      expect(
-        await screen.findByText(
-          /Could not make .* The file can't be read: no moov/,
-        ),
-      ).toBeInTheDocument();
-      api.derive.mockRejectedValue(new Error('Temporal is down'));
-      await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-      expect(
-        await screen.findByText('Could not start: Temporal is down'),
-      ).toBeInTheDocument();
-    });
-
-    it('has no button while Temporal is down', async () => {
-      await show({ ...idle, missing: ['proxy'], state: 'unavailable' });
-      expect(await screen.findByText(/can't be reached/)).toBeInTheDocument();
-      expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    });
-
-    it('shows nothing if there is nothing to make, or on an error', async () => {
-      await show({ ...idle, missing: [] });
-      expect(screen.queryByRole('status')).not.toBeInTheDocument();
-      api.getDeriveInfo.mockRejectedValueOnce(new Error('no'));
-      await render(MediaFilesCard, asset('video', [original]));
-      expect(screen.queryByRole('status')).not.toBeInTheDocument();
-      expect(screen.getAllByText('archive: film.mov').length).toBeGreaterThan(
-        0,
-      );
-    });
   });
 });

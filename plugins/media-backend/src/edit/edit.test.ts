@@ -9,7 +9,6 @@ import { ConfigReader } from '@backstage/config';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
-import { eventsServiceRef } from '@backstage/plugin-events-node';
 import {
   FakeGithub,
   RunningFakeGithub,
@@ -20,19 +19,17 @@ import {
   mediaStoresServiceRef,
 } from '@beverts312/backstage-plugin-media-node';
 import { createInMemoryS3Service } from '@beverts312/backstage-plugin-s3-node';
-import { temporalClientServiceRef } from '@beverts312/backstage-plugin-temporal-node';
 import request from 'supertest';
 import { parse } from 'yaml';
 import mediaPlugin from '../index';
 
-const SCANNED = `# Shot by Jane.
+const CLIP = `# Shot by Jane.
 apiVersion: media.beverts312.io/v1alpha1
 kind: MediaAsset
 metadata:
   name: clip
   title: Clip
   annotations:
-    media.beverts312.io/scan: nas/clip
     acme.example/keep: 'yes'
 spec:
   type: video
@@ -41,17 +38,11 @@ spec:
     editors: [user:jane, 'user:default/sam'] # for the summer
   files:
     - role: original
-      path: clip.mov # relative
+      store: archive
+      path: clip.mov
       mimeType: video/quicktime
 `;
-/** Someone's own, which leaves out what the scan's defaults say. */
-const OWN = `apiVersion: media.beverts312.io/v1alpha1
-kind: MediaAsset
-metadata:
-  description: |
-    Two lines
-    of text
-`;
+const CLIP_PATH = 'media/clip.yaml';
 const IN_REPO = `kind: Group
 metadata: { name: studio }
 ---
@@ -78,11 +69,7 @@ const asset = (name: string, location: string): Entity => ({
 });
 const REPO = 'https://github.example/me/catalog';
 const entities: Entity[] = [
-  asset('clip', 'media-ingest:nas/clip/asset.yaml'),
-  asset('own', 'media-ingest:nas/own.asset.yaml'),
-  asset('kept', 'media-ingest:kept/x/asset.yaml'),
-  asset('read-only', 'media-ingest:ro/x/asset.yaml'),
-  asset('no-yaml', 'media-ingest:ro/x'),
+  asset('clip', `url:${REPO}/blob/main/media/clip.yaml`),
   asset('beach', `url:${REPO}/tree/main/media/a%20b/beach.yaml`),
   asset('outside', `url:${REPO}/blob/main/secret/x.yaml`),
   asset('sneaky', `url:${REPO}/blob/main/media/../secret/x.yaml`),
@@ -109,21 +96,11 @@ async function start(
   const { role = 'admin' } = options;
   const github = new FakeGithub({
     'media/a b/beach.yaml': IN_REPO,
+    [CLIP_PATH]: CLIP,
     'secret/x.yaml': IN_REPO,
   });
   const server: RunningFakeGithub = await github.listen();
   cleanup.push(() => server.close());
-  const scan = (id: string, writeTo?: object) => ({
-    id,
-    store: 'archive',
-    layout: 'folder',
-    defaults: {
-      owner: 'studio',
-      system: 'summer',
-      access: { readers: ['user:jane'] },
-    },
-    ...(writeTo && { writeTo }),
-  });
   const data = {
     integrations: {
       github: [
@@ -134,18 +111,8 @@ async function start(
         },
       ],
     },
-    s3: { buckets: [{ name: 'acme-media' }, { name: 'acme-yaml' }] },
     media: {
       catalogRepo: { url: `${REPO}.git` },
-      stores: [
-        { name: 'archive', type: 's3', bucket: 'acme-media' },
-        { name: 'yaml', type: 's3', bucket: 'acme-yaml' },
-      ],
-      ingest: [
-        scan('nas', { type: 'sidecar' }),
-        scan('kept', { type: 'store', store: 'yaml', path: 'x' }),
-        scan('ro'),
-      ],
       ...options.config,
     },
   };
@@ -155,29 +122,18 @@ async function start(
     s3: createInMemoryS3Service({ config }),
     gcs: createInMemoryGcsService({ config }),
   });
-  const put = async (path: string, text: string, store = 'archive') =>
-    (await stores.store(store)).put(path, Buffer.from(text), {
-      contentType: 'application/yaml',
-    });
-  const text = async (path: string, store = 'archive') => {
-    const chunks: Buffer[] = [];
-    for await (const chunk of await (await stores.store(store)).read(path)) {
-      chunks.push(chunk);
-    }
-    return Buffer.concat(chunks).toString();
+  const text = (path: string) => github.filesOn('main')[path];
+  /** As someone else, with a commit. */
+  const put = (path: string, content: string) => {
+    const tree = github.putTree(
+      new Map(Object.entries({ ...github.filesOn('main'), [path]: content })),
+    );
+    const parent = github.refs.get('heads/main')!;
+    github.refs.set('heads/main', github.putCommit(tree, [parent], 'theirs'));
   };
-  await put('clip/asset.yaml', SCANNED);
-  await put('own.asset.yaml', OWN);
-  await put(
-    'x/asset.yaml',
-    SCANNED.replace('name: clip', 'name: kept'),
-    'yaml',
-  );
-  await put('x/asset.yaml', 'not this one');
 
   const audit: any[] = [];
   const refreshed: string[] = [];
-  const events = { publish: jest.fn(async () => {}), subscribe: jest.fn() };
   const logger = mockServices.logger.mock();
   logger.child.mockReturnValue(logger);
   const catalog = Object.assign(catalogServiceMock({ entities }), {
@@ -219,19 +175,9 @@ async function start(
         factory: () => catalog as any,
       }),
       createServiceFactory({
-        service: eventsServiceRef,
-        deps: {},
-        factory: () => events as any,
-      }),
-      createServiceFactory({
         service: mediaStoresServiceRef,
         deps: {},
         factory: () => stores,
-      }),
-      createServiceFactory({
-        service: temporalClientServiceRef,
-        deps: {},
-        factory: () => ({} as any),
       }),
     ],
   });
@@ -249,8 +195,8 @@ async function start(
   const save = async (name: string, change: unknown) =>
     send(name, (await get(name)).body.version, change);
   return {
-    ...{ server: backend.server, get, send, save, put, text, stores },
-    ...{ github, audit, events, logger, refreshed, url },
+    ...{ server: backend.server, get, send, save, put, text },
+    ...{ github, audit, logger, refreshed, url },
   };
 }
 
@@ -263,27 +209,13 @@ describe('/details', () => {
       isEditable: true,
       version: expect.stringMatching(/^[0-9a-f]{64}$/),
       canShare: true,
-      source: 'archive: clip/asset.yaml',
+      source: 'me/catalog: media/clip.yaml',
+      url: `${REPO}/blob/main/media/clip.yaml`,
       details: { title: 'Clip', tags: [] },
       sharing: {
         owner: 'group:default/studio',
         access: { editors: ['user:default/jane', 'user:default/sam'] },
       },
-    });
-    // What it leaves out comes from the scan.
-    expect((await get('own')).body).toMatchObject({
-      details: {
-        description: 'Two lines\nof text',
-        system: 'system:default/summer',
-      },
-      sharing: {
-        owner: 'group:default/studio',
-        access: { readers: ['user:default/jane'] },
-      },
-    });
-    expect((await get('kept')).body).toMatchObject({
-      isEditable: true,
-      source: 'yaml: x/asset.yaml',
     });
     expect((await get('beach')).body).toMatchObject({
       isEditable: true,
@@ -293,8 +225,8 @@ describe('/details', () => {
     });
   });
 
-  it('changes only what is different in a sidecar, and tells the scan', async () => {
-    const { save, text, audit, events, stores } = await start();
+  it('changes only what is different', async () => {
+    const { save, text, audit } = await start();
     const { status, body } = await save('clip', {
       details: {
         title: ' Beach clip ',
@@ -308,10 +240,13 @@ describe('/details', () => {
       },
     });
     expect(status).toBe(200);
-    expect(body).toEqual({ changed: ['title', 'tags', 'system', 'access'] });
-    const written = await text('clip/asset.yaml');
+    expect(body).toEqual({
+      changed: ['title', 'tags', 'system', 'access'],
+      commitUrl: expect.stringMatching(/^http/),
+    });
+    const written = text(CLIP_PATH);
     expect(written).toBe(
-      SCANNED.replace('title: Clip', 'title: Beach clip')
+      CLIP.replace('title: Clip', 'title: Beach clip')
         .replace(
           "    acme.example/keep: 'yes'\n",
           "    acme.example/keep: 'yes'\n  tags:\n    - a\n    - b\n",
@@ -322,39 +257,25 @@ describe('/details', () => {
         )
         .concat('  system: system:default/summer\n'),
     );
-    const { etag } = (await (
-      await stores.store('archive')
-    ).head('clip/asset.yaml'))!;
-    expect(events.publish).toHaveBeenCalledWith({
-      topic: 'media.yaml-changed',
-      eventPayload: {
-        scanId: 'nas',
-        store: 'archive',
-        path: 'clip/asset.yaml',
-        etag,
-      },
-    });
     // Which fields, but not what is in them.
     expect(audit).toEqual([
       {
         id: 'asset-update',
         asset: 'mediaasset:default/clip',
         changed: ['title', 'tags', 'system', 'access'],
+        commitUrl: body.commitUrl,
       },
     ]);
   });
 
   it('writes nothing if nothing is different', async () => {
-    const { get, save, text, events } = await start();
-    for (const name of ['clip', 'own']) {
-      const { body } = await get(name);
-      const { details: d, sharing } = body;
-      expect((await save(name, { details: d, sharing })).body).toEqual({
-        changed: [],
-      });
-    }
-    expect(await text('own.asset.yaml')).toBe(OWN);
-    expect(events.publish).not.toHaveBeenCalled();
+    const { get, save, github } = await start();
+    const before = github.refs.get('heads/main');
+    const { details: d, sharing } = (await get('clip')).body;
+    expect((await save('clip', { details: d, sharing })).body).toEqual({
+      changed: [],
+    });
+    expect(github.refs.get('heads/main')).toBe(before);
   });
 
   it('takes out what is left empty', async () => {
@@ -363,36 +284,10 @@ describe('/details', () => {
       details: { tags: [] },
       sharing: { owner: 'group:default/studio' },
     });
-    const { metadata, spec } = parse(await text('clip/asset.yaml'));
+    const { metadata, spec } = parse(text(CLIP_PATH));
     expect(metadata).not.toHaveProperty('title');
     expect(spec).not.toHaveProperty('access');
     expect(spec.owner).toBe('studio');
-  });
-
-  it('refuses to leave out what would then come from the scan', async () => {
-    const { save, text } = await start();
-    const { status, body } = await save('own', {
-      sharing: { owner: 'studio' },
-    });
-    expect(status).toBe(400);
-    expect(body.error.message).toMatch(/access can't be left out/);
-    expect(await text('own.asset.yaml')).toBe(OWN);
-
-    // Adding to it writes all of it, so that nobody gets more than before.
-    const access = { readers: ['user:default/jane'], admins: ['user:jane'] };
-    expect(
-      (await save('own', { sharing: { owner: 'studio', access } })).status,
-    ).toBe(200);
-    expect(parse(await text('own.asset.yaml')).spec).toEqual({
-      access: { readers: ['user:default/jane'], admins: ['user:default/jane'] },
-    });
-  });
-
-  it('writes to the store for YAML, not beside the files', async () => {
-    const { save, text } = await start();
-    await save('kept', { details: { title: 'New', tags: [] } });
-    expect(await text('x/asset.yaml', 'yaml')).toMatch('title: New');
-    expect(await text('x/asset.yaml')).toBe('not this one');
   });
 
   it('commits to the repo, and has the catalog read it', async () => {
@@ -421,21 +316,12 @@ describe('/details', () => {
   it('says where to change what it cannot write to', async () => {
     const { get, send, github } = await start();
     const info = async (name: string) => (await get(name)).body;
-    expect(await info('read-only')).toEqual({
-      isEditable: false,
-      source: 'archive: x/asset.yaml',
-    });
-    expect(await info('no-yaml')).toEqual({
-      isEditable: false,
-      source: 'archive: x/asset.yaml',
-      problem: expect.stringMatching(/isn't there yet/),
-    });
     expect(await info('elsewhere')).toEqual({
       isEditable: false,
       source: 'https://git.example/x/blob/main/media/x.yaml',
       url: 'https://git.example/x/blob/main/media/x.yaml',
     });
-    for (const name of ['outside', 'sneaky', 'read-only']) {
+    for (const name of ['outside', 'sneaky', 'elsewhere']) {
       expect(await info(name)).toMatchObject({ isEditable: false });
       expect((await send(name, 'x', { details })).status).toBe(400);
     }
@@ -444,13 +330,14 @@ describe('/details', () => {
 
   it('says what is wrong with YAML that has a mistake', async () => {
     const { get, put } = await start();
-    await put('clip/asset.yaml', 'secret: "x\n');
+    put(CLIP_PATH, 'secret: "x\n');
     expect((await get('clip')).body).toEqual({
       isEditable: false,
-      source: 'archive: clip/asset.yaml',
+      source: 'me/catalog: media/clip.yaml',
+      url: `${REPO}/blob/main/media/clip.yaml`,
       problem: 'It has a mistake. Not valid YAML: MISSING_CHAR',
     });
-    await put('clip/asset.yaml', SCANNED.replace('owner: studio', 'owner: 1'));
+    put(CLIP_PATH, CLIP.replace('owner: studio', 'owner: 1'));
     expect((await get('clip')).body.problem).toMatch(/sharing\.owner/);
   });
 
@@ -459,7 +346,7 @@ describe('/details', () => {
     expect((await get('clip')).body.canShare).toBe(false);
     const sharing = { owner: 'user:default/jane' };
     expect((await save('clip', { details, sharing })).status).toBe(403);
-    expect(await text('clip/asset.yaml')).toBe(SCANNED);
+    expect(text(CLIP_PATH)).toBe(CLIP);
     expect(audit).toEqual([
       {
         id: 'asset-update',
@@ -502,11 +389,11 @@ describe('/details', () => {
   it('does not lose the change of someone else', async () => {
     const { get, send, put, text, github, save } = await start();
     const { version } = (await get('clip')).body;
-    const theirs = SCANNED.replace('title: Clip', 'title: Theirs');
-    await put('clip/asset.yaml', theirs);
+    const theirs = CLIP.replace('title: Clip', 'title: Theirs');
+    put(CLIP_PATH, theirs);
     const response = await send('clip', version, { details });
     expect(response.status).toBe(409);
-    expect(await text('clip/asset.yaml')).toBe(theirs);
+    expect(text(CLIP_PATH)).toBe(theirs);
 
     const old = (await get('beach')).body.version;
     await save('beach', { details: { title: 'Theirs', tags: [] } });
@@ -514,31 +401,28 @@ describe('/details', () => {
     expect(github.filesOn('main')['media/a b/beach.yaml']).toMatch('Theirs');
   });
 
-  it('keeps files that a scan adds at the same moment', async () => {
-    const { get, send, put, text, stores } = await start();
+  it('keeps files that someone else adds at the same moment', async () => {
+    const { get, send, put, text, github } = await start();
     const { version } = (await get('clip')).body;
-    const store = await stores.store('archive');
-    const file = '    - { role: proxy, path: p.mp4, mimeType: video/mp4 }\n';
-    const write = store.put.bind(store);
-    const spy = jest
-      .spyOn(Object.getPrototypeOf(store), 'put')
-      .mockImplementationOnce(async (...args: any) => {
-        await put('clip/asset.yaml', SCANNED + file);
-        return (write as any)(...args);
-      });
+    const file =
+      '    - { role: proxy, store: nas, path: p.mp4, mimeType: video/mp4 }\n';
+    const putTree = github.putTree.bind(github);
+    jest.spyOn(github, 'putTree').mockImplementationOnce(files => {
+      put(CLIP_PATH, CLIP + file);
+      return putTree(files);
+    });
     const response = await send('clip', version, {
       details: { title: 'Mine', tags: [] },
     });
-    spy.mockRestore();
     expect(response.status).toBe(200);
-    const written = parse(await text('clip/asset.yaml'));
+    const written = parse(text(CLIP_PATH));
     expect(written.metadata.title).toBe('Mine');
     expect(written.spec.files).toHaveLength(2);
   });
 
   it('refuses YAML that is now about another asset, or is gone', async () => {
     const { get, put } = await start();
-    await put('clip/asset.yaml', SCANNED.replace('name: clip', 'name: other'));
+    put(CLIP_PATH, CLIP.replace('name: clip', 'name: other'));
     expect((await get('clip')).status).toBe(409);
   });
 

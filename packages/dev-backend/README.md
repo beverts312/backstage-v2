@@ -377,8 +377,7 @@ are served from three stores: the folder `nas`, and the in-memory buckets `s3` a
 `/fixtures/signed-s3` and `/fixtures/signed-gcs`.
 
 The bucket `storefront-media` of `examples/cloud-resources.yaml` is a store too, with
-`spec.media`. A scan makes the asset `summer-banner` of its files, which
-`src/seed/storageFixtures.ts` puts there.
+`spec.media`. `src/seed/storageFixtures.ts` puts the files of `summer-banner` there.
 
 | Asset              | What it shows                                                       |
 | ------------------ | ------------------------------------------------------------------- |
@@ -386,6 +385,7 @@ The bucket `storefront-media` of `examples/cloud-resources.yaml` is a store too,
 | `game-of-life`     | A video in Cloud Storage                                            |
 | `chimes`           | Audio with a cover                                                  |
 | `sunset`           | An image                                                            |
+| `summer-banner`    | An image in a bucket that is in the catalog                         |
 | `lost-tape`        | A file that isn't in its store                                      |
 | `corrupt-video`    | A video and a thumbnail that can't be read                          |
 | `old-tape`         | A format that no browser plays, to download                         |

@@ -1,23 +1,6 @@
 export interface Config {
   media?: {
     /**
-     * Which worker makes thumbnails and proxies, for `derive` in `media.ingest`.
-     */
-    derive?: {
-      /**
-       * The Temporal namespace. Defaults to `default`.
-       * @visibility backend
-       */
-      namespace?: string;
-
-      /**
-       * The task queue of the worker. Defaults to `media`.
-       * @visibility backend
-       */
-      taskQueue?: string;
-    };
-
-    /**
      * Which buckets in the catalog can be stores.
      */
     buckets?: {

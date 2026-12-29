@@ -4,8 +4,7 @@ export interface Config {
   media?: {
     /**
      * The GitHub repo with the YAML of media assets, to change them in Backstage. It is
-     * read and changed with the credentials in `integrations.github`. Repos in
-     * `media.ingest[].writeTo` don't need to be here.
+     * read and changed with the credentials in `integrations.github`.
      */
     catalogRepo?: {
       /**

@@ -13,16 +13,14 @@ import {
   readBucketLocations,
 } from './bucketEntities';
 import { openMediaBucket } from './openMediaBucket';
-import { MediaBucketScans, MediaBucketTarget, MediaStore } from './types';
+import { MediaBucketTarget, MediaStore } from './types';
 
 /** How soon a change in the catalog counts. */
 const FRESH_MS = 15_000;
 /** How long to wait after the catalog didn't answer. */
 const RETRY_MS = 5_000;
 
-interface Snapshot extends MediaBucketScans {
-  stores: Map<string, { id: string; open: () => Promise<MediaStore> }>;
-}
+type Stores = Map<string, () => Promise<MediaStore>>;
 
 const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
@@ -31,7 +29,7 @@ const messageOf = (error: unknown) =>
 export class BucketStores {
   private readonly locations: string[];
   private readonly isOpen: ReturnType<typeof createOpenBucketCheck>;
-  private snapshot?: Snapshot;
+  private stores?: Stores;
   private nextAt = 0;
   private loading?: Promise<void>;
   private lastError?: unknown;
@@ -60,22 +58,17 @@ export class BucketStores {
   }
 
   async find(store: string): Promise<MediaStore | undefined> {
-    return (await this.get()).stores.get(store)?.open();
+    return (await this.get()).get(store)?.();
   }
 
   async list(): Promise<string[]> {
-    return [...(await this.get()).stores.keys()];
-  }
-
-  async listScans(): Promise<MediaBucketScans> {
-    const { scans, isComplete } = await this.get();
-    return { scans, isComplete };
+    return [...(await this.get()).keys()];
   }
 
   /** What the catalog says, or what it last said if it can't be reached. */
-  private async get(): Promise<Snapshot> {
+  private async get(): Promise<Stores> {
     if (!this.isOn) {
-      return { stores: new Map(), scans: [], isComplete: true };
+      return new Map();
     }
     if (Date.now() >= this.nextAt) {
       this.loading ??= this.load().finally(() => {
@@ -83,26 +76,26 @@ export class BucketStores {
       });
       await this.loading;
     }
-    if (!this.snapshot) {
+    if (!this.stores) {
       throw new ServiceUnavailableError(
         `The catalog can't say which buckets are media stores: ${messageOf(
           this.lastError,
         )}`,
       );
     }
-    return this.snapshot;
+    return this.stores;
   }
 
   private async load() {
     const problems = new Set<string>();
     try {
-      this.snapshot = await this.read(problems);
+      this.stores = await this.read(problems);
       this.nextAt = Date.now() + FRESH_MS;
     } catch (error) {
       this.lastError = error;
       this.nextAt = Date.now() + RETRY_MS;
       // When Backstage starts, the catalog isn't there yet.
-      if (this.snapshot) {
+      if (this.stores) {
         problems.add(
           `Could not ask the catalog for media stores, so they stay as they are: ${messageOf(
             error,
@@ -118,7 +111,7 @@ export class BucketStores {
     this.reported = problems;
   }
 
-  private async read(problems: Set<string>): Promise<Snapshot> {
+  private async read(problems: Set<string>): Promise<Stores> {
     const { auth, catalog, taken, logger } = this.options;
     const credentials = await auth.getOwnServiceCredentials();
     const { items } = await catalog.getEntities(
@@ -128,7 +121,6 @@ export class BucketStores {
       },
       { credentials },
     );
-    let isComplete = true;
     const entries: Array<BucketStoreEntry & { ref: string }> = [];
     for (const entity of items.filter(e => e.spec?.media !== undefined)) {
       const ref = stringifyEntityRef(entity);
@@ -141,7 +133,6 @@ export class BucketStores {
       try {
         entries.push({ ref, ...readBucketEntity(entity, this.isOpen) });
       } catch (error) {
-        isComplete = false;
         problems.add(`${ref} is no media store. ${messageOf(error)}`);
       }
     }
@@ -165,9 +156,8 @@ export class BucketStores {
       accountRefs.map((ref, i) => [ref, accountIdOf(accounts[i])]),
     );
 
-    const stores: Snapshot['stores'] = new Map();
-    const scans: MediaBucketScans['scans'] = [];
-    for (const { ref, store, location, path, scan } of entries) {
+    const stores: Stores = new Map();
+    for (const { ref, store, location, path } of entries) {
       try {
         // Never a guess, as the files would be those of another bucket.
         if (taken.includes(store)) {
@@ -190,21 +180,17 @@ export class BucketStores {
           ...(vendor === 'aws' && { accountId, ...(region && { region }) }),
         };
         const id = JSON.stringify([store, target]);
-        stores.set(store, { id, open: () => this.open(id, store, target) });
-        if (scan) {
-          scans.push({ entityRef: ref, storeId: id, config: scan });
-        }
+        stores.set(store, () => this.open(id, store, target));
       } catch (error) {
-        isComplete = false;
         problems.add(`${ref} is no media store. ${messageOf(error)}`);
       }
     }
     const names = [...stores.keys()].sort().join(', ');
-    const before = this.snapshot && [...this.snapshot.stores.keys()].sort();
+    const before = this.stores && [...this.stores.keys()].sort();
     if (names !== (before?.join(', ') ?? '')) {
       logger?.info(`Media stores from the catalog: ${names || 'none'}`);
     }
-    return { stores, scans, isComplete };
+    return stores;
   }
 
   private async open(id: string, store: string, target: MediaBucketTarget) {
