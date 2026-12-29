@@ -43,7 +43,9 @@ test.describe('cloud resources', () => {
       page.getByRole('link', { name: 'aws-prod' }).first(),
     ).toBeVisible();
     await expect(page.getByText('Depends on')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'prod-vpc' })).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'prod-vpc', exact: true }),
+    ).toBeVisible();
   });
 
   test('other vendors use their own terms and links', async ({ page }) => {
@@ -173,6 +175,98 @@ test.describe('cloud resources', () => {
     await expect(page).toHaveURL(/\/resource\/orders-db$/);
   });
 
+  test('the topology of a network has its tiers and peers', async ({
+    page,
+  }) => {
+    await signInAs(
+      page,
+      'Bob Reader',
+      `${resourcePath('storefront-vpc')}/topology`,
+    );
+
+    const topology = page.getByRole('group', {
+      name: 'Topology of storefront-vpc',
+    });
+    for (const name of [
+      /^storefront-public-a,/,
+      /^storefront-nat,/,
+      /^storefront-alb,/,
+      // On the cluster, which has the network.
+      /^storefront-checkout,/,
+      /^storefront-db,/,
+      // Networks of two other accounts.
+      /^prod-vpc,/,
+      /^shared-vpc,/,
+    ]) {
+      await expect(topology.getByRole('link', { name })).toBeVisible();
+    }
+    // In a peered network, which is only shown itself.
+    await expect(
+      topology.getByRole('link', { name: /^ci-runner,/ }),
+    ).toHaveCount(0);
+
+    await topology
+      .getByRole('link', { name: /^storefront-ecs, ECS cluster/ })
+      .click();
+    await expect(page).toHaveURL(/\/resource\/storefront-ecs$/);
+    await expect(
+      page.getByRole('definition').filter({ hasText: 'ECS cluster' }),
+    ).toBeVisible();
+  });
+
+  test('the diagram of a system goes from DNS to data', async ({ page }) => {
+    await signInAs(
+      page,
+      'Bob Reader',
+      '/catalog/default/system/storefront/diagram',
+    );
+
+    const diagram = page.getByRole('group', { name: 'Diagram of Storefront' });
+    for (const name of [
+      /^storefront-alb,/,
+      /^storefront-web,/,
+      /^storefront-db,/,
+      // In the production account.
+      /^order-topic,/,
+    ]) {
+      await expect(diagram.getByRole('link', { name })).toBeVisible();
+    }
+
+    // The CDN is a step further, and its bucket and DNS record another.
+    const bucket = diagram.getByRole('link', { name: /^storefront-media,/ });
+    await expect(bucket).toHaveCount(0);
+    await page.getByRole('button', { name: /Steps away/ }).click();
+    await page.getByRole('option', { name: '5' }).click();
+    await expect(
+      diagram.getByRole('link', { name: /^shop-example-com-cname,/ }),
+    ).toBeVisible();
+
+    await bucket.click();
+    await expect(page).toHaveURL(/\/resource\/storefront-media$/);
+  });
+
+  test('the neighborhood card leads to the full diagram', async ({ page }) => {
+    await signInAs(page, 'Bob Reader', resourcePath('order-handler'));
+
+    // On in the dev app's config, as it is off by default.
+    const card = page.getByRole('group', {
+      name: 'Neighborhood of order-handler',
+    });
+    await expect(
+      card.getByRole('link', { name: /^order-events,/ }),
+    ).toBeVisible();
+    // Two steps away.
+    await expect(
+      card.getByRole('link', { name: /^order-events-dlq,/ }),
+    ).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Open full diagram' }).click();
+    await expect(page).toHaveURL(/\/resource\/order-handler\/diagram$/);
+    await expect(
+      page.getByRole('group', { name: 'Diagram of order-handler' }),
+    ).toBeVisible();
+  });
+
   test('an account lists its child accounts', async ({ page }) => {
     await signInAs(
       page,
@@ -200,9 +294,9 @@ test.describe('cloud resources', () => {
     await expect(page.getByRole('option', { name: 'google' })).toBeVisible();
     await page.getByRole('option', { name: 'cloudflare' }).click();
 
-    // Only Cloudflare's: the account, the zone, a record, the CDN and the
+    // Only Cloudflare's: the account, the zone, two records, the CDN and the
     // worker.
-    await expect(page.getByText('Resources (5)')).toBeVisible();
+    await expect(page.getByText('Resources (6)')).toBeVisible();
     await expect(
       page.getByRole('link', { name: 'edge-router', exact: true }),
     ).toBeVisible();

@@ -19,6 +19,8 @@ import {
   entitiesRouteRef,
   exemptionsRouteRef,
   findingsRouteRef,
+  frameworkRouteRef,
+  frameworksRouteRef,
   policiesRouteRef,
   policyRouteRef,
   rootRouteRef,
@@ -83,7 +85,8 @@ export const securityContent = EntityContentBlueprint.makeWithOverrides({
  * Frontend plugin that shows on entity pages how applications and
  * infrastructure do on security policies, and which CVEs they have. Its own pages
  * have an overview, all findings, CVEs and entities with filters, the policies,
- * which admins import and edit, and the exemptions, which owners request and
+ * which admins import and edit, the frameworks whose controls these support, and
+ * the exemptions, which owners request and
  * admins decide about.
  *
  * @public
@@ -99,6 +102,8 @@ export const securityPlugin = createFrontendPlugin({
     entities: entitiesRouteRef,
     policies: policiesRouteRef,
     policy: policyRouteRef,
+    frameworks: frameworksRouteRef,
+    framework: frameworkRouteRef,
     exemptions: exemptionsRouteRef,
     entityContent: securityContentRouteRef,
   },

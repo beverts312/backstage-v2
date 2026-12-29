@@ -153,7 +153,11 @@ export function describeNode(node: Pick<DiagramNode, 'ref' | 'entity'>): {
   const spec = entity.spec as Record<string, unknown>;
   return {
     name,
-    term: getResourceTerm(formatValue(spec.vendor), entity.spec.type),
+    term: getResourceTerm(
+      formatValue(spec.vendor),
+      entity.spec.type,
+      formatValue(spec.externalId),
+    ),
     location: formatValue(spec.zone) ?? formatValue(spec.region),
   };
 }

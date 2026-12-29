@@ -15,6 +15,7 @@ import {
 } from '@backstage/ui';
 import {
   Compliance,
+  ControlStatus,
   PolicyStatus,
   VulnerabilitySeverity,
 } from '@beverts312/backstage-plugin-security-common';
@@ -26,10 +27,11 @@ import {
   RiIndeterminateCircleLine,
   RiQuestionLine,
   RiShieldCheckLine,
+  RiShieldLine,
   type RemixiconComponentType,
 } from '@remixicon/react';
 import { ComponentProps, CSSProperties, ReactNode, useId } from 'react';
-import { COMPLIANCE, SEVERITIES, STATUSES } from './format';
+import { COMPLIANCE, CONTROL_STATUSES, SEVERITIES, STATUSES } from './format';
 
 const COMPLIANCE_ICONS: Record<Compliance, RemixiconComponentType> = {
   compliant: RiCheckboxCircleLine,
@@ -45,6 +47,15 @@ const STATUS_ICONS: Record<PolicyStatus, RemixiconComponentType> = {
   error: RiErrorWarningLine,
   stale: RiHistoryLine,
   'not-evaluated': RiQuestionLine,
+};
+
+const CONTROL_ICONS: Record<ControlStatus, RemixiconComponentType> = {
+  failing: RiCloseCircleLine,
+  incomplete: RiErrorWarningLine,
+  'not-evaluated': RiQuestionLine,
+  'not-covered': RiShieldLine,
+  'not-applicable': RiIndeterminateCircleLine,
+  passing: RiCheckboxCircleLine,
 };
 
 /** An icon and a word, so it doesn't depend on seeing the color. */
@@ -70,6 +81,10 @@ export function ComplianceLabel({ value }: { value: Compliance }) {
 
 export function StatusLabel({ value }: { value: PolicyStatus }) {
   return <Label icon={STATUS_ICONS[value]} {...STATUSES[value]} />;
+}
+
+export function ControlStatusLabel({ value }: { value: ControlStatus }) {
+  return <Label icon={CONTROL_ICONS[value]} {...CONTROL_STATUSES[value]} />;
 }
 
 export function SeverityLabel({ value }: { value: VulnerabilitySeverity }) {

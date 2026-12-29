@@ -1,5 +1,5 @@
 import { Entity } from '@backstage/catalog-model';
-import { mayUseCloudResources } from './filters';
+import { hasNeighborhood, mayUseCloudResources } from './filters';
 
 const entity = (
   kind: string,
@@ -31,5 +31,22 @@ describe('mayUseCloudResources', () => {
     [false, entity('Group', 'x', [['hasPart', 'component:default/a']])],
   ])('is %s for %j', (expected, value) => {
     expect(mayUseCloudResources(value)).toBe(expected);
+  });
+});
+
+describe('hasNeighborhood', () => {
+  it.each([
+    [true, entity('Resource', 'bucket')],
+    [true, entity('Resource', 'subnet')],
+    [false, entity('Resource', 'account')],
+    [false, entity('Resource', 'network')],
+    [false, entity('Resource', 'printer')],
+    [true, entity('System', 'x', [['hasPart', 'resource:default/db']])],
+    [false, entity('System', 'x', [['hasPart', 'component:default/web']])],
+    [true, entity('Component', 'x', [['dependsOn', 'resource:default/db']])],
+    [false, entity('Component', 'x', [['dependsOn', 'component:default/a']])],
+    [false, entity('Group', 'x', [['hasPart', 'resource:default/a']])],
+  ])('is %s for %j', (expected, value) => {
+    expect(hasNeighborhood(value)).toBe(expected);
   });
 });

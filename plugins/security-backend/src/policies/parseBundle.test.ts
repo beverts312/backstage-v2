@@ -34,6 +34,50 @@ const errorsOf = (...policies: unknown[]) =>
   parseBundle(JSON.stringify({ version: 1, policies })).errors;
 
 describe('parseBundle', () => {
+  it('reads frameworks, and says which one has a problem', () => {
+    const framework = { id: 'FW', name: 'Example', controls: [] };
+    const control = { id: '1', name: 'One' };
+    const read = (...frameworks: unknown[]) =>
+      parseBundle(JSON.stringify({ version: 1, frameworks }));
+    expect(read({ ...framework, controls: [control] })).toEqual({
+      policies: [],
+      frameworks: [
+        {
+          position: 1,
+          framework: {
+            ...framework,
+            description: '',
+            controls: [{ ...control, description: '', policies: [] }],
+          },
+        },
+      ],
+      errors: [],
+    });
+    expect(
+      read(
+        framework,
+        { ...framework, id: 'fw' },
+        { ...framework, id: 'X', controls: [control, control] },
+      ).errors,
+    ).toEqual([
+      {
+        position: 2,
+        id: 'fw',
+        isFramework: true,
+        field: 'id',
+        message: 'Is the same as that of framework number 1',
+      },
+      {
+        position: 3,
+        id: 'X',
+        isFramework: true,
+        field: 'controls.1.id',
+        message: 'Is the same as that of another control',
+      },
+    ]);
+    expect(read().errors).toHaveLength(1);
+  });
+
   it('reads YAML, and fills in what may be left out', () => {
     const { policies, errors } = parseBundle(YAML);
     expect(errors).toEqual([]);

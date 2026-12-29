@@ -54,6 +54,30 @@ export const newPolicyRouteRef = createSubRouteRef({
   path: '/new-policy',
 });
 
+/** The frameworks. */
+export const frameworksRouteRef = createSubRouteRef({
+  parent: rootRouteRef,
+  path: '/frameworks',
+});
+
+/** One framework, with its controls. */
+export const frameworkRouteRef = createSubRouteRef({
+  parent: rootRouteRef,
+  path: '/frameworks/:frameworkId',
+});
+
+/** The editor of a framework, for admins. */
+export const editFrameworkRouteRef = createSubRouteRef({
+  parent: rootRouteRef,
+  path: '/frameworks/:frameworkId/edit',
+});
+
+/** The editor for a new framework. */
+export const newFrameworkRouteRef = createSubRouteRef({
+  parent: rootRouteRef,
+  path: '/new-framework',
+});
+
 /** The exemptions. */
 export const exemptionsRouteRef = createSubRouteRef({
   parent: rootRouteRef,

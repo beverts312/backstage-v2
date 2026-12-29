@@ -23,14 +23,20 @@ Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`
 | `user:default/alice` | `sre`, `sensors-readers`, `temporal-readers`, `ubiquiti-readers`                                                                                                             | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | may only see them                                                        | a reader (`ubiquiti.readers`), may see live status and clients | a reader (`sensors.readers`), may see readings |
 | `user:default/bob`   | none                                                                                                                                                                         | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                                                        | may only see what is in the catalog                            | may only see what is in the catalog            |
 
-`examples/catalog.yaml` adds the `developer-portal` and `payments` systems
-and the `payments-api`, `payments-worker` and `status-page` components. Some
-example events are about them, and they depend on some of the cloud resources.
+`examples/catalog.yaml` adds the `developer-portal`, `payments` and `storefront`
+systems and their components, and the `status-page` component. Some example
+events are about them, and most depend on some of the cloud resources.
 
-`examples/cloud-resources.yaml` adds 33 cloud resources for the cloud
+`examples/cloud-resources.yaml` adds cloud resources for the cloud
 resources plugin: every type, across `aws`, `google`, `cloudflare` and
 `github`, with account hierarchies and references between them. A test
 (`src/seed/cloudResources.test.ts`) runs them through the catalog processor.
+
+The `storefront` system is there for the topology and diagrams: DNS, a CDN, a
+bucket, a load balancer, services on a cluster and their data, in an account
+and network of its own. Its network is peered with two others, in other
+accounts. Start at `/catalog/default/system/storefront/diagram` or
+`/catalog/default/resource/storefront-vpc/topology`.
 
 `examples/places.yaml` adds a two-floor house with eight rooms, and things in
 them, including lights on the fake Hue bridge and of the fake Govee account below, and
@@ -73,7 +79,7 @@ draft postmortem template; a runbook attached to the `status-page` component
 group, which Bob cannot see.
 
 Security policies are seeded from `examples/security-policies.yaml`, in every
-state, reports of three fake scanners from `examples/security-scans.yaml`, and
+state, a made-up framework from `examples/security-frameworks.yaml`, reports of three fake scanners from `examples/security-scans.yaml`, and
 exemptions from `examples/security-exemptions.yaml`.
 See [Security](#security).
 
@@ -112,7 +118,8 @@ Run `yarn start` in `plugins/security` to see all this at `/security`, and on th
 entity pages, for example at `/catalog/default/system/payments/security`.
 
 To try the import there as the admin, choose `examples/security-import.yaml`. It
-adds a policy, skips the retired one, and asks what to do with `EX_DB_01`, as that
+adds a policy and a framework that uses it, whose control is then "not evaluated".
+It skips the retired policy, and asks what to do with `EX_DB_01`, as that
 was made here and not by an import.
 
 To see how `payments-worker` does through the API, first as the admin and then as Alice, who can't

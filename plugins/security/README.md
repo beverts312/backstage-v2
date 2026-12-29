@@ -8,9 +8,6 @@ takes the reports of scanners.
 
 ![The overview](docs/overview.png)
 
-There is no page yet for frameworks and their controls (see
-[the epic](https://github.com/beverts312/backstage-v2/issues/278)).
-
 ## Installation
 
 Install [the backend](../security-backend/README.md#installation) first, then:
@@ -96,12 +93,39 @@ Users with `security.policy.manage` can add, edit, enable, disable and retire
 policies there. If someone else changed the policy in the meantime, nothing is
 saved, and what you typed stays in the form.
 
-### Importing policies
+### Frameworks
 
-Users with `security.policy.manage` have an Import button on `/security/policies`.
+`/security/frameworks` has compliance frameworks such as SOC 2 or CIS, or your own.
+Each has controls, and each control has the policies that support it. The page of a
+framework shows how every control does, and the page of a policy which controls it
+supports.
+
+| Status            | The enabled policies of the control                   |
+| ----------------- | ----------------------------------------------------- |
+| Failing           | at least one fails somewhere, without an exemption    |
+| Not fully checked | some results are missing, out of date or had an error |
+| Not evaluated     | have no results at all                                |
+| Not covered       | there are none                                        |
+| Nothing to check  | apply to no entity that you may see                   |
+| Passing           | pass or are exempt everywhere                         |
+
+**This is not an audit result**, and the pages say so. A passing control only means
+that the policies you chose for it pass. As elsewhere, only entities whose findings
+the user may see count.
+
+![The page of a framework](docs/framework.png)
+
+Users with `security.policy.manage` can add, edit, import and delete frameworks. No
+framework comes with the plugin, as the texts of some are copyrighted: write the
+names of controls in your own words, or check that you may copy them.
+
+### Importing policies and frameworks
+
+Users with `security.policy.manage` have an Import button on `/security/policies`
+and `/security/frameworks`.
 It takes a JSON or YAML file in
-[this format](../security-backend/README.md#importing-policies), and shows what
-would change before it saves anything. If a policy was edited since the last
+[this format](../security-backend/README.md#importing-policies-and-frameworks), and shows what
+would change before it saves anything. If something was edited since the last
 import, and the file would undo that, you choose whether to keep or overwrite it.
 
 ![The import dialog, asking about an edited policy](docs/import.png)

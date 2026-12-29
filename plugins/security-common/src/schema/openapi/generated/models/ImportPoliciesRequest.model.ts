@@ -26,6 +26,14 @@ export interface ImportPoliciesRequest {
    */
   keep?: Array<string>;
   /**
+   * The same as `overwrite`, for frameworks.
+   */
+  overwriteFrameworks?: Array<PolicyOverwrite>;
+  /**
+   * The same as `keep`, for frameworks.
+   */
+  keepFrameworks?: Array<string>;
+  /**
    * Why the change was made.
    */
   comment?: string;

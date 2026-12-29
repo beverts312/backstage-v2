@@ -3,11 +3,13 @@ import {
   accountContent,
   diagramContent,
   detailsCard,
+  neighborhoodCard,
   overviewCard,
   relatedResourcesCard,
   topologyContent,
   vendorFilter,
 } from './extensions';
+import { diagramRouteRef } from './routes';
 import { CLOUD_RESOURCES_PLUGIN_ID } from '@beverts312/backstage-plugin-cloud-resources-common';
 
 /**
@@ -18,10 +20,12 @@ import { CLOUD_RESOURCES_PLUGIN_ID } from '@beverts312/backstage-plugin-cloud-re
 export const cloudResourcesPlugin = createFrontendPlugin({
   pluginId: CLOUD_RESOURCES_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
+  routes: { diagram: diagramRouteRef },
   extensions: [
     overviewCard,
     detailsCard,
     relatedResourcesCard,
+    neighborhoodCard,
     accountContent,
     topologyContent,
     diagramContent,

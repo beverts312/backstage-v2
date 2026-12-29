@@ -5,7 +5,9 @@ import {
   Policy,
   POLICY_STATE_CHANGES,
   PolicyContent,
+  PolicyImportItem,
   PolicyImportResult,
+  PolicyImportSummary,
   PolicyList,
   PolicyRevisionList,
   PolicySeverity,
@@ -23,8 +25,10 @@ import {
   planImport,
 } from '../policies/planImport';
 import { ParsedPolicy } from '../policies/parseBundle';
+import { ParsedFramework, planFrameworks } from '../frameworks/planFrameworks';
 import { batches } from './batches';
 import { escapeLike } from './escapeLike';
+import { FrameworkStore } from './FrameworkStore';
 
 const POLICIES = 'security_policies';
 const NAMES = 'security_policy_names';
@@ -313,15 +317,23 @@ export class PolicyStore {
   }
 
   /**
-   * Creates and updates policies from a bundle, all or none. It saves nothing on
-   * a dry run, or if there is an error or a conflict without a decision.
+   * Creates and updates policies and frameworks from a bundle, all or none. It
+   * saves nothing on a dry run, or if there is an error or a conflict without a
+   * decision.
    */
   async importPolicies(
     policies: ParsedPolicy[],
-    options: PolicyChange & ImportDecisions & { dryRun: boolean },
+    options: PolicyChange &
+      ImportDecisions & {
+        dryRun: boolean;
+        frameworks?: ParsedFramework[];
+        frameworkDecisions?: ImportDecisions;
+      },
   ): Promise<PolicyImportResult> {
+    const { frameworks = [], frameworkDecisions = {} } = options;
     return this.write(async tx => {
-      const { planned, errors } = planImport({
+      const store = new FrameworkStore(tx);
+      const plan = planImport({
         policies,
         existing: await this.findExisting(
           tx,
@@ -330,25 +342,34 @@ export class PolicyStore {
         names: await this.listNames(tx),
         decisions: options,
       });
-      const summary = {
-        create: 0,
-        update: 0,
-        unchanged: 0,
-        kept: 0,
-        retired: 0,
-        conflict: 0,
-      };
-      planned.forEach(({ item }) => summary[item.action]++);
+      const frameworkPlan = planFrameworks({
+        frameworks,
+        existing: await store.findExisting(
+          tx,
+          frameworks.map(({ framework }) => framework.id),
+        ),
+        policyIdOf: plan.policyIdOf,
+        decisions: frameworkDecisions,
+      });
+      const errors = [...plan.errors, ...frameworkPlan.errors];
+      const items = plan.planned.map(({ item }) => item);
+      const frameworkItems = frameworkPlan.planned.map(({ item }) => item);
+      const summary = summarize(items);
+      const frameworkSummary = summarize(frameworkItems);
 
       const applied =
-        !options.dryRun && errors.length === 0 && summary.conflict === 0;
+        !options.dryRun &&
+        errors.length === 0 &&
+        summary.conflict + frameworkSummary.conflict === 0;
       if (applied) {
-        await this.applyImport(tx, planned, options);
+        await this.applyImport(tx, plan.planned, options);
+        await store.applyImport(tx, frameworkPlan.planned, options.authorRef);
       }
       return {
         applied,
         summary,
-        policies: planned.map(({ item }) => item),
+        policies: items,
+        frameworks: { summary: frameworkSummary, items: frameworkItems },
         errors,
       };
     });
@@ -471,7 +492,7 @@ export class PolicyStore {
     } catch (error) {
       if (isDatabaseConflictError(error)) {
         throw new ConflictError(
-          'Another policy was given the same ID or alias just now',
+          'Something else was given the same ID or alias just now',
         );
       }
       throw error;
@@ -607,6 +628,20 @@ export class PolicyStore {
       updatedAt: toIso(row.updated_at),
     }));
   }
+}
+
+/** Counts what happens to each. */
+function summarize(items: PolicyImportItem[]): PolicyImportSummary {
+  const summary = {
+    create: 0,
+    update: 0,
+    unchanged: 0,
+    kept: 0,
+    retired: 0,
+    conflict: 0,
+  };
+  items.forEach(({ action }) => summary[action]++);
+  return summary;
 }
 
 function contentColumns(content: PolicyContent) {

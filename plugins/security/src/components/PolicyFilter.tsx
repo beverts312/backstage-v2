@@ -3,20 +3,22 @@ import { Combobox } from '@backstage/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { securityApiRef } from '../api';
 import { useLoad } from '../useLoad';
+import { PolicyState } from '@beverts312/backstage-plugin-security-common';
 import { FILTER_STYLE } from './filters';
 
 const MAX_OPTIONS = 50;
 
-/**
- * Chooses an enabled policy, as only these have findings. There can be more
- * than a thousand, so the backend searches.
- */
-export function PolicyFilter(props: {
+/** Chooses a policy. There can be more than a thousand, so the backend searches. */
+export function PolicyPicker(props: {
+  label: string;
+  placeholder: string;
+  /** Only policies in these states. Has to be the same object each time. */
+  states: PolicyState[];
   /** The ID of a policy, or empty. */
   value: string;
-  onChange: (value: string) => void;
+  onChange: (value: string, name: string) => void;
 }) {
-  const { value, onChange } = props;
+  const { label: title, placeholder, states, value, onChange } = props;
   const securityApi = useApi(securityApiRef);
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
@@ -49,17 +51,17 @@ export function PolicyFilter(props: {
     useCallback(
       () =>
         securityApi.listPolicies({
-          state: ['enabled'],
+          state: states,
           limit: MAX_OPTIONS,
           ...(q && { q }),
         }),
-      [securityApi, q],
+      [securityApi, states, q],
     ),
   );
   return (
     <Combobox
-      label="Policy"
-      placeholder="All"
+      label={title}
+      placeholder={placeholder}
       style={FILTER_STYLE}
       search={{ mode: 'server' }}
       options={{
@@ -73,7 +75,7 @@ export function PolicyFilter(props: {
           setText(next);
           // The combobox doesn't do this by itself.
           if (!next && value) {
-            onChange('');
+            onChange('', '');
           }
         },
         loadingState: found.isLoading ? 'filtering' : 'idle',
@@ -82,8 +84,18 @@ export function PolicyFilter(props: {
       value={value ? { id: value, label } : null}
       onChange={option => {
         setPicked(option ?? undefined);
-        onChange(option?.id ?? '');
+        onChange(option?.id ?? '', option?.label ?? '');
       }}
     />
   );
 }
+
+const ENABLED: PolicyState[] = ['enabled'];
+
+/** For lists of findings, as only enabled policies have any. */
+export const PolicyFilter = (props: {
+  value: string;
+  onChange: (value: string) => void;
+}) => (
+  <PolicyPicker label="Policy" placeholder="All" states={ENABLED} {...props} />
+);

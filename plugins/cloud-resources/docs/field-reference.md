@@ -159,6 +159,12 @@ and it returns nothing for an invalid resource.
 
 The fields and their kinds are exported as `RESOURCE_EDGE_FIELDS`.
 
+For what no field says, such as a service that uses a database, set the
+catalog's own `spec.dependsOn`. Its references need a kind, as in
+`resource:default/orders-db`. Diagrams draw it as "Depends on", also from
+components, and draw a system's components as "Has part". See
+[Topology](../README.md#topology) for how the fields place a resource.
+
 ## Vendors
 
 | `vendor`     | Name         | Account is called   | Console link                                             |

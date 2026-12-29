@@ -160,6 +160,34 @@ describe('SecurityClient', () => {
     ]);
   });
 
+  it('reads, changes and deletes frameworks', async () => {
+    const { client, fetch } = setup(200, { items: [] });
+    await expect(client.listFrameworks()).resolves.toEqual([]);
+    await expect(client.listPolicyControls('a:b')).resolves.toEqual([]);
+    await client.getFrameworkPosture('FW');
+    const framework = { name: 'Example', description: '', controls: [] };
+    await client.updateFramework('FW', { framework, baseRevision: 1 });
+    await client.deleteFramework('FW', 2);
+    const calls = fetch.mock.calls.map(([url, init]) => [
+      init?.method,
+      url.replace('http://test/api/security', ''),
+    ]);
+    expect(calls).toEqual([
+      ['GET', '/frameworks'],
+      ['GET', '/policies/a%3Ab/controls'],
+      ['GET', '/frameworks/FW/posture'],
+      ['PUT', '/frameworks/FW'],
+      ['DELETE', '/frameworks/FW?baseRevision=2'],
+    ]);
+    const failing = setup(409, {
+      error: { name: 'ConflictError', message: 'No' },
+      response: { statusCode: 409 },
+    });
+    await expect(failing.client.deleteFramework('FW', 1)).rejects.toMatchObject(
+      { statusCode: 409 },
+    );
+  });
+
   it('throws the error of the backend', async () => {
     const { client } = setup(403, {
       error: { name: 'NotAllowedError', message: 'No' },

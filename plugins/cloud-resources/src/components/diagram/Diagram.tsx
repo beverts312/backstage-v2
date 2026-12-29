@@ -52,7 +52,10 @@ export interface DiagramProps {
   /** The id of the node to point out, such as the entity of the page. */
   rootId?: string;
   height?: number;
-  /** A small version, without the toolbar and legend. */
+  /**
+   * A small version, without the toolbar and legend, and without the details
+   * of what is pointed at, which would cover most of it.
+   */
   compact?: boolean;
 }
 
@@ -156,7 +159,9 @@ export function Diagram(props: DiagramProps) {
     (entry): entry is { item: DiagramNode; box: Box } =>
       entry.item.type === 'node',
   );
-  const activeNode = nodes.find(({ item }) => item.id === active);
+  const activeNode = compact
+    ? undefined
+    : nodes.find(({ item }) => item.id === active);
 
   const targetProps = (itemId: string, box: Box) => ({
     onActive: (isActive: boolean) =>
@@ -297,7 +302,9 @@ export function Diagram(props: DiagramProps) {
                 ]
                   .filter(Boolean)
                   .join(', ')}
-                describedBy={item.id === active ? `${id}-details` : undefined}
+                describedBy={
+                  item === activeNode?.item ? `${id}-details` : undefined
+                }
                 isCurrent={item.id === rootId}
                 {...targetProps(item.id, box)}
               >

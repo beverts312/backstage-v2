@@ -16,6 +16,11 @@ export interface VendorDefinition {
   icon: string;
   /** Vendor-specific names for resource types, e.g. `account` → "AWS account". */
   terms: Partial<Record<CloudResourceType, string>>;
+  /**
+   * The name for one resource, when its id says more than its type, e.g. "ECS
+   * cluster". `terms` has the name for the rest.
+   */
+  termFor?(externalId: string, type: CloudResourceType): string | undefined;
   /** A link to the resource in the vendor's console, when one can be built. */
   consoleUrl(externalId: string, type: CloudResourceType): string | undefined;
 }
@@ -54,6 +59,10 @@ const aws: VendorDefinition = {
     'container-service': 'ECS service',
     warehouse: 'Redshift cluster',
     filesystem: 'EFS file system',
+  },
+  termFor(externalId, type) {
+    const service = AWS_ARN.exec(externalId)?.[1];
+    return type === 'cluster' && service === 'ecs' ? 'ECS cluster' : undefined;
   },
   consoleUrl(externalId, type) {
     const match = AWS_ARN.exec(externalId);
@@ -245,13 +254,20 @@ export function getVendor(id: string): VendorDefinition {
 
 /**
  * The vendor's name for a resource type, e.g. "Google project" for an
- * `account` on `google`. Falls back to the plain type name.
+ * `account` on `google`. Falls back to the plain type name. Give the
+ * resource's `externalId` too, if it has one, to tell apart what a vendor has
+ * several of, such as ECS and EKS clusters.
  *
  * @public
  */
 export function getResourceTerm(
   vendor: string | undefined,
   type: CloudResourceType,
+  externalId?: string,
 ): string {
-  return (vendor && getVendor(vendor).terms[type]) || type;
+  if (!vendor) {
+    return type;
+  }
+  const { terms, termFor } = getVendor(vendor);
+  return (externalId && termFor?.(externalId, type)) || terms[type] || type;
 }

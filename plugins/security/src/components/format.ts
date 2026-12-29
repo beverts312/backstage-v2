@@ -1,5 +1,6 @@
 import {
   Compliance,
+  ControlStatus,
   ExemptionReason,
   ExemptionState,
   PolicySeverityCounts,
@@ -29,6 +30,19 @@ export const STATUSES: Record<PolicyStatus, { label: string; color: Color }> = {
   'not-evaluated': { label: 'Not evaluated', color: 'secondary' },
   exempt: { label: 'Exempt', color: 'info' },
   pass: { label: 'Passes', color: 'success' },
+};
+
+/** In the order they are shown. Only the last one is good news. */
+export const CONTROL_STATUSES: Record<
+  ControlStatus,
+  { label: string; color: Color }
+> = {
+  failing: { label: 'Failing', color: 'danger' },
+  incomplete: { label: 'Not fully checked', color: 'warning' },
+  'not-evaluated': { label: 'Not evaluated', color: 'warning' },
+  'not-covered': { label: 'Not covered', color: 'warning' },
+  'not-applicable': { label: 'Nothing to check', color: 'secondary' },
+  passing: { label: 'Passing', color: 'success' },
 };
 
 export const SEVERITIES: Record<

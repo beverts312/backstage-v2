@@ -53,6 +53,22 @@ describe('getResourceTerm', () => {
     expect(getResourceTerm('google', 'function')).toBe('Cloud Run function');
   });
 
+  it('tells ECS and EKS clusters apart by their ARN', () => {
+    const arn = (service: string) =>
+      `arn:aws:${service}:us-east-1:123456789012:cluster/prod`;
+    expect(getResourceTerm('aws', 'cluster', arn('ecs'))).toBe('ECS cluster');
+    expect(getResourceTerm('aws', 'cluster', arn('eks'))).toBe('EKS cluster');
+    expect(getResourceTerm('aws', 'cluster', 'prod')).toBe('EKS cluster');
+    expect(getResourceTerm('aws', 'cluster')).toBe('EKS cluster');
+    // Only the cluster itself, not what else ECS has.
+    expect(getResourceTerm('aws', 'container-service', arn('ecs'))).toBe(
+      'ECS service',
+    );
+    expect(getResourceTerm('google', 'cluster', arn('ecs'))).toBe(
+      'GKE cluster',
+    );
+  });
+
   it('falls back to the type name', () => {
     expect(getResourceTerm(undefined, 'dns-zone')).toBe('dns-zone');
     expect(getResourceTerm('unknown', 'vm')).toBe('vm');

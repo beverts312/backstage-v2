@@ -5,6 +5,7 @@ import {
   PolicyTarget,
 } from '@beverts312/backstage-plugin-security-common';
 import { EntityStore } from '../database/EntityStore';
+import { FrameworkStore } from '../database/FrameworkStore';
 import { applyDatabaseMigrations } from '../database/migrations';
 import { PolicyStore } from '../database/PolicyStore';
 import { ListFindingsOptions, PostureStore } from '../database/PostureStore';
@@ -143,10 +144,131 @@ describe('PostureService', () => {
         ),
       };
     };
-    return { addPolicy, cve, list, policies, report, service, sync };
+    const frameworks = new FrameworkStore(knex);
+    return {
+      addPolicy,
+      cve,
+      frameworks,
+      list,
+      policies,
+      report,
+      service,
+      sync,
+    };
   }
 
   describe.each(databases.eachSupportedId())('on %s', databaseId => {
+    it('has the status of each control, of what the caller may see', async () => {
+      const { addPolicy, frameworks, policies, report, service } = await setUp(
+        databaseId,
+      );
+      await addPolicy('ENCRYPTED', [{ kind: 'Resource', type: 'database' }]);
+      await addPolicy('NO_SUCH', [{ kind: 'API' }]);
+      const controls = Object.entries({
+        '1': ['CODE'],
+        '2': ['BACKUPS'],
+        '3': ['DRAFT'],
+        '4': [],
+        '5': ['ENCRYPTED'],
+        '6': ['NO_SUCH'],
+        // One of the policies isn't used, or has nothing to apply to.
+        '7': ['CODE', 'DRAFT', 'NO_SUCH'],
+        '10': ['CODE', 'BACKUPS'],
+      }).map(([id, names]) => ({
+        id,
+        name: id,
+        description: '',
+        policies: names,
+      }));
+      const authorRef = 'user:default/admin';
+      await frameworks.createFramework('FW', {
+        authorRef,
+        content: { name: 'FW', description: '', controls },
+      });
+      const statuses = async (access: SecurityEntityAccess = 'all') => {
+        const [mapping] = await frameworks.listMappings('FW');
+        const posture = await service.getFramework(mapping, access);
+        return posture.controls.map(c => `${c.controlId} ${c.status}`);
+      };
+      expect(await statuses()).toEqual([
+        '1 not-evaluated',
+        '2 not-evaluated',
+        '3 not-covered',
+        '4 not-covered',
+        '5 not-evaluated',
+        '6 not-applicable',
+        '7 not-evaluated',
+        '10 not-evaluated',
+      ]);
+
+      await report(API, { CODE: 'pass' });
+      expect((await statuses())[0]).toBe('1 incomplete');
+      await report(WORKER, { CODE: 'pass' });
+      await report(DB, { BACKUPS: 'fail' });
+      expect(await statuses()).toEqual([
+        '1 passing',
+        '2 failing',
+        '3 not-covered',
+        '4 not-covered',
+        '5 not-evaluated',
+        '6 not-applicable',
+        '7 passing',
+        '10 failing',
+      ]);
+
+      // Developers may not see the database, nor that it fails.
+      expect(await statuses(asDev)).toEqual([
+        '1 passing',
+        '2 not-applicable',
+        '3 not-covered',
+        '4 not-covered',
+        '5 not-applicable',
+        '6 not-applicable',
+        '7 passing',
+        '10 passing',
+      ]);
+      const mappings = await frameworks.listMappings();
+      expect(await service.listFrameworks(mappings, 'all')).toEqual({
+        isLimited: false,
+        items: [
+          {
+            frameworkId: 'FW',
+            controls: {
+              passing: 2,
+              failing: 2,
+              incomplete: 0,
+              notEvaluated: 1,
+              notCovered: 2,
+              notApplicable: 1,
+            },
+          },
+        ],
+      });
+      const dev = await service.listFrameworks(mappings, asDev);
+      expect(dev).toMatchObject({
+        isLimited: true,
+        items: [{ controls: { failing: 0, notApplicable: 3 } }],
+      });
+      const posture = await service.getFramework(mappings[0], 'all');
+      expect(posture.policies.map(({ policyId }) => policyId)).toEqual([
+        'BACKUPS',
+        'CODE',
+        'ENCRYPTED',
+        'NO_SUCH',
+      ]);
+      expect(posture.policies[1].entities.pass).toBe(2);
+
+      await policies.changeState('BACKUPS', {
+        state: 'disabled',
+        baseRevision: 2,
+        authorRef,
+      });
+      expect((await statuses())[1]).toBe('2 not-covered');
+      expect(await frameworks.listFrameworks()).toMatchObject([
+        { controlCount: 8, coveredCount: 5 },
+      ]);
+    });
+
     it('has every applicable policy of an entity, and no other', async () => {
       const { cve, report, service } = await setUp(databaseId);
       await report(DB, { BACKUPS: 'fail', DRAFT: 'fail', CODE: 'fail' });

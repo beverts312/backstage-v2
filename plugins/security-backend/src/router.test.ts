@@ -4,10 +4,7 @@ import {
   startTestBackend,
 } from '@backstage/backend-test-utils';
 import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
-import {
-  AuthorizePermissionRequest,
-  AuthorizeResult,
-} from '@backstage/plugin-permission-common';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import {
   DefaultApiClient,
   PolicyContent,
@@ -48,14 +45,17 @@ async function start(
       },
     })),
   });
-  const permissions = mockServices.permissions.mock({
-    authorize: jest.fn(async (requests: AuthorizePermissionRequest[]) =>
+  const decide = jest.fn(
+    async (requests: Array<{ permission: { name: string } }>) =>
       requests.map(r => ({
         result: allowed.includes(r.permission.name)
           ? AuthorizeResult.ALLOW
           : AuthorizeResult.DENY,
       })),
-    ) as any,
+  );
+  const permissions = mockServices.permissions.mock({
+    authorize: decide as any,
+    authorizeConditional: decide as any,
   });
   const { server } = await startTestBackend({
     features: [
@@ -72,6 +72,8 @@ async function start(
       request(server).post(path).set('Authorization', authorization).send(body),
     put: (path: string, body: object) =>
       request(server).put(path).set('Authorization', authorization).send(body),
+    delete: (path: string) =>
+      request(server).delete(path).set('Authorization', authorization),
   });
   return {
     server,
@@ -312,6 +314,17 @@ describe('policy import', () => {
       policies: [
         { id: 'DB_01', name: content.name, action: 'create', changes: [] },
       ],
+      frameworks: {
+        summary: {
+          create: 0,
+          update: 0,
+          unchanged: 0,
+          kept: 0,
+          retired: 0,
+          conflict: 0,
+        },
+        items: [],
+      },
       errors: [],
     });
     expect(events).toEqual([]);
@@ -348,6 +361,54 @@ describe('policy import', () => {
     await user.get(`${POLICIES}/DB_01`).expect(404);
   });
 
+  it('imports frameworks, and takes decisions about them', async () => {
+    const { user, events } = await start();
+    const bundleWith = (name: string) =>
+      JSON.stringify({
+        version: 1,
+        policies: [{ ...content, id: 'DB_01' }],
+        frameworks: [
+          { id: 'FW', name, controls: [{ id: '1', name: 'Backups' }] },
+        ],
+      });
+    const first = await user
+      .post(IMPORT, { bundle: bundleWith('One') })
+      .expect(200);
+    expect(first.body).toMatchObject({
+      applied: true,
+      frameworks: { summary: { create: 1 } },
+    });
+    expect(events[0].meta).toMatchObject({
+      frameworks: 1,
+      frameworksCreated: 1,
+      frameworksUpdated: 0,
+    });
+
+    await user
+      .put('/api/security/frameworks/FW', {
+        framework: { name: 'Mine', description: '', controls: [] },
+        baseRevision: 1,
+      })
+      .expect(200);
+    const again = await user.post(IMPORT, { bundle: bundleWith('Two') });
+    expect(again.body).toMatchObject({
+      applied: false,
+      frameworks: { items: [{ conflict: { revision: 2 } }] },
+    });
+    const kept = await user.post(IMPORT, {
+      bundle: bundleWith('Two'),
+      keepFrameworks: ['FW'],
+    });
+    expect(kept.body.applied).toBe(true);
+    const overwritten = await user.post(IMPORT, {
+      bundle: bundleWith('Two'),
+      overwriteFrameworks: [{ id: 'FW', revision: 2 }],
+    });
+    expect(overwritten.body.applied).toBe(true);
+    const got = await user.get('/api/security/frameworks/FW').expect(200);
+    expect(got.body.name).toBe('Two');
+  });
+
   it('takes bundles that are larger than other requests', async () => {
     const { user } = await start();
     const policies = Array.from({ length: 150 }, (_, i) => ({
@@ -369,5 +430,120 @@ describe('policy import', () => {
     const admin = await start();
     await admin.service.post(IMPORT, { bundle }).expect(403);
     await admin.nobody.post(IMPORT, { bundle }).expect(401);
+  });
+});
+
+describe('framework routes', () => {
+  const FRAMEWORKS = '/api/security/frameworks';
+  const framework = {
+    name: 'Example',
+    version: '1',
+    description: '',
+    controls: [
+      { id: 'A.1', name: 'Backups', description: '', policies: ['ckv_133'] },
+      { id: 'A.2', name: 'Offices', description: '', policies: [] },
+    ],
+  };
+  const body = { id: 'FW', framework };
+
+  it('creates, edits and deletes a framework, and audits each', async () => {
+    const { user, events } = await start();
+    await user.post(POLICIES, { id: 'DB_01', policy: content }).expect(201);
+    const created = await user.post(FRAMEWORKS, body).expect(201);
+    expect(created.body).toMatchObject({
+      id: 'FW',
+      revision: 1,
+      createdBy: ALICE,
+      controls: [
+        { id: 'A.1', policies: [{ id: 'DB_01', state: 'draft' }] },
+        { id: 'A.2', policies: [] },
+      ],
+    });
+    await user.post(FRAMEWORKS, { ...body, id: 'fw' }).expect(409);
+
+    const controls = await user.get(`${POLICIES}/DB_01/controls`).expect(200);
+    expect(controls.body.items).toEqual([
+      {
+        frameworkId: 'FW',
+        frameworkName: 'Example',
+        frameworkVersion: '1',
+        controlId: 'A.1',
+        controlName: 'Backups',
+      },
+    ]);
+
+    const change = {
+      framework: { ...framework, name: 'New' },
+      baseRevision: 1,
+    };
+    await user.put(`${FRAMEWORKS}/fw`, change).expect(200);
+    await user.put(`${FRAMEWORKS}/fw`, change).expect(409);
+    const list = await user.get(FRAMEWORKS).expect(200);
+    expect(list.body.items).toMatchObject([
+      { name: 'New', controlCount: 2, coveredCount: 0, revision: 2 },
+    ]);
+
+    await user.delete(`${FRAMEWORKS}/FW?baseRevision=1`).expect(409);
+    await user.delete(`${FRAMEWORKS}/FW?baseRevision=2`).expect(204);
+    await user.get(`${FRAMEWORKS}/FW`).expect(404);
+    await user.get(`${POLICIES}/DB_01`).expect(200);
+    expect(events.map(e => `${e.eventId} ${e.outcome}`)).toEqual([
+      'policy-create success',
+      'framework-create success',
+      'framework-create fail',
+      'framework-update success',
+      'framework-update fail',
+      'framework-delete fail',
+      'framework-delete success',
+    ]);
+  });
+
+  it('refuses what is not valid', async () => {
+    const { user } = await start();
+    const { status, body: unknown } = await user.post(FRAMEWORKS, body);
+    expect(status).toBe(400);
+    expect(unknown.error.message).toBe("There is no policy 'ckv_133'");
+    const [, control] = framework.controls;
+    const twice = { ...framework, controls: [control, control] };
+    await user.post(FRAMEWORKS, { id: 'FW', framework: twice }).expect(400);
+    await user.delete(`${FRAMEWORKS}/FW`).expect(400);
+    const list = await user.get(FRAMEWORKS).expect(200);
+    expect(list.body.items).toEqual([]);
+  });
+
+  it('takes a large framework', async () => {
+    const { user } = await start();
+    const controls = Array.from({ length: 2000 }, (_, i) => ({
+      id: `C-${i}`,
+      name: 'x'.repeat(200),
+      description: '',
+      policies: [],
+    }));
+    const { body: created } = await user
+      .post(FRAMEWORKS, { id: 'BIG', framework: { ...framework, controls } })
+      .expect(201);
+    expect(created.controls).toHaveLength(2000);
+  });
+
+  it('shows definitions to readers, but only admins change them', async () => {
+    const { user } = await start(['security.policy.read']);
+    await user.get(FRAMEWORKS).expect(200);
+    await user.get(`${FRAMEWORKS}/FW`).expect(404);
+    await user.post(FRAMEWORKS, body).expect(403);
+    await user
+      .put(`${FRAMEWORKS}/FW`, { framework, baseRevision: 1 })
+      .expect(403);
+    await user.delete(`${FRAMEWORKS}/FW?baseRevision=1`).expect(403);
+    // How they do needs the permission for findings.
+    await user.get('/api/security/framework-postures').expect(403);
+    await user.get(`${FRAMEWORKS}/FW/posture`).expect(403);
+
+    const admin = await start();
+    await admin.service.post(FRAMEWORKS, body).expect(403);
+    await admin.nobody.get(FRAMEWORKS).expect(401);
+    const other = await start([]);
+    await other.user.get(FRAMEWORKS).expect(403);
+    await other.user.get(`${FRAMEWORKS}/FW`).expect(403);
+    await other.user.get(`${POLICIES}/DB_01/controls`).expect(403);
   });
 });
