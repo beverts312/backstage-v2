@@ -19,17 +19,14 @@ import {
 } from '@beverts312/backstage-plugin-places-common';
 import { ReactNode } from 'react';
 import useAsync from 'react-use/lib/useAsync';
-import {
-  BuildingContents,
-  getBuildingContents,
-  getRoomContents,
-} from '../../api';
-import { FloorPlanProps } from '../FloorPlan';
+import { getBuildingContents, getBuildingOf, getRoomContents } from '../../api';
 import { InvalidPlace } from '../InvalidPlace';
 import { PlanExtensions, PlanWithList } from './PlanWithList';
 import { Switch } from './Switch';
 import { useAllowedLayers } from './useAllowedLayers';
+import { use3d } from './use3d';
 import { useUrlState } from './useUrlState';
+import { getRoomModel, getViews } from './views';
 
 /**
  * How the URL names a room of a building: by its name, with the namespace if it
@@ -41,47 +38,6 @@ function roomParamOf(ref: string, building: Entity): string {
   return namespace === own.toLocaleLowerCase('en-US')
     ? name
     : `${namespace}/${name}`;
-}
-
-/** One of the plans of a building. */
-interface BuildingView
-  extends Pick<FloorPlanProps, 'items' | 'rooms' | 'building'> {
-  id: string;
-  title: string;
-}
-
-/**
- * Each floor with what is on none, and what is outdoors. Outdoors is apart, so
- * that a large yard doesn't make the floors small.
- */
-function getViews(contents: BuildingContents, title: string): BuildingView[] {
-  const { floors, elsewhere, outdoors } = contents;
-  const views = floors.map(({ rooms, items, ...floor }) => ({
-    ...floor,
-    rooms: [...rooms, ...elsewhere.rooms],
-    items: [...items, ...elsewhere.items],
-  }));
-  if (!outdoors) {
-    return views;
-  }
-  if (!views.length && (elsewhere.rooms.length || elsewhere.items.length)) {
-    views.push({ id: 'indoors', title: 'Indoors', ...elsewhere });
-  }
-  // A floor can have the same ID, and had it first.
-  const taken = new Set(views.map(view => view.id));
-  let id = 'outdoors';
-  while (taken.has(id)) {
-    id = `${id}-`;
-  }
-  return [
-    ...views,
-    {
-      id,
-      title: 'Outdoors',
-      rooms: outdoors.places,
-      building: { title, outlines: outdoors.building },
-    },
-  ];
 }
 
 function Loaded<T>(props: {
@@ -121,17 +77,28 @@ function BuildingPlan(props: {
   const catalogApi = useApi(catalogApiRef);
   const hrefOf = useEntityRefLink();
   const url = useUrlState();
-  const state = useAsync(
-    () => getBuildingContents(catalogApi, entity, spec, hrefOf),
-    [catalogApi, entity, hrefOf],
-  );
   const title = entityPresentationSnapshot(entity).primaryTitle;
+  const state = useAsync(async () => {
+    const contents = await getBuildingContents(
+      catalogApi,
+      entity,
+      spec,
+      hrefOf,
+    );
+    // Once, as the 3D view is made again for another model.
+    return { ...contents, views: getViews(contents, title) };
+  }, [catalogApi, entity, hrefOf]);
+  const choice = use3d(
+    Boolean(state.value?.views.some(({ model }) => model !== undefined)),
+  );
 
   return (
     <Loaded state={state}>
       {contents => {
         const { elsewhere, misplaced } = contents;
-        const views = getViews(contents, title);
+        const views = contents.views.filter(
+          ({ isOnly3d }) => !isOnly3d || !choice.problem,
+        );
         const roomParam = url.get('room');
         const isSelected = ({ ref }: { ref: string }) =>
           roomParam !== undefined && roomParamOf(ref, entity) === roomParam;
@@ -172,6 +139,10 @@ function BuildingPlan(props: {
               rooms={rooms}
               items={view ? view.items : elsewhere.items}
               building={view?.building}
+              model={view?.model}
+              isOnly3d={view?.isOnly3d}
+              leftOut={view?.leftOut}
+              choice={choice}
               {...extensions}
               selection={{
                 selected: rooms.find(isSelected)?.ref,
@@ -199,14 +170,31 @@ function RoomPlan(props: {
   const { entity, spec, extensions } = props;
   const catalogApi = useApi(catalogApiRef);
   const hrefOf = useEntityRefLink();
-  const state = useAsync(
-    () => getRoomContents(catalogApi, entity, spec, hrefOf),
-    [catalogApi, entity, hrefOf],
-  );
+  const state = useAsync(async () => {
+    const [room, building] = await Promise.all([
+      getRoomContents(catalogApi, entity, spec, hrefOf),
+      // For its height and units. The plan works without them.
+      spec.type === 'room' && spec.outline
+        ? getBuildingOf(catalogApi, spec).catch(() => undefined)
+        : undefined,
+    ]);
+    return {
+      room,
+      model:
+        spec.type === 'room' ? getRoomModel(room, spec, building) : undefined,
+    };
+  }, [catalogApi, entity, hrefOf]);
+  const choice = use3d(state.value?.model !== undefined);
   return (
     <Loaded state={state}>
-      {room => (
-        <PlanWithList label={room.title} rooms={[room]} {...extensions} />
+      {({ room, model }) => (
+        <PlanWithList
+          label={room.title}
+          rooms={[room]}
+          model={model}
+          choice={choice}
+          {...extensions}
+        />
       )}
     </Loaded>
   );

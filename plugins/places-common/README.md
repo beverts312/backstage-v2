@@ -63,8 +63,8 @@ or under the building, which is drawn on top.
 ### Heights
 
 Heights are optional, and in the building's units. They have to be above zero, and
-don't change the plan. They are for a 3D view of the building, which isn't there
-yet.
+don't change the 2D plan. With them, [places](../places/README.md#3d) can show a floor
+in 3D.
 
 A floor's `height` is from its floor to its ceiling. Its `elevation` is how high its
 floor is above a zero height that you choose for the building:

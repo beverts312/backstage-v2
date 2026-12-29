@@ -14,8 +14,10 @@ import {
   PLACE_KIND,
   PlaceItem,
   PlaceSpec,
+  PlaceUnits,
   Point,
   RoomSpec,
+  getFloorElevations,
   getPlaceSpec,
   isPlace,
 } from '@beverts312/backstage-plugin-places-common';
@@ -35,14 +37,25 @@ export interface PlanContents {
   items: FloorPlanItem[];
 }
 
+/** A floor of a building, and what is on it. */
+export interface FloorContents extends PlanContents {
+  id: string;
+  title: string;
+  height?: number;
+  /** Also if the building doesn't say, unless it can't be told. */
+  elevation?: number;
+}
+
 export interface BuildingContents {
+  units: PlaceUnits;
   /** From bottom to top. */
-  floors: (PlanContents & { id: string; title: string })[];
+  floors: FloorContents[];
   /** What isn't on a floor of the building. None of it can be drawn. */
   elsewhere: PlanContents;
   /** What is around the building, if anything is. */
   outdoors?: {
-    places: FloorPlanRoom[];
+    /** With the ID of the floor that each is level with. */
+    places: (FloorPlanRoom & { floor?: string })[];
     /** The rooms of the floors that the places are level with. */
     building: Point[][];
   };
@@ -122,7 +135,7 @@ const toPlanRoom = (
   outline: spec.outline,
   ...(spec.type === 'outdoor'
     ? { isOutdoor: true }
-    : { openings: spec.openings }),
+    : { openings: spec.openings, height: spec.height }),
 });
 
 /** The shape of the building around which outdoor places are drawn. */
@@ -246,16 +259,23 @@ export async function getBuildingContents(
     ),
   });
 
+  const elevations = getFloorElevations(spec.floors);
   return {
-    floors: spec.floors.map(({ id, title }) => ({
+    units: spec.units,
+    floors: spec.floors.map(({ id, title, height }) => ({
       id,
       title: title ?? id,
+      height,
+      elevation: elevations.get(id),
       ...onFloor(id),
     })),
     elsewhere: onFloor(undefined),
     outdoors: outdoors.length
       ? {
-          places: outdoors.map(describePart),
+          places: outdoors.map(place => ({
+            ...describePart(place),
+            floor: actualFloorOf(place),
+          })),
           building: getShape({
             rooms,
             outdoors: outdoors.filter(
@@ -296,6 +316,15 @@ export async function getRoomContents(
     href: undefined,
     items: describe(contents),
   };
+}
+
+/** The building of a room. Makes one request. */
+export async function getBuildingOf(
+  catalogApi: CatalogApi,
+  { parent }: RoomSpec,
+): Promise<BuildingSpec | undefined> {
+  const spec = (await getPlaces(catalogApi, [parent])).get(parent)?.spec;
+  return spec?.type === 'building' ? spec : undefined;
 }
 
 const placesOf = (entity: Entity) =>

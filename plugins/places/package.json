@@ -53,7 +53,8 @@
     "@beverts312/backstage-plugin-places-common": "workspace:^",
     "@beverts312/backstage-plugin-places-react": "workspace:^",
     "@remixicon/react": "^4.6.0",
-    "react-use": "^17.6.1"
+    "react-use": "^17.6.1",
+    "three": "^0.188.0"
   },
   "peerDependencies": {
     "react": "^18.0.0",
@@ -69,6 +70,7 @@
     "@testing-library/jest-dom": "^6.0.0",
     "@testing-library/react": "^16.0.0",
     "@testing-library/user-event": "^14.0.0",
+    "@types/three": "^0.188.0",
     "react": "^18.0.0",
     "react-router-dom": "^6.30.2"
   },

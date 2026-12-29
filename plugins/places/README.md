@@ -15,6 +15,12 @@ come from
   A building's has a switch for the floor, and `?floor=<id>` in the URL opens
   one.
 
+**In 3D**, a floor with [heights](#measuring-heights) can be turned and looked into, and
+all floors can be shown on top of each other. It comes first where there are heights, and
+**2D** is a click away.
+
+![The floors of a house and its back yard in 3D](https://raw.githubusercontent.com/beverts312/backstage-v2/main/plugins/places/docs/3d.png)
+
 **Outdoor places**, such as a front or back yard, are beside the floors of their
 building under **Outdoors**. They are drawn around its shape, and otherwise work
 as rooms do. `?floor=outdoors` in the URL opens it. They aren't counted in the
@@ -140,8 +146,8 @@ the plan.
 
 ### Measuring heights
 
-Heights are for a 3D view, which isn't there yet. They don't change the plan, and
-everything works without them.
+A floor with a `height` and at least one outline can be shown in 3D. Heights don't change
+the 2D plan, and everything else works without them.
 
 ```yaml
 # In the building
@@ -263,7 +269,44 @@ Items too close together to click are moved apart, with a line to where they
 are. Zooming in puts them back. On a floor, a room too small for its items shows
 how many it has instead, until zoomed in on.
 
-## Zooming and panning
+## 3D
+
+Which views there are depends on what is known of a floor:
+
+| Known of the floor         | Views  |
+| -------------------------- | ------ |
+| Outlines, and its `height` | 3D, 2D |
+| Outlines                   | 2D     |
+| Neither                    | Tiles  |
+
+- **`?view=3d` or `?view=2d`** in the URL opens one. Otherwise it is the last one
+  chosen in the browser, or else 3D. The floor and room stay the same.
+- **All floors** has every floor that has a height on top of each other, with what is
+  outdoors around them. What can't be shown is named below it. `?floor=all` in the URL
+  opens it. It is there if at least two floors can be shown.
+- **Outdoors** has the floor that a place is level with, so it needs the height of that.
+- **A room's own page** has it in 3D if it or its floor has a height.
+- **Layers** only show in 2D for now, and in the list. Turning one on shows 2D.
+- **Without WebGL**, or if it stops working, 2D is shown and says why.
+
+Walls can be seen through. Doors and windows all have the same usual height, as the
+model doesn't say. Something with a `size` is a low box.
+
+|      | Mouse                               | Touch                           |
+| ---- | ----------------------------------- | ------------------------------- |
+| Turn | Drag                                | Drag sideways, and then any way |
+| Move | Drag with Shift or the right button | Drag with two fingers           |
+| Zoom | Ctrl or Cmd with the wheel          | Pinch                           |
+
+There are buttons for all of these too. One switches the arrows, and what dragging does,
+from turning to moving. Screen readers and keyboards have the list beside it, which has
+links to everything that is in 3D.
+
+It is drawn with [three.js](https://threejs.org), which is only downloaded when 3D is
+first shown: about 150 kB compressed, with the code of the view. It draws only when
+something changes, and frees the graphics memory when it is closed.
+
+## Zooming and panning in 2D
 
 |      | Mouse                      | Touch            | Keyboard         |
 | ---- | -------------------------- | ---------------- | ---------------- |
@@ -276,7 +319,7 @@ sight brings it into view.
 ## Development
 
 Run `yarn start` in this package for a page of example plans, which needs no
-backend. Its entity pages have two example layers and a room section. For the entity pages, also run `yarn start` in `packages/dev-backend`,
+backend, and `/large-building` for one in 3D with 50 rooms and 500 things. Its entity pages have two example layers and a room section. For the entity pages, also run `yarn start` in `packages/dev-backend`,
 and open `/catalog/default/place/example-house`.
 
 The e2e tests use the example house, and also run in CI. To run only them, from the

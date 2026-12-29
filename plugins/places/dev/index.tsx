@@ -26,10 +26,19 @@ const examples = createFrontendPlugin({
         loader: () => import('./ExamplesPage').then(m => <m.ExamplesPage />),
       },
     }),
+    PageBlueprint.make({
+      name: 'large-building',
+      params: {
+        path: '/large-building',
+        title: 'Large building',
+        loader: () =>
+          import('./LargeBuildingPage').then(m => <m.LargeBuildingPage />),
+      },
+    }),
   ],
 });
 
-// / has examples of the components. For the entity pages, run `yarn start` in
+// / has examples of the components, and /large-building one in 3D. For the entity pages, run `yarn start` in
 // packages/dev-backend alongside, and open
 // /catalog/default/place/example-house.
 createDevApp({ features: [plugin, catalogPlugin, examples] });

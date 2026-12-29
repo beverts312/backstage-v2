@@ -28,6 +28,8 @@ export interface FloorPlanRoom {
   /** The corners, in the floor's coordinates. Without it, it isn't drawn. */
   outline?: Point[];
   openings?: Opening[];
+  /** From its floor to its ceiling, if not that of its floor. */
+  height?: number;
   /** Whether it is outside, so without walls. */
   isOutdoor?: boolean;
   /** Their positions are from the top left corner of the room. */
