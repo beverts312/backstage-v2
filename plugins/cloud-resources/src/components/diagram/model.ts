@@ -34,6 +34,8 @@ export interface DiagramGroup {
   detail?: string;
   /** Set if the group is a resource itself, which the label then links to. */
   ref?: string;
+  /** Groups with a lower one go to the left of others at the same level. */
+  order?: number;
   items: DiagramItem[];
 }
 

@@ -94,6 +94,29 @@ describe('layoutDiagram', () => {
     expect(nodes.every(node => contains(boxes.get('g')!, node))).toBe(true);
   });
 
+  it('puts groups in their order, whatever way the edges go', async () => {
+    const { boxes, routes } = await layoutDiagram({
+      items: [
+        { id: 'last', order: 5, items: [{ id: 'a' }] },
+        { id: 'first', order: 0, items: [{ id: 'b' }] },
+        { id: 'middle', order: 2, items: [{ id: 'c' }, { id: 'd' }] },
+        { id: 'empty', order: 7, items: [] },
+      ],
+      edges: [
+        ['a', 'b'],
+        ['c', 'b'],
+        ['c', 'd'],
+        ['a', 'c'],
+      ],
+    });
+    const box = (id: string) => boxes.get(id)!;
+    const right = (id: string) => box(id).x + box(id).width;
+    expect(right('first')).toBeLessThan(box('middle').x);
+    expect(right('middle')).toBeLessThan(box('last').x);
+    expect(right('last')).toBeLessThan(box('empty').x);
+    expect(routes.every(Boolean)).toBe(true);
+  });
+
   it('has nothing to lay out for an empty diagram', async () => {
     const { boxes, routes } = await layoutDiagram({ items: [], edges: [] });
     expect(boxes.size).toBe(0);

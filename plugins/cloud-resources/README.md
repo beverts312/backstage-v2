@@ -82,10 +82,32 @@ Where a resource goes depends on its fields:
 - A `container-service` without a network of its own goes where its `cluster` is.
 - The rest goes in **Not in a network**, in its account.
 
-Filter by vendor, region or environment, and pick which connections to show. Zoom
+Filter by vendor, region or environment. At most 200 resources are shown.
+
+## System diagram
+
+![The diagram of a function: the API and queues in front of it, and the components that use those](https://raw.githubusercontent.com/beverts312/backstage-v2/main/plugins/cloud-resources/docs/diagram.png)
+
+`entity-content:cloud-resources/diagram` is a **Diagram** tab on cloud resources,
+and on systems and components that may use some. It follows traffic, events and
+dependencies from the entity, and puts what it finds in layers: ingress, systems
+and components, compute, messaging, data and security.
+
+- Pick how many steps to go from the entity.
+- Security resources, such as keys and identities, are only counted until you turn
+  on **Show security resources**.
+- Accounts, networks and subnets are left out, as the topology shows them.
+- A shared key or network isn't followed to everything else that uses it.
+
+The tab also shows on a system whose components turn out to use no cloud
+resources, and then says so. Whether to show a tab is decided from the entity
+alone, which doesn't have what its components use.
+
+## Using a diagram
+
+Pick which connections to show, and point at a resource for its details. Zoom
 with the buttons, by pinching, with Ctrl or Cmd and the wheel, or with + and -.
-Everything is also there as a list, and can be downloaded as SVG or PNG. At most
-200 resources are shown.
+Everything is also there as a list, and can be downloaded as SVG or PNG.
 
 See [how diagrams are drawn](docs/diagram-rendering.md) for why it works this way.
 
