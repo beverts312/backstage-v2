@@ -205,8 +205,13 @@ test.describe('cloud resources', () => {
       topology.getByRole('link', { name: /^ci-runner,/ }),
     ).toHaveCount(0);
 
-    await topology.getByRole('link', { name: /^storefront-ecs,/ }).click();
+    await topology
+      .getByRole('link', { name: /^storefront-ecs, ECS cluster/ })
+      .click();
     await expect(page).toHaveURL(/\/resource\/storefront-ecs$/);
+    await expect(
+      page.getByRole('definition').filter({ hasText: 'ECS cluster' }),
+    ).toBeVisible();
   });
 
   test('the diagram of a system goes from DNS to data', async ({ page }) => {
