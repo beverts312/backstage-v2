@@ -3,7 +3,8 @@
 Adds the `MediaAsset` kind, for audio, video and images, to the Backstage catalog. An
 asset has one or more files, such as an original, a proxy and a thumbnail.
 
-Assets are YAML in the catalog. To browse and play them, add [media](../media/README.md) and
+Assets are YAML in the catalog, and their files are in
+[stores](../media-node/README.md#configuration). To browse and play them, add [media](../media/README.md) and
 [media-backend](../media-backend/README.md).
 
 ## Installation

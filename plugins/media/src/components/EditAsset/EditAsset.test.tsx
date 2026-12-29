@@ -38,7 +38,7 @@ const INFO = {
   isEditable: true as const,
   version: 'v1',
   canShare: true,
-  source: 'nas: film/asset.yaml',
+  source: 'acme/catalog: media/film.yaml',
   details: { title: 'Film', tags: ['drone'], system: 'system:default/summer' },
   sharing: {
     owner: 'group:default/studio',
@@ -142,7 +142,7 @@ describe('EditAssetButton', () => {
   it('saves everything as it is in the form, and waits for the catalog', async () => {
     await render();
     await openForm();
-    expect(screen.getByText('nas: film/asset.yaml')).toBeVisible();
+    expect(screen.getByText('acme/catalog: media/film.yaml')).toBeVisible();
     await type('Title', 'New title');
     await type('Tags', 'drone, , sea');
     await choose(/System/, 'None');

@@ -18,7 +18,7 @@ Without a policy, everyone who is signed in can load every file.
 
 ## Configuration
 
-The stores are in `media.stores`; see
+The stores are in `media.stores`, or are buckets in the catalog; see
 [media-node](../media-node/README.md#configuration).
 
 ```yaml
@@ -66,6 +66,10 @@ backend:
     img-src:
       ["'self'", 'data:', 'https://acme-media.s3.eu-central-1.wasabisys.com']
 ```
+
+For [buckets in the catalog](../media-node/README.md#buckets-in-the-catalog),
+`https://storage.googleapis.com` is for all on Google Cloud, and
+`https://*.s3.us-east-1.amazonaws.com` for all in one AWS region.
 
 ## API
 

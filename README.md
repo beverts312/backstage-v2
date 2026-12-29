@@ -62,10 +62,10 @@ yarn start
   [plugins/storage](plugins/storage/README.md), and
   [docs/storage-browser.md](docs/storage-browser.md) to set it up in production.
 - **Media** (`/media`): audio, video and images in the catalog, with their files in
-  object storage or a mounted folder. Browse them by thumbnail, and play them on their
-  pages. Each asset can say who may see it. Assets are added as YAML,
-  and edited on their pages. See [plugins/media](plugins/media/README.md),
-  [plugins/catalog-backend-module-media](plugins/catalog-backend-module-media/README.md)
+  a mounted folder or a bucket, which can be one that is in the catalog. Browse them by
+  thumbnail, and play them on their pages. Each asset can say who may see it. Assets are
+  YAML in the catalog, and can be edited on their pages. See
+  [docs/media.md](docs/media.md) to set it up, [plugins/media](plugins/media/README.md),
   and the [field reference](plugins/media-common/README.md#fields).
 - **Lights** (`/lights`): the Philips Hue and Govee lights on one page, with
   one filter. See [plugins/lights](plugins/lights/README.md), and
@@ -125,7 +125,7 @@ working on them without signing in through Google.
 [temporal](temporal/README.md) has a Docker Compose stack for
 [Temporal](https://temporal.io) and a worker for jobs around Backstage: cloud
 resource imports, and changes to an entity's repo as a pull request or a push.
-Optional workers make thumbnails of media, and find social profiles by username.
+An optional worker finds social profiles by username.
 
 [plugins/temporal-node](plugins/temporal-node/README.md) gives backend plugins a
 client for Temporal, and

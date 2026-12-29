@@ -48,8 +48,8 @@ These are optional, and go in `BACKSTAGE_EXTRA_ARGS`:
 
 ## Media
 
-`MEDIA_FOLDER` in `deploy/.env` gives Backstage a folder of the machine, as `/media`. It
-can write there. [Media assets](media.md) has the rest.
+`MEDIA_FOLDER` in `deploy/.env` gives Backstage a folder of the machine, as `/media`, for
+the files of media assets. Buckets don't need it. [Media assets](media.md) has the rest.
 
 ## Secrets
 

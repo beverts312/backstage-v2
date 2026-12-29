@@ -30,6 +30,8 @@ A feature is usually split into several packages, named after their role:
   Production can also read a Google Cloud Storage bucket; see
   [Entities from a bucket](bucket-catalog.md).
 - **Database:** Postgres in production, and SQLite in memory for development.
+- **Media:** the files of media assets are in buckets or a mounted folder, and the assets
+  themselves in the catalog; see [Media assets](media.md).
 - **Documentation:** a private Google Cloud Storage bucket; see
   [TechDocs](techdocs.md).
 
