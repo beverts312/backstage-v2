@@ -354,6 +354,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@aws-sdk/client-cloudwatch@npm:^3.900.0":
+  version: 3.1197.0
+  resolution: "@aws-sdk/client-cloudwatch@npm:3.1197.0"
+  dependencies:
+    "@aws-sdk/core": "npm:^3.982.2"
+    "@aws-sdk/credential-provider-node": "npm:^3.973.2"
+    "@aws-sdk/types": "npm:^3.975.2"
+    "@smithy/core": "npm:^3.43.2"
+    "@smithy/fetch-http-handler": "npm:^5.8.1"
+    "@smithy/middleware-compression": "npm:^4.6.2"
+    "@smithy/node-http-handler": "npm:^4.14.2"
+    "@smithy/types": "npm:^4.21.0"
+    tslib: "npm:^2.6.2"
+  checksum: 10c0/69fa59b46e0edc54c0ac086c651817788e32cbd767b1e9986c0be6b4686884ea9d337e56cab45e5aab2a00d0dfa08d6fadc8e2b9a4fdbb0c349872839a449712
+  languageName: node
+  linkType: hard
+
 "@aws-sdk/client-codecommit@npm:^3.350.0":
   version: 3.1185.0
   resolution: "@aws-sdk/client-codecommit@npm:3.1185.0"
@@ -6996,6 +7013,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-storage-node@workspace:plugins/storage-node"
   dependencies:
+    "@aws-sdk/client-cloudwatch": "npm:^3.900.0"
     "@aws-sdk/client-sts": "npm:^3.900.0"
     "@aws-sdk/credential-providers": "npm:^3.900.0"
     "@backstage/backend-plugin-api": "npm:^1.12.0"
@@ -7007,6 +7025,7 @@ __metadata:
     "@beverts312/backstage-plugin-s3-node": "workspace:^"
     "@beverts312/backstage-plugin-storage-common": "workspace:^"
     aws-sdk-client-mock: "npm:^4.1.0"
+    google-auth-library: "npm:^9.15.1"
   languageName: unknown
   linkType: soft
 
@@ -13215,6 +13234,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@smithy/core@npm:^3.33.2, @smithy/core@npm:^3.43.2":
+  version: 3.43.3
+  resolution: "@smithy/core@npm:3.43.3"
+  dependencies:
+    "@smithy/types": "npm:^4.21.0"
+    tslib: "npm:^2.6.2"
+  checksum: 10c0/5e5613510b54fade75e3987d68a08ac568c08d1669c30a33c2c6cf484210910992ff151555f671cf07590ef38a789344ac6ac980b039174ec51088e1b512b9ce
+  languageName: node
+  linkType: hard
+
 "@smithy/core@npm:^3.39.0, @smithy/core@npm:^3.42.0":
   version: 3.42.0
   resolution: "@smithy/core@npm:3.42.0"
@@ -13222,16 +13251,6 @@ __metadata:
     "@smithy/types": "npm:^4.21.0"
     tslib: "npm:^2.6.2"
   checksum: 10c0/040b121f0772110cd6b2937562ac3a8bdce3c76e1efba5c560dc449a6133fd2de430645ee2b0b260afed18624b1e68ba85ef95f2c6cb93c415ee5ba1fe7c4c3a
-  languageName: node
-  linkType: hard
-
-"@smithy/core@npm:^3.43.2":
-  version: 3.43.3
-  resolution: "@smithy/core@npm:3.43.3"
-  dependencies:
-    "@smithy/types": "npm:^4.21.0"
-    tslib: "npm:^2.6.2"
-  checksum: 10c0/5e5613510b54fade75e3987d68a08ac568c08d1669c30a33c2c6cf484210910992ff151555f671cf07590ef38a789344ac6ac980b039174ec51088e1b512b9ce
   languageName: node
   linkType: hard
 
@@ -13272,6 +13291,18 @@ __metadata:
   dependencies:
     tslib: "npm:^2.6.2"
   checksum: 10c0/44710d94b9e6655ebc02169c149ea2bc5d5b9e509b6b39511cfe61bac571412290f4b9c743d61e395822f014021fcb709dbb533f2f717c1ac2d5a356696c22fd
+  languageName: node
+  linkType: hard
+
+"@smithy/middleware-compression@npm:^4.6.2":
+  version: 4.6.2
+  resolution: "@smithy/middleware-compression@npm:4.6.2"
+  dependencies:
+    "@smithy/core": "npm:^3.33.2"
+    "@smithy/types": "npm:^4.17.2"
+    fflate: "npm:0.8.3"
+    tslib: "npm:^2.6.2"
+  checksum: 10c0/047ad94949471b887ebc207cf243020fec9c6b87029c234c369d6bd3dd990e3f23b29247c499cf81c7431002aa6e62f36f427d1a16e9e8f9726be8a0ae2b50b9
   languageName: node
   linkType: hard
 
@@ -13365,7 +13396,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@smithy/types@npm:^4.20.0, @smithy/types@npm:^4.21.0":
+"@smithy/types@npm:^4.17.2, @smithy/types@npm:^4.20.0, @smithy/types@npm:^4.21.0":
   version: 4.21.0
   resolution: "@smithy/types@npm:4.21.0"
   dependencies:
@@ -20946,6 +20977,7 @@ __metadata:
     "@beverts312/backstage-plugin-sensors-common": "workspace:^"
     "@beverts312/backstage-plugin-sensors-node": "workspace:^"
     "@beverts312/backstage-plugin-storage-backend": "workspace:^"
+    "@beverts312/backstage-plugin-storage-common": "workspace:^"
     "@beverts312/backstage-plugin-storage-node": "workspace:^"
     "@beverts312/backstage-plugin-temporal-backend": "workspace:^"
     "@beverts312/backstage-plugin-ubiquiti-backend": "workspace:^"
@@ -22718,6 +22750,13 @@ __metadata:
   version: 4.2.3
   resolution: "fecha@npm:4.2.3"
   checksum: 10c0/0e895965959cf6a22bb7b00f0bf546f2783836310f510ddf63f463e1518d4c96dec61ab33fdfd8e79a71b4856a7c865478ce2ee8498d560fe125947703c9b1cf
+  languageName: node
+  linkType: hard
+
+"fflate@npm:0.8.3":
+  version: 0.8.3
+  resolution: "fflate@npm:0.8.3"
+  checksum: 10c0/eab181ca37f5348ae76d4b6f840e0026e30220e33153289ac942222d8b9638237d486507dbcc09878d724095bd354993a2ee48bbee99c8f2c6440d4448719aa7
   languageName: node
   linkType: hard
 

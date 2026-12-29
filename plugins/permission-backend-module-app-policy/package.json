@@ -53,6 +53,7 @@
     "@beverts312/backstage-plugin-security-backend": "workspace:^",
     "@beverts312/backstage-plugin-security-common": "workspace:^",
     "@beverts312/backstage-plugin-sensors-common": "workspace:^",
+    "@beverts312/backstage-plugin-storage-common": "workspace:^",
     "@beverts312/backstage-plugin-temporal-common": "workspace:^",
     "@beverts312/backstage-plugin-ubiquiti-common": "workspace:^"
   },
@@ -65,7 +66,6 @@
     "@backstage/plugin-scaffolder-backend": "^4.3.0",
     "@backstage/plugin-search-backend": "^2.1.9",
     "@backstage/plugin-search-backend-module-catalog": "^0.3.21",
-    "@beverts312/backstage-plugin-storage-common": "workspace:^",
     "@types/supertest": "^7.0.0",
     "supertest": "^7.0.0"
   },

@@ -15,5 +15,13 @@ export {
   storageObjectReadPermission,
   storageObjectWritePermission,
   storagePermissions,
+  storageUsageReadPermission,
 } from './permissions';
 export type { StorageObject, StorageObjectList } from './types';
+export { estimateMonthlyCost, getListPrices } from './usage';
+export type {
+  BucketUsage,
+  StorageClassUsage,
+  StoragePrices,
+  StoragePriceTier,
+} from './usage';

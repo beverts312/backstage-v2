@@ -12,7 +12,7 @@ import { createRouter } from './router';
 
 /**
  * Backend plugin that lets those with permission list, download, upload and delete the
- * objects of buckets in the catalog.
+ * objects of buckets in the catalog, and see how large those are.
  *
  * @public
  */
@@ -22,6 +22,7 @@ export const storagePlugin = createBackendPlugin({
     env.registerInit({
       deps: {
         auditor: coreServices.auditor,
+        cache: coreServices.cache,
         catalog: catalogServiceRef,
         httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,

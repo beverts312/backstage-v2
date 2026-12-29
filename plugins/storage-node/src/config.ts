@@ -4,6 +4,7 @@ import {
   GcsCredentials,
   readGcsCredentials,
 } from '@beverts312/backstage-plugin-gcs-node';
+import { PriceOverrides } from './usage';
 
 const DEFAULT_MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 
@@ -18,6 +19,34 @@ export interface StorageSettings {
   maxUploadBytes: number;
   aws: AwsSettings;
   google: { projectId?: string; credentials?: GcsCredentials };
+  prices: PriceOverrides;
+}
+
+/** Reads `storage.prices`. */
+function readPrices(config: Config): PriceOverrides {
+  const overrides: PriceOverrides = {};
+  const entries = config.getOptionalConfigArray('storage.prices') ?? [];
+  entries.forEach((entry, i) => {
+    const invalid = (problem: string) =>
+      new InputError(`Invalid config at storage.prices[${i}]: ${problem}`);
+    const vendor = entry.getString('vendor');
+    if (vendor !== 'aws' && vendor !== 'google') {
+      throw invalid('the vendor must be aws or google');
+    }
+    const id = `${vendor}/${entry.getString('region').toLowerCase()}`;
+    const prices = entry.getConfig('usdPerGiBMonth');
+    for (const storageClass of prices.keys()) {
+      const price = prices.getNumber(storageClass);
+      if (!Number.isFinite(price) || price < 0) {
+        throw invalid(`the price of ${storageClass} can't be negative`);
+      }
+      overrides[id] = {
+        ...overrides[id],
+        [storageClass.toUpperCase()]: [{ price }],
+      };
+    }
+  });
+  return overrides;
 }
 
 /** Reads `storage`. A bad config stops the backend from starting. */
@@ -59,5 +88,6 @@ export function readStorageConfig(config: Config): StorageSettings {
       ...(projectId ? { projectId } : {}),
       ...(credentials ? { credentials } : {}),
     },
+    prices: readPrices(config),
   };
 }

@@ -17,6 +17,27 @@ export function formatSize(bytes: number): string {
   return `${value.toFixed(value < 10 ? 1 : 0)} ${UNITS[unit]}`;
 }
 
+/** In USD, such as `$1.50`. */
+export function formatCost(usd: number): string {
+  if (usd > 0 && usd < 0.01) {
+    return 'less than $0.01';
+  }
+  return usd.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+}
+
+/** Such as `Glacier Instant Retrieval` for `GLACIER_IR`. */
+export function formatStorageClass(storageClass: string): string {
+  const names: Record<string, string> = {
+    STANDARD_IA: 'Standard-IA',
+    ONEZONE_IA: 'One Zone-IA',
+    GLACIER_IR: 'Glacier Instant Retrieval',
+    GLACIER: 'Glacier Flexible Retrieval',
+    DEEP_ARCHIVE: 'Glacier Deep Archive',
+  };
+  const text = storageClass.replace(/_/g, ' ').toLowerCase();
+  return names[storageClass] ?? text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** The name of an object or folder without the folders it is in. */
 export const baseName = (key: string) =>
   key.replace(/\/$/, '').split('/').pop()!;

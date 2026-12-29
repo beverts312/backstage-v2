@@ -37,6 +37,12 @@ const entities = [
     type: 'bucket',
     vendor: 'google',
     externalId: 'acme-files',
+    account: 'project',
+  }),
+  resource('project', {
+    type: 'account',
+    vendor: 'google',
+    accountId: 'my-project',
   }),
   resource('no-account', {
     type: 'bucket',
@@ -66,10 +72,13 @@ async function start(
     storage = createInMemoryStorageService({ maxUploadBytes: 20 }),
   } = options;
   const connect = jest.spyOn(storage, 'connect');
+  const getUsage = jest.spyOn(storage, 'getUsage');
   const permissions = mockServices.permissions.mock({
     authorize: async requests =>
       requests.map(({ permission }) => ({
-        result: allowed.includes(permission.name.split('.').pop()!)
+        result: allowed.includes(
+          permission.name.replace(/^storage\.(object\.)?/, ''),
+        )
           ? AuthorizeResult.ALLOW
           : AuthorizeResult.DENY,
       })),
@@ -99,7 +108,7 @@ async function start(
     app[method](`/api/storage/${path}`)
       .query(query)
       .set('Authorization', mockCredentials.user.header());
-  return { app, connect, send, storage };
+  return { app, connect, getUsage, send, storage };
 }
 
 const ROUTES = [
@@ -289,7 +298,7 @@ it.each([
   [{ name: 'TimeoutError' }, 503, 'right now'],
 ])('says what is wrong for %j, without details', async (e, status, text) => {
   const storage: StorageService = {
-    maxUploadBytes: 1,
+    ...createInMemoryStorageService(),
     connect: async () => {
       throw Object.assign(new Error('arn:aws:iam::1:role/secret'), e);
     },
@@ -299,4 +308,62 @@ it.each([
   expect(res.status).toBe(status);
   expect(res.body.error.message).toMatch(text);
   expect(JSON.stringify(res.body)).not.toMatch('role/secret');
+});
+
+describe('the size of a bucket', () => {
+  const path = 'buckets/default/s3/usage';
+  const usage = {
+    reportedAt: '2026-12-01T00:00:00.000Z',
+    bytes: 5,
+    classes: [{ storageClass: 'STANDARD', bytes: 5, monthlyCost: 1 }],
+    monthlyCost: 1,
+  };
+  const withUsage = () =>
+    createInMemoryStorageService({ usage: { 'aws/acme-files': usage } });
+
+  it('needs a user with its own permission, and no other', async () => {
+    const { app, getUsage, send } = await start();
+    expect((await app.get(`/api/storage/${path}`)).status).toBe(401);
+    expect((await send('get', path)).status).toBe(403);
+    expect(getUsage).not.toHaveBeenCalled();
+    await stop?.();
+
+    const other = await start({
+      allowed: ['usage.read'],
+      storage: withUsage(),
+    });
+    const res = await other.send('get', path);
+    expect([res.status, res.body]).toEqual([200, usage]);
+    const objects = await other.send('get', 'buckets/default/s3/objects');
+    expect(objects.status).toBe(403);
+  });
+
+  it('is asked for once, in the account of the entity', async () => {
+    const { getUsage, send } = await start({
+      allowed: ['usage.read'],
+      storage: withUsage(),
+    });
+    await send('get', path);
+    expect((await send('get', path)).body).toEqual(usage);
+    const gcs = await send('get', 'buckets/default/gcs/usage');
+    expect(gcs.body).toEqual({ bytes: 0, classes: [] });
+    expect(getUsage.mock.calls).toEqual([
+      [s3Target],
+      [{ vendor: 'google', bucket: 'acme-files', accountId: 'my-project' }],
+    ]);
+  });
+
+  it('says what is wrong, without details', async () => {
+    const storage = withUsage();
+    storage.getUsage = async () => {
+      throw Object.assign(new Error('role/secret'), { name: 'AccessDenied' });
+    };
+    const { send } = await start({ allowed: ['usage.read'], storage });
+    const res = await send('get', path);
+    expect(res.status).toBe(503);
+    expect(res.body.error.message).toMatch('has no access');
+    const missing = await send('get', 'buckets/default/no-account/usage');
+    expect(missing.status).toBe(400);
+    expect((await send('get', 'buckets/default/r2/usage')).status).toBe(404);
+  });
 });

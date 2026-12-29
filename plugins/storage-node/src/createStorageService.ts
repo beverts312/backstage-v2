@@ -5,9 +5,12 @@ import {
   GcsBucket,
 } from '@beverts312/backstage-plugin-gcs-node';
 import { createInMemoryS3Service } from '@beverts312/backstage-plugin-s3-node';
+import { BucketUsage } from '@beverts312/backstage-plugin-storage-common';
 import { AwsBuckets } from './AwsBuckets';
 import { readStorageConfig } from './config';
+import { GoogleMetrics } from './googleUsage';
 import { StorageBucket, StorageService } from './types';
+import { toUsage } from './usage';
 
 /**
  * Creates the service with the credentials in `storage`. Those are first used for the
@@ -18,8 +21,11 @@ import { StorageBucket, StorageService } from './types';
 export function createStorageService(options: {
   config: Config;
 }): StorageService {
-  const { maxUploadBytes, aws, google } = readStorageConfig(options.config);
+  const { maxUploadBytes, aws, google, prices } = readStorageConfig(
+    options.config,
+  );
   const awsBuckets = new AwsBuckets(aws, maxUploadBytes);
+  const googleMetrics = new GoogleMetrics(google.credentials);
   const googleBuckets = new Map<string, GcsBucket>();
   return {
     maxUploadBytes,
@@ -34,19 +40,34 @@ export function createStorageService(options: {
       googleBuckets.set(name, bucket);
       return bucket;
     },
+    async getUsage(target) {
+      const { region, sizes } = await (target.vendor === 'aws'
+        ? awsBuckets.getSizes(target)
+        : googleMetrics.getSizes(target));
+      return toUsage({
+        vendor: target.vendor,
+        region,
+        sizes,
+        overrides: prices,
+      });
+    },
   };
 }
 
 /**
  * A service that keeps objects in memory, for tests. Every bucket exists, and is empty
- * at first.
+ * at first. What is in `usage`, by `<vendor>/<bucket>`, is what `getUsage` gives, as
+ * providers don't report what was only just stored either.
  *
  * @public
  */
 export function createInMemoryStorageService(
-  options: { maxUploadBytes?: number } = {},
+  options: {
+    maxUploadBytes?: number;
+    usage?: Record<string, BucketUsage>;
+  } = {},
 ): StorageService {
-  const { maxUploadBytes = 1024 * 1024 } = options;
+  const { maxUploadBytes = 1024 * 1024, usage = {} } = options;
   const buckets = new Map<string, StorageBucket>();
   return {
     maxUploadBytes,
@@ -66,6 +87,9 @@ export function createInMemoryStorageService(
         buckets.set(id, bucket);
       }
       return bucket;
+    },
+    async getUsage({ vendor, bucket }) {
+      return usage[`${vendor}/${bucket}`] ?? { bytes: 0, classes: [] };
     },
   };
 }
