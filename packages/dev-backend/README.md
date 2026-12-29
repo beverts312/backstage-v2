@@ -41,7 +41,8 @@ accounts. Start at `/catalog/default/system/storefront/diagram` or
 `examples/places.yaml` adds a two-floor house with eight rooms, and things in
 them, including lights on the fake Hue bridge and of the fake Govee account below, and
 thermostats of the fake Nest account, and the [fake sensors](#fake-sensors). It also adds
-a cabin that nobody has measured. A test
+a cabin that nobody has measured, and a workshop with a height for only one of its
+floors. A test
 (`src/seed/places.test.ts`) checks that everything is where it can be.
 
 A user owns what they and their groups own, as with a real sign-in, so the

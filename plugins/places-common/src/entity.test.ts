@@ -208,6 +208,28 @@ describe('getPlaceSpec', () => {
     });
   });
 
+  it('reads heights', () => {
+    const floors = [
+      { id: 'basement', height: 7, elevation: -8 },
+      // Overlaps, as split levels do.
+      { id: 'ground', height: 9, elevation: -2 },
+      { id: 'up', elevation: 0 },
+    ];
+    const contents = [
+      { ref: 'resource:default/lamp', position: { x: 1, y: 2, z: 5.5 } },
+      { ref: 'resource:default/rug', position: { x: 1, y: 2, z: 0 } },
+    ];
+    expect(getPlaceSpec(building({ floors }))).toMatchObject({
+      data: { floors },
+    });
+    expect(getPlaceSpec(room({ height: 12, contents }))).toMatchObject({
+      data: { height: 12, contents },
+    });
+    expect(getPlaceSpec(yard({ contents }))).toMatchObject({
+      data: { contents },
+    });
+  });
+
   it("uses the entity's namespace for refs without one", () => {
     expect(
       getPlaceSpec(
@@ -243,6 +265,23 @@ describe('getPlaceSpec', () => {
       'duplicate floors',
       building({ floors: [{ id: 'a' }, { id: 'b' }, { id: 'a' }] }),
       'spec.floors.2.id',
+    ],
+    [
+      'a floor with no height',
+      building({ floors: [{ id: 'a' }, { id: 'b', height: 0 }] }),
+      'spec.floors.1.height',
+    ],
+    [
+      'an elevation that is not a number',
+      building({ floors: [{ id: 'a', elevation: '10 ft' }] }),
+      'spec.floors.0.elevation',
+    ],
+    ['a room with a negative height', room({ height: -1 }), 'spec.height'],
+    ['a building with a height', building({ height: 20 }), '"height"'],
+    [
+      'an item below the floor',
+      room({ contents: [{ ref: 'desk', position: { x: 0, y: 0, z: -1 } }] }),
+      'spec.contents.0.position.z',
     ],
     [
       'an outline with two points',

@@ -1,5 +1,6 @@
 # A house for the places plugin, with two floors of 30 by 24 feet, and things
-# in it, its yards, and a cabin that isn't measured. Some things are on the fake
+# in it, its yards, a cabin that isn't measured, and a workshop with one floor that
+# has no height. Some things are on the fake
 # Hue bridge or of the fake Govee and Nest accounts, which are generated, so can
 # only be put in a room from here. Sensors are fake too: src/seed/sensorsFixtures.ts
 # has what they measure.
@@ -24,8 +25,12 @@ spec:
   floors:
     - id: ground
       title: Ground floor
+      height: 9
+    # A foot above the ceiling below it.
     - id: upstairs
       title: Upstairs
+      height: 8
+      elevation: 10
   contents:
     - ref: water-meter
       floor: ground
@@ -55,15 +60,15 @@ spec:
       size: { width: 7, depth: 3 }
     # In the Govee account.
     - ref: govee-light-aabbccddeeff0001
-      position: { x: 9, y: 1 }
+      position: { x: 9, y: 1, z: 3 }
     # In the Nest account.
     - ref: nest-thermostat-e28aca15ff7e
-      position: { x: 17.5, y: 5 }
+      position: { x: 17.5, y: 5, z: 5 }
     # Two sensors, which don't measure the same.
     - ref: living-room-sensor
       position: { x: 2, y: 12 }
     - ref: living-room-climate-sensor
-      position: { x: 15.5, y: 2 }
+      position: { x: 15.5, y: 2, z: 5 }
 ---
 # Not a rectangle, so it is given by its corners.
 apiVersion: places.beverts312.io/v1alpha1
@@ -89,9 +94,9 @@ spec:
       size: { width: 3, depth: 3 }
     # A smart plug on the Hue bridge.
     - ref: hue-light-000000000004
-      position: { x: 12, y: 8 }
+      position: { x: 12, y: 8, z: 4 }
     - ref: kitchen-motion-sensor
-      position: { x: 11, y: 22 }
+      position: { x: 11, y: 22, z: 7.5 }
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -129,11 +134,11 @@ spec:
       rotation: 90
     # The next three are on the Hue bridge.
     - ref: hue-light-000000000002
-      position: { x: 1.5, y: 3.5 }
+      position: { x: 1.5, y: 3.5, z: 2.5 }
     - ref: hue-light-000000000003
-      position: { x: 5.5, y: 5 }
+      position: { x: 5.5, y: 5, z: 9 }
     - ref: hue-accessory-000000000006
-      position: { x: 10.5, y: 2 }
+      position: { x: 10.5, y: 2, z: 4 }
     # Also says that it is here itself. It is only here once.
     - ref: nas
       position: { x: 9.5, y: 9 }
@@ -162,7 +167,7 @@ spec:
       size: { width: 6, depth: 7 }
     # In the Nest account.
     - ref: nest-thermostat-b543f3bea8c8
-      position: { x: 17.5, y: 11 }
+      position: { x: 17.5, y: 11, z: 5 }
     # Can't be reached.
     - ref: bedroom-sensor
       position: { x: 2, y: 12 }
@@ -194,6 +199,8 @@ spec:
   parent: example-house
   floor: upstairs
   outline: { x: 0, y: 14, width: 30, depth: 10 }
+  # Open to the roof, so higher than its floor.
+  height: 12
 ---
 # Nobody has measured it, so it is listed and not drawn.
 apiVersion: places.beverts312.io/v1alpha1
@@ -225,7 +232,7 @@ spec:
   outline: { x: -10, y: 24, width: 50, depth: 30 }
   contents:
     - ref: back-yard-sensor
-      position: { x: 8, y: 12 }
+      position: { x: 8, y: 12, z: 4 }
     - ref: grill
       position: { x: 34, y: 6 }
       size: { width: 5, depth: 2 }
@@ -301,6 +308,57 @@ spec:
   floor: loft
   contents:
     - ref: bunk-bed
+---
+# With a basement, below the zero height. Nobody has measured how high its ground
+# floor is, so it only has a plan.
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: example-workshop
+  title: Example workshop
+  description: A building with a height for one of its floors.
+spec:
+  type: building
+  category: workshop
+  owner: group:default/platform
+  units: m
+  floors:
+    - id: basement
+      title: Basement
+      height: 2.2
+      elevation: -2.5
+    - id: ground
+      title: Ground floor
+      elevation: 0
+---
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: example-workshop-store
+  title: Store
+spec:
+  type: room
+  owner: group:default/platform
+  parent: example-workshop
+  floor: basement
+  outline: { x: 0, y: 0, width: 5, depth: 6 }
+  openings:
+    - { type: door, from: [5, 2], to: [5, 3] }
+---
+apiVersion: places.beverts312.io/v1alpha1
+kind: Place
+metadata:
+  name: example-workshop-floor
+  title: Workshop floor
+spec:
+  type: room
+  owner: group:default/platform
+  parent: example-workshop
+  floor: ground
+  outline: { x: 0, y: 0, width: 8, depth: 6 }
+  openings:
+    - { type: door, from: [3, 6], to: [5, 6] }
+    - { type: window, from: [8, 2], to: [8, 4] }
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource
