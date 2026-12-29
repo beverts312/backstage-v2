@@ -1,17 +1,11 @@
-import { cp, mkdir, readFile, utimes } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
 import { expect, Locator, Page, test } from '@playwright/test';
 
 /**
  * The media plugin against its dev app and packages/dev-backend, which has example
- * assets, and scans a folder that starts empty.
+ * assets.
  */
 
 const BACKEND = 'http://localhost:7021';
-const EXAMPLES = resolve(
-  __dirname,
-  '../../../packages/dev-backend/examples/media',
-);
 
 /** Signs in through the dev app's user picker, in this page's own tab. */
 async function signInTo(page: Page, name: string, path: string) {
@@ -69,14 +63,22 @@ test.describe('media', () => {
   test.beforeAll(async ({ request }) => {
     const user = JSON.stringify({ sub: 'user:default/admin' });
     const entities = `${BACKEND}/api/catalog/entities/by-name/mediaasset/default`;
-    for (const name of ['fractal-zoom', 'game-of-life', 'planning-session']) {
+    for (const name of [
+      'fractal-zoom',
+      'game-of-life',
+      'planning-session',
+      'summer-banner',
+    ]) {
       await expect
-        .poll(async () => {
-          const answer = await request.get(`${entities}/${name}`, {
-            headers: { Authorization: `Bearer mock-user-token:${user}` },
-          });
-          return answer.status();
-        })
+        .poll(
+          async () => {
+            const answer = await request.get(`${entities}/${name}`, {
+              headers: { Authorization: `Bearer mock-user-token:${user}` },
+            });
+            return answer.status();
+          },
+          { timeout: 60_000 },
+        )
         .toBe(200);
     }
   });
@@ -148,6 +150,33 @@ test.describe('media', () => {
     await expectPlaysAndSeeks(player(page, 'audio'), 10);
   });
 
+  test('shows files of a bucket that is only in the catalog', async ({
+    page,
+  }) => {
+    await signInTo(page, 'Bob Reader', '/media');
+    const picture = card(page, 'Summer banner').locator('img');
+    await picture.scrollIntoViewIfNeeded();
+    await expect.poll(() => isLoaded(picture)).toBe(true);
+    const answer = await page.request.get(fileUrl('summer-banner'), {
+      maxRedirects: 0,
+    });
+    expect(answer.status()).toBe(302);
+    expect(answer.headers().location).toContain('/fixtures/signed-storage/');
+  });
+
+  test('lets the owner change the title, with a commit to the repo', async ({
+    page,
+  }) => {
+    await signInTo(page, 'Alice Owner', assetPath('summer-banner'));
+    await expect(heading(page, 'Summer banner')).toBeVisible();
+    await page.getByRole('button', { name: 'Edit asset' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Title').fill('Autumn banner');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(heading(page, 'Autumn banner')).toBeVisible();
+  });
+
   test('shows a restricted asset only to those who may see it', async ({
     page,
     browser,
@@ -182,45 +211,5 @@ test.describe('media', () => {
     expect((await page.request.get(fileUrl('planning-session'))).status()).toBe(
       200,
     );
-  });
-
-  test('makes an asset of files that are put in a scanned folder', async ({
-    page,
-  }) => {
-    const name = `drop-${Date.now()}`;
-    const folder = join(process.env.MEDIA_E2E_INBOX!, name);
-    await mkdir(folder, { recursive: true });
-    // A file counts once it hasn't changed for a minute.
-    const earlier = new Date(Date.now() - 5 * 60_000);
-    for (const [from, to] of [
-      ['nas/fractal-zoom/thumb.jpg', 'thumb.jpg'],
-      ['gcs/game-of-life/life.webm', 'original.webm'],
-    ]) {
-      await cp(join(EXAMPLES, from), join(folder, to));
-      await utimes(join(folder, to), earlier, earlier);
-    }
-
-    // The scan writes YAML beside the files.
-    const yaml = () => readFile(join(folder, 'asset.yaml'), 'utf8');
-    await expect.poll(() => yaml().catch(() => '')).toContain('MediaAsset');
-
-    await signInTo(page, 'Alice Owner', `/media?filters[text]=${name}`);
-    await expect(async () => {
-      await page.reload();
-      await expect(card(page, name)).toBeVisible({ timeout: 3_000 });
-    }).toPass();
-    const picture = card(page, name).locator('img');
-    await expect.poll(() => isLoaded(picture)).toBe(true);
-    await card(page, name).click();
-    await expectPlaysAndSeeks(player(page, 'video'), 6);
-
-    // Its owner names it, which goes to the same YAML and stays there.
-    await page.getByRole('button', { name: 'Edit asset' }).click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Title').fill(`Dropped ${name}`);
-    await dialog.getByRole('button', { name: 'Save' }).click();
-    await expect(dialog).toHaveCount(0);
-    await expect(heading(page, `Dropped ${name}`)).toBeVisible();
-    expect(await yaml()).toContain(`title: Dropped ${name}`);
   });
 });

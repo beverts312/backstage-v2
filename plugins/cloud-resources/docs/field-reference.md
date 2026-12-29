@@ -86,6 +86,9 @@ Reference fields are shown as `ref`; the relation they produce is in
 | `warehouse`         | Redshift, BigQuery dataset, Synapse, Snowflake                                                      | `engine`, `endpoint`, `encryptionKey` (ref → key), `subnets[]` (refs → subnet)                                                                 |
 | `filesystem`        | EFS, Filestore, Azure Files                                                                         | `protocol` (`nfs` \| `smb`), `throughput`, `encryptionKey` (ref → key), `subnets[]` (refs → subnet)                                            |
 
+A `bucket` can also have `media`, which makes it a store of the
+[media plugin](../../media-node/README.md#buckets-in-the-catalog). An import keeps it.
+
 Secrets hold metadata only, never values.
 
 A bucket's `storageClass` is the vendor's own name, such as `NEARLINE`, and

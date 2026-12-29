@@ -10,9 +10,6 @@ import { isDeepStrictEqual } from 'util';
 
 export type Fields = Record<string, any>;
 
-/** What a scan gives an asset if its YAML doesn't say it. */
-export type Defaults = Partial<Record<'owner' | 'system' | 'access', unknown>>;
-
 export interface EditableFields {
   details: MediaAssetDetails;
   sharing: MediaAssetSharing;
@@ -39,16 +36,12 @@ function check(input: unknown, namespace: string): MediaAssetChange {
 }
 
 /** What an asset's YAML says, with refs in full. Throws if that has a mistake. */
-export function readFields(
-  content: Fields,
-  namespace: string,
-  defaults: Defaults = {},
-): EditableFields {
+export function readFields(content: Fields, namespace: string): EditableFields {
   const { metadata = {}, spec = {} } = content;
   if (!isFields(metadata) || !isFields(spec)) {
     throw new InputError('Its metadata and spec must have fields');
   }
-  const { owner, system, access } = { ...defaults, ...spec };
+  const { owner, system, access } = spec;
   // Texts and tags are as they are, as the catalog allows more than the form does.
   const { details, sharing } = check(
     { details: { tags: [], system }, sharing: { owner, access } },
@@ -85,14 +78,13 @@ function changeAccess(
   if (!next) {
     return undefined;
   }
-  const raw = isFields(written) ? written : undefined;
-  let access: Fields = raw ?? {};
+  const raw: Fields = isFields(written) ? written : {};
+  let access = raw;
   for (const list of LISTS) {
-    // Without any in the YAML, those of now are defaults, which have to be written.
-    const old = raw && now[list];
+    const old = now[list];
     if (!isDeepStrictEqual(old, next[list])) {
       // Those that stay are written as they were, such as without a namespace.
-      const asWritten = (ref: string) => raw?.[list]?.[old?.indexOf(ref) ?? -1];
+      const asWritten = (ref: string) => raw[list]?.[old?.indexOf(ref) ?? -1];
       access = withField(
         access,
         list,
@@ -111,9 +103,8 @@ export function changeFields(
   content: Fields,
   namespace: string,
   input: MediaAssetChange,
-  defaults: Defaults = {},
 ): { content: Fields; changed: string[] } {
-  const now = readFields(content, namespace, defaults);
+  const now = readFields(content, namespace);
   const { details, sharing } = check(input, namespace);
   const changed: string[] = [];
   let metadata: Fields = content.metadata ?? {};
@@ -121,12 +112,6 @@ export function changeFields(
   const differs = (key: string, before: unknown, after: unknown) => {
     if (isDeepStrictEqual(before, after)) {
       return false;
-    }
-    if (after === undefined && defaults[key as keyof Defaults] !== undefined) {
-      // Without it, the default would be used.
-      throw new InputError(
-        `${key} can't be left out, as the scan of this asset has a default for it`,
-      );
     }
     changed.push(key);
     return true;

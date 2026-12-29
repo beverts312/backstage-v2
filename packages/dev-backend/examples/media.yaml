@@ -286,3 +286,24 @@ spec:
       width: 720
       height: 576
       codec: mpeg2video
+---
+# In a bucket that is a store by its entity in cloud-resources.yaml, not in the app config.
+apiVersion: media.beverts312.io/v1alpha1
+kind: MediaAsset
+metadata:
+  name: summer-banner
+  title: Summer banner
+  description: A picture in a bucket that is in the catalog.
+  tags: [generated]
+spec:
+  type: image
+  owner: group:default/sre
+  files:
+    - role: original
+      store: storefront
+      path: summer-banner/original.jpg
+      mimeType: image/jpeg
+    - role: thumbnail
+      store: storefront
+      path: summer-banner/thumb.jpg
+      mimeType: image/jpeg

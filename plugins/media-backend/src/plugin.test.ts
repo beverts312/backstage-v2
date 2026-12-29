@@ -100,12 +100,12 @@ async function start(options: { media?: object } = {}) {
     gcs: createInMemoryGcsService({ config }),
   });
   writeFileSync(join(root, '.keep'), '');
-  for (const name of stores.listStores()) {
+  for (const name of await stores.listStores()) {
     for (const [file, body] of Object.entries(contents)) {
       const { path } = files[file as FileName];
-      await stores
-        .store(name)
-        .put(path, Buffer.from(body), { contentType: 'x/y' });
+      await (
+        await stores.store(name)
+      ).put(path, Buffer.from(body), { contentType: 'x/y' });
     }
   }
   const catalog = catalogServiceMock({
@@ -328,11 +328,11 @@ describe('a file in a folder', () => {
     const res = await again();
     expect(res.status).toBe(304);
     expect(res.headers['cache-control']).toContain('no-cache');
-    await stores
-      .store('nas')
-      .put(files.thumbnail.path, Buffer.from('new one'), {
-        contentType: 'image/jpeg',
-      });
+    await (
+      await stores.store('nas')
+    ).put(files.thumbnail.path, Buffer.from('new one'), {
+      contentType: 'image/jpeg',
+    });
     expect((await again()).status).toBe(200);
   });
 
@@ -386,8 +386,8 @@ describe('a file in a folder', () => {
 describe('when it goes wrong', () => {
   it('says nothing about where the file is', async () => {
     const { get, head, logs, stores } = await start();
-    const s3 = stores.store('archive');
-    const nas = stores.store('nas');
+    const s3 = await stores.store('archive');
+    const nas = await stores.store('nas');
     const fail = async () => {
       throw Object.assign(new Error(`AccessDenied for ${KEY}`), {
         name: 'AccessDenied',
@@ -453,7 +453,7 @@ describe('when it goes wrong', () => {
           this.push(Buffer.alloc(65536));
         },
       });
-      const nas = stores.store('nas');
+      const nas = await stores.store('nas');
       jest.spyOn(nas, 'head').mockResolvedValue({
         path: 'x',
         size: 1e12,
@@ -489,7 +489,7 @@ describe('when it goes wrong', () => {
 
   it('cuts the connection if the read fails halfway', async () => {
     const { get, stores, logs } = await start();
-    jest.spyOn(stores.store('nas'), 'read').mockResolvedValue(
+    jest.spyOn(await stores.store('nas'), 'read').mockResolvedValue(
       Readable.from(
         (async function* chunks() {
           yield Buffer.from('01234');

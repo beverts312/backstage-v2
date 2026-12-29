@@ -10,34 +10,6 @@ backend:
   cors:
     origin: http://localhost:3014
 
-media:
-  # The same as in packages/dev-backend/app-config.yaml, and one to scan.
-  stores:
-    - name: nas
-      type: file
-      root: ${DEV_BACKEND_MEDIA_ROOT}
-    - name: s3
-      type: s3
-      bucket: example-media
-    - name: gcs
-      type: gcs
-      bucket: example-media
-    - name: inbox
-      type: file
-      # An empty folder, which playwright.config.ts makes.
-      root: ${MEDIA_E2E_INBOX}
-  ingest:
-    - id: inbox
-      store: inbox
-      layout: folder
-      defaults:
-        owner: group:default/sre
-      writeTo: { type: sidecar }
-      schedule:
-        frequency: { seconds: 5 }
-        timeout: { minutes: 1 }
-        initialDelay: { seconds: 5 }
-
 # The same fake GitHub as packages/dev-backend/app-config.yaml, on this backend's
 # port. It is served by the dev backend itself, and has the example assets.
 integrations:

@@ -1,15 +1,6 @@
-import { createServiceFactory } from '@backstage/backend-plugin-api';
-import { InputError } from '@backstage/errors';
-import {
-  MediaStore,
-  mediaStoresServiceRef,
-} from '@beverts312/backstage-plugin-media-node';
 import { mockServices, startTestBackend } from '@backstage/backend-test-utils';
 import { Entity } from '@backstage/catalog-model';
 import catalogPlugin from '@backstage/plugin-catalog-backend';
-import { mkdir, mkdtemp, rm, utimes, writeFile } from 'fs/promises';
-import { tmpdir } from 'os';
-import { join } from 'path';
 import request from 'supertest';
 import { testEntities } from './__testUtils__/testEntities';
 import { catalogModuleMedia } from './module';
@@ -93,87 +84,5 @@ describe('catalogModuleMedia', () => {
       'private',
       'public',
     ]);
-  }, 30_000);
-
-  it('adds the assets of a folder', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'media-ingest-'));
-    try {
-      await mkdir(join(root, 'Beach'));
-      await writeFile(join(root, 'Beach/clip.mp4'), 'x');
-      const past = new Date(Date.now() - 600_000);
-      await utimes(join(root, 'Beach/clip.mp4'), past, past);
-      const { server } = await startTestBackend({
-        features: [
-          catalogPlugin,
-          mockServices.rootConfig.factory({
-            data: {
-              media: {
-                stores: [{ name: 'nas', type: 'file', root }],
-                ingest: [
-                  {
-                    id: 'nas',
-                    store: 'nas',
-                    layout: 'folder',
-                    defaults: { owner: 'studio' },
-                  },
-                ],
-              },
-            },
-          }),
-          catalogModuleMedia,
-        ],
-      });
-      const deadline = Date.now() + 20_000;
-      let status = 0;
-      while (status !== 200 && Date.now() < deadline) {
-        await new Promise(done => setTimeout(done, 100));
-        ({ status } = await request(server).get(
-          '/api/catalog/entities/by-name/mediaasset/default/beach',
-        ));
-      }
-      expect(status).toBe(200);
-    } finally {
-      await rm(root, { recursive: true });
-    }
-  }, 30_000);
-
-  it('refuses to start if it cannot write YAML beside the files', async () => {
-    const store = {
-      checkWritable: async () => {
-        throw new InputError('Media store nas is read-only');
-      },
-    } as unknown as MediaStore;
-    const start = (writeTo?: object) =>
-      startTestBackend({
-        features: [
-          catalogPlugin,
-          mockServices.rootConfig.factory({
-            data: {
-              media: {
-                ingest: [
-                  {
-                    id: 'films',
-                    store: 'nas',
-                    layout: 'folder',
-                    defaults: { owner: 'studio' },
-                    writeTo,
-                  },
-                ],
-              },
-            },
-          }),
-          createServiceFactory({
-            service: mediaStoresServiceRef,
-            deps: {},
-            factory: () => ({ store: () => store, listStores: () => ['nas'] }),
-          }),
-          catalogModuleMedia,
-        ],
-      });
-    await expect(start({ type: 'sidecar' })).rejects.toThrow(
-      "Scan films in media.ingest can't write its YAML: Media store nas is read-only",
-    );
-    const { server } = await start();
-    expect(server).toBeDefined();
   }, 30_000);
 });

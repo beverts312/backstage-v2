@@ -1,20 +1,16 @@
 export interface Config {
   media?: {
     /**
-     * Which worker makes thumbnails and proxies, for `derive` in `media.ingest`.
+     * Which buckets in the catalog can be stores.
      */
-    derive?: {
+    buckets?: {
       /**
-       * The Temporal namespace. Defaults to `default`.
+       * A bucket with `spec.media` is a store if its entity comes from one of these:
+       * a URL with a branch, or a path for `file` locations. One that ends in a slash is
+       * a folder. Whoever can change files there decides which buckets Backstage opens.
        * @visibility backend
        */
-      namespace?: string;
-
-      /**
-       * The task queue of the worker. Defaults to `media`.
-       * @visibility backend
-       */
-      taskQueue?: string;
+      locations?: string[];
     };
 
     /**

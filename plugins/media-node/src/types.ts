@@ -1,3 +1,4 @@
+import { StorageBucketTarget } from '@beverts312/backstage-plugin-storage-node';
 import { Readable } from 'stream';
 
 /** @public */
@@ -67,10 +68,16 @@ export interface MediaSignedReadUrlOptions {
   download?: string;
 }
 
+/** A folder in a bucket, or all of it. */
+export interface MediaBucketTarget extends StorageBucketTarget {
+  /** Without a slash at either end. */
+  path?: string;
+}
+
 /**
- * One of `media.stores`. Every path is checked, so it can't leave the store. It
- * does no access checks: whoever calls it has to check that the user may see the
- * asset.
+ * A place with media files, from `media.stores` or a bucket in the catalog. Every path is
+ * checked, so it can't leave the store. It does no access checks: whoever calls it has to
+ * check that the user may see the asset.
  *
  * If the store can't be reached, everything here fails. It never looks empty.
  *
@@ -112,13 +119,17 @@ export interface MediaStore {
 }
 
 /**
- * Access to the stores in `media.stores`.
+ * Access to the stores in `media.stores`, and to buckets in the catalog with
+ * `spec.media`.
  *
  * @public
  */
 export interface MediaStoresService {
-  /** Throws `NotFoundError` for a store that is not configured. */
-  store(name: string): MediaStore;
-  /** The names of the configured stores. */
-  listStores(): string[];
+  /**
+   * Rejects with `NotFoundError` for a store that there isn't, and with
+   * `ServiceUnavailableError` if the catalog hasn't said yet which ones it has.
+   */
+  store(name: string): Promise<MediaStore>;
+  /** The names of all stores. */
+  listStores(): Promise<string[]>;
 }

@@ -229,21 +229,15 @@ const SENSORS_SERVERS = [
   },
 ];
 
-/** The media plugin's, likewise, with a folder to scan that starts empty. */
+/** The media plugin's, likewise. */
 const MEDIA_PROJECT = '@beverts312/backstage-plugin-media';
 const MEDIA_E2E_CONFIG = '../../plugins/media/e2e-tests/app-config.yaml';
 const MEDIA_APP_URL = 'http://localhost:3014';
-// The tests put files in it, and find it by this variable.
-process.env.MEDIA_E2E_INBOX = resolve(
-  __dirname,
-  'node_modules/.cache/media-e2e-inbox',
-);
 
 /** Needs no credentials or other servers, so CI starts it too. */
 const MEDIA_SERVERS = [
   {
-    // An empty folder looks like a disk that isn't mounted, so it gets a file.
-    command: `rm -rf "$MEDIA_E2E_INBOX" && mkdir -p "$MEDIA_E2E_INBOX" && touch "$MEDIA_E2E_INBOX/.keep" && yarn workspace dev-backend start --config ${MEDIA_E2E_CONFIG}`,
+    command: `yarn workspace dev-backend start --config ${MEDIA_E2E_CONFIG}`,
     port: 7021,
     reuseExistingServer: true,
     timeout: 120_000,

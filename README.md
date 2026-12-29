@@ -63,8 +63,8 @@ yarn start
   [docs/storage-browser.md](docs/storage-browser.md) to set it up in production.
 - **Media** (`/media`): audio, video and images in the catalog, with their files in
   object storage or a mounted folder. Browse them by thumbnail, and play them on their
-  pages. Each asset can say who may see it. Assets are added as YAML, or
-  found by scanning a store, and edited on their pages. See [plugins/media](plugins/media/README.md),
+  pages. Each asset can say who may see it. Assets are added as YAML,
+  and edited on their pages. See [plugins/media](plugins/media/README.md),
   [plugins/catalog-backend-module-media](plugins/catalog-backend-module-media/README.md)
   and the [field reference](plugins/media-common/README.md#fields).
 - **Lights** (`/lights`): the Philips Hue and Govee lights on one page, with

@@ -35,9 +35,10 @@ const assets = [
   const spec = getMediaAssetSpec(result.entity);
   return { name: result.entity.metadata.name, spec };
 });
-const files = assets.flatMap(({ spec }) =>
-  spec?.success ? spec.data.files : [],
-);
+// Without those of the bucket in the catalog, which storageFixtures.ts fills.
+const files = assets
+  .flatMap(({ spec }) => (spec?.success ? spec.data.files : []))
+  .filter(({ store }) => store !== 'storefront');
 const fileOf = ({ store, path: file }: MediaFile) =>
   path.join(root, store, file);
 

@@ -296,8 +296,8 @@ export class FileMediaStore implements MediaStore {
 
   /**
    * Throws if the root is missing or empty. A disk that isn't mounted often leaves
-   * an empty folder, and a store that looks empty could make a scan remove
-   * everything, or a write go to the wrong disk.
+   * an empty folder. Every file would seem to be gone, or a write go to the wrong
+   * disk.
    */
   private async checkRoot(): Promise<BigIntStats> {
     try {

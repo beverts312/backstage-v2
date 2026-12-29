@@ -118,47 +118,6 @@ services:
       - ./config/imports:/config/imports:ro
       - ${GOOGLE_CREDENTIALS_FILE:-/dev/null}:/config/google-credentials.json:ro
 
-  # Makes thumbnails and proxies with ffmpeg. Only with COMPOSE_PROFILES=media; see
-  # "Media" in README.md. ffmpeg reads files from anywhere, so this has access to the
-  # media stores, but to nothing else of this stack.
-  media-worker:
-    profiles: [media]
-    build:
-      context: ..
-      dockerfile: temporal/media-worker/Dockerfile
-    image: backstage-media-worker:local
-    restart: unless-stopped
-    init: true
-    stop_grace_period: 40s
-    depends_on:
-      namespace:
-        condition: service_completed_successfully
-    environment:
-      TEMPORAL_ADDRESS: temporal:7233
-      MEDIA_JOBS: ${MEDIA_JOBS:-1}
-      MEDIA_TIMEOUT_MINUTES: ${MEDIA_TIMEOUT_MINUTES:-360}
-      MEDIA_MAX_OUTPUT_GB: ${MEDIA_MAX_OUTPUT_GB:-10}
-    # Only for the keys of the buckets.
-    env_file:
-      - path: media.env
-        required: false
-    volumes:
-      - type: bind
-        source: ./config/media.local.yaml
-        target: /config/media.yaml
-        read_only: true
-        bind: { create_host_path: false }
-      - type: bind
-        source: ${MEDIA_FOLDER:-./config/no-media}
-        target: /media
-      - media-work:/work
-    read_only: true
-    tmpfs: [/tmp]
-    cap_drop: [ALL]
-    security_opt: ['no-new-privileges:true']
-    cpus: ${MEDIA_CPUS:-2}
-    mem_limit: ${MEDIA_MEMORY:-2g}
-
   # Finds social profiles by username, with Sherlock. Only with
   # COMPOSE_PROFILES=sherlock; see "Profile search" in README.md. It asks many sites, so
   # it has no credentials and no files of this stack.
@@ -186,4 +145,3 @@ services:
 
 volumes:
   postgres-data:
-  media-work:

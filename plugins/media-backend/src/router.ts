@@ -185,9 +185,7 @@ export function createRouter(options: RouterOptions): express.Router {
   // Express answers HEAD with this too.
   router.get('/assets/:namespace/:name/files/:index', async (req, res) => {
     const { file, label } = await findFile(req);
-    const store = await hidingDetails(label, async () =>
-      stores.store(file.store),
-    );
+    const store = await hidingDetails(label, () => stores.store(file.store));
     const download = req.query.download !== undefined || !canShow(file);
 
     // A signed URL is only for GET.

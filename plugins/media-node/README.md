@@ -2,8 +2,8 @@
 
 A node library for backend plugins that use the files of
 [media assets](../media-common/README.md). It gives a plugin a service,
-`mediaStoresServiceRef`, for the stores listed in the app config. A store is a bucket
-in S3, Wasabi or Google Cloud Storage, or a folder that is mounted to the backend.
+`mediaStoresServiceRef`, for the stores in the app config and in the catalog. A store is a
+bucket in S3, Wasabi or Google Cloud Storage, or a folder that is mounted to the backend.
 They all work the same.
 
 To serve files to browsers, use [media-backend](../media-backend/README.md).
@@ -16,7 +16,7 @@ import { mediaStoresServiceRef } from '@beverts312/backstage-plugin-media-node';
 env.registerInit({
   deps: { stores: mediaStoresServiceRef },
   async init({ stores }) {
-    const store = stores.store('nas'); // the `store` of a file of an asset
+    const store = await stores.store('nas'); // the `store` of a file of an asset
     const info = await store.head('2026/clip.mp4');
     const stream = await store.read('2026/clip.mp4', {
       range: { start: 0, end: 99 },
@@ -43,13 +43,11 @@ env.registerInit({
   asset before it gives them a file or a signed URL.
 - A path can't be empty or have `.`, `..` or empty parts, a control character or a
   backslash. Such a path is an `InputError`. `list` leaves out files with such a name.
-- A missing file is a `NotFoundError`, and so is a store that isn't configured.
+- A missing file is a `NotFoundError`, and so is a store that there isn't.
+- `store` and `listStores` may ask the catalog. While Backstage starts, they can
+  reject with a `ServiceUnavailableError`, but not for a store in `media.stores`.
 - Errors of the file system can have the path of the folder in them, so don't pass them
   on to users.
-
-`MediaDeriver` has thumbnails and proxies made by the
-[media worker](../../temporal/README.md#media), for scans with `derive`. It doesn't check
-access either.
 
 For tests, give `createMediaStoresService` the in-memory services of
 [s3-node](../s3-node/README.md) and [gcs-node](../gcs-node/README.md).
@@ -81,6 +79,58 @@ So does a bucket with `http` other than `none`, as people could then read its fi
 without access to the asset.
 
 **Assets refer to a store by its name**, so to rename one, change the assets too.
+
+### Buckets in the catalog
+
+An S3 or Google Cloud Storage bucket that is in the catalog, as a
+[cloud resource](../cloud-resources/docs/field-reference.md), can be a store without being in
+the app config. Say from where such entities may come:
+
+```yaml
+media:
+  buckets:
+    locations:
+      # A folder ends in a slash, and a URL names its branch.
+      - https://github.com/acme/catalog/tree/main/google/
+```
+
+and add `spec.media` to the bucket:
+
+```yaml
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: acme-raw-footage
+spec:
+  type: bucket
+  owner: group:default/studio
+  vendor: google # or aws, which also needs an account with an accountId
+  externalId: acme-raw-footage
+  media:
+    store: raw # what assets call it
+    path: films # only this folder. The whole bucket if you leave it out
+```
+
+| Field   | What it is                                                       |
+| ------- | ---------------------------------------------------------------- |
+| `store` | Required. The name of the store, with only a-z, 0-9 and -        |
+| `path`  | The folder that is the store. Assets can't name files outside it |
+
+The backend opens these buckets with the credentials in `storage`, as the
+[storage browser](../../docs/storage-browser.md) does. Changes count within a minute, once the
+catalog has read them. No restart is needed.
+
+> [!WARNING]
+> Those credentials can often open every bucket. **Whoever can change the files in
+> `locations` can have the files of any of them shown as media assets**, so only list places
+> where someone reviews changes. A bucket from elsewhere is ignored, and the log says so.
+
+- These are no stores, and the log says why: a bucket with `publicAccess: true` or with `http`
+  in the app config, one with a mistake in `spec.media`, and any with a name that another
+  store has.
+- If the catalog can't be reached, the stores stay as they were.
+- Wasabi and other S3-compatible stores have to be in the app config.
+- Writes are limited by `storage.maxUploadBytes`.
 
 ### Folders
 

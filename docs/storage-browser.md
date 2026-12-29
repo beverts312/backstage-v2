@@ -12,6 +12,9 @@ backend.
 > media assets that are otherwise hidden from them, and change entities. Keep the list
 > short.
 
+Media assets use the same credentials, for buckets that are
+[media stores](media.md#a-bucket-in-the-catalog). That works without any storage admin.
+
 ## Size and cost
 
 Everyone who is signed in and can see a bucket's entity also sees a card **Storage** on

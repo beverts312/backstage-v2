@@ -10,7 +10,7 @@ export type MediaStoreConfig =
   | { name: string; type: 'file'; root: string };
 
 // As in the schema of MediaAsset, in media-common.
-const STORE_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const STORE_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /** Reads and checks `media.stores`; a bad config stops the backend. */
 export function readMediaStoresConfig(config: Config): MediaStoreConfig[] {
