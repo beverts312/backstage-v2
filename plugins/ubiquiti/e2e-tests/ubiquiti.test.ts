@@ -50,6 +50,19 @@ test.describe('ubiquiti', () => {
   test.describe.configure({ mode: 'serial', retries: 0, timeout: 120_000 });
   test.use({ actionTimeout: 15_000 });
 
+  // The browser reports this when a combobox's list changes size while it is
+  // being positioned. It is harmless, but the dev server would cover the page
+  // with its error overlay. Other errors still open that.
+  test.beforeEach(({ context }) =>
+    context.addInitScript(() =>
+      window.addEventListener('error', event => {
+        if (event.message.startsWith('ResizeObserver loop')) {
+          event.stopImmediatePropagation();
+        }
+      }),
+    ),
+  );
+
   test('a site shows its devices, and clients to those who may see them', async ({
     page,
     browser,
