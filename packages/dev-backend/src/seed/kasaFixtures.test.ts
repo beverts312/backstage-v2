@@ -1,71 +1,47 @@
-import { mockServices, startTestBackend } from '@backstage/backend-test-utils';
-import { ConfigReader } from '@backstage/config';
-import { createKasaService } from '@beverts312/backstage-plugin-kasa-node';
-import {
-  FAKE_KASA,
-  FakeKasa,
-} from '@beverts312/backstage-plugin-kasa-node/testUtils';
+import { startTestBackend } from '@backstage/backend-test-utils';
+import { parseEntityRef } from '@backstage/catalog-model';
+import { FAKE_KASA } from '@beverts312/backstage-plugin-kasa-node/testUtils';
+import { FAKE_UNIFI } from '@beverts312/backstage-plugin-ubiquiti-node/testUtils';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import request from 'supertest';
-import { parse } from 'yaml';
+import { parseAllDocuments } from 'yaml';
 import { kasaFixturesPlugin } from './kasaFixtures';
+import { unifiFixturesPlugin } from './unifiFixtures';
 
-const { kasa: DEV_CONFIG } = parse(
-  readFileSync(resolve(__dirname, '../../app-config.yaml'), 'utf8'),
-);
+const entities = parseAllDocuments(
+  readFileSync(resolve(__dirname, '../../examples/kasa.yaml'), 'utf8'),
+).map(document => document.toJS());
 
-/** Ports that were free just now, in place of those in the dev app config. */
-async function withFreePorts() {
-  const fake = await FakeKasa.start();
-  await fake.close();
-  return { kasa: { ...DEV_CONFIG, hosts: fake.config.hosts } };
-}
-
-const startBackend = (data: object) =>
-  startTestBackend({
-    features: [kasaFixturesPlugin, mockServices.rootConfig.factory({ data })],
+it('has the devices of examples/kasa.yaml on the fake UniFi console', async () => {
+  const { server } = await startTestBackend({
+    features: [unifiFixturesPlugin, kasaFixturesPlugin],
   });
+  const { body } = await request(server)
+    .get(
+      `/fixtures/unifi/proxy/network/integration/v1/sites/${FAKE_UNIFI.cabin}/clients`,
+    )
+    .set('x-api-key', FAKE_UNIFI.apiKey)
+    .expect(200);
+  expect(
+    entities.map(({ metadata: { name, title, annotations } }) => [
+      name,
+      title,
+      annotations['ubiquiti.beverts312.io/client-mac'],
+    ]),
+  ).toEqual(
+    body.data.map((client: any) => [
+      parseEntityRef(client.id).name,
+      client.name,
+      client.macAddress,
+    ]),
+  );
+  expect(entities).toHaveLength(Object.keys(FAKE_KASA).length);
 
-it('has devices that work, and can be changed from outside', async () => {
-  const data = await withFreePorts();
-  expect(DEV_CONFIG.hosts).toHaveLength(data.kasa.hosts.length);
-  const { server } = await startBackend(data);
-  const kasa = createKasaService({
-    config: new ConfigReader(data),
-    logger: mockServices.logger.mock(),
-  });
-  const devices = await kasa.listDevices();
-  expect(devices.filter(d => d.protected).map(({ name }) => name)).toEqual([
-    'Desk strip',
-    'Freezer',
-  ]);
-  await kasa.setState(FAKE_KASA.dimmer, { brightness: 10 });
-  const changed = new Promise(resolveEvent => {
-    kasa.subscribe(resolveEvent);
-  });
-  await request(server)
-    .patch('/fixtures/kasa/strip')
-    .send({ on: true, outlet: 1 })
-    .expect(204);
-  expect(await changed).toEqual({
-    type: 'state',
-    deviceIds: expect.arrayContaining([FAKE_KASA.outlets[0]]),
-  });
-  await request(server).patch('/fixtures/kasa/fridge').send({}).expect(404);
-  await request(server)
-    .patch('/fixtures/kasa/plug')
-    .send({ on: 'yes' })
-    .expect(400);
-  await request(server)
-    .patch('/fixtures/kasa/plug')
-    .send({ brightness: 5 })
-    .expect(400);
-  kasa.stop();
-});
-
-it('starts when another backend has the ports', async () => {
-  const data = await withFreePorts();
-  await startBackend(data);
-  await expect(startBackend(data)).resolves.toBeDefined();
+  const change = (name: string, body_: object) =>
+    request(server).patch(`/fixtures/kasa/${name}`).send(body_);
+  await change('strip', { on: true, outlet: 1 }).expect(204);
+  await change('fridge', {}).expect(404);
+  await change('plug', { on: 'yes' }).expect(400);
+  await change('plug', { brightness: 5 }).expect(400);
 });

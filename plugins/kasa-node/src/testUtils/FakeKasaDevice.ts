@@ -30,35 +30,27 @@ export class FakeKasaDevice {
   ) => 'ignore' | { raw: string } | undefined;
   private readonly sockets = new Set<Socket>();
   private online = true;
+  private port = 0;
 
   private constructor(
     private readonly server: Server,
     /** What it says of itself: its `sysinfo`. */
     public info: Record<string, any>,
-    private port: number,
   ) {}
 
-  /** Uses any free port if none is given. */
-  static async start(
-    info: Record<string, any>,
-    port = 0,
-  ): Promise<FakeKasaDevice> {
+  /** Uses any free port. */
+  static async start(info: Record<string, any>): Promise<FakeKasaDevice> {
     const device: FakeKasaDevice = new FakeKasaDevice(
       createServer(socket => device.onConnection(socket)),
       info,
-      port,
     );
     await device.listen();
     return device;
   }
 
-  /** As in `kasa.hosts`. */
+  /** Its address, with the port. */
   get host(): string {
     return `127.0.0.1:${this.port}`;
-  }
-
-  get address(): { host: string; port: number } {
-    return { host: '127.0.0.1', port: this.port };
   }
 
   /** Changes it as if at the wall, or with the Kasa app. */

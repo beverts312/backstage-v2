@@ -113,6 +113,7 @@ backend.add(
 );
 backend.add(goveeFixturesPlugin);
 
+backend.add(import('@beverts312/backstage-plugin-kasa-backend'));
 backend.add(kasaFixturesPlugin);
 
 backend.add(import('@beverts312/backstage-plugin-nest-backend'));

@@ -146,7 +146,7 @@ global:
 
   Each has its own admins. Without them, nobody can control those
   lights, thermostats or devices. Nobody can switch the devices in
-  [`kasa.protected`](../kasa-node/README.md#protecting-devices), not even admins. The
+  [`kasa.beverts312.io/protected`](../kasa-backend/README.md#protecting-devices), not even admins. The
   state of all these can hint at whether someone is home, so think
   about who can sign in.
 

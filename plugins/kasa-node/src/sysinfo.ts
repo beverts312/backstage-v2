@@ -1,10 +1,9 @@
 import { KasaDeviceType } from '@beverts312/backstage-plugin-kasa-common';
-import { normalizeMacAddress } from './config';
+import { normalizeMacAddress } from './address';
 
 /** One outlet of a strip. */
 export interface OutletInfo {
-  deviceId: string;
-  /** The ID as the device gave it, to use in commands. */
+  /** Its ID in commands. */
   commandId: string;
   name: string;
   on: boolean;
@@ -12,10 +11,10 @@ export interface OutletInfo {
 
 /** What is used of all that a device says of itself. */
 export interface DeviceInfo {
-  deviceId: string;
-  type: Exclude<KasaDeviceType, 'outlet'>;
+  type: KasaDeviceType;
   name: string;
   model: string;
+  /** As `normalizeMacAddress` writes it. */
   macAddress?: string;
   firmware?: string;
   hardware?: string;
@@ -34,7 +33,7 @@ const text = (value: unknown) =>
 
 function readId(value: unknown): string {
   if (typeof value !== 'string' || !ID.test(value)) {
-    throw new Error('it gave no device ID');
+    throw new Error('it gave no ID for an outlet');
   }
   return value;
 }
@@ -59,16 +58,11 @@ export function readSysinfo(reply: unknown): DeviceInfo {
   if (!String(info.mic_type ?? info.type).includes('SMARTPLUGSWITCH')) {
     throw new Error('it is not a plug, power strip, switch or dimmer');
   }
-  const deviceId = readId(info.deviceId);
   const model = text(info.model)?.replace(/\(.*$/, '') ?? 'unknown';
   const outlets = (Array.isArray(info.children) ? info.children : []).map(
     (child: Record<string, any>, index: number): OutletInfo => {
       const commandId = readId(child?.id);
       return {
-        // Some only give the last two digits.
-        deviceId: commandId.startsWith(deviceId)
-          ? commandId
-          : `${deviceId}${commandId}`,
         commandId,
         name: text(child.alias) ?? `Outlet ${index + 1}`,
         on: readOn(child.state),
@@ -86,7 +80,6 @@ export function readSysinfo(reply: unknown): DeviceInfo {
     type = 'switch';
   }
   return {
-    deviceId,
     type,
     name: text(info.alias) ?? model,
     model,

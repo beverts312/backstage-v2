@@ -2,11 +2,10 @@ import { setTimeout as setTimeoutAsync } from 'timers/promises';
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { ServiceUnavailableError } from '@backstage/errors';
 import { KasaStateChange } from '@beverts312/backstage-plugin-kasa-common';
-import { KasaAddress } from './config';
+import { KasaAddress } from './address';
 import { KasaCommandError } from './errors';
 import { KasaConnection } from './KasaConnection';
 import { DeviceInfo } from './sysinfo';
-import { KasaHostStatus } from './types';
 
 export interface KasaLimits {
   /** For connecting, and for each answer. */
@@ -23,28 +22,29 @@ export const DEFAULT_LIMITS: KasaLimits = {
 /** What to do to a device. */
 export interface KasaPlan {
   change: KasaStateChange;
-  /** The outlets to switch, or `[undefined]` for a device without. */
-  targets: Array<string | undefined>;
+  /** The IDs of the outlets to switch. Not used for a device without. */
+  targets: string[];
 }
-
-/** The address now has another device than the one that was asked for. */
-export class DeviceMovedError extends Error {}
 
 const messageOf = (error: unknown) =>
   (error as Error | undefined)?.message || String(error);
 
-/** Keeps a connection to one address, and what the device there last said. */
+/** Keeps a connection to one device, and what it last said of itself. */
 export class KasaHost {
-  readonly name: string;
-  /** The device that was last there. */
+  /** For messages. */
+  name: string;
   info?: DeviceInfo;
-  /** When it last answered, to find out who has the latest. */
+  /** When it last answered. */
   seenAt?: Date;
 
   private readonly abort = new AbortController();
   private connection?: KasaConnection;
-  private status: KasaHostStatus['connection'] = 'connecting';
+  private address?: KasaAddress;
+  private connected = false;
+  /** Why it is offline, as last logged. */
   private error?: string;
+  /** Ends the time between polls. */
+  private wake?: AbortController;
   /** Polls in a row that failed. */
   private failures = 0;
   /** The last thing that was started. Everything is done one by one. */
@@ -52,24 +52,22 @@ export class KasaHost {
 
   constructor(
     private readonly options: {
-      address: KasaAddress;
+      address?: KasaAddress;
+      /** What the device has to say that its MAC address is. */
+      macAddress: string;
+      name: string;
       pollIntervalMs: number;
       limits: KasaLimits;
       logger: LoggerService;
-      /** `previousId` is that of the device that was there before. */
-      onUpdate: (previousId?: string) => void;
+      onUpdate: () => void;
     },
   ) {
-    this.name = options.address.host;
+    this.name = options.name;
+    this.address = options.address;
   }
 
   get isReachable(): boolean {
-    return this.status === 'connected';
-  }
-
-  /** Whether it answered, or failed to, since the start. */
-  get isSettled(): boolean {
-    return this.status !== 'connecting';
+    return this.connected;
   }
 
   start() {
@@ -79,20 +77,7 @@ export class KasaHost {
   stop() {
     this.abort.abort();
     this.connection?.close();
-  }
-
-  getStatus(): KasaHostStatus {
-    return {
-      host: this.name,
-      connection: this.status,
-      ...(this.info && { deviceId: this.info.deviceId }),
-      ...(this.error !== undefined && { error: this.error }),
-      ...(this.seenAt && { lastSeenAt: this.seenAt.toISOString() }),
-      ...(this.isReachable &&
-        this.info?.signalDbm !== undefined && {
-          signalDbm: this.info.signalDbm,
-        }),
-    };
+    this.wake?.abort();
   }
 
   /** Asks the device for its state. Doesn't throw if it can't be reached. */
@@ -106,6 +91,16 @@ export class KasaHost {
     });
   }
 
+  /** Used from the next poll or change on. */
+  setAddress(address: KasaAddress) {
+    const { host, port } = this.address ?? {};
+    if (address.host !== host || address.port !== port) {
+      this.address = address;
+      this.failures = 0;
+      this.wake?.abort();
+    }
+  }
+
   /**
    * Changes the device or some of its outlets. First the device is read, over
    * the connection that is used for the change: it may not be the one that was
@@ -113,10 +108,7 @@ export class KasaHost {
    *
    * What isn't different is not sent.
    */
-  change(
-    deviceId: string,
-    plan: (info: DeviceInfo) => KasaPlan,
-  ): Promise<void> {
+  change(plan: (info: DeviceInfo) => KasaPlan): Promise<void> {
     return this.inTurn(async () => {
       let info: DeviceInfo;
       try {
@@ -124,13 +116,8 @@ export class KasaHost {
       } catch (error) {
         this.onFailure(error);
         throw new ServiceUnavailableError(
-          `The Kasa device at ${this.name} can't be reached: ${messageOf(
-            error,
-          )}`,
+          `Kasa ${this.where} can't be reached: ${messageOf(error)}`,
         );
-      }
-      if (info.deviceId !== deviceId) {
-        throw new DeviceMovedError();
       }
       const { change, targets } = plan(info);
       const { brightness, on } = change;
@@ -144,7 +131,7 @@ export class KasaHost {
       if (on === undefined) {
         return;
       }
-      for (const outletId of targets) {
+      for (const outletId of info.outlets.length ? targets : [undefined]) {
         const isOn = (now: DeviceInfo) =>
           outletId === undefined
             ? now.on
@@ -178,7 +165,7 @@ export class KasaHost {
     apply: (info: DeviceInfo) => DeviceInfo,
     hasWorked: (info: DeviceInfo) => boolean | undefined,
   ) {
-    const { deviceId, name } = this.info!;
+    const { name } = this;
     try {
       await command(this.connection!);
     } catch (error) {
@@ -186,8 +173,7 @@ export class KasaHost {
         throw new KasaCommandError(`Kasa ${name}: ${error.message}`);
       }
       try {
-        const now = await this.read();
-        if (now.deviceId === deviceId && hasWorked(now)) {
+        if (hasWorked(await this.read())) {
           return;
         }
       } catch (readError) {
@@ -219,9 +205,16 @@ export class KasaHost {
   }
 
   private async connect(): Promise<KasaConnection> {
+    const { address } = this;
+    if (!address) {
+      throw new Error('its address is not known');
+    }
+    if (this.connection?.address !== address) {
+      this.connection?.close();
+    }
     if (!this.connection || this.connection.isClosed) {
-      const { address, limits } = this.options;
-      this.connection = await KasaConnection.open(address, limits.timeoutMs);
+      const { timeoutMs } = this.options.limits;
+      this.connection = await KasaConnection.open(address, timeoutMs);
       if (this.abort.signal.aborted) {
         this.connection.close();
       }
@@ -230,18 +223,24 @@ export class KasaHost {
   }
 
   private onInfo(info: DeviceInfo): DeviceInfo {
-    const previousId = this.info?.deviceId;
-    if (!this.isReachable) {
+    if (info.macAddress !== this.options.macAddress) {
+      throw new Error(
+        info.macAddress
+          ? 'another Kasa device is at its address'
+          : 'it does not say its MAC address',
+      );
+    }
+    if (!this.connected) {
       this.options.logger.info(
-        `Connected to Kasa ${info.model} at ${this.name}`,
+        `Connected to Kasa ${this.where}, a ${info.model}`,
       );
     }
     this.info = info;
     this.seenAt = new Date();
-    this.status = 'connected';
+    this.connected = true;
     this.error = undefined;
     this.failures = 0;
-    this.options.onUpdate(previousId);
+    this.options.onUpdate();
     return info;
   }
 
@@ -252,33 +251,43 @@ export class KasaHost {
     }
     this.failures++;
     // Often just a hiccup of the Wi-Fi, so it gets a second chance.
-    if (this.isReachable && this.failures < 2) {
+    if (this.connected && this.failures < 2) {
       return;
     }
     const message = messageOf(error);
     if (this.error !== message) {
-      this.options.logger.warn(
-        `The Kasa device at ${this.name} is offline: ${message}`,
-      );
+      this.options.logger.warn(`Kasa ${this.where} is offline: ${message}`);
     }
-    this.status = 'offline';
+    this.connected = false;
     this.error = message;
-    this.options.onUpdate(this.info?.deviceId);
+    this.options.onUpdate();
+  }
+
+  private get where() {
+    const { name } = this;
+    return this.address ? `${name} at ${this.address.host}` : name;
   }
 
   private async run() {
     const { pollIntervalMs, limits } = this.options;
     const { signal } = this.abort;
     while (!signal.aborted) {
-      await this.poll().catch(() => {});
+      const { address } = this;
+      await this.poll();
+      if (signal.aborted || this.address !== address) {
+        continue;
+      }
       const waitMs = this.isReachable
         ? pollIntervalMs
         : Math.min(
             Math.max(limits.maxRetryMs, pollIntervalMs),
-            pollIntervalMs * 2 ** Math.min(this.failures - 1, 10),
+            pollIntervalMs * 2 ** Math.min(Math.max(this.failures - 1, 0), 10),
           );
       // Rejects when aborted, which is just another reason to wake up.
-      await setTimeoutAsync(waitMs, undefined, { signal }).catch(() => {});
+      this.wake = new AbortController();
+      await setTimeoutAsync(waitMs, undefined, {
+        signal: this.wake.signal,
+      }).catch(() => {});
     }
   }
 

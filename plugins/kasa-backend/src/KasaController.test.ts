@@ -15,7 +15,7 @@ import {
 } from '@beverts312/backstage-plugin-kasa-node/testUtils';
 import { KasaController } from './KasaController';
 
-const { plug, dimmer, strip, outlets } = FAKE_KASA;
+const { plug, dimmer, strip } = FAKE_KASA;
 const alice = mockCredentials.user('user:default/alice');
 
 describe('KasaController', () => {
@@ -37,27 +37,32 @@ describe('KasaController', () => {
   const commands = () =>
     Object.values(fake.devices).flatMap(device => device.commands);
 
-  function create(
+  async function create(
     allowed = [kasaStateReadPermission, kasaStateControlPermission],
   ) {
     const kasa = createKasaService({
-      config: new ConfigReader({ kasa: fake.config }),
+      config: new ConfigReader({}),
       logger,
     });
     stop = kasa.stop;
+    kasa.setDevices(fake.sources);
+    while (kasa.listDevices().filter(d => d.reachable).length < 4) {
+      await new Promise(resolve => {
+        setTimeout(resolve, 10);
+      });
+    }
     return new KasaController({
       auditor: mockServices.auditor.mock({
         createEvent: async ({ eventId, meta }: any) => ({
-          success: async (more: any) => {
-            audit.push({ eventId, ok: true, ...meta, ...more?.meta });
+          success: async () => {
+            audit.push({ eventId, ok: true, ...meta });
           },
-          fail: async ({ error, meta: more }: any) => {
+          fail: async ({ error }: any) => {
             audit.push({
               eventId,
               ok: false,
               error: error.message,
               ...meta,
-              ...more,
             });
           },
         }),
@@ -77,18 +82,20 @@ describe('KasaController', () => {
   }
 
   it('gives devices with their state, without an audit event', async () => {
-    const controller = create([kasaStateReadPermission]);
+    const controller = await create([kasaStateReadPermission]);
     const devices = await controller.list(alice);
-    expect(devices).toHaveLength(7);
+    expect(devices).toHaveLength(6);
     expect(await controller.get(alice, dimmer)).toMatchObject({
       name: 'Dining room',
-      state: { on: false, brightness: 60, reachable: true },
+      on: false,
+      brightness: 60,
+      reachable: true,
     });
     expect(audit).toEqual([]);
   });
 
   it('needs permission to see devices', async () => {
-    const controller = create([kasaStateControlPermission]);
+    const controller = await create([kasaStateControlPermission]);
     const denied = {
       name: 'NotAllowedError',
       message: 'You are not allowed to see Kasa devices',
@@ -99,17 +106,17 @@ describe('KasaController', () => {
 
   it('changes a device, and records who did what', async () => {
     const change = { brightness: 20 };
-    expect(await create().change(alice, dimmer, change)).toMatchObject({
+    expect(await (await create()).change(alice, dimmer, change)).toMatchObject({
       name: 'Dining room',
-      state: { on: true, brightness: 20 },
+      on: true,
+      brightness: 20,
     });
     expect(audit).toEqual([
       {
         eventId: 'state-change',
         ok: true,
         user: 'user:default/alice',
-        deviceId: dimmer,
-        name: 'Dining room',
+        entityRef: dimmer,
         change,
       },
     ]);
@@ -133,42 +140,39 @@ describe('KasaController', () => {
     },
     {
       why: 'the outlet is protected',
-      deviceId: outlets[2],
-      name: 'Freezer',
+      entityRef: strip,
+      change: { on: true, outlet: 3 },
       error: 'protected',
     },
     {
       why: 'an outlet of the strip is protected',
-      deviceId: strip,
-      name: 'Desk strip',
+      entityRef: strip,
       error: 'protected',
     },
     {
       why: 'it has no brightness',
       change: { brightness: 5 },
-      name: 'Coffee machine',
       error: 'does not support brightness',
     },
   ])('records a change that fails as $why', async options => {
     const {
       allowed,
       credentials = alice,
-      deviceId = plug,
+      entityRef = plug,
       change = { on: true },
-      name,
       error,
     } = options;
+    const controller = await create(allowed);
     await expect(
-      create(allowed).change(credentials, deviceId, change),
+      controller.change(credentials, entityRef, change),
     ).rejects.toThrow(error);
     expect(audit).toEqual([
       {
         eventId: 'state-change',
         ok: false,
         error: expect.stringContaining(error),
-        deviceId,
+        entityRef,
         change,
-        ...(name && { name }),
         ...(credentials === alice && { user: 'user:default/alice' }),
       },
     ]);
@@ -176,8 +180,10 @@ describe('KasaController', () => {
   });
 
   it('keeps addresses out of what users are told', async () => {
-    const controller = create();
-    await controller.list(alice);
+    const controller = await create();
+    await expect(controller.get(alice, 'resource:default/x')).rejects.toThrow(
+      'There is no Kasa device',
+    );
     fake.devices.plug.set({ online: false });
     await expect(
       controller.change(alice, plug, { on: true }),
@@ -188,7 +194,6 @@ describe('KasaController', () => {
     expect(audit).toEqual([
       expect.objectContaining({
         ok: false,
-        name: 'Coffee machine',
         error: expect.stringContaining('127.0.0.1'),
       }),
     ]);

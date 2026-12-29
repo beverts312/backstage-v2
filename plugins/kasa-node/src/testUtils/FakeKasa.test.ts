@@ -2,6 +2,7 @@ import { mockServices } from '@backstage/backend-test-utils';
 import { ConfigReader } from '@backstage/config';
 import { createKasaService } from '../createKasaService';
 import { FAKE_KASA, FakeKasa } from './FakeKasa';
+import { waitFor } from './waitFor';
 
 describe('FakeKasa', () => {
   const cleanups: Array<() => unknown> = [];
@@ -13,73 +14,75 @@ describe('FakeKasa', () => {
     const fake = await FakeKasa.start();
     cleanups.push(() => fake.close());
     const kasa = createKasaService({
-      config: new ConfigReader({
-        kasa: { ...fake.config, pollInterval: { seconds: 2 } },
-      }),
+      config: new ConfigReader({ kasa: { pollInterval: { seconds: 2 } } }),
       logger: mockServices.logger.mock(),
     });
     cleanups.push(() => kasa.stop());
-    return { fake, kasa };
+    const get = (ref: string) =>
+      kasa.listDevices().find(({ entityRef }) => entityRef === ref)!;
+    kasa.setDevices(fake.sources);
+    await waitFor(() =>
+      expect(
+        kasa.listDevices().filter(({ reachable }) => reachable),
+      ).toHaveLength(4),
+    );
+    return { fake, get, kasa };
   }
 
   it('has every kind of device', async () => {
     const { kasa } = await start();
-    const devices = await kasa.listDevices();
-    expect(devices.map(d => [d.type, d.name, d.protected])).toEqual([
-      ['plug', 'Coffee machine', false],
-      ['power-strip', 'Desk strip', true],
-      ['outlet', 'Monitor', false],
-      ['outlet', 'Desk lamp', false],
-      ['outlet', 'Freezer', true],
-      ['switch', 'Porch light', false],
-      ['dimmer', 'Dining room', false],
+    expect(
+      kasa.listDevices().map(d => [d.name, d.type, d.reachable, d.protected]),
+    ).toEqual([
+      ['Coffee machine', 'plug', true, false],
+      ['Desk strip', 'power-strip', true, true],
+      ['Porch light', 'switch', true, false],
+      ['Dining room', 'dimmer', true, false],
+      ['Garage fan', undefined, false, false],
+      ['Hallway lamp', undefined, false, false],
     ]);
-    expect(kasa.listHosts().map(({ connection }) => connection)).toEqual([
-      ...Array(4).fill('connected'),
-      'offline',
-      'offline',
-    ]);
-    expect(kasa.listHosts()[5].error).toContain('TP-Link login');
   });
 
   it('can be changed from outside', async () => {
-    const { fake, kasa } = await start();
-    await kasa.listDevices();
+    const { fake, get, kasa } = await start();
     const changed = new Set<string>();
-    kasa.subscribe(event => {
-      if (event.type === 'state') {
-        event.deviceIds.forEach(id => changed.add(id));
-      }
-    });
+    kasa.subscribe(({ entityRefs }) =>
+      entityRefs.forEach(ref => changed.add(ref)),
+    );
+    const { strip, dimmer, offline } = FAKE_KASA;
     fake.devices.strip.set({ on: true, outlet: 2 });
     fake.devices.dimmer.set({ on: true, brightness: 5 });
     fake.devices.offline.set({ online: true });
-    const { strip, outlets, dimmer, offline } = FAKE_KASA;
-    const deadline = Date.now() + 4_000;
-    while (!changed.has(offline) && Date.now() < deadline) {
-      await new Promise(resolve => {
-        setTimeout(resolve, 50);
-      });
-    }
-    expect(changed).toEqual(new Set([strip, outlets[1], dimmer, offline]));
-    expect(await kasa.getState(dimmer)).toEqual({
-      on: true,
-      brightness: 5,
-      reachable: true,
-    });
+    await waitFor(() =>
+      expect(changed).toEqual(new Set([strip, dimmer, offline])),
+    );
+    expect(get(strip).outlets!.map(({ on }) => on)).toEqual([
+      false,
+      true,
+      false,
+    ]);
+    expect(get(dimmer)).toMatchObject({ on: true, brightness: 5 });
   });
 
   it('can run several times at once, each with its own state', async () => {
     const [a, b] = await Promise.all([start(), start()]);
     await a.kasa.setState(FAKE_KASA.plug, { on: true });
-    expect(await b.kasa.getState(FAKE_KASA.plug)).toMatchObject({ on: false });
+    expect(b.get(FAKE_KASA.plug).on).toBe(false);
   });
 
-  it('leaves nothing running when a port is taken', async () => {
-    const { fake } = await start();
-    const { port } = fake.devices.dimmer.address;
-    await expect(
-      FakeKasa.start({ ports: [0, 0, 0, port, 0] }),
-    ).rejects.toMatchObject({ code: 'EADDRINUSE' });
+  it('goes on with the other listeners when one fails', async () => {
+    const { fake, kasa } = await start();
+    const listener = jest.fn();
+    kasa.subscribe(() => {
+      throw new Error('must not matter');
+    });
+    const unsubscribe = kasa.subscribe(listener);
+    await kasa.setState(FAKE_KASA.plug, { on: true });
+    expect(listener).toHaveBeenCalledWith({ entityRefs: [FAKE_KASA.plug] });
+    listener.mockClear();
+    unsubscribe();
+    await kasa.setState(FAKE_KASA.plug, { on: false });
+    expect(listener).not.toHaveBeenCalled();
+    expect(fake.devices.plug.commands).toHaveLength(2);
   });
 });

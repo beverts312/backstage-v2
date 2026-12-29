@@ -227,10 +227,11 @@ curl -H 'Govee-API-Key: fake-api-key' \
 
 ## Fake Kasa devices
 
-Fake TP-Link Kasa devices run at the ports in `kasa.hosts` in `app-config.yaml`.
-They are described in
-[kasa-node](../../plugins/kasa-node/README.md#without-devices), and start over when
-the backend does. Nothing in Backstage shows them yet.
+Fake TP-Link Kasa devices are clients of the Cabin site of the
+[fake UniFi console](#fake-unifi-console-and-github), and entities in `examples/kasa.yaml`. They
+are described in [kasa-node](../../plugins/kasa-node/README.md#without-devices), and
+start over when the backend does. The backend connects to them, but only its log
+shows that yet.
 
 This turns on the second outlet of the strip, as if at the strip itself. The
 others are `plug`, `switch`, `dimmer` and `offline`:

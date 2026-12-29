@@ -9,7 +9,7 @@ async function run(stub: FakeKasaDevice, ...args: string[]) {
   const child = spawn(process.execPath, [SCRIPT, '127.0.0.1', ...args], {
     env: {
       PATH: process.env.PATH,
-      KASA_CHECK_PORT: String(stub.address.port),
+      KASA_CHECK_PORT: stub.host.split(':')[1],
       KASA_CHECK_SPEED: '50',
     } as any,
   });

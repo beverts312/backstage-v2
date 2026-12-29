@@ -1,96 +1,57 @@
 # kasa-node
 
-A node library for backend plugins that use TP-Link Kasa plugs, power strips,
-wall switches and dimmers. It gives a plugin a service, `kasaServiceRef`, for the
-devices in the app config. All plugins share what is known about them.
-
-It talks to the devices over the local network, without TP-Link's cloud.
+A node library that talks to TP-Link Kasa plugs, power strips, wall switches and
+dimmers over the local network, without TP-Link's cloud. It is what
+[kasa-backend](../kasa-backend/README.md) uses, which finds the devices in the
+catalog. To set up Backstage for your devices, see there.
 
 ## Using it
 
 ```ts
-import { kasaServiceRef } from '@beverts312/backstage-plugin-kasa-node';
+import { createKasaService } from '@beverts312/backstage-plugin-kasa-node';
 
-env.registerInit({
-  deps: { kasa: kasaServiceRef },
-  async init({ kasa }) {
-    const devices = await kasa.listDevices();
-    const { deviceId } = devices.find(({ name }) => name === 'Desk lamp')!;
-    await kasa.setState(deviceId, { on: true });
-    await kasa.getState(deviceId); // { on: true, reachable: true }
-    kasa.subscribe(event => {
-      // The state or the devices turned out to be different.
-    });
+const kasa = createKasaService({ config, logger });
+kasa.setDevices([
+  {
+    entityRef: 'resource:default/desk-lamp',
+    name: 'Desk lamp',
+    macAddress: '00:00:5e:00:53:31',
+    host: '192.0.2.31',
+    protected: false,
   },
+]);
+kasa.subscribe(({ entityRefs }) => {
+  // These devices are different from before, or are new or gone.
 });
+kasa.listDevices(); // with their state, once they have answered
+await kasa.setState('resource:default/desk-lamp', { on: true });
+kasa.stop();
 ```
 
-**The service does not check permissions.** A plugin that lets users switch
-devices has to do that itself. It does refuse to switch
-[protected devices](#protecting-devices), whoever asks.
+**The service does not check permissions.** What lets users switch devices has to
+do that itself. It does refuse to switch protected devices, whoever asks.
 
-- Each outlet of a power strip is a device of its own. Switching the strip
-  switches all of them.
+- Call `setDevices` again when something is different. Devices that stay keep their
+  connection. One whose address isn't known any more is looked for at the last one.
+- A device is only used if it says that it has the right MAC address. It is asked
+  before each change, so a change never goes to another one that got its address.
+- To switch one outlet of a power strip, give its number as `outlet`. Without it, all
+  of them are switched.
 - A brightness also turns a dimmer on.
-- Devices don't tell about changes, so they are asked every 10 seconds.
-- A device that is offline stays in the list, with `reachable: false` and its last
-  state. After the backend starts, it is only known once it has answered:
-  `listHosts` says which ones haven't.
-- Before each change, the device is asked which one it is. So a change never goes
-  to another device that got its address.
+- Devices don't tell about changes, so they are asked every 10 seconds. For another
+  time, set `kasa.pollInterval` in the app config, such as `{ seconds: 30 }`.
+- A device that is offline has `reachable: false` and its last state. One that hasn't
+  answered since the start has no state at all.
 - If the answer to a command is lost, the command isn't sent again. The device is
   asked whether it worked.
 
 | Error                     | When                                                        |
 | ------------------------- | ----------------------------------------------------------- |
 | `NotAllowedError`         | the device is protected, or an outlet of the strip is       |
-| `ServiceUnavailableError` | the device can't be reached, or hasn't answered yet         |
+| `ServiceUnavailableError` | the device can't be reached                                 |
 | `NotFoundError`           | there is no such device                                     |
 | `InputError`              | the change is not valid, or not something the device can do |
 | `KasaCommandError`        | the device refuses the change                               |
-
-## Connecting devices
-
-```yaml
-kasa:
-  hosts:
-    - 192.0.2.31
-    - 192.0.2.32
-```
-
-To find the addresses, run
-[`check-real-devices.mjs`](docs/real-devices.md#checking-the-devices). **Give each
-device a reserved address in your router**, or it is offline when its address
-changes.
-
-`kasa.pollInterval` changes how often devices are asked, such as
-`{ seconds: 30 }`. Without `kasa.hosts`, the plugin does nothing. A bad config
-stops the backend from starting.
-
-Not supported are bulbs, light strips, Tapo devices, and Kasa devices whose
-firmware needs a TP-Link login. **A firmware update can add that login**, so turn
-off automatic updates in the Kasa app. Such a device refuses the connection, and
-shows as offline.
-
-**Anyone on your network can switch these devices**, with or without Backstage.
-They have no password.
-
-## Protecting devices
-
-A plug can power anything. What must stay on, such as a freezer or the router, can
-be listed by MAC address:
-
-```yaml
-kasa:
-  protected:
-    - '00:00:5e:00:53:31' # the whole device
-    - '00:00:5e:00:53:32/3' # the third outlet of a strip
-```
-
-These can be seen, but nobody can switch them from Backstage. A strip with a
-protected outlet can't be switched as a whole. Protection follows a device to
-another address. In doubt it protects more, for example the whole strip if it
-doesn't have that outlet, and the log says so.
 
 ## Without devices
 
@@ -104,7 +65,7 @@ import {
 } from '@beverts312/backstage-plugin-kasa-node/testUtils';
 
 const fake = await FakeKasa.start();
-const config = new ConfigReader({ kasa: fake.config });
+kasa.setDevices(fake.sources);
 // ...
 fake.devices.strip.set({ on: true, outlet: 2 }); // as if at the wall
 fake.devices.plug.set({ online: false }); // as if unplugged
@@ -119,8 +80,8 @@ await fake.close();
 | `switch`  | Porch light, which is on                                                     |
 | `dimmer`  | Dining room, with weak Wi-Fi                                                 |
 | `offline` | Garage fan, which doesn't answer until it is set online                      |
+| `login`   | Hallway lamp, which refuses connections, as devices that need a login do     |
 
-There is also an address that refuses connections, as devices that need a login do.
 [dev-backend](../../packages/dev-backend/README.md#fake-kasa-devices) runs these too.
 
 ## With real devices
