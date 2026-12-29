@@ -1,0 +1,78 @@
+import {
+  AuthorizeResult,
+  PermissionCondition,
+  PermissionCriteria,
+  PermissionRuleParams,
+  PolicyDecision,
+  isPermission,
+} from '@backstage/plugin-permission-common';
+import { PolicyQuery } from '@backstage/plugin-permission-node';
+import {
+  catalogConditions,
+  createCatalogConditionalDecision,
+} from '@backstage/plugin-catalog-backend/alpha';
+import { mediaConditions } from '@beverts312/backstage-plugin-catalog-backend-module-media';
+import {
+  MEDIA_ASSET_KIND,
+  MediaAccessRole,
+  mediaAssetAccessUpdatePermission,
+  mediaAssetUpdatePermission,
+} from '@beverts312/backstage-plugin-media-common';
+import type { PolicyContext } from './AppPermissionPolicy';
+
+/** A condition on catalog entities. */
+export type CatalogCriteria = PermissionCriteria<
+  PermissionCondition<'catalog-entity', PermissionRuleParams>
+>;
+
+const allow: PolicyDecision = { result: AuthorizeResult.ALLOW };
+const deny: PolicyDecision = { result: AuthorizeResult.DENY };
+
+/** Any entity, except assets for which the user doesn't have a role. */
+export async function exceptMediaWithoutRole(
+  role: MediaAccessRole,
+  context: PolicyContext,
+): Promise<CatalogCriteria> {
+  return {
+    anyOf: [
+      { not: catalogConditions.isEntityKind({ kinds: [MEDIA_ASSET_KIND] }) },
+      mediaConditions.hasMediaRole({
+        role,
+        claims: await context.ownershipEntityRefs(),
+      }),
+    ],
+  };
+}
+
+/**
+ * The rules for what the media plugin adds: editors of an asset may change its
+ * details, and its admins and owner also its access. Members of `media.admins`
+ * may do so for every asset. Who may view one is up to `catalogPolicy`.
+ */
+export async function mediaPolicy(
+  { permission }: PolicyQuery,
+  context: PolicyContext,
+): Promise<PolicyDecision> {
+  if (await context.isAdmin('media')) {
+    return allow;
+  }
+  if (!context.user) {
+    return deny;
+  }
+  const claims = await context.ownershipEntityRefs();
+  const isMedia = catalogConditions.isEntityKind({ kinds: [MEDIA_ASSET_KIND] });
+  if (isPermission(permission, mediaAssetUpdatePermission)) {
+    return createCatalogConditionalDecision(permission, {
+      allOf: [
+        isMedia,
+        mediaConditions.hasMediaRole({ role: 'editor', claims }),
+      ],
+    });
+  }
+  if (isPermission(permission, mediaAssetAccessUpdatePermission)) {
+    return createCatalogConditionalDecision(permission, {
+      allOf: [isMedia, mediaConditions.hasMediaRole({ role: 'admin', claims })],
+    });
+  }
+  return deny;
+}

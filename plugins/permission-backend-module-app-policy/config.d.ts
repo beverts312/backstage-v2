@@ -45,6 +45,13 @@ export interface Config {
      */
     admins?: string[];
   };
+  media?: {
+    /**
+     * User or group entity refs whose members may see, edit and manage every
+     * media asset, whatever its own `access` says.
+     */
+    admins?: string[];
+  };
   nest?: {
     /**
      * User or group entity refs whose members may control Nest thermostats.

@@ -5,9 +5,11 @@ The `MediaAsset` catalog kind, for audio, video and images, and helpers to read 
 ## Exports
 
 - **Constants** (`constants.ts`): `MEDIA_PLUGIN_ID`, `MEDIA_ASSET_API_VERSION`,
-  `MEDIA_ASSET_KIND`, `MEDIA_ASSET_TYPES` and `MEDIA_FILE_ROLES`.
+  `MEDIA_ASSET_KIND`, `MEDIA_ASSET_TYPES`, `MEDIA_FILE_ROLES` and `MEDIA_ACCESS_ROLES`.
 - **Types** (`types.ts`): `MediaAssetEntity`, and the parsed `MediaAssetSpec`,
   `MediaFile` and `MediaAccess`.
+- **Permissions** (`permissions.ts`): `media.asset.update` and
+  `media.asset.access.update`.
 - **Helpers** (`entity.ts`): `isMediaAsset`; `getMediaAssetSpec`, which validates and
   reads an asset; `isRestricted`; and `pickPlayableFile`, which picks the best file
   that the browser can play.
@@ -47,11 +49,6 @@ A role can be there more than once, but not the same file.
 
 ### Access
 
-> [!WARNING]
-> Nothing enforces this yet. Until
-> [#427](https://github.com/beverts312/backstage-v2/issues/427) is done, everyone who
-> can sign in can see every asset, so don't add one that they shouldn't know about.
-
 `readers`, `editors` and `admins` are lists of users and groups, such as
 `group:default/family`. Each has to say `user:` or `group:`.
 
@@ -60,3 +57,7 @@ A role can be there more than once, but not the same file.
   access.
 - **An empty list is an error**, so that it can't be taken for "everyone". Leave out
   a list that isn't needed.
+
+A permission policy has to enforce this. Without one, everyone who is signed in can
+see every asset. See
+[the catalog module](../catalog-backend-module-media/README.md#permissions).

@@ -1,9 +1,8 @@
-import { createBackendModule } from '@backstage/backend-plugin-api';
 import { mockServices, startTestBackend } from '@backstage/backend-test-utils';
 import { Entity } from '@backstage/catalog-model';
 import catalogPlugin from '@backstage/plugin-catalog-backend';
-import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
 import request from 'supertest';
+import { testEntities } from './__testUtils__/testEntities';
 import { catalogModuleMedia } from './module';
 
 const annotations = {
@@ -34,31 +33,6 @@ const studio: Entity = {
   metadata: { name: 'studio', annotations },
   spec: { type: 'team', children: [] },
 };
-
-/** Provides entities the way that generated ones are, not from a file. */
-const testEntities = (entities: Entity[]) =>
-  createBackendModule({
-    pluginId: 'catalog',
-    moduleId: 'test-entities',
-    register(reg) {
-      reg.registerInit({
-        deps: { catalog: catalogProcessingExtensionPoint },
-        async init({ catalog }) {
-          catalog.addEntityProvider({
-            getProviderName: () => 'test',
-            connect: connection =>
-              connection.applyMutation({
-                type: 'full',
-                entities: entities.map(entity => ({
-                  entity,
-                  locationKey: 'test',
-                })),
-              }),
-          });
-        },
-      });
-    },
-  });
 
 describe('catalogModuleMedia', () => {
   it('adds media assets to a real catalog', async () => {

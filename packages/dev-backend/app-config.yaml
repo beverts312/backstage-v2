@@ -196,6 +196,10 @@ hue:
       bridgeId: ecb5fafffe000001
       applicationKey: fake-application-key
 
+media:
+  admins:
+    - group:default/media-admins
+
 # A fake Google account, served by packages/dev-backend itself (src/seed/nestFixtures.ts).
 nest:
   admins:

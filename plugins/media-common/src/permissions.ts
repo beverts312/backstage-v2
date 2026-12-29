@@ -1,0 +1,37 @@
+import { RESOURCE_TYPE_CATALOG_ENTITY } from '@backstage/plugin-catalog-common/alpha';
+import { createPermission } from '@backstage/plugin-permission-common';
+
+/**
+ * Permission to edit the details of a media asset, such as its title and tags.
+ *
+ * @public
+ */
+export const mediaAssetUpdatePermission = createPermission({
+  name: 'media.asset.update',
+  attributes: { action: 'update' },
+  resourceType: RESOURCE_TYPE_CATALOG_ENTITY,
+});
+
+/**
+ * Permission to change the owner of a media asset, and who may view, edit and
+ * manage it.
+ *
+ * @public
+ */
+export const mediaAssetAccessUpdatePermission = createPermission({
+  name: 'media.asset.access.update',
+  attributes: { action: 'update' },
+  resourceType: RESOURCE_TYPE_CATALOG_ENTITY,
+});
+
+/**
+ * All permissions defined by the media plugin, each for one asset. To view an
+ * asset takes the catalog's `catalog.entity.read`, and to remove it
+ * `catalog.entity.delete`.
+ *
+ * @public
+ */
+export const mediaPermissions = [
+  mediaAssetUpdatePermission,
+  mediaAssetAccessUpdatePermission,
+];

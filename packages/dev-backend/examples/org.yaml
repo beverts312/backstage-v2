@@ -74,6 +74,16 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
+  name: media-admins
+  title: Media admins
+  description: Listed under `media.admins`, so they may see and manage every media asset.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
   name: nest-admins
   title: Nest admins
   description: Listed under `nest.admins`, so they may control thermostats.
@@ -184,6 +194,7 @@ spec:
       pages-admins,
       hue-admins,
       govee-admins,
+      media-admins,
       nest-admins,
       security-admins,
       sensors-admins,

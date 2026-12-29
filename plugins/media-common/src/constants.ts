@@ -19,3 +19,11 @@ export const MEDIA_FILE_ROLES = [
   'captions',
   'other',
 ] as const;
+
+/**
+ * The roles that someone can have for an asset. Each may do everything that
+ * the ones before it may.
+ *
+ * @public
+ */
+export const MEDIA_ACCESS_ROLES = ['reader', 'editor', 'admin'] as const;

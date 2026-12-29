@@ -288,8 +288,8 @@ calendar:
   categories: []
 contacts:
   # Users and groups who may see contacts, which are the entities in the namespace
-  # `contacts`. Without access, someone also can't import entities or dry-run
-  # templates, as those can read any file in the catalog repo.
+  # `contacts`. To import entities or dry-run templates takes this and
+  # `media.admins`, as those can read any file in the catalog repo.
   readers: []
   # Users and groups who may also change them.
   admins: [group:default/admins]
@@ -298,6 +298,11 @@ govee:
   admins: [group:default/admins]
 hue:
   # Users and groups who may control Philips Hue lights.
+  admins: [group:default/admins]
+media:
+  # Users and groups who may see and manage every media asset, whatever the asset
+  # itself says. To import entities or dry-run templates takes this and access to
+  # contacts, as those can read any file in the catalog repo.
   admins: [group:default/admins]
 nest:
   # Users and groups who may control Nest thermostats.
