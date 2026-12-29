@@ -1,5 +1,6 @@
 # For production, with the stack in temporal/ on the same machine. Lets its worker
-# read entities from the catalog, and nothing else, and lets Backstage reach it.
+# read entities from the catalog, and nothing else, lets its media worker work on assets
+# that a workflow is running for, and lets Backstage reach it.
 # Opt in with `--config app-config.temporal.yaml`; see temporal/README.md.
 backend:
   auth:
@@ -13,6 +14,13 @@ backend:
         accessRestrictions:
           - plugin: catalog
             permission: catalog.entity.read
+      # Always needed, also without the media worker. Any long random string will do.
+      - type: static
+        options:
+          token: ${MEDIA_WORKER_TOKEN}
+          subject: media-worker
+        accessRestrictions:
+          - plugin: media
 
 # `temporal.admins` in app-config.yaml may browse this in Backstage. To let others,
 # list them in `temporal.readers`; see temporal/README.md.

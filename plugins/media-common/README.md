@@ -31,6 +31,7 @@ asset's own.
 | `capturedAt` | A date, `2026-07-04`, or a date and time with an offset, `2026-07-04T06:12:00Z`. |
 | `duration`   | In seconds.                                                                      |
 | `files`      | Required, with at least one file. See below.                                     |
+| `metadata`   | What the original says about itself. See below.                                  |
 | `access`     | Who may do what with it. See below.                                              |
 
 The title, description and tags are in `metadata`, as for any entity.
@@ -49,6 +50,24 @@ The title, description and tags are in `metadata`, as for any entity.
 | `codec`           | Free text, such as `h264`.                                                                                                                                                                                 |
 
 A role can be there more than once, but not the same file.
+
+### Metadata
+
+The workflow [Extract metadata](../media-backend/README.md#workflows) writes these. All are
+optional, but there has to be at least one.
+
+| Field           |                                                                            |
+| --------------- | -------------------------------------------------------------------------- |
+| `camera`        | Make and model, such as `Google Pixel`.                                    |
+| `lens`          | Its model.                                                                 |
+| `frameRate`     | In frames per second.                                                      |
+| `bitrate`       | Of the whole file, in bits per second.                                     |
+| `audioCodec`    | Of a video, such as `aac`.                                                 |
+| `audioChannels` | How many.                                                                  |
+| `sampleRate`    | In hertz.                                                                  |
+| `orientation`   | `landscape`, `portrait` or `square`.                                       |
+| `resolution`    | A name for the size, such as `4k` or `12 MP`.                              |
+| `location`      | `latitude` and `longitude` in degrees, and `altitude` in metres, if known. |
 
 ### Access
 

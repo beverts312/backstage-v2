@@ -5,8 +5,8 @@ the production machine. This is how to get from there to an asset that plays at 
 
 An asset is a YAML file that names its media files. You write it in the catalog repo, or
 [import a file](#import-a-file-from-a-bucket) from the page of a bucket, and Backstage writes
-it. Backstage doesn't look for media files by itself, and doesn't make thumbnails or smaller
-copies.
+it. Backstage doesn't look for media files by itself. It makes thumbnails and smaller copies
+when you [run a workflow](#workflows) on an asset.
 
 A file in a bucket goes from the bucket to the browser, and not through ngrok. A file in a
 folder does go through ngrok, so keep big ones in a bucket.
@@ -97,7 +97,7 @@ Backstage has to be able to write to it.
    media:
      defaults:
        entityBucket: acme-media
-       # Both are entityBucket if you leave them out. Nothing uses them yet.
+       # For what workflows make. Both are entityBucket if you leave them out.
        thumbnailBucket: acme-media
        proxyBucket: acme-media
    ```
@@ -118,13 +118,72 @@ shows in the catalog after some seconds. If there is a `beach-sunrise` already, 
 `beach-sunrise-2`.
 
 - **Edit** on the asset's page changes the YAML in the bucket.
-- To add a file, such as a proxy, change the YAML yourself. Its `store` can be the name of a
+- To add a proxy or thumbnail, [run a workflow](#workflows), or change the YAML yourself. Its `store` can be the name of a
   store, or the entity ref of a bucket, such as `resource:default/raw-footage`. The catalog
   looks for changes every 5 minutes.
 - To remove an asset, delete its `asset.yaml`. The media file isn't deleted with it.
 - **If you move or delete the media file, the asset doesn't play any more.**
 - People can read the files of a public bucket without Backstage, so an asset of one can only
   be for everyone.
+
+## Workflows
+
+The page of an asset has a card **Workflows** for those who may edit it:
+
+| Workflow           | For                     | Does                                                                                                   |
+| ------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| Generate proxy     | Images and video        | Makes `proxy.jpg` (at most 2048 pixels) or `proxy.mp4` (H.264, at most 1280 pixels)                    |
+| Generate thumbnail | Images and video        | Makes `thumbnail.jpg` (at most 640 pixels)                                                             |
+| Extract metadata   | Images, video and audio | Adds the size, length, codec, camera, location and so on to the YAML, for the page and to search by it |
+
+They start only when someone chooses **Run**. The files go to `assets/<name>/` in
+`media.defaults.proxyBucket` and `thumbnailBucket`, and into the YAML of the asset. To run one
+again replaces only what it made before.
+
+> [!IMPORTANT]
+> Extract metadata adds where a photo or video was taken, if the file says so. Everyone who
+> can see the asset sees that. The copies don't have it, but the original does.
+
+- HEIC and AVIF work. Of DNG there is only metadata, and SVG has no workflows.
+- An asset has to be in the namespace `default`, and its YAML where Backstage can change it.
+
+### Set them up
+
+1. Set up [Temporal](../temporal/README.md) and its [media worker](../temporal/README.md#media-worker).
+2. Set [`media.defaults`](#set-it-up), if you haven't yet.
+3. Files over 100 MB, such as proxies of long videos, need a higher limit. This is also the
+   limit for uploads in the storage browser:
+
+   ```yaml
+   storage:
+     maxUploadBytes: 5000000000 # 5 GB
+   ```
+
+### Limit them, and add your own
+
+In `media.workflows`, by ID. The ones above are `proxy`, `thumbnail` and `metadata`:
+
+```yaml
+media:
+  workflows:
+    proxy:
+      allow: [group:default/admins] # users and groups
+    thumbnail:
+      enabled: false
+    transcribe:
+      title: Transcribe
+      description: Writes down what is said.
+      workflowType: transcribeWorkflow
+      taskQueue: my-queue
+      allow: [user:default/jane, group:default/studio]
+      filter:
+        spec.type: { $in: [video, audio] }
+        spec.files:
+          $contains: { role: original, mimeType: video/quicktime }
+```
+
+[media-backend](../plugins/media-backend/README.md#workflows) has all settings, and what your own
+worker can do.
 
 ## 1. Give access to the files
 
@@ -318,6 +377,11 @@ Someone who can see an asset can also download all of its files.
   stores, and Backstage can often open all of them.
 
 ## Troubleshooting
+
+- **There is no card Workflows:** you may not edit the asset, no workflow is for it, or
+  `temporal.connections` isn't set.
+- **A workflow keeps waiting for a worker:** the media worker isn't running, or uses another
+  Temporal or task queue. See `docker compose logs media-worker` in `temporal/`.
 
 - **Backstage doesn't start:** the log says which setting is wrong.
 - **A bucket in the catalog is no store:** the log has its name, and why. It takes some minutes

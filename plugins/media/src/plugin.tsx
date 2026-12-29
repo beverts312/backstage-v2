@@ -68,6 +68,26 @@ export const detailsCard = EntityCardBlueprint.make({
   },
 });
 
+/** What the original says about itself, such as its camera. */
+export const metadataCard = EntityCardBlueprint.make({
+  name: 'metadata',
+  params: {
+    type: 'info',
+    filter: entity => isMediaAsset(entity) && Boolean(entity.spec.metadata),
+    loader: () => import('./components').then(m => <m.MediaMetadataCard />),
+  },
+});
+
+/** Runs Temporal workflows on the asset, for those who may. */
+export const workflowsCard = EntityCardBlueprint.make({
+  name: 'workflows',
+  params: {
+    type: 'content',
+    filter: isMediaAsset,
+    loader: () => import('./components').then(m => <m.MediaWorkflowsCard />),
+  },
+});
+
 /** Makes an asset of a file in a bucket, in the object browser of the storage plugin. */
 export const importAction = ObjectActionBlueprint.make({
   name: 'import',
@@ -97,6 +117,8 @@ export const mediaPlugin = createFrontendPlugin({
     playerCard,
     filesCard,
     detailsCard,
+    metadataCard,
+    workflowsCard,
     importAction,
   ],
   routes: { root: rootRouteRef },

@@ -6,7 +6,6 @@ import {
   EntityListProvider,
   EntityOrderFilter,
   EntityOwnerPicker,
-  EntitySearchBar,
   EntityTagPicker,
   EntityTypePicker,
   UserListPicker,
@@ -15,7 +14,9 @@ import {
 import { Alert, Button, Flex, Select, Skeleton, Text } from '@backstage/ui';
 import { MEDIA_ASSET_KIND } from '@beverts312/backstage-plugin-media-common';
 import { ReactNode, useEffect, useState } from 'react';
+import { FIELD_FILTERS, FieldFilterName, MediaFilters } from '../filters';
 import { MediaAssetCard } from './MediaAssetCard';
+import { MediaSearch, MetadataPickers } from './MediaFilters';
 import { useMediaCookie } from './useMedia';
 
 const PAGE_SIZE = 24;
@@ -98,7 +99,7 @@ function Assets() {
     refresh,
     totalItems,
     totalItemsLoading,
-  } = useEntityList();
+  } = useEntityList<MediaFilters>();
   const cookie = useMediaCookie();
 
   if (error) {
@@ -132,6 +133,9 @@ function Assets() {
       filters.owners ||
       filters.tags ||
       filters.text ||
+      (Object.keys(FIELD_FILTERS) as FieldFilterName[]).some(
+        name => filters[name],
+      ) ||
       (filters.user && filters.user.value !== 'all'),
   );
   // The search and the owned filter set themselves a while after the page is there, and
@@ -199,12 +203,15 @@ export function MediaPage() {
         <OnlyMediaAssets />
         <CatalogFilterLayout>
           <CatalogFilterLayout.Filters>
-            <EntitySearchBar />
-            <OrderPicker />
+            <Flex direction="column" gap="4" mb="2">
+              <MediaSearch />
+              <OrderPicker />
+            </Flex>
             <UserListPicker initialFilter="all" />
             <EntityTypePicker />
             <EntityOwnerPicker />
             <EntityTagPicker />
+            <MetadataPickers />
           </CatalogFilterLayout.Filters>
           <CatalogFilterLayout.Content>
             <Assets />
