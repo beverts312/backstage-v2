@@ -1,0 +1,32 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shop-full
+spec:
+  type: bucket
+  owner: group:default/platform
+  vendor: google
+  account: resource:default/google-shop
+  region: us-central1
+  externalId: example-shop-full
+  versioning: true
+  publicAccess: false
+  encryptionKey: resource:shop-data
+  storageClass: NEARLINE
+  labels:
+    team: orders
+  lifecycleRules:
+    - action: delete
+      ageDays: 30
+      prefixes: ['tmp/']
+    - action: set-storage-class
+      storageClass: COLDLINE
+      noncurrentDays: 7
+      newerVersions: 2
+    - action: abort-multipart-upload
+      ageDays: 1
+  cors:
+    - origins: ['https://example.com']
+      methods: [GET]
+      responseHeaders: [Content-Type]
+      maxAgeSeconds: 3600

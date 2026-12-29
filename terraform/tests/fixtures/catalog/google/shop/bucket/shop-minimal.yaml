@@ -1,0 +1,11 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shop-minimal
+spec:
+  type: bucket
+  owner: group:default/platform
+  vendor: google
+  account: google-shop
+  region: us
+  externalId: example-shop-minimal

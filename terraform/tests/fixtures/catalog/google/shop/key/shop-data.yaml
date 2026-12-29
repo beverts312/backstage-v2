@@ -1,0 +1,10 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shop-data
+spec:
+  type: key
+  owner: group:default/platform
+  vendor: google
+  account: google-shop
+  externalId: cloudkms.googleapis.com/projects/example-shop/locations/us-central1/keyRings/main/cryptoKeys/data

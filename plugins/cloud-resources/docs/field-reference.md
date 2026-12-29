@@ -60,7 +60,7 @@ Reference fields are shown as `ref`; the relation they produce is in
 | `account`           | AWS account / org / OU, Google project / folder, Azure subscription, GitHub org, Cloudflare account | `accountId`, `parent` (ref → account)                                                                                                          |
 | `network`           | AWS VPC, Google VPC network, Azure VNet                                                             | `cidrBlocks[]`, `peers[]` (refs)                                                                                                               |
 | `subnet`            | AWS subnet, Google subnetwork                                                                       | `cidrBlock`, `zone`, `visibility` (`public` \| `private`)                                                                                      |
-| `bucket`            | S3, GCS, Azure Blob container, R2                                                                   | `versioning`, `publicAccess`, `encryptionKey` (ref → key)                                                                                      |
+| `bucket`            | S3, GCS, Azure Blob container, R2                                                                   | `versioning`, `publicAccess`, `encryptionKey` (ref → key), `storageClass`, `labels`, `lifecycleRules[]`, `cors[]`                              |
 | `database`          | RDS/Aurora, Cloud SQL, Azure SQL, D1, PlanetScale                                                   | `engine`, `engineVersion`, `tier`, `highAvailability`, `endpoint`, `subnets[]` (refs → subnet)                                                 |
 | `cache`             | ElastiCache, Memorystore, Upstash                                                                   | `engine` (`redis` \| `valkey` \| `memcached`), `engineVersion`, `tier`, `endpoint`, `subnets[]` (refs → subnet)                                |
 | `queue`             | SQS, Service Bus queue, Cloudflare Queues                                                           | `fifo`, `deadLetterQueue` (ref → queue), `url`                                                                                                 |
@@ -87,6 +87,43 @@ Reference fields are shown as `ref`; the relation they produce is in
 | `filesystem`        | EFS, Filestore, Azure Files                                                                         | `protocol` (`nfs` \| `smb`), `throughput`, `encryptionKey` (ref → key), `subnets[]` (refs → subnet)                                            |
 
 Secrets hold metadata only, never values.
+
+A bucket's `storageClass` is the vendor's own name, such as `NEARLINE`, and
+`labels` maps names to values (tags on S3). A lifecycle rule has:
+
+- `action`: `delete`, `set-storage-class` (which needs a `storageClass`) or
+  `abort-multipart-upload`
+- `ageDays`, `noncurrentDays` (days since a newer version replaced the object)
+  or `newerVersions` (how many newer versions there are). At least one is
+  required, and all that are set must match. `abort-multipart-upload` takes only
+  `ageDays`.
+- `prefixes[]`, to limit the rule to object names that start with one of them
+
+Unlike elsewhere, an unknown key in a lifecycle rule is an error, because a rule
+without its misspelt condition would match too much. A `cors` rule has
+`origins[]`, `methods[]`, `responseHeaders[]` and `maxAgeSeconds`; the first two
+are required.
+
+```yaml
+storageClass: NEARLINE
+labels:
+  team: orders
+lifecycleRules:
+  - action: delete
+    ageDays: 30
+    prefixes: ['tmp/']
+  - action: set-storage-class
+    storageClass: COLDLINE
+    noncurrentDays: 7
+cors:
+  - origins: ['https://example.com']
+    methods: [GET]
+    responseHeaders: [Content-Type]
+    maxAgeSeconds: 3600
+```
+
+The importers don't set these fields, and keep what you write in them.
+[`terraform/`](../../../terraform/README.md) can apply them to Cloud Storage.
 
 A `dns-record` holds every value a name has for one record type, so a domain's
 `MX` records are one resource. `values[]` is what the record says, and
