@@ -11,6 +11,7 @@ import {
 import { ScmIntegrationRegistry } from '@backstage/integration';
 import {
   commitToBaseBranch,
+  createBlobCache,
   createGithubClient,
   entityToYaml,
   FileChange,
@@ -31,8 +32,6 @@ import {
 import { ContactsRepo } from './config';
 import { fromEntity, newEntity, withFields } from './contactEntity';
 
-const BLOB_ROUTE = 'GET /repos/{owner}/{repo}/git/blobs/{file_sha}';
-const MAX_BLOBS = 5000;
 /** How often to try when something else in the repo changes at the same time. */
 const ATTEMPTS = 4;
 
@@ -53,8 +52,7 @@ const versionOf = (file: RepoFile) =>
  * Does not check permissions.
  */
 export class ContactsEditor {
-  /** Files by SHA, which never change. GitHub gives them one at a time. */
-  private readonly blobs = new Map<string, Promise<{ data: any }>>();
+  private readonly withBlobCache = createBlobCache();
 
   constructor(
     private readonly options: {
@@ -230,27 +228,6 @@ export class ContactsEditor {
       );
       throw new ServiceUnavailableError(`Could not ${what}. Try again later.`);
     }
-  }
-
-  private withBlobCache(client: GithubClient): GithubClient {
-    return {
-      request: (route, params) => {
-        if (route !== BLOB_ROUTE) {
-          return client.request(route, params);
-        }
-        const key = String(params?.file_sha);
-        let blob = this.blobs.get(key);
-        if (!blob) {
-          if (this.blobs.size >= MAX_BLOBS) {
-            this.blobs.clear();
-          }
-          blob = client.request(route, params);
-          this.blobs.set(key, blob);
-          blob.catch(() => this.blobs.delete(key));
-        }
-        return blob;
-      },
-    };
   }
 }
 

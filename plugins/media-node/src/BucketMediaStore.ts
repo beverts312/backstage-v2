@@ -1,6 +1,7 @@
 import { GcsBucket } from '@beverts312/backstage-plugin-gcs-node';
 import { S3Bucket } from '@beverts312/backstage-plugin-s3-node';
 import { Readable } from 'stream';
+import { Lock } from './Lock';
 import { checkPath, isValidPath } from './paths';
 import {
   MediaFileInfo,
@@ -40,6 +41,9 @@ async function started(stream: Readable): Promise<Readable> {
 
 /** A store in a bucket of S3 or Cloud Storage. */
 export class BucketMediaStore implements MediaStore {
+  /** For services like S3 that ignore the condition of a write. */
+  private readonly lock = new Lock();
+
   constructor(
     readonly name: string,
     readonly type: 's3' | 'gcs',
@@ -77,8 +81,12 @@ export class BucketMediaStore implements MediaStore {
     options: MediaPutOptions,
   ): Promise<MediaFileInfo> {
     checkPath(path);
-    return toInfo(await this.bucket.put(path, body, options));
+    return this.lock.run(path, async () =>
+      toInfo(await this.bucket.put(path, body, options)),
+    );
   }
+
+  async checkWritable(): Promise<void> {}
 
   async signedReadUrl(
     path: string,

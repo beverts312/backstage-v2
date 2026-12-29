@@ -1,3 +1,9 @@
+import { createServiceFactory } from '@backstage/backend-plugin-api';
+import { InputError } from '@backstage/errors';
+import {
+  MediaStore,
+  mediaStoresServiceRef,
+} from '@beverts312/backstage-plugin-media-node';
 import { mockServices, startTestBackend } from '@backstage/backend-test-utils';
 import { Entity } from '@backstage/catalog-model';
 import catalogPlugin from '@backstage/plugin-catalog-backend';
@@ -129,5 +135,45 @@ describe('catalogModuleMedia', () => {
     } finally {
       await rm(root, { recursive: true });
     }
+  }, 30_000);
+
+  it('refuses to start if it cannot write YAML beside the files', async () => {
+    const store = {
+      checkWritable: async () => {
+        throw new InputError('Media store nas is read-only');
+      },
+    } as unknown as MediaStore;
+    const start = (writeTo?: object) =>
+      startTestBackend({
+        features: [
+          catalogPlugin,
+          mockServices.rootConfig.factory({
+            data: {
+              media: {
+                ingest: [
+                  {
+                    id: 'films',
+                    store: 'nas',
+                    layout: 'folder',
+                    defaults: { owner: 'studio' },
+                    writeTo,
+                  },
+                ],
+              },
+            },
+          }),
+          createServiceFactory({
+            service: mediaStoresServiceRef,
+            deps: {},
+            factory: () => ({ store: () => store, listStores: () => ['nas'] }),
+          }),
+          catalogModuleMedia,
+        ],
+      });
+    await expect(start({ type: 'sidecar' })).rejects.toThrow(
+      "Scan films in media.ingest can't write its YAML: Media store nas is read-only",
+    );
+    const { server } = await start();
+    expect(server).toBeDefined();
   }, 30_000);
 });

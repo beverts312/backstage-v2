@@ -41,6 +41,9 @@ is an `InputError` and a write over `maxBytes` is an `ObjectTooLargeError`.
 A stream is uploaded in parts, so its length need not be known. S3 stores metadata
 names in lower case.
 
+To not lose someone else's change, give `put` the ETag that you read as `ifMatch`, or
+`null` for a new object. If it has changed, you get a `ConflictError`. S3 checks this, and so does the library first, as not every service like S3 does.
+
 `list` gives one folder level, with the folders below it in `prefixes`. With
 `recursive: true` it gives the objects at any depth instead, except those whose
 name fails the checks above. Go on until there is no `nextPageToken`. It gives each

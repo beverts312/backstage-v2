@@ -2,9 +2,13 @@ import {
   coreServices,
   createBackendModule,
 } from '@backstage/backend-plugin-api';
+import { InputError } from '@backstage/errors';
+import { ScmIntegrations } from '@backstage/integration';
 import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
 import { mediaPermissions } from '@beverts312/backstage-plugin-media-common';
 import { mediaStoresServiceRef } from '@beverts312/backstage-plugin-media-node';
+import { createGithubClient } from '@beverts312/backstage-plugin-catalog-repo-node';
+import { GitWriter } from './ingest/GitWriter';
 import { readIngestConfigs } from './ingest/config';
 import { MediaIngestProvider } from './ingest/MediaIngestProvider';
 import { MediaProcessor } from './MediaProcessor';
@@ -40,13 +44,40 @@ export const catalogModuleMedia = createBackendModule({
         catalog.addProcessor(new MediaProcessor());
         permissionsRegistry.addPermissions(mediaPermissions);
         permissionsRegistry.addPermissionRules([hasMediaRole]);
+        const integrations = ScmIntegrations.fromConfig(config);
         for (const ingest of readIngestConfigs(config, stores.listStores())) {
+          const { id, store, writeTo, schedule } = ingest;
+          const target =
+            writeTo?.type === 'store'
+              ? stores.store(writeTo.store)
+              : stores.store(store);
+          if (writeTo && writeTo.type !== 'git') {
+            await target.checkWritable().catch(error => {
+              // A disk that isn't there now may come back.
+              if (error.name !== 'ServiceUnavailableError') {
+                throw new InputError(
+                  `Scan ${id} in media.ingest can't write its YAML: ${error.message}`,
+                );
+              }
+              logger.warn(error.message);
+            });
+          }
           catalog.addEntityProvider(
             new MediaIngestProvider({
               config: ingest,
-              store: stores.store(ingest.store),
+              store: stores.store(store),
+              ...(writeTo?.type === 'store' && { yamlStore: target }),
+              ...(writeTo?.type === 'git' && {
+                git: new GitWriter({
+                  config: ingest,
+                  target: writeTo,
+                  createClient: () =>
+                    createGithubClient({ integrations, repoUrl: writeTo.url }),
+                  logger,
+                }),
+              }),
               logger,
-              taskRunner: scheduler.createScheduledTaskRunner(ingest.schedule),
+              taskRunner: scheduler.createScheduledTaskRunner(schedule),
             }),
           );
         }

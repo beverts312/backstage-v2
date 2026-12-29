@@ -52,6 +52,16 @@ export class InMemoryS3Client implements S3ClientLike {
   async putObject(input: Parameters<S3ClientLike['putObject']>[0]) {
     // Read everything first, so a failed stream stores nothing.
     const data = await readAll(input.body);
+    const existing = this.store(input.bucket).get(input.key);
+    if (
+      input.ifMatch !== undefined &&
+      input.ifMatch !== (existing?.etag ?? null)
+    ) {
+      throw Object.assign(new Error('Precondition failed'), {
+        name: 'PreconditionFailed',
+        $metadata: { httpStatusCode: 412 },
+      });
+    }
     this.store(input.bucket).set(input.key, {
       data,
       contentType: input.contentType,

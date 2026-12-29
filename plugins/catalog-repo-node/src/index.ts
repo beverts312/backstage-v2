@@ -3,6 +3,7 @@
  *
  * @packageDocumentation
  */
+export { createBlobCache } from './blobCache';
 export { createGithubClient } from './client';
 export { setEntityAnnotations } from './annotations';
 export {

@@ -45,6 +45,34 @@ export interface Config {
       };
 
       /**
+       * Where to write YAML for the assets that are found. Without it, nothing is
+       * written.
+       */
+      writeTo?:
+        | {
+            /** Beside the files. */
+            type: 'sidecar';
+          }
+        | {
+            /** In a folder of a store in `media.stores`. */
+            type: 'store';
+            store: string;
+            path: string;
+          }
+        | {
+            /**
+             * In a repo on GitHub, with `integrations.github`. It has to be in
+             * `catalog.locations` too.
+             */
+            type: 'git';
+            url: string;
+            /** The folder in the repo. */
+            path: string;
+            /** The default is `main`. */
+            branch?: string;
+          };
+
+      /**
        * How often to scan. The default is every 30 minutes.
        */
       schedule?: SchedulerServiceTaskScheduleDefinitionConfig;

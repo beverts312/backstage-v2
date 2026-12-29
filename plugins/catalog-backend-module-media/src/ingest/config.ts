@@ -10,9 +10,16 @@ import {
   MediaAssetSpec,
   getMediaAssetSpec,
 } from '@beverts312/backstage-plugin-media-common';
+import { GithubRepo } from '@beverts312/backstage-plugin-catalog-repo-node';
 
 /** How files make up assets: one folder for each, or by the start of their names. */
 export type IngestLayout = 'folder' | 'flat';
+
+/** Where to write the YAML of assets. */
+export type WriteTo =
+  | { type: 'sidecar' }
+  | { type: 'store'; store: string; path: string }
+  | { type: 'git'; url: string; repo: GithubRepo };
 
 /** One entry of `media.ingest`. */
 export interface IngestConfig {
@@ -24,6 +31,8 @@ export interface IngestConfig {
   /** For what an asset's own YAML doesn't say. */
   defaults: Pick<MediaAssetSpec, 'owner' | 'system' | 'access'>;
   schedule: SchedulerServiceTaskScheduleDefinition;
+  /** Without it, nothing is written. */
+  writeTo?: WriteTo;
 }
 
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -31,6 +40,60 @@ const DEFAULT_SCHEDULE: SchedulerServiceTaskScheduleDefinition = {
   frequency: { minutes: 30 },
   timeout: { minutes: 10 },
 };
+
+const isPath = (path: string) =>
+  path.split('/').every(part => !['', '.', '..'].includes(part));
+
+function readWriteTo(
+  config: Config | undefined,
+  at: string,
+  scan: { store: string; path: string },
+  stores: string[],
+): WriteTo | undefined {
+  if (!config) {
+    return undefined;
+  }
+  const invalid = (key: string, problem: string) =>
+    new InputError(`Invalid config at ${at}.writeTo.${key}: ${problem}`);
+  const type = config.getString('type');
+  if (type === 'sidecar') {
+    return { type };
+  }
+  if (type !== 'store' && type !== 'git') {
+    throw invalid('type', `'${type}' is not one of sidecar, store, git`);
+  }
+  const path = config.getString('path').replace(/^\/|\/$/g, '');
+  if (!isPath(path)) {
+    throw invalid('path', `'${path}' must be a folder`);
+  }
+  if (type === 'store') {
+    const store = config.getString('store');
+    if (!stores.includes(store)) {
+      throw invalid('store', `'${store}' is not in media.stores`);
+    }
+    if (
+      store === scan.store &&
+      (!scan.path || `${path}/`.startsWith(`${scan.path}/`))
+    ) {
+      throw invalid(
+        'path',
+        `'${path}' is in the folder that is scanned. For YAML beside the files, use type sidecar`,
+      );
+    }
+    return { type, store, path };
+  }
+  const url = config.getString('url').replace(/(\.git)?\/*$/, '');
+  const [, owner, name] =
+    url.match(/^https?:\/\/[^/?#@]+\/([\w.-]+)\/([\w.-]+)$/) ?? [];
+  if (!name) {
+    throw invalid(
+      'url',
+      'must be a repo, such as https://github.com/me/catalog',
+    );
+  }
+  const branch = config.getOptionalString('branch') ?? 'main';
+  return { type, url, repo: { owner, name, branch, path } };
+}
 
 function readDefaults(config: Config, at: string): IngestConfig['defaults'] {
   const defaults = config.getConfig('defaults').get() as object;
@@ -74,6 +137,7 @@ export function readIngestConfigs(
   stores: string[],
 ): IngestConfig[] {
   const seen = new Set<string>();
+  const targets = new Set<string>();
   return (config.getOptionalConfigArray('media.ingest') ?? []).map(
     (entry, index) => {
       const at = `media.ingest[${index}]`;
@@ -95,15 +159,25 @@ export function readIngestConfigs(
         /^\/|\/$/g,
         '',
       );
-      if (
-        path &&
-        path.split('/').some(part => ['', '.', '..'].includes(part))
-      ) {
+      if (path && !isPath(path)) {
         throw invalid('path', `'${path}' has an empty, '.' or '..' part`);
       }
       const layout = entry.getString('layout');
       if (layout !== 'folder' && layout !== 'flat') {
         throw invalid('layout', `'${layout}' is not one of folder, flat`);
+      }
+      const writeTo = readWriteTo(
+        entry.getOptionalConfig('writeTo'),
+        at,
+        { store, path },
+        stores,
+      );
+      if (writeTo && writeTo.type !== 'sidecar') {
+        const target = JSON.stringify(writeTo);
+        if (targets.has(target)) {
+          throw invalid('writeTo', 'another scan writes to the same folder');
+        }
+        targets.add(target);
       }
       return {
         id,
@@ -116,6 +190,7 @@ export function readIngestConfigs(
               entry.getConfig('schedule'),
             )
           : DEFAULT_SCHEDULE,
+        ...(writeTo && { writeTo }),
       };
     },
   );

@@ -19,10 +19,23 @@ import { AssetGroup } from './grouping';
 const validateEnvelope = entityEnvelopeSchemaValidator<Entity>();
 const MAX_NAME = 63;
 
-type Fields = Record<string, unknown>;
+export type Fields = Record<string, unknown>;
 
-const isFields = (value: unknown): value is Fields =>
+export const isFields = (value: unknown): value is Fields =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * On YAML that a scan wrote, and says which files it is about. A scan only changes YAML
+ * that has this.
+ */
+export const ANNOTATION_SCAN = 'media.beverts312.io/scan';
+
+/** The scan that wrote this YAML, if one did. */
+export function getScan(content: Fields | undefined): string | undefined {
+  const { annotations } = (content?.metadata ?? {}) as Fields;
+  const scan = isFields(annotations) ? annotations[ANNOTATION_SCAN] : undefined;
+  return typeof scan === 'string' ? scan : undefined;
+}
 
 /** A name that an entity can have, such as `beach-at-dawn` for `Beach at dawn!`. */
 export function toEntityName(title: string): string {
@@ -73,7 +86,7 @@ export function parseSidecar(data: Buffer): Fields {
  * sidecar's folder, as whoever can write there could otherwise name, and so see, the
  * files of any other asset.
  */
-function resolveFiles(files: unknown, group: AssetGroup, store: string) {
+export function resolveFiles(files: unknown, group: AssetGroup, store: string) {
   if (!Array.isArray(files)) {
     return files;
   }
@@ -102,6 +115,8 @@ export function toEntity(
   group: AssetGroup,
   sidecar: Fields | undefined,
   config: Pick<IngestConfig, 'id' | 'store' | 'defaults'>,
+  /** `anyFile` is only for YAML from a place that may name any file, such as a repo. */
+  options?: { anyFile?: boolean },
 ): Entity {
   const metadata = (sidecar?.metadata ?? {}) as Fields;
   const spec = (sidecar?.spec ?? {}) as Fields;
@@ -124,11 +139,12 @@ export function toEntity(
     },
     spec: {
       ...(group.type && { type: group.type }),
-      ...config.defaults,
+      // YAML that a scan wrote has them already, unless someone took them out.
+      ...(getScan(sidecar) ? {} : config.defaults),
       ...spec,
       files:
-        spec.files === undefined
-          ? group.files
+        spec.files === undefined || options?.anyFile
+          ? spec.files ?? group.files
           : resolveFiles(spec.files, group, config.store),
     },
   });

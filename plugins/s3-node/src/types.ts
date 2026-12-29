@@ -29,6 +29,11 @@ export interface S3PutOptions {
   cacheControl?: string;
   /** User metadata. S3 stores the names in lower case. */
   metadata?: Record<string, string>;
+  /**
+   * Only writes if the object still has this `etag`, or with `null`, if there is none
+   * yet. Otherwise it throws a `ConflictError`. The body has to be a `Buffer`.
+   */
+  ifMatch?: string | null;
 }
 
 /** @public */
@@ -152,6 +157,11 @@ export interface S3ClientLike {
     contentType: string;
     cacheControl?: string;
     metadata?: Record<string, string>;
+    /**
+     * The ETag that the object must have, or `null` for none. If it isn't so, the error
+     * has the HTTP status 412.
+     */
+    ifMatch?: string | null;
   }): Promise<void>;
   headObject(input: { bucket: string; key: string }): Promise<ObjectHead>;
   getObject(input: {

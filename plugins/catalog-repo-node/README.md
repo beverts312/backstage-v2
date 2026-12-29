@@ -59,6 +59,8 @@ should say in the body who asked.
   is never forced: if the branch has changed since `sha`, or only takes pull
   requests, it throws a `ConflictError`.
 - `closePullRequest` closes a branch's pull request and deletes the branch.
+- `createBlobCache` remembers files between reads, so that only changed ones are read
+  again. Keep it, and wrap each new client in it.
 
 ## Credentials
 
