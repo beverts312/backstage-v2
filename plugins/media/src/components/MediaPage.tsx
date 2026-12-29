@@ -134,6 +134,9 @@ function Assets() {
       filters.text ||
       (filters.user && filters.user.value !== 'all'),
   );
+  // The search and the owned filter set themselves a while after the page is there, and
+  // each time the list goes back to its first page.
+  const filtersReady = Boolean(filters.user) && 'text' in filters;
   let none = 'There are no media assets that you can see yet.';
   if (filtered) {
     none = 'No media assets match these filters.';
@@ -169,14 +172,14 @@ function Assets() {
           <Flex justify="center" gap="2">
             <Button
               variant="secondary"
-              isDisabled={!pageInfo.prev || loading}
+              isDisabled={!pageInfo.prev || loading || !filtersReady}
               onPress={pageInfo.prev}
             >
               Previous
             </Button>
             <Button
               variant="secondary"
-              isDisabled={!pageInfo.next || loading}
+              isDisabled={!pageInfo.next || loading || !filtersReady}
               onPress={pageInfo.next}
             >
               Next

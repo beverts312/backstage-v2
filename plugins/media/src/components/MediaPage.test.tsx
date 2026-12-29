@@ -152,18 +152,35 @@ describe('MediaPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('has pages', async () => {
+  it('has pages, and stays on them when the filters load late', async () => {
     const many = Array.from({ length: 30 }, (_, i) =>
       asset(`a${i}`, `Clip ${String(i).padStart(2, '0')}`),
     );
-    await render(many);
-    await waitFor(() => expect(titles()).toHaveLength(24));
+    const catalog = catalogApiMock({ entities: many });
+    const queryEntities = catalog.queryEntities.bind(catalog);
+    const counted = jest.fn();
+    catalog.queryEntities = async (...args) => {
+      if (args[0]?.limit === 0) {
+        await new Promise(resolve => setTimeout(resolve, 600));
+        counted();
+      }
+      return queryEntities(...args);
+    };
+    await render([], '', catalog);
+    const next = await screen.findByRole('button', { name: 'Next' });
+    expect(titles()).toHaveLength(24);
     expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(next).toBeDisabled();
+    await waitFor(() => expect(next).toBeEnabled(), { timeout: 3000 });
+    expect(counted).toHaveBeenCalled();
+
+    await userEvent.click(next);
     await waitFor(() => expect(titles()).toHaveLength(6));
     expect(titles()[0]).toBe('Clip 24');
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
-  });
+    expect(next).toBeDisabled();
+    await new Promise(resolve => setTimeout(resolve, 800));
+    expect(titles()[0]).toBe('Clip 24');
+  }, 15_000);
 
   it('offers to try again if the catalog fails', async () => {
     const catalog = catalogApiMock({ entities: [beach] });
