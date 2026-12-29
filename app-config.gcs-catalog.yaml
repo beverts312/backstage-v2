@@ -8,13 +8,13 @@ gcs:
   credentials:
     $file: ./local/gcs-reader.json
   buckets:
-    - name: evertsenterprises-bs
+    - name: evertsenterprises-catalog
 
 catalog:
   providers:
     gcs:
       evertsenterprises:
-        bucket: evertsenterprises-bs
+        bucket: evertsenterprises-catalog
         pattern: '**/*.{yaml,yml}'
         # Whoever can write to the bucket can change these. Don't add User or
         # Group without need, as they decide who can sign in.
