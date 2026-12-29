@@ -70,8 +70,9 @@ catalog:
       target: ./examples/places.yaml
       rules:
         - allow: [Place, Resource]
-    - type: file
-      target: ./examples/media.yaml
+    # examples/media.yaml, which the media plugin can change there.
+    - type: url
+      target: https://github.example/example/catalog/blob/main/media/*.{yaml,yml}
       rules:
         - allow: [MediaAsset]
     - type: file
@@ -212,6 +213,8 @@ hue:
 media:
   admins:
     - group:default/media-admins
+  catalogRepo:
+    url: https://github.example/example/catalog
   # They are named after the folders in examples/media.
   stores:
     - name: nas

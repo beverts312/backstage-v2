@@ -2,6 +2,7 @@ import { EntityRefLinks, useEntity } from '@backstage/plugin-catalog-react';
 import { Text } from '@backstage/ui';
 import { getMediaAssetSpec } from '@beverts312/backstage-plugin-media-common';
 import { formatCapturedAt, formatDuration } from '../format';
+import { EditAssetButton } from './EditAsset';
 import { Field, Fields, TitledCard } from './Fields';
 
 /**
@@ -19,7 +20,7 @@ export function MediaDetailsCard() {
   const { access = {}, capturedAt, duration, owner } = spec.data;
   const { readers, editors, admins = [] } = access;
   return (
-    <TitledCard title="Details">
+    <TitledCard title="Details" action={<EditAssetButton />}>
       <Fields>
         {capturedAt && (
           <Field label="Captured">

@@ -308,6 +308,9 @@ media:
   # itself says. To import entities or dry-run templates takes this and access to
   # contacts, as those can read any file in the catalog repo.
   admins: [group:default/admins]
+  # Assets are edited on their pages by a commit to the folder media of this repo.
+  catalogRepo:
+    url: https://github.com/beverts312/catalog
 nest:
   # Users and groups who may control Nest thermostats.
   admins: [group:default/admins]

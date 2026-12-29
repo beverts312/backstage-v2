@@ -11,6 +11,8 @@ import {
 } from '@backstage/frontend-plugin-api';
 import {
   MEDIA_PLUGIN_ID,
+  MediaAssetChange,
+  MediaAssetEditInfo,
   MediaDeriveInfo,
 } from '@beverts312/backstage-plugin-media-common';
 
@@ -44,6 +46,17 @@ export interface MediaApi {
   getDeriveInfo(asset: MediaAssetName): Promise<MediaDeriveInfo>;
   /** Has the missing files made. */
   derive(asset: MediaAssetName): Promise<MediaDeriveInfo>;
+  /** What the YAML of an asset says, or where that is if it can't be changed here. */
+  getEditInfo(asset: MediaAssetName): Promise<MediaAssetEditInfo>;
+  /**
+   * Changes the YAML of an asset. Fails with status 409 if it isn't as it was in
+   * `version` any more. Gives the names of the fields that are different.
+   */
+  updateAsset(
+    asset: MediaAssetName,
+    version: string,
+    change: MediaAssetChange,
+  ): Promise<{ changed: string[]; commitUrl?: string }>;
 }
 
 /** @public */
@@ -95,23 +108,46 @@ export class MediaClient implements MediaApi {
   }
 
   getDeriveInfo(asset: MediaAssetName) {
-    return this.fetchDerived(asset, 'GET');
+    return this.fetchAsset<MediaDeriveInfo>('derived', asset);
   }
 
   derive(asset: MediaAssetName) {
-    return this.fetchDerived(asset, 'POST');
+    return this.fetchAsset<MediaDeriveInfo>('derived', asset, {
+      method: 'POST',
+    });
   }
 
-  private async fetchDerived(
+  getEditInfo(asset: MediaAssetName) {
+    return this.fetchAsset<MediaAssetEditInfo>('details', asset);
+  }
+
+  updateAsset(
+    asset: MediaAssetName,
+    version: string,
+    change: MediaAssetChange,
+  ) {
+    return this.fetchAsset<{ changed: string[]; commitUrl?: string }>(
+      'details',
+      asset,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ version, change }),
+      },
+    );
+  }
+
+  private async fetchAsset<T>(
+    what: 'derived' | 'details',
     { namespace = DEFAULT_NAMESPACE, name }: MediaAssetName,
-    method: 'GET' | 'POST',
-  ): Promise<MediaDeriveInfo> {
+    init: RequestInit = { method: 'GET' },
+  ): Promise<T> {
     const baseUrl = await this.discoveryApi.getBaseUrl(MEDIA_PLUGIN_ID);
     const response = await this.fetchApi.fetch(
-      `${baseUrl}/derived/${encodeURIComponent(namespace)}/${encodeURIComponent(
+      `${baseUrl}/${what}/${encodeURIComponent(namespace)}/${encodeURIComponent(
         name,
       )}`,
-      { method },
+      init,
     );
     if (!response.ok) {
       throw await ResponseError.fromResponse(response);

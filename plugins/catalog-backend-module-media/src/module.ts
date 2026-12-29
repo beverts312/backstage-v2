@@ -5,6 +5,7 @@ import {
 import { InputError } from '@backstage/errors';
 import { ScmIntegrations } from '@backstage/integration';
 import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
+import { eventsServiceRef } from '@backstage/plugin-events-node';
 import { mediaPermissions } from '@beverts312/backstage-plugin-media-common';
 import {
   MediaDeriver,
@@ -33,6 +34,7 @@ export const catalogModuleMedia = createBackendModule({
       deps: {
         catalog: catalogProcessingExtensionPoint,
         config: coreServices.rootConfig,
+        events: eventsServiceRef,
         logger: coreServices.logger,
         permissionsRegistry: coreServices.permissionsRegistry,
         scheduler: coreServices.scheduler,
@@ -42,6 +44,7 @@ export const catalogModuleMedia = createBackendModule({
       async init({
         catalog,
         config,
+        events,
         logger,
         permissionsRegistry,
         scheduler,
@@ -88,6 +91,7 @@ export const catalogModuleMedia = createBackendModule({
               ...(deriver.isOn(id) && {
                 deriver: new ScanDeriver({ scanId: id, deriver, logger }),
               }),
+              events,
               logger,
               taskRunner: scheduler.createScheduledTaskRunner(schedule),
             }),

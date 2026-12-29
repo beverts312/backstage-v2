@@ -346,6 +346,9 @@ are served from three stores: the folder `nas`, and the in-memory buckets `s3` a
 
 Everyone may see the others. Ada, a media admin, may see and manage them all.
 
+The fake GitHub has a file for each in the folder `media`, so that they can be edited on
+their pages. They start over when the backend does.
+
 To see what happens when a signed URL expires, set `media.signedUrls.ttl` to
 `{ seconds: 15 }`. `scripts/make-example-media.sh` makes the files, with ffmpeg.
 

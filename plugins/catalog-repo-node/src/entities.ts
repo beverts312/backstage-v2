@@ -47,7 +47,13 @@ function refOf(raw: any): string | undefined {
   });
 }
 
-function indexOf(docs: Document[], entity: CompoundEntityRef): number {
+function indexOf(docs: Document[], entity?: CompoundEntityRef): number {
+  if (!entity) {
+    if (docs.length !== 1) {
+      throw new InputError('The file must have exactly one entity');
+    }
+    return 0;
+  }
   const ref = stringifyEntityRef(entity);
   const found = docs.flatMap((doc, i) =>
     refOf(doc.toJS()) === ref ? [i] : [],
@@ -179,13 +185,15 @@ function changeSeq(doc: Document, seq: YAMLSeq, value: unknown[]) {
  * The entity in a YAML file, as it is written there. Undefined if it isn't in
  * the file.
  *
+ * Without `entity`, it is the only one in the file, which needn't have a name.
+ *
  * Throws an `InputError` if the file isn't valid YAML, or has it twice.
  *
  * @public
  */
 export function getEntityFromYaml(
   content: string,
-  entity: CompoundEntityRef,
+  entity?: CompoundEntityRef,
 ): JsonObject | undefined {
   const docs = parse(content);
   try {
@@ -202,7 +210,7 @@ export function getEntityFromYaml(
  * Changes an entity in a YAML file to `updated`, which is the whole entity.
  * Comments, key order and quotes stay as they are, except on what is removed,
  * and so do other entities. Spacing may change. If nothing is different, it
- * gives back the same text.
+ * gives back the same text. If `entity` is undefined, it is the only one in the file.
  *
  * To change annotations only, `setEntityAnnotations` leaves the spacing too.
  *
@@ -213,7 +221,7 @@ export function getEntityFromYaml(
  */
 export function updateEntityInYaml(
   content: string,
-  entity: CompoundEntityRef,
+  entity: CompoundEntityRef | undefined,
   updated: object,
 ): string {
   const docs = parse(content);

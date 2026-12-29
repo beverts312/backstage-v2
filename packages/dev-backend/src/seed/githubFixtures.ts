@@ -12,7 +12,7 @@ import { readFile } from 'fs/promises';
  * only GitHub in the dev app config, under `integrations.github`, and has a
  * catalog repo with examples/catalog-repo.yaml,
  * examples/ubiquiti-associations.yaml and a file for each of
- * examples/contacts.yaml in it.
+ * examples/contacts.yaml and examples/media.yaml in it.
  */
 export const githubFixturesPlugin = createBackendPlugin({
   pluginId: 'github-fixtures',
@@ -25,16 +25,19 @@ export const githubFixturesPlugin = createBackendPlugin({
       async init({ config, rootHttpRouter }) {
         const example = (name: string) =>
           readFile(resolvePackagePath('dev-backend', 'examples', name), 'utf8');
-        const contacts = (await example('contacts.yaml'))
-          .split(/^---$/m)
-          .slice(1)
-          .map(content => [
-            `contacts/${content.match(/^ {2}name: (.+)$/m)![1]}.yaml`,
-            content.trimStart(),
-          ]);
+        /** With a file for each entity. */
+        const folder = async (name: string) =>
+          (await example(`${name}.yaml`))
+            .split(/^---$/m)
+            .slice(1)
+            .map(content => [
+              `${name}/${content.match(/^ {2}name: (.+)$/m)![1]}.yaml`,
+              content.trimStart(),
+            ]);
         const github = new FakeGithub(
           {
-            ...Object.fromEntries(contacts),
+            ...Object.fromEntries(await folder('contacts')),
+            ...Object.fromEntries(await folder('media')),
             'entities/home.yaml': await example('catalog-repo.yaml'),
             'ubiquiti-associations/home-default.yaml': await example(
               'ubiquiti-associations.yaml',

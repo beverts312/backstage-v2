@@ -148,3 +148,24 @@ describe('entityToYaml', () => {
     expect(text).toMatch(/b: "1990-06-14"\nc: "\+13035550123"\nd: "no"\n$/);
   });
 });
+
+describe('without a ref', () => {
+  const unnamed = 'kind: MediaAsset\n# Kept.\nspec: { type: video }\n';
+
+  it('reads and changes the only entity, which needs no name', () => {
+    const entity = getEntityFromYaml(unnamed)!;
+    expect(entity).toEqual({ kind: 'MediaAsset', spec: { type: 'video' } });
+    expect(
+      updateEntityInYaml(unnamed, undefined, {
+        ...entity,
+        metadata: { title: 'Clip' },
+      }),
+    ).toBe(
+      'kind: MediaAsset\n# Kept.\nspec: { type: video }\nmetadata:\n  title: Clip\n',
+    );
+  });
+
+  it.each(['', `${unnamed}---\n${unnamed}`])('refuses %j', text => {
+    expect(() => getEntityFromYaml(text)).toThrow(/exactly one entity/);
+  });
+});

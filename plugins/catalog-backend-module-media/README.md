@@ -177,7 +177,8 @@ media:
 | `{ type: git, url: https://github.com/acme/catalog, path: media }` | To a repo on GitHub, with one commit for a scan   |
 
 A scan only changes the files of an asset in it: it adds new ones, takes out those that
-are gone, and sets sizes. Your edits, comments and other fields stay.
+are gone, and sets sizes. Your edits, comments and other fields stay. You can make them in
+the file, or [on the asset's page](../media-backend/README.md#editing-assets).
 
 - **It only changes YAML that it wrote**, which has the annotation
   `media.beverts312.io/scan`. Take that out of a sidecar to keep scans from changing it.

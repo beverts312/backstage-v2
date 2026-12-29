@@ -113,12 +113,16 @@ export function toEntity(
   sidecar: Fields | undefined,
   config: Pick<IngestConfig, 'id' | 'store' | 'defaults'>,
   /** `anyFile` is only for YAML from a place that may name any file, such as a repo. */
-  options?: { anyFile?: boolean },
+  options?: {
+    anyFile?: boolean;
+    /** Where its YAML is, or will be once it is written. */
+    yamlPath?: string;
+  },
 ): Entity {
   const metadata = (sidecar?.metadata ?? {}) as Fields;
   const spec = (sidecar?.spec ?? {}) as Fields;
   const location = `media-ingest:${config.id}/${
-    group.sidecar?.path ?? group.key
+    options?.yamlPath ?? group.sidecar?.path ?? group.key
   }`;
   const entity = validateEnvelope({
     apiVersion: MEDIA_ASSET_API_VERSION,
