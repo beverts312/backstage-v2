@@ -24,6 +24,8 @@ const ROUTES = [
   '/entities',
   '/vulnerabilities',
   '/vulnerabilities/CVE-2026-0001',
+  '/framework-postures',
+  '/frameworks/FW/posture',
 ];
 
 describe('posture routes', () => {

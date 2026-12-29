@@ -52,6 +52,82 @@ export type RequestExemption = {
   body: RequestExemptionRequest;
   response: Exemption | Error | Error;
 };
+import { CreateFrameworkRequest } from '../models/CreateFrameworkRequest.model';
+import { Framework } from '../models/Framework.model';
+import { FrameworkList } from '../models/FrameworkList.model';
+import { FrameworkPosture } from '../models/FrameworkPosture.model';
+import { FrameworkPostureList } from '../models/FrameworkPostureList.model';
+import { PolicyControlList } from '../models/PolicyControlList.model';
+import { UpdateFrameworkRequest } from '../models/UpdateFrameworkRequest.model';
+
+/**
+ * @public
+ */
+export type CreateFramework = {
+  body: CreateFrameworkRequest;
+  response: Framework | Error | Error;
+};
+/**
+ * @public
+ */
+export type DeleteFramework = {
+  path: {
+    frameworkId: string;
+  };
+  query: {
+    baseRevision: number;
+  };
+  response: void | Error | Error;
+};
+/**
+ * @public
+ */
+export type GetFramework = {
+  path: {
+    frameworkId: string;
+  };
+  response: Framework | Error;
+};
+/**
+ * @public
+ */
+export type GetFrameworkPosture = {
+  path: {
+    frameworkId: string;
+  };
+  response: FrameworkPosture | Error;
+};
+/**
+ * @public
+ */
+export type ListFrameworkPostures = {
+  response: FrameworkPostureList | Error;
+};
+/**
+ * @public
+ */
+export type ListFrameworks = {
+  response: FrameworkList | Error;
+};
+/**
+ * @public
+ */
+export type ListPolicyControls = {
+  path: {
+    policyId: string;
+  };
+  response: PolicyControlList | Error;
+};
+/**
+ * @public
+ */
+export type UpdateFramework = {
+  path: {
+    frameworkId: string;
+  };
+  body: UpdateFrameworkRequest;
+  response: Framework | Error | Error;
+};
 import { ChangePolicyStateRequest } from '../models/ChangePolicyStateRequest.model';
 import { CreatePolicyRequest } from '../models/CreatePolicyRequest.model';
 import { ImportPoliciesRequest } from '../models/ImportPoliciesRequest.model';
@@ -264,6 +340,22 @@ export type EndpointMap = {
   '#get|/exemptions': ListExemptions;
 
   '#post|/exemptions': RequestExemption;
+
+  '#post|/frameworks': CreateFramework;
+
+  '#_delete|/frameworks/{frameworkId}': DeleteFramework;
+
+  '#get|/frameworks/{frameworkId}': GetFramework;
+
+  '#get|/frameworks/{frameworkId}/posture': GetFrameworkPosture;
+
+  '#get|/framework-postures': ListFrameworkPostures;
+
+  '#get|/frameworks': ListFrameworks;
+
+  '#get|/policies/{policyId}/controls': ListPolicyControls;
+
+  '#put|/frameworks/{frameworkId}': UpdateFramework;
 
   '#post|/policies/{policyId}/state': ChangePolicyState;
 

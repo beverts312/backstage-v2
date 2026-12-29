@@ -1,5 +1,6 @@
 import type {
   Compliance,
+  ControlStatus,
   PolicyResultStatus,
   PolicyStatus,
   PolicyStatusCounts,
@@ -97,4 +98,39 @@ export function complianceOf(
     return 'incomplete';
   }
   return counts.pass + counts.exempt > 0 ? 'compliant' : 'not-applicable';
+}
+
+/**
+ * The status of a control of a framework, from how many entities have each
+ * status for each of its enabled policies:
+ *
+ * 1. `not-covered` if it has no enabled policy.
+ * 2. `failing` if any entity fails one without an exemption.
+ * 3. `not-applicable` if its policies apply to no entity.
+ * 4. `not-evaluated` if there are no results at all.
+ * 5. `incomplete` if some results are missing, stale or have an error.
+ * 6. `passing` if everything passes or is exempt.
+ *
+ * Only the last one is good news. This says how the policies do, and not
+ * whether they are enough for the control.
+ *
+ * @public
+ */
+export function controlStatus(policies: PolicyStatusCounts[]): ControlStatus {
+  if (policies.length === 0) {
+    return 'not-covered';
+  }
+  const sum = (...keys: Array<keyof PolicyStatusCounts>) =>
+    policies.reduce(
+      (total, counts) => keys.reduce((n, key) => n + counts[key], total),
+      0,
+    );
+  if (sum('fail') > 0) {
+    return 'failing';
+  }
+  const found = sum('pass', 'exempt', 'error', 'stale');
+  if (found === 0) {
+    return sum('notEvaluated') > 0 ? 'not-evaluated' : 'not-applicable';
+  }
+  return sum('error', 'stale', 'notEvaluated') > 0 ? 'incomplete' : 'passing';
 }

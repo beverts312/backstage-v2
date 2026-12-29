@@ -13,6 +13,7 @@ import { editPolicyRouteRef, policiesRouteRef } from '../routes';
 import { useLoad } from '../useLoad';
 import { formatTarget, STATES } from './format';
 import { loading, LoadError, Rows, Section, SeverityLabel } from './parts';
+import { PolicyControls } from './PolicyControls';
 import { PolicyFailures } from './PolicyFailures';
 import { PolicyHistory } from './PolicyHistory';
 import { PolicyStateButtons } from './PolicyStateButtons';
@@ -65,6 +66,7 @@ function PolicyDetails(props: { policy: Policy; onChanged: () => void }) {
           <PolicyTexts content={policy} />
         </Flex>
       </Section>
+      <PolicyControls policyId={id} />
       <PolicyFailures policy={policy} />
       <PolicyHistory key={policy.revision} policyId={id} />
     </>

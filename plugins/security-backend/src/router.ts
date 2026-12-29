@@ -14,6 +14,8 @@ import {
   Exemption,
   exemptionCommentSchema,
   exemptionRequestSchema,
+  frameworkContentSchema,
+  frameworkIdSchema,
   Policy,
   policyContentSchema,
   policyIdSchema,
@@ -31,6 +33,7 @@ import express, { Request, Router } from 'express';
 import { z } from 'zod';
 import { isApplicationKind } from './catalog/entities';
 import { ExemptionStore } from './database/ExemptionStore';
+import { FrameworkStore } from './database/FrameworkStore';
 import { PolicyStore } from './database/PolicyStore';
 import { VulnerabilityStore } from './database/VulnerabilityStore';
 import {
@@ -51,6 +54,9 @@ const REPORT_BODY_LIMIT = '10mb';
 
 /** Enough for thousands of policies with long texts. */
 const IMPORT_BODY_LIMIT = '20mb';
+
+/** Enough for thousands of controls with notes and policies. */
+const FRAMEWORK_BODY_LIMIT = '10mb';
 
 /** How many problems with a request to name. */
 const MAX_ISSUES = 10;
@@ -86,6 +92,7 @@ function parseOrThrow<T extends z.ZodType>(
 export async function createRouter(options: {
   auditor: AuditorService;
   exemptions: ExemptionStore;
+  frameworks: FrameworkStore;
   httpAuth: HttpAuthService;
   permissions: PermissionsService;
   policies: PolicyStore;
@@ -93,16 +100,21 @@ export async function createRouter(options: {
   reports: ReportIngestor;
   vulnerabilities: VulnerabilityStore;
 }): Promise<Router> {
-  const { auditor, exemptions, httpAuth, permissions } = options;
+  const { auditor, exemptions, frameworks, httpAuth, permissions } = options;
   const { policies, posture, reports, vulnerabilities } = options;
   const reportBody = express.json({ limit: REPORT_BODY_LIMIT });
   const importBody = express.json({ limit: IMPORT_BODY_LIMIT });
+  const frameworkBody = express.json({ limit: FRAMEWORK_BODY_LIMIT });
   const router = await createOpenApiRouter({
     middleware: [
       (req, res, next) =>
         req.path === '/reports' ? reportBody(req, res, next) : next(),
       (req, res, next) =>
         req.path === '/policies/import' ? importBody(req, res, next) : next(),
+      (req, res, next) =>
+        /^\/frameworks(\/|$)/.test(req.path)
+          ? frameworkBody(req, res, next)
+          : next(),
       // Skips a body that was already parsed.
       express.json({ limit: BODY_LIMIT }),
     ],
@@ -220,7 +232,7 @@ export async function createRouter(options: {
     ...(vulnerability && { vulnerabilityId: vulnerability.id }),
   });
 
-  const revisionOf = ({ revision }: Policy) => ({ revision });
+  const revisionOf = ({ revision }: Pick<Policy, 'revision'>) => ({ revision });
 
   router.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
@@ -270,13 +282,23 @@ export async function createRouter(options: {
   router.post('/policies/import', async (req, res) => {
     const authorRef = await authorizeManage(req);
     const { bundle, dryRun = false, overwrite, keep, comment } = req.body;
-    const { policies: parsed, errors } = parseBundle(bundle);
+    const { overwriteFrameworks, keepFrameworks } = req.body;
+    const {
+      policies: parsed,
+      frameworks: parsedFrameworks,
+      errors,
+    } = parseBundle(bundle);
     const run = async () => {
       const result = await policies.importPolicies(parsed, {
         authorRef,
         comment: comment ?? 'Imported',
         overwrite,
         keep,
+        frameworks: parsedFrameworks,
+        frameworkDecisions: {
+          overwrite: overwriteFrameworks,
+          keep: keepFrameworks,
+        },
         // Still says what the others would do.
         dryRun: dryRun || errors.length > 0,
       });
@@ -289,11 +311,21 @@ export async function createRouter(options: {
         : await audited(
             req,
             'policy-import',
-            { policies: parsed.length },
+            {
+              policies: parsed.length,
+              frameworks: parsedFrameworks.length,
+            },
             run,
-            ({ applied, summary, errors: { length } }) => ({
+            ({
+              applied,
+              summary,
+              frameworks: { summary: changed },
+              errors: { length },
+            }) => ({
               applied,
               ...summary,
+              frameworksCreated: changed.create,
+              frameworksUpdated: changed.update,
               errors: length,
             }),
           ),
@@ -366,6 +398,96 @@ export async function createRouter(options: {
         offset: Number(offset ?? 0),
       }),
     );
+  });
+
+  router.get('/policies/:policyId/controls', async (req, res) => {
+    await authorizeRead(req);
+    const { policyId } = req.params;
+    res.json({ items: await frameworks.listControlsOf(policyId) });
+  });
+
+  router.get('/frameworks', async (req, res) => {
+    await authorizeRead(req);
+    res.json({ items: await frameworks.listFrameworks() });
+  });
+
+  router.post('/frameworks', async (req, res) => {
+    const authorRef = await authorizeManage(req);
+    const id = parseOrThrow(frameworkIdSchema, req.body.id, 'id');
+    const content = parseOrThrow(
+      frameworkContentSchema,
+      req.body.framework,
+      'framework',
+    );
+    const framework = await audited(
+      req,
+      'framework-create',
+      { frameworkId: id },
+      () => frameworks.createFramework(id, { content, authorRef }),
+      revisionOf,
+    );
+    res.status(201).json(framework);
+  });
+
+  router.get('/framework-postures', async (req, res) => {
+    await authorizeRead(req);
+    const access = await authorizeFindings(req);
+    res.json(
+      await posture.listFrameworks(await frameworks.listMappings(), access),
+    );
+  });
+
+  router.get('/frameworks/:frameworkId', async (req, res) => {
+    await authorizeRead(req);
+    res.json(await frameworks.getFramework(req.params.frameworkId));
+  });
+
+  router.put('/frameworks/:frameworkId', async (req, res) => {
+    const authorRef = await authorizeManage(req);
+    const { frameworkId } = req.params;
+    const { baseRevision } = req.body;
+    const content = parseOrThrow(
+      frameworkContentSchema,
+      req.body.framework,
+      'framework',
+    );
+    res.json(
+      await audited(
+        req,
+        'framework-update',
+        { frameworkId, baseRevision },
+        () =>
+          frameworks.updateFramework(frameworkId, {
+            content,
+            baseRevision,
+            authorRef,
+          }),
+        revisionOf,
+      ),
+    );
+  });
+
+  router.delete('/frameworks/:frameworkId', async (req, res) => {
+    await authorizeManage(req);
+    const { frameworkId } = req.params;
+    const baseRevision = Number(req.query.baseRevision);
+    await audited(
+      req,
+      'framework-delete',
+      { frameworkId, baseRevision },
+      () => frameworks.deleteFramework(frameworkId, baseRevision),
+      () => ({}),
+    );
+    res.status(204).end();
+  });
+
+  router.get('/frameworks/:frameworkId/posture', async (req, res) => {
+    await authorizeRead(req);
+    const access = await authorizeFindings(req);
+    const { id } = await frameworks.getFramework(req.params.frameworkId);
+    // Without controls it has no mapping.
+    const [mapping = { controls: [] }] = await frameworks.listMappings(id);
+    res.json(await posture.getFramework(mapping, access));
   });
 
   router.get('/overview', async (req, res) => {

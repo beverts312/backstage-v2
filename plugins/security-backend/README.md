@@ -78,7 +78,7 @@ which entities it applies to. The routes are under `/api/security`:
 | ------------------------------ | ------------------------------------------------------------------------------------------ |
 | `GET /policies`                | lists policies, by `q`, `category`, `severity`, `state` and target, without the long texts |
 | `POST /policies`               | creates a policy, as a draft                                                               |
-| `POST /policies/import`        | creates and updates many from a file, see [below](#importing-policies)                     |
+| `POST /policies/import`        | creates and updates many from a file, see [below](#importing-policies-and-frameworks)      |
 | `GET /policy-categories`       | lists the categories that policies have                                                    |
 | `GET /policies/{id}`           | gets a policy                                                                              |
 | `PUT /policies/{id}`           | replaces its content                                                                       |
@@ -110,9 +110,10 @@ Policies are never deleted, so old results always have one to refer to. A retire
 policy keeps its ID and aliases. To give an alias to its successor, remove it
 before you retire the policy.
 
-### Importing policies
+### Importing policies and frameworks
 
-Admins import a JSON or YAML file on `/security/policies`, or with
+Admins import a JSON or YAML file on `/security/policies` or
+`/security/frameworks`, or with
 `POST /policies/import`. It looks like this:
 
 ```yaml
@@ -129,6 +130,16 @@ policies:
       - { kind: Resource, type: database, vendor: aws } # type and vendor: optional
     aliases: [scanner/db-backups] # optional
     state: enabled # optional
+frameworks: # optional, as is policies if there are frameworks
+  - id: ACME_BASELINE
+    name: Acme baseline
+    version: '2' # optional
+    description: What we ask of every team. # Markdown, optional
+    controls:
+      - id: A-1.1
+        name: Data can be restored
+        description: Tested once a year. # Markdown, optional
+        policies: [ACME_DB_01] # optional: IDs or aliases
 ```
 
 - **All or nothing.** If any policy has a problem, nothing is saved, and the
@@ -144,20 +155,61 @@ policies:
 - **`state`** is that of a new policy, `draft` if it's left out. For policies that
   exist, it changes the state only if it's in the file and isn't `draft`.
 - **Retired policies are skipped.** Bring one back first to update it.
-- **Limits:** 5,000 policies and 20 MB in one file.
+- **Frameworks work the same way.** Their policies can be in the same file or exist
+  already, and one that doesn't is a problem. A framework in the file replaces all
+  controls of the one with its ID. For conflicts each control counts by itself, so
+  the file can change one control after someone edited another.
+- **Limits:** 5,000 policies, 100 frameworks and 20 MB in one file.
 
 The body of the request has the text of the file in `bundle`:
 
-| Field       | Is                                                                                                  |
-| ----------- | --------------------------------------------------------------------------------------------------- |
-| `bundle`    | the JSON or YAML                                                                                    |
-| `dryRun`    | `true` to only see what it would do                                                                 |
-| `keep`      | IDs of policies to leave as they are                                                                |
-| `overwrite` | `{ id, revision }` of policies whose edits may be undone. If one was edited since, it's asked again |
-| `comment`   | why, for the history of each policy                                                                 |
+| Field                                   | Is                                                                                                  |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `bundle`                                | the JSON or YAML                                                                                    |
+| `dryRun`                                | `true` to only see what it would do                                                                 |
+| `keep`                                  | IDs of policies to leave as they are                                                                |
+| `overwrite`                             | `{ id, revision }` of policies whose edits may be undone. If one was edited since, it's asked again |
+| `keepFrameworks`, `overwriteFrameworks` | the same for frameworks                                                                             |
+| `comment`                               | why, for the history of each policy                                                                 |
 
 Problems and conflicts are answered with status 200 and `applied: false`. The
-answer lists what happens to each policy, with the fields that change.
+answer lists what happens to each policy, and in `frameworks` to each framework, with
+what changes.
+
+## Frameworks
+
+A framework has controls, and each control the policies that support it. The routes
+are under `/api/security`:
+
+| Route                                   | Does                                                  |
+| --------------------------------------- | ----------------------------------------------------- |
+| `GET /frameworks`                       | lists all frameworks, without their controls          |
+| `POST /frameworks`                      | creates a framework                                   |
+| `GET /frameworks/{id}`                  | gets a framework with its controls and their policies |
+| `PUT /frameworks/{id}`                  | replaces its content, with all controls               |
+| `DELETE /frameworks/{id}?baseRevision=` | deletes it. The policies stay                         |
+| `GET /frameworks/{id}/posture`          | gets the status of each control, and counts by policy |
+| `GET /framework-postures`               | counts the controls of every framework by status      |
+| `GET /policies/{id}/controls`           | lists the controls that a policy supports             |
+
+Reading a framework needs `security.policy.read`, and changing one
+`security.policy.manage`. The two posture routes also need `security.finding.read`,
+and only count entities that the caller may see.
+
+The first of these that is true is the status of a control:
+
+| Status           | When                                                 |
+| ---------------- | ---------------------------------------------------- |
+| `not-covered`    | it has no enabled policy                             |
+| `failing`        | any of them fails on an entity, without an exemption |
+| `not-applicable` | they apply to no entity                              |
+| `not-evaluated`  | there are no results                                 |
+| `incomplete`     | some results are missing, stale or have an error     |
+| `passing`        | everything passes or is exempt                       |
+
+Frameworks have a `baseRevision` as policies do, but no history: only the audit
+events `framework-create`, `framework-update` and `framework-delete`. A framework
+has at most 2,000 controls.
 
 ## Reports
 

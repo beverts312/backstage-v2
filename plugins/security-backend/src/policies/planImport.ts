@@ -2,7 +2,6 @@ import {
   normalizePolicyId,
   Policy,
   PolicyContent,
-  PolicyImportAction,
   PolicyImportError,
   PolicyImportItem,
   PolicyOverwrite,
@@ -11,7 +10,7 @@ import {
 } from '@beverts312/backstage-plugin-security-common';
 import { ParsedPolicy } from './parseBundle';
 
-/** What to do about policies that were edited since the last import. */
+/** What to do about policies or frameworks that were edited since the last import. */
 export interface ImportDecisions {
   overwrite?: PolicyOverwrite[];
   keep?: string[];
@@ -67,6 +66,52 @@ function differences(a: PolicySnapshot, b: PolicySnapshot): string[] {
 }
 
 /**
+ * Decides what to do with something that exists already and may be different.
+ * It is a conflict if the bundle would undo an edit, unless someone decided
+ * about it.
+ */
+export function actionDecider(decisions: ImportDecisions) {
+  const keep = new Set(decisions.keep?.map(normalizePolicyId));
+  const overwrite = new Map(
+    decisions.overwrite?.map(({ id, revision }) => [
+      normalizePolicyId(id),
+      revision,
+    ]),
+  );
+  return (options: {
+    current: {
+      id: string;
+      revision: number;
+      updatedBy: string;
+      updatedAt: string;
+    };
+    /** What the bundle changes. */
+    changes: string[];
+    /** What isn't as the last import made it. */
+    edited: string[];
+  }): Pick<PolicyImportItem, 'action' | 'changes' | 'conflict'> => {
+    const { current, changes, edited } = options;
+    const { revision, updatedBy, updatedAt } = current;
+    const key = normalizePolicyId(current.id);
+    const fields = changes.filter(field => edited.includes(field));
+    if (changes.length === 0) {
+      return { action: 'unchanged', changes };
+    }
+    if (keep.has(key)) {
+      return { action: 'kept', changes };
+    }
+    if (fields.length > 0 && overwrite.get(key) !== revision) {
+      return {
+        action: 'conflict',
+        changes,
+        conflict: { fields, revision, updatedBy, updatedAt },
+      };
+    }
+    return { action: 'update', changes };
+  };
+}
+
+/**
  * Works out what a bundle does to each of its policies.
  *
  * A policy is a conflict if the bundle would undo an edit: a field that isn't
@@ -80,15 +125,14 @@ export function planImport(options: {
   /** Every ID and alias in use: the normalized name, and its policy. */
   names: Map<string, { policyId: string; isId: boolean }>;
   decisions: ImportDecisions;
-}): { planned: PlannedPolicy[]; errors: PolicyImportError[] } {
-  const { existing, decisions } = options;
-  const keep = new Set(decisions.keep?.map(normalizePolicyId));
-  const overwrite = new Map(
-    decisions.overwrite?.map(({ id, revision }) => [
-      normalizePolicyId(id),
-      revision,
-    ]),
-  );
+}): {
+  planned: PlannedPolicy[];
+  errors: PolicyImportError[];
+  /** The policy with an ID or alias, after the import. */
+  policyIdOf: (name: string) => string | undefined;
+} {
+  const { existing } = options;
+  const decide = actionDecider(options.decisions);
 
   const planned = options.policies.map(({ policy }): PlannedPolicy => {
     const key = normalizePolicyId(policy.id);
@@ -124,23 +168,6 @@ export function planImport(options: {
     const edited = found.imported
       ? differences(current, found.imported)
       : changes;
-    const fields = changes.filter(field => edited.includes(field));
-
-    let action: PolicyImportAction;
-    if (current.state === 'retired') {
-      action = 'retired';
-    } else if (changes.length === 0) {
-      action = 'unchanged';
-    } else if (keep.has(key)) {
-      action = 'kept';
-    } else if (
-      fields.length > 0 &&
-      overwrite.get(key) !== found.policy.revision
-    ) {
-      action = 'conflict';
-    } else {
-      action = 'update';
-    }
     return {
       id: found.policy.id,
       existing: found,
@@ -153,28 +180,30 @@ export function planImport(options: {
       item: {
         id: found.policy.id,
         name: policy.name,
-        action,
-        changes,
-        ...(action === 'conflict' && {
-          conflict: {
-            fields,
-            revision: found.policy.revision,
-            updatedBy: found.policy.updatedBy,
-            updatedAt: found.policy.updatedAt,
-          },
-        }),
+        ...(current.state === 'retired'
+          ? { action: 'retired', changes }
+          : decide({
+              current: found.policy,
+              changes,
+              edited,
+            })),
       },
     };
   });
 
-  return { planned, errors: nameErrors(options, planned) };
+  const { names, errors } = checkNames(options, planned);
+  return {
+    planned,
+    errors,
+    policyIdOf: name => names.get(normalizePolicyId(name))?.policyId,
+  };
 }
 
 /** Finds IDs and aliases that two policies would have after the import. */
-function nameErrors(
+function checkNames(
   options: Parameters<typeof planImport>[0],
   planned: PlannedPolicy[],
-): PolicyImportError[] {
+): { names: typeof options.names; errors: PolicyImportError[] } {
   // Conflicts too: they may be overwritten in the next try.
   const replaced = planned.map(
     ({ item }) => item.action !== 'kept' && item.action !== 'retired',
@@ -213,5 +242,6 @@ function nameErrors(
       }
     });
   }
-  return errors.sort((a, b) => a.position! - b.position!);
+  errors.sort((a, b) => a.position! - b.position!);
+  return { names, errors };
 }

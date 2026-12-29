@@ -1,13 +1,8 @@
-import { MarkdownContent } from '@backstage/core-components';
 import {
   Alert,
   Button,
   Flex,
   Select,
-  Tab,
-  TabList,
-  TabPanel,
-  Tabs,
   Text,
   TextAreaField,
   TextField,
@@ -19,9 +14,10 @@ import {
   PolicyTargetKind,
   SECURITY_ENTITY_KINDS,
 } from '@beverts312/backstage-plugin-security-common';
-import { ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { useUnsavedChangesGuard } from '../useUnsavedChangesGuard';
 import { SEVERITIES } from './format';
+import { Field, MarkdownField } from './formFields';
 import { messageOf } from './parts';
 import { POLICY_SEVERITIES } from './PolicyFilters';
 
@@ -104,58 +100,6 @@ function validate(values: Values) {
     valid: id.success &&
       content.success && { id: id.data, policy: content.data },
   };
-}
-
-function Field(props: { error?: string; children: ReactNode }) {
-  return (
-    <Flex direction="column" gap="1">
-      {props.children}
-      {props.error && (
-        <Text variant="body-small" color="danger" role="alert">
-          {props.error}
-        </Text>
-      )}
-    </Flex>
-  );
-}
-
-function MarkdownField(props: {
-  label: string;
-  description: string;
-  isRequired?: boolean;
-  value: string;
-  error?: string;
-  onChange: (value: string) => void;
-}) {
-  const { label, description, isRequired, value, error, onChange } = props;
-  return (
-    <Field error={error}>
-      <Tabs>
-        <TabList aria-label={label}>
-          <Tab id="write">Write</Tab>
-          <Tab id="preview">Preview</Tab>
-        </TabList>
-        <TabPanel id="write">
-          <TextAreaField
-            label={label}
-            description={description}
-            isRequired={isRequired}
-            rows={8}
-            value={value}
-            isInvalid={Boolean(error)}
-            onChange={onChange}
-          />
-        </TabPanel>
-        <TabPanel id="preview">
-          {value.trim() ? (
-            <MarkdownContent content={value} />
-          ) : (
-            <Text color="secondary">Nothing to preview yet.</Text>
-          )}
-        </TabPanel>
-      </Tabs>
-    </Field>
-  );
 }
 
 function TargetFields(props: {

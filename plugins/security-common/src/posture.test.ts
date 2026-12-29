@@ -1,5 +1,6 @@
 import {
   complianceOf,
+  controlStatus,
   policyAppliesTo,
   PolicyCheck,
   policyStatus,
@@ -99,5 +100,33 @@ describe('policyAppliesTo', () => {
   it('needs the type if the target has one', () => {
     const targets = [{ kind: 'Resource', type: 'bucket' } as const];
     expect(policyAppliesTo(targets, { kind: 'Resource' })).toBe(false);
+  });
+});
+
+describe('controlStatus', () => {
+  const none = {
+    pass: 0,
+    fail: 0,
+    exempt: 0,
+    error: 0,
+    stale: 0,
+    notEvaluated: 0,
+  };
+  it.each([
+    [[], 'not-covered'],
+    [[{}], 'not-applicable'],
+    [[{ notEvaluated: 2 }], 'not-evaluated'],
+    [[{ notEvaluated: 2 }, {}], 'not-evaluated'],
+    [[{ pass: 9 }, { notEvaluated: 1 }], 'incomplete'],
+    [[{ pass: 9, stale: 1 }], 'incomplete'],
+    [[{ stale: 1 }], 'incomplete'],
+    [[{ error: 1 }], 'incomplete'],
+    [[{ pass: 9 }, { fail: 1, notEvaluated: 1 }], 'failing'],
+    [[{ pass: 1 }, {}], 'passing'],
+    [[{ pass: 1, exempt: 1 }], 'passing'],
+  ])('%j is %s', (policies, expected) => {
+    expect(controlStatus(policies.map(p => ({ ...none, ...p })))).toBe(
+      expected,
+    );
   });
 });

@@ -78,7 +78,7 @@ draft postmortem template; a runbook attached to the `status-page` component
 group, which Bob cannot see.
 
 Security policies are seeded from `examples/security-policies.yaml`, in every
-state, reports of three fake scanners from `examples/security-scans.yaml`, and
+state, a made-up framework from `examples/security-frameworks.yaml`, reports of three fake scanners from `examples/security-scans.yaml`, and
 exemptions from `examples/security-exemptions.yaml`.
 See [Security](#security).
 
@@ -117,7 +117,8 @@ Run `yarn start` in `plugins/security` to see all this at `/security`, and on th
 entity pages, for example at `/catalog/default/system/payments/security`.
 
 To try the import there as the admin, choose `examples/security-import.yaml`. It
-adds a policy, skips the retired one, and asks what to do with `EX_DB_01`, as that
+adds a policy and a framework that uses it, whose control is then "not evaluated".
+It skips the retired policy, and asks what to do with `EX_DB_01`, as that
 was made here and not by an import.
 
 To see how `payments-worker` does through the API, first as the admin and then as Alice, who can't

@@ -63,8 +63,9 @@ yarn start
   thermostats.
 - **Security** (`/security`): security policies, findings and CVEs for the
   applications and infrastructure in the catalog, in an overview and on a tab of
-  their entity pages. Each CVE has a page with where you are affected. Members of `security.admins` edit policies, or import them
-  from a file. Owners request exemptions, and the admins decide about them. In
+  their entity pages. Each CVE has a page with where you are affected. Frameworks show how
+  their controls do. Members of `security.admins` edit policies and frameworks, or
+  import them from a file. Owners request exemptions, and the admins decide about them. In
   progress: results are added through the API. See
   [plugins/security](plugins/security/README.md) and
   [plugins/security-backend](plugins/security-backend/README.md).

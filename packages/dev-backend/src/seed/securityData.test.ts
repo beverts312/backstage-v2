@@ -2,6 +2,8 @@ import { parseEntityYaml } from '@backstage/plugin-catalog-node';
 import {
   exemptionCommentSchema,
   exemptionRequestSchema,
+  frameworkContentSchema,
+  frameworkIdSchema,
   policyContentSchema,
   policyIdSchema,
   reportSchema,
@@ -10,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   loadSeedExemptions,
+  loadSeedFrameworks,
   loadSeedPolicies,
   loadSeedScans,
   toExemptionRequest,
@@ -121,6 +124,20 @@ describe('security seed data', () => {
     });
     expect(isReported).toBe(true);
   });
+
+  it.each(loadSeedFrameworks().map(item => [item.id, item] as const))(
+    '%s is a valid framework, for known policies',
+    (_, { id, ...content }) => {
+      expect(frameworkIdSchema.safeParse(id).success).toBe(true);
+      expect(frameworkContentSchema.safeParse(content).error?.issues).toBe(
+        undefined,
+      );
+      const ids = policies.map(policy => policy.id);
+      expect(ids).toEqual(
+        expect.arrayContaining(content.controls.flatMap(c => c.policies)),
+      );
+    },
+  );
 
   it('has only vulnerabilities that can not be real', () => {
     const ids = scans.flatMap(scan =>
