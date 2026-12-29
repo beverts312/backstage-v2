@@ -5520,6 +5520,7 @@ __metadata:
     "@backstage/plugin-catalog-node": "npm:^3.0.0"
     "@beverts312/backstage-plugin-nest-common": "workspace:^"
     "@beverts312/backstage-plugin-nest-node": "workspace:^"
+    "@beverts312/backstage-plugin-sensors-common": "workspace:^"
   languageName: unknown
   linkType: soft
 
@@ -6851,6 +6852,26 @@ __metadata:
   peerDependencies:
     react: ^18.0.0
     react-router-dom: ^6.30.2
+  languageName: unknown
+  linkType: soft
+
+"@beverts312/backstage-plugin-sensors-backend-module-nest@workspace:^, @beverts312/backstage-plugin-sensors-backend-module-nest@workspace:plugins/sensors-backend-module-nest":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-sensors-backend-module-nest@workspace:plugins/sensors-backend-module-nest"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/plugin-catalog-node": "npm:^3.0.0"
+    "@backstage/plugin-permission-common": "npm:^0.9.13"
+    "@backstage/plugin-signals-node": "npm:^0.2.7"
+    "@beverts312/backstage-plugin-nest-common": "workspace:^"
+    "@beverts312/backstage-plugin-nest-node": "workspace:^"
+    "@beverts312/backstage-plugin-sensors-backend": "workspace:^"
+    "@beverts312/backstage-plugin-sensors-common": "workspace:^"
+    "@beverts312/backstage-plugin-sensors-node": "workspace:^"
+    supertest: "npm:^7.0.0"
   languageName: unknown
   linkType: soft
 
@@ -18165,6 +18186,7 @@ __metadata:
     "@beverts312/backstage-plugin-search-backend-module-security": "workspace:^"
     "@beverts312/backstage-plugin-security-backend": "workspace:^"
     "@beverts312/backstage-plugin-sensors-backend": "workspace:^"
+    "@beverts312/backstage-plugin-sensors-backend-module-nest": "workspace:^"
     "@beverts312/backstage-plugin-storage-backend": "workspace:^"
     "@beverts312/backstage-plugin-temporal-backend": "workspace:^"
     "@beverts312/backstage-plugin-ubiquiti-backend": "workspace:^"
@@ -20918,6 +20940,7 @@ __metadata:
     "@beverts312/backstage-plugin-security-backend": "workspace:^"
     "@beverts312/backstage-plugin-security-common": "workspace:^"
     "@beverts312/backstage-plugin-sensors-backend": "workspace:^"
+    "@beverts312/backstage-plugin-sensors-backend-module-nest": "workspace:^"
     "@beverts312/backstage-plugin-sensors-common": "workspace:^"
     "@beverts312/backstage-plugin-sensors-node": "workspace:^"
     "@beverts312/backstage-plugin-storage-backend": "workspace:^"

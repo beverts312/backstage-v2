@@ -156,6 +156,9 @@ If something is wrong:
 | the controls are disabled       | you are not in `nest.admins`, or the thermostat is offline                                                                                                                                                                                                   |
 | your temperature sensors aren't | Google's official API does not have them. A thermostat gives the temperature of the sensor that is active, and doesn't say which that is. [Why there is no other way](../nest-node/docs/sensors.md)                                                          |
 
+To also show the temperature and humidity of thermostats in the rooms of a floor plan, add
+the [module for the sensors plugin](../sensors-backend-module-nest/README.md).
+
 ### 3. Add a template
 
 Copy [`nest-template.yaml`](../../packages/dev-backend/examples/nest-template.yaml) to

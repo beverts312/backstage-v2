@@ -52,6 +52,7 @@ export function createNestService(options: {
     isConfigured: () => home !== undefined,
     listDevices: async () => home?.listDevices() ?? [],
     getState: async deviceId => configured().getState(deviceId),
+    getKnownStates: async () => home?.getKnownStates() ?? [],
     setState: async (deviceId, change) =>
       configured().setState(deviceId, change),
     subscribe(listener) {

@@ -8,9 +8,15 @@ import {
   NEST_THERMOSTAT_TYPE,
   NestThermostat,
 } from '@beverts312/backstage-plugin-nest-common';
+import {
+  Measure,
+  SENSOR_ID_ANNOTATION,
+  stringifySensorId,
+} from '@beverts312/backstage-plugin-sensors-common';
 import { createHash } from 'crypto';
 
 const LOCATION = 'nest:google';
+const MEASURES: Measure[] = ['temperature', 'humidity'];
 
 /**
  * The entity for a thermostat. It says what there is, not what it reports, so
@@ -35,8 +41,13 @@ export function toEntity(thermostat: NestThermostat, owner: string): Entity {
         [ANNOTATION_LOCATION]: LOCATION,
         [ANNOTATION_ORIGIN_LOCATION]: LOCATION,
         [NEST_DEVICE_ID_ANNOTATION]: deviceId,
+        // As `sensors-backend-module-nest` provides them.
+        [SENSOR_ID_ANNOTATION]: stringifySensorId({
+          provider: 'nest',
+          id: deviceId,
+        }),
       },
     },
-    spec: { type: NEST_THERMOSTAT_TYPE, owner },
+    spec: { type: NEST_THERMOSTAT_TYPE, owner, measures: MEASURES },
   };
 }

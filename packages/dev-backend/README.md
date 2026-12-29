@@ -304,7 +304,8 @@ are in the places of `examples/places.yaml`:
 | `front-yard-sensor`          | `front-yard`  | Front yard        | motion                                                 |
 | `porch-sensor`               | `porch`       | The cabin's porch | temperature and light                                  |
 
-The other rooms have none. The admin and Alice may see readings, and Bob may not.
+The thermostats of the [fake Nest account](#fake-nest-account) are sensors too, in the
+living room and the bedroom. The other rooms have none. The admin and Alice may see readings, and Bob may not.
 To see their readings, run `yarn start` in `plugins/sensors` and open one, such as
 `/catalog/default/resource/living-room-sensor`. The API is at `/api/sensors`:
 

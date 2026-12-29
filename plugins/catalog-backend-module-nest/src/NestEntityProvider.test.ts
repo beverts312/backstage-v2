@@ -125,9 +125,14 @@ describe('NestEntityProvider', () => {
             'backstage.io/managed-by-location': 'nest:google',
             'backstage.io/managed-by-origin-location': 'nest:google',
             'nest.beverts312.io/device-id': FAKE_NEST.heatOnly,
+            'sensors.beverts312.io/id': `nest/${FAKE_NEST.heatOnly}`,
           },
         },
-        spec: { type: 'nest-thermostat', owner: 'group:default/home' },
+        spec: {
+          type: 'nest-thermostat',
+          owner: 'group:default/home',
+          measures: ['temperature', 'humidity'],
+        },
       });
     });
 

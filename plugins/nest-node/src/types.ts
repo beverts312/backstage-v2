@@ -6,6 +6,22 @@ import {
 } from '@beverts312/backstage-plugin-nest-common';
 
 /**
+ * What is known of a thermostat, and since when.
+ *
+ * @public
+ */
+export interface NestKnownState {
+  deviceId: string;
+  state: NestState;
+  /**
+   * When `state` was last known to be right, as an ISO 8601 time. This goes on
+   * while nothing changes, and stops while the thermostat is offline. It is left
+   * out if the thermostat was offline ever since the backend started.
+   */
+  observedAt?: string;
+}
+
+/**
  * The Nest thermostats of the Google account in config. What is known of them
  * is shared by every plugin in the backend, to stay within Google's limits.
  *
@@ -22,6 +38,14 @@ export interface NestService {
   listDevices(): Promise<NestThermostat[]>;
 
   getState(deviceId: string): Promise<NestState>;
+
+  /**
+   * The states of all thermostats as they are known now, for a plugin that
+   * follows them all the time. Unlike `getState`, this does not ask Google just
+   * because what is known is old. It only does if nothing is known yet, the last
+   * reading failed, or it was over an hour ago.
+   */
+  getKnownStates(): Promise<NestKnownState[]>;
 
   /**
    * Changes a thermostat, and gives its new state. Throws an `InputError` if it

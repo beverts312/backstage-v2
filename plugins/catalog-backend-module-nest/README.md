@@ -39,10 +39,16 @@ metadata:
   description: Nest thermostat
   annotations:
     nest.beverts312.io/device-id: <Google's device ID>
+    sensors.beverts312.io/id: nest/<Google's device ID>
 spec:
   type: nest-thermostat
   owner: group:default/home
+  measures: [temperature, humidity]
 ```
+
+The last annotation and `measures` are for the
+[sensors plugin](../sensors-backend-module-nest/README.md), which shows what a thermostat
+measures in its room. Without that plugin, they do nothing.
 
 Renaming a thermostat in the app changes the title, and never the entity ref.
 Entities don't have the temperature or anything else that a thermostat reports, so

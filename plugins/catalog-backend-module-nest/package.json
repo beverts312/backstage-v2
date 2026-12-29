@@ -35,7 +35,8 @@
     "@backstage/errors": "^1.4.0",
     "@backstage/plugin-catalog-node": "^3.0.0",
     "@beverts312/backstage-plugin-nest-common": "workspace:^",
-    "@beverts312/backstage-plugin-nest-node": "workspace:^"
+    "@beverts312/backstage-plugin-nest-node": "workspace:^",
+    "@beverts312/backstage-plugin-sensors-common": "workspace:^"
   },
   "devDependencies": {
     "@backstage/backend-test-utils": "^1.12.0",

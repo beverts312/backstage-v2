@@ -77,6 +77,7 @@
     "@beverts312/backstage-plugin-search-backend-module-security": "workspace:^",
     "@beverts312/backstage-plugin-security-backend": "workspace:^",
     "@beverts312/backstage-plugin-sensors-backend": "workspace:^",
+    "@beverts312/backstage-plugin-sensors-backend-module-nest": "workspace:^",
     "@beverts312/backstage-plugin-storage-backend": "workspace:^",
     "@beverts312/backstage-plugin-temporal-backend": "workspace:^",
     "@beverts312/backstage-plugin-ubiquiti-backend": "workspace:^",

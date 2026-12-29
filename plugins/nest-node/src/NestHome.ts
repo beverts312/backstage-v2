@@ -13,6 +13,7 @@ import { ApiDevice, ApiEvent, deviceIdOf, THERMOSTAT_TYPE } from './google';
 import { GoogleClient } from './GoogleClient';
 import { DEFAULT_LIMITS, NestLimits } from './limits';
 import { Thermostat } from './Thermostat';
+import { NestKnownState } from './types';
 import { WindowLimiter } from './WindowLimiter';
 
 /** The thermostats of one Google account, and a copy of what they report. */
@@ -31,6 +32,8 @@ export class NestHome {
   private readAt = -Infinity;
   /** Read again after this, however new `readAt` is. */
   private expiresAt = Infinity;
+  /** Whether the last reading failed, so that what is known can't be trusted. */
+  private readFailed = false;
   private reading?: Promise<Map<string, Thermostat>>;
   /** Whether events come in, so that what is known stays right. */
   private live = false;
@@ -79,6 +82,22 @@ export class NestHome {
     return (await this.find(deviceId)).state;
   }
 
+  async getKnownStates(): Promise<NestKnownState[]> {
+    const isKnown =
+      this.thermostats &&
+      !this.readFailed &&
+      performance.now() < this.readAt + this.limits.resyncMs;
+    const thermostats =
+      isKnown && !this.abort.signal.aborted
+        ? this.thermostats!
+        : await this.getThermostats();
+    return [...thermostats].map(([deviceId, { state, observedAt }]) => ({
+      deviceId,
+      state,
+      ...(observedAt && { observedAt }),
+    }));
+  }
+
   async setState(
     deviceId: string,
     change: NestStateChange,
@@ -111,9 +130,14 @@ export class NestHome {
     if (this.thermostats && this.isFresh()) {
       return this.thermostats;
     }
-    this.reading ??= this.read().finally(() => {
-      this.reading = undefined;
-    });
+    this.reading ??= this.read()
+      .catch(error => {
+        this.readFailed = true;
+        throw error;
+      })
+      .finally(() => {
+        this.reading = undefined;
+      });
     return this.reading;
   }
 
@@ -145,6 +169,7 @@ export class NestHome {
     this.thermostats = thermostats;
     this.others = others;
     this.readAt = startedAt;
+    this.readFailed = false;
     if (this.expiresAt <= startedAt) {
       this.expiresAt = Infinity;
     }
@@ -210,6 +235,7 @@ export class NestHome {
         ) {
           await this.getThermostats();
         }
+        const pulledAt = Date.now();
         const { events, ackIds } = await this.client.pullEvents();
         if (failed) {
           // Some events may never come, so start over from a full reading.
@@ -221,7 +247,7 @@ export class NestHome {
         }
         failed = false;
         retryMs = this.limits.retryMs;
-        this.handle(events);
+        this.handle(events, pulledAt);
         this.live = this.heard;
         if (!this.heard && !waiting) {
           waiting = true;
@@ -255,7 +281,7 @@ export class NestHome {
     }
   }
 
-  private handle(events: ApiEvent[]) {
+  private handle(events: ApiEvent[], pulledAt: number) {
     const changed = new Set<Thermostat>();
     for (const { timestamp, resourceUpdate, relationUpdate } of events) {
       const at = Date.parse(timestamp ?? '');
@@ -286,6 +312,10 @@ export class NestHome {
           this.others.add(id);
         }
       }
+    }
+    // Google would have told of anything else that changed.
+    if (this.heard && performance.now() < this.expiresAt) {
+      this.thermostats?.forEach(thermostat => thermostat.confirm(pulledAt));
     }
     changed.forEach(thermostat => thermostat.publish());
   }

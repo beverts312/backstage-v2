@@ -98,7 +98,8 @@ yarn start
   [plugins/search-backend-module-security](plugins/search-backend-module-security/README.md).
 - **Sensors**: live temperature, humidity, light and motion, on the pages of sensors and
   on the floor plans of places, in 2D and 3D. Only members of `sensors.readers` and
-  `sensors.admins` see readings. No vendor is supported yet. See
+  `sensors.admins` see readings. The first vendor is Nest,
+  with its [thermostats](plugins/sensors-backend-module-nest/README.md). See
   [plugins/sensors](plugins/sensors/README.md),
   [plugins/sensors-backend](plugins/sensors-backend/README.md) and
   [plugins/sensors-node](plugins/sensors-node/README.md), which has a guide from a
@@ -166,7 +167,7 @@ The plugins are published to npm and versioned separately from the app:
 | RSS Feeds              | `@beverts312/backstage-plugin-rss`, `@beverts312/backstage-plugin-rss-backend`, `@beverts312/backstage-plugin-rss-common`                                                                                                                                                                                     |
 | Philips Hue            | `@beverts312/backstage-plugin-hue`, `@beverts312/backstage-plugin-hue-backend`, `@beverts312/backstage-plugin-hue-common`, `@beverts312/backstage-plugin-hue-node`, `@beverts312/backstage-plugin-catalog-backend-module-hue`                                                                                 |
 | Govee                  | `@beverts312/backstage-plugin-govee`, `@beverts312/backstage-plugin-govee-backend`, `@beverts312/backstage-plugin-govee-common`, `@beverts312/backstage-plugin-govee-node`, `@beverts312/backstage-plugin-catalog-backend-module-govee`                                                                       |
-| Nest                   | `@beverts312/backstage-plugin-nest`, `@beverts312/backstage-plugin-nest-backend`, `@beverts312/backstage-plugin-nest-common`, `@beverts312/backstage-plugin-nest-node`, `@beverts312/backstage-plugin-catalog-backend-module-nest`                                                                            |
+| Nest                   | `@beverts312/backstage-plugin-nest`, `@beverts312/backstage-plugin-nest-backend`, `@beverts312/backstage-plugin-nest-common`, `@beverts312/backstage-plugin-nest-node`, `@beverts312/backstage-plugin-catalog-backend-module-nest`, `@beverts312/backstage-plugin-sensors-backend-module-nest`                |
 | Kasa                   | `@beverts312/backstage-plugin-kasa`, `@beverts312/backstage-plugin-kasa-backend`, `@beverts312/backstage-plugin-kasa-common`, `@beverts312/backstage-plugin-kasa-node`                                                                                                                                        |
 | Lights                 | `@beverts312/backstage-plugin-lights`, `@beverts312/backstage-plugin-lights-common`, `@beverts312/backstage-plugin-lights-react`                                                                                                                                                                              |
 | Live reload            | `@beverts312/backstage-plugin-live-reload-react`                                                                                                                                                                                                                                                              |

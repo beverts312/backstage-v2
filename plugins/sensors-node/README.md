@@ -4,9 +4,8 @@ A node library for adding the sensors of a vendor to the sensors plugin: the
 contract for reading them, and the entities to make for them. What a sensor
 measures and in which unit is in [sensors-common](../sensors-common/README.md).
 
-> [!WARNING]
-> Unstable. No vendor uses this yet, and it may change in any release until the
-> first one does.
+[Nest](../sensors-backend-module-nest/README.md) is a real vendor that uses it. A change
+that breaks providers is named as such in the changelog.
 
 ## Adding a vendor
 
@@ -105,6 +104,11 @@ export const sensorsModuleAcme = createBackendModule({
 - **`getStates`** has every sensor, and is called every `pollInterval`, not when
   someone looks. Set it by the vendor's limits. If the vendor can't be asked, let it
   throw: the last readings stay, and the sensors show as unreachable.
+- **If something else already asks the vendor**, such as a plugin that controls its
+  devices, use what that knows, as
+  [Nest](../sensors-backend-module-nest/src/createNestSensorProvider.ts) does. Then
+  polling costs no requests. `observedAt` is when that was last right, and not the time
+  of the poll.
 - **`subscribe`** is for vendors that push. It gives the whole new state of what
   changed, so that a push doesn't cost a request. `getStates` is still polled, as
   pushes get lost, and a reading that stays the same has to be confirmed or it
@@ -327,3 +331,7 @@ in the cloud, with OAuth and a Device Access project.
 - `observedAt` may be the time that a value was confirmed, as Protect and Nest don't
   say when it was measured.
 - `lastDetectedAt` stands on its own, for motion that has no known end.
+
+The first real provider, [Nest](../sensors-backend-module-nest/README.md), needed no other
+change. It did show that the time of the last request isn't enough for `observedAt`: with
+events, Google is only asked once an hour, and no event means that nothing changed.
