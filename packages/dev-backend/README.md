@@ -233,7 +233,8 @@ are described in [kasa-node](../../plugins/kasa-node/README.md#without-devices),
 start over when the backend does.
 
 To see and switch them, run `yarn start` in `plugins/kasa` and open `/kasa`, or one, such as
-`/catalog/default/resource/example-kasa-strip`. The API is at `/api/kasa`. This turns on the coffee machine as
+`/catalog/default/resource/example-kasa-strip`. The `switch-kasa-devices` template, at `/create`
+there, switches several at once. The API is at `/api/kasa`. This turns on the coffee machine as
 the admin:
 
 ```sh

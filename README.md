@@ -82,10 +82,10 @@ yarn start
   thermostats.
 - **Kasa** (`/kasa`): see and switch TP-Link Kasa plugs, power strips, wall switches
   and dimmers over the local network. The devices are those in the catalog with an
-  annotation, and UniFi says where they are. Add users or groups to `kasa.admins` in
-  `app-config.yaml` to let them switch the devices. See
-  [plugins/kasa](plugins/kasa/README.md), and
-  [plugins/kasa-backend](plugins/kasa-backend/README.md) to connect and protect them.
+  annotation, and UniFi says where they are. Software templates and AI agents can
+  switch them too. Add users or groups to `kasa.admins` in `app-config.yaml` to let them
+  switch the devices. See [plugins/kasa](plugins/kasa/README.md), which has a guide from
+  connecting UniFi to a template that switches your devices.
 - **Security** (`/security`): security policies, findings and CVEs for the
   applications and infrastructure in the catalog, in an overview and on a tab of
   their entity pages. Each CVE has a page with where you are affected. Frameworks show how
@@ -193,7 +193,7 @@ of those that depend on them. Run the same tests locally with
 `yarn test --since origin/main`. On `main`, and when a pull request changes the
 root `package.json`, the Yarn setup or `ci.yml`, CI runs all unit tests.
 
-CI runs the e2e tests of the cloud-resources, hue, govee, media, nest, places, security, sensors, temporal and ubiquiti plugins only when
+CI runs the e2e tests of the cloud-resources, hue, govee, kasa, media, nest, places, security, sensors, temporal and ubiquiti plugins only when
 files of that plugin, the workspace packages it needs or its fixtures change.
 These are the `paths` in `.github/workflows/e2e-<plugin>.yml`: add to them when
 a plugin gets another workspace dependency. Changes to shared files, such as

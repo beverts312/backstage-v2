@@ -93,6 +93,10 @@ catalog:
       rules:
         - allow: [Template]
     - type: file
+      target: ./examples/kasa-template.yaml
+      rules:
+        - allow: [Template]
+    - type: file
       target: ./examples/nest-template.yaml
       rules:
         - allow: [Template]
