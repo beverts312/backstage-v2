@@ -3,6 +3,7 @@ import { renderTestApp } from '@backstage/frontend-test-utils';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { catalogApiMock } from '@backstage/plugin-catalog-react/testUtils';
+import contactsPlugin from '@beverts312/backstage-plugin-contacts';
 import homePlugin from '@backstage/plugin-home/alpha';
 import searchPlugin from '@backstage/plugin-search/alpha';
 import { homeModule } from './homeModule';
@@ -15,9 +16,15 @@ const entity = (kind: string, name: string) => ({
 });
 
 describe('homeModule', () => {
-  it('shows search, starred entities, links and systems, and cannot be edited', async () => {
+  it('shows search, starred entities, birthdays, links and systems, and cannot be edited', async () => {
     renderTestApp({
-      features: [catalogPlugin, searchPlugin, homePlugin, homeModule],
+      features: [
+        catalogPlugin,
+        contactsPlugin,
+        searchPlugin,
+        homePlugin,
+        homeModule,
+      ],
       initialRouteEntries: ['/home'],
       apis: [
         [
@@ -39,6 +46,7 @@ describe('homeModule', () => {
     expect(
       await screen.findByText('Your Starred Entities'),
     ).toBeInTheDocument();
+    expect(await screen.findByText('Upcoming birthdays')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: /Backstage project/ }),
     ).toHaveAttribute(

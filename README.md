@@ -45,8 +45,8 @@ yarn start
   fetches, sanitizes and caches them. See [plugins/rss](plugins/rss/README.md)
   and [plugins/rss-backend](plugins/rss-backend/README.md).
 - **Contacts**: people you know, in the catalog, who can't sign in. Their pages
-  have their birthday, phone numbers, social profiles and relationships. Only
-  members of `contacts.readers` and `contacts.admins` can see them, and admins add and
+  have their birthday, phone numbers, social profiles and relationships, and
+  the home page has the next birthdays. Only members of `contacts.readers` and `contacts.admins` can see them, and admins add and
   change them with a form. See [plugins/contacts](plugins/contacts/README.md),
   [plugins/contacts-backend](plugins/contacts-backend/README.md) and the [field reference](plugins/contacts-common/README.md#fields).
 - **Places**: buildings, rooms and yards in the catalog, with floor plans of what is

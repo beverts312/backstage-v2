@@ -4,6 +4,15 @@ app:
   # Replaces the root list, which configures plugins the dev app leaves out. The
   # entity cards are as there.
   extensions:
+    - page:home:
+        config:
+          path: /home
+          defaultConfig:
+            - component: ContactsUpcomingBirthdays
+              column: 0
+              row: 0
+              width: 5
+              height: 5
     - page:catalog:
         config:
           path: /catalog
