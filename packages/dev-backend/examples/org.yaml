@@ -200,6 +200,10 @@ spec:
     displayName: Alice Owner
   memberOf:
     [sre, contacts-readers, sensors-readers, temporal-readers, ubiquiti-readers]
+  # Of the contacts plugin. Everyone can see these.
+  details:
+    location: Springfield
+    title: Site Reliability Engineer
 ---
 apiVersion: backstage.io/v1alpha1
 kind: User

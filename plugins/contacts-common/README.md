@@ -13,6 +13,8 @@ catalog.
   and `RelationshipType`.
 - **Entity helpers** (`entity.ts`): `isContact`, `isContactRef`, and `getPerson`,
   which validates and reads a user's details and relationships.
+- **Birthdays** (`birthday.ts`): `getBirthday`, with the age and the days until the next
+  one. 29 February is on 1 March in other years.
 - **Permissions** (`permissions.ts`): `contactsContactWritePermission`,
   `contactsProfilesSearchPermission` and `contactsPermissions`.
 

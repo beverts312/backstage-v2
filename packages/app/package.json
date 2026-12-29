@@ -49,6 +49,7 @@
     "@backstage/ui": "^0.20.0",
     "@beverts312/backstage-plugin-calendar": "workspace:^",
     "@beverts312/backstage-plugin-cloud-resources": "workspace:^",
+    "@beverts312/backstage-plugin-contacts": "workspace:^",
     "@beverts312/backstage-plugin-glossary": "workspace:^",
     "@beverts312/backstage-plugin-govee": "workspace:^",
     "@beverts312/backstage-plugin-hue": "workspace:^",

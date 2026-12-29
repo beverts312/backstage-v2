@@ -1,0 +1,263 @@
+import { ComponentType } from 'react';
+import { Entity } from '@backstage/catalog-model';
+import {
+  renderInTestApp,
+  TestApiProvider,
+} from '@backstage/frontend-test-utils';
+import {
+  catalogApiRef,
+  EntityProvider,
+  entityRouteRef,
+} from '@backstage/plugin-catalog-react';
+import { catalogApiMock } from '@backstage/plugin-catalog-react/testUtils';
+import { screen, waitFor, within } from '@testing-library/react';
+import { DetailsCard } from './DetailsCard';
+import { ProfilesCard } from './ProfilesCard';
+import { RelationshipsCard } from './RelationshipsCard';
+
+const user = (
+  ref: string,
+  options: {
+    spec?: object;
+    links?: object[];
+    relations?: Record<string, string>;
+  } = {},
+) => {
+  const [namespace, name] = ref.split('/');
+  return {
+    apiVersion: 'backstage.io/v1alpha1',
+    kind: 'User',
+    metadata: { namespace, name, links: options.links },
+    spec: {
+      profile: { displayName: `${name} Example` },
+      memberOf: [],
+      ...options.spec,
+    },
+    relations: Object.entries(options.relations ?? {}).map(
+      ([targetRef, type]) => ({ targetRef, type }),
+    ),
+  } as Entity;
+};
+
+async function render(
+  Card: ComponentType,
+  entity: Entity,
+  catalog: Partial<typeof catalogApiRef.T> = catalogApiMock(),
+) {
+  return renderInTestApp(
+    <TestApiProvider apis={[[catalogApiRef, catalog as any]]}>
+      <EntityProvider entity={entity}>
+        <Card />
+      </EntityProvider>
+    </TestApiProvider>,
+    { mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef } },
+  );
+}
+
+/** What is beside a name. */
+const field = (label: string) =>
+  screen.getByText(label).closest('dt')!.nextElementSibling as HTMLElement;
+
+describe('DetailsCard', () => {
+  beforeEach(() =>
+    jest.useFakeTimers({
+      now: new Date(2026, 5, 1, 23, 30),
+      doNotFake: ['setTimeout', 'setInterval', 'setImmediate', 'nextTick'],
+    }),
+  );
+  afterEach(() => jest.useRealTimers());
+
+  it('shows details, with numbers to call', async () => {
+    const details = {
+      birthday: '1990-06-14',
+      location: 'Springfield',
+      company: 'Example Corp',
+      title: 'Engineer',
+      phones: [
+        { label: 'mobile', number: '+1 (303) 555-0123' },
+        { number: '555-0199' },
+      ],
+    };
+    await render(DetailsCard, user('contacts/jane', { spec: { details } }));
+    expect(field('Birthday')).toHaveTextContent('June 14, 1990');
+    expect(field('Birthday')).toHaveTextContent(
+      '35 years old, turns 36 in 13 days',
+    );
+    expect(field('Location')).toHaveTextContent('Springfield');
+    expect(field('Company')).toHaveTextContent('Example Corp');
+    expect(field('Title')).toHaveTextContent('Engineer');
+    expect(field('Phone')).toHaveTextContent('+1 (303) 555-0123 (mobile)');
+    expect(
+      screen.getByRole('link', { name: '+1 (303) 555-0123' }),
+    ).toHaveAttribute('href', 'tel:+13035550123');
+  });
+
+  it.each([
+    ['06-14', 'June 14Birthday in 13 days'],
+    ['06-02', 'June 2Birthday tomorrow'],
+    ['06-01', 'June 1Birthday today'],
+    ['1990-06-01', 'June 1, 1990Turned 36 today'],
+    ['02-29', 'February 29Birthday in 273 days'],
+  ])('describes the birthday %s', async (birthday, text) => {
+    await render(
+      DetailsCard,
+      user('contacts/jane', { spec: { details: { birthday } } }),
+    );
+    expect(field('Birthday')).toHaveTextContent(text);
+    expect(screen.queryByText('Location')).not.toBeInTheDocument();
+  });
+});
+
+describe('DetailsCard for contacts', () => {
+  const profile = { displayName: 'Jane', email: 'jane@example.com' };
+  const annotations = { 'backstage.io/edit-url': 'https://git.example/jane' };
+
+  it('has their email address and an edit link', async () => {
+    const jane = user('contacts/jane', { spec: { profile } });
+    jane.metadata.annotations = annotations;
+    await render(DetailsCard, jane);
+    expect(
+      screen.getByRole('link', { name: 'jane@example.com' }),
+    ).toHaveAttribute('href', 'mailto:jane@example.com');
+    expect(screen.getByRole('link', { name: 'Edit details' })).toHaveAttribute(
+      'href',
+      'https://git.example/jane',
+    );
+  });
+
+  it('says so if there is nothing yet', async () => {
+    await render(DetailsCard, user('contacts/jane'));
+    expect(screen.getByText('None yet')).toBeInTheDocument();
+  });
+
+  it('leaves both to the user card of Backstage for others', async () => {
+    const alice = user('default/alice', {
+      spec: { profile, details: { location: 'Springfield' } },
+    });
+    alice.metadata.annotations = annotations;
+    await render(DetailsCard, alice);
+    expect(field('Location')).toHaveTextContent('Springfield');
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+});
+
+describe('ProfilesCard', () => {
+  it('shows social profiles apart from other links, and no scripts', async () => {
+    await render(
+      ProfilesCard,
+      user('contacts/jane', {
+        links: [
+          { title: 'Blog', url: 'https://jane.example/' },
+          { title: 'GitHub', url: 'https://github.com/jane', type: 'social' },
+          { url: 'https://www.reddit.com/u/jane', type: 'social' },
+          // eslint-disable-next-line no-script-url
+          { title: 'Bad', url: 'javascript:alert(1)', type: 'social' },
+        ],
+      }),
+    );
+    const social = screen.getByRole('list', { name: 'Social profiles' });
+    const links = within(social).getAllByRole('link');
+    expect(links.map(link => link.getAttribute('href'))).toEqual([
+      'https://github.com/jane',
+      'https://www.reddit.com/u/jane',
+    ]);
+    expect(links[0]).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(links[1]).toHaveTextContent('reddit.com/u/jane');
+    expect(
+      within(screen.getByRole('list', { name: 'Other links' })).getByRole(
+        'link',
+      ),
+    ).toHaveTextContent('Blog');
+  });
+});
+
+describe('RelationshipsCard', () => {
+  const sam = {
+    type: 'other',
+    target: 'user:contacts/sam',
+    label: 'climbing partner',
+  };
+  const jane = user('contacts/jane', {
+    spec: { relationships: [sam] },
+    relations: {
+      'user:contacts/mary': 'contactParent',
+      'user:contacts/tim': 'contactChild',
+      'user:contacts/tom': 'contactChild',
+      'user:contacts/sam': 'contactOther',
+      'user:contacts/gone': 'contactFriend',
+      'user:default/alice': 'contactColleague',
+    },
+  });
+  const people = [
+    jane,
+    user('contacts/mary'),
+    user('contacts/tim'),
+    user('contacts/tom'),
+    user('contacts/sam', {
+      relations: { 'user:contacts/jane': 'contactOther' },
+    }),
+    user('default/alice'),
+  ];
+  const catalog = catalogApiMock({ entities: people });
+
+  it('links to the people a contact is related to', async () => {
+    await render(RelationshipsCard, jane, catalog);
+    await screen.findByText('Parent');
+    expect(screen.getByRole('link', { name: 'mary Example' })).toHaveAttribute(
+      'href',
+      '/catalog/contacts/user/mary',
+    );
+    expect(
+      within(field('Children'))
+        .getAllByRole('link')
+        .map(link => link.textContent),
+    ).toEqual(['tim Example', 'tom Example']);
+    expect(field('Other')).toHaveTextContent('sam Exampleclimbing partner');
+    expect(field('Friend')).toHaveTextContent('gone (not in the catalog)');
+    expect(within(field('Friend')).queryByRole('link')).toBeNull();
+  });
+
+  it('says what an other means that is written on the other side', async () => {
+    await render(RelationshipsCard, people[4], catalog);
+    expect(
+      await screen.findByText('sam Example is their climbing partner'),
+    ).toBeInTheDocument();
+    expect(field('Other')).toHaveTextContent('jane Example');
+  });
+
+  it('asks the catalog who knows someone that can sign in', async () => {
+    const parent = user('contacts/kim', {
+      relations: { 'user:default/alice': 'contactParent' },
+    });
+    const getEntities = jest.fn(async () => ({ items: [jane, parent] }));
+    await render(RelationshipsCard, user('default/alice'), { getEntities });
+    // Alice is the parent of Kim, so Kim is her child.
+    await screen.findByText('Child');
+    expect(field('Child')).toHaveTextContent('kim Example');
+    expect(field('Colleague')).toHaveTextContent('jane Example');
+    expect(getEntities).toHaveBeenCalledWith({
+      filter: expect.arrayContaining([
+        {
+          kind: 'user',
+          'metadata.namespace': 'contacts',
+          'relations.contactParent': 'user:default/alice',
+        },
+      ]),
+    });
+  });
+
+  it('shows no trace to someone who gets no contacts from the catalog', async () => {
+    const getEntities = jest.fn(async () => ({ items: [] }));
+    await render(RelationshipsCard, user('default/alice'), { getEntities });
+    await waitFor(() => expect(getEntities).toHaveBeenCalled());
+    expect(screen.queryByText('Relationships')).not.toBeInTheDocument();
+  });
+
+  it('says so if the catalog fails', async () => {
+    const getEntitiesByRefs = jest.fn(async () => {
+      throw new Error('Offline');
+    });
+    await render(RelationshipsCard, jane, { getEntitiesByRefs });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Offline');
+  });
+});

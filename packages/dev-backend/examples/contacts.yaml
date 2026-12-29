@@ -13,6 +13,8 @@ metadata:
     - title: Mastodon
       url: https://social.example/@janeexample
       type: social
+    - title: Blog
+      url: https://jane.example/blog
 spec:
   profile:
     displayName: Jane Example

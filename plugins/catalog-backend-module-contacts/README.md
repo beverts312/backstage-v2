@@ -1,7 +1,8 @@
 # @beverts312/backstage-plugin-catalog-backend-module-contacts
 
 Adds contacts to the Backstage catalog: people who can't sign in, with a birthday,
-phone numbers, relationships and more. They are `User` entities in the namespace
+phone numbers, relationships and more, which
+[the frontend plugin](../contacts/README.md) shows. They are `User` entities in the namespace
 `contacts`.
 
 ## Installation

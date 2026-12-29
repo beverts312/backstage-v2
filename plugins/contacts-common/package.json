@@ -20,6 +20,7 @@
     "role": "common-library",
     "pluginId": "contacts",
     "pluginPackages": [
+      "@beverts312/backstage-plugin-contacts",
       "@beverts312/backstage-plugin-contacts-common"
     ]
   },
