@@ -1,8 +1,7 @@
 # Decision record: real Kasa devices
 
 - **Issue:** [#385](https://github.com/beverts312/backstage-v2/issues/385)
-- **Status:** in progress. The devices are known, but not yet how they behave,
-  so nothing here is decided yet.
+- **Status:** in progress. The devices are known, but not yet how they behave.
 - **Setup:** the production deployment, in Docker on a Mac at home
 
 The plan for the Kasa plugins comes from the source of
@@ -28,6 +27,13 @@ KP200 answered the container when it was asked directly, but not right after a
 scan. The likely reason is that Docker on a Mac can't handle that many attempts
 to connect to addresses that nothing uses. That is not confirmed. The plugins
 don't scan, as addresses come from config.
+
+## Decided
+
+**No power use for now.** In python-kasa's recorded responses, none of these
+models measures it. It is a follow-up in
+[#384](https://github.com/beverts312/backstage-v2/issues/384), for when there is
+a device that does.
 
 ## Checking the devices
 
@@ -86,8 +92,6 @@ device.
 
 ## To decide
 
-1. **Power use:** whether to build it now, as none of the models found is known
-   to measure it. The report confirms it, if no device has `power`.
-2. **One connection kept open, or a new one for each poll.**
-3. **The poll interval.** The plan is 10 seconds.
-4. **What a dimmer needs to be turned on** at a given brightness.
+1. **One connection kept open, or a new one for each poll.**
+2. **The poll interval.** The plan is 10 seconds.
+3. **What a dimmer needs to be turned on** at a given brightness.
