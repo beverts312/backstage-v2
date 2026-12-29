@@ -40,7 +40,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            ffmpeg libheif-examples libheif-plugin-aomenc libheif-plugin-x265 \
+            ffmpeg libheif-examples libheif-plugin-aomenc libheif-plugin-libde265 \
+            libheif-plugin-x265 \
             libimage-exiftool-perl
 
       # Fails when a published plugin changed without a changeset. Add one
