@@ -106,6 +106,8 @@ backend.add(import('@beverts312/backstage-plugin-rss-backend'));
 
 // gcs plugin: serves Google Cloud Storage buckets over HTTP; see plugins/gcs-backend
 backend.add(import('@beverts312/backstage-plugin-gcs-backend'));
+// Adds entities from YAML files in buckets; see plugins/catalog-backend-module-gcs
+backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-gcs'));
 
 // s3 plugin: serves Amazon S3 buckets over HTTP; see plugins/s3-backend
 backend.add(import('@beverts312/backstage-plugin-s3-backend'));
