@@ -21,6 +21,7 @@ describe('camera', () => {
   it.each([
     [0, 0.8],
     [2, 0.1],
+    [0.8, 0.1],
     [-1, 1.5],
   ])('has everything in view, in the middle, from %s, %s', (turn, tilt) => {
     const seen = box.map(point =>
@@ -34,7 +35,7 @@ describe('camera', () => {
       const [low, high] = [Math.min(...values), Math.max(...values)];
       expect(low).toBeGreaterThan(30);
       expect(high).toBeLessThan(length - 30);
-      expect(Math.abs(low + high - length)).toBeLessThan(length * 0.08);
+      expect(Math.abs(low + high - length)).toBeLessThan(length * 0.05);
     }
   });
 

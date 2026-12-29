@@ -99,58 +99,49 @@ export function fitOrbit(
   size: PixelSize,
 ): Orbit {
   const { right, up, back } = axesOf(direction);
-  const range = (axis: Point3D) => {
-    const values = points.map(point => dot(point, axis));
-    return [
-      values.reduce((a, b) => Math.min(a, b), Infinity),
-      values.reduce((a, b) => Math.max(a, b), -Infinity),
-    ];
-  };
-  const middle = (axis: Point3D) => {
-    const [low, high] = range(axis);
-    return (low + high) / 2;
-  };
-  const start = along(
-    { x: 0, y: 0, z: 0 },
-    [middle(right), right],
-    [middle(up), up],
-    [middle(back), back],
-  );
   const usable = (length: number) => Math.max(0.2, 1 - (2 * MARGIN) / length);
   const tanY = TAN * usable(size.height);
   const tanX = ((TAN * size.width) / size.height) * usable(size.width);
-  const fitAt = (target: Point3D): Orbit => ({
-    ...direction,
-    target,
-    distance: points.reduce((furthest, point) => {
-      const from = minus(point, target);
-      const needed =
-        dot(from, back) +
-        Math.max(
-          Math.abs(dot(from, right)) / tanX,
-          Math.abs(dot(from, up)) / tanY,
-        );
-      return Math.max(furthest, needed);
-    }, 0.1),
-  });
-  // What is near looks larger, so the middle of what is seen is somewhere else.
-  const recenter = (orbit: Orbit): Orbit => {
-    const seen = points.map(point => project(point, orbit, size));
-    const offset = (axis: 'x' | 'y', length: number) => {
-      const values = seen.map(point => point[axis]);
-      const low = values.reduce((least, x) => Math.min(least, x), Infinity);
-      const high = values.reduce((most, x) => Math.max(most, x), -Infinity);
-      return (low + high - length) / 2 / scaleAt(orbit, size);
-    };
-    return fitAt(
-      along(
-        orbit.target,
-        [offset('x', size.width), right],
-        [-offset('y', size.height), up],
-      ),
-    );
+  const most = (values: number[]) =>
+    values.reduce((a, b) => Math.max(a, b), -Infinity);
+  const least = (values: number[]) =>
+    values.reduce((a, b) => Math.min(a, b), Infinity);
+
+  const depths = points.map(point => dot(point, back));
+  const middle = (least(depths) + most(depths)) / 2;
+  // The closest that the eye can be, for both sides to be in view.
+  const closest = (axis: Point3D, tan: number) =>
+    (most(points.map((point, i) => dot(point, axis) + tan * depths[i])) +
+      most(points.map((point, i) => tan * depths[i] - dot(point, axis)))) /
+    (2 * tan);
+  const eye = Math.max(closest(right, tanX), closest(up, tanY), middle + 0.1);
+  // What is near looks larger, so this isn't halfway between the furthest points.
+  const center = (axis: Point3D) => {
+    const positions = points.map(point => dot(point, axis));
+    let [low, high] = [least(positions), most(positions)];
+    for (let i = 0; i < 40; i++) {
+      const at = (low + high) / 2;
+      const seen = positions.map(
+        (value, j) => (value - at) / (eye - depths[j]),
+      );
+      if (least(seen) + most(seen) > 0) {
+        low = at;
+      } else {
+        high = at;
+      }
+    }
+    return (low + high) / 2;
   };
-  return Array.from({ length: 8 }).reduce<Orbit>(recenter, fitAt(start));
+  return {
+    ...direction,
+    target: along(
+      { x: 0, y: 0, z: 0 },
+      [center(right), right],
+      [center(up), up],
+      [middle, back],
+    ),
+    distance: eye - middle,
+  };
 }
 
 /** Turns around the target, in radians. */
