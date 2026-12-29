@@ -59,6 +59,7 @@
     "@beverts312/backstage-plugin-rss": "workspace:^",
     "@beverts312/backstage-plugin-scaffolder-temporal": "workspace:^",
     "@beverts312/backstage-plugin-security": "workspace:^",
+    "@beverts312/backstage-plugin-sensors": "workspace:^",
     "@beverts312/backstage-plugin-temporal": "workspace:^",
     "@beverts312/backstage-plugin-ubiquiti": "workspace:^",
     "@material-ui/core": "^4.12.2",

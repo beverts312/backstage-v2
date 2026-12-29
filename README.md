@@ -70,8 +70,8 @@ yarn start
   [plugins/security](plugins/security/README.md) and
   [plugins/security-backend](plugins/security-backend/README.md).
 - **Sensors**: temperature, humidity, light and motion in the rooms of a place. In
-  progress: there is an API, but no vendor or page yet. See
-  [plugins/sensors-backend](plugins/sensors-backend/README.md) and
+  progress: entity pages show live readings, but there is no vendor yet. See
+  [plugins/sensors](plugins/sensors/README.md), [plugins/sensors-backend](plugins/sensors-backend/README.md) and
   [plugins/sensors-node](plugins/sensors-node/README.md).
 - **Ubiquiti UniFi**: the sites, routers, switches and access points of your
   UniFi consoles in the catalog, with their live status and connected clients.
@@ -131,8 +131,9 @@ The plugins are published to npm and versioned separately from the app:
 | Govee                  | `@beverts312/backstage-plugin-govee`, `@beverts312/backstage-plugin-govee-backend`, `@beverts312/backstage-plugin-govee-common`, `@beverts312/backstage-plugin-govee-node`, `@beverts312/backstage-plugin-catalog-backend-module-govee`                                                                       |
 | Nest                   | `@beverts312/backstage-plugin-nest`, `@beverts312/backstage-plugin-nest-backend`, `@beverts312/backstage-plugin-nest-common`, `@beverts312/backstage-plugin-nest-node`, `@beverts312/backstage-plugin-catalog-backend-module-nest`                                                                            |
 | Lights                 | `@beverts312/backstage-plugin-lights`, `@beverts312/backstage-plugin-lights-common`, `@beverts312/backstage-plugin-lights-react`                                                                                                                                                                              |
+| Live reload            | `@beverts312/backstage-plugin-live-reload-react`                                                                                                                                                                                                                                                              |
 | Places                 | `@beverts312/backstage-plugin-places`, `@beverts312/backstage-plugin-catalog-backend-module-places`, `@beverts312/backstage-plugin-places-common`                                                                                                                                                             |
-| Sensors                | `@beverts312/backstage-plugin-sensors-backend`, `@beverts312/backstage-plugin-sensors-common`, `@beverts312/backstage-plugin-sensors-node`                                                                                                                                                                    |
+| Sensors                | `@beverts312/backstage-plugin-sensors`, `@beverts312/backstage-plugin-sensors-backend`, `@beverts312/backstage-plugin-sensors-common`, `@beverts312/backstage-plugin-sensors-node`                                                                                                                            |
 | Ubiquiti UniFi         | `@beverts312/backstage-plugin-ubiquiti`, `@beverts312/backstage-plugin-ubiquiti-backend`, `@beverts312/backstage-plugin-ubiquiti-common`, `@beverts312/backstage-plugin-ubiquiti-node`, `@beverts312/backstage-plugin-catalog-backend-module-ubiquiti`                                                        |
 
 The app (`packages/app`, `packages/backend`, `packages/dev-backend`) and

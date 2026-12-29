@@ -5733,6 +5733,7 @@ __metadata:
     "@backstage/ui": "npm:^0.20.0"
     "@beverts312/backstage-plugin-govee-common": "workspace:^"
     "@beverts312/backstage-plugin-lights-react": "workspace:^"
+    "@beverts312/backstage-plugin-live-reload-react": "workspace:^"
     "@playwright/test": "npm:^1.32.3"
     "@remixicon/react": "npm:^4.6.0"
     "@testing-library/dom": "npm:^10.0.0"
@@ -5823,6 +5824,7 @@ __metadata:
     "@backstage/ui": "npm:^0.20.0"
     "@beverts312/backstage-plugin-hue-common": "workspace:^"
     "@beverts312/backstage-plugin-lights-react": "workspace:^"
+    "@beverts312/backstage-plugin-live-reload-react": "workspace:^"
     "@playwright/test": "npm:^1.32.3"
     "@remixicon/react": "npm:^4.6.0"
     "@testing-library/dom": "npm:^10.0.0"
@@ -5858,6 +5860,7 @@ __metadata:
     "@backstage/plugin-signals-react": "npm:^0.0.28"
     "@backstage/ui": "npm:^0.20.0"
     "@beverts312/backstage-plugin-lights-common": "workspace:^"
+    "@beverts312/backstage-plugin-live-reload-react": "workspace:^"
     "@remixicon/react": "npm:^4.6.0"
     "@testing-library/dom": "npm:^10.0.0"
     "@testing-library/jest-dom": "npm:^6.0.0"
@@ -5891,6 +5894,23 @@ __metadata:
     "@testing-library/jest-dom": "npm:^6.0.0"
     "@testing-library/react": "npm:^16.0.0"
     "@testing-library/user-event": "npm:^14.0.0"
+    react: "npm:^18.0.0"
+  peerDependencies:
+    react: ^18.0.0
+  languageName: unknown
+  linkType: soft
+
+"@beverts312/backstage-plugin-live-reload-react@workspace:^, @beverts312/backstage-plugin-live-reload-react@workspace:plugins/live-reload-react":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-live-reload-react@workspace:plugins/live-reload-react"
+  dependencies:
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/frontend-plugin-api": "npm:^1.0.0"
+    "@backstage/frontend-test-utils": "npm:^1.0.0"
+    "@backstage/plugin-signals-react": "npm:^0.0.28"
+    "@testing-library/dom": "npm:^10.0.0"
+    "@testing-library/jest-dom": "npm:^6.0.0"
+    "@testing-library/react": "npm:^16.0.0"
     react: "npm:^18.0.0"
   peerDependencies:
     react: ^18.0.0
@@ -5970,6 +5990,7 @@ __metadata:
     "@backstage/plugin-signals-react": "npm:^0.0.28"
     "@backstage/ui": "npm:^0.20.0"
     "@beverts312/backstage-plugin-lights-react": "workspace:^"
+    "@beverts312/backstage-plugin-live-reload-react": "workspace:^"
     "@beverts312/backstage-plugin-nest-common": "workspace:^"
     "@playwright/test": "npm:^1.32.3"
     "@remixicon/react": "npm:^4.6.0"
@@ -6445,6 +6466,34 @@ __metadata:
     "@backstage/cli": "npm:^0.36.8"
     "@backstage/types": "npm:^1.2.2"
     "@beverts312/backstage-plugin-sensors-common": "workspace:^"
+  languageName: unknown
+  linkType: soft
+
+"@beverts312/backstage-plugin-sensors@workspace:^, @beverts312/backstage-plugin-sensors@workspace:plugins/sensors":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-sensors@workspace:plugins/sensors"
+  dependencies:
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/errors": "npm:^1.4.0"
+    "@backstage/frontend-dev-utils": "npm:^1.0.0"
+    "@backstage/frontend-plugin-api": "npm:^1.0.0"
+    "@backstage/frontend-test-utils": "npm:^1.0.0"
+    "@backstage/plugin-app-react": "npm:^0.3.0"
+    "@backstage/plugin-catalog": "npm:^2.1.0"
+    "@backstage/plugin-catalog-react": "npm:^4.0.0"
+    "@backstage/plugin-signals": "npm:^0.0.37"
+    "@backstage/plugin-signals-react": "npm:^0.0.28"
+    "@backstage/ui": "npm:^0.20.0"
+    "@beverts312/backstage-plugin-live-reload-react": "workspace:^"
+    "@beverts312/backstage-plugin-places": "workspace:^"
+    "@beverts312/backstage-plugin-sensors-common": "workspace:^"
+    "@testing-library/dom": "npm:^10.0.0"
+    "@testing-library/jest-dom": "npm:^6.0.0"
+    "@testing-library/react": "npm:^16.0.0"
+    react: "npm:^18.0.0"
+  peerDependencies:
+    react: ^18.0.0
   languageName: unknown
   linkType: soft
 
@@ -16836,6 +16885,7 @@ __metadata:
     "@beverts312/backstage-plugin-rss": "workspace:^"
     "@beverts312/backstage-plugin-scaffolder-temporal": "workspace:^"
     "@beverts312/backstage-plugin-security": "workspace:^"
+    "@beverts312/backstage-plugin-sensors": "workspace:^"
     "@beverts312/backstage-plugin-temporal": "workspace:^"
     "@beverts312/backstage-plugin-ubiquiti": "workspace:^"
     "@material-ui/core": "npm:^4.12.2"

@@ -105,6 +105,7 @@
       "@beverts312/backstage-plugin-ubiquiti-node"
     ],
     [
+      "@beverts312/backstage-plugin-sensors",
       "@beverts312/backstage-plugin-sensors-backend",
       "@beverts312/backstage-plugin-sensors-common",
       "@beverts312/backstage-plugin-sensors-node"

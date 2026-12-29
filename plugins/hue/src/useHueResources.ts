@@ -15,7 +15,7 @@ import {
   HueResourceList,
   HueTargetRef,
 } from '@beverts312/backstage-plugin-hue-common';
-import { useLiveReload } from '@beverts312/backstage-plugin-lights-react';
+import { useLiveReload } from '@beverts312/backstage-plugin-live-reload-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { hueApiRef } from './api';
 

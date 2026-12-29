@@ -14,7 +14,7 @@ import {
   GoveeEvent,
   GoveeLightList,
 } from '@beverts312/backstage-plugin-govee-common';
-import { useLiveReload } from '@beverts312/backstage-plugin-lights-react';
+import { useLiveReload } from '@beverts312/backstage-plugin-live-reload-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { goveeApiRef } from './api';
 

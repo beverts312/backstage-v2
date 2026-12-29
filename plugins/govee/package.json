@@ -55,6 +55,7 @@
     "@backstage/ui": "^0.20.0",
     "@beverts312/backstage-plugin-govee-common": "workspace:^",
     "@beverts312/backstage-plugin-lights-react": "workspace:^",
+    "@beverts312/backstage-plugin-live-reload-react": "workspace:^",
     "@remixicon/react": "^4.6.0"
   },
   "peerDependencies": {

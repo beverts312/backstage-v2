@@ -15,6 +15,8 @@ when something changes.
 backend.add(import('@beverts312/backstage-plugin-sensors-backend'));
 ```
 
+The frontend is [sensors](../sensors/README.md).
+
 For live updates, also install `@backstage/plugin-signals-backend`.
 
 ```yaml
