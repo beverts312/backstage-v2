@@ -144,6 +144,27 @@ const GOVEE_SERVERS = [
   },
 ];
 
+/** The nest plugin's, likewise, with its own fake account. */
+const NEST_PROJECT = '@beverts312/backstage-plugin-nest';
+const NEST_E2E_CONFIG = '../../plugins/nest/e2e-tests/app-config.yaml';
+const NEST_APP_URL = 'http://localhost:3011';
+
+/** Needs no credentials or other servers, so CI starts it too. */
+const NEST_SERVERS = [
+  {
+    command: `yarn workspace dev-backend start --config ${NEST_E2E_CONFIG}`,
+    port: 7018,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+  {
+    command: `yarn workspace ${NEST_PROJECT} start --config e2e-tests/app-config.yaml`,
+    url: NEST_APP_URL,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+];
+
 /** The temporal plugin's, likewise, with its own Temporal server and worker. */
 const TEMPORAL_PROJECT = '@beverts312/backstage-plugin-temporal';
 const TEMPORAL_E2E_CONFIG = '../../plugins/temporal/e2e-tests/app-config.yaml';
@@ -174,8 +195,9 @@ const TEMPORAL_SERVERS = [
 ];
 
 /**
- * `E2E_ONLY=cloud-resources`, `hue`, `govee`, `places`, `temporal` or
- * `ubiquiti` starts only what that plugin's tests need, e.g. in CI. Run them with `--project` and the plugin's package name.
+ * `E2E_ONLY=cloud-resources`, `hue`, `govee`, `nest`, `places`, `temporal` or
+ * `ubiquiti` starts only what that plugin's tests need, e.g. in CI. Run them
+ * with `--project` and the plugin's package name.
  */
 function webServers<T>(all: T[]) {
   switch (process.env.E2E_ONLY) {
@@ -185,6 +207,8 @@ function webServers<T>(all: T[]) {
       return HUE_SERVERS;
     case 'govee':
       return GOVEE_SERVERS;
+    case 'nest':
+      return NEST_SERVERS;
     case 'places':
       return PLACES_SERVERS;
     case 'temporal':
@@ -206,6 +230,7 @@ const DEV_APP_URLS: Record<string, string> = {
   [PAGES_PROJECT]: process.env.PLAYWRIGHT_PAGES_URL ?? PAGES_APP_URL,
   [HUE_PROJECT]: process.env.PLAYWRIGHT_HUE_URL ?? HUE_APP_URL,
   [GOVEE_PROJECT]: process.env.PLAYWRIGHT_GOVEE_URL ?? GOVEE_APP_URL,
+  [NEST_PROJECT]: process.env.PLAYWRIGHT_NEST_URL ?? NEST_APP_URL,
   [PLACES_PROJECT]: process.env.PLAYWRIGHT_PLACES_URL ?? PLACES_APP_URL,
   [TEMPORAL_PROJECT]: process.env.PLAYWRIGHT_TEMPORAL_URL ?? TEMPORAL_APP_URL,
   [UBIQUITI_PROJECT]: process.env.PLAYWRIGHT_UBIQUITI_URL ?? UBIQUITI_APP_URL,
@@ -286,6 +311,7 @@ export default defineConfig({
     ...CLOUD_RESOURCES_SERVERS,
     ...HUE_SERVERS,
     ...GOVEE_SERVERS,
+    ...NEST_SERVERS,
     ...PLACES_SERVERS,
     ...TEMPORAL_SERVERS,
     ...UBIQUITI_SERVERS,
