@@ -18,6 +18,9 @@ const TABLES = [
   'security_vulnerability_aliases',
   'security_findings',
   'security_exemptions',
+  'security_frameworks',
+  'security_framework_controls',
+  'security_control_policies',
 ];
 
 describe('migrations', () => {

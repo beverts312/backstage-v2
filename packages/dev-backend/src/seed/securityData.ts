@@ -2,6 +2,7 @@ import { resolvePackagePath } from '@backstage/backend-plugin-api';
 import {
   CreateReportRequest,
   DecideExemptionRequest,
+  FrameworkContent,
   PolicyContent,
   PolicyState,
   RequestExemptionRequest,
@@ -15,6 +16,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export interface SeedPolicy extends PolicyContent {
   id: string;
   state: PolicyState;
+}
+
+/** A framework in examples/security-frameworks.yaml. */
+export interface SeedFramework extends FrameworkContent {
+  id: string;
 }
 
 /** A report in examples/security-scans.yaml. */
@@ -41,6 +47,9 @@ const load = (name: string) =>
 
 export const loadSeedPolicies = (): SeedPolicy[] =>
   load('security-policies.yaml');
+
+export const loadSeedFrameworks = (): SeedFramework[] =>
+  load('security-frameworks.yaml');
 
 export const loadSeedScans = (): SeedScan[] => load('security-scans.yaml');
 

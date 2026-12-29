@@ -15,6 +15,13 @@ import { Exemption } from '../models/Exemption.model';
 import { ExemptionList } from '../models/ExemptionList.model';
 import { ExemptionState } from '../models/ExemptionState.model';
 import { RequestExemptionRequest } from '../models/RequestExemptionRequest.model';
+import { CreateFrameworkRequest } from '../models/CreateFrameworkRequest.model';
+import { Framework } from '../models/Framework.model';
+import { FrameworkList } from '../models/FrameworkList.model';
+import { FrameworkPosture } from '../models/FrameworkPosture.model';
+import { FrameworkPostureList } from '../models/FrameworkPostureList.model';
+import { PolicyControlList } from '../models/PolicyControlList.model';
+import { UpdateFrameworkRequest } from '../models/UpdateFrameworkRequest.model';
 import { ChangePolicyStateRequest } from '../models/ChangePolicyStateRequest.model';
 import { CreatePolicyRequest } from '../models/CreatePolicyRequest.model';
 import { ImportPoliciesRequest } from '../models/ImportPoliciesRequest.model';
@@ -93,6 +100,64 @@ export type ListExemptions = {
  */
 export type RequestExemption = {
   body: RequestExemptionRequest;
+};
+/**
+ * @public
+ */
+export type CreateFramework = {
+  body: CreateFrameworkRequest;
+};
+/**
+ * @public
+ */
+export type DeleteFramework = {
+  path: {
+    frameworkId: string;
+  };
+  query: {
+    baseRevision: number;
+  };
+};
+/**
+ * @public
+ */
+export type GetFramework = {
+  path: {
+    frameworkId: string;
+  };
+};
+/**
+ * @public
+ */
+export type GetFrameworkPosture = {
+  path: {
+    frameworkId: string;
+  };
+};
+/**
+ * @public
+ */
+export type ListFrameworkPostures = {};
+/**
+ * @public
+ */
+export type ListFrameworks = {};
+/**
+ * @public
+ */
+export type ListPolicyControls = {
+  path: {
+    policyId: string;
+  };
+};
+/**
+ * @public
+ */
+export type UpdateFramework = {
+  path: {
+    frameworkId: string;
+  };
+  body: UpdateFrameworkRequest;
 };
 /**
  * @public
@@ -377,6 +442,211 @@ export class DefaultApiClient {
   }
 
   /**
+   * Create a framework. Requires `security.policy.manage`.
+   * @param createFrameworkRequest -
+   */
+  public async createFramework(
+    // @ts-ignore
+    request: CreateFramework,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<Framework>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/frameworks`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
+    });
+  }
+
+  /**
+   * Delete a framework with its controls. Its policies stay. Requires `security.policy.manage`.
+   * @param frameworkId - The ID of a framework. Case is ignored.
+   * @param baseRevision - The revision that the caller has seen.
+   */
+  public async deleteFramework(
+    // @ts-ignore
+    request: DeleteFramework,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<void>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/frameworks/{frameworkId}{?baseRevision}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      frameworkId: request.path.frameworkId,
+      ...request.query,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'DELETE',
+    });
+  }
+
+  /**
+   * Get a framework with its controls, sorted by ID. Requires `security.policy.read`.
+   * @param frameworkId - The ID of a framework. Case is ignored.
+   */
+  public async getFramework(
+    // @ts-ignore
+    request: GetFramework,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<Framework>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/frameworks/{frameworkId}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      frameworkId: request.path.frameworkId,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Get the status of each control, over the entities that the caller may see. Requires `security.policy.read` and `security.finding.read`.
+   * @param frameworkId - The ID of a framework. Case is ignored.
+   */
+  public async getFrameworkPosture(
+    // @ts-ignore
+    request: GetFrameworkPosture,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<FrameworkPosture>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/frameworks/{frameworkId}/posture`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      frameworkId: request.path.frameworkId,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Count the controls of each framework by status, over the entities that the caller may see. Requires `security.policy.read` and `security.finding.read`.
+   */
+  public async listFrameworkPostures(
+    // @ts-ignore
+    request: ListFrameworkPostures,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<FrameworkPostureList>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/framework-postures`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * List all frameworks without their controls, sorted by name. Requires `security.policy.read`.
+   */
+  public async listFrameworks(
+    // @ts-ignore
+    request: ListFrameworks,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<FrameworkList>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/frameworks`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * List the controls of frameworks that a policy supports. Requires `security.policy.read`.
+   * @param policyId - The ID of a policy, ignoring case. Not an alias.
+   */
+  public async listPolicyControls(
+    // @ts-ignore
+    request: ListPolicyControls,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<PolicyControlList>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/policies/{policyId}/controls`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      policyId: request.path.policyId,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Replace the content of a framework, with all its controls. Requires `security.policy.manage`.
+   * @param frameworkId - The ID of a framework. Case is ignored.
+   * @param updateFrameworkRequest -
+   */
+  public async updateFramework(
+    // @ts-ignore
+    request: UpdateFramework,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<Framework>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/frameworks/{frameworkId}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      frameworkId: request.path.frameworkId,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'PUT',
+      body: JSON.stringify(request.body),
+    });
+  }
+
+  /**
    * Enable, disable, retire or bring back a policy. Requires `security.policy.manage`.
    * @param policyId - The ID of a policy, ignoring case. Not an alias.
    * @param changePolicyStateRequest -
@@ -456,7 +726,7 @@ export class DefaultApiClient {
   }
 
   /**
-   * Create and update policies from a bundle: all of them, or none if there is an error or a conflict without a decision. Requires `security.policy.manage`.
+   * Create and update policies and frameworks from a bundle: all of them, or none if there is an error or a conflict without a decision. Requires `security.policy.manage`.
    * @param importPoliciesRequest -
    */
   public async importPolicies(

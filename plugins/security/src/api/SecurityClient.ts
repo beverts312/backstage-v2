@@ -4,6 +4,7 @@ import { DiscoveryApi, FetchApi } from '@backstage/frontend-plugin-api';
 import {
   ApplicationPosture,
   ChangePolicyStateRequest,
+  CreateFrameworkRequest,
   CreatePolicyRequest,
   DecideExemptionRequest,
   DefaultApiClient,
@@ -11,6 +12,10 @@ import {
   Exemption,
   ExemptionList,
   FindingList,
+  Framework,
+  FrameworkPosture,
+  FrameworkPostureList,
+  FrameworkSummary,
   ImportPoliciesRequest,
   ListEntities,
   ListExemptions,
@@ -19,11 +24,13 @@ import {
   ListVulnerabilities,
   Overview,
   Policy,
+  PolicyControl,
   PolicyImportResult,
   PolicyList,
   PolicyRevisionList,
   PostureSummaryList,
   RequestExemptionRequest,
+  UpdateFrameworkRequest,
   UpdatePolicyRequest,
   VulnerabilityDetails,
   VulnerabilityList,
@@ -133,6 +140,51 @@ export class SecurityClient implements SecurityApi {
     request: ImportPoliciesRequest,
   ): Promise<PolicyImportResult> {
     return bodyOf(await this.client.importPolicies({ body: request }));
+  }
+
+  async listFrameworks(): Promise<FrameworkSummary[]> {
+    return (await bodyOf(await this.client.listFrameworks({}))).items;
+  }
+
+  async listFrameworkPostures(): Promise<FrameworkPostureList> {
+    return bodyOf(await this.client.listFrameworkPostures({}));
+  }
+
+  async getFramework(id: string): Promise<Framework> {
+    const path = { frameworkId: id };
+    return bodyOf(await this.client.getFramework({ path }));
+  }
+
+  async getFrameworkPosture(id: string): Promise<FrameworkPosture> {
+    const path = { frameworkId: id };
+    return bodyOf(await this.client.getFrameworkPosture({ path }));
+  }
+
+  async createFramework(request: CreateFrameworkRequest): Promise<Framework> {
+    return bodyOf(await this.client.createFramework({ body: request }));
+  }
+
+  async updateFramework(
+    id: string,
+    request: UpdateFrameworkRequest,
+  ): Promise<Framework> {
+    const path = { frameworkId: id };
+    return bodyOf(await this.client.updateFramework({ path, body: request }));
+  }
+
+  async deleteFramework(id: string, baseRevision: number): Promise<void> {
+    const response = await this.client.deleteFramework({
+      path: { frameworkId: id },
+      query: { baseRevision },
+    });
+    if (!response.ok) {
+      throw await ResponseError.fromResponse(response as Response);
+    }
+  }
+
+  async listPolicyControls(policyId: string): Promise<PolicyControl[]> {
+    const path = { policyId };
+    return (await bodyOf(await this.client.listPolicyControls({ path }))).items;
   }
 
   async listExemptions(query: ListExemptions['query']): Promise<ExemptionList> {

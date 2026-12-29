@@ -27,6 +27,9 @@ export const spec = {
       name: 'Policies',
     },
     {
+      name: 'Frameworks',
+    },
+    {
       name: 'Posture',
     },
     {
@@ -234,7 +237,7 @@ export const spec = {
         operationId: 'ImportPolicies',
         tags: ['Policies'],
         summary:
-          'Create and update policies from a bundle: all of them, or none if there is an error or a conflict without a decision. Requires `security.policy.manage`.',
+          'Create and update policies and frameworks from a bundle: all of them, or none if there is an error or a conflict without a decision. Requires `security.policy.manage`.',
         requestBody: {
           required: true,
           content: {
@@ -409,6 +412,232 @@ export const spec = {
               'application/json': {
                 schema: {
                   $ref: '#/components/schemas/PolicyRevisionList',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/policies/{policyId}/controls': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/policyId',
+        },
+      ],
+      get: {
+        operationId: 'ListPolicyControls',
+        tags: ['Frameworks'],
+        summary:
+          'List the controls of frameworks that a policy supports. Requires `security.policy.read`.',
+        responses: {
+          '200': {
+            description: 'The controls, by framework.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/PolicyControlList',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/frameworks': {
+      get: {
+        operationId: 'ListFrameworks',
+        tags: ['Frameworks'],
+        summary:
+          'List all frameworks without their controls, sorted by name. Requires `security.policy.read`.',
+        responses: {
+          '200': {
+            description: 'The frameworks.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/FrameworkList',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+      post: {
+        operationId: 'CreateFramework',
+        tags: ['Frameworks'],
+        summary: 'Create a framework. Requires `security.policy.manage`.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                $ref: '#/components/schemas/CreateFrameworkRequest',
+              },
+            },
+          },
+        },
+        responses: {
+          '201': {
+            description: 'The created framework.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/Framework',
+                },
+              },
+            },
+          },
+          '409': {
+            $ref: '#/components/responses/ConflictResponse',
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/framework-postures': {
+      get: {
+        operationId: 'ListFrameworkPostures',
+        tags: ['Frameworks'],
+        summary:
+          'Count the controls of each framework by status, over the entities that the caller may see. Requires `security.policy.read` and `security.finding.read`.',
+        responses: {
+          '200': {
+            description: 'The counts of each framework.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/FrameworkPostureList',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/frameworks/{frameworkId}': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/frameworkId',
+        },
+      ],
+      get: {
+        operationId: 'GetFramework',
+        tags: ['Frameworks'],
+        summary:
+          'Get a framework with its controls, sorted by ID. Requires `security.policy.read`.',
+        responses: {
+          '200': {
+            description: 'The framework.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/Framework',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+      put: {
+        operationId: 'UpdateFramework',
+        tags: ['Frameworks'],
+        summary:
+          'Replace the content of a framework, with all its controls. Requires `security.policy.manage`.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                $ref: '#/components/schemas/UpdateFrameworkRequest',
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'The updated framework.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/Framework',
+                },
+              },
+            },
+          },
+          '409': {
+            $ref: '#/components/responses/ConflictResponse',
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+      delete: {
+        operationId: 'DeleteFramework',
+        tags: ['Frameworks'],
+        summary:
+          'Delete a framework with its controls. Its policies stay. Requires `security.policy.manage`.',
+        parameters: [
+          {
+            name: 'baseRevision',
+            in: 'query',
+            required: true,
+            description: 'The revision that the caller has seen.',
+            schema: {
+              type: 'integer',
+              minimum: 1,
+            },
+          },
+        ],
+        responses: {
+          '204': {
+            description: 'The framework was deleted.',
+          },
+          '409': {
+            $ref: '#/components/responses/ConflictResponse',
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/frameworks/{frameworkId}/posture': {
+      parameters: [
+        {
+          $ref: '#/components/parameters/frameworkId',
+        },
+      ],
+      get: {
+        operationId: 'GetFrameworkPosture',
+        tags: ['Frameworks'],
+        summary:
+          'Get the status of each control, over the entities that the caller may see. Requires `security.policy.read` and `security.finding.read`.',
+        responses: {
+          '200': {
+            description: 'The status of each control and policy.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/FrameworkPosture',
                 },
               },
             },
@@ -1160,6 +1389,15 @@ export const spec = {
           type: 'string',
         },
       },
+      frameworkId: {
+        name: 'frameworkId',
+        in: 'path',
+        required: true,
+        description: 'The ID of a framework. Case is ignored.',
+        schema: {
+          type: 'string',
+        },
+      },
       policyId: {
         name: 'policyId',
         in: 'path',
@@ -1628,6 +1866,436 @@ export const spec = {
           },
         },
       },
+      FrameworkControlInput: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['id', 'name', 'description', 'policies'],
+        properties: {
+          id: {
+            type: 'string',
+            description:
+              'Such as `CC6.1`. Unique in its framework, ignoring case.',
+            maxLength: 100,
+          },
+          name: {
+            type: 'string',
+            maxLength: 500,
+          },
+          description: {
+            type: 'string',
+            description: 'Notes about it, in Markdown.',
+            maxLength: 5000,
+          },
+          policies: {
+            type: 'array',
+            description: 'The IDs or aliases of policies that support it.',
+            maxItems: 2000,
+            items: {
+              type: 'string',
+              maxLength: 200,
+            },
+          },
+        },
+      },
+      FrameworkContent: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['name', 'description', 'controls'],
+        properties: {
+          name: {
+            type: 'string',
+            maxLength: 200,
+          },
+          version: {
+            type: 'string',
+            maxLength: 50,
+          },
+          description: {
+            type: 'string',
+            description: 'Markdown.',
+            maxLength: 20000,
+          },
+          controls: {
+            type: 'array',
+            maxItems: 2000,
+            items: {
+              $ref: '#/components/schemas/FrameworkControlInput',
+            },
+          },
+        },
+      },
+      CreateFrameworkRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['id', 'framework'],
+        properties: {
+          id: {
+            type: 'string',
+            maxLength: 200,
+          },
+          framework: {
+            $ref: '#/components/schemas/FrameworkContent',
+          },
+        },
+      },
+      UpdateFrameworkRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['framework', 'baseRevision'],
+        properties: {
+          framework: {
+            $ref: '#/components/schemas/FrameworkContent',
+          },
+          baseRevision: {
+            type: 'integer',
+            description: 'The revision that this change is based on.',
+            minimum: 1,
+          },
+        },
+      },
+      ControlPolicy: {
+        type: 'object',
+        description:
+          'A policy that supports a control. It only counts while it is `enabled`.',
+        additionalProperties: false,
+        required: ['id', 'name', 'severity', 'state'],
+        properties: {
+          id: {
+            type: 'string',
+          },
+          name: {
+            type: 'string',
+          },
+          severity: {
+            $ref: '#/components/schemas/PolicySeverity',
+          },
+          state: {
+            $ref: '#/components/schemas/PolicyState',
+          },
+        },
+      },
+      FrameworkControl: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['id', 'name', 'description', 'policies'],
+        properties: {
+          id: {
+            type: 'string',
+          },
+          name: {
+            type: 'string',
+          },
+          description: {
+            type: 'string',
+          },
+          policies: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/ControlPolicy',
+            },
+          },
+        },
+      },
+      Framework: {
+        type: 'object',
+        additionalProperties: false,
+        required: [
+          'id',
+          'name',
+          'description',
+          'controls',
+          'revision',
+          'createdBy',
+          'createdAt',
+          'updatedBy',
+          'updatedAt',
+        ],
+        properties: {
+          id: {
+            type: 'string',
+          },
+          name: {
+            type: 'string',
+          },
+          version: {
+            type: 'string',
+          },
+          description: {
+            type: 'string',
+          },
+          controls: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/FrameworkControl',
+            },
+          },
+          revision: {
+            type: 'integer',
+            description: 'The number of the current revision, starting at 1.',
+          },
+          createdBy: {
+            type: 'string',
+          },
+          createdAt: {
+            type: 'string',
+            description: 'An ISO 8601 timestamp.',
+          },
+          updatedBy: {
+            type: 'string',
+          },
+          updatedAt: {
+            type: 'string',
+            description: 'An ISO 8601 timestamp.',
+          },
+        },
+      },
+      FrameworkSummary: {
+        type: 'object',
+        additionalProperties: false,
+        required: [
+          'id',
+          'name',
+          'controlCount',
+          'coveredCount',
+          'revision',
+          'createdBy',
+          'createdAt',
+          'updatedBy',
+          'updatedAt',
+        ],
+        properties: {
+          id: {
+            type: 'string',
+          },
+          name: {
+            type: 'string',
+          },
+          version: {
+            type: 'string',
+          },
+          controlCount: {
+            type: 'integer',
+          },
+          coveredCount: {
+            type: 'integer',
+            description: 'How many controls have an enabled policy.',
+          },
+          revision: {
+            type: 'integer',
+            description: 'The number of the current revision, starting at 1.',
+          },
+          createdBy: {
+            type: 'string',
+          },
+          createdAt: {
+            type: 'string',
+            description: 'An ISO 8601 timestamp.',
+          },
+          updatedBy: {
+            type: 'string',
+          },
+          updatedAt: {
+            type: 'string',
+            description: 'An ISO 8601 timestamp.',
+          },
+        },
+      },
+      FrameworkList: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['items'],
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/FrameworkSummary',
+            },
+          },
+        },
+      },
+      PolicyControl: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['frameworkId', 'frameworkName', 'controlId', 'controlName'],
+        properties: {
+          frameworkId: {
+            type: 'string',
+          },
+          frameworkName: {
+            type: 'string',
+          },
+          frameworkVersion: {
+            type: 'string',
+          },
+          controlId: {
+            type: 'string',
+          },
+          controlName: {
+            type: 'string',
+          },
+        },
+      },
+      PolicyControlList: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['items'],
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/PolicyControl',
+            },
+          },
+        },
+      },
+      ControlStatus: {
+        type: 'string',
+        description:
+          'How the enabled policies of a control do. `not-covered` if it has none, `not-applicable` if they apply to no entity, `not-evaluated` if there are no results, `incomplete` if some are missing, stale or have an error, and `passing` if everything passes or is exempt.',
+        enum: [
+          'failing',
+          'incomplete',
+          'not-evaluated',
+          'not-covered',
+          'not-applicable',
+          'passing',
+        ],
+      },
+      ControlStatusCounts: {
+        type: 'object',
+        description: 'How many controls have each status.',
+        additionalProperties: false,
+        required: [
+          'passing',
+          'failing',
+          'incomplete',
+          'notEvaluated',
+          'notCovered',
+          'notApplicable',
+        ],
+        properties: {
+          passing: {
+            type: 'integer',
+          },
+          failing: {
+            type: 'integer',
+          },
+          incomplete: {
+            type: 'integer',
+          },
+          notEvaluated: {
+            type: 'integer',
+          },
+          notCovered: {
+            type: 'integer',
+          },
+          notApplicable: {
+            type: 'integer',
+          },
+        },
+      },
+      FrameworkPostureSummary: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['frameworkId', 'controls'],
+        properties: {
+          frameworkId: {
+            type: 'string',
+          },
+          controls: {
+            $ref: '#/components/schemas/ControlStatusCounts',
+          },
+        },
+      },
+      FrameworkPostureList: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['isLimited', 'items'],
+        properties: {
+          isLimited: {
+            type: 'boolean',
+            description:
+              "Whether there may be entities that the caller can't see.",
+          },
+          items: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/FrameworkPostureSummary',
+            },
+          },
+        },
+      },
+      ControlPosture: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['controlId', 'status'],
+        properties: {
+          controlId: {
+            type: 'string',
+          },
+          status: {
+            $ref: '#/components/schemas/ControlStatus',
+          },
+        },
+      },
+      PolicyEntityCounts: {
+        type: 'object',
+        description:
+          'How many entities have each status for an enabled policy.',
+        additionalProperties: false,
+        required: ['policyId', 'entities'],
+        properties: {
+          policyId: {
+            type: 'string',
+          },
+          entities: {
+            $ref: '#/components/schemas/PolicyStatusCounts',
+          },
+        },
+      },
+      FrameworkPosture: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['isLimited', 'controls', 'policies'],
+        properties: {
+          isLimited: {
+            type: 'boolean',
+            description:
+              "Whether there may be entities that the caller can't see.",
+          },
+          controls: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/ControlPosture',
+            },
+          },
+          policies: {
+            type: 'array',
+            description: 'The enabled policies of the controls, each once.',
+            items: {
+              $ref: '#/components/schemas/PolicyEntityCounts',
+            },
+          },
+        },
+      },
+      FrameworkImport: {
+        type: 'object',
+        description:
+          'What an import does to frameworks. They are never `retired`.',
+        additionalProperties: false,
+        required: ['summary', 'items'],
+        properties: {
+          summary: {
+            $ref: '#/components/schemas/PolicyImportSummary',
+          },
+          items: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/PolicyImportItem',
+            },
+          },
+        },
+      },
       ImportPoliciesRequest: {
         type: 'object',
         additionalProperties: false,
@@ -1656,6 +2324,23 @@ export const spec = {
             type: 'array',
             description: 'IDs of policies to leave as they are.',
             maxItems: 5000,
+            items: {
+              type: 'string',
+              maxLength: 200,
+            },
+          },
+          overwriteFrameworks: {
+            type: 'array',
+            description: 'The same as `overwrite`, for frameworks.',
+            maxItems: 100,
+            items: {
+              $ref: '#/components/schemas/PolicyOverwrite',
+            },
+          },
+          keepFrameworks: {
+            type: 'array',
+            description: 'The same as `keep`, for frameworks.',
+            maxItems: 100,
             items: {
               type: 'string',
               maxLength: 200,
@@ -1748,7 +2433,11 @@ export const spec = {
           position: {
             type: 'integer',
             description:
-              'Which policy in the bundle, starting at 1. Not set for a problem with the bundle itself.',
+              'Which policy or framework in the bundle, starting at 1. Not set for a problem with the bundle itself.',
+          },
+          isFramework: {
+            type: 'boolean',
+            description: 'Whether it is about a framework, and not a policy.',
           },
           id: {
             type: 'string',
@@ -1797,7 +2486,7 @@ export const spec = {
       PolicyImportResult: {
         type: 'object',
         additionalProperties: false,
-        required: ['applied', 'summary', 'policies', 'errors'],
+        required: ['applied', 'summary', 'policies', 'frameworks', 'errors'],
         properties: {
           applied: {
             type: 'boolean',
@@ -1813,6 +2502,9 @@ export const spec = {
             items: {
               $ref: '#/components/schemas/PolicyImportItem',
             },
+          },
+          frameworks: {
+            $ref: '#/components/schemas/FrameworkImport',
           },
           errors: {
             type: 'array',

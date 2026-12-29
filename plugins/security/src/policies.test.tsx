@@ -32,7 +32,7 @@ function resultOf(
   policies: PolicyImportItem[],
   more: Partial<PolicyImportResult> = {},
 ): PolicyImportResult {
-  const summary = {
+  const none = {
     create: 0,
     update: 0,
     unchanged: 0,
@@ -40,8 +40,10 @@ function resultOf(
     retired: 0,
     conflict: 0,
   };
+  const summary = { ...none };
+  const frameworks = { summary: none, items: [] };
   policies.forEach(({ action }) => summary[action]++);
-  return { applied: false, summary, policies, errors: [], ...more };
+  return { applied: false, summary, policies, frameworks, errors: [], ...more };
 }
 
 async function chooseFile(text = 'version: 1') {
@@ -184,11 +186,13 @@ describe('import dialog', () => {
     await userEvent.click(
       dialog.getByRole('button', { name: 'Import 1 policy' }),
     );
-    expect(await dialog.findByText('The policies are imported')).toBeVisible();
+    expect(await dialog.findByText('The file is imported')).toBeVisible();
     expect(api.importPolicies).toHaveBeenLastCalledWith({
       bundle: 'some: text',
       overwrite: [],
       keep: [],
+      overwriteFrameworks: [],
+      keepFrameworks: [],
       comment: 'Imported from policies.yaml',
     });
     await waitFor(() => expect(api.listPolicies).toHaveBeenCalledTimes(2));
@@ -233,6 +237,52 @@ describe('import dialog', () => {
     );
   });
 
+  it('imports frameworks too, and asks about each by itself', async () => {
+    const api = render({
+      importPolicies: async ({ dryRun }) =>
+        resultOf([item('A', 'conflict')], {
+          applied: !dryRun,
+          frameworks: {
+            summary: {
+              create: 1,
+              update: 0,
+              unchanged: 0,
+              kept: 0,
+              retired: 0,
+              conflict: 1,
+            },
+            // With the same ID as the policy.
+            items: [item('A', 'conflict'), item('F', 'create')],
+          },
+        }),
+    });
+    const dialog = await chooseFile();
+    expect(
+      await dialog.findByText(
+        'Policies: 1 edited here. Frameworks: 1 edited here, 1 to create.',
+      ),
+    ).toBeVisible();
+    const [first, second] = dialog.getAllByRole('radiogroup');
+    await userEvent.click(within(first).getByRole('radio', { name: /Keep/ }));
+    expect(dialog.getByText(/1 left/)).toBeVisible();
+    await userEvent.click(
+      within(second).getByRole('radio', { name: 'Overwrite' }),
+    );
+    await userEvent.click(
+      dialog.getByRole('button', { name: 'Import 2 frameworks' }),
+    );
+    await waitFor(() =>
+      expect(api.importPolicies).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          overwrite: [],
+          keep: ['A'],
+          overwriteFrameworks: [{ id: 'A', revision: 4 }],
+          keepFrameworks: [],
+        }),
+      ),
+    );
+  });
+
   it('asks again if a policy was edited in the meantime', async () => {
     render({
       importPolicies: async ({ dryRun }) =>
@@ -243,7 +293,7 @@ describe('import dialog', () => {
       await dialog.findByRole('button', { name: 'Import 1 policy' }),
     );
     expect(await dialog.findByRole('alert')).toHaveTextContent(
-      'Policies were changed while you looked at this',
+      'Something was changed while you looked at this',
     );
     expect(dialog.getByText(/1 left/)).toBeVisible();
     expect(dialog.queryByRole('button', { name: /^Import/ })).toBeNull();

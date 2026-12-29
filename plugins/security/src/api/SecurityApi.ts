@@ -2,12 +2,17 @@ import { createApiRef } from '@backstage/frontend-plugin-api';
 import {
   ApplicationPosture,
   ChangePolicyStateRequest,
+  CreateFrameworkRequest,
   CreatePolicyRequest,
   DecideExemptionRequest,
   EntityPosture,
   Exemption,
   ExemptionList,
   FindingList,
+  Framework,
+  FrameworkPosture,
+  FrameworkPostureList,
+  FrameworkSummary,
   ImportPoliciesRequest,
   ListEntities,
   ListExemptions,
@@ -16,11 +21,13 @@ import {
   ListVulnerabilities,
   Overview,
   Policy,
+  PolicyControl,
   PolicyImportResult,
   PolicyList,
   PolicyRevisionList,
   PostureSummaryList,
   RequestExemptionRequest,
+  UpdateFrameworkRequest,
   UpdatePolicyRequest,
   VulnerabilityDetails,
   VulnerabilityList,
@@ -65,6 +72,20 @@ export interface SecurityApi {
   ): Promise<Policy>;
   /** Saves all of a bundle or, if something is in the way, nothing. */
   importPolicies(request: ImportPoliciesRequest): Promise<PolicyImportResult>;
+  listFrameworks(): Promise<FrameworkSummary[]>;
+  /** How many controls of each framework have each status. */
+  listFrameworkPostures(): Promise<FrameworkPostureList>;
+  getFramework(id: string): Promise<Framework>;
+  /** How each control does, over entities whose findings the user may see. */
+  getFrameworkPosture(id: string): Promise<FrameworkPosture>;
+  createFramework(request: CreateFrameworkRequest): Promise<Framework>;
+  updateFramework(
+    id: string,
+    request: UpdateFrameworkRequest,
+  ): Promise<Framework>;
+  deleteFramework(id: string, baseRevision: number): Promise<void>;
+  /** The controls that a policy supports. */
+  listPolicyControls(policyId: string): Promise<PolicyControl[]>;
   /** Those of entities whose findings the user may see. */
   listExemptions(query: ListExemptions['query']): Promise<ExemptionList>;
   requestExemption(request: RequestExemptionRequest): Promise<Exemption>;

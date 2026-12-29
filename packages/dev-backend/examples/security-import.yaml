@@ -1,4 +1,4 @@
-# A file to try the import of policies on /security/policies with, after the
+# A file to try the import of policies and frameworks on /security/policies with, after the
 # policies of security-policies.yaml were added.
 version: 1
 policies:
@@ -28,3 +28,12 @@ policies:
     targets:
       - { kind: Resource, type: database }
     state: enabled
+frameworks:
+  - id: EX_DATA_RULES
+    name: Example data rules
+    controls:
+      - id: '1'
+        name: Databases aren't reachable from outside
+        policies: [EX_DB_03]
+      - id: '2'
+        name: People know the rules

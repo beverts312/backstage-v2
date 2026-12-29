@@ -1,0 +1,44 @@
+# An example framework for the dev backend. It is made up for this repository,
+# and isn't taken from any real one.
+- id: EX_BASELINE
+  name: Example baseline
+  version: '1.0'
+  description: |
+    A made-up framework, to show how controls get their status from policies.
+  controls:
+    - id: EX-1.1
+      name: Data can be restored
+      description: ''
+      policies: [EX_DB_01]
+    - id: EX-1.2
+      name: Data can not be read by others
+      description: Covers databases and buckets.
+      policies: [EX_DB_02, EX_BUCKET_01]
+    - id: EX-2.1
+      name: Code has no known weaknesses
+      description: ''
+      policies: [EX_CODE_01, EX_CODE_02]
+    - id: EX-2.2
+      name: Changes are reviewed
+      description: ''
+      policies: [EX_REPO_01]
+    - id: EX-2.10
+      name: Secrets are kept safe
+      description: ''
+      policies: [EX_SECRET_01]
+    - id: EX-3.1
+      name: Networks only let in what they have to
+      description: ''
+      policies: [EX_NET_01]
+    - id: EX-3.2
+      name: Connections are encrypted
+      description: ''
+      policies: [EX_CERT_01]
+    - id: EX-4.1
+      name: Activity is logged
+      description: The policy for this is disabled, so nothing covers it.
+      policies: [EX_LOG_01]
+    - id: EX-5.1
+      name: Offices are locked
+      description: No scanner can check this, so it has no policy.
+      policies: []

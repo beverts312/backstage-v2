@@ -8,6 +8,11 @@ import {
   EntityPosture,
   FindingList,
   Overview,
+  ControlStatus,
+  controlStatus,
+  ControlStatusCounts,
+  FrameworkPosture,
+  FrameworkPostureList,
   policyAppliesTo,
   PolicyPosture,
   PolicyReference,
@@ -26,6 +31,7 @@ import {
 } from '@beverts312/backstage-plugin-security-common';
 import { isApplicationKind } from '../catalog/entities';
 import { EntityScope } from '../database/entityScope';
+import { FrameworkMapping } from '../database/FrameworkStore';
 import {
   exemptionKey,
   ListFindingsOptions,
@@ -64,6 +70,24 @@ const COMPLIANCE_COUNTS: Record<
   'not-applicable': 'notApplicable',
 };
 
+const CONTROL_COUNTS: Record<ControlStatus, keyof ControlStatusCounts> = {
+  passing: 'passing',
+  failing: 'failing',
+  incomplete: 'incomplete',
+  'not-evaluated': 'notEvaluated',
+  'not-covered': 'notCovered',
+  'not-applicable': 'notApplicable',
+};
+
+const noStatuses = (): PolicyStatusCounts => ({
+  pass: 0,
+  fail: 0,
+  exempt: 0,
+  error: 0,
+  stale: 0,
+  notEvaluated: 0,
+});
+
 /** Those that need someone's attention go first. */
 const COMPLIANCE_ORDER: Compliance[] = [
   'non-compliant',
@@ -84,14 +108,7 @@ export interface ListEntitiesOptions {
 
 /** What an entity, or an application, adds up to. */
 class Totals {
-  readonly policies: PolicyStatusCounts = {
-    pass: 0,
-    fail: 0,
-    exempt: 0,
-    error: 0,
-    stale: 0,
-    notEvaluated: 0,
-  };
+  readonly policies = noStatuses();
   readonly failing: PolicySeverityCounts = {
     critical: 0,
     high: 0,
@@ -350,6 +367,64 @@ export class PostureService {
 
   async listFindings(options: ListFindingsOptions): Promise<FindingList> {
     return this.options.store.listFindings(options);
+  }
+
+  /** How many controls of each framework have each status. */
+  async listFrameworks(
+    mappings: FrameworkMapping[],
+    access: SecurityEntityAccess,
+  ): Promise<FrameworkPostureList> {
+    const countsOf = await this.countByPolicy(access);
+    return {
+      isLimited: access !== 'all',
+      items: mappings.map(({ frameworkId, controls }) => {
+        const counts = {
+          passing: 0,
+          failing: 0,
+          incomplete: 0,
+          notEvaluated: 0,
+          notCovered: 0,
+          notApplicable: 0,
+        };
+        for (const { policyIds } of controls) {
+          counts[CONTROL_COUNTS[controlStatus(policyIds.map(countsOf))]]++;
+        }
+        return { frameworkId, controls: counts };
+      }),
+    };
+  }
+
+  /** The status of each control of a framework, and of its policies. */
+  async getFramework(
+    { controls }: Pick<FrameworkMapping, 'controls'>,
+    access: SecurityEntityAccess,
+  ): Promise<FrameworkPosture> {
+    const countsOf = await this.countByPolicy(access);
+    const policyIds = [...new Set(controls.flatMap(c => c.policyIds))].sort();
+    return {
+      isLimited: access !== 'all',
+      controls: controls.map(control => ({
+        controlId: control.controlId,
+        status: controlStatus(control.policyIds.map(countsOf)),
+      })),
+      policies: policyIds.map(policyId => ({
+        policyId,
+        entities: countsOf(policyId),
+      })),
+    };
+  }
+
+  /** How many entities have each status for a policy. Each counts by itself. */
+  private async countByPolicy(
+    access: SecurityEntityAccess,
+  ): Promise<(policyId: string) => PolicyStatusCounts> {
+    const byPolicy = new Map<string, PolicyStatusCounts>();
+    await this.evaluate({ access }, ({ id }, status) => {
+      const counts = byPolicy.get(id) ?? noStatuses();
+      counts[STATUS_COUNTS[status]]++;
+      byPolicy.set(id, counts);
+    });
+    return policyId => byPolicy.get(policyId) ?? noStatuses();
   }
 
   /**

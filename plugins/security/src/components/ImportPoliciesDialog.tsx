@@ -24,7 +24,7 @@ import {
 } from '@beverts312/backstage-plugin-security-common';
 import { ChangeEvent, useMemo, useRef, useState } from 'react';
 import { securityApiRef } from '../api';
-import { formatDate } from './format';
+import { countOf, formatDate } from './format';
 import { DataTable, loading, messageOf, Pages, TwoLines } from './parts';
 
 const PAGE_SIZE = 10;
@@ -32,11 +32,24 @@ const PAGE_SIZE = 10;
 /** How many errors to show. The rest is likely more of the same. */
 const MAX_ERRORS = 50;
 
-/** What to do with a policy that was edited, as it was at this revision. */
+/** What happens to a policy or a framework. */
+type Item = PolicyImportItem & { isFramework: boolean };
+
+/** Different for a policy and a framework with the same ID. */
+const keyOf = ({ id, isFramework }: Item) =>
+  `${isFramework ? 'framework' : 'policy'}:${id}`;
+
+const itemsOf = ({ policies, frameworks }: PolicyImportResult): Item[] => [
+  ...policies.map(item => ({ ...item, isFramework: false })),
+  ...frameworks.items.map(item => ({ ...item, isFramework: true })),
+];
+
+/** What to do with something that was edited, as it was at this revision. */
 interface Decision {
   choice: 'overwrite' | 'keep';
   revision: number;
 }
+/** By the key of the item. */
 type Decisions = Record<string, Decision>;
 
 /** In the order they are listed. Unchanged ones are only counted. */
@@ -70,6 +83,17 @@ function summarize(summary: PolicyImportSummary, isDone: boolean): string {
   ].join(', ');
 }
 
+/** Frameworks are only named if there are any. */
+function describe({ applied, ...result }: PolicyImportResult): string {
+  const policies = summarize(result.summary, applied);
+  const frameworks = summarize(result.frameworks.summary, applied);
+  return frameworks
+    ? [policies && `Policies: ${policies}.`, `Frameworks: ${frameworks}.`]
+        .filter(Boolean)
+        .join(' ')
+    : policies;
+}
+
 /** Reads a chosen file as text. */
 function readFile(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -93,9 +117,12 @@ function ImportErrors({ errors }: { errors: PolicyImportError[] }) {
         <ul style={{ margin: 0, paddingInlineStart: 20 }}>
           {errors
             .slice(0, MAX_ERRORS)
-            .map(({ position, id, field, message }, index) => (
+            .map(({ position, id, isFramework, field, message }, index) => (
               <li key={index}>
-                {position && `Policy ${id ?? `number ${position}`}`}
+                {position &&
+                  `${isFramework ? 'Framework' : 'Policy'} ${
+                    id ?? `number ${position}`
+                  }`}
                 {position && field && ', '}
                 {field}
                 {(position || field) && ': '}
@@ -111,11 +138,11 @@ function ImportErrors({ errors }: { errors: PolicyImportError[] }) {
   );
 }
 
-/** What the import does to each policy, those that need a decision first. */
+/** What the import does to each policy and framework, those that need a decision first. */
 function ImportItems(props: {
-  items: PolicyImportItem[];
+  items: Item[];
   decisions: Decisions;
-  onDecide: (id: string, choice: Decision['choice']) => void;
+  onDecide: (key: string, choice: Decision['choice']) => void;
 }) {
   const { items, decisions, onDecide } = props;
   const [offset, setOffset] = useState(0);
@@ -132,7 +159,7 @@ function ImportItems(props: {
       <DataTable
         label="Changes"
         columns={[
-          { id: 'policy', label: 'Policy', width: '35%' },
+          { id: 'item', label: 'Policy or framework', width: '35%' },
           { id: 'change', label: 'Change', width: '40%' },
           { id: 'decision', label: 'Decision' },
         ]}
@@ -140,44 +167,51 @@ function ImportItems(props: {
         <TableBody dependencies={[decisions]}>
           {listed
             .slice(offset, offset + PAGE_SIZE)
-            .map(({ id, name, action, changes, conflict }) => (
-              <Row key={id} id={id} textValue={name}>
-                <Cell>
-                  <TwoLines title={name} description={id} />
-                </Cell>
-                <Cell>
-                  <TwoLines
-                    title={ACTIONS[action as keyof typeof ACTIONS].label}
-                    description={
-                      action !== 'retired' && changes.length > 0
-                        ? `Changes ${changes.join(', ')}`
-                        : undefined
-                    }
-                  />
-                  {conflict && (
-                    <Text as="p" variant="body-small" color="warning">
-                      Undoes edits of {conflict.fields.join(', ')}. Last changed
-                      by <EntityRefLink entityRef={conflict.updatedBy} /> on{' '}
-                      {formatDate(conflict.updatedAt)}
-                    </Text>
-                  )}
-                </Cell>
-                <Cell>
-                  {conflict && (
-                    <RadioGroup
-                      aria-label={`What to do with ${id}`}
-                      value={decisions[id]?.choice ?? null}
-                      onChange={choice =>
-                        onDecide(id, choice as Decision['choice'])
+            .map(item => ({ ...item, key: keyOf(item) }))
+            .map(
+              ({ key, id, name, isFramework, action, changes, conflict }) => (
+                <Row key={key} id={key} textValue={name}>
+                  <Cell>
+                    <TwoLines
+                      title={name}
+                      description={isFramework ? `Framework ${id}` : id}
+                    />
+                  </Cell>
+                  <Cell>
+                    <TwoLines
+                      title={ACTIONS[action as keyof typeof ACTIONS].label}
+                      description={
+                        action !== 'retired' && changes.length > 0
+                          ? `Changes ${changes.join(', ')}`
+                          : undefined
                       }
-                    >
-                      <Radio value="keep">Keep as it is</Radio>
-                      <Radio value="overwrite">Overwrite</Radio>
-                    </RadioGroup>
-                  )}
-                </Cell>
-              </Row>
-            ))}
+                    />
+                    {conflict && (
+                      <Text as="p" variant="body-small" color="warning">
+                        Undoes edits of {conflict.fields.join(', ')}. Last
+                        changed by{' '}
+                        <EntityRefLink entityRef={conflict.updatedBy} /> on{' '}
+                        {formatDate(conflict.updatedAt)}
+                      </Text>
+                    )}
+                  </Cell>
+                  <Cell>
+                    {conflict && (
+                      <RadioGroup
+                        aria-label={`What to do with ${id}`}
+                        value={decisions[key]?.choice ?? null}
+                        onChange={choice =>
+                          onDecide(key, choice as Decision['choice'])
+                        }
+                      >
+                        <Radio value="keep">Keep as it is</Radio>
+                        <Radio value="overwrite">Overwrite</Radio>
+                      </RadioGroup>
+                    )}
+                  </Cell>
+                </Row>
+              ),
+            )}
         </TableBody>
       </DataTable>
       <Pages
@@ -191,8 +225,8 @@ function ImportItems(props: {
 }
 
 /**
- * Imports policies from a file: shows what it would do, asks what to do with
- * policies that were edited since the last import, and then saves it all.
+ * Imports policies and frameworks from a file: shows what it would do, asks what
+ * to do with those that were edited since the last import, and then saves it all.
  */
 export function ImportPoliciesDialog(props: {
   onClose: () => void;
@@ -237,17 +271,23 @@ export function ImportPoliciesDialog(props: {
     });
   };
 
+  const items = useMemo(() => (result ? itemsOf(result) : []), [result]);
+  const conflicts = items.filter(item => item.action === 'conflict');
+
   const save = () =>
     run(async () => {
-      const chosen = (choice: Decision['choice']) =>
-        Object.entries(decisions).filter(([, d]) => d.choice === choice);
+      const chosen = (choice: Decision['choice'], isFramework: boolean) =>
+        conflicts
+          .filter(item => item.isFramework === isFramework)
+          .map(item => ({ id: item.id, decision: decisions[keyOf(item)] }))
+          .filter(({ decision }) => decision?.choice === choice)
+          .map(({ id, decision: { revision } }) => ({ id, revision }));
       const saved = await securityApi.importPolicies({
         bundle: file!.bundle,
-        overwrite: chosen('overwrite').map(([id, { revision }]) => ({
-          id,
-          revision,
-        })),
-        keep: chosen('keep').map(([id]) => id),
+        overwrite: chosen('overwrite', false),
+        keep: chosen('keep', false).map(({ id }) => id),
+        overwriteFrameworks: chosen('overwrite', true),
+        keepFrameworks: chosen('keep', true).map(({ id }) => id),
         comment: `Imported from ${file!.name}`,
       });
       setResult(saved);
@@ -258,37 +298,44 @@ export function ImportPoliciesDialog(props: {
         setDecisions({});
         setError(
           new Error(
-            'Policies were changed while you looked at this. Nothing was imported. Check the changes again',
+            'Something was changed while you looked at this. Nothing was imported. Check the changes again',
           ),
         );
       }
     });
 
-  const conflicts =
-    result?.policies.filter(item => item.action === 'conflict') ?? [];
-  const decide = (ids: string[], choice: Decision['choice']) => {
+  const decide = (keys: string[], choice: Decision['choice']) => {
     const revisions = new Map(
-      conflicts.map(({ id, conflict }) => [id, conflict!.revision]),
+      conflicts.map(item => [keyOf(item), item.conflict!.revision]),
     );
     setDecisions(current => ({
       ...current,
       ...Object.fromEntries(
-        ids.map(id => [id, { choice, revision: revisions.get(id)! }]),
+        keys.map(key => [key, { choice, revision: revisions.get(key)! }]),
       ),
     }));
   };
-  const allIds = conflicts.map(({ id }) => id);
-  const undecided = allIds.filter(id => !decisions[id]).length;
-  const overwritten = allIds.filter(
-    id => decisions[id]?.choice === 'overwrite',
-  ).length;
+  const allKeys = conflicts.map(keyOf);
+  const undecided = allKeys.filter(key => !decisions[key]).length;
 
   const hasErrors = Boolean(result?.errors.length);
-  const toSave = result
-    ? result.summary.create + result.summary.update + overwritten
-    : 0;
+  const countToSave = (isFramework: boolean) =>
+    items.filter(
+      item =>
+        item.isFramework === isFramework &&
+        (['create', 'update'].includes(item.action) ||
+          (item.action === 'conflict' &&
+            decisions[keyOf(item)]?.choice === 'overwrite')),
+    ).length;
+  const toSave = [
+    { count: countToSave(false), one: 'policy', many: 'policies' },
+    { count: countToSave(true), one: 'framework', many: 'frameworks' },
+  ]
+    .filter(({ count }) => count > 0)
+    .map(({ count, one, many }) => countOf(count, one, many))
+    .join(' and ');
   const canSave =
-    result && !result.applied && !hasErrors && !undecided && toSave > 0;
+    result && !result.applied && !hasErrors && !undecided && toSave;
 
   return (
     <Dialog
@@ -296,15 +343,15 @@ export function ImportPoliciesDialog(props: {
       onOpenChange={open => !open && !isBusy && onClose()}
       width={900}
     >
-      <DialogHeader>Import policies</DialogHeader>
+      <DialogHeader>Import policies and frameworks</DialogHeader>
       <DialogBody>
         <Flex direction="column" gap="4">
           {!result?.applied && (
             <>
               <Text as="p">
-                Choose a JSON or YAML file with policies. You see what it
-                changes before anything is saved. Policies that aren't in the
-                file stay as they are.
+                Choose a JSON or YAML file with policies, frameworks or both.
+                You see what it changes before anything is saved. Those that
+                aren't in the file stay as they are.
               </Text>
               <Flex align="center" gap="2" style={{ flexWrap: 'wrap' }}>
                 <Button
@@ -331,7 +378,7 @@ export function ImportPoliciesDialog(props: {
               status="danger"
               icon
               role="alert"
-              title="Could not import the policies"
+              title="Could not import the file"
               description={messageOf(error)}
             />
           )}
@@ -343,24 +390,22 @@ export function ImportPoliciesDialog(props: {
               icon
               role="status"
               title={
-                result.applied
-                  ? 'The policies are imported'
-                  : 'What this file does'
+                result.applied ? 'The file is imported' : 'What this file does'
               }
-              description={summarize(result.summary, result.applied)}
+              description={describe(result)}
             />
           )}
           {conflicts.length > 0 && !hasErrors && (
             <Flex align="center" gap="2" style={{ flexWrap: 'wrap' }}>
               <Text>
-                Choose what to do with each edited policy
+                Choose what to do with each one that was edited
                 {undecided > 0 && ` (${undecided} left)`}, or with all of them:
               </Text>
               <Button
                 size="small"
                 variant="secondary"
                 isDisabled={isBusy}
-                onPress={() => decide(allIds, 'keep')}
+                onPress={() => decide(allKeys, 'keep')}
               >
                 Keep all
               </Button>
@@ -368,7 +413,7 @@ export function ImportPoliciesDialog(props: {
                 size="small"
                 variant="secondary"
                 isDisabled={isBusy}
-                onPress={() => decide(allIds, 'overwrite')}
+                onPress={() => decide(allKeys, 'overwrite')}
               >
                 Overwrite all
               </Button>
@@ -376,9 +421,9 @@ export function ImportPoliciesDialog(props: {
           )}
           {result && !hasErrors && !result.applied && (
             <ImportItems
-              items={result.policies}
+              items={items}
               decisions={decisions}
-              onDecide={(id, choice) => decide([id], choice)}
+              onDecide={(key, choice) => decide([key], choice)}
             />
           )}
         </Flex>
@@ -386,7 +431,7 @@ export function ImportPoliciesDialog(props: {
       <DialogFooter>
         {canSave && (
           <Button variant="primary" isPending={isBusy} onPress={save}>
-            {`Import ${toSave} ${toSave === 1 ? 'policy' : 'policies'}`}
+            {`Import ${toSave}`}
           </Button>
         )}
         <Button variant="secondary" isDisabled={isBusy} onPress={onClose}>

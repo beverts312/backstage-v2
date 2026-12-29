@@ -12,9 +12,11 @@ import {
 import { mockServiceToken, mockUserToken } from '../users';
 import {
   loadSeedExemptions,
+  loadSeedFrameworks,
   loadSeedPolicies,
   loadSeedScans,
   SeedExemption,
+  SeedFramework,
   SeedPolicy,
   SeedScan,
   toExemptionRequest,
@@ -26,18 +28,21 @@ import { json, waitFor } from './util';
 const SEED_ADMIN = 'user:default/admin';
 
 /**
- * Adds the example policies as the admin, then sends the example reports as
- * their scanners, and requests and decides about the example exemptions. Does nothing if there are policies already.
+ * Adds the example policies and frameworks as the admin, then sends the example
+ * reports as their scanners, and requests and decides about the example
+ * exemptions. Does nothing if there are policies already.
  */
 export async function seedSecurity(options: {
   client: DefaultApiClient;
   logger: LoggerService;
   policies?: SeedPolicy[];
+  frameworks?: SeedFramework[];
   scans?: SeedScan[];
   exemptions?: SeedExemption[];
 }) {
   const { client, logger } = options;
   const policies = options.policies ?? loadSeedPolicies();
+  const frameworks = options.frameworks ?? loadSeedFrameworks();
   const scans = options.scans ?? loadSeedScans();
   const exemptions = options.exemptions ?? loadSeedExemptions();
   const admin = { token: mockUserToken(SEED_ADMIN) };
@@ -71,6 +76,12 @@ export async function seedSecurity(options: {
     if (state === 'enabled' || state === 'disabled') {
       await setState(id, state);
     }
+  }
+
+  for (const { id, ...framework } of frameworks) {
+    await json(
+      await client.createFramework({ body: { id, framework } }, admin),
+    );
   }
 
   // Oldest first, as an older one is ignored after a newer one.
@@ -111,7 +122,7 @@ export async function seedSecurity(options: {
     }
   }
   logger.info(
-    `Seeded ${policies.length} security policies, ${scans.length} reports and ${exemptions.length} exemptions`,
+    `Seeded ${policies.length} security policies, ${frameworks.length} frameworks, ${scans.length} reports and ${exemptions.length} exemptions`,
   );
 }
 

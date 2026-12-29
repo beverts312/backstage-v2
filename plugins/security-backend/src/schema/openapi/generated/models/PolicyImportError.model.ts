@@ -9,9 +9,13 @@
  */
 export interface PolicyImportError {
   /**
-   * Which policy in the bundle, starting at 1. Not set for a problem with the bundle itself.
+   * Which policy or framework in the bundle, starting at 1. Not set for a problem with the bundle itself.
    */
   position?: number;
+  /**
+   * Whether it is about a framework, and not a policy.
+   */
+  isFramework?: boolean;
   id?: string;
   field?: string;
   message: string;

@@ -6,6 +6,7 @@ import {
   entitiesRouteRef,
   exemptionsRouteRef,
   findingsRouteRef,
+  frameworksRouteRef,
   policiesRouteRef,
   rootRouteRef,
   vulnerabilitiesRouteRef,
@@ -23,6 +24,7 @@ export function SecurityLayout(props: {
   const vulnerabilities = useRouteRef(vulnerabilitiesRouteRef)?.() ?? '';
   const entities = useRouteRef(entitiesRouteRef)?.() ?? '';
   const policies = useRouteRef(policiesRouteRef)?.() ?? '';
+  const frameworks = useRouteRef(frameworksRouteRef)?.() ?? '';
   const exemptions = useRouteRef(exemptionsRouteRef)?.() ?? '';
   return (
     <>
@@ -34,6 +36,7 @@ export function SecurityLayout(props: {
           { id: 'vulnerabilities', label: 'CVEs', href: vulnerabilities },
           { id: 'entities', label: 'Entities', href: entities },
           { id: 'policies', label: 'Policies', href: policies },
+          { id: 'frameworks', label: 'Frameworks', href: frameworks },
           { id: 'exemptions', label: 'Exemptions', href: exemptions },
         ]}
         customActions={actions}
