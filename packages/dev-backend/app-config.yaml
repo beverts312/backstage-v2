@@ -212,6 +212,8 @@ hue:
 
 # Fake devices, run by packages/dev-backend itself (src/seed/kasaFixtures.ts).
 kasa:
+  admins:
+    - group:default/kasa-admins
   hosts:
     - 127.0.0.1:17131
     - 127.0.0.1:17132

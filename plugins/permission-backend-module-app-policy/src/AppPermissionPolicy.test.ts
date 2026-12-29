@@ -30,6 +30,11 @@ import {
   hueStateReadPermission,
 } from '@beverts312/backstage-plugin-hue-common';
 import {
+  kasaPermissions,
+  kasaStateControlPermission,
+  kasaStateReadPermission,
+} from '@beverts312/backstage-plugin-kasa-common';
+import {
   nestPermissions,
   nestStateControlPermission,
   nestStateReadPermission,
@@ -288,6 +293,13 @@ describe.each([
     control: nestStateControlPermission,
     all: nestPermissions,
     otherPlugin: 'govee',
+  },
+  {
+    plugin: 'kasa',
+    read: kasaStateReadPermission,
+    control: kasaStateControlPermission,
+    all: kasaPermissions,
+    otherPlugin: 'nest',
   },
 ])('$plugin rules', ({ plugin, read, control, all, otherPlugin }) => {
   const ALLOW = { result: AuthorizeResult.ALLOW };
