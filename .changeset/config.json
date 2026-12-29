@@ -88,6 +88,10 @@
       "@beverts312/backstage-plugin-nest-node"
     ],
     [
+      "@beverts312/backstage-plugin-kasa-common",
+      "@beverts312/backstage-plugin-kasa-node"
+    ],
+    [
       "@beverts312/backstage-plugin-lights",
       "@beverts312/backstage-plugin-lights-common",
       "@beverts312/backstage-plugin-lights-react"
