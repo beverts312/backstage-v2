@@ -1,8 +1,9 @@
-import { Alert, Box, Card, CardBody, Flex, Grid, Text } from '@backstage/ui';
+import { Alert, Button, Card, CardBody, Flex, Grid, Text } from '@backstage/ui';
 import {
   PlanLayer,
   RoomSection,
 } from '@beverts312/backstage-plugin-places-react';
+import { RiLayoutRightLine } from '@remixicon/react';
 import { useEffect, useMemo, useRef } from 'react';
 import {
   FloorPlan,
@@ -15,6 +16,7 @@ import { Model3D } from '../Plan3D/model';
 import { RoomPanel } from './RoomPanel';
 import { Switch } from './Switch';
 import { ViewChoice, ViewMode } from './use3d';
+import { useListChoice } from './useListChoice';
 import { usePlanLayer } from './usePlanLayer';
 
 /** What other plugins add to the plan. */
@@ -108,7 +110,10 @@ function PlanOrTiles(
   );
 }
 
-/** A plan, and beside it a list of everything or a panel about one room. */
+/**
+ * A plan, and beside it a list of everything, which can be hidden, or a panel
+ * about one room.
+ */
 export function PlanWithList(
   props: Omit<FloorPlanProps, 'layer' | 'highlighted'> &
     PlanExtensions &
@@ -130,12 +135,15 @@ export function PlanWithList(
   const rooms = selection
     ? plan.rooms.map(other => ({ ...other, href: selection.hrefOf(other.ref) }))
     : plan.rooms;
+  const list = useListChoice();
+  const hasSide = Boolean(room) || list.isShown;
   const highlighted = useMemo(() => (room ? [room.ref] : []), [room]);
 
   // Focus follows a room being opened or closed, but not what the page opens
   // with.
   const container = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
+  const listButton = useRef<HTMLButtonElement>(null);
   const current = room?.ref;
   const last = useRef(current);
   useEffect(() => {
@@ -147,7 +155,10 @@ export function PlanWithList(
     if (current) {
       panel.current?.focus();
     } else if (previous) {
-      findRoomLink(container.current, previous)?.focus();
+      // The 3D view has no links, so there may be none while the list is hidden.
+      (
+        findRoomLink(container.current, previous) ?? listButton.current
+      )?.focus();
     }
   }, [current]);
 
@@ -161,16 +172,28 @@ export function PlanWithList(
           style={{ flexWrap: 'wrap' }}
         >
           {controls ?? <span />}
-          {model && !isOnly3d && choice.problem !== 'unsupported' && (
-            <Box mb="4">
+          <Flex gap="4" align="center" mb="4">
+            {model && !isOnly3d && choice.problem !== 'unsupported' && (
               <Switch
                 label="View"
                 options={MODES}
                 selected={is3d ? '3d' : '2d'}
                 onChange={id => choice.choose(id as ViewMode)}
               />
-            </Box>
-          )}
+            )}
+            {/* A room's panel is in place of the list, and has its own. */}
+            {!room && (
+              <Button
+                ref={listButton}
+                variant="secondary"
+                iconStart={<RiLayoutRightLine />}
+                aria-expanded={list.isShown}
+                onPress={list.toggle}
+              >
+                List
+              </Button>
+            )}
+          </Flex>
         </Flex>
         {choice.problem === 'failed' && (
           <Alert
@@ -183,7 +206,7 @@ export function PlanWithList(
         )}
         <div ref={container}>
           <Grid.Root columns={{ initial: '1', md: '3' }} gap="4">
-            <Grid.Item colSpan={{ initial: '1', md: '2' }}>
+            <Grid.Item colSpan={{ initial: '1', md: hasSide ? '2' : '3' }}>
               <PlanOrTiles
                 {...plan}
                 rooms={rooms}
@@ -201,24 +224,26 @@ export function PlanWithList(
                 </Text>
               )}
             </Grid.Item>
-            <Grid.Item>
-              {room && selection ? (
-                <RoomPanel
-                  ref={panel}
-                  room={room}
-                  layer={layer}
-                  sections={sections}
-                  onClose={selection.onClose}
-                />
-              ) : (
-                <FloorPlanList
-                  {...plan}
-                  rooms={rooms}
-                  layer={layer}
-                  label={`Everything in ${plan.label}`}
-                />
-              )}
-            </Grid.Item>
+            {hasSide && (
+              <Grid.Item>
+                {room && selection ? (
+                  <RoomPanel
+                    ref={panel}
+                    room={room}
+                    layer={layer}
+                    sections={sections}
+                    onClose={selection.onClose}
+                  />
+                ) : (
+                  <FloorPlanList
+                    {...plan}
+                    rooms={rooms}
+                    layer={layer}
+                    label={`Everything in ${plan.label}`}
+                  />
+                )}
+              </Grid.Item>
+            )}
           </Grid.Root>
         </div>
       </CardBody>

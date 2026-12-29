@@ -362,6 +362,68 @@ describe('floor plan of a room', () => {
   });
 });
 
+describe('list beside the plan', () => {
+  const button = () => screen.findByRole('button', { name: 'List' });
+  const list = () => screen.queryByRole('group', { name: /^Everything in/ });
+
+  it('can be hidden, which is remembered, also on another floor', async () => {
+    const { unmount } = render(planContent, building);
+    expect(await button()).toHaveAttribute('aria-expanded', 'true');
+    expect(list()).toBeInTheDocument();
+    await userEvent.click(await button());
+    expect(await button()).toHaveAttribute('aria-expanded', 'false');
+    expect(await button()).toHaveFocus();
+    expect(list()).toBeNull();
+    await userEvent.click(screen.getByRole('radio', { name: 'up' }));
+    await screen.findByRole('group', { name: 'My house, up' });
+    expect(list()).toBeNull();
+    unmount();
+
+    render(planContent, building);
+    expect(await button()).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(await button());
+    expect(list()).toBeInTheDocument();
+  });
+
+  it('stays hidden after a room is opened and closed', async () => {
+    localStorage.setItem('places.list', 'hidden');
+    render(planContent, building);
+    const plan = await screen.findByRole('group', {
+      name: 'My house, Ground floor',
+    });
+    const link = await within(plan).findByRole('link', { name: 'Office' });
+    await userEvent.click(link);
+    expect(await screen.findByRole('region', { name: 'Office' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'List' })).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    expect(link).toHaveFocus();
+    expect(list()).toBeNull();
+  });
+
+  it('has its button focused if a closed room has no link', async () => {
+    localStorage.setItem('places.list', 'hidden');
+    const entities = house().map((entity): Entity => {
+      const spec = entity.spec as any;
+      return spec.floors
+        ? {
+            ...entity,
+            spec: {
+              ...spec,
+              floors: spec.floors.map((floor: object) => ({
+                ...floor,
+                height: 9,
+              })),
+            },
+          }
+        : entity;
+    });
+    render(planContent, entities[0], { entities, route: '/?room=office' });
+    await screen.findByRole('img', { name: /, in 3D$/ });
+    await userEvent.click(screen.getByRole('button', { name: 'Close Office' }));
+    expect(await button()).toHaveFocus();
+  });
+});
+
 describe('room panel', () => {
   const panel = (name: string) => screen.findByRole('region', { name });
   const roomLink = async (name: string) =>

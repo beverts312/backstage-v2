@@ -47,6 +47,9 @@ light and motion, and the [kasa plugin](../kasa/README.md#on-floor-plans) has on
 See [places-react](../places-react/README.md) for how to add one, or a section to the
 room panel.
 
+**List**, above the plan, hides the list to give the plan the full width, and shows it
+again. The browser remembers it.
+
 The list beside a plan also has what isn't on the plan. Something a place lists that isn't in
 the catalog shows as such, and so does a room on a floor that its building
 doesn't have.

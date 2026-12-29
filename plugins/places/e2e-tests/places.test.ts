@@ -240,6 +240,22 @@ test.describe('places', () => {
     await expect(page).not.toHaveURL(/layer=/);
   });
 
+  test('has more space with the list hidden', async ({ page }) => {
+    await page.goto(`${HOUSE}/plan?floor=ground`);
+    const drawn = plan(page, 'Example house, Ground floor');
+    const list = page.getByRole('group', { name: /^Everything in/ });
+    await expect(list).toBeVisible();
+    const before = (await drawn.boundingBox())!.width;
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await expect(list).toHaveCount(0);
+    await expect
+      .poll(async () => (await drawn.boundingBox())!.width)
+      .toBeGreaterThan(before * 1.3);
+    await page.reload();
+    await expect(drawn).toBeVisible();
+    await expect(list).toHaveCount(0);
+  });
+
   test('shows what is outdoors, around the house', async ({ page }) => {
     await page.goto(`${HOUSE}/plan`);
     await page.getByRole('radio', { name: 'Outdoors' }).click();
