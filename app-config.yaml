@@ -247,6 +247,13 @@ calendar:
   #     label: Holiday
   #     color: '#0e8a16'
   categories: []
+contacts:
+  # Users and groups who may see contacts, which are the entities in the namespace
+  # `contacts`. Without access, someone also can't import entities or dry-run
+  # templates, as those can read any file in the catalog repo.
+  readers: []
+  # Users and groups who may also change them.
+  admins: [group:default/admins]
 govee:
   # Users and groups who may control Govee lights.
   admins: [group:default/admins]

@@ -22,6 +22,9 @@ glossary:
 calendar:
   admins:
     - group:default/people-ops
+contacts:
+  admins:
+    - group:default/admins
 hue:
   admins:
     - group:default/home
@@ -67,6 +70,36 @@ ubiquiti:
   | `calendar.event.create`, `calendar.event.update`, `calendar.event.delete` | allow | deny           | deny    |
 
   With no `calendar.admins`, nobody can create, change or delete events.
+
+- `contacts.*`, `catalog.*` and `scaffolder.*`, which keep contacts private. A
+  contact is any entity in the namespace `contacts`:
+
+  | permission                                                                       | admin | reader | anyone else |
+  | -------------------------------------------------------------------------------- | ----- | ------ | ----------- |
+  | `catalog.entity.read` on a contact                                               | allow | allow  | deny        |
+  | `catalog.entity.refresh`, `catalog.entity.delete` on a contact                   | allow | deny   | deny        |
+  | the same on any other entity                                                     | allow | allow  | allow       |
+  | `catalog.location.create`, `catalog.location.analyze`, `catalog.entity.validate` | allow | allow  | deny        |
+  | `scaffolder.template.dry-run`                                                    | allow | allow  | deny        |
+  | `contacts.*`                                                                     | allow | deny   | deny        |
+
+  Readers are the users and groups listed under `contacts.readers`. With neither
+  setting, nobody sees contacts.
+
+  **Without access to contacts, someone can't import or validate entities, or
+  dry-run templates.** Each of those makes the backend read a URL that the caller
+  chooses. It has access to the catalog repo, so it would read a contact's file
+  for them. New permissions of the catalog are denied to them too, until they are
+  added to `catalogPolicy`. Everything else in the scaffolder is allowed.
+
+  What this doesn't do:
+
+  - Tokens of services skip this policy, so those with `catalog.entity.read` can
+    read contacts.
+  - It hides entities, not fields or refs. An entity that isn't a contact, but has
+    a relation to one, shows its name.
+  - A template that fetches a URL from its input can be used by anyone to read a
+    contact's file. Don't add one.
 
 - `hue.*`, `govee.*` and `nest.*`:
 
