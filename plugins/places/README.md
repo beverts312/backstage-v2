@@ -138,6 +138,36 @@ Rooms that share a wall can share its line, so the thickness of walls can be lef
 out. A room without an outline is fine: it shows as a tile, and not on
 the plan.
 
+### Measuring heights
+
+Heights are for a 3D view, which isn't there yet. They don't change the plan, and
+everything works without them.
+
+```yaml
+# In the building
+floors:
+  - { id: ground, title: Ground floor, height: 9 }
+  - { id: upstairs, title: Upstairs, height: 8, elevation: 10 }
+---
+# In a room
+height: 12 # if it isn't as high as the rest of the floor
+contents:
+  - ref: resource:default/desk-lamp
+    position: { x: 1.5, y: 3.5, z: 2.5 }
+```
+
+1. For a floor's `height`, measure from the floor to the ceiling in most of its
+   rooms. A room with another ceiling, such as one that is open to the roof, has its
+   own `height`. For a sloped ceiling, use its highest point.
+2. For the `elevation` of the floor above, measure from floor to floor, such as by
+   adding up the steps of the stairs. It is the `height` below it and what is between
+   the floors, which is often about 1 ft or 0.3 m. Without it, the floor is drawn right
+   on top of the one below.
+3. If there is a basement, give the ground floor `elevation: 0`, and the basement how
+   far its floor is below that, such as `elevation: -8`.
+4. For something that isn't on the floor, such as a thermostat or a ceiling light,
+   measure from the floor to it for its `z`.
+
 ### Adding a yard
 
 ```yaml

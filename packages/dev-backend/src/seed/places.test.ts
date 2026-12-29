@@ -6,6 +6,8 @@ import {
   Point,
   RoomSpec,
   getArea,
+  getFloorElevations,
+  getFloorViews,
   getPlaceSpec,
   isBuilding,
   isOutdoor,
@@ -50,7 +52,13 @@ function specOf(entity: Entity) {
 }
 
 describe('places seed data', () => {
-  const house = specOf(entities.find(isBuilding)!) as BuildingSpec;
+  const building = (name: string) =>
+    specOf(
+      entities.find(
+        entity => isBuilding(entity) && entity.metadata.name === name,
+      )!,
+    ) as BuildingSpec;
+  const house = building('example-house');
   const rooms = entities.filter(isRoom).map(entity => ({
     name: entity.metadata.name,
     ...(specOf(entity) as RoomSpec),
@@ -62,11 +70,14 @@ describe('places seed data', () => {
     room.outline ? [{ ...room, outline: room.outline }] : [],
   );
 
-  it('only has rooms on floors of the house', () => {
-    const floors = house.floors.map(({ id }) => id);
-    expect(floors).toHaveLength(2);
-    for (const room of drawn) {
-      expect(floors).toContain(room.floor);
+  const drawnIn = (name: string) =>
+    drawn.filter(({ parent }) => parent === `place:default/${name}`);
+
+  it('only has rooms on floors of their building', () => {
+    expect(house.floors).toHaveLength(2);
+    for (const { parent, floor } of drawn) {
+      const { floors } = building(parent.split('/')[1]);
+      expect(floors.map(({ id }) => id)).toContain(floor);
     }
     expect(rooms.length).toBeGreaterThan(drawn.length);
   });
@@ -77,6 +88,26 @@ describe('places seed data', () => {
     );
     expect(cabin.length).toBeGreaterThan(1);
     expect(cabin.filter(({ outline }) => outline)).toEqual([]);
+  });
+
+  it('has floors for each view, and a basement', () => {
+    const viewsOf = (name: string) =>
+      building(name).floors.map(floor =>
+        getFloorViews(
+          floor,
+          drawnIn(name).filter(room => room.floor === floor.id),
+        ),
+      );
+    expect(viewsOf('example-house')).toEqual([
+      ['3d', '2d'],
+      ['3d', '2d'],
+    ]);
+    expect(viewsOf('example-workshop')).toEqual([['3d', '2d'], ['2d']]);
+    expect(viewsOf('example-cabin')).toEqual([['layout'], ['layout']]);
+    expect([...getFloorElevations(house.floors).values()]).toEqual([0, 10]);
+    expect([
+      ...getFloorElevations(building('example-workshop').floors).values(),
+    ]).toEqual([-2.5, 0]);
   });
 
   it('has a yard with an outline and one without, each with a sensor', () => {
@@ -115,7 +146,7 @@ describe('places seed data', () => {
 
   it('has rooms that fill each floor', () => {
     for (const { id } of house.floors) {
-      const areas = drawn
+      const areas = drawnIn('example-house')
         .filter(({ floor }) => floor === id)
         .map(({ outline }) => getArea(outline));
       expect(areas.reduce((a, b) => a + b)).toBe(30 * 24);

@@ -130,6 +130,44 @@ describe('floor plan of a building', () => {
     expect(screen.getByText('Attic (roof)')).toBeInTheDocument();
   });
 
+  it('is the same with heights', async () => {
+    const plan = async (entities: Entity[]) => {
+      const { unmount } = render(planContent, entities[0], { entities });
+      const drawn = await screen.findByRole('group', {
+        name: 'My house, Ground floor',
+      });
+      await within(drawn).findByRole('link', { name: 'Lamp, in Office' });
+      const html = drawn.outerHTML;
+      unmount();
+      return html.replace(/(id|labelledby|describedby)="[^"]*"/g, '');
+    };
+    const withHeights = house().map((entity): Entity => {
+      const spec = entity.spec as any;
+      return {
+        ...entity,
+        spec: {
+          ...spec,
+          ...(spec.type === 'room' && { height: 12 }),
+          ...(spec.floors && {
+            floors: spec.floors.map((floor: object, i: number) => ({
+              ...floor,
+              height: 9,
+              elevation: i * 10,
+            })),
+          }),
+          ...(spec.contents && {
+            contents: spec.contents.map((item: any) => ({
+              ...item,
+              ...(item.position && { position: { ...item.position, z: 5 } }),
+            })),
+          }),
+        },
+      };
+    });
+    expect(JSON.stringify(withHeights)).toContain('"z":5');
+    expect(await plan(withHeights)).toBe(await plan(house()));
+  });
+
   it('switches floors', async () => {
     render(planContent, building);
     await userEvent.click(await screen.findByRole('radio', { name: 'up' }));

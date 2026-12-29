@@ -11,6 +11,12 @@ export interface Point {
   y: number;
 }
 
+/** Where the middle of an item is. @public */
+export interface ItemPosition extends Point {
+  /** How high it is above the floor. Without it, it is on the floor. */
+  z?: number;
+}
+
 /** A width (along x) and a depth (along y). @public */
 export interface Size {
   width: number;
@@ -29,7 +35,7 @@ export interface PlaceItem {
    * place, or in the floor's coordinates for an item of a building. Without it, the item is in
    * the place but not on the plan.
    */
-  position?: Point;
+  position?: ItemPosition;
   /** The size of the item before it is rotated. */
   size?: Size;
   /** Clockwise, in degrees, around the middle of the item. */
@@ -46,6 +52,13 @@ export interface BuildingItem extends PlaceItem {
 export interface Floor {
   id: string;
   title?: string;
+  /** From its floor to its ceiling. */
+  height?: number;
+  /**
+   * How high it is above the building's zero height, which may be negative.
+   * Use `getFloorElevations` for that of floors that don't say.
+   */
+  elevation?: number;
 }
 
 /** @public */
@@ -92,6 +105,8 @@ export interface RoomSpec {
   floor?: string;
   /** The corners of the room, in the floor's coordinates. */
   outline?: Point[];
+  /** From its floor to its ceiling, if not that of the building's floor. */
+  height?: number;
   openings: Opening[];
   contents: PlaceItem[];
 }

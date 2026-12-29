@@ -21,7 +21,11 @@ const refSchema = (defaultKind: string, defaultNamespace: string) =>
     }
   });
 
-const pointSchema = z.strictObject({ x: z.number(), y: z.number() });
+const positionSchema = z.strictObject({
+  x: z.number(),
+  y: z.number(),
+  z: z.number().nonnegative().optional(),
+});
 const pairSchema = z
   .tuple([z.number(), z.number()], { error: 'Must be a pair, as [x, y]' })
   .transform(([x, y]): Point => ({ x, y }));
@@ -97,7 +101,7 @@ function checkUnique(
 export function createPlaceSchemas(namespace: string) {
   const itemShape = {
     ref: refSchema('resource', namespace),
-    position: pointSchema.optional(),
+    position: positionSchema.optional(),
     size: z.strictObject({ width: length, depth: length }).optional(),
     rotation: z.number().optional(),
   };
@@ -121,7 +125,14 @@ export function createPlaceSchemas(namespace: string) {
         .optional(),
       units: z.enum(['m', 'ft']).default('m'),
       floors: z
-        .array(z.strictObject({ id: text, title: text.optional() }))
+        .array(
+          z.strictObject({
+            id: text,
+            title: text.optional(),
+            height: length.optional(),
+            elevation: z.number().optional(),
+          }),
+        )
         .default([]),
       contents: z
         .array(z.strictObject({ ...itemShape, floor: text.optional() }))
@@ -192,6 +203,7 @@ export function createPlaceSchemas(namespace: string) {
     .strictObject({
       type: z.literal('room'),
       ...partShape,
+      height: length.optional(),
       openings: z.array(openingSchema).default([]),
     })
     .superRefine((spec, ctx) => {
