@@ -1,4 +1,14 @@
-import { onBehalfOf } from './httpAuth';
+import {
+  createBackendPlugin,
+  coreServices,
+} from '@backstage/backend-plugin-api';
+import {
+  mockCredentials,
+  startTestBackend,
+} from '@backstage/backend-test-utils';
+import Router from 'express-promise-router';
+import request from 'supertest';
+import { devHttpAuthServiceFactory, onBehalfOf } from './httpAuth';
 
 const bearer = (payload: object) =>
   `Bearer mock-service-token:${JSON.stringify(payload)}`;
@@ -48,5 +58,40 @@ describe('onBehalfOf', () => {
         'permission',
       ),
     ).toThrow(/expected 'permission'/);
+  });
+});
+
+describe('devHttpAuthServiceFactory', () => {
+  it('gives a cookie for all routes', async () => {
+    const { server } = await startTestBackend({
+      features: [
+        devHttpAuthServiceFactory,
+        createBackendPlugin({
+          pluginId: 'example',
+          register(env) {
+            env.registerInit({
+              deps: {
+                http: coreServices.httpRouter,
+                httpAuth: coreServices.httpAuth,
+              },
+              async init({ http, httpAuth }) {
+                const router = Router();
+                router.get('/cookie', async (_req, res) => {
+                  await httpAuth.issueUserCookie(res);
+                  res.end();
+                });
+                http.use(router);
+              },
+            });
+          },
+        }),
+      ],
+    });
+    const { headers } = await request(server)
+      .get('/api/example/cookie')
+      .set('Authorization', mockCredentials.user.header('user:default/bob'));
+    expect(headers['set-cookie']).toEqual([
+      `${mockCredentials.limitedUser.cookie('user:default/bob')}; Path=/`,
+    ]);
   });
 });

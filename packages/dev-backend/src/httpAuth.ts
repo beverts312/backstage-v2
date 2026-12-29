@@ -45,7 +45,11 @@ export function onBehalfOf(
   };
 }
 
-/** The mock HTTP auth, except that on-behalf-of tokens keep their actor. */
+/**
+ * The mock HTTP auth, except that on-behalf-of tokens keep their actor, and that
+ * browsers send the user cookie to all routes, as with real auth. The mock's is only
+ * for the route that sets it, so that images and videos would load without a user.
+ */
 export const devHttpAuthServiceFactory = createServiceFactory({
   service: coreServices.httpAuth,
   deps: { plugin: coreServices.pluginMetadata },
@@ -65,7 +69,11 @@ export const devHttpAuthServiceFactory = createServiceFactory({
         }
         return credentials as any;
       },
-      issueUserCookie: (res, options) => mock.issueUserCookie(res, options),
+      async issueUserCookie(res, options) {
+        const issued = await mock.issueUserCookie(res, options);
+        res.setHeader('Set-Cookie', `${res.getHeader('Set-Cookie')}; Path=/`);
+        return issued;
+      },
     };
   },
 });

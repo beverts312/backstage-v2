@@ -1,0 +1,61 @@
+import { MediaFile } from '@beverts312/backstage-plugin-media-common';
+
+const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
+
+/** Such as `8.1 GB`, in thousands, as storage providers count. */
+export function formatSize(bytes: number): string {
+  let value = bytes;
+  let unit = 0;
+  // From 999.5 on, it would round to 1000.
+  while (value >= 999.5 && unit < UNITS.length - 1) {
+    value /= 1000;
+    unit++;
+  }
+  const digits = unit > 0 && value < 9.95 ? 1 : 0;
+  return `${value.toFixed(digits)} ${UNITS[unit]}`;
+}
+
+/** Such as `1:33` or `1:02:05`. */
+export function formatDuration(seconds: number): string {
+  const total = Math.max(1, Math.round(seconds));
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor(total / 60) % 60;
+  return hours
+    ? `${hours}:${pad(minutes)}:${pad(total % 60)}`
+    : `${minutes}:${pad(total % 60)}`;
+}
+
+/** A date, or a date and time in the viewer's own time zone. */
+export function formatCapturedAt(value: string): string {
+  const date = new Date(value);
+  return value.includes('T')
+    ? date.toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' })
+    : // In UTC on both sides, so that it can't become the day before.
+      date.toLocaleDateString(undefined, {
+        dateStyle: 'long',
+        timeZone: 'UTC',
+      });
+}
+
+/** Such as `Original` or `Proxy (720p)`. */
+export function nameFile({ role, label }: MediaFile): string {
+  if (role === 'other') {
+    return label ?? 'Other';
+  }
+  const name = role[0].toLocaleUpperCase('en-US') + role.slice(1);
+  return label ? `${name} (${label})` : name;
+}
+
+/** What is known of a file, such as `video/mp4 · h264 · 1920×1080 · 8.1 GB`. */
+export function describeFile(file: MediaFile): string {
+  const { mimeType, codec, width, height, size } = file;
+  return [
+    mimeType,
+    codec,
+    width && height && `${width}×${height}`,
+    size !== undefined && formatSize(size),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}

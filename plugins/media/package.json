@@ -1,0 +1,76 @@
+{
+  "name": "@beverts312/backstage-plugin-media",
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "description": "Plays audio and video and shows images on the pages of media assets in Backstage",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "package.json": [
+        "package.json"
+      ]
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/beverts312/backstage-v2",
+    "directory": "plugins/media"
+  },
+  "backstage": {
+    "role": "frontend-plugin",
+    "pluginId": "media",
+    "pluginPackages": [
+      "@beverts312/backstage-plugin-media",
+      "@beverts312/backstage-plugin-media-backend",
+      "@beverts312/backstage-plugin-media-common",
+      "@beverts312/backstage-plugin-media-node"
+    ]
+  },
+  "sideEffects": false,
+  "scripts": {
+    "start": "backstage-cli package start --config ../../app-config.yaml --config dev/app-config.yaml",
+    "build": "backstage-cli package build",
+    "lint": "backstage-cli package lint",
+    "test": "backstage-cli package test",
+    "clean": "backstage-cli package clean",
+    "prepack": "backstage-cli package prepack",
+    "postpack": "backstage-cli package postpack"
+  },
+  "dependencies": {
+    "@backstage/catalog-model": "^1.10.3",
+    "@backstage/errors": "^1.4.0",
+    "@backstage/frontend-plugin-api": "^1.0.0",
+    "@backstage/plugin-auth-react": "^0.1.33",
+    "@backstage/plugin-catalog-react": "^4.0.0",
+    "@backstage/ui": "^0.20.0",
+    "@beverts312/backstage-plugin-media-common": "workspace:^",
+    "react-use": "^17.6.1"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0"
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.36.8",
+    "@backstage/frontend-dev-utils": "^1.0.0",
+    "@backstage/frontend-test-utils": "^1.0.0",
+    "@backstage/plugin-app-react": "^0.3.0",
+    "@backstage/plugin-catalog": "^2.1.0",
+    "@backstage/plugin-catalog-graph": "^0.6.10",
+    "@testing-library/dom": "^10.0.0",
+    "@testing-library/jest-dom": "^6.0.0",
+    "@testing-library/react": "^16.0.0",
+    "@testing-library/user-event": "^14.0.0",
+    "react": "^18.0.0"
+  },
+  "files": [
+    "dist"
+  ]
+}

@@ -1,0 +1,52 @@
+import { EntityRefLinks, useEntity } from '@backstage/plugin-catalog-react';
+import { Text } from '@backstage/ui';
+import { getMediaAssetSpec } from '@beverts312/backstage-plugin-media-common';
+import { formatCapturedAt, formatDuration } from '../format';
+import { Field, Fields, TitledCard } from './Fields';
+
+/**
+ * Entity page card with when a media asset was made, how long it is, and who may do
+ * what with it. The catalog's own card has its owner, system and tags.
+ *
+ * @public
+ */
+export function MediaDetailsCard() {
+  const { entity } = useEntity();
+  const spec = getMediaAssetSpec(entity);
+  if (!spec?.success) {
+    return null;
+  }
+  const { access = {}, capturedAt, duration, owner } = spec.data;
+  const { readers, editors, admins = [] } = access;
+  return (
+    <TitledCard title="Details">
+      <Fields>
+        {capturedAt && (
+          <Field label="Captured">
+            <Text>{formatCapturedAt(capturedAt)}</Text>
+          </Field>
+        )}
+        {duration !== undefined && (
+          <Field label="Duration">
+            <Text>{formatDuration(duration)}</Text>
+          </Field>
+        )}
+        <Field label="Can view">
+          {readers ? (
+            <EntityRefLinks entityRefs={readers} />
+          ) : (
+            <Text>Everyone who is signed in</Text>
+          )}
+        </Field>
+        {editors && (
+          <Field label="Can edit">
+            <EntityRefLinks entityRefs={editors} />
+          </Field>
+        )}
+        <Field label="Can manage">
+          <EntityRefLinks entityRefs={[...new Set([owner, ...admins])]} />
+        </Field>
+      </Fields>
+    </TitledCard>
+  );
+}
