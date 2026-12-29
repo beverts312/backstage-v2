@@ -3,11 +3,10 @@
 What the packages of the sensors plugin share: readings of temperature, humidity,
 light and motion, whichever vendor a sensor is from.
 
-To add a vendor, see [sensors-node](../sensors-node/README.md).
+To add a vendor, see [sensors-node](../sensors-node/README.md#adding-a-vendor).
 
 > [!NOTE]
-> In progress. This may change until the first vendor
-> uses it.
+> Unstable. This may change until the first vendor uses it.
 
 ## Entities
 

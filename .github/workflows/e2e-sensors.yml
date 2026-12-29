@@ -1,0 +1,36 @@
+name: E2E Sensors
+
+on:
+  pull_request:
+    # The plugin, the workspace packages it needs and its fixtures. Keep this
+    # up to date when it gets another workspace dependency.
+    paths: &paths
+      - 'plugins/sensors/**'
+      - 'plugins/sensors-*/**'
+      - 'plugins/live-reload-react/**'
+      # The tests open the floor plans that the sensors are on.
+      - 'plugins/places/**'
+      - 'plugins/places-*/**'
+      - 'plugins/catalog-backend-module-places/**'
+      - 'plugins/permission-backend-module-app-policy/**'
+      - 'packages/dev-backend/examples/places.yaml'
+      - 'packages/dev-backend/src/seed/sensorsFixtures.ts'
+      - '.github/workflows/e2e-sensors.yml'
+      - '.github/workflows/e2e.yml'
+      - '!**/*.md'
+  push:
+    branches: [main]
+    paths: *paths
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    uses: ./.github/workflows/e2e.yml
+    with:
+      plugin: sensors

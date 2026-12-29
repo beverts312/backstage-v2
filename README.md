@@ -50,7 +50,7 @@ yarn start
   change them with a form. See [plugins/contacts](plugins/contacts/README.md),
   [plugins/contacts-backend](plugins/contacts-backend/README.md) and the [field reference](plugins/contacts-common/README.md#fields).
 - **Places**: buildings, rooms and yards in the catalog, with floor plans of what is
-  in them, and where each thing is on its own page. See
+  in them, in 2D and 3D, and where each thing is on its own page. See
   [plugins/places](plugins/places/README.md), which has a guide to adding your
   first building,
   [plugins/catalog-backend-module-places](plugins/catalog-backend-module-places/README.md),
@@ -86,10 +86,13 @@ yarn start
   token to a finding on an entity page,
   [plugins/security-backend](plugins/security-backend/README.md) and
   [plugins/search-backend-module-security](plugins/search-backend-module-security/README.md).
-- **Sensors**: temperature, humidity, light and motion in the rooms of a place. In
-  progress: entity pages and floor plans show live readings, but there is no vendor yet. See
-  [plugins/sensors](plugins/sensors/README.md), [plugins/sensors-backend](plugins/sensors-backend/README.md) and
-  [plugins/sensors-node](plugins/sensors-node/README.md).
+- **Sensors**: live temperature, humidity, light and motion, on the pages of sensors and
+  on the floor plans of places, in 2D and 3D. Only members of `sensors.readers` and
+  `sensors.admins` see readings. No vendor is supported yet. See
+  [plugins/sensors](plugins/sensors/README.md),
+  [plugins/sensors-backend](plugins/sensors-backend/README.md) and
+  [plugins/sensors-node](plugins/sensors-node/README.md), which has a guide from a
+  vendor's API to a reading on the plan.
 - **Ubiquiti UniFi**: the sites, routers, switches and access points of your
   UniFi consoles in the catalog, with their live status and connected clients.
   Import clients into the catalog by pull request or directly, or associate
@@ -156,7 +159,7 @@ The plugins are published to npm and versioned separately from the app:
 | Lights                 | `@beverts312/backstage-plugin-lights`, `@beverts312/backstage-plugin-lights-common`, `@beverts312/backstage-plugin-lights-react`                                                                                                                                                                              |
 | Live reload            | `@beverts312/backstage-plugin-live-reload-react`                                                                                                                                                                                                                                                              |
 | Media                  | `@beverts312/backstage-plugin-media`, `@beverts312/backstage-plugin-catalog-backend-module-media`, `@beverts312/backstage-plugin-media-backend`, `@beverts312/backstage-plugin-media-common`, `@beverts312/backstage-plugin-media-node`                                                                       |
-| Places                 | `@beverts312/backstage-plugin-places`, `@beverts312/backstage-plugin-catalog-backend-module-places`, `@beverts312/backstage-plugin-places-common`                                                                                                                                                             |
+| Places                 | `@beverts312/backstage-plugin-places`, `@beverts312/backstage-plugin-catalog-backend-module-places`, `@beverts312/backstage-plugin-places-common`, `@beverts312/backstage-plugin-places-react`                                                                                                                |
 | Sensors                | `@beverts312/backstage-plugin-sensors`, `@beverts312/backstage-plugin-sensors-backend`, `@beverts312/backstage-plugin-sensors-common`, `@beverts312/backstage-plugin-sensors-node`                                                                                                                            |
 | Ubiquiti UniFi         | `@beverts312/backstage-plugin-ubiquiti`, `@beverts312/backstage-plugin-ubiquiti-backend`, `@beverts312/backstage-plugin-ubiquiti-common`, `@beverts312/backstage-plugin-ubiquiti-node`, `@beverts312/backstage-plugin-catalog-backend-module-ubiquiti`                                                        |
 
@@ -177,7 +180,7 @@ of those that depend on them. Run the same tests locally with
 `yarn test --since origin/main`. On `main`, and when a pull request changes the
 root `package.json`, the Yarn setup or `ci.yml`, CI runs all unit tests.
 
-CI runs the e2e tests of the cloud-resources, hue, govee, nest, places, temporal and ubiquiti plugins only when
+CI runs the e2e tests of the cloud-resources, hue, govee, nest, places, security, sensors, temporal and ubiquiti plugins only when
 files of that plugin, the workspace packages it needs or its fixtures change.
 These are the `paths` in `.github/workflows/e2e-<plugin>.yml`: add to them when
 a plugin gets another workspace dependency. Changes to shared files, such as
