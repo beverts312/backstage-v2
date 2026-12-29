@@ -43,7 +43,8 @@ Other plugins can add **layers** to the Floor plan tab: live data that shows on
 its rooms and items, and in the list. With any installed, a switch above the plan
 turns one on, and `?layer=<id>` in the URL opens it. The
 [sensors plugin](../sensors/README.md#on-floor-plans) has some for temperature, humidity,
-light and motion. See [places-react](../places-react/README.md) for how to add one, or a section to the
+light and motion, and the [kasa plugin](../kasa/README.md#on-floor-plans) has one for what is switched on.
+See [places-react](../places-react/README.md) for how to add one, or a section to the
 room panel.
 
 The list beside a plan also has what isn't on the plan. Something a place lists that isn't in

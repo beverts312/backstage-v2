@@ -9,7 +9,9 @@ import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import {
   isKasaDevice,
   KASA_PLUGIN_ID,
+  kasaStateReadPermission,
 } from '@beverts312/backstage-plugin-kasa-common';
+import { PlanLayerBlueprint } from '@beverts312/backstage-plugin-places-react';
 import { RiPlugLine } from '@remixicon/react';
 import { KasaClient, kasaApiRef } from './api';
 import { rootRouteRef } from './routes';
@@ -46,6 +48,16 @@ export const controlsCard = EntityCardBlueprint.make({
   },
 });
 
+/** What is switched on, on the floor plans of the places plugin. */
+export const planLayer = PlanLayerBlueprint.make({
+  name: 'devices',
+  params: {
+    title: 'Kasa',
+    permission: kasaStateReadPermission,
+    loader: () => import('./useKasaLayer').then(m => m.useKasaLayer),
+  },
+});
+
 /**
  * Frontend plugin to control TP-Link Kasa devices.
  *
@@ -54,6 +66,6 @@ export const controlsCard = EntityCardBlueprint.make({
 export const kasaPlugin = createFrontendPlugin({
   pluginId: KASA_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [kasaApi, kasaPage, controlsCard],
+  extensions: [kasaApi, kasaPage, controlsCard, planLayer],
   routes: { root: rootRouteRef },
 });

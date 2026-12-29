@@ -69,6 +69,9 @@ spec:
       position: { x: 2, y: 12 }
     - ref: living-room-climate-sensor
       position: { x: 15.5, y: 2, z: 5 }
+    # The Kasa devices are in examples/kasa.yaml.
+    - ref: example-kasa-dimmer
+      position: { x: 11, y: 13.5, z: 4 }
 ---
 # Not a rectangle, so it is given by its corners.
 apiVersion: places.beverts312.io/v1alpha1
@@ -142,6 +145,9 @@ spec:
     # Also says that it is here itself. It is only here once.
     - ref: nas
       position: { x: 9.5, y: 9 }
+    # Has three outlets.
+    - ref: example-kasa-strip
+      position: { x: 5, y: 1 }
     # Its readings are three days old.
     - ref: office-sensor
       position: { x: 1.5, y: 9 }
@@ -215,6 +221,8 @@ spec:
   parent: example-house
   contents:
     - ref: hue-light-000000000005
+    # Is offline.
+    - ref: example-kasa-offline
 ---
 # Outside, so without walls. It is measured from the same point as the rooms, so
 # what is left of the house or above it on the plan is negative.
@@ -251,6 +259,7 @@ spec:
   floor: ground
   contents:
     - ref: front-yard-sensor
+    - ref: example-kasa-switch
 ---
 # Nobody has measured any of it, so its rooms show as tiles.
 apiVersion: places.beverts312.io/v1alpha1
