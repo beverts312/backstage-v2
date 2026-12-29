@@ -14,7 +14,6 @@ describe('readSysinfo', () => {
   it('reads a plug, and drops the location', () => {
     const info = readSysinfo(sysinfo('31'));
     expect(info).toEqual({
-      deviceId: '31'.padEnd(40, '0'),
       type: 'plug',
       name: 'Device 31',
       model: 'HS103',
@@ -28,13 +27,12 @@ describe('readSysinfo', () => {
     expect(JSON.stringify(info)).not.toContain(String(LATITUDE));
   });
 
-  it('completes short IDs of outlets', () => {
+  it('names an outlet that has no name', () => {
     const strip = stripSysinfo('32', 2);
     strip.children[1] = { id: '01', alias: '', state: 1 };
     const info = readSysinfo(strip);
     expect(info).toMatchObject({ type: 'power-strip', on: true });
     expect(info.outlets[1]).toEqual({
-      deviceId: `${strip.deviceId}01`,
       commandId: '01',
       name: 'Outlet 2',
       on: true,
@@ -45,8 +43,7 @@ describe('readSysinfo', () => {
     [undefined, /no information/],
     [{ err_code: -1 }, /no information/],
     [sysinfo('31', { mic_type: 'IOT.SMARTBULB' }), /not a plug/],
-    [sysinfo('31', { deviceId: undefined }), /no device ID/],
-    [sysinfo('31', { deviceId: '../x' }), /no device ID/],
+    [{ ...stripSysinfo('32'), children: [{ state: 0 }] }, /no ID/],
     [sysinfo('31', { relay_state: undefined }), /whether it is on/],
   ])('refuses %#', (reply, message) => {
     expect(() => readSysinfo(reply)).toThrow(message);

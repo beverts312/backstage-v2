@@ -16,7 +16,6 @@ import {
 } from '@backstage/plugin-permission-common';
 import {
   KasaDevice,
-  KasaState,
   KasaStateChange,
   kasaStateControlPermission,
   kasaStateReadPermission,
@@ -24,10 +23,6 @@ import {
 import { KasaService } from '@beverts312/backstage-plugin-kasa-node';
 
 type AuditorRequest = Parameters<AuditorService['createEvent']>[0]['request'];
-
-export interface KasaDeviceWithState extends KasaDevice {
-  state: KasaState;
-}
 
 /**
  * What users may do with devices: the Kasa service with permission checks and
@@ -46,32 +41,21 @@ export class KasaController {
     },
   ) {}
 
-  async list(
-    credentials: BackstageCredentials,
-  ): Promise<KasaDeviceWithState[]> {
+  async list(credentials: BackstageCredentials): Promise<KasaDevice[]> {
     await this.authorize(credentials, kasaStateReadPermission);
-    const { kasa } = this.options;
-    const devices = await kasa.listDevices();
-    return Promise.all(
-      devices.map(async device => ({
-        ...device,
-        state: await kasa.getState(device.deviceId),
-      })),
-    );
+    return this.options.kasa.listDevices();
   }
 
   async get(
     credentials: BackstageCredentials,
-    deviceId: string,
-  ): Promise<KasaDeviceWithState> {
+    entityRef: string,
+  ): Promise<KasaDevice> {
     await this.authorize(credentials, kasaStateReadPermission);
-    try {
-      // First, as this says whether a missing one may still turn up.
-      const state = await this.options.kasa.getState(deviceId);
-      return { ...(await this.find(deviceId)), state };
-    } catch (error) {
-      throw this.toPublic(error);
+    const device = this.find(entityRef);
+    if (!device) {
+      throw new NotFoundError(`There is no Kasa device '${entityRef}'`);
     }
+    return device;
   }
 
   /**
@@ -81,10 +65,10 @@ export class KasaController {
    */
   async change(
     credentials: BackstageCredentials,
-    deviceId: string,
+    entityRef: string,
     change: KasaStateChange,
     request?: AuditorRequest,
-  ): Promise<KasaDeviceWithState> {
+  ): Promise<KasaDevice> {
     const { auditor, auth, kasa } = this.options;
     const isUser = auth.isPrincipal(credentials, 'user');
     const event = await auditor.createEvent({
@@ -92,32 +76,25 @@ export class KasaController {
       severityLevel: 'medium',
       request,
       meta: {
-        deviceId,
+        entityRef,
         change: { ...change },
         // Without a request, the event does not say who it was.
         ...(isUser ? { user: credentials.principal.userEntityRef } : {}),
       },
     });
-    let device: KasaDevice | undefined;
-    let state: KasaState;
+    let device: KasaDevice;
     try {
       if (!isUser) {
         throw new NotAllowedError('Only users can control Kasa devices');
       }
       await this.authorize(credentials, kasaStateControlPermission);
-      // First, as failing after the change would say that it did not work.
-      await kasa.getState(deviceId);
-      device = await this.find(deviceId);
-      state = await kasa.setState(deviceId, change);
+      device = await kasa.setState(entityRef, change);
     } catch (error) {
-      await event.fail({
-        error: error as Error,
-        ...(device && { meta: { name: device.name } }),
-      });
+      await event.fail({ error: error as Error });
       throw this.toPublic(error);
     }
-    await event.success({ meta: { name: device.name } });
-    return { ...device, state };
+    await event.success();
+    return device;
   }
 
   private async authorize(
@@ -137,13 +114,10 @@ export class KasaController {
     }
   }
 
-  private async find(deviceId: string): Promise<KasaDevice> {
-    const devices = await this.options.kasa.listDevices();
-    const device = devices.find(d => d.deviceId === deviceId);
-    if (!device) {
-      throw new NotFoundError(`There is no Kasa device '${deviceId}'`);
-    }
-    return device;
+  private find(entityRef: string): KasaDevice | undefined {
+    return this.options.kasa
+      .listDevices()
+      .find(device => device.entityRef === entityRef);
   }
 
   /** Logs why, as that has the address, which is not for every user to see. */

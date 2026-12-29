@@ -1,332 +1,252 @@
 import { isDeepStrictEqual } from 'util';
 import { LoggerService } from '@backstage/backend-plugin-api';
-import {
-  InputError,
-  NotAllowedError,
-  NotFoundError,
-  ServiceUnavailableError,
-} from '@backstage/errors';
+import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
 import {
   KasaDevice,
   KasaEvent,
-  KasaState,
   KasaStateChange,
   normalizeKasaStateChange,
 } from '@beverts312/backstage-plugin-kasa-common';
-import { KasaConfig } from './config';
-import {
-  DEFAULT_LIMITS,
-  DeviceMovedError,
-  KasaHost,
-  KasaLimits,
-} from './KasaHost';
-import { Protection } from './protection';
+import { parseAddress } from './address';
+import { DEFAULT_LIMITS, KasaHost, KasaLimits } from './KasaHost';
 import { DeviceInfo } from './sysinfo';
+import { KasaDeviceSource } from './types';
+
+interface Entry {
+  source: KasaDeviceSource;
+  host: KasaHost;
+}
 
 interface Waiting {
   change: KasaStateChange;
-  result: Promise<KasaState>;
+  result: Promise<KasaDevice>;
 }
 
-/** All devices in config, by their ID instead of their address. */
+/**
+ * Whether something must not be switched. Without an outlet, this is about the
+ * whole device, and switching a strip switches each of its outlets. In doubt, it
+ * is protected.
+ */
+function isProtected(
+  { protected: value }: KasaDeviceSource,
+  info?: DeviceInfo,
+  outlet?: number,
+): boolean {
+  if (typeof value === 'boolean') {
+    return value;
+  }
+  return (
+    value.length > 0 &&
+    (outlet === undefined ||
+      value.includes(outlet) ||
+      hasUnknownOutlet(value, info))
+  );
+}
+
+/** Then the wrong number was given, and it isn't known which was meant. */
+function hasUnknownOutlet(outlets: number[], info?: DeviceInfo) {
+  return outlets.some(n => !info?.outlets[n - 1]);
+}
+
+/** All devices, by their entity. */
 export class KasaNetwork {
-  private readonly hosts: KasaHost[];
-  private readonly protection: Protection;
-  private readonly limits: KasaLimits;
-  private readonly emit: (event: KasaEvent) => void;
-  /** Changes that aren't being sent yet, by device ID. */
+  private readonly entries = new Map<string, Entry>();
+  /** Changes that aren't being sent yet, by device and outlet. */
   private readonly waiting = new Map<string, Waiting>();
-  /** Called whenever something may have changed. */
-  private onUpdates: Array<() => void> = [];
   /** What listeners were last told about. */
-  private known = {
-    devices: [] as KasaDevice[],
-    states: new Map<string, KasaState>(),
-  };
+  private known = new Map<string, object>();
+  private readonly warned = new Set<string>();
 
-  constructor(options: {
-    config: KasaConfig;
-    logger: LoggerService;
-    emit: (event: KasaEvent) => void;
-    limits?: Partial<KasaLimits>;
-  }) {
-    const { config, logger } = options;
-    this.emit = options.emit;
-    this.limits = { ...DEFAULT_LIMITS, ...options.limits };
-    this.protection = new Protection(config.protections, logger);
-    this.hosts = config.addresses.map(address => {
-      const host: KasaHost = new KasaHost({
-        address,
-        logger,
-        limits: this.limits,
-        pollIntervalMs: config.pollIntervalMs,
-        onUpdate: previousId => this.onUpdate(host, previousId),
-      });
-      return host;
-    });
-  }
-
-  start() {
-    this.hosts.forEach(host => host.start());
-  }
+  constructor(
+    private readonly options: {
+      pollIntervalMs: number;
+      logger: LoggerService;
+      emit: (event: KasaEvent) => void;
+      limits?: Partial<KasaLimits>;
+    },
+  ) {}
 
   stop() {
-    this.hosts.forEach(host => host.stop());
+    this.entries.forEach(({ host }) => host.stop());
   }
 
-  listHosts() {
-    return this.hosts.map(host => host.getStatus());
+  setDevices(sources: KasaDeviceSource[]) {
+    const { limits, logger, pollIntervalMs } = this.options;
+    const wanted = new Map(sources.map(source => [source.entityRef, source]));
+    for (const [entityRef, { source, host }] of this.entries) {
+      if (wanted.get(entityRef)?.macAddress !== source.macAddress) {
+        host.stop();
+        this.entries.delete(entityRef);
+      }
+    }
+    for (const [entityRef, source] of wanted) {
+      const address = source.host ? parseAddress(source.host) : undefined;
+      const entry = this.entries.get(entityRef);
+      if (entry) {
+        entry.source = source;
+        entry.host.name = source.name;
+        if (address) {
+          entry.host.setAddress(address);
+        }
+      } else {
+        const host = new KasaHost({
+          address,
+          macAddress: source.macAddress,
+          name: source.name,
+          logger,
+          limits: { ...DEFAULT_LIMITS, ...limits },
+          pollIntervalMs,
+          onUpdate: () => this.publish(),
+        });
+        this.entries.set(entityRef, { source, host });
+        host.start();
+      }
+    }
+    this.publish();
   }
 
-  async listDevices(): Promise<KasaDevice[]> {
-    await this.until(() => this.hosts.every(host => host.isSettled));
-    return this.currentDevices();
+  listDevices(): KasaDevice[] {
+    return [...this.entries.values()].map(entry => this.toDevice(entry));
   }
 
-  async getState(deviceId: string): Promise<KasaState> {
-    await this.find(deviceId);
-    return this.currentStates().get(deviceId)!;
-  }
-
-  async setState(deviceId: string, input: KasaStateChange): Promise<KasaState> {
+  async setState(
+    entityRef: string,
+    input: KasaStateChange,
+  ): Promise<KasaDevice> {
     const change = normalizeKasaStateChange(input);
-    const { host, info } = await this.find(deviceId);
+    const entry = this.entries.get(entityRef);
+    if (!entry) {
+      throw new NotFoundError(`There is no Kasa device '${entityRef}'`);
+    }
     // Before it waits for its turn, so that a refusal is quick.
-    this.getTargets(info, deviceId, change);
+    this.check(entry, change);
 
-    const waiting = this.waiting.get(deviceId);
+    const key = JSON.stringify([entityRef, change.outlet]);
+    const waiting = this.waiting.get(key);
     if (waiting) {
       // The later one wins, and a normalized one always says whether it is on.
       waiting.change =
         change.on === false ? change : { ...waiting.change, ...change };
       return waiting.result;
     }
-    const entry: Waiting = {
-      change,
-      result: this.send(host, info.deviceId, deviceId),
-    };
-    this.waiting.set(deviceId, entry);
-    return entry.result;
+    const added: Waiting = { change, result: this.send(entry, key) };
+    this.waiting.set(key, added);
+    return added.result;
   }
 
-  private async send(
-    first: KasaHost,
-    hostDeviceId: string,
-    deviceId: string,
-  ): Promise<KasaState> {
-    let change: KasaStateChange | undefined;
-    const attempt = (host: KasaHost) =>
-      host.change(hostDeviceId, info => {
-        // Only when its turn comes, so that later changes can be merged.
-        change ??= this.takeWaiting(deviceId);
-        return { change, targets: this.getTargets(info, deviceId, change) };
-      });
+  private async send(entry: Entry, key: string): Promise<KasaDevice> {
+    let hadTurn = false;
     try {
-      await attempt(first).catch(async error => {
-        if (!(error instanceof DeviceMovedError)) {
-          throw error;
-        }
-        await Promise.all(this.hosts.map(host => host.poll()));
-        const moved = this.look(deviceId);
-        if (!moved) {
-          throw error;
-        }
-        await attempt(moved.host);
+      await entry.host.change(info => {
+        // Only when its turn comes, so that later changes can be merged.
+        const { change } = this.waiting.get(key)!;
+        this.waiting.delete(key);
+        hadTurn = true;
+        this.check(entry, change, info);
+        const { outlet } = change;
+        const outlets = info.outlets.map(({ commandId }) => commandId);
+        return {
+          change,
+          targets: outlet === undefined ? outlets : [outlets[outlet - 1]],
+        };
       });
-    } catch (error) {
-      if (error instanceof DeviceMovedError) {
-        throw new ServiceUnavailableError(
-          'Another Kasa device is at the address of this one now',
-        );
-      }
-      throw error;
     } finally {
-      // If it never got its turn.
-      if (!change) this.waiting.delete(deviceId);
+      if (!hadTurn) this.waiting.delete(key);
     }
-    return this.getState(deviceId);
+    return this.toDevice(entry);
   }
 
-  private takeWaiting(deviceId: string): KasaStateChange {
-    const { change } = this.waiting.get(deviceId)!;
-    this.waiting.delete(deviceId);
-    return change;
-  }
-
-  /**
-   * The outlets to switch, or `[undefined]` for a device without. Throws if it
-   * must not be changed, or can't be in this way.
-   */
-  private getTargets(
-    info: DeviceInfo,
-    deviceId: string,
-    change: KasaStateChange,
-  ): Array<string | undefined> {
-    const index = info.outlets.findIndex(o => o.deviceId === deviceId);
-    const isOutlet = index >= 0;
-    if (!isOutlet && deviceId !== info.deviceId) {
-      throw new NotFoundError(`Kasa ${info.name} has no such outlet`);
+  /** Throws if a device must not be changed, or can't be in this way. */
+  private check(
+    { source, host }: Entry,
+    { brightness, outlet }: KasaStateChange,
+    info: DeviceInfo | undefined = host.info,
+  ) {
+    const { name } = source;
+    if (info && outlet !== undefined && !info.outlets[outlet - 1]) {
+      throw new InputError(`Kasa ${name} has no outlet ${outlet}`);
     }
-    const name = isOutlet ? info.outlets[index].name : info.name;
-    if (this.protection.isProtected(info, isOutlet ? index + 1 : undefined)) {
-      const isWholeStrip = info.outlets.length && !isOutlet;
-      throw new NotAllowedError(
-        `Kasa ${name} is protected in the config${
-          isWholeStrip ? ', or one of its outlets is' : ''
-        }, so it can't be switched here`,
-      );
-    }
-    if (change.brightness !== undefined && info.brightness === undefined) {
+    if (info && brightness !== undefined && info.brightness === undefined) {
       throw new InputError(`Kasa ${name} does not support brightness`);
     }
-    if (isOutlet) {
-      return [info.outlets[index].commandId];
-    }
-    return info.outlets.length
-      ? info.outlets.map(({ commandId }) => commandId)
-      : [undefined];
-  }
-
-  /** The hosts with a known device, without one that has moved elsewhere. */
-  private current(): Array<{ host: KasaHost; info: DeviceInfo }> {
-    const latest = new Map<string, { host: KasaHost; info: DeviceInfo }>();
-    for (const host of this.hosts) {
-      const { info } = host;
-      const other = info && latest.get(info.deviceId);
-      if (info && (!other || host.seenAt! > other.host.seenAt!)) {
-        latest.set(info.deviceId, { host, info });
+    // Before it has answered, the outlets can only be checked in its turn.
+    if (
+      isProtected(source, info, outlet) &&
+      (info || outlet === undefined || source.protected === true)
+    ) {
+      let what = name;
+      if (outlet !== undefined) {
+        what = `${name}, outlet ${outlet},`;
+      } else if (source.protected !== true) {
+        what = `An outlet of Kasa ${name}`;
       }
+      throw new NotAllowedError(
+        `${what} is protected, so it can't be switched here`,
+      );
     }
-    return [...latest.values()];
   }
 
-  private look(deviceId: string) {
-    return this.current().find(
-      ({ info }) =>
-        info.deviceId === deviceId ||
-        info.outlets.some(outlet => outlet.deviceId === deviceId),
-    );
-  }
-
-  private async find(deviceId: string) {
-    await this.until(
-      () =>
-        Boolean(this.look(deviceId)) ||
-        this.hosts.every(host => host.isSettled),
-    );
-    const found = this.look(deviceId);
-    if (!found) {
-      if (this.hosts.some(host => !host.info)) {
-        throw new ServiceUnavailableError(
-          'Not every Kasa device has answered yet, and this may be one of them',
-        );
-      }
-      throw new NotFoundError(`There is no Kasa device '${deviceId}'`);
-    }
-    return found;
-  }
-
-  private currentDevices(): KasaDevice[] {
-    return this.current().flatMap(({ info }) => {
-      const shared = {
+  private toDevice({ source, host }: Entry): KasaDevice {
+    const { info, seenAt } = host;
+    return {
+      entityRef: source.entityRef,
+      name: source.name,
+      protected: isProtected(source, info),
+      reachable: host.isReachable,
+      ...(seenAt && { lastSeenAt: seenAt.toISOString() }),
+      ...(info && {
+        type: info.type,
         model: info.model,
-        ...(info.macAddress && { macAddress: info.macAddress }),
         ...(info.firmware && { firmware: info.firmware }),
         ...(info.hardware && { hardware: info.hardware }),
-      };
-      return [
-        {
-          deviceId: info.deviceId,
-          type: info.type,
-          name: info.name,
-          ...shared,
-          dimmable: info.brightness !== undefined,
-          protected: this.protection.isProtected(info),
-        },
-        ...info.outlets.map((outlet, i) => ({
-          deviceId: outlet.deviceId,
-          type: 'outlet' as const,
-          name: outlet.name,
-          ...shared,
-          dimmable: false,
-          protected: this.protection.isProtected(info, i + 1),
-          stripId: info.deviceId,
-          outlet: i + 1,
-        })),
-      ];
-    });
-  }
-
-  private currentStates(): Map<string, KasaState> {
-    return new Map(
-      this.current().flatMap(({ host, info }) => {
-        const reachable = host.isReachable;
-        const { on, brightness } = info;
-        return [
-          [
-            info.deviceId,
-            { on, ...(brightness !== undefined && { brightness }), reachable },
-          ] as [string, KasaState],
-          ...info.outlets.map((outlet): [string, KasaState] => [
-            outlet.deviceId,
-            { on: outlet.on, reachable },
-          ]),
-        ];
+        ...(host.isReachable &&
+          info.signalDbm !== undefined && { signalDbm: info.signalDbm }),
+        on: info.on,
+        ...(info.brightness !== undefined && { brightness: info.brightness }),
+        ...(info.outlets.length && {
+          outlets: info.outlets.map(({ name, on }, i) => ({
+            outlet: i + 1,
+            name,
+            on,
+            protected: isProtected(source, info, i + 1),
+          })),
+        }),
       }),
-    );
-  }
-
-  private onUpdate(host: KasaHost, previousId?: string) {
-    this.onUpdates.splice(0).forEach(resolve => resolve());
-    if (previousId && previousId !== host.info?.deviceId) {
-      // Addresses may have been swapped. Until the others are asked, the device
-      // that was here seems to be gone.
-      void Promise.all(
-        this.hosts.filter(other => other !== host).map(other => other.poll()),
-      ).then(
-        () => this.publish(),
-        () => {},
-      );
-      return;
-    }
-    this.publish();
+    };
   }
 
   /** Tells listeners what is different since the last time. */
   private publish() {
-    if (this.hosts.every(({ info }) => info)) {
-      this.protection.check(this.current().map(({ info }) => info));
-    }
-    const devices = this.currentDevices();
-    const states = this.currentStates();
-    const previous = this.known;
-    this.known = { devices, states };
-    if (!isDeepStrictEqual(devices, previous.devices)) {
-      this.emit({ type: 'devices' });
-    }
-    const deviceIds = [...states.keys()].filter(
-      id => !isDeepStrictEqual(states.get(id), previous.states.get(id)),
+    const now = new Map(
+      this.listDevices().map(device => {
+        const { lastSeenAt: _, signalDbm: __, ...rest } = device;
+        return [device.entityRef, rest as object];
+      }),
     );
-    if (deviceIds.length) {
-      this.emit({ type: 'state', deviceIds });
+    const previous = this.known;
+    this.known = now;
+    const entityRefs = [...new Set([...previous.keys(), ...now.keys()])].filter(
+      ref => !isDeepStrictEqual(previous.get(ref), now.get(ref)),
+    );
+    if (entityRefs.length) {
+      this.warnOfUnknownOutlets();
+      this.options.emit({ entityRefs });
     }
   }
 
-  /** Waits, but not for longer than a device has to answer. */
-  private async until(isDone: () => boolean) {
-    const deadline = performance.now() + this.limits.timeoutMs;
-    while (!isDone()) {
-      const left = deadline - performance.now();
-      if (left <= 0) {
-        return;
+  private warnOfUnknownOutlets() {
+    for (const { source, host } of this.entries.values()) {
+      const { entityRef, protected: outlets } = source;
+      if (host.info && Array.isArray(outlets) && !this.warned.has(entityRef)) {
+        if (hasUnknownOutlet(outlets, host.info)) {
+          this.warned.add(entityRef);
+          this.options.logger.warn(
+            `All of ${entityRef} is protected, as it doesn't have each of the outlets to protect: ${outlets.join(
+              ', ',
+            )}`,
+          );
+        }
       }
-      await new Promise<void>(resolve => {
-        const timer = setTimeout(resolve, left);
-        this.onUpdates.push(() => {
-          clearTimeout(timer);
-          resolve();
-        });
-      });
     }
   }
 }

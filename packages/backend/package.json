@@ -56,7 +56,6 @@
     "@beverts312/backstage-plugin-catalog-backend-module-gcs": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-govee": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-hue": "workspace:^",
-    "@beverts312/backstage-plugin-catalog-backend-module-kasa": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-media": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-nest": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-places": "workspace:^",

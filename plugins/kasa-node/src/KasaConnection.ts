@@ -1,5 +1,5 @@
 import { connect, Socket } from 'net';
-import { KasaAddress } from './config';
+import { KasaAddress } from './address';
 import { KasaCommandError } from './errors';
 import { encodeMessage, MessageReader } from './protocol';
 import { DeviceInfo, readSysinfo } from './sysinfo';
@@ -33,11 +33,11 @@ export class KasaConnection {
   private error?: Error;
 
   static open(
-    { host, port }: KasaAddress,
+    address: KasaAddress,
     timeoutMs: number,
   ): Promise<KasaConnection> {
     return new Promise((resolve, reject) => {
-      const socket = connect({ host, port, noDelay: true });
+      const socket = connect({ ...address, noDelay: true });
       const timer = setTimeout(
         () => socket.destroy(new Error('it does not answer')),
         timeoutMs,
@@ -50,12 +50,13 @@ export class KasaConnection {
       socket.once('connect', () => {
         clearTimeout(timer);
         socket.off('error', onError);
-        resolve(new KasaConnection(socket, timeoutMs));
+        resolve(new KasaConnection(address, socket, timeoutMs));
       });
     });
   }
 
   private constructor(
+    readonly address: KasaAddress,
     private readonly socket: Socket,
     private readonly timeoutMs: number,
   ) {

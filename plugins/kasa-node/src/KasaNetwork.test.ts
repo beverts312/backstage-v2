@@ -1,61 +1,68 @@
 import { mockServices } from '@backstage/backend-test-utils';
 import { KasaEvent } from '@beverts312/backstage-plugin-kasa-common';
-import { KasaProtection } from './config';
 import { KasaNetwork } from './KasaNetwork';
 import { FakeKasaDevice } from './testUtils/FakeKasaDevice';
 import { LATITUDE, stripSysinfo, sysinfo } from './testUtils/sysinfo';
+import { waitFor } from './testUtils/waitFor';
+import { KasaDeviceSource } from './types';
 
-const idOf = (stub: FakeKasaDevice) => stub.info.deviceId;
-
-async function waitFor(check: () => unknown) {
-  const deadline = Date.now() + 3_000;
-  for (;;) {
-    try {
-      await check();
-      return;
-    } catch (error) {
-      if (Date.now() > deadline) throw error;
-      await new Promise(resolve => {
-        setTimeout(resolve, 10);
-      });
-    }
-  }
-}
+const refOf = (id: string) => `resource:default/kasa-${id}`;
 
 describe('KasaNetwork', () => {
-  const stubs: FakeKasaDevice[] = [];
+  const fakes: FakeKasaDevice[] = [];
   let network: KasaNetwork | undefined;
   let events: KasaEvent[];
   let logs: string[];
 
   const add = async (info: Record<string, any>) => {
-    const stub = await FakeKasaDevice.start(info);
-    stubs.push(stub);
-    return stub;
+    const fake = await FakeKasaDevice.start(info);
+    fakes.push(fake);
+    return fake;
   };
 
-  const start = (
-    devices: FakeKasaDevice[],
+  const source = (
+    id: string,
+    at?: FakeKasaDevice,
+    more: Partial<KasaDeviceSource> = {},
+  ): KasaDeviceSource => ({
+    entityRef: refOf(id),
+    name: `Entity ${id}`,
+    macAddress: `00:00:5e:00:53:${id}`,
+    host: at?.host,
+    protected: false,
+    ...more,
+  });
+
+  const get = (id: string) =>
+    network!.listDevices().find(({ entityRef }) => entityRef === refOf(id))!;
+
+  /** Waits for `reachable` devices to answer. */
+  const start = async (
+    sources: KasaDeviceSource[],
     options: {
-      protections?: KasaProtection[];
       pollIntervalMs?: number;
+      reachable?: number;
       timeoutMs?: number;
     } = {},
   ) => {
     const log = (message: string) => logs.push(message);
     network = new KasaNetwork({
-      config: {
-        addresses: devices.map(({ address }) => address),
-        protections: options.protections ?? [],
-        pollIntervalMs: options.pollIntervalMs ?? 20,
-      },
+      pollIntervalMs: options.pollIntervalMs ?? 20,
       logger: mockServices.logger.mock({ info: log, warn: log, error: log }),
       emit: event => events.push(event),
       limits: { timeoutMs: options.timeoutMs ?? 1_000, maxRetryMs: 50 },
     });
-    network.start();
+    network.setDevices(sources);
+    await waitFor(() =>
+      expect(
+        network!.listDevices().filter(({ reachable }) => reachable),
+      ).toHaveLength(options.reachable ?? sources.length),
+    );
     return network;
   };
+
+  /** Then nothing is noticed but by a change. */
+  const RARELY = { pollIntervalMs: 60_000 };
 
   beforeEach(() => {
     events = [];
@@ -63,247 +70,279 @@ describe('KasaNetwork', () => {
   });
   afterEach(async () => {
     network?.stop();
-    await Promise.all(stubs.splice(0).map(stub => stub.close()));
+    await Promise.all(fakes.splice(0).map(fake => fake.close()));
   });
 
-  it('lists devices and outlets, without their location', async () => {
+  it('lists devices with their outlets, without their location', async () => {
     const plug = await add(sysinfo('31'));
     const strip = await add(stripSysinfo('32', 2));
-    const kasa = start([plug, strip]);
-    const devices = await kasa.listDevices();
-    expect(devices.map(({ type, name }) => [type, name])).toEqual([
-      ['plug', 'Device 31'],
-      ['power-strip', 'Device 32'],
-      ['outlet', 'Outlet 32-1'],
-      ['outlet', 'Outlet 32-2'],
-    ]);
-    expect(devices[3]).toMatchObject({
-      stripId: idOf(strip),
-      outlet: 2,
-      model: 'HS300',
-      protected: false,
-    });
-    expect(kasa.listHosts()[0]).toMatchObject({
-      connection: 'connected',
-      deviceId: idOf(plug),
+    await start([source('31', plug), source('32', strip)]);
+    expect(get('31')).toEqual({
+      entityRef: refOf('31'),
+      name: 'Entity 31',
+      type: 'plug',
+      model: 'HS103',
+      firmware: '1.0.3 Build 1',
+      hardware: '5.0',
       signalDbm: -50,
+      on: false,
+      protected: false,
+      reachable: true,
+      lastSeenAt: expect.any(String),
     });
-    const all = JSON.stringify([devices, kasa.listHosts(), events, logs]);
+    expect(get('32').outlets).toEqual([
+      { outlet: 1, name: 'Outlet 32-1', on: false, protected: false },
+      { outlet: 2, name: 'Outlet 32-2', on: false, protected: false },
+    ]);
+    const all = JSON.stringify([network!.listDevices(), events, logs]);
     expect(all).not.toContain(String(LATITUDE));
   });
 
   it('follows changes made elsewhere, over one connection', async () => {
     const plug = await add(sysinfo('31'));
-    const kasa = start([plug]);
-    await kasa.listDevices();
+    await start([source('31', plug)]);
     events = [];
-    plug.info = { ...plug.info, relay_state: 1 };
+    plug.set({ on: true });
     await waitFor(() =>
-      expect(events).toEqual([{ type: 'state', deviceIds: [idOf(plug)] }]),
+      expect(events).toEqual([{ entityRefs: [refOf('31')] }]),
     );
-    expect(await kasa.getState(idOf(plug))).toEqual({
-      on: true,
-      reachable: true,
-    });
-    plug.info = { ...plug.info, alias: 'New name', rssi: -70 };
-    await waitFor(() => expect(events[1]).toEqual({ type: 'devices' }));
-    expect(events).toHaveLength(2);
+    expect(get('31').on).toBe(true);
+    plug.info.rssi = -70;
+    await waitFor(() => expect(get('31').signalDbm).toBe(-70));
+    expect(events).toHaveLength(1);
     expect(plug.connections).toBe(1);
+  });
+
+  it('follows what devices there are', async () => {
+    const a = await add(sysinfo('31'));
+    const b = await add(sysinfo('32'));
+    const kasa = await start([source('31', a)]);
+    events = [];
+    kasa.setDevices([source('31', a, { name: 'Lamp' }), source('32', b)]);
+    await waitFor(() => expect(get('32').reachable).toBe(true));
+    expect(get('31')).toMatchObject({ name: 'Lamp', reachable: true });
+    // It isn't connected to again.
+    expect(a.connections).toBe(1);
+    expect(events[0].entityRefs).toEqual([refOf('31'), refOf('32')]);
+    events = [];
+    kasa.setDevices([source('32', b)]);
+    expect(events).toEqual([{ entityRefs: [refOf('31')] }]);
+    expect(kasa.listDevices()).toHaveLength(1);
+    await expect(kasa.setState(refOf('31'), { on: true })).rejects.toThrow(
+      /There is no Kasa device/,
+    );
   });
 
   it('switches a plug, one outlet and a whole strip', async () => {
     const plug = await add(sysinfo('31'));
     const strip = await add(stripSysinfo('32'));
-    const kasa = start([plug, strip]);
-    await kasa.listDevices();
-    expect(await kasa.setState(idOf(plug), { on: true })).toEqual({
+    const kasa = await start([source('31', plug), source('32', strip)]);
+    const states = () => strip.info.children.map((c: any) => c.state);
+    expect(await kasa.setState(refOf('31'), { on: true })).toMatchObject({
       on: true,
       reachable: true,
     });
-    const second = `${idOf(strip)}01`;
-    await kasa.setState(second, { on: true });
-    expect(strip.info.children.map((c: any) => c.state)).toEqual([0, 1, 0]);
-    expect(await kasa.getState(idOf(strip))).toMatchObject({ on: true });
+    await kasa.setState(refOf('32'), { on: true, outlet: 2 });
+    expect(states()).toEqual([0, 1, 0]);
+    expect(get('32').on).toBe(true);
     // The one that is on already gets no command.
     strip.commands.length = 0;
-    await kasa.setState(idOf(strip), { on: true });
-    expect(strip.info.children.map((c: any) => c.state)).toEqual([1, 1, 1]);
+    await kasa.setState(refOf('32'), { on: true });
+    expect(states()).toEqual([1, 1, 1]);
     expect(strip.commands).toHaveLength(2);
+    for (const [id, outlet] of [
+      ['31', 1],
+      ['32', 4],
+    ] as const) {
+      await expect(
+        kasa.setState(refOf(id), { on: true, outlet }),
+      ).rejects.toThrow(`Entity ${id} has no outlet ${outlet}`);
+    }
   });
 
   it('dims, and turns on at the new brightness', async () => {
     const dimmer = await add(sysinfo('31', { brightness: 80 }));
     const plug = await add(sysinfo('32'));
-    const kasa = start([dimmer, plug]);
-    await kasa.listDevices();
-    expect(await kasa.setState(idOf(dimmer), { brightness: 20 })).toEqual({
+    const kasa = await start([source('31', dimmer), source('32', plug)]);
+    expect(await kasa.setState(refOf('31'), { brightness: 20 })).toMatchObject({
       on: true,
       brightness: 20,
-      reachable: true,
     });
     expect(dimmer.commands).toEqual([
       { 'smartlife.iot.dimmer': { set_brightness: { brightness: 20 } } },
       { system: { set_relay_state: { state: 1 } } },
     ]);
-    await expect(kasa.setState(idOf(plug), { brightness: 20 })).rejects.toThrow(
-      'Kasa Device 32 does not support brightness',
-    );
+    await expect(
+      kasa.setState(refOf('32'), { brightness: 20 }),
+    ).rejects.toThrow('Kasa Entity 32 does not support brightness');
   });
 
-  it('merges changes that are waiting', async () => {
+  it('merges changes that are waiting, for the same outlet', async () => {
     const dimmer = await add(sysinfo('31', { brightness: 80, relay_state: 1 }));
-    const kasa = start([dimmer], { pollIntervalMs: 5_000 });
-    await kasa.listDevices();
-    await Promise.all(
-      [10, 20, 30, 40].map(brightness =>
-        kasa.setState(idOf(dimmer), { brightness }),
-      ),
+    const strip = await add(stripSysinfo('32'));
+    const kasa = await start(
+      [source('31', dimmer), source('32', strip)],
+      RARELY,
     );
+    await Promise.all([
+      ...[10, 20, 30, 40].map(brightness =>
+        kasa.setState(refOf('31'), { brightness }),
+      ),
+      ...[1, 2].map(outlet => kasa.setState(refOf('32'), { on: true, outlet })),
+    ]);
     expect(dimmer.info.brightness).toBe(40);
     expect(dimmer.commands).toHaveLength(1);
+    expect(strip.commands).toHaveLength(2);
   });
 
   describe('protection', () => {
-    const mac = (end: string, outlet?: number) => ({
-      macAddress: `00:00:5e:00:53:${end}`,
-      ...(outlet && { outlet }),
-    });
+    const on = { on: true };
+    const refused = { name: 'NotAllowedError' };
 
     it('refuses a device, or an outlet and with it the strip', async () => {
       const plug = await add(sysinfo('31'));
       const strip = await add(stripSysinfo('32'));
-      const kasa = start([plug, strip], {
-        protections: [mac('31'), mac('32', 2)],
-      });
-      const devices = await kasa.listDevices();
-      expect(devices.map(device => device.protected)).toEqual([
-        true, // the plug
-        true, // the strip
+      const kasa = await start([
+        source('31', plug, { protected: true }),
+        source('32', strip, { protected: [2] }),
+      ]);
+      expect(get('31').protected).toBe(true);
+      expect(get('32').protected).toBe(true);
+      expect(get('32').outlets!.map(o => o.protected)).toEqual([
         false,
         true,
         false,
       ]);
-      for (const id of [idOf(plug), idOf(strip), `${idOf(strip)}01`]) {
-        await expect(kasa.setState(id, { on: true })).rejects.toMatchObject({
-          name: 'NotAllowedError',
-        });
+      for (const [id, change] of [
+        ['31', on],
+        ['32', on],
+        ['32', { on: true, outlet: 2 }],
+      ] as const) {
+        await expect(kasa.setState(refOf(id), change)).rejects.toMatchObject(
+          refused,
+        );
       }
       expect([...plug.commands, ...strip.commands]).toEqual([]);
-      await kasa.setState(`${idOf(strip)}00`, { on: true });
+      await kasa.setState(refOf('32'), { on: true, outlet: 1 });
       expect(strip.commands).toHaveLength(1);
     });
 
     it('covers the whole strip for an outlet that it lacks', async () => {
       const strip = await add(stripSysinfo('32'));
-      const kasa = start([strip], { protections: [mac('32', 7)] });
-      await kasa.listDevices();
+      const kasa = await start([source('32', strip, { protected: [7] })]);
       await expect(
-        kasa.setState(`${idOf(strip)}00`, { on: true }),
-      ).rejects.toThrow(/protected/);
-      const warnings = logs.filter(log => log.includes('has outlet 7'));
-      expect(warnings).toHaveLength(1);
+        kasa.setState(refOf('32'), { on: true, outlet: 1 }),
+      ).rejects.toMatchObject(refused);
+      expect(logs.filter(log => log.includes('outlets to protect'))).toEqual([
+        expect.stringContaining('7'),
+      ]);
     });
 
-    it('covers a device without a MAC address', async () => {
-      const plug = await add(sysinfo('31', { mac: undefined }));
-      const kasa = start([plug], { protections: [mac('99')] });
-      await kasa.listDevices();
-      await expect(kasa.setState(idOf(plug), { on: true })).rejects.toThrow(
-        /protected/,
+    it('covers a plug that is said to have outlets', async () => {
+      const plug = await add(sysinfo('31'));
+      const kasa = await start([source('31', plug, { protected: [1] })]);
+      await expect(kasa.setState(refOf('31'), on)).rejects.toMatchObject(
+        refused,
       );
-      expect(logs.join()).toContain('no Kasa device in kasa.hosts has that');
     });
 
-    it('follows a device to another address, as commands do', async () => {
-      const a = await add(sysinfo('31'));
-      const b = await add(sysinfo('32'));
-      const kasa = start([a, b], {
-        protections: [mac('31')],
-        pollIntervalMs: 5_000,
-      });
-      await kasa.listDevices();
-      const [freezer, lamp] = [idOf(a), idOf(b)];
-      // Nothing has noticed yet when the commands come.
-      [a.info, b.info] = [b.info, a.info];
-      await kasa.setState(lamp, { on: true });
-      expect(a.info).toMatchObject({ deviceId: lamp, relay_state: 1 });
-      expect(b.commands).toEqual([]);
-      await expect(kasa.setState(freezer, { on: true })).rejects.toThrow(
-        /protected/,
+    it('holds for a device that never answered', async () => {
+      const kasa = await start(
+        [
+          source('31', undefined, { protected: true }),
+          source('32', undefined, { protected: [2] }),
+        ],
+        { reachable: 0 },
       );
-      expect(await kasa.listDevices()).toHaveLength(2);
+      for (const id of ['31', '32']) {
+        await expect(kasa.setState(refOf(id), on)).rejects.toMatchObject(
+          refused,
+        );
+      }
+    });
+
+    it('holds from when it is set, also for a change that waits', async () => {
+      const plug = await add(sysinfo('31'));
+      const kasa = await start([source('31', plug)], RARELY);
+      const waiting = kasa.setState(refOf('31'), on);
+      kasa.setDevices([source('31', plug, { protected: true })]);
+      await expect(waiting).rejects.toMatchObject(refused);
+      expect(plug.commands).toEqual([]);
     });
   });
 
-  it('does not lose a device while addresses are swapped', async () => {
+  it('never uses another device at the same address', async () => {
+    const plug = await add(sysinfo('31'));
+    const kasa = await start([source('31', plug)], RARELY);
+    const { info } = plug;
+    for (const other of [sysinfo('32'), { ...info, mac: undefined }]) {
+      plug.info = other;
+      await expect(
+        kasa.setState(refOf('31'), { on: true }),
+      ).rejects.toMatchObject({
+        name: 'ServiceUnavailableError',
+        message: expect.stringMatching(/another Kasa device|its MAC address/),
+      });
+    }
+    expect(plug.commands).toEqual([]);
+    expect(get('31')).toMatchObject({ reachable: false, on: false });
+  });
+
+  it('follows devices that swap addresses', async () => {
     const a = await add(sysinfo('31'));
     const b = await add(sysinfo('32'));
-    const kasa = start([a, b], { pollIntervalMs: 200 });
-    await kasa.listDevices();
-    const counts: number[] = [];
-    jest.spyOn(events, 'push').mockImplementation(() => {
-      kasa.listDevices().then(devices => counts.push(devices.length));
-      return 0;
-    });
-    [a.info, b.info] = [b.info, { ...a.info, relay_state: 1 }];
-    await waitFor(async () =>
-      expect(await kasa.getState(idOf(b))).toMatchObject({ on: true }),
-    );
-    await waitFor(() => expect(counts).not.toEqual([]));
-    expect(new Set(counts)).toEqual(new Set([2]));
+    const kasa = await start([source('31', a), source('32', b)], RARELY);
+    [a.info, b.info] = [b.info, a.info];
+    kasa.setDevices([source('31', b), source('32', a)]);
+    await kasa.setState(refOf('31'), { on: true });
+    expect(b.info).toMatchObject({ alias: 'Device 31', relay_state: 1 });
+    expect(a.commands).toEqual([]);
+    await waitFor(() => expect(get('32').reachable).toBe(true));
   });
 
-  it('never switches another device at the same address', async () => {
+  it('connects at once when an address is found, and then keeps it', async () => {
     const plug = await add(sysinfo('31'));
-    const kasa = start([plug], { pollIntervalMs: 5_000 });
-    await kasa.listDevices();
-    const id = idOf(plug);
-    plug.info = sysinfo('32');
-    await expect(kasa.setState(id, { on: true })).rejects.toMatchObject({
-      name: 'ServiceUnavailableError',
-    });
-    expect(plug.commands).toEqual([]);
+    const kasa = await start([source('31')], { ...RARELY, reachable: 0 });
+    await waitFor(() =>
+      expect(logs).toEqual([
+        'Kasa Entity 31 is offline: its address is not known',
+      ]),
+    );
+    kasa.setDevices([source('31', plug)]);
+    await waitFor(() => expect(get('31').reachable).toBe(true));
+    kasa.setDevices([source('31')]);
+    await kasa.setState(refOf('31'), { on: true });
+    expect(plug.info.relay_state).toBe(1);
   });
 
   it('keeps an offline device as it was, and finds it again', async () => {
     const plug = await add(sysinfo('31', { relay_state: 1 }));
-    const kasa = start([plug]);
-    await kasa.listDevices();
+    const kasa = await start([source('31', plug)]);
     await plug.close();
-    await waitFor(async () =>
-      expect(await kasa.getState(idOf(plug))).toEqual({
-        on: true,
-        reachable: false,
-      }),
+    await waitFor(() =>
+      expect(get('31')).toMatchObject({ on: true, reachable: false }),
     );
-    expect(await kasa.listDevices()).toHaveLength(1);
-    expect(kasa.listHosts()[0]).toMatchObject({
-      connection: 'offline',
-      error: expect.stringContaining('may need a TP-Link login'),
-      lastSeenAt: expect.any(String),
-    });
+    expect(get('31').lastSeenAt).toBeDefined();
+    expect(get('31').signalDbm).toBeUndefined();
     await expect(
-      kasa.setState(idOf(plug), { on: false }),
+      kasa.setState(refOf('31'), { on: false }),
     ).rejects.toMatchObject({ name: 'ServiceUnavailableError' });
     // It is logged once, not at each attempt.
-    expect(logs.filter(log => log.includes('offline'))).toHaveLength(1);
+    expect(logs.filter(log => log.includes('offline'))).toEqual([
+      expect.stringContaining('may need a TP-Link login'),
+    ]);
     await plug.listen();
-    await waitFor(async () =>
-      expect(await kasa.getState(idOf(plug))).toMatchObject({
-        reachable: true,
-      }),
-    );
+    await waitFor(() => expect(get('31').reachable).toBe(true));
   });
 
   it('does not notice a dropped connection', async () => {
     const plug = await add(sysinfo('31'));
-    const kasa = start([plug], { pollIntervalMs: 5_000 });
-    await kasa.listDevices();
+    const kasa = await start([source('31', plug)], RARELY);
     events = [];
     plug.dropConnections();
-    await kasa.setState(idOf(plug), { on: true });
+    await kasa.setState(refOf('31'), { on: true });
     expect(plug.connections).toBe(2);
-    expect(events).toEqual([{ type: 'state', deviceIds: [idOf(plug)] }]);
+    expect(events).toEqual([{ entityRefs: [refOf('31')] }]);
   });
 
   describe('when the answer to a command is lost', () => {
@@ -312,8 +351,7 @@ describe('KasaNetwork', () => {
       ['does not send it again if it did not', false],
     ])('%s', async (_, works) => {
       const plug = await add(sysinfo('31'));
-      const kasa = start([plug], { pollIntervalMs: 5_000 });
-      await kasa.listDevices();
+      const kasa = await start([source('31', plug)], RARELY);
       let sent = 0;
       plug.onRequest = (request, socket) => {
         if (!request.system.set_relay_state) return undefined;
@@ -322,7 +360,7 @@ describe('KasaNetwork', () => {
         socket.destroy();
         return 'ignore';
       };
-      const outcome = await kasa.setState(idOf(plug), { on: true }).then(
+      const outcome = await kasa.setState(refOf('31'), { on: true }).then(
         ({ on }) => (on ? 'on' : 'off'),
         (error: Error) => error.message,
       );
@@ -333,58 +371,47 @@ describe('KasaNetwork', () => {
 
   it('says so when the device refuses', async () => {
     const plug = await add(sysinfo('31'));
-    const kasa = start([plug]);
-    await kasa.listDevices();
+    const kasa = await start([source('31', plug)]);
     plug.onRequest = request =>
       request.system.set_relay_state && {
         raw: '{"system":{"set_relay_state":{"err_code":-3}}}',
       };
-    await expect(kasa.setState(idOf(plug), { on: true })).rejects.toMatchObject(
-      { name: 'KasaCommandError', message: expect.stringContaining('-3') },
-    );
-    expect(await kasa.getState(idOf(plug))).toMatchObject({ on: false });
+    await expect(
+      kasa.setState(refOf('31'), { on: true }),
+    ).rejects.toMatchObject({
+      name: 'KasaCommandError',
+      message: expect.stringContaining('-3'),
+    });
+    expect(get('31').on).toBe(false);
   });
 
   it('does not wait for a device that hangs', async () => {
     const hanging = await add(sysinfo('31'));
     hanging.onRequest = () => 'ignore';
     const plug = await add(sysinfo('32'));
-    const kasa = start([hanging, plug], { timeoutMs: 400 });
-    await waitFor(() => expect(plug.connections).toBe(1));
-    const begin = performance.now();
-    await kasa.setState(idOf(plug), { on: true });
-    expect(performance.now() - begin).toBeLessThan(200);
-    await expect(kasa.getState('nope')).rejects.toMatchObject({
-      name: 'ServiceUnavailableError',
+    const kasa = await start([source('31', hanging), source('32', plug)], {
+      reachable: 1,
+      timeoutMs: 500,
     });
-    await waitFor(() =>
-      expect(kasa.listHosts()[0].error).toBe('it does not answer'),
-    );
+    const begin = performance.now();
+    await kasa.setState(refOf('32'), { on: true });
+    expect(performance.now() - begin).toBeLessThan(300);
+    await waitFor(() => expect(logs.join()).toContain('it does not answer'));
   });
 
   it('does not repeat an answer that is not valid', async () => {
     const plug = await add(sysinfo('31'));
     plug.onRequest = () => ({ raw: `{"latitude_i":${LATITUDE},` });
-    const kasa = start([plug]);
+    await start([source('31', plug)], { reachable: 0 });
     await waitFor(() =>
-      expect(kasa.listHosts()[0].error).toBe('its answer is not valid'),
+      expect(logs.join()).toContain('its answer is not valid'),
     );
     expect(logs.join()).not.toContain(String(LATITUDE));
   });
 
-  it('does nothing without devices', async () => {
-    const kasa = start([]);
-    expect(await kasa.listDevices()).toEqual([]);
-    expect(kasa.listHosts()).toEqual([]);
-    await expect(kasa.getState('nope')).rejects.toMatchObject({
-      name: 'NotFoundError',
-    });
-  });
-
   it('stops asking', async () => {
     const plug = await add(sysinfo('31'));
-    const kasa = start([plug]);
-    await kasa.listDevices();
+    const kasa = await start([source('31', plug)]);
     kasa.stop();
     await plug.close();
     const { connections } = plug;

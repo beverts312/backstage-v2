@@ -1,36 +1,22 @@
 import { Entity } from '@backstage/catalog-model';
-import { KasaDeviceType } from './types';
-
-/** Kasa's ID of the device or outlet that an entity stands for. @public */
-export const KASA_DEVICE_ID_ANNOTATION = 'kasa.beverts312.io/device-id';
-
-/** The model of the device, such as `HS220`. @public */
-export const KASA_MODEL_ANNOTATION = 'kasa.beverts312.io/model';
-
-/** The `spec.type` of the entity for each type of device. @public */
-export const KASA_ENTITY_TYPES: Readonly<Record<KasaDeviceType, string>> = {
-  plug: 'kasa-plug',
-  'power-strip': 'kasa-power-strip',
-  outlet: 'kasa-outlet',
-  switch: 'kasa-switch',
-  dimmer: 'kasa-dimmer',
-};
 
 /**
- * The device ID of the Kasa device or outlet that an entity stands for, if its
- * annotation says so.
+ * With the value `true`, the entity is a Kasa device. It also needs its MAC
+ * address, in `ubiquiti.beverts312.io/client-mac`.
  *
  * @public
  */
-export function getKasaDeviceId(entity: Entity): string | undefined {
-  return entity.metadata.annotations?.[KASA_DEVICE_ID_ANNOTATION] || undefined;
-}
+export const KASA_DEVICE_ANNOTATION = 'kasa.beverts312.io/device';
 
-/** Whether an entity is a Kasa device or outlet. @public */
+/**
+ * What must never be switched: `true` for the device, or the numbers of outlets
+ * of a strip, such as `1,3`.
+ *
+ * @public
+ */
+export const KASA_PROTECTED_ANNOTATION = 'kasa.beverts312.io/protected';
+
+/** Whether an entity says that it is a Kasa device. @public */
 export function isKasaDevice(entity: Entity): boolean {
-  return (
-    entity.kind.toLocaleLowerCase('en-US') === 'resource' &&
-    Object.values(KASA_ENTITY_TYPES).includes(String(entity.spec?.type)) &&
-    getKasaDeviceId(entity) !== undefined
-  );
+  return entity.metadata.annotations?.[KASA_DEVICE_ANNOTATION] === 'true';
 }

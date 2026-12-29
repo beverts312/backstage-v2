@@ -1,3 +1,4 @@
+import { KasaDeviceSource } from '../types';
 import { FakeKasaDevice } from './FakeKasaDevice';
 import { stripSysinfo, sysinfo } from './sysinfo';
 
@@ -21,23 +22,19 @@ const createInfos = () => ({
   offline: sysinfo('35', { alias: 'Garage fan', model: 'HS105(US)' }),
 });
 
-/** The name of a device of `FakeKasa`. @public */
+/** The name of a device of `FakeKasa` that runs. @public */
 export type FakeKasaName = keyof ReturnType<typeof createInfos>;
 
-const ids = createInfos();
+const NAMES = [...Object.keys(createInfos()), 'login'] as Array<
+  FakeKasaName | 'login'
+>;
 
-/** The device IDs of `FakeKasa`, and what config protects. @public */
-export const FAKE_KASA = {
-  plug: ids.plug.deviceId as string,
-  strip: ids.strip.deviceId as string,
-  /** The outlets of the strip. The third is the protected one. */
-  outlets: ids.strip.children.map(({ id }: { id: string }) => id) as string[],
-  switch: ids.switch.deviceId as string,
-  dimmer: ids.dimmer.deviceId as string,
-  offline: ids.offline.deviceId as string,
-  /** For `kasa.protected`: the third outlet of the strip. */
-  protected: ['00:00:5e:00:53:32/3'],
-} as const;
+const refOf = (name: string) => `resource:default/example-kasa-${name}`;
+
+/** The entity refs of the devices of `FakeKasa`. @public */
+export const FAKE_KASA = Object.fromEntries(
+  NAMES.map(name => [name, refOf(name)]),
+) as Readonly<Record<FakeKasaName | 'login', string>>;
 
 /**
  * Nothing listens at this port, so it refuses connections. So do devices whose
@@ -55,44 +52,37 @@ const NEEDS_LOGIN = '127.0.0.1:1';
 export class FakeKasa {
   private constructor(readonly devices: Record<FakeKasaName, FakeKasaDevice>) {}
 
-  /** `ports` are for the devices in the order above. Default: free ones. */
-  static async start(options: { ports?: number[] } = {}): Promise<FakeKasa> {
-    const infos = Object.entries(createInfos());
-    const results = await Promise.allSettled(
-      infos.map(([, info], i) =>
-        FakeKasaDevice.start(info, options.ports?.[i]),
-      ),
-    );
-    const failed = results.find(
-      (result): result is PromiseRejectedResult => result.status === 'rejected',
-    );
-    if (failed) {
-      await Promise.all(
-        results.map(result =>
-          result.status === 'fulfilled' ? result.value.close() : undefined,
-        ),
-      );
-      throw failed.reason;
-    }
+  static async start(): Promise<FakeKasa> {
     const devices = Object.fromEntries(
-      results.map((result, i) => [
-        infos[i][0],
-        (result as PromiseFulfilledResult<FakeKasaDevice>).value,
-      ]),
+      await Promise.all(
+        Object.entries(createInfos()).map(async ([name, info]) => [
+          name,
+          await FakeKasaDevice.start(info),
+        ]),
+      ),
     ) as Record<FakeKasaName, FakeKasaDevice>;
     devices.offline.set({ online: false });
     return new FakeKasa(devices);
   }
 
-  /** What to put under `kasa` in config. */
-  get config(): { hosts: string[]; protected: string[] } {
-    return {
-      hosts: [
-        ...Object.values(this.devices).map(({ host }) => host),
-        NEEDS_LOGIN,
-      ],
-      protected: [...FAKE_KASA.protected],
-    };
+  /** For `setDevices`. The third outlet of the strip is protected. */
+  get sources(): KasaDeviceSource[] {
+    return [
+      ...Object.entries(this.devices).map(([name, { host, info }]) => ({
+        entityRef: refOf(name),
+        name: info.alias as string,
+        macAddress: String(info.mac).toLowerCase(),
+        host,
+        protected: name === 'strip' && [3],
+      })),
+      {
+        entityRef: FAKE_KASA.login,
+        name: 'Hallway lamp',
+        macAddress: '00:00:5e:00:53:36',
+        host: NEEDS_LOGIN,
+        protected: false,
+      },
+    ];
   }
 
   async close(): Promise<void> {

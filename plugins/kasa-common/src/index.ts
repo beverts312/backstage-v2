@@ -5,11 +5,9 @@
  */
 export { KASA_PLUGIN_ID } from './constants';
 export {
-  getKasaDeviceId,
   isKasaDevice,
-  KASA_DEVICE_ID_ANNOTATION,
-  KASA_ENTITY_TYPES,
-  KASA_MODEL_ANNOTATION,
+  KASA_DEVICE_ANNOTATION,
+  KASA_PROTECTED_ANNOTATION,
 } from './entity';
 export {
   kasaPermissions,
@@ -21,6 +19,6 @@ export type {
   KasaDevice,
   KasaDeviceType,
   KasaEvent,
-  KasaState,
+  KasaOutlet,
   KasaStateChange,
 } from './types';

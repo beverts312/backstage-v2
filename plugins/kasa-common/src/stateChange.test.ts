@@ -7,10 +7,16 @@ describe('normalizeKasaStateChange', () => {
       brightness: 40,
     });
     expect(normalizeKasaStateChange({ on: false })).toEqual({ on: false });
+    expect(normalizeKasaStateChange({ on: true, outlet: 2 })).toEqual({
+      on: true,
+      outlet: 2,
+    });
   });
 
   it.each([
     [{}, /Nothing to change/],
+    [{ outlet: 1 }, /Nothing to change/],
+    [{ on: true, outlet: 0 }, /outlet must be/],
     [{ on: 'yes' }, /on must be true or false/],
     [{ brightness: 0 }, /from 1 to 100/],
     [{ brightness: 101 }, /from 1 to 100/],

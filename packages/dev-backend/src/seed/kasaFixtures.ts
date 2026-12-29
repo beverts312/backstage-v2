@@ -6,7 +6,9 @@ import {
   FakeKasa,
   FakeKasaChange,
 } from '@beverts312/backstage-plugin-kasa-node/testUtils';
+import { FAKE_UNIFI } from '@beverts312/backstage-plugin-ubiquiti-node/testUtils';
 import express from 'express';
+import { fakeUnifiConsole } from './unifiFixtures';
 
 const IS_VALID: Record<string, (value: unknown) => boolean> = {
   on: value => typeof value === 'boolean',
@@ -50,37 +52,34 @@ export function createKasaFixturesRouter({
 }
 
 /**
- * Runs fake Kasa devices at the first ports in `kasa.hosts`, so the Kasa
- * plugins need no hardware. They can be changed at `/fixtures/kasa`.
+ * Runs fake Kasa devices, so the Kasa plugins need no hardware. They are clients
+ * of the Cabin site of the fake UniFi console, and in examples/kasa.yaml. They
+ * can be changed at `/fixtures/kasa`.
  */
 export const kasaFixturesPlugin = createBackendPlugin({
   pluginId: 'kasa-fixtures',
   register(env) {
     env.registerInit({
       deps: {
-        config: coreServices.rootConfig,
         lifecycle: coreServices.rootLifecycle,
-        logger: coreServices.logger,
         rootHttpRouter: coreServices.rootHttpRouter,
       },
-      async init({ config, lifecycle, logger, rootHttpRouter }) {
-        const hosts = config.getStringArray('kasa.hosts');
-        let fake: FakeKasa;
-        try {
-          fake = await FakeKasa.start({
-            ports: hosts.map(host => Number(host.split(':')[1])),
-          });
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') {
-            throw error;
-          }
-          // The e2e tests run several of these backends at the same time.
-          logger.warn(
-            'Using the fake Kasa devices of another dev-backend, as the ports in kasa.hosts are taken',
-          );
-          return;
-        }
+      async init({ lifecycle, rootHttpRouter }) {
+        const fake = await FakeKasa.start();
         lifecycle.addShutdownHook(() => fake.close());
+        for (const { entityRef, host, macAddress, name } of fake.sources) {
+          fakeUnifiConsole.connectClient(FAKE_UNIFI.cabin, {
+            id: entityRef,
+            type: 'WIRELESS',
+            name,
+            connectedAt: '2026-01-02T03:04:05Z',
+            // With a port, which a real console never gives.
+            ipAddress: host,
+            access: { type: 'DEFAULT' },
+            macAddress,
+            uplinkDeviceId: FAKE_UNIFI.cabinRouter,
+          });
+        }
         rootHttpRouter.use('/fixtures/kasa', createKasaFixturesRouter(fake));
       },
     });
