@@ -1,0 +1,25 @@
+# @beverts312/backstage-plugin-media-node
+
+## 0.1.0
+
+### Minor Changes
+
+- [#470](https://github.com/beverts312/backstage-v2/pull/470) [`487f11e`](https://github.com/beverts312/backstage-v2/commit/487f11e0bb8b2d8a73d5dcf6dc0f1bda9bcd2925) Thanks [@beverts312](https://github.com/beverts312)! - `put` in `s3-node`, `gcs-node` and `media-node` has `ifMatch`, to only write over the version
+  that you read, also for a stream. `catalog-repo-node` has `createBlobCache`.
+
+- [#470](https://github.com/beverts312/backstage-v2/pull/470) [`487f11e`](https://github.com/beverts312/backstage-v2/commit/487f11e0bb8b2d8a73d5dcf6dc0f1bda9bcd2925) Thanks [@beverts312](https://github.com/beverts312)! - S3 and Google Cloud Storage buckets in the catalog can be media stores, with `spec.media` on
+  their entities. `media.buckets.locations` says from where such entities may come.
+
+- [#441](https://github.com/beverts312/backstage-v2/pull/441) [`985e8e0`](https://github.com/beverts312/backstage-v2/commit/985e8e0d03f25c9a08ed84148811bf6bfedafc59) Thanks [@beverts312](https://github.com/beverts312)! - Add stores for the files of media assets: buckets in S3, Wasabi and Google Cloud
+  Storage, and mounted folders. Plugins read, write and list all of them the same way
+  through `mediaStoresServiceRef`, and `media.stores` in the app config lists them.
+
+### Patch Changes
+
+- Updated dependencies [[`487f11e`](https://github.com/beverts312/backstage-v2/commit/487f11e0bb8b2d8a73d5dcf6dc0f1bda9bcd2925), [`8d92466`](https://github.com/beverts312/backstage-v2/commit/8d924663a0c5a76ef63d5f37d0a8a9c7730c1578), [`bab9933`](https://github.com/beverts312/backstage-v2/commit/bab9933c065d03fb4fe30156607c0b1664631a87), [`4a0f4b8`](https://github.com/beverts312/backstage-v2/commit/4a0f4b8966bd74c735dc5a55e996c30aeff46142), [`2064f85`](https://github.com/beverts312/backstage-v2/commit/2064f85581c74407039fa37cdac410d331c06f0a), [`306936f`](https://github.com/beverts312/backstage-v2/commit/306936ffb1166ea816b4d14488df51522728e0b5), [`6887530`](https://github.com/beverts312/backstage-v2/commit/6887530e1708fa0ed415eca7a0d2d33125eccbd2), [`c1036cb`](https://github.com/beverts312/backstage-v2/commit/c1036cb4197dc3b49ccc8e32ed8756e3d4fcee7a), [`35bee49`](https://github.com/beverts312/backstage-v2/commit/35bee49e6ad3210d8fae585c58fea8aa9f2a47ca), [`58a62de`](https://github.com/beverts312/backstage-v2/commit/58a62dee5e101bf0b7b1270ce238c7f85617be13), [`35bee49`](https://github.com/beverts312/backstage-v2/commit/35bee49e6ad3210d8fae585c58fea8aa9f2a47ca), [`9ecfcfa`](https://github.com/beverts312/backstage-v2/commit/9ecfcfa369d29908f25235f0369d0733f23b574c), [`280fb9a`](https://github.com/beverts312/backstage-v2/commit/280fb9a120a09e545566a3d9b71067c899fed9fd), [`aab5018`](https://github.com/beverts312/backstage-v2/commit/aab501822066cbd3d76f1a97c3587e1144eb2492), [`ec6e592`](https://github.com/beverts312/backstage-v2/commit/ec6e592316b07c5a2622f4215c84b1579c87e661), [`d843f2f`](https://github.com/beverts312/backstage-v2/commit/d843f2fcd857c72f57e1948a5f72bdf8bcaddff0), [`6e4e91c`](https://github.com/beverts312/backstage-v2/commit/6e4e91c90d2f5f4de0cacc244b865fce4480e95b), [`6e4e91c`](https://github.com/beverts312/backstage-v2/commit/6e4e91c90d2f5f4de0cacc244b865fce4480e95b), [`6e4e91c`](https://github.com/beverts312/backstage-v2/commit/6e4e91c90d2f5f4de0cacc244b865fce4480e95b), [`72f1ad3`](https://github.com/beverts312/backstage-v2/commit/72f1ad32c725de1f620c4d38562da204ddf776a2), [`72f1ad3`](https://github.com/beverts312/backstage-v2/commit/72f1ad32c725de1f620c4d38562da204ddf776a2)]:
+  - @beverts312/backstage-plugin-s3-node@0.2.0
+  - @beverts312/backstage-plugin-gcs-node@0.2.0
+  - @beverts312/backstage-plugin-cloud-resources-common@0.3.0
+  - @beverts312/backstage-plugin-media-common@0.1.0
+  - @beverts312/backstage-plugin-storage-common@0.1.0
+  - @beverts312/backstage-plugin-storage-node@0.1.0

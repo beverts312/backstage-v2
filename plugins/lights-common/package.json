@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-lights-common",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "Light state, changes and validation, shared by light plugins",
   "main": "src/index.ts",

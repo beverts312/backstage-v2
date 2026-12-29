@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-sensors-node",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "The contract for backend modules that add sensors to the sensors plugin",
   "main": "src/index.ts",

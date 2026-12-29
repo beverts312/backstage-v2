@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-s3-node",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "Apache-2.0",
   "description": "Node library for backend plugins that read and write Amazon S3 buckets",
   "main": "src/index.ts",

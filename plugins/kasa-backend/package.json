@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-kasa-backend",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "Backend for the Kasa plugin: an API to read and switch TP-Link Kasa devices, and live updates",
   "main": "src/index.ts",

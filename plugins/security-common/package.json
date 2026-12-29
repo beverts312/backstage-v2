@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-security-common",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "Permissions and API client for the Security plugin",
   "main": "src/index.ts",

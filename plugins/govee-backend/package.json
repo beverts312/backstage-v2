@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-govee-backend",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "Backend for the Govee plugin: an API to read and control lights, and live updates",
   "main": "src/index.ts",
