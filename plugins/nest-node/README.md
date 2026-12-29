@@ -6,6 +6,7 @@ config. All plugins share what is known about them.
 
 It uses Google's official Smart Device Management API. That has no individual
 Nest Temperature Sensors: a thermostat only reports the one that is active.
+[docs/sensors.md](docs/sensors.md) says why the unofficial ways aren't used.
 
 ## Using it
 
