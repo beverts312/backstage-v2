@@ -20,7 +20,7 @@ export function canPlay({ mimeType }: MediaFile): boolean {
   if (mimeType.startsWith('image/')) {
     return IMAGES.includes(mimeType);
   }
-  // It answers for audio too.
+  // This element answers for audio too.
   return document.createElement('video').canPlayType(mimeType) !== '';
 }
 
@@ -30,4 +30,12 @@ export function isVersion(
   { mimeType, role }: MediaFile,
 ): boolean {
   return role !== 'thumbnail' && mimeType.startsWith(`${type}/`);
+}
+
+/** The place in `spec.files` of the picture for cards, if there is one. */
+export function findThumbnail({ files }: MediaAssetSpec): number | undefined {
+  const index = files.findIndex(
+    file => file.role === 'thumbnail' && canPlay(file),
+  );
+  return index === -1 ? undefined : index;
 }

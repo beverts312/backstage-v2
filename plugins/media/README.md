@@ -1,7 +1,7 @@
 # @beverts312/backstage-plugin-media
 
-Plays audio and video and shows images on the pages of
-[media assets](../media-common/README.md) in the Backstage catalog.
+A page to browse the [media assets](../media-common/README.md) in the Backstage
+catalog, and cards that play or show them on their own pages.
 
 ## Installation
 
@@ -17,7 +17,16 @@ It needs [media-backend](../media-backend/README.md), which serves the files. Fo
 in buckets, also add the bucket's host to the
 [content security policy](../media-backend/README.md#content-security-policy), or they don't load.
 
-## Cards
+## Browse
+
+`/media` shows the assets that you may see, as cards with their thumbnail, or an icon
+without one. It has the catalog's own search and filters, which are in the URL, so
+that you can share a link to what you see. The extension is `page:media`.
+
+Sorting by title goes by `metadata.title`, and by age by `spec.capturedAt`. Assets
+without the field come last.
+
+## Cards on the asset's page
 
 | Extension                   | Shows                                                                                        |
 | --------------------------- | -------------------------------------------------------------------------------------------- |

@@ -1,5 +1,6 @@
 import {
   ApiBlueprint,
+  PageBlueprint,
   createFrontendPlugin,
   discoveryApiRef,
   fetchApiRef,
@@ -9,7 +10,9 @@ import {
   MEDIA_PLUGIN_ID,
   isMediaAsset,
 } from '@beverts312/backstage-plugin-media-common';
+import { RiFilmLine } from '@remixicon/react';
 import { MediaClient, mediaApiRef } from './api';
+import { rootRouteRef } from './routes';
 
 /** Loads files from the media backend. */
 export const mediaApi = ApiBlueprint.make({
@@ -19,6 +22,17 @@ export const mediaApi = ApiBlueprint.make({
       deps: { discoveryApi: discoveryApiRef, fetchApi: fetchApiRef },
       factory: deps => new MediaClient(deps),
     }),
+});
+
+/** Every media asset, as cards with thumbnails. */
+export const mediaPage = PageBlueprint.make({
+  params: {
+    path: '/media',
+    title: 'Media',
+    icon: <RiFilmLine size={20} />,
+    routeRef: rootRouteRef,
+    loader: () => import('./components/MediaPage').then(m => <m.MediaPage />),
+  },
 });
 
 /** Plays the audio or video, or shows the image. */
@@ -52,12 +66,14 @@ export const detailsCard = EntityCardBlueprint.make({
 });
 
 /**
- * Frontend plugin that plays and shows media assets on their pages.
+ * Frontend plugin with a page to browse media assets, which plays and shows them on
+ * their own pages.
  *
  * @public
  */
 export const mediaPlugin = createFrontendPlugin({
   pluginId: MEDIA_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [mediaApi, playerCard, filesCard, detailsCard],
+  extensions: [mediaApi, mediaPage, playerCard, filesCard, detailsCard],
+  routes: { root: rootRouteRef },
 });
