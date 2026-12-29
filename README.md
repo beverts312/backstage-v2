@@ -120,6 +120,11 @@ a template pick one from the catalog.
 [plugins/temporal-backend](plugins/temporal-backend/README.md) let users browse
 Temporal in Backstage.
 
+## Terraform
+
+[terraform](terraform/README.md) manages cloud resources from their entity YAML in
+the catalog. So far it covers Cloud Storage buckets.
+
 ## Documentation
 
 [docs](docs/index.md) has guides to this repo. With the READMEs, they are published
