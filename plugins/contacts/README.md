@@ -78,6 +78,34 @@ A relationship shows on the pages of both people. On the page of someone who can
 in, the card asks the catalog which contacts know them, and it only gives those that
 the viewer may see. Everyone else sees no card.
 
+## Home page widget
+
+With `@backstage/plugin-home`, `home-page-widget:contacts/upcoming-birthdays` shows the next
+birthdays of contacts, and of users in the namespace `default` that have one. It has the
+day, how long until then, and the age they turn if the year is known.
+
+Place it by its component name, `ContactsUpcomingBirthdays`:
+
+```yaml
+app:
+  extensions:
+    - home-page-widget:contacts/upcoming-birthdays:
+        config:
+          count: 5 # at most, the default
+          days: 90 # ahead, the default
+    - page:home:
+        config:
+          defaultConfig:
+            - component: ContactsUpcomingBirthdays
+              column: 0
+              row: 0
+              width: 4
+              height: 4
+```
+
+It only asks the catalog for what the viewer may see. Without any birthday it says the
+same to everyone, so it doesn't show that others are hidden.
+
 ## Development
 
 Run `yarn start` here and in [packages/dev-backend](../../packages/dev-backend/README.md),

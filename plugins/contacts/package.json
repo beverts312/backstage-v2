@@ -49,11 +49,13 @@
     "@backstage/errors": "^1.4.0",
     "@backstage/frontend-plugin-api": "^1.0.0",
     "@backstage/plugin-catalog-react": "^4.0.0",
+    "@backstage/plugin-home-react": "^0.1.44",
     "@backstage/plugin-permission-react": "^0.5.7",
     "@backstage/ui": "^0.20.0",
     "@beverts312/backstage-plugin-contacts-common": "workspace:^",
     "@remixicon/react": "^4.6.0",
-    "react-use": "^17.6.1"
+    "react-use": "^17.6.1",
+    "zod": "^4.0.0"
   },
   "peerDependencies": {
     "react": "^18.0.0",
@@ -66,6 +68,7 @@
     "@backstage/plugin-app-react": "^0.3.0",
     "@backstage/plugin-catalog": "^2.1.0",
     "@backstage/plugin-catalog-graph": "^0.6.10",
+    "@backstage/plugin-home": "^0.9.12",
     "@backstage/plugin-org": "^0.8.1",
     "@backstage/plugin-permission-common": "^0.9.13",
     "@testing-library/dom": "^10.0.0",

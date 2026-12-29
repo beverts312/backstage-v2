@@ -20,6 +20,14 @@ describe('contactsPlugin', () => {
     }
   });
 
+  it('has a widget for the home page', () => {
+    expect(() =>
+      contactsPlugin.getExtension(
+        'home-page-widget:contacts/upcoming-birthdays',
+      ),
+    ).not.toThrow();
+  });
+
   it('has details on any user with some that it shows', () => {
     expect(hasDetails(user({ details: { birthday: '06-14' } }))).toBe(true);
     expect(hasDetails(user({ details: { phones: [{ number: '1' }] } }))).toBe(

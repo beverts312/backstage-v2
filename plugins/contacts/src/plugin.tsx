@@ -6,7 +6,9 @@ import {
   PageBlueprint,
 } from '@backstage/frontend-plugin-api';
 import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
+import { HomePageWidgetBlueprint } from '@backstage/plugin-home-react/alpha';
 import { RiContactsBook2Line } from '@remixicon/react';
+import { z } from 'zod';
 import { ContactsClient, contactsApiRef } from './api';
 import { hasDetails, hasProfiles } from './filters';
 import { rootRouteRef } from './routes';
@@ -63,6 +65,36 @@ export const relationshipsCard = EntityCardBlueprint.make({
 });
 
 /**
+ * Home page widget with the next birthdays of the people that the user may see.
+ * Configurable with `count` and `days`.
+ */
+export const upcomingBirthdaysWidget =
+  HomePageWidgetBlueprint.makeWithOverrides({
+    name: 'upcoming-birthdays',
+    configSchema: {
+      count: z.number().int().min(1).max(50).default(5),
+      days: z.number().int().min(1).max(365).default(90),
+    },
+    factory(originalFactory, { config }) {
+      return originalFactory({
+        name: 'ContactsUpcomingBirthdays',
+        title: 'Upcoming birthdays',
+        description: 'The next birthdays of people in the catalog',
+        layout: {
+          width: { defaultColumns: 4, minColumns: 3 },
+          height: { defaultRows: 4, minRows: 2 },
+        },
+        components: () =>
+          import('./components').then(m => ({
+            Content: () => (
+              <m.UpcomingBirthdays count={config.count} days={config.days} />
+            ),
+          })),
+      });
+    },
+  });
+
+/**
  * Frontend plugin with what you know about people.
  *
  * @public
@@ -76,6 +108,7 @@ export const contactsPlugin = createFrontendPlugin({
     detailsCard,
     profilesCard,
     relationshipsCard,
+    upcomingBirthdaysWidget,
   ],
   routes: { root: rootRouteRef },
 });

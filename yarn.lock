@@ -5681,6 +5681,8 @@ __metadata:
     "@backstage/plugin-catalog": "npm:^2.1.0"
     "@backstage/plugin-catalog-graph": "npm:^0.6.10"
     "@backstage/plugin-catalog-react": "npm:^4.0.0"
+    "@backstage/plugin-home": "npm:^0.9.12"
+    "@backstage/plugin-home-react": "npm:^0.1.44"
     "@backstage/plugin-org": "npm:^0.8.1"
     "@backstage/plugin-permission-common": "npm:^0.9.13"
     "@backstage/plugin-permission-react": "npm:^0.5.7"
@@ -5695,6 +5697,7 @@ __metadata:
     react-router-dom: "npm:^6.30.2"
     react-use: "npm:^17.6.1"
     swr: "npm:^2.0.0"
+    zod: "npm:^4.0.0"
   peerDependencies:
     react: ^18.0.0
     react-router-dom: ^6.30.2
