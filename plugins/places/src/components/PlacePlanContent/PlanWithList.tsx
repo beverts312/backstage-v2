@@ -81,17 +81,13 @@ function PlanOrTiles(
             model={in3d.model}
             rooms={rooms}
             highlighted={highlighted}
+            layer={layer}
             onFail={in3d.onFail}
           />
           {in3d.leftOut.length > 0 && (
             <Text as="p" variant="body-small" color="secondary">
               Not in 3D, as nobody measured the height:{' '}
               {in3d.leftOut.join(', ')}
-            </Text>
-          )}
-          {layer && (
-            <Text as="p" variant="body-small" color="secondary">
-              The layer shows in the list, and on the plan in 2D.
             </Text>
           )}
         </div>

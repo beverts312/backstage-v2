@@ -62,6 +62,45 @@ test.describe('places in 3D', () => {
     await expect.poll(async () => (await box()).x).not.toBe(before.x);
   });
 
+  test('shows a layer, whose updates leave the view as it is', async ({
+    page,
+  }) => {
+    await page.goto(`${HOUSE}/plan?layer=places-examples/contents`);
+    const kitchen = in3d(page).getByText(/^Kitchen\s+3$/);
+    await expect(kitchen).toBeVisible();
+    await expect(
+      page.getByRole('group', { name: 'Legend' }).getByText('6 or more'),
+    ).toBeVisible();
+
+    // It says that something else is off every few seconds.
+    await page.getByRole('radio', { name: 'Example status' }).click();
+    const name = in3d(page).getByText('Kitchen', { exact: true });
+    await expect(name).toBeVisible();
+    const before = (await name.boundingBox())!;
+    await page.getByRole('button', { name: 'Turn left' }).click();
+    // It has stopped when it is twice in the same place.
+    let turned = before;
+    await expect
+      .poll(async () => {
+        const last = turned;
+        turned = (await name.boundingBox())!;
+        return turned.x !== before.x && turned.x === last.x;
+      })
+      .toBe(true);
+    const canvas = await in3d(page).locator('canvas').elementHandle();
+    const off = page.getByText('switched off').locator('..');
+    const texts = await off.allTextContents();
+    await expect
+      .poll(() => off.allTextContents(), { timeout: 10_000 })
+      .not.toEqual(texts);
+    expect(await name.boundingBox()).toEqual(turned);
+    expect(await canvas!.evaluate(element => element.isConnected)).toBe(true);
+
+    await page.getByRole('radio', { name: 'All floors' }).click();
+    await expect(page).toHaveURL(/layer=places-examples/);
+    await expect(in3d(page).getByText('off').first()).toBeVisible();
+  });
+
   test('is 2D without WebGL, and only downloads 3D to show it', async ({
     page,
   }) => {
@@ -260,7 +299,7 @@ test.describe('places', () => {
       page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
       );
-    await page.goto(`${HOUSE}/plan?layer=places-examples/contents`);
+    await page.goto(`${HOUSE}/plan?view=2d&layer=places-examples/contents`);
     await expect(plan(page, 'Example house, Ground floor')).toBeVisible();
     await expect(page.getByRole('group', { name: 'Legend' })).toBeVisible();
     expect(await getOverflow()).toBeLessThanOrEqual(0);

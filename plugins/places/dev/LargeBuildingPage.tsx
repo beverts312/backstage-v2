@@ -1,8 +1,10 @@
 import { Container } from '@backstage/ui';
+import { PlanLayerData } from '@beverts312/backstage-plugin-places-react';
 import { FloorPlanRoom } from '../src';
 import { LazyPlan3D } from '../src/components/Plan3D/LazyPlan3D';
 import { Model3D } from '../src/components/Plan3D/model';
 
+const highlighted: string[] = [];
 const TYPES = ['hue-light', 'sensor', 'printer', 'server', 'furniture'];
 
 const rooms = Array.from({ length: 50 }, (_, i): FloorPlanRoom => {
@@ -43,6 +45,24 @@ const model: Model3D = {
   })),
 };
 
+const layer: PlanLayerData = {
+  rooms: Object.fromEntries(
+    rooms.map(({ ref }, i) => [
+      ref,
+      { value: `${i} %`, description: `${i} %`, level: i / 49 },
+    ]),
+  ),
+  items: Object.fromEntries(
+    rooms.flatMap(({ items = [] }) =>
+      items.map(({ ref }, i) => [
+        ref,
+        { value: `${i}`, description: `${i}`, level: i / 9 },
+      ]),
+    ),
+  ),
+  scale: { colors: 'sequential', from: '0', to: '1' },
+};
+
 /** Two floors with 50 rooms and 500 things in all, to see that 3D is fast. */
 export function LargeBuildingPage() {
   return (
@@ -51,7 +71,8 @@ export function LargeBuildingPage() {
         label="Large building"
         model={model}
         rooms={rooms}
-        highlighted={[]}
+        highlighted={highlighted}
+        layer={layer}
         onFail={() => {
           throw new Error('Could not show 3D');
         }}

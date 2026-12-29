@@ -10,9 +10,11 @@ import {
   RiFullscreenLine,
   RiSubtractLine,
 } from '@remixicon/react';
+import { PlanLayerData } from '@beverts312/backstage-plugin-places-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FloorPlanRoom } from '../FloorPlan';
+import { PlanLegend } from '../FloorPlan/PlanLegend';
 import { getItemIcon } from '../FloorPlan/itemIcon';
 import { COLORS } from '../FloorPlan/planColors';
 import { useElementWidth } from '../FloorPlan/useElementWidth';
@@ -36,6 +38,8 @@ export interface Plan3DProps {
   /** With links that may differ from those in the model. */
   rooms: FloorPlanRoom[];
   highlighted: string[];
+  /** Live data to show on the rooms and items. */
+  layer?: PlanLayerData;
   /** It can't be shown, or no longer. */
   onFail: () => void;
 }
@@ -57,7 +61,7 @@ function useIcons(model: Model3D) {
  * beside it. This file and what only it uses is loaded when it is first shown.
  */
 export function Plan3D(props: Plan3DProps) {
-  const { label, model, rooms, highlighted, onFail } = props;
+  const { label, model, rooms, highlighted, layer, onFail } = props;
   const navigate = useNavigate();
   const { ref: widthRef, width } = useElementWidth(640);
   const height = heightFor(width);
@@ -122,6 +126,9 @@ export function Plan3D(props: Plan3DProps) {
   useEffect(() => {
     scene?.setHighlighted(highlighted);
   }, [scene, highlighted]);
+  useEffect(() => {
+    scene?.setLayer(layer);
+  }, [scene, layer]);
   useControls(scene, modeRef);
 
   const isMoving = mode === 'move';
@@ -173,9 +180,12 @@ export function Plan3D(props: Plan3DProps) {
         align="center"
         style={{ flexWrap: 'wrap' }}
       >
-        <Text variant="body-small" color="secondary">
-          {isMoving ? 'Drag to move.' : 'Drag to turn.'}
-        </Text>
+        <Flex direction="column" gap="2">
+          {layer && <PlanLegend layer={layer} />}
+          <Text variant="body-small" color="secondary">
+            {isMoving ? 'Drag to move.' : 'Drag to turn.'}
+          </Text>
+        </Flex>
         <Flex
           gap="1"
           style={{ flexWrap: 'wrap' }}

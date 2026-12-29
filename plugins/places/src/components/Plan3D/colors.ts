@@ -6,10 +6,13 @@ export type Rgb = [number, number, number];
 export type SceneColors = Record<keyof typeof COLORS, Rgb>;
 
 /**
- * The colors of a 2D plan as numbers, by the theme of an element. The browser
- * works them out, whatever they are written as.
+ * CSS colors as numbers, by the theme of an element. The browser works them out,
+ * whatever they are written as.
  */
-export function readColors(element: HTMLElement): SceneColors {
+export function readColors<T extends string>(
+  element: HTMLElement,
+  colors: Record<T, string>,
+): Record<T, Rgb> {
   const canvas = document.createElement('canvas');
   canvas.width = 1;
   canvas.height = 1;
@@ -25,9 +28,9 @@ export function readColors(element: HTMLElement): SceneColors {
     const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
     return [r / 255, g / 255, b / 255];
   };
-  const colors = Object.fromEntries(
-    Object.entries(COLORS).map(([name, color]) => [name, read(color)]),
-  ) as SceneColors;
+  const result = Object.fromEntries(
+    Object.entries<string>(colors).map(([name, color]) => [name, read(color)]),
+  ) as Record<T, Rgb>;
   probe.remove();
-  return colors;
+  return result;
 }

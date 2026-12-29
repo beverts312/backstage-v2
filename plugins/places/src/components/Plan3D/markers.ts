@@ -9,7 +9,7 @@ import {
   Vector3,
 } from 'three';
 import { MARKER } from '../FloorPlan/layout';
-import { SceneColors } from './colors';
+import { Rgb, SceneColors } from './colors';
 import { Placed } from './model';
 
 /** The pixels of an icon in the texture. */
@@ -23,17 +23,20 @@ attribute float icon;
 attribute float missing;
 attribute float shown;
 attribute float current;
+attribute vec4 fill;
 uniform vec2 viewport;
 uniform float diameter;
 varying vec2 at;
 varying float vIcon;
 varying float vMissing;
 varying float vCurrent;
+varying vec4 vFill;
 void main() {
   at = position.xy;
   vIcon = icon;
   vMissing = missing;
   vCurrent = current;
+  vFill = fill;
   gl_Position = projectionMatrix * viewMatrix * vec4(offset, 1.0);
   // Always the same size, and above its point as a pin on a map.
   vec2 pixels = position.xy * (diameter + 2.0) + vec2(0.0, diameter / 2.0 + 2.0);
@@ -56,6 +59,7 @@ varying vec2 at;
 varying float vIcon;
 varying float vMissing;
 varying float vCurrent;
+varying vec4 vFill;
 void main() {
   float radius = length(at) * (diameter + 2.0);
   float edge = diameter / 2.0;
@@ -65,7 +69,7 @@ void main() {
   if (vMissing > 0.5) {
     border *= step(0.5, fract(atan(at.y, at.x) * 14.0 / 6.2832));
   }
-  vec3 color = mix(background, activeBackground, isCurrent);
+  vec3 color = mix(mix(background, activeBackground, isCurrent), vFill.rgb, vFill.a);
   // The icon is in the middle, a little over half as large.
   vec2 inIcon = at * (diameter + 2.0) / 16.0 + 0.5;
   if (all(greaterThan(inIcon, vec2(0.0))) && all(lessThan(inIcon, vec2(1.0)))) {
@@ -96,6 +100,8 @@ export class Markers {
   readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
   private readonly shown: InstancedBufferAttribute;
   private readonly current: InstancedBufferAttribute;
+  /** Colors of their own, with 1 as the fourth value if there is one. */
+  private readonly fill: InstancedBufferAttribute;
 
   constructor(
     placed: Placed[],
@@ -133,8 +139,10 @@ export class Markers {
     );
     this.shown = each(() => [1], 1);
     this.current = each(() => [0], 1);
+    this.fill = each(() => [0, 0, 0, 0], 4);
     geometry.setAttribute('shown', this.shown);
     geometry.setAttribute('current', this.current);
+    geometry.setAttribute('fill', this.fill);
 
     const material = new ShaderMaterial({
       vertexShader: VERTEX,
@@ -173,6 +181,15 @@ export class Markers {
 
   setShown(isShown: (i: number) => boolean) {
     this.update(this.shown, isShown);
+  }
+
+  /** Gives some of them another color. */
+  setFills(fills: (Rgb | undefined)[]) {
+    fills.forEach((fill, i) => {
+      const [r, g, b] = fill ?? [0, 0, 0];
+      this.fill.setXYZW(i, r, g, b, fill ? 1 : 0);
+    });
+    this.fill.needsUpdate = true;
   }
 
   setCurrent(isCurrent: (i: number) => boolean) {

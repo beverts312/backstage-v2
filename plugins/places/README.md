@@ -280,13 +280,16 @@ Which views there are depends on what is known of a floor:
 | Neither                    | Tiles  |
 
 - **`?view=3d` or `?view=2d`** in the URL opens one. Otherwise it is the last one
-  chosen in the browser, or else 3D. The floor and room stay the same.
+  chosen in the browser, or else 3D. The floor, room and layer
+  stay the same.
 - **All floors** has every floor that has a height on top of each other, with what is
   outdoors around them. What can't be shown is named below it. `?floor=all` in the URL
   opens it. It is there if at least two floors can be shown.
 - **Outdoors** has the floor that a place is level with, so it needs the height of that.
 - **A room's own page** has it in 3D if it or its floor has a height.
-- **Layers** only show in 2D for now, and in the list. Turning one on shows 2D.
+- **Layers** color the floors of rooms and the markers of items, on every floor in
+  view. Values are left out where they would overlap or a floor is in front of them. The
+  list has them all.
 - **Without WebGL**, or if it stops working, 2D is shown and says why.
 
 Walls can be seen through. Doors and windows all have the same usual height, as the

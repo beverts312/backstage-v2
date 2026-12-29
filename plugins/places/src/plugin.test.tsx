@@ -31,13 +31,14 @@ import { locatedInCard, overviewCard, planContent } from './plugin';
 // There is no WebGL here. The e2e tests have the real one.
 jest.mock('./components/Plan3D/webgl', () => ({ hasWebGL: jest.fn() }));
 jest.mock('./components/Plan3D/Plan3D', () => ({
-  Plan3D: ({ label, highlighted, rooms, onFail }: Plan3DProps) => (
+  Plan3D: ({ label, highlighted, rooms, layer, onFail }: Plan3DProps) => (
     <div role="img" aria-label={`${label}, in 3D`}>
       <button onClick={onFail}>Break</button>
       {rooms.map(({ ref, href }) => (
         <span key={ref} data-testid={ref}>
           {href}
           {highlighted.includes(ref) && ' selected'}
+          {layer?.rooms?.[ref] && ` ${layer.rooms[ref].value}`}
         </span>
       ))}
     </div>
@@ -262,7 +263,7 @@ describe('3D', () => {
     again.unmount();
     // The URL comes first.
     open('/?view=3d');
-    await in3d('Ground floor');
+    expect(await in3d('Ground floor')).toBeVisible();
   });
 
   it('keeps the floor, room and layer on the way to 2D and back', async () => {
@@ -283,12 +284,25 @@ describe('3D', () => {
     }
   });
 
-  it('is 2D for a layer, unless 3D is asked for', async () => {
-    open('/?layer=test/heat', { layers: [layer('heat', 'Heat', () => ({}))] });
-    await in2d('Ground floor');
-    await userEvent.click(view('3D'));
+  it('has a layer, also on all floors', async () => {
+    const mark = { value: '30 °C', description: '30 degrees' };
+    const heat = layer('heat', 'Heat', ({ rooms }) => ({
+      rooms: Object.fromEntries(rooms.map(({ ref }) => [ref, mark])),
+    }));
+    open('/?layer=test/heat', { layers: [heat] });
     await in3d('Ground floor');
-    expect(screen.getByText(/The layer shows in the list/)).toBeVisible();
+    const shown = screen.getByTestId('place:default/office');
+    await waitFor(() => expect(shown).toHaveTextContent('30 °C'));
+    await userEvent.click(view('All floors'));
+    await in3d('All floors');
+    for (const name of ['office', 'bedroom']) {
+      await waitFor(() =>
+        expect(screen.getByTestId(`place:default/${name}`)).toHaveTextContent(
+          '30 °C',
+        ),
+      );
+    }
+    expect(screen.getAllByText('30 degrees').length).toBeGreaterThan(2);
   });
 
   it('has all floors at once, only in 3D', async () => {
