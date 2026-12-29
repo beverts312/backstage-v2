@@ -17,13 +17,11 @@ import {
   catalogLocationReadPermission,
 } from '@backstage/plugin-catalog-common/alpha';
 import { templateDryRunPermission } from '@backstage/plugin-scaffolder-common/alpha';
+import { CONTACTS_NAMESPACE } from '@beverts312/backstage-plugin-contacts-common';
 import type { PolicyContext } from './AppPermissionPolicy';
 
 const allow: PolicyDecision = { result: AuthorizeResult.ALLOW };
 const deny: PolicyDecision = { result: AuthorizeResult.DENY };
-
-/** The catalog namespace that contacts are in. Nothing else belongs there. */
-const CONTACTS_NAMESPACE = 'contacts';
 
 /**
  * The rules for what the contacts plugin adds: only members of

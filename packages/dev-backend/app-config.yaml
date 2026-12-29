@@ -38,6 +38,10 @@ catalog:
       rules:
         - allow: [User, Group]
     - type: file
+      target: ./examples/contacts.yaml
+      rules:
+        - allow: [User]
+    - type: file
       target: ./examples/catalog.yaml
       rules:
         - allow: [System, Component]

@@ -15,14 +15,12 @@ import { ConfigReader } from '@backstage/config';
 import catalogBackend from '@backstage/plugin-catalog-backend';
 import { catalogPermissions } from '@backstage/plugin-catalog-common/alpha';
 import permissionBackend from '@backstage/plugin-permission-backend';
-import {
-  AuthorizeResult,
-  createPermission,
-} from '@backstage/plugin-permission-common';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import scaffolderBackend from '@backstage/plugin-scaffolder-backend';
 import { scaffolderPermissions } from '@backstage/plugin-scaffolder-common/alpha';
 import searchBackend from '@backstage/plugin-search-backend';
 import searchCatalogModule from '@backstage/plugin-search-backend-module-catalog';
+import { contactsPermissions } from '@beverts312/backstage-plugin-contacts-common';
 import { mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { createServer, Server } from 'http';
 import { AddressInfo } from 'net';
@@ -140,13 +138,14 @@ describe('contacts rules', () => {
   });
 
   it('lets only admins use the permissions of the contacts plugin', async () => {
-    const write = createPermission({
-      name: 'contacts.contact.write',
-      attributes: { action: 'update' },
-    });
-    await expect(decide(write, ADMIN)).resolves.toBe(AuthorizeResult.ALLOW);
+    const all = contactsPermissions.length;
+    await expect(
+      namesWith(contactsPermissions, AuthorizeResult.ALLOW, ADMIN),
+    ).resolves.toHaveLength(all);
     for (const user of [READER, OTHER, undefined]) {
-      await expect(decide(write, user)).resolves.toBe(AuthorizeResult.DENY);
+      await expect(
+        namesWith(contactsPermissions, AuthorizeResult.DENY, user),
+      ).resolves.toHaveLength(all);
     }
   });
 });

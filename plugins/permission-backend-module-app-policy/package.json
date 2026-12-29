@@ -39,6 +39,7 @@
     "@backstage/plugin-permission-node": "^0.11.6",
     "@backstage/plugin-scaffolder-common": "^2.4.0",
     "@beverts312/backstage-plugin-calendar-common": "workspace:^",
+    "@beverts312/backstage-plugin-contacts-common": "workspace:^",
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^",
     "@beverts312/backstage-plugin-glossary-common": "workspace:^",
     "@beverts312/backstage-plugin-govee-common": "workspace:^",
