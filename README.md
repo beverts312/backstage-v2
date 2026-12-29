@@ -40,6 +40,11 @@ yarn start
   feeds. Add the feeds under `rss.feeds` in `app-config.yaml`; the backend
   fetches, sanitizes and caches them. See [plugins/rss](plugins/rss/README.md)
   and [plugins/rss-backend](plugins/rss-backend/README.md).
+- **Contacts**: people you know, in the catalog, who can't sign in. In progress: the
+  catalog checks their details and relates them to each other, but there are no cards
+  yet. Only members of `contacts.readers` and `contacts.admins` can see them. See
+  [plugins/catalog-backend-module-contacts](plugins/catalog-backend-module-contacts/README.md)
+  and the [field reference](plugins/contacts-common/README.md#fields).
 - **Places**: buildings, rooms and yards in the catalog, with floor plans of what is
   in them, and where each thing is on its own page. See
   [plugins/places](plugins/places/README.md), which has a guide to adding your
@@ -124,6 +129,7 @@ The plugins are published to npm and versioned separately from the app:
 | Cloud Resources Import | `@beverts312/backstage-plugin-cloud-resources-import`, `@beverts312/backstage-plugin-cloud-resources-import-aws`, `@beverts312/backstage-plugin-cloud-resources-import-cloudflare`, `@beverts312/backstage-plugin-cloud-resources-import-google`                                                              |
 | Catalog Repo           | `@beverts312/backstage-plugin-catalog-repo-node`                                                                                                                                                                                                                                                              |
 | Company Calendar       | `@beverts312/backstage-plugin-calendar`, `@beverts312/backstage-plugin-calendar-backend`, `@beverts312/backstage-plugin-calendar-common`                                                                                                                                                                      |
+| Contacts               | `@beverts312/backstage-plugin-catalog-backend-module-contacts`, `@beverts312/backstage-plugin-contacts-common`                                                                                                                                                                                                |
 | Cloud Storage          | `@beverts312/backstage-plugin-gcs-backend`, `@beverts312/backstage-plugin-gcs-node`, `@beverts312/backstage-plugin-catalog-backend-module-gcs`                                                                                                                                                                |
 | Amazon S3              | `@beverts312/backstage-plugin-s3-backend`, `@beverts312/backstage-plugin-s3-node`                                                                                                                                                                                                                             |
 | Security               | `@beverts312/backstage-plugin-security`, `@beverts312/backstage-plugin-security-backend`, `@beverts312/backstage-plugin-security-common`, `@beverts312/backstage-plugin-search-backend-module-security`                                                                                                       |

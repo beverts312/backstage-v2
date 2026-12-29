@@ -96,8 +96,10 @@ ubiquiti:
 
   - Tokens of services skip this policy, so those with `catalog.entity.read` can
     read contacts.
-  - It hides entities, not fields or refs. An entity that isn't a contact, but has
-    a relation to one, shows its name.
+  - It hides entities, not fields or refs. An entity that isn't a contact, but names
+    one, such as a component with a contact as its owner, shows its name. The
+    [catalog module](../catalog-backend-module-contacts/README.md#privacy) never puts
+    a relation to a contact on another entity.
   - A template that fetches a URL from its input can be used by anyone to read a
     contact's file. Don't add one.
 

@@ -1,0 +1,82 @@
+# Made-up people, for the contacts plugin. Only admin and alice can see those in the
+# namespace `contacts`. See plugins/contacts-common/README.md for the fields.
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  namespace: contacts
+  name: jane-example
+  links:
+    - title: GitHub
+      url: https://social.example/github/janeexample
+      type: social
+    - title: Mastodon
+      url: https://social.example/@janeexample
+      type: social
+spec:
+  profile:
+    displayName: Jane Example
+    email: jane@example.com
+  memberOf: []
+  details:
+    birthday: '1990-06-14'
+    location: Springfield
+    company: Example Corp
+    title: Staff Engineer
+    phones:
+      - label: mobile
+        number: '+1 303 555 0123'
+      - label: work
+        number: '+1 303 555 0124'
+    usernames: [janeexample, jane.example]
+  relationships:
+    - type: spouse
+      target: john-example
+    - type: parent
+      target: mary-example
+    - type: friend
+      target: user:default/alice
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  namespace: contacts
+  name: john-example
+spec:
+  profile:
+    displayName: John Example
+  memberOf: []
+  details:
+    # Of a leap year.
+    birthday: '1988-02-29'
+  relationships:
+    # Also written here, which makes no difference.
+    - type: spouse
+      target: jane-example
+    - type: other
+      label: climbing partner
+      target: sam-sample
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  namespace: contacts
+  name: mary-example
+spec:
+  profile:
+    displayName: Mary Example
+  memberOf: []
+  details:
+    # The year isn't known.
+    birthday: '12-31'
+    phones:
+      - number: 555-0199
+---
+# With no details, and only related by someone else.
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  namespace: contacts
+  name: sam-sample
+spec:
+  memberOf: []

@@ -54,6 +54,11 @@ backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-places'),
 );
 
+// Checks contacts, and relates them to each other; see plugins/catalog-backend-module-contacts
+backend.add(
+  import('@beverts312/backstage-plugin-catalog-backend-module-contacts'),
+);
+
 // permission plugin
 backend.add(import('@backstage/plugin-permission-backend'));
 // The app's permission policy; see plugins/permission-backend-module-app-policy
