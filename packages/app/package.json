@@ -55,6 +55,7 @@
     "@beverts312/backstage-plugin-glossary": "workspace:^",
     "@beverts312/backstage-plugin-govee": "workspace:^",
     "@beverts312/backstage-plugin-hue": "workspace:^",
+    "@beverts312/backstage-plugin-kasa": "workspace:^",
     "@beverts312/backstage-plugin-lights": "workspace:^",
     "@beverts312/backstage-plugin-media": "workspace:^",
     "@beverts312/backstage-plugin-nest": "workspace:^",

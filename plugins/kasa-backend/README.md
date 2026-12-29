@@ -4,8 +4,7 @@ The backend of the Kasa plugin: an API to see and switch TP-Link Kasa plugs, pow
 strips, wall switches and dimmers, with permission checks, audit events and live
 updates. It talks to them over the local network, without TP-Link's cloud.
 
-There are no pages or cards for it yet. They come with the
-[Kasa epic](https://github.com/beverts312/backstage-v2/issues/384).
+[kasa](../kasa/README.md) has the card for entity pages.
 
 ## Installation
 

@@ -32,6 +32,7 @@
     "role": "node-library",
     "pluginId": "kasa",
     "pluginPackages": [
+      "@beverts312/backstage-plugin-kasa",
       "@beverts312/backstage-plugin-kasa-backend",
       "@beverts312/backstage-plugin-kasa-common",
       "@beverts312/backstage-plugin-kasa-node"
