@@ -1,11 +1,17 @@
 import { Entity } from '@backstage/catalog-model';
 import { renderTestApp } from '@backstage/frontend-test-utils';
+import {
+  AuthorizeResult,
+  BasicPermission,
+  createPermission,
+} from '@backstage/plugin-permission-common';
+import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { catalogApiRef, entityRouteRef } from '@backstage/plugin-catalog-react';
 import {
   catalogApiMock,
   createTestEntityPage,
 } from '@backstage/plugin-catalog-react/testUtils';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   PlanLayerBlueprint,
@@ -27,6 +33,7 @@ function render(
     entities?: Entity[];
     catalogApi?: any;
     route?: string;
+    authorize?: () => Promise<{ result: AuthorizeResult }>;
     layers?: ReturnType<typeof layer>[];
     sections?: ReturnType<typeof section>[];
   } = {},
@@ -44,18 +51,26 @@ function render(
         options.catalogApi ??
           catalogApiMock({ entities: options.entities ?? house() }),
       ],
+      ...(options.authorize
+        ? [[permissionApiRef, { authorize: options.authorize }]]
+        : []),
     ],
     mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef },
     initialRouteEntries: [options.route ?? '/'],
   } as Parameters<typeof renderTestApp>[0]);
 }
 
-const layer = (name: string, title: string, useLayer: UsePlanLayer) =>
+const layer = (
+  name: string,
+  title: string,
+  useLayer: UsePlanLayer,
+  permission?: BasicPermission,
+) =>
   PlanLayerBlueprint.make({
     name,
     // The test app has every extension in a plugin with the ID `test`.
     attachTo: { id: 'entity-content:test/plan', input: 'layers' },
-    params: { title, loader: async () => useLayer },
+    params: { title, permission, loader: async () => useLayer },
   });
 
 const section = (
@@ -847,6 +862,57 @@ describe('layers', () => {
     // So that a layer doesn't ask for the same again.
     expect(windows.inputs.at(-1)!.rooms).toBe(input.rooms);
     expect(windows.inputs.length).toBeLessThan(5);
+  });
+
+  it('leaves out those that the user has no permission for', async () => {
+    const permission = createPermission({ name: 'secret', attributes: {} });
+    const layers = [
+      layer('secret', 'Secret', () => ({}), permission),
+      layer('other', 'Other secret', () => ({}), permission),
+      layer('windows', 'Windows', () => ({})),
+    ];
+    const authorize = jest.fn(async () => ({ result: AuthorizeResult.DENY }));
+    const { unmount } = render(planContent, building, {
+      route: '/?layer=test/secret',
+      layers,
+      authorize,
+    });
+    await screen.findByRole('radio', { name: 'Windows' });
+    await waitFor(() => expect(authorize).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('radio', { name: 'Secret' })).toBeNull();
+    expect(screen.getByRole('radio', { name: 'None' })).toBeChecked();
+    unmount();
+
+    const down = render(planContent, building, {
+      layers,
+      authorize: async () => {
+        throw new Error('down');
+      },
+    });
+    await screen.findByRole('radio', { name: 'Windows' });
+    expect(screen.queryByRole('radio', { name: 'Secret' })).toBeNull();
+    down.unmount();
+
+    render(planContent, building, {
+      route: '/?layer=test/secret',
+      layers,
+      authorize: async () => ({ result: AuthorizeResult.ALLOW }),
+    });
+    expect(await screen.findByRole('radio', { name: 'Secret' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Other secret' })).toBeVisible();
+  });
+
+  it('says what the middle of a scale is, if it does', async () => {
+    render(planContent, building, {
+      route: '/?layer=test/heat',
+      layers: [
+        layer('heat', 'Heat', () => ({
+          scale: { colors: 'diverging', from: 'Cold', middle: 'OK', to: 'Hot' },
+        })),
+      ],
+    });
+    const legend = await screen.findByRole('group', { name: 'Legend' });
+    expect(legend).toHaveTextContent('ColdOKHot');
   });
 
   it('works for a room', async () => {

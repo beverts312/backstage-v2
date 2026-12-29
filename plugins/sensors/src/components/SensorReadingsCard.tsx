@@ -1,6 +1,5 @@
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { ResponseError } from '@backstage/errors';
-import { configApiRef, useApi } from '@backstage/frontend-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import {
   Alert,
@@ -21,15 +20,10 @@ import {
   SensorResponse,
   TemperatureUnit,
 } from '@beverts312/backstage-plugin-sensors-common';
+import { LABELS } from '../labels';
+import { ago } from '../ago';
 import { useSensor } from '../useSensor';
-import { ago } from './ago';
-
-const LABELS: Record<Measure, string> = {
-  temperature: 'Temperature',
-  humidity: 'Humidity',
-  light: 'Light',
-  motion: 'Motion',
-};
+import { useTemperatureUnit } from '../useTemperatureUnit';
 
 function Time({ at }: { at: string }) {
   const date = new Date(at);
@@ -58,7 +52,7 @@ function valueOf(
   }
   return lastDetectedAt ? (
     <>
-      None, last <Time at={lastDetectedAt} />
+      None, last seen <Time at={lastDetectedAt} />
     </>
   ) : (
     'None'
@@ -68,11 +62,7 @@ function valueOf(
 function Readings(props: { entity: Entity; sensor: SensorResponse }) {
   const { entity, sensor } = props;
   const { readings } = sensor.state;
-  const config = useApi(configApiRef);
-  const temperatureUnit =
-    config.getOptionalString('sensors.temperatureUnit') === 'fahrenheit'
-      ? 'fahrenheit'
-      : 'celsius';
+  const temperatureUnit = useTemperatureUnit();
   // What it could measure is in the entity, also before there is a reading.
   const declared = [entity.spec?.measures].flat();
   const measures = MEASURES.filter(

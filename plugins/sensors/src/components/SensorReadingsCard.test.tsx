@@ -72,7 +72,7 @@ async function render(options: {
   await renderInTestApp(
     <TestApiProvider
       apis={[
-        [sensorsApiRef, { getSensor }],
+        [sensorsApiRef, { getSensor, getSensors: jest.fn() }],
         [signalApiRef, signals],
         mockApis.config({ data: { sensors: options.config ?? {} } }),
       ]}
@@ -130,7 +130,9 @@ describe('SensorReadingsCard', () => {
       },
     });
     expect(definition('Temperature')).toHaveTextContent('No reading yet');
-    expect(definition('Motion')).toHaveTextContent('None, last 3 hours ago');
+    expect(definition('Motion')).toHaveTextContent(
+      'None, last seen 3 hours ago',
+    );
     expect(screen.queryByText('Humidity')).not.toBeInTheDocument();
     expect(screen.queryByText('Light')).not.toBeInTheDocument();
   });

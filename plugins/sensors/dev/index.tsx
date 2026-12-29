@@ -57,7 +57,8 @@ const devSignals = createFrontendModule({
 
 // Run `yarn start` in packages/dev-backend alongside: it has fake sensors, a house
 // that they are in, and mock users. Open a sensor, such as
-// /catalog/default/resource/living-room-sensor.
+// /catalog/default/resource/living-room-sensor, or the floor plan of the house at
+// /catalog/default/place/example-house/plan.
 createDevApp({
   features: [
     plugin,

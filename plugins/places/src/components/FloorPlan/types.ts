@@ -10,6 +10,8 @@ export interface FloorPlanItem extends PlaceItem {
   title: string;
   /** The entity's `spec.type`, which with its kind decides the icon. */
   type?: string;
+  /** The entity's, for layers. */
+  annotations?: Record<string, string>;
   /** Where its link goes, within the app. */
   href?: string;
   /** Whether it is in the place but not in the catalog. */

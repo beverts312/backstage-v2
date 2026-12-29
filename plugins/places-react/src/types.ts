@@ -5,6 +5,8 @@ export interface PlanLayerItem {
   title: string;
   /** The entity's `spec.type`. */
   type?: string;
+  /** The entity's, to tell which items a layer is about. */
+  annotations?: Record<string, string>;
   /** Whether it is in the place but not in the catalog. */
   isMissing?: boolean;
 }
@@ -60,6 +62,8 @@ export interface PlanScale {
   colors: 'sequential' | 'diverging';
   /** What 0 is, such as `0 %`. */
   from: string;
+  /** What 0.5 is. Give it if that isn't halfway between the ends. */
+  middle?: string;
   /** What 1 is, such as `100 %`. */
   to: string;
 }

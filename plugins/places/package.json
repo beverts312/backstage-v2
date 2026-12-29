@@ -47,6 +47,8 @@
     "@backstage/catalog-model": "^1.10.3",
     "@backstage/frontend-plugin-api": "^1.0.0",
     "@backstage/plugin-catalog-react": "^4.0.0",
+    "@backstage/plugin-permission-common": "^0.9.13",
+    "@backstage/plugin-permission-react": "^0.5.7",
     "@backstage/ui": "^0.20.0",
     "@beverts312/backstage-plugin-places-common": "workspace:^",
     "@beverts312/backstage-plugin-places-react": "workspace:^",

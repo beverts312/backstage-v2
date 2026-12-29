@@ -1,5 +1,4 @@
 import { parseEntityRef } from '@backstage/catalog-model';
-import { ResponseError } from '@backstage/errors';
 import { useApi } from '@backstage/frontend-plugin-api';
 import { useLiveReload } from '@beverts312/backstage-plugin-live-reload-react';
 import {
@@ -9,6 +8,7 @@ import {
 } from '@beverts312/backstage-plugin-sensors-common';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sensorsApiRef } from './api';
+import { isRefusal } from './isRefusal';
 
 export interface SensorSnapshot {
   /** The latest that the backend said, also if it can't be asked now. */
@@ -16,10 +16,6 @@ export interface SensorSnapshot {
   /** Why it could not be asked last time. */
   error?: Error;
 }
-
-/** Whether the backend says that there is nothing to see, or not for this user. */
-const isRefusal = (error: Error) =>
-  ResponseError.is(error) && [401, 403, 404].includes(error.statusCode);
 
 /**
  * The live state of the sensor that an entity stands for. `sensorId` is the

@@ -4,7 +4,7 @@ const ref = { kind: 'Resource', namespace: 'default', name: 'office-sensor' };
 
 function setup(status: number, body: object) {
   const fetch = jest.fn(
-    async (_url: string) =>
+    async (_url: string, _init?: RequestInit) =>
       new Response(JSON.stringify(body), {
         status,
         headers: { 'Content-Type': 'application/json' },
@@ -27,6 +27,21 @@ describe('SensorsClient', () => {
     );
   });
 
+  it('gets several in one request, up to its limit', async () => {
+    const refs = (n: number) => Array.from({ length: n }, (_, i) => `r${i}`);
+    const { client, fetch } = setup(200, { staleAfterMs: 5, items: [{}] });
+    await expect(client.getSensors(refs(200))).resolves.toEqual({
+      staleAfterMs: 5,
+      items: [{}],
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const { items } = await client.getSensors(refs(201));
+    expect(items).toHaveLength(2);
+    expect(fetch).toHaveBeenCalledTimes(3);
+    const { entityRefs } = JSON.parse(fetch.mock.calls[2][1]!.body as string);
+    expect(entityRefs).toEqual(['r200']);
+  });
+
   it("throws the backend's errors", async () => {
     const { client } = setup(403, {
       error: { name: 'NotAllowedError', message: 'no' },
@@ -35,6 +50,9 @@ describe('SensorsClient', () => {
     await expect(client.getSensor(ref)).rejects.toMatchObject({
       statusCode: 403,
       cause: { message: 'no' },
+    });
+    await expect(client.getSensors(['a'])).rejects.toMatchObject({
+      statusCode: 403,
     });
   });
 });

@@ -1,6 +1,9 @@
 import { CompoundEntityRef } from '@backstage/catalog-model';
 import { createApiRef } from '@backstage/frontend-plugin-api';
-import { SensorResponse } from '@beverts312/backstage-plugin-sensors-common';
+import {
+  SensorResponse,
+  SensorsByRefsResponse,
+} from '@beverts312/backstage-plugin-sensors-common';
 
 /**
  * Gets what sensors measure.
@@ -13,6 +16,12 @@ export interface SensorsApi {
    * `sensors.reading.read`.
    */
   getSensor(entityRef: CompoundEntityRef): Promise<SensorResponse>;
+
+  /**
+   * The same for several entities, in the same order. One without a state has a
+   * problem that says why. Needs `sensors.reading.read`.
+   */
+  getSensors(entityRefs: string[]): Promise<SensorsByRefsResponse>;
 }
 
 /**

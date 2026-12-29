@@ -56,7 +56,8 @@ export const useWindowsLayer: UsePlanLayer = ({ rooms }) => {
 };
 ```
 
-The hook only runs while its layer is on. It gets the rooms, or outdoor places,
+An item has the `annotations` of its entity, which say whether it is one of yours. The
+hook only runs while its layer is on. It gets the rooms, or outdoor places,
 and items on show,
 which stay the same arrays until something else is. Whenever it returns
 something new, the plan follows, and keeps its zoom and focus. If it throws, the
@@ -65,6 +66,9 @@ error shows above the plan, which still works.
 The layer's ID in the URL is `<plugin ID>/<name>`, as in
 `?layer=my-plugin/windows`. Its extension is `plan-layer:my-plugin/windows`, whose
 `title` can be changed under `app.extensions`.
+
+If not everyone may see the data, give the layer a `permission`. It is then only in the
+switch for users who have it. Your backend has to check it too.
 
 ## Adding a section to the room panel
 
@@ -101,14 +105,14 @@ say of. If it throws, the rest of the panel still works.
 
 ## Data
 
-| Field       |                                                                                                                              |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `rooms`     | What to show of rooms, by entity ref. Leave out those there is nothing to say of.                                            |
-| `items`     | The same for what is in them.                                                                                                |
-| `scale`     | For amounts: what the ends of the color scale stand for, and whether it is `sequential` or `diverging`, as for hot and cold. |
-| `tones`     | For states: what each color means, such as `{ danger: 'Offline' }`.                                                          |
-| `isLoading` | Says so above the plan.                                                                                                      |
-| `error`     | Shows above the plan, with whatever data there still is.                                                                     |
+| Field       |                                                                                                                                                                                          |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rooms`     | What to show of rooms, by entity ref. Leave out those there is nothing to say of.                                                                                                        |
+| `items`     | The same for what is in them.                                                                                                                                                            |
+| `scale`     | For amounts: what the ends of the color scale stand for, and whether it is `sequential` or `diverging`, as for hot and cold. If the levels aren't in proportion, also give the `middle`. |
+| `tones`     | For states: what each color means, such as `{ danger: 'Offline' }`.                                                                                                                      |
+| `isLoading` | Says so above the plan.                                                                                                                                                                  |
+| `error`     | Shows above the plan, with whatever data there still is.                                                                                                                                 |
 
 Each room or item has:
 

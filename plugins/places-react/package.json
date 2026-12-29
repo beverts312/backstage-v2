@@ -44,6 +44,7 @@
   },
   "dependencies": {
     "@backstage/frontend-plugin-api": "^1.0.0",
+    "@backstage/plugin-permission-common": "^0.9.13",
     "zod": "^4.0.0"
   },
   "peerDependencies": {
