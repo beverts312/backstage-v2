@@ -3,3 +3,8 @@ dist-types
 .techdocs
 coverage
 .vscode
+.venv
+.pytest_cache
+.ruff_cache
+# Made by scripts/update_sites.py
+temporal/sherlock-worker/sherlock_worker/sites.json
