@@ -122,6 +122,54 @@ The spec is in `src/schema/openapi.yaml`. After changing it, run `yarn generate`
 to update the server types here and the client in
 `@beverts312/backstage-plugin-kasa-common`.
 
+## Templates and AI agents
+
+Two actions are in Backstage's actions registry. Software templates and MCP
+clients can use them once `kasa` is a plugin source:
+
+```yaml
+backend:
+  actions:
+    pluginSources:
+      - kasa
+```
+
+| Action           | Permission           | Input                                               |
+| ---------------- | -------------------- | --------------------------------------------------- |
+| `kasa:get-state` | `kasa.state.read`    | `targets`                                           |
+| `kasa:set-state` | `kasa.state.control` | `targets`, and `on` or `brightness`. Maybe `outlet` |
+
+`targets` are the entity refs of up to 50 devices. Both return `results`, with the
+`target`, `name`, `state` and whether it is `protected` of each. `outlet` is the number
+of one outlet of a strip, and only goes with a single target.
+
+```yaml
+steps:
+  - id: set
+    name: Turn on the monitor
+    action: kasa:set-state
+    input:
+      targets: [resource:default/desk-strip]
+      outlet: 1
+      on: true
+```
+
+- They run as the user who started the template or signed in to the MCP client,
+  with the same permissions, [protection](#protecting-devices) and audit events as the
+  API. A static token is not a user, so it can't switch devices.
+- **An AI agent of an admin can switch every device that isn't protected.** Many MCP
+  clients ask before they do, as `kasa.set-state` is marked as destructive.
+- `kasa:set-state` changes nothing if a target is not a Kasa device in the
+  catalog. Otherwise it tries every target, and fails if any of them did. The
+  error says which, and which did work.
+- A failed template step only shows the HTTP status, such as `403 Forbidden`,
+  because Backstage leaves out the error of registered actions. The backend log
+  has it, and MCP clients are told.
+- A dry run of a template skips `kasa:set-state`.
+
+[hue-backend](../hue-backend/README.md#from-an-mcp-client) explains how to
+connect an MCP client. The tools are `kasa.get-state` and `kasa.set-state`.
+
 ## Live updates
 
 When devices change, are added or go away, there is a signal on the channel `kasa`:
