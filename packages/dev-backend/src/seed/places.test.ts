@@ -16,9 +16,16 @@ import {
 import { FAKE_GOVEE } from '@beverts312/backstage-plugin-govee-node/testUtils';
 import { FAKE_HUE } from '@beverts312/backstage-plugin-hue-node/testUtils';
 import { FAKE_NEST } from '@beverts312/backstage-plugin-nest-node/testUtils';
+import {
+  getMeasures,
+  getSensorId,
+  isSensor,
+} from '@beverts312/backstage-plugin-sensors-common';
+import { FakeSensorProvider } from '@beverts312/backstage-plugin-sensors-node/testUtils';
 import { createHash } from 'crypto';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import { EXAMPLE_SENSORS } from './sensorsFixtures';
 
 const location = {
   type: 'file',
@@ -80,6 +87,30 @@ describe('places seed data', () => {
     for (const { contents } of yards) {
       expect(contents.some(({ ref }) => ref.endsWith('-sensor'))).toBe(true);
     }
+  });
+
+  it('has every fake sensor in a place, with what it measures', async () => {
+    const states = await new FakeSensorProvider({
+      sensors: EXAMPLE_SENSORS,
+    }).getStates();
+    const sensors = entities.filter(isSensor);
+    expect(
+      Object.fromEntries(
+        sensors.map(entity => [getSensorId(entity)!.id, getMeasures(entity)]),
+      ),
+    ).toEqual(
+      Object.fromEntries(
+        [...states].map(([id, { readings }]) => [id, Object.keys(readings)]),
+      ),
+    );
+    const refs = new Set(sensors.map(entity => stringifyEntityRef(entity)));
+    const counts = [...rooms, ...yards].map(
+      ({ contents }) => contents.filter(({ ref }) => refs.has(ref)).length,
+    );
+    expect(counts.reduce((a, b) => a + b)).toBe(sensors.length);
+    // For views of rooms with several, and with none.
+    expect(counts).toContain(2);
+    expect(counts).toContain(0);
   });
 
   it('has rooms that fill each floor', () => {

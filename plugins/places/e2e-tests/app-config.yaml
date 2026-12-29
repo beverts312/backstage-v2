@@ -12,7 +12,7 @@ backend:
 
 # The same fake bridge as packages/dev-backend/app-config.yaml, on this
 # backend's port. It is served by the dev backend itself, and generates the
-# lights that are in the example house.
+# lights that are in the example house. The Govee and Nest accounts are the same.
 hue:
   bridges:
     - name: home
@@ -22,3 +22,6 @@ hue:
 
 govee:
   apiUrl: http://localhost:7014/fixtures/govee
+
+nest:
+  apiUrl: http://localhost:7014/fixtures/nest

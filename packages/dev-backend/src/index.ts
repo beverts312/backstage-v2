@@ -2,7 +2,7 @@
  * A backend for working on the app's plugins locally and for e2e tests. It
  * runs the real catalog, permission policy, search, scaffolder, signals,
  * glossary, calendar, pages and rss plugins, and a fake Hue bridge, Govee and
- * Nest accounts, UniFi console and GitHub, but signs in with mock tokens, so any user in
+ * Nest accounts, UniFi console, GitHub and sensors, but signs in with mock tokens, so any user in
  * examples/org.yaml can be used without an identity provider. See the README. Never deploy it.
  */
 
@@ -15,6 +15,7 @@ import { goveeFixturesPlugin } from './seed/goveeFixtures';
 import { hueFixturesPlugin } from './seed/hueFixtures';
 import { nestFixturesPlugin } from './seed/nestFixtures';
 import { rssFixturesPlugin } from './seed/rssFixtures';
+import { sensorsFixturesModule } from './seed/sensorsFixtures';
 import { glossarySeedModule } from './seed/seedGlossary';
 import { pagesSeedModule } from './seed/seedPages';
 import { securitySeedModule } from './seed/seedSecurity';
@@ -96,5 +97,8 @@ backend.add(
 );
 backend.add(unifiFixturesPlugin);
 backend.add(githubFixturesPlugin);
+
+backend.add(import('@beverts312/backstage-plugin-sensors-backend'));
+backend.add(sensorsFixturesModule);
 
 backend.start();

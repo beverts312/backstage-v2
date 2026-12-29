@@ -1,7 +1,8 @@
 # A house for the places plugin, with two floors of 30 by 24 feet, and things
 # in it, its yards, and a cabin that isn't measured. Some things are on the fake
 # Hue bridge or of the fake Govee and Nest accounts, which are generated, so can
-# only be put in a room from here.
+# only be put in a room from here. Sensors are fake too: src/seed/sensorsFixtures.ts
+# has what they measure.
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -58,6 +59,11 @@ spec:
     # In the Nest account.
     - ref: nest-thermostat-e28aca15ff7e
       position: { x: 17.5, y: 5 }
+    # Two sensors, which don't measure the same.
+    - ref: living-room-sensor
+      position: { x: 2, y: 12 }
+    - ref: living-room-climate-sensor
+      position: { x: 15.5, y: 2 }
 ---
 # Not a rectangle, so it is given by its corners.
 apiVersion: places.beverts312.io/v1alpha1
@@ -84,6 +90,8 @@ spec:
     # A smart plug on the Hue bridge.
     - ref: hue-light-000000000004
       position: { x: 12, y: 8 }
+    - ref: kitchen-motion-sensor
+      position: { x: 11, y: 22 }
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -129,6 +137,9 @@ spec:
     # Also says that it is here itself. It is only here once.
     - ref: nas
       position: { x: 9.5, y: 9 }
+    # Its readings are three days old.
+    - ref: office-sensor
+      position: { x: 1.5, y: 9 }
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -152,6 +163,9 @@ spec:
     # In the Nest account.
     - ref: nest-thermostat-b543f3bea8c8
       position: { x: 17.5, y: 11 }
+    # Can't be reached.
+    - ref: bedroom-sensor
+      position: { x: 2, y: 12 }
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -272,6 +286,8 @@ spec:
   owner: group:default/platform
   parent: example-cabin
   floor: ground
+  contents:
+    - ref: porch-sensor
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -395,18 +411,24 @@ kind: Resource
 metadata:
   name: back-yard-sensor
   title: Back yard sensor
+  annotations:
+    sensors.beverts312.io/id: fake/back-yard
 spec:
   type: sensor
   owner: group:default/platform
+  measures: [temperature, humidity, light, motion]
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource
 metadata:
   name: front-yard-sensor
   title: Front yard sensor
+  annotations:
+    sensors.beverts312.io/id: fake/front-yard
 spec:
   type: sensor
   owner: group:default/platform
+  measures: [motion]
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource
@@ -416,3 +438,75 @@ metadata:
 spec:
   type: appliance
   owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: living-room-sensor
+  title: Living room sensor
+  annotations:
+    sensors.beverts312.io/id: fake/all
+spec:
+  type: sensor
+  owner: group:default/platform
+  measures: [temperature, humidity, light, motion]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: living-room-climate-sensor
+  title: Living room climate sensor
+  annotations:
+    sensors.beverts312.io/id: fake/climate
+spec:
+  type: sensor
+  owner: group:default/platform
+  measures: [temperature, humidity]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: kitchen-motion-sensor
+  title: Kitchen motion sensor
+  annotations:
+    sensors.beverts312.io/id: fake/motion
+spec:
+  type: sensor
+  owner: group:default/platform
+  measures: [motion]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: office-sensor
+  title: Office sensor
+  annotations:
+    sensors.beverts312.io/id: fake/stale
+spec:
+  type: sensor
+  owner: group:default/platform
+  measures: [temperature, humidity]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: bedroom-sensor
+  title: Bedroom sensor
+  annotations:
+    sensors.beverts312.io/id: fake/unreachable
+spec:
+  type: sensor
+  owner: group:default/platform
+  measures: [temperature, humidity]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: porch-sensor
+  title: Porch sensor
+  annotations:
+    sensors.beverts312.io/id: fake/porch
+spec:
+  type: sensor
+  owner: group:default/platform
+  measures: [temperature, light]

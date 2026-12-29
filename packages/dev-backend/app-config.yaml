@@ -182,6 +182,13 @@ security:
   admins:
     - group:default/security-admins
 
+# Their readings are from fake sensors (src/seed/sensorsFixtures.ts).
+sensors:
+  readers:
+    - group:default/sensors-readers
+  admins:
+    - group:default/sensors-admins
+
 temporal:
   readers:
     - group:default/temporal-readers

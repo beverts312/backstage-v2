@@ -17,11 +17,11 @@ Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`
 
 `examples/org.yaml` is loaded into the catalog:
 
-| User                 | Groups                                                                                                                                                     | In the glossary                                 | In the calendar                                    | In pages                                                             | With Hue and Govee lights, and Nest                                      | With UniFi networks                                            |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| `user:default/admin` | `glossary-admins`, `calendar-admins`, `pages-admins`, `hue-admins`, `govee-admins`, `nest-admins`, `security-admins`, `temporal-admins`, `ubiquiti-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             | an admin (`hue.admins`, `govee.admins`, `nest.admins`), may control them | an admin (`ubiquiti.admins`), may also import and associate    |
-| `user:default/alice` | `sre`, `temporal-readers`, `ubiquiti-readers`                                                                                                              | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | may only see them                                                        | a reader (`ubiquiti.readers`), may see live status and clients |
-| `user:default/bob`   | none                                                                                                                                                       | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                                                        | may only see what is in the catalog                            |
+| User                 | Groups                                                                                                                                                                       | In the glossary                                 | In the calendar                                    | In pages                                                             | With Hue and Govee lights, and Nest                                      | With UniFi networks                                            | With sensors                                   |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------- | ---------------------------------------------- |
+| `user:default/admin` | `glossary-admins`, `calendar-admins`, `pages-admins`, `hue-admins`, `govee-admins`, `nest-admins`, `security-admins`, `sensors-admins`, `temporal-admins`, `ubiquiti-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             | an admin (`hue.admins`, `govee.admins`, `nest.admins`), may control them | an admin (`ubiquiti.admins`), may also import and associate    | an admin (`sensors.admins`), may see readings  |
+| `user:default/alice` | `sre`, `sensors-readers`, `temporal-readers`, `ubiquiti-readers`                                                                                                             | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | may only see them                                                        | a reader (`ubiquiti.readers`), may see live status and clients | a reader (`sensors.readers`), may see readings |
+| `user:default/bob`   | none                                                                                                                                                                         | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                                                        | may only see what is in the catalog                            | may only see what is in the catalog            |
 
 `examples/catalog.yaml` adds the `developer-portal` and `payments` systems
 and the `payments-api`, `payments-worker` and `status-page` components. Some
@@ -34,7 +34,8 @@ resources plugin: every type, across `aws`, `google`, `cloudflare` and
 
 `examples/places.yaml` adds a two-floor house with eight rooms, and things in
 them, including lights on the fake Hue bridge and of the fake Govee account below, and
-thermostats of the fake Nest account. A test
+thermostats of the fake Nest account, and the [fake sensors](#fake-sensors). It also adds
+a cabin that nobody has measured. A test
 (`src/seed/places.test.ts`) checks that everything is where it can be.
 
 A user owns what they and their groups own, as with a real sign-in, so the
@@ -245,6 +246,39 @@ This lists its devices, as Google would:
 ```sh
 curl -H 'Authorization: Bearer fake-access-token' \
   http://localhost:7007/fixtures/nest/v1/enterprises/fake-project/devices
+```
+
+## Fake sensors
+
+The sensors plugin has fake sensors, whose readings change every five seconds. They
+are in the places of `examples/places.yaml`:
+
+| Sensor                       | ID            | Where             | Measures                                               |
+| ---------------------------- | ------------- | ----------------- | ------------------------------------------------------ |
+| `living-room-sensor`         | `all`         | Living room       | everything                                             |
+| `living-room-climate-sensor` | `climate`     | Living room       | temperature and humidity                               |
+| `kitchen-motion-sensor`      | `motion`      | Kitchen           | motion                                                 |
+| `office-sensor`              | `stale`       | Office            | temperature and humidity, 3 days ago                   |
+| `bedroom-sensor`             | `unreachable` | Bedroom           | temperature and humidity, until it lost its connection |
+| `back-yard-sensor`           | `back-yard`   | Back yard         | everything                                             |
+| `front-yard-sensor`          | `front-yard`  | Front yard        | motion                                                 |
+| `porch-sensor`               | `porch`       | The cabin's porch | temperature and light                                  |
+
+The other rooms have none. The admin and Alice may see readings, and Bob may not.
+There is no page for them yet. The API is at `/api/sensors`:
+
+```sh
+curl -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/alice"}' \
+  http://localhost:7007/api/sensors/sensors/resource/default/living-room-sensor
+```
+
+To set what a sensor measures, or make it unreachable, use its ID. It then stops
+changing by itself, until the backend starts again:
+
+```sh
+curl -X PATCH -H 'Content-Type: application/json' \
+  -d '{"temperature":30,"motion":true}' \
+  http://localhost:7007/fixtures/sensors/all
 ```
 
 ## Fake UniFi console and GitHub

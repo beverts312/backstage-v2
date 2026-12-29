@@ -96,7 +96,7 @@ test.describe('places', () => {
     ).toBeVisible();
     await page.getByRole('radio', { name: 'Contents' }).click();
     await expect(
-      ground.getByRole('link', { name: 'Hall, 1 thing', exact: true }),
+      ground.getByRole('link', { name: 'Kitchen, 3 things', exact: true }),
     ).toBeVisible();
     await expect(page).toHaveURL(/layer=places-examples/);
 

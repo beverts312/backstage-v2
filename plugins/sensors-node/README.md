@@ -86,6 +86,31 @@ go in the catalog.
 For a thermostat or a camera, make an entity with a type of its own, and give it
 the annotation, with `stringifySensorId`, and `spec.measures`.
 
+## Without a vendor
+
+`FakeSensorProvider` has sensors for tests and local development: one that measures
+everything, one for temperature and humidity, one for motion, one that can't be
+reached and one whose readings are stale. Their IDs are in `FAKE_SENSOR`.
+
+```ts
+import {
+  FAKE_SENSOR,
+  FakeSensorProvider,
+} from '@beverts312/backstage-plugin-sensors-node/testUtils';
+
+const fake = new FakeSensorProvider(); // add it with `addProvider`, as any other
+fake.set(FAKE_SENSOR.all, { temperature: 30, motion: true }); // pushes it at once
+fake.set(FAKE_SENSOR.climate, { reachable: false });
+```
+
+Each instance has its own sensors, so tests can run in parallel. With
+`driftEveryMs`, readings change by themselves, except for a sensor that was `set`.
+Other sensors can be given as `sensors`.
+
+There is no config or module that turns it on, so a backend only has it if its code
+adds it. [`packages/dev-backend`](../../packages/dev-backend/README.md#fake-sensors)
+does.
+
 ## What vendors offer
 
 The contract was checked against the documented APIs of three vendors in December
