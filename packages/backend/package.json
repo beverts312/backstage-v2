@@ -53,6 +53,7 @@
     "@beverts312/backstage-plugin-calendar-backend": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-cloud-resources": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-contacts": "workspace:^",
+    "@beverts312/backstage-plugin-catalog-backend-module-gcs": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-govee": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-hue": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-nest": "workspace:^",
