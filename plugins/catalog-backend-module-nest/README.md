@@ -53,7 +53,7 @@ the `contents` of the room. The annotation for that can't be used, as the entiti
 are generated.
 
 Nest Temperature Sensors have no entities, as Google's official API does not give
-them.
+them. See [the decision](../nest-node/docs/sensors.md).
 
 ## When entities change
 
