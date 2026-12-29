@@ -108,7 +108,7 @@ function createPolicy(config: object = {}) {
 }
 
 const other = createPermission({
-  name: 'catalog.entity.delete',
+  name: 'example.thing.delete',
   attributes: { action: 'delete' },
 });
 

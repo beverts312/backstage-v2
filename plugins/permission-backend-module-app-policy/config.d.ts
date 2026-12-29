@@ -19,6 +19,18 @@ export interface Config {
      */
     admins?: string[];
   };
+  contacts?: {
+    /**
+     * User or group entity refs whose members may see contacts: the entities in
+     * the namespace `contacts`. Hidden from everyone else.
+     */
+    readers?: string[];
+    /**
+     * User or group entity refs whose members may also change contacts, and
+     * search for their social profiles.
+     */
+    admins?: string[];
+  };
   hue?: {
     /**
      * User or group entity refs whose members may control Philips Hue lights.

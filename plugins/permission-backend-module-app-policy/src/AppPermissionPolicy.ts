@@ -10,6 +10,11 @@ import {
   PolicyQueryUser,
 } from '@backstage/plugin-permission-node';
 import { calendarPolicy } from './calendarPolicy';
+import {
+  catalogPolicy,
+  contactsPolicy,
+  scaffolderPolicy,
+} from './contactsPolicy';
 import { glossaryPolicy } from './glossaryPolicy';
 import { goveePolicy } from './goveePolicy';
 import { huePolicy } from './huePolicy';
@@ -51,6 +56,9 @@ export class AppPermissionPolicy implements PermissionPolicy {
     pages: pagesPolicy,
     glossary: glossaryPolicy,
     calendar: calendarPolicy,
+    catalog: catalogPolicy,
+    contacts: contactsPolicy,
+    scaffolder: scaffolderPolicy,
     hue: huePolicy,
     govee: goveePolicy,
     nest: nestPolicy,
@@ -64,6 +72,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
     this.groups = new Map(
       [
         ...Object.keys(this.plugins).map(plugin => `${plugin}.admins`),
+        'contacts.readers',
         'security.readers',
         'sensors.readers',
         'temporal.readers',

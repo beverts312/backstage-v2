@@ -108,6 +108,12 @@ calendar:
       label: Training
       color: '#8250df'
 
+contacts:
+  readers:
+    - group:default/contacts-readers
+  admins:
+    - group:default/contacts-admins
+
 # Example feeds, served by packages/dev-backend itself (src/seed/rssFixtures.ts).
 # Also in plugins/rss/e2e-tests/app-config.yaml, with the e2e backend port.
 rss:
