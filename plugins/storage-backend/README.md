@@ -1,7 +1,8 @@
 # storage-backend
 
 The API behind the [storage](../storage/README.md) plugin: list, download, upload and
-delete the objects of the S3 and Cloud Storage buckets in the catalog.
+delete the objects of the S3 and Cloud Storage buckets in the catalog, and get the size of
+those buckets.
 
 ## Installation
 
@@ -20,6 +21,7 @@ such as `default/prod-assets`.
 | Request                                             | Permission              |                                                                      |
 | --------------------------------------------------- | ----------------------- | -------------------------------------------------------------------- |
 | `GET /buckets/<bucket>/objects?prefix=&pageToken=`  | `storage.object.read`   | What is directly in a folder                                         |
+| `GET /buckets/<bucket>/usage`                       | `storage.usage.read`    | Its size, and about what that costs. Kept for an hour                |
 | `GET /download/<bucket>?key=`                       | `storage.object.read`   | The file, as an attachment                                           |
 | `PUT /buckets/<bucket>/objects?key=&overwrite=true` | `storage.object.write`  | Stores the body. Without `overwrite`, 409 if there is such an object |
 | `DELETE /buckets/<bucket>/objects?key=`             | `storage.object.delete` | Deletes an object                                                    |

@@ -35,7 +35,7 @@ export interface Config {
       /**
        * The name of the role to assume for buckets in another account than that of the
        * credentials. Defaults to `OrganizationAccountAccessRole`. Its sessions are
-       * limited to the objects of one bucket.
+       * limited to the objects of one bucket, or to reading metrics.
        * @visibility backend
        */
       role?: string;
@@ -64,5 +64,26 @@ export interface Config {
             [key: string]: unknown;
           };
     };
+
+    /**
+     * Prices for the estimated cost of buckets. They go before the built-in list
+     * prices, which are only for some regions in the US.
+     */
+    prices?: Array<{
+      /**
+       * @visibility backend
+       */
+      vendor: 'aws' | 'google';
+      /**
+       * The region, or the location of a bucket on Google Cloud, such as `eu`.
+       * @visibility backend
+       */
+      region: string;
+      /**
+       * USD per GiB and month by storage class, such as `STANDARD: 0.023`.
+       * @visibility backend
+       */
+      usdPerGiBMonth: { [storageClass: string]: number };
+    }>;
   };
 }

@@ -56,7 +56,10 @@ import {
   securityPolicyReadPermission,
   securityReportCreatePermission,
 } from '@beverts312/backstage-plugin-security-common';
-import { storagePermissions } from '@beverts312/backstage-plugin-storage-common';
+import {
+  storagePermissions,
+  storageUsageReadPermission,
+} from '@beverts312/backstage-plugin-storage-common';
 import {
   temporalNamespaceReadPermission,
   temporalPermissions,
@@ -574,12 +577,23 @@ describe('sensors rules', () => {
 
 describe('storage rules', () => {
   const { ALLOW, DENY } = AuthorizeResult;
+  const objectPermissions = storagePermissions.filter(
+    p => p !== storageUsageReadPermission,
+  );
+
+  it('lets everyone who is signed in see the size of buckets', async () => {
+    const policy = createPolicy({});
+    const request = { permission: storageUsageReadPermission };
+    expect((await policy.handle(request, alice)).result).toBe(ALLOW);
+    expect((await policy.handle(request, undefined)).result).toBe(DENY);
+  });
+
   /** The decisions for a user in the admin group, two other users and no user. */
   const decide = async (config: object) =>
     Promise.all(
       [admin, teamMember, alice, undefined].map(async user => {
         const results = await Promise.all(
-          storagePermissions.map(async permission => {
+          objectPermissions.map(async permission => {
             const policy = createPolicy(config);
             return (await policy.handle({ permission }, user)).result;
           }),

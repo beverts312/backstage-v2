@@ -16,6 +16,9 @@ const bucket = await storage.connect({
 const { objects, prefixes } = await bucket.list({ prefix: 'docs/' });
 ```
 
+`storage.getUsage(target)` gives the size of a bucket by storage class, from CloudWatch or
+Cloud Monitoring, and about what that costs a month.
+
 **It doesn't check who asks.** Check that yourself first, as
 [storage-backend](../storage-backend/README.md) does. For tests there is
 `createInMemoryStorageService()`.
@@ -37,8 +40,13 @@ storage:
     projectId: my-project
     credentials: # default: Application Default Credentials
       $file: ./local/storage-browser.json
+  prices: # for regions that have no built-in price, or another one
+    - vendor: aws
+      region: eu-west-1
+      usdPerGiBMonth:
+        STANDARD: 0.023
 ```
 
 In another account than its own, it assumes `role`, with a session that can only use the
-objects of the one bucket. [docs/storage-browser.md](../../docs/storage-browser.md) has
+objects of the one bucket, or read metrics. [docs/storage-browser.md](../../docs/storage-browser.md) has
 what rights are needed.

@@ -23,7 +23,7 @@ const users = [
     ref: 'user:default/alice',
     name: 'Alice Owner',
     groups: ['group:default/sre'],
-    role: 'Not in global.storage.admin: has no Objects tab.',
+    role: 'Not in global.storage.admin: sees the size of buckets, but has no Objects tab.',
   },
 ];
 

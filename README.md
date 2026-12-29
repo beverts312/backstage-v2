@@ -57,7 +57,8 @@ yarn start
   [plugins/places-react](plugins/places-react/README.md) for showing live data on
   the plans, and the [field reference](plugins/places-common/README.md#fields).
 - **Storage**: a tab on the pages of S3 and Cloud Storage buckets to browse, download,
-  upload and delete their objects, for those in `global.storage.admin`. See
+  upload and delete their objects, for those in `global.storage.admin`, and a card with
+  their size and estimated cost for everyone. See
   [plugins/storage](plugins/storage/README.md), and
   [docs/storage-browser.md](docs/storage-browser.md) to set it up in production.
 - **Media** (`/media`): audio, video and images in the catalog, with their files in

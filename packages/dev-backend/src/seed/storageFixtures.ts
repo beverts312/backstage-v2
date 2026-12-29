@@ -1,4 +1,5 @@
 import { createServiceFactory } from '@backstage/backend-plugin-api';
+import { BucketUsage } from '@beverts312/backstage-plugin-storage-common';
 import {
   createInMemoryStorageService,
   StorageBucketTarget,
@@ -30,6 +31,27 @@ const FILES: Array<[StorageBucketTarget, Record<string, string>]> = [
   ],
 ];
 
+const GIB = 1024 ** 3;
+
+/** Made up, and not the size of the files above. */
+const usage = (): Record<string, BucketUsage> => ({
+  'aws/example-prod-assets': {
+    reportedAt: new Date().toISOString(),
+    bytes: 1700 * GIB,
+    classes: [
+      { storageClass: 'STANDARD', bytes: 1200 * GIB, monthlyCost: 27.6 },
+      { storageClass: 'GLACIER_IR', bytes: 500 * GIB, monthlyCost: 2 },
+    ],
+    monthlyCost: 29.6,
+  },
+  // In Europe, where the price isn't known.
+  'google/analytics-exports-4821': {
+    reportedAt: new Date().toISOString(),
+    bytes: 42 * GIB,
+    classes: [{ storageClass: 'STANDARD', bytes: 42 * GIB }],
+  },
+});
+
 /**
  * Keeps the buckets that the storage plugin browses in memory, so nothing here can
  * reach a real one. Changes stay until the backend starts again.
@@ -38,7 +60,7 @@ export const storageFixturesServiceFactory = createServiceFactory({
   service: storageServiceRef,
   deps: {},
   async factory() {
-    const storage = createInMemoryStorageService();
+    const storage = createInMemoryStorageService({ usage: usage() });
     for (const [target, files] of FILES) {
       const bucket = await storage.connect(target);
       for (const [key, text] of Object.entries(files)) {

@@ -32,6 +32,16 @@ export const storageObjectDeletePermission = createPermission({
 });
 
 /**
+ * Permission to see how large the buckets in the catalog are, and what that costs.
+ *
+ * @public
+ */
+export const storageUsageReadPermission = createPermission({
+  name: 'storage.usage.read',
+  attributes: { action: 'read' },
+});
+
+/**
  * All permissions defined by the storage plugin.
  *
  * @public
@@ -40,4 +50,5 @@ export const storagePermissions = [
   storageObjectReadPermission,
   storageObjectWritePermission,
   storageObjectDeletePermission,
+  storageUsageReadPermission,
 ];

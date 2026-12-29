@@ -1,12 +1,18 @@
 import { GcsBucket } from '@beverts312/backstage-plugin-gcs-node';
 import { S3Bucket } from '@beverts312/backstage-plugin-s3-node';
-import { StorageVendor } from '@beverts312/backstage-plugin-storage-common';
+import {
+  BucketUsage,
+  StorageVendor,
+} from '@beverts312/backstage-plugin-storage-common';
 
 /** Which bucket to connect to. @public */
 export interface StorageBucketTarget {
   vendor: StorageVendor;
   bucket: string;
-  /** The AWS account that has the bucket. Needed for `aws`. */
+  /**
+   * The AWS account or Google Cloud project that has the bucket. Always needed for
+   * `aws`, and for `google` to get the usage.
+   */
   accountId?: string;
   region?: string;
 }
@@ -24,4 +30,9 @@ export interface StorageService {
   /** The largest object that can be written, in bytes. */
   readonly maxUploadBytes: number;
   connect(target: StorageBucketTarget): Promise<StorageBucket>;
+  /**
+   * How large a bucket is, and about what that costs. From the provider's metrics, which
+   * are updated once a day.
+   */
+  getUsage(target: StorageBucketTarget): Promise<BucketUsage>;
 }

@@ -1,7 +1,8 @@
 # storage
 
 Adds a tab **Objects** to the catalog pages of S3 and Cloud Storage buckets, to browse
-their folders and download, upload and delete files.
+their folders and download, upload and delete files. A card **Storage** on their overview
+has the size, and about what that costs a month.
 
 It is for buckets of the [cloud-resources](../cloud-resources/README.md) plugin: a
 `Resource` with `spec.type: bucket`, the vendor `aws` or `google`, and an `externalId`.
@@ -19,7 +20,7 @@ bucket.** In this repo only those in `global.storage.admin` may. See
 [docs/storage-browser.md](../../docs/storage-browser.md).
 
 The app asks for the permission `storage.object.read` when it starts, and leaves the tab
-out for others. Uploading and deleting need `storage.object.write` and
+out for others. The card needs `storage.usage.read`. Uploading and deleting need `storage.object.write` and
 `storage.object.delete`.
 
 ## What it does

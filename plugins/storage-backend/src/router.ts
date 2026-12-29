@@ -3,6 +3,7 @@ import {
   AuditorServiceEvent,
   BackstageCredentials,
   BackstageUserPrincipal,
+  CacheService,
   HttpAuthService,
   LoggerService,
   PermissionsService,
@@ -25,6 +26,7 @@ import {
 import { getCloudResourceSpec } from '@beverts312/backstage-plugin-cloud-resources-common';
 import {
   BucketLocation,
+  BucketUsage,
   getBucketLocation,
   isUsableFolder,
   isUsableKey,
@@ -32,9 +34,11 @@ import {
   StorageObjectList,
   storageObjectReadPermission,
   storageObjectWritePermission,
+  storageUsageReadPermission,
 } from '@beverts312/backstage-plugin-storage-common';
 import {
   StorageBucket,
+  StorageBucketTarget,
   StorageService,
 } from '@beverts312/backstage-plugin-storage-node';
 import express from 'express';
@@ -44,9 +48,12 @@ import { pipeline } from 'stream/promises';
 import { TooLargeError, toUserError } from './errors';
 
 const PAGE_SIZE = 200;
+/** Providers only update the sizes once a day. */
+const USAGE_TTL = { hours: 1 };
 
 export interface RouterOptions {
   auditor: AuditorService;
+  cache: CacheService;
   catalog: CatalogService;
   httpAuth: HttpAuthService;
   logger: LoggerService;
@@ -90,7 +97,8 @@ function readKey(req: express.Request): string {
  * bucket itself, so only those in the catalog can be used, and by those who see them.
  */
 export function createRouter(options: RouterOptions): express.Router {
-  const { auditor, catalog, httpAuth, logger, permissions, storage } = options;
+  const { auditor, cache, catalog, httpAuth, logger, permissions, storage } =
+    options;
   const { maxUploadBytes } = storage;
   const router = Router();
 
@@ -135,13 +143,11 @@ export function createRouter(options: RouterOptions): express.Router {
     return { ref, location };
   }
 
-  async function connect(
+  /** The bucket with the ID of its account, which is on the account's entity. */
+  async function toTarget(
     { vendor, bucket, region, accountRef }: BucketLocation,
     credentials: UserCredentials,
-  ): Promise<StorageBucket> {
-    if (vendor !== 'aws') {
-      return storage.connect({ vendor, bucket });
-    }
+  ): Promise<StorageBucketTarget> {
     const account =
       accountRef && (await catalog.getEntityByRef(accountRef, { credentials }));
     const spec = account ? getCloudResourceSpec(account) : undefined;
@@ -154,7 +160,19 @@ export function createRouter(options: RouterOptions): express.Router {
         "The bucket's entity needs an account with an accountId",
       );
     }
-    return storage.connect({ vendor, bucket, region, accountId });
+    return { vendor, bucket, region, accountId };
+  }
+
+  async function connect(
+    location: BucketLocation,
+    credentials: UserCredentials,
+  ): Promise<StorageBucket> {
+    const { vendor, bucket } = location;
+    return storage.connect(
+      vendor === 'aws'
+        ? await toTarget(location, credentials)
+        : { vendor, bucket },
+    );
   }
 
   /** Does something with a bucket, and turns its errors into ones for the user. */
@@ -219,6 +237,24 @@ export function createRouter(options: RouterOptions): express.Router {
       maxUploadBytes,
     };
     res.set('Cache-Control', 'no-store').json(body);
+  });
+
+  router.get('/buckets/:namespace/:name/usage', async (req, res) => {
+    const credentials = await authorize(req, storageUsageReadPermission);
+    const { ref, location } = await findBucket(req, credentials);
+    const usage = await using(`get the size of ${ref}`, async () => {
+      const target = await toTarget(location, credentials);
+      const { vendor, accountId, region = '', bucket } = target;
+      const key = ['usage', vendor, accountId, region, bucket].join('/');
+      const cached = await cache.get<string>(key);
+      if (cached) {
+        return JSON.parse(cached) as BucketUsage;
+      }
+      const latest = await storage.getUsage(target);
+      await cache.set(key, JSON.stringify(latest), { ttl: USAGE_TTL });
+      return latest;
+    });
+    res.set('Cache-Control', 'no-store').json(usage);
   });
 
   router.put('/buckets/:namespace/:name/objects', async (req, res) => {

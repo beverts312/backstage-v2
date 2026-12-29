@@ -6,6 +6,7 @@ import {
   FetchApi,
 } from '@backstage/frontend-plugin-api';
 import {
+  BucketUsage,
   STORAGE_PLUGIN_ID,
   StorageObjectList,
 } from '@beverts312/backstage-plugin-storage-common';
@@ -35,6 +36,8 @@ export interface StorageApi {
   ): Promise<void>;
   /** Needs `storage.object.delete`. */
   deleteObject(bucket: BucketName, key: string): Promise<void>;
+  /** Its size and about what that costs. Needs `storage.usage.read`. */
+  getUsage(bucket: BucketName): Promise<BucketUsage>;
 }
 
 /** @public */
@@ -85,7 +88,12 @@ export class StorageClient implements StorageApi {
     await this.request('DELETE', bucket, { key });
   }
 
-  private async url(path: string[], query: Record<string, string>) {
+  async getUsage({ namespace, name }: BucketName) {
+    const url = await this.url(['buckets', namespace, name, 'usage']);
+    return (await (await this.fetch(url)).json()) as BucketUsage;
+  }
+
+  private async url(path: string[], query: Record<string, string> = {}) {
     const baseUrl = await this.discoveryApi.getBaseUrl(STORAGE_PLUGIN_ID);
     const search = new URLSearchParams(query).toString();
     return `${baseUrl}/${path.map(encodeURIComponent).join('/')}${
@@ -100,7 +108,11 @@ export class StorageClient implements StorageApi {
     init: RequestInit = {},
   ): Promise<Response> {
     const url = await this.url(['buckets', namespace, name, 'objects'], query);
-    const response = await this.fetchApi.fetch(url, { ...init, method });
+    return this.fetch(url, { ...init, method });
+  }
+
+  private async fetch(url: string, init?: RequestInit): Promise<Response> {
+    const response = await this.fetchApi.fetch(url, init);
     if (!response.ok) {
       throw await ResponseError.fromResponse(response);
     }

@@ -61,6 +61,13 @@ describe('StorageClient', () => {
     );
   });
 
+  it('gets the size', async () => {
+    const usage = { bytes: 0, classes: [] };
+    const { client, fetch } = setup(200, usage);
+    expect(await client.getUsage(bucket)).toEqual(usage);
+    expect(fetch.mock.calls[0][0]).toBe(`${base}/buckets/default/files/usage`);
+  });
+
   it("throws the backend's errors", async () => {
     const { client } = setup(409, {
       error: { name: 'E', message: 'exists' },

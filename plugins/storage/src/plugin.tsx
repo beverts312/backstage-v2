@@ -4,11 +4,15 @@ import {
   discoveryApiRef,
   fetchApiRef,
 } from '@backstage/frontend-plugin-api';
-import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
+import {
+  EntityCardBlueprint,
+  EntityContentBlueprint,
+} from '@backstage/plugin-catalog-react/alpha';
 import {
   getBucketLocation,
   STORAGE_PLUGIN_ID,
   storageObjectReadPermission,
+  storageUsageReadPermission,
 } from '@beverts312/backstage-plugin-storage-common';
 import { StorageClient, storageApiRef } from './api';
 
@@ -35,6 +39,17 @@ export const objectsContent = EntityContentBlueprint.make({
   },
 });
 
+/** How large a bucket is and about what that costs, on its entity page. */
+export const usageCard = EntityCardBlueprint.make({
+  name: 'usage',
+  if: { permissions: { $contains: storageUsageReadPermission.name } },
+  params: {
+    type: 'info',
+    filter: entity => getBucketLocation(entity) !== undefined,
+    loader: () => import('./components/UsageCard').then(m => <m.UsageCard />),
+  },
+});
+
 /**
  * Frontend plugin to browse the S3 and Cloud Storage buckets in the catalog.
  *
@@ -43,5 +58,5 @@ export const objectsContent = EntityContentBlueprint.make({
 export const storagePlugin = createFrontendPlugin({
   pluginId: STORAGE_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [storageApi, objectsContent],
+  extensions: [storageApi, objectsContent, usageCard],
 });
