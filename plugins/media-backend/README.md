@@ -17,7 +17,9 @@ Without a policy, everyone who is signed in can load every file.
 
 ## Configuration
 
-The stores are in `media.stores`; see
+For [thumbnails and proxies](../catalog-backend-module-media/README.md#thumbnails-and-proxies),
+`media.derive` says which Temporal `namespace` (`default`) and `taskQueue` (`media`) the
+worker has. The stores are in `media.stores`; see
 [media-node](../media-node/README.md#configuration).
 
 ```yaml
@@ -61,6 +63,19 @@ under its own name, instead of showing it.
 | 403    | Called by a plugin. A plugin uses [media-node](../media-node/README.md) instead.        |
 | 404    | No such asset, **or the user may not see it**; the two look the same. Or no such file.  |
 | 503    | The store can't be reached, or refuses. The log says which file and what kind of error. |
+
+### Making files
+
+`GET /api/media/derived/<namespace>/<name>` says what can be made for an asset, and `POST`
+has it made. Both need a token, and are for those with `media.asset.update` for the asset.
+For others, `GET` says that there is nothing to make, and `POST` gives 403.
+
+```json
+{ "missing": ["proxy"], "isArriving": true, "state": "idle" }
+```
+
+`state` is `idle`, `running`, `failed` with a `reason`, or `unavailable` if Temporal can't
+be reached. `isArriving` is true if a file has been made that isn't in the catalog yet.
 
 ### From a browser
 

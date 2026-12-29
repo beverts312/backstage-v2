@@ -205,6 +205,39 @@ For a repo:
 - The first scan reads each file with a request, and GitHub allows 5,000 an hour. For
   more assets than that, use `sidecar` or `store`.
 
+### Thumbnails and proxies
+
+Many originals don't play in a browser. A scan can have a thumbnail and a small copy, a
+proxy, made for assets that have none. It is off by default:
+
+```yaml
+media:
+  ingest:
+    - id: nas
+      # …
+      derive:
+        thumbnail: true # a JPEG for video and images, at most 640 pixels
+        proxy: true # an MP4 (H.264 and AAC) of at most 1280 pixels, or an M4A for audio
+```
+
+It needs [Temporal](../temporal-node/README.md) and the
+[media worker](../../temporal/README.md#media), which has ffmpeg and access to the store.
+
+- The new files go beside the original, such as `beach/proxy.mp4` and `beach/thumb.jpg`,
+  or `beach.proxy.mp4` for `flat`. **The next scan adds them**, with the duration, size in
+  pixels and codec of the original, unless the YAML has other values for those.
+- **Originals are only read, and no file is ever replaced.** If you delete a file that was
+  made, scans don't make it again. An editor can, on the asset's page.
+- A file that can't be used is logged once, with the reason. It is tried again when it
+  changes, if an editor asks for it, or once Temporal has forgotten about it, by default
+  after 30 days.
+- If Temporal is down, scans go on without this, and ask again the next time.
+- Nothing is made for an asset if its own YAML lists its files, or from a file in another
+  store, outside the folder of the scan or in SVG.
+- For a repo, only the files in the store count, and not what the YAML in the repo says.
+- Without `writeTo`, the duration and size are lost once Temporal has forgotten about it
+  and Backstage restarts.
+
 ## Relations
 
 | From     | Relation              | To         |

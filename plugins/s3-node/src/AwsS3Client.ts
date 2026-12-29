@@ -25,16 +25,11 @@ export class AwsS3Client implements S3ClientLike {
       ContentType: input.contentType,
       ...(input.cacheControl ? { CacheControl: input.cacheControl } : {}),
       ...(input.metadata ? { Metadata: input.metadata } : {}),
+      ...(input.ifMatch === null ? { IfNoneMatch: '*' } : {}),
+      ...(input.ifMatch ? { IfMatch: `"${input.ifMatch}"` } : {}),
     };
     if (Buffer.isBuffer(input.body)) {
-      const { ifMatch } = input;
-      await this.client.send(
-        new PutObjectCommand({
-          ...params,
-          ...(ifMatch === null ? { IfNoneMatch: '*' } : {}),
-          ...(ifMatch ? { IfMatch: `"${ifMatch}"` } : {}),
-        }),
-      );
+      await this.client.send(new PutObjectCommand(params));
       return;
     }
     // A stream has no known length, so it goes up in parts. A failed stream

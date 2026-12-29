@@ -7,7 +7,8 @@
     "plugins/*/config.d.ts",
     "plugins/*/dev",
     "plugins/*/migrations",
-    "temporal/worker/src"
+    "temporal/worker/src",
+    "temporal/media-worker/src"
   ],
   "exclude": ["node_modules"],
   "compilerOptions": {

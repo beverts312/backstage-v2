@@ -31,7 +31,7 @@ export interface S3PutOptions {
   metadata?: Record<string, string>;
   /**
    * Only writes if the object still has this `etag`, or with `null`, if there is none
-   * yet. Otherwise it throws a `ConflictError`. The body has to be a `Buffer`.
+   * yet. Otherwise it throws a `ConflictError`.
    */
   ifMatch?: string | null;
 }

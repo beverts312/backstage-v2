@@ -170,6 +170,40 @@ For the production stack in `deploy/`, on the same machine:
 Only allow workflows that everyone who can run a template may use.
 `entityRepoWorkflow` can change every repo that the worker's `GITHUB_TOKEN` can.
 
+## Media
+
+A second worker, in [media-worker](media-worker), makes thumbnails and proxies of
+[media files](../plugins/catalog-backend-module-media/README.md#thumbnails-and-proxies)
+with ffmpeg. ffmpeg reads files from anywhere, so the worker is apart from the other one:
+it can reach the media stores, but has no token for GitHub or a cloud account.
+
+1. Copy `config/media.example.yaml` to `config/media.local.yaml`, and list the stores.
+   They need the same names as in Backstage.
+2. For buckets, put the keys in `media.env`. They need to read and write objects, and
+   nothing else. If the bucket has `allowedContentTypes`, add `image/jpeg`, `video/mp4`
+   and `audio/mp4`.
+3. In `.env`, set `COMPOSE_PROFILES=media`, and `MEDIA_FOLDER` for files in a folder. The
+   worker's user (uid 1000) must be able to write there.
+4. Run `docker compose up -d --build`.
+5. In Backstage, set `derive` for a scan. In production, that needs the connection in
+   `app-config.temporal.yaml`; see [Browse in Backstage](#browse-in-backstage).
+
+| Setting in `.env`            | Default   |                                            |
+| ---------------------------- | --------- | ------------------------------------------ |
+| `MEDIA_JOBS`                 | `1`       | How many files to work on at the same time |
+| `MEDIA_TIMEOUT_MINUTES`      | `360`     | How long one result may take               |
+| `MEDIA_MAX_OUTPUT_GB`        | `10`      | How big one result may be                  |
+| `MEDIA_CPUS`, `MEDIA_MEMORY` | `2`, `2g` | How much of the machine the worker may use |
+
+- The worker needs free disk space for one result per job. Originals aren't copied: ffmpeg
+  reads them from the store, and may read some parts twice.
+- **Making a proxy is slow**, as Docker on a Mac can't use its video hardware. New files
+  wait in line in Temporal, also through a restart.
+- In Temporal, the ID of a run says nothing about the file. Its input has the path, which
+  `temporal.admins` can see.
+- A file that can't be read isn't tried again. Other problems, such as a store that can't
+  be reached, are tried four times in about ten minutes.
+
 ## Adding jobs
 
 **An action** is enough for one step in one repo. Write a `RepoAction` like
@@ -228,7 +262,12 @@ From the repo root:
 ```sh
 yarn workspace @internal/temporal-worker test
 yarn workspace @internal/temporal-worker bundle # what the image runs
+yarn workspace @internal/temporal-media-worker test # needs ffmpeg
+yarn workspace @internal/temporal-media-worker bundle
 ```
+
+The tests download a Temporal server. For those of the media worker, `TEMPORAL_CLI_PATH`
+can be a `temporal` that you have already.
 
 Upgrade the `@temporalio/*` packages together. Upgrade the server with
 `TEMPORAL_VERSION` in `docker-compose.yml`, one minor version at a time; the

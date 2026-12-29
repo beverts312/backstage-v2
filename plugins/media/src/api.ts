@@ -9,7 +9,14 @@ import {
   FetchApi,
   createApiRef,
 } from '@backstage/frontend-plugin-api';
-import { MEDIA_PLUGIN_ID } from '@beverts312/backstage-plugin-media-common';
+import {
+  MEDIA_PLUGIN_ID,
+  MediaDeriveInfo,
+} from '@beverts312/backstage-plugin-media-common';
+
+/** Which asset, in the default namespace if there is none. @public */
+export type MediaAssetName = Pick<CompoundEntityRef, 'name'> &
+  Partial<Pick<CompoundEntityRef, 'namespace'>>;
 
 /**
  * Why a file didn't load: it isn't there, its store can't be reached, or it is
@@ -33,6 +40,10 @@ export interface MediaApi {
   diagnose(url: string): Promise<MediaFileProblem>;
   /** Loads a small file, such as captions. */
   fetchFile(url: string): Promise<Blob>;
+  /** What can be made for an asset. Nothing, for those who can't edit it. */
+  getDeriveInfo(asset: MediaAssetName): Promise<MediaDeriveInfo>;
+  /** Has the missing files made. */
+  derive(asset: MediaAssetName): Promise<MediaDeriveInfo>;
 }
 
 /** @public */
@@ -81,5 +92,30 @@ export class MediaClient implements MediaApi {
       throw await ResponseError.fromResponse(response);
     }
     return response.blob();
+  }
+
+  getDeriveInfo(asset: MediaAssetName) {
+    return this.fetchDerived(asset, 'GET');
+  }
+
+  derive(asset: MediaAssetName) {
+    return this.fetchDerived(asset, 'POST');
+  }
+
+  private async fetchDerived(
+    { namespace = DEFAULT_NAMESPACE, name }: MediaAssetName,
+    method: 'GET' | 'POST',
+  ): Promise<MediaDeriveInfo> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(MEDIA_PLUGIN_ID);
+    const response = await this.fetchApi.fetch(
+      `${baseUrl}/derived/${encodeURIComponent(namespace)}/${encodeURIComponent(
+        name,
+      )}`,
+      { method },
+    );
+    if (!response.ok) {
+      throw await ResponseError.fromResponse(response);
+    }
+    return response.json();
   }
 }

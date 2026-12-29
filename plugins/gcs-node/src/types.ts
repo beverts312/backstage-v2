@@ -19,7 +19,7 @@ export interface GcsPutOptions {
   metadata?: Record<string, string>;
   /**
    * Only writes if the object still has this `etag`, or with `null`, if there is none
-   * yet. Otherwise it throws a `ConflictError`. The body has to be a `Buffer`.
+   * yet. Otherwise it throws a `ConflictError`.
    */
   ifMatch?: string | null;
 }
@@ -140,6 +140,7 @@ export interface StorageFileLike {
     resumable: boolean;
     contentType: string;
     metadata?: Record<string, unknown>;
+    preconditionOpts?: { ifGenerationMatch: string | number };
   }): NodeJS.WritableStream;
   createReadStream(options?: {
     start?: number;

@@ -4,8 +4,13 @@ import {
 } from '@backstage/backend-plugin-api';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { MEDIA_PLUGIN_ID } from '@beverts312/backstage-plugin-media-common';
-import { mediaStoresServiceRef } from '@beverts312/backstage-plugin-media-node';
+import {
+  MediaDeriver,
+  mediaStoresServiceRef,
+} from '@beverts312/backstage-plugin-media-node';
+import { temporalClientServiceRef } from '@beverts312/backstage-plugin-temporal-node';
 import { readSignedUrlTtl } from './config';
+import { createDeriveRouter } from './derive';
 import { createRouter } from './router';
 
 /**
@@ -24,9 +29,20 @@ export const mediaPlugin = createBackendPlugin({
         httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
         logger: coreServices.logger,
+        permissions: coreServices.permissions,
         stores: mediaStoresServiceRef,
+        temporal: temporalClientServiceRef,
       },
-      async init({ catalog, config, httpAuth, httpRouter, logger, stores }) {
+      async init({
+        catalog,
+        config,
+        httpAuth,
+        httpRouter,
+        logger,
+        permissions,
+        stores,
+        temporal,
+      }) {
         httpRouter.use(
           createRouter({
             catalog,
@@ -34,6 +50,16 @@ export const mediaPlugin = createBackendPlugin({
             logger,
             stores,
             signedUrlTtl: readSignedUrlTtl(config),
+          }),
+        );
+        httpRouter.use(
+          createDeriveRouter({
+            catalog,
+            deriver: new MediaDeriver({ config, temporal }),
+            httpAuth,
+            logger,
+            permissions,
+            stores,
           }),
         );
         // The cookie lets <video>, <audio> and <img> load files.

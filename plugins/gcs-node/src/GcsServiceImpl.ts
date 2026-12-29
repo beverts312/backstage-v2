@@ -85,9 +85,6 @@ class BucketHandle implements GcsBucket {
       );
     }
     const { ifMatch } = options;
-    if (ifMatch !== undefined && !Buffer.isBuffer(body)) {
-      throw new InputError('With ifMatch, the body has to be a Buffer');
-    }
     const file = this.file(key);
     const writeOptions = {
       resumable: false,
@@ -96,33 +93,33 @@ class BucketHandle implements GcsBucket {
         ...(options.cacheControl ? { cacheControl: options.cacheControl } : {}),
         ...(options.metadata ? { metadata: options.metadata } : {}),
       },
+      ...(ifMatch === undefined
+        ? {}
+        : { preconditionOpts: { ifGenerationMatch: ifMatch ?? 0 } }),
     };
-    if (Buffer.isBuffer(body)) {
-      if (maxBytes !== undefined && body.length > maxBytes) {
-        throw new ObjectTooLargeError(
-          `Object is over the ${maxBytes} byte limit`,
+    if (
+      Buffer.isBuffer(body) &&
+      maxBytes !== undefined &&
+      body.length > maxBytes
+    ) {
+      throw new ObjectTooLargeError(
+        `Object is over the ${maxBytes} byte limit`,
+      );
+    }
+    try {
+      if (Buffer.isBuffer(body)) {
+        await file.save(body, writeOptions);
+      } else {
+        await pipelineAsync(
+          body,
+          limitBytes(maxBytes),
+          file.createWriteStream(writeOptions),
         );
       }
-      try {
-        await file.save(body, {
-          ...writeOptions,
-          ...(ifMatch === undefined
-            ? {}
-            : { preconditionOpts: { ifGenerationMatch: ifMatch ?? 0 } }),
-        });
-      } catch (error) {
-        throw ifMatch !== undefined && (error as { code?: number }).code === 412
-          ? new ConflictError(
-              `Object ${key} in bucket ${this.name} has changed`,
-            )
-          : error;
-      }
-    } else {
-      await pipelineAsync(
-        body,
-        limitBytes(maxBytes),
-        file.createWriteStream(writeOptions),
-      );
+    } catch (error) {
+      throw ifMatch !== undefined && (error as { code?: number }).code === 412
+        ? new ConflictError(`Object ${key} in bucket ${this.name} has changed`)
+        : error;
     }
     const info = await this.head(key);
     if (!info) {

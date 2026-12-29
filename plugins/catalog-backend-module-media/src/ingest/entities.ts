@@ -11,6 +11,7 @@ import {
   MEDIA_ASSET_KIND,
   getMediaAssetSpec,
 } from '@beverts312/backstage-plugin-media-common';
+import { ANNOTATION_MEDIA_SCAN } from '@beverts312/backstage-plugin-media-node';
 import { createHash } from 'crypto';
 import { parseAllDocuments } from 'yaml';
 import { IngestConfig } from './config';
@@ -24,16 +25,12 @@ export type Fields = Record<string, unknown>;
 export const isFields = (value: unknown): value is Fields =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/**
- * On YAML that a scan wrote, and says which files it is about. A scan only changes YAML
- * that has this.
- */
-export const ANNOTATION_SCAN = 'media.beverts312.io/scan';
-
 /** The scan that wrote this YAML, if one did. */
 export function getScan(content: Fields | undefined): string | undefined {
   const { annotations } = (content?.metadata ?? {}) as Fields;
-  const scan = isFields(annotations) ? annotations[ANNOTATION_SCAN] : undefined;
+  const scan = isFields(annotations)
+    ? annotations[ANNOTATION_MEDIA_SCAN]
+    : undefined;
   return typeof scan === 'string' ? scan : undefined;
 }
 
@@ -139,6 +136,7 @@ export function toEntity(
     },
     spec: {
       ...(group.type && { type: group.type }),
+      ...(group.duration && { duration: group.duration }),
       // YAML that a scan wrote has them already, unless someone took them out.
       ...(getScan(sidecar) ? {} : config.defaults),
       ...spec,
