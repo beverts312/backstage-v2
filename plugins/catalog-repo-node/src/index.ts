@@ -5,6 +5,8 @@
  */
 export { createBlobCache } from './blobCache';
 export { createGithubClient } from './client';
+export { readGithubRepoConfig } from './config';
+export type { ConfiguredGithubRepo } from './config';
 export { setEntityAnnotations } from './annotations';
 export {
   entityToYaml,
@@ -18,6 +20,7 @@ export {
   getBranchSha,
   listOpenPullRequests,
   publishPullRequest,
+  readGithubRepoFile,
   readGithubRepoFiles,
 } from './github';
 export type {

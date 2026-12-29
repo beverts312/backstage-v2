@@ -8,14 +8,9 @@ import {
   entityToYaml,
   updateEntityInYaml,
 } from '@beverts312/backstage-plugin-catalog-repo-node';
+import { ANNOTATION_MEDIA_SCAN } from '@beverts312/backstage-plugin-media-node';
 import { IngestConfig } from './config';
-import {
-  ANNOTATION_SCAN,
-  Fields,
-  isFields,
-  resolveFiles,
-  toEntity,
-} from './entities';
+import { Fields, isFields, resolveFiles, toEntity } from './entities';
 import { AssetGroup } from './grouping';
 
 type Scan = Pick<
@@ -66,7 +61,7 @@ export function newContent(
       name,
       title,
       ...others,
-      annotations: { ...kept, [ANNOTATION_SCAN]: scanOf(group, scan) },
+      annotations: { ...kept, [ANNOTATION_MEDIA_SCAN]: scanOf(group, scan) },
     },
     spec: {
       ...fields,
@@ -77,8 +72,9 @@ export function newContent(
 
 /**
  * Brings the files of YAML that a scan wrote up to date, and leaves everything else as
- * it is. That is: files that are gone go, new ones are added and sizes are set. Gives
- * undefined if there would be no file left.
+ * it is. That is: files that are gone go, new ones are added, sizes are set, and other
+ * details are filled in if they are missing. Gives undefined if there would be no file
+ * left.
  *
  * @param sizes - By path, of every file that the scan found, also other groups'.
  */
@@ -109,7 +105,17 @@ export function updateContent(
     if (size === undefined) {
       return [];
     }
-    return [file.size === size ? file : { ...file, size }];
+    const found = group.files.find(f => f.path === path);
+    const details = (['width', 'height', 'codec'] as const).filter(
+      key => found?.[key] !== undefined && file[key] === undefined,
+    );
+    return [
+      {
+        ...file,
+        size,
+        ...Object.fromEntries(details.map(key => [key, found![key]])),
+      },
+    ];
   });
   const known = new Set(
     resolved.filter(f => f.store === scan.store).map(({ path }) => path),
@@ -129,10 +135,15 @@ export function updateContent(
       ...metadata,
       annotations: {
         ...(metadata.annotations as Fields),
-        [ANNOTATION_SCAN]: scanOf(group, scan),
+        [ANNOTATION_MEDIA_SCAN]: scanOf(group, scan),
       },
     },
-    spec: { ...spec, files },
+    spec: {
+      ...spec,
+      ...(group.duration &&
+        spec.duration === undefined && { duration: group.duration }),
+      files,
+    },
   };
 }
 

@@ -5,6 +5,23 @@
  */
 export { mediaStoresServiceRef } from './serviceRef';
 export { createMediaStoresService } from './createMediaStoresService';
+export {
+  canHaveMediaRole,
+  getMediaFolderRole,
+  readMediaFileName,
+} from './fileNames';
+export {
+  ANNOTATION_MEDIA_SCAN,
+  DERIVE_MEDIA_WORKFLOW,
+  MediaDeriver,
+  getMediaScanId,
+} from './MediaDeriver';
+export type {
+  DeriveMediaInput,
+  DeriveMediaResult,
+  MediaDerivePlan,
+  MediaDeriveStatus,
+} from './MediaDeriver';
 export type {
   MediaFileInfo,
   MediaListOptions,
@@ -16,3 +33,5 @@ export type {
   MediaStoresService,
   MediaStoreType,
 } from './types';
+export { MEDIA_YAML_CHANGED_TOPIC } from './events';
+export type { MediaYamlChangedEvent } from './events';

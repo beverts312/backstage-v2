@@ -41,12 +41,7 @@ export function use3d(isPossible: boolean): ViewChoice {
   const [hasFailed, setHasFailed] = useState(false);
   const [stored, setStored] = useState(readStored);
   const inUrl = url.get('view');
-  const wanted = [
-    inUrl,
-    // Layers only show in 2D for now.
-    url.get('layer') && '2d',
-    stored,
-  ].find(mode => mode === '3d' || mode === '2d');
+  const wanted = [inUrl, stored].find(mode => mode === '3d' || mode === '2d');
   const onFail = useCallback(() => setHasFailed(true), []);
 
   let problem: ViewChoice['problem'];

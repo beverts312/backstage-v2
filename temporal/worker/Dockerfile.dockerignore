@@ -9,6 +9,7 @@
 !plugins/catalog-repo-node/src
 !plugins/cloud-resources-common/src
 !plugins/cloud-resources-import*/src
+!temporal/media-worker/package.json
 !temporal/worker
 temporal/worker/dist
 **/node_modules

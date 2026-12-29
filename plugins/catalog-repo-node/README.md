@@ -55,6 +55,8 @@ should say in the body who asked.
   conflict, so their change is not lost.
 - `listOpenPullRequests` gives the open pull requests from branches with a given
   prefix, and the YAML files they add or change.
+- `readGithubRepoFile` reads one file as it is in a commit, and `readGithubRepoConfig` reads
+  a repo with its folder from the app config.
 - `commitToBaseBranch` puts changes on the base branch in one commit instead. It
   is never forced: if the branch has changed since `sha`, or only takes pull
   requests, it throws a `ConflictError`.

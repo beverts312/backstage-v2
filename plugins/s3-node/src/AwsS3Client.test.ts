@@ -1,4 +1,5 @@
 import { S3Client } from '@aws-sdk/client-s3';
+import { Readable } from 'stream';
 import { AwsS3Client } from './AwsS3Client';
 
 it.each([
@@ -6,8 +7,12 @@ it.each([
   [null, { IfNoneMatch: '*' }],
   ['abc', { IfMatch: '"abc"' }],
 ])('sends the condition of a write: %s', async (ifMatch, expected) => {
-  const send = jest.fn(async (_command: { input: object }) => ({}));
-  await new AwsS3Client({ send } as unknown as S3Client).putObject({
+  const client = new S3Client({
+    region: 'eu-central-1',
+    credentials: { accessKeyId: 'a', secretAccessKey: 'b' },
+  });
+  const send = jest.spyOn(client, 'send').mockImplementation(async () => ({}));
+  await new AwsS3Client(client).putObject({
     bucket: 'b',
     key: 'k',
     body: Buffer.from('x'),
@@ -17,4 +22,30 @@ it.each([
   const { Bucket, Key, Body, ContentType, ...rest } = send.mock.calls[0][0]
     .input as Record<string, unknown>;
   expect(rest).toEqual(expected);
+});
+
+it('also refuses to write over an object when it uploads in parts', async () => {
+  const client = new S3Client({
+    region: 'eu-central-1',
+    credentials: { accessKeyId: 'a', secretAccessKey: 'b' },
+  });
+  const sent: Array<{ name: string; input: any }> = [];
+  jest.spyOn(client, 'send').mockImplementation(async (command: any) => {
+    sent.push({ name: command.constructor.name, input: command.input });
+    return { UploadId: '1', ETag: '"x"' };
+  });
+  await new AwsS3Client(client).putObject({
+    bucket: 'acme-media',
+    key: 'proxy.mp4',
+    body: Readable.from([Buffer.alloc(6 * 1024 * 1024), Buffer.alloc(1024)]),
+    contentType: 'video/mp4',
+    ifMatch: null,
+  });
+  expect(sent.map(({ name }) => name)).toEqual([
+    'CreateMultipartUploadCommand',
+    'UploadPartCommand',
+    'UploadPartCommand',
+    'CompleteMultipartUploadCommand',
+  ]);
+  expect(sent.at(-1)!.input).toMatchObject({ IfNoneMatch: '*' });
 });

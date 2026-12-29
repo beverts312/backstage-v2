@@ -21,6 +21,26 @@ describe('MediaClient', () => {
     ]);
   });
 
+  it('reads and changes what the YAML of an asset says', async () => {
+    fetch.mockResolvedValue({ ok: true, json: async () => ({ changed: [] }) });
+    const asset = { namespace: 'films', name: 'a b' };
+    await client.getEditInfo(asset);
+    const change = { details: { tags: [] } };
+    await client.updateAsset(asset, 'v1', change);
+    const details = 'http://localhost:7007/api/media/details/films/a%20b';
+    expect(fetch.mock.calls).toEqual([
+      [details, { method: 'GET' }],
+      [
+        details,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ version: 'v1', change }),
+        },
+      ],
+    ]);
+  });
+
   it.each([
     [200, 'unplayable'],
     [404, 'missing'],

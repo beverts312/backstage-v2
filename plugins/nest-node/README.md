@@ -70,6 +70,9 @@ backend from starting.
 
 `events` is optional. With it, changes made elsewhere show within seconds. Without
 it, a state can be 30 seconds old, and changes are only noticed when a plugin asks.
+That is also so until the first event about a thermostat comes in, as a subscription
+can be read even if Google sends nothing to its topic. The log says when it does:
+`Nest events come in`.
 Google's sign-in for Pub/Sub is separate: `keyFile` is the key of a service account
 with the role **Pub/Sub Subscriber** on the subscription. Without `keyFile`,
 [application default credentials](https://cloud.google.com/docs/authentication/application-default-credentials)
@@ -115,7 +118,7 @@ This library stays within
 
 - A thermostat gets at most 5 commands a minute and 100 an hour, and all of them
   together 10 a minute. One change can take up to three commands.
-- With events, everything is read once an hour. Without them, only when a plugin
+- Once events come in, everything is read once an hour. Without them, only when a plugin
   asks, and at most every 30 seconds.
 - A request that would have to wait for more than 10 seconds fails instead. When
   Google says that there were too many, nothing is sent until the time it gives.

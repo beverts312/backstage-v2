@@ -8,6 +8,7 @@ import { randomUUID } from 'crypto';
 import { BigIntStats, constants, createWriteStream } from 'fs';
 import {
   access,
+  link,
   lstat,
   mkdir,
   open,
@@ -17,7 +18,7 @@ import {
   rm,
   stat,
 } from 'fs/promises';
-import { join } from 'path';
+import { join, relative } from 'path';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import { Lock } from './Lock';
@@ -146,6 +147,26 @@ export class FileMediaStore implements MediaStore {
     return result;
   }
 
+  /**
+   * Puts a new file at `target` in one step that fails if there is one, also from another
+   * process. Gives false on disks without hard links, such as some network ones.
+   */
+  private async createLink(from: string, target: string): Promise<boolean> {
+    try {
+      await link(from, target);
+      return true;
+    } catch (error) {
+      if (codeOf(error) === 'EEXIST') {
+        throw new ConflictError(
+          `File ${relative(this.root, target)} in store ${
+            this.name
+          } has changed`,
+        );
+      }
+      return false;
+    }
+  }
+
   async put(
     path: string,
     body: Buffer | Readable,
@@ -156,9 +177,6 @@ export class FileMediaStore implements MediaStore {
       throw new InputError('A content type is required to store a file');
     }
     const { ifMatch } = options;
-    if (ifMatch !== undefined && !Buffer.isBuffer(body)) {
-      throw new InputError('With ifMatch, the body has to be a Buffer');
-    }
     await this.checkRoot();
     let folder = this.root;
     for (const part of path.split('/').slice(0, -1)) {
@@ -197,6 +215,10 @@ export class FileMediaStore implements MediaStore {
               `File ${path} in store ${this.name} has changed`,
             );
           }
+        }
+        if (ifMatch === null && (await this.createLink(temporary, target))) {
+          await rm(temporary, { force: true });
+          return;
         }
         await rename(temporary, target);
       });

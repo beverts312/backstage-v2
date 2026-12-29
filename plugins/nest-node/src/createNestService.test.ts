@@ -15,16 +15,37 @@ import { NestService } from './types';
 
 describe('createNestService', () => {
   it('does nothing without config', async () => {
+    const logger = mockServices.logger.mock();
     const nest = createNestService({
-      config: mockServices.rootConfig(),
-      logger: mockServices.logger.mock(),
+      config: mockServices.rootConfig({
+        data: { nest: { admins: ['group:default/admins'] } },
+      }),
+      logger,
     });
+    expect(logger.warn).not.toHaveBeenCalled();
     expect(nest.isConfigured()).toBe(false);
     expect(await nest.listDevices()).toEqual([]);
     await expect(nest.getState(DEVICE_ID)).rejects.toMatchObject({
       name: 'NotFoundError',
     });
     nest.stop();
+  });
+
+  it('warns about events without an account', () => {
+    const logger = mockServices.logger.mock();
+    const nest = createNestService({
+      config: mockServices.rootConfig({
+        data: {
+          nest: { events: { subscription: 'projects/a/subscriptions/b' } },
+        },
+      }),
+      logger,
+    });
+    expect(nest.isConfigured()).toBe(false);
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringMatching(/^Nest is off: .*refreshToken/),
+    );
   });
 
   it('is a service that tells every listener about changes', async () => {

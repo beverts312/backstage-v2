@@ -88,9 +88,6 @@ class BucketHandle implements S3Bucket {
       );
     }
     const { ifMatch } = options;
-    if (ifMatch !== undefined && !Buffer.isBuffer(body)) {
-      throw new InputError('With ifMatch, the body has to be a Buffer');
-    }
     const fullKey = this.fullKey(key);
     let data: Buffer | Readable;
     if (Buffer.isBuffer(body)) {

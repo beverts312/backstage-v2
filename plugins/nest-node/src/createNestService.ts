@@ -19,6 +19,11 @@ export function createNestService(options: {
   const { logger } = options;
   const listeners = new Set<(event: NestEvent) => void>();
   const config = readNestConfig(options.config);
+  if (!config && options.config.has('nest.events')) {
+    logger.warn(
+      'Nest is off: nest.events is set, but projectId, clientId, clientSecret and refreshToken are not. If they come from environment variables, check that the backend gets those',
+    );
+  }
   const home =
     config &&
     new NestHome({

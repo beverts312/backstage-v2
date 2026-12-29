@@ -7,7 +7,8 @@ import { mockServices, startTestBackend } from '@backstage/backend-test-utils';
 import { ConfigReader } from '@backstage/config';
 import { createInMemoryGcsService } from '@beverts312/backstage-plugin-gcs-node';
 import { createInMemoryS3Service } from '@beverts312/backstage-plugin-s3-node';
-import { mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'fs';
+import fsPromises from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { Readable } from 'stream';
@@ -81,9 +82,10 @@ describe.each([
     );
     expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
 
-    await expect(
-      store.put('b.txt', Readable.from(['x']), { ...text, ifMatch: null }),
-    ).rejects.toThrow('has to be a Buffer');
+    const stream = () =>
+      store.put('b.txt', Readable.from(['x']), { ...text, ifMatch: null });
+    await stream();
+    await expect(stream()).rejects.toThrow(ConflictError);
     await expect(
       store.put('gone.txt', Buffer.from('x'), { ...text, ifMatch: '1' }),
     ).rejects.toThrow(ConflictError);
@@ -243,6 +245,40 @@ describe.each([
   it('gives the same details in a list', async () => {
     const info = await store.put('a/b', Buffer.from('x'), text);
     expect((await store.list({ folder: 'a' })).files).toEqual([info]);
+  });
+});
+
+describe('new files in a folder that several processes use', () => {
+  const write = (store: MediaStore, body: string) =>
+    store.put('new.txt', Readable.from([body]), { ...text, ifMatch: null });
+
+  it.each([true, false])('are never written over, links: %s', async links => {
+    writeFileSync(join(root, 'zz'), 'last');
+    if (!links) {
+      // As on some network disks.
+      jest
+        .spyOn(fsPromises, 'link')
+        .mockRejectedValue(Object.assign(new Error('no'), { code: 'EPERM' }));
+    }
+    // Each has its own lock, as two processes would.
+    const stores = Array.from({ length: links ? 20 : 1 }, () =>
+      create().store('nas'),
+    );
+    const results = await Promise.allSettled(
+      stores.map((store, i) => write(store, `from ${i}`)),
+    );
+    const done = results.flatMap((r, i) =>
+      r.status === 'fulfilled' ? [i] : [],
+    );
+    expect(done).toHaveLength(1);
+    expect(await readAll(await stores[0].read('new.txt'))).toBe(
+      `from ${done[0]}`,
+    );
+    await expect(write(create().store('nas'), 'later')).rejects.toThrow(
+      ConflictError,
+    );
+    expect(readdirSync(root).sort()).toEqual(['new.txt', 'zz']);
+    jest.restoreAllMocks();
   });
 });
 

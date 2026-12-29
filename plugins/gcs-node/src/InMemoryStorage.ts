@@ -53,15 +53,21 @@ export class InMemoryStorage implements StorageLike {
         updated: new Date(),
       });
     };
+    const check = (
+      key: string,
+      options: { preconditionOpts?: { ifGenerationMatch: string | number } },
+    ) => {
+      const expected = options.preconditionOpts?.ifGenerationMatch;
+      if (
+        expected !== undefined &&
+        Number(expected) !== (store.get(key)?.generation ?? 0)
+      ) {
+        throw apiError(412, 'Precondition failed');
+      }
+    };
     const file = (key: string): StorageFileLike => ({
       async save(data, options) {
-        const expected = options.preconditionOpts?.ifGenerationMatch;
-        if (
-          expected !== undefined &&
-          Number(expected) !== (store.get(key)?.generation ?? 0)
-        ) {
-          throw apiError(412, 'Precondition failed');
-        }
+        check(key, options);
         write(key, data, options);
       },
       createWriteStream(options) {
@@ -72,6 +78,12 @@ export class InMemoryStorage implements StorageLike {
             cb();
           },
           final(cb) {
+            try {
+              check(key, options);
+            } catch (error) {
+              cb(error as Error);
+              return;
+            }
             write(key, Buffer.concat(chunks), options);
             cb();
           },

@@ -3,12 +3,17 @@ import { Entity } from '@backstage/catalog-model';
 import { ConfigReader } from '@backstage/config';
 import { EntityProviderMutation } from '@backstage/plugin-catalog-node';
 import {
+  DefaultEventsService,
+  EventsService,
+} from '@backstage/plugin-events-node';
+import {
   commitToBaseBranch,
   getBranchSha,
 } from '@beverts312/backstage-plugin-catalog-repo-node';
 import { FakeGithub } from '@beverts312/backstage-plugin-catalog-repo-node/testUtils';
 import { createInMemoryGcsService } from '@beverts312/backstage-plugin-gcs-node';
 import {
+  MEDIA_YAML_CHANGED_TOPIC,
   MediaStore,
   createMediaStoresService,
 } from '@beverts312/backstage-plugin-media-node';
@@ -70,7 +75,11 @@ function getStore(type: 'file' | 's3' = 'file'): MediaStore {
 function setup(
   options: Partial<IngestConfig> = {},
   store = getStore(),
-  others: { yamlStore?: MediaStore; git?: GitWriter } = {},
+  others: {
+    yamlStore?: MediaStore;
+    git?: GitWriter;
+    events?: EventsService;
+  } = {},
 ) {
   const logger = mockServices.logger.mock();
   logger.child.mockReturnValue(logger);
@@ -121,6 +130,93 @@ function setup(
     errors: () => logger.error.mock.calls.map(([message]) => message),
   };
 }
+
+describe('an edit in Backstage', () => {
+  const PATH = 'clip/asset.yaml';
+
+  async function startWithEvents() {
+    await write('clip/clip.mp4');
+    const events = DefaultEventsService.create({
+      logger: mockServices.logger.mock(),
+    });
+    const context = setup({ writeTo: { type: 'sidecar' } }, getStore(), {
+      events,
+    });
+    await context.start();
+    await context.provider.sync();
+    const { store, catalog, provider } = context;
+    const title = () => catalog.get('clip')?.metadata.title;
+    expect(title()).toBe('clip');
+    return {
+      ...context,
+      title,
+      edit: async (next: string) => {
+        const text = await readFile(join(root, PATH), 'utf8');
+        const { etag } = await store.put(
+          PATH,
+          Buffer.from(text.replace(/title: .*/, `title: ${next}`)),
+          { contentType: 'application/yaml' },
+        );
+        return etag;
+      },
+      tell: async (etag: string, scanId = 'nas') => {
+        await events.publish({
+          topic: MEDIA_YAML_CHANGED_TOPIC,
+          eventPayload: { scanId, store: 'nas', path: PATH, etag },
+        });
+      },
+      settle: () => provider.sync(),
+    };
+  }
+
+  it('is in the catalog at once', async () => {
+    const { edit, tell, settle, title } = await startWithEvents();
+    const etag = await edit('Mine');
+    // It can't know yet that someone isn't still copying it there.
+    await settle();
+    expect(title()).toBe('clip');
+    await tell(etag, 'another-scan');
+    await settle();
+    expect(title()).toBe('clip');
+    await tell(etag);
+    await settle();
+    expect(title()).toBe('Mine');
+  });
+
+  it('is not missed when it comes during a scan', async () => {
+    const { store, edit, tell, settle, title } = await startWithEvents();
+    const list = store.list.bind(store);
+    let edited = false;
+    jest.spyOn(store, 'list').mockImplementation(async options => {
+      // The list is from just before the edit.
+      const page = await list(options);
+      if (!edited) {
+        edited = true;
+        await tell(await edit('Mine'));
+      }
+      return page;
+    });
+    await settle();
+    await settle();
+    expect(edited).toBe(true);
+    expect(title()).toBe('Mine');
+  });
+
+  it('puts the place of its YAML in the catalog, also when that is new', async () => {
+    await write('clip/clip.mp4');
+    const { catalog, provider, start } = setup({
+      writeTo: { type: 'sidecar' },
+    });
+    await start();
+    const location = () =>
+      catalog.get('clip')?.metadata.annotations?.[
+        'backstage.io/managed-by-location'
+      ];
+    expect(location()).toBe(`media-ingest:nas/${PATH}`);
+    await provider.sync();
+    expect(location()).toBe(`media-ingest:nas/${PATH}`);
+  });
+});
 
 describe('MediaIngestProvider', () => {
   it('makes assets of files, with what their YAML says', async () => {

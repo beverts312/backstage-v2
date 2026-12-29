@@ -19,7 +19,12 @@ import {
   WebGLRenderer,
 } from 'three';
 import { Point, getArea } from '@beverts312/backstage-plugin-places-common';
+import {
+  PlanLayerData,
+  PlanMark,
+} from '@beverts312/backstage-plugin-places-react';
 import { MARKER, PixelSize } from '../FloorPlan/layout';
+import { COLORS, colorOf } from '../FloorPlan/planColors';
 import { LabelLayer } from './LabelLayer';
 import {
   FIELD_OF_VIEW,
@@ -29,12 +34,12 @@ import {
   fitOrbit,
   keepNear,
   moveBy,
-  project,
   scaleAt,
   turnBy,
   zoomBy,
 } from './camera';
 import { Rgb, SceneColors, readColors } from './colors';
+import { getWantedLabels } from './labels';
 import { Markers } from './markers';
 import {
   BOX_HEIGHT,
@@ -193,6 +198,9 @@ export class PlanScene {
   /** Whether everything is in view, and should stay so in another size. */
   private isFitted = true;
   private highlighted: string[] = [];
+  private layer?: PlanLayerData;
+  /** By how they are written, until the theme changes. */
+  private readonly layerColors = new Map<string, Rgb>();
   private active?: Picked;
   /** How many items are in rooms that have no space for them. */
   private counts = new Map<string, number>();
@@ -227,7 +235,7 @@ export class PlanScene {
     this.contents.add(this.markers.mesh);
 
     container.append(this.canvas, this.labelLayer.element);
-    this.colors = readColors(container);
+    this.colors = readColors(container, COLORS);
     this.refreshColors();
   }
 
@@ -237,7 +245,8 @@ export class PlanScene {
 
   /** Reads the colors of the theme again. */
   refreshColors() {
-    this.colors = readColors(this.container);
+    this.colors = readColors(this.container, COLORS);
+    this.layerColors.clear();
     for (const { material, color } of this.painted) {
       material.color.setRGB(...this.colors[color], SRGBColorSpace);
     }
@@ -260,6 +269,12 @@ export class PlanScene {
   /** The refs of the rooms to point out. */
   setHighlighted(refs: string[]) {
     this.highlighted = refs;
+    this.paint();
+  }
+
+  /** The live data to show, which only changes colors and text. */
+  setLayer(layer?: PlanLayerData) {
+    this.layer = layer;
     this.paint();
   }
 
@@ -444,35 +459,43 @@ export class PlanScene {
   }
 
   private showLabels() {
-    const { orbit, size, active } = this;
-    const activeItem = active?.type === 'item' ? active.placed : undefined;
-    const isFirst = ({ room }: Label) =>
-      room !== undefined &&
-      (this.highlighted.includes(room) ||
-        (active?.type === 'room' && active.ref === room));
-    const names = this.labels
-      .map(label => {
-        const count = this.counts.get(label.room ?? '');
-        return {
-          key: `room ${label.room ?? label.text}`,
-          text: count ? `${label.text} · ${count} items` : label.text,
-          isFirst: isFirst(label),
-          ...project(label.position, orbit, size),
-        };
-      })
-      .filter(({ depth }) => depth > 0)
-      .sort(
-        (a, b) => Number(b.isFirst) - Number(a.isFirst) || a.depth - b.depth,
-      );
-    const item = activeItem && {
-      key: 'item',
-      text: activeItem.item.title,
-      ...markerAt(activeItem.position, orbit, size, MARKER),
-    };
-    this.labelLayer.show(
-      [...(item ? [{ ...item, y: item.y - MARKER / 2 - 10 }] : []), ...names],
+    const { orbit, size } = this;
+    const placed = this.placed.filter(entry => this.hasSpace(entry));
+    const markers = placed.map(({ position }) => {
+      const { x, y } = markerAt(position, orbit, size, MARKER);
+      return {
+        x: x - MARKER / 2,
+        y: y - MARKER / 2,
+        width: MARKER,
+        height: MARKER,
+      };
+    });
+    const wanted = getWantedLabels({
+      labels: this.labels,
+      placed,
+      surfaces: this.surfaces,
+      counts: this.counts,
+      layer: this.layer,
+      active: this.active,
+      highlighted: this.highlighted,
+      orbit,
       size,
-    );
+    });
+    this.labelLayer.show(wanted, markers, size);
+  }
+
+  /** The color that the layer gives something, if it does. */
+  private layerColorOf(mark?: PlanMark): Rgb | undefined {
+    const color = colorOf(mark, this.layer?.scale);
+    if (!color) {
+      return undefined;
+    }
+    let rgb = this.layerColors.get(color);
+    if (!rgb) {
+      rgb = readColors(this.container, { color }).color;
+      this.layerColors.set(color, rgb);
+    }
+    return rgb;
   }
 
   /** Colors what is in use or pointed out, and draws again. */
@@ -489,6 +512,10 @@ export class PlanScene {
       let fill: Rgb = room ? colors.room : colors.building;
       if (isInUse) {
         fill = colors.activeRoom;
+      }
+      // What is in use has another outline too.
+      fill = (room && this.layerColorOf(this.layer?.rooms?.[room.ref])) ?? fill;
+      if (isInUse) {
         outline.forEach((from, corner) =>
           strips.addStrip(
             from,
@@ -508,6 +535,11 @@ export class PlanScene {
     this.outline.geometry.dispose();
     this.outline.geometry = strips.toGeometry();
     this.outline.visible = strips.count > 0;
+    this.markers.setFills(
+      this.placed.map(({ item }) =>
+        this.layerColorOf(this.layer?.items?.[item.ref]),
+      ),
+    );
     const activeKey = active?.type === 'item' ? active.placed.key : undefined;
     this.markers.setCurrent(i => {
       const { key, item } = this.placed[i];
