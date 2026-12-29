@@ -10,35 +10,87 @@ measures and in which unit is in [sensors-common](../sensors-common/README.md).
 
 ## Adding a vendor
 
-Make a backend module for [sensors-backend](../sensors-backend/README.md),
-`sensors-backend-module-<vendor>`, with a provider:
+This goes from nothing to a sensor on the floor plan of a room, for a made-up vendor
+called Acme. You need the [sensors plugin](../sensors/README.md#installation) and, for
+the plan, [places](../places/README.md#installation).
+
+A vendor has two backend modules, as readings and entities are separate: one tells the
+sensors backend what is measured now, and one tells the catalog which sensors there are.
+Both ask the vendor, so what does that is in a library of its own. In your Backstage
+repository, make all three:
+
+```sh
+yarn new --select node-library --option name=acme-node
+yarn new --select backend-plugin-module --option pluginId=sensors --option moduleId=acme \
+  --option pluginPackage=@beverts312/backstage-plugin-sensors-backend
+yarn new --select backend-plugin-module --option pluginId=catalog --option moduleId=acme
+```
+
+The package names below are what these commands make by default. If yours differ, they are
+in each `package.json`. Then add what the modules need:
+
+```sh
+yarn --cwd plugins/sensors-backend-module-acme add \
+  @beverts312/backstage-plugin-sensors-node @internal/acme-node
+yarn --cwd plugins/catalog-backend-module-acme add \
+  @beverts312/backstage-plugin-sensors-node @internal/acme-node @backstage/plugin-catalog-node
+```
+
+### 1. Ask the vendor
+
+An API key belongs in the config of your backend, marked with `@visibility secret` in its
+schema.
 
 ```ts
+// packages/acme-node/src/index.ts
+export interface AcmeDevice {
+  id: string;
+  name: string;
+  online: boolean;
+  celsius: number;
+}
+
+export async function listDevices(): Promise<AcmeDevice[]> {
+  const response = await fetch('https://acme.example/api/devices');
+  if (!response.ok) {
+    throw new Error(`Acme answered with ${response.status}`);
+  }
+  return response.json();
+}
+```
+
+### 2. Provide the readings
+
+```ts
+// plugins/sensors-backend-module-acme/src/module.ts
 import { createBackendModule } from '@backstage/backend-plugin-api';
 import {
   SensorProvider,
   sensorsExtensionPoint,
 } from '@beverts312/backstage-plugin-sensors-node';
+import { listDevices } from '@internal/acme-node';
 
 const provider: SensorProvider = {
   id: 'acme',
   pollInterval: { minutes: 1 },
   async getStates() {
-    const devices = await acme.listDevices();
+    const devices = await listDevices();
     const observedAt = new Date().toISOString();
     return new Map(
       devices.map(({ id, online, celsius }) => [
         id,
         {
           reachable: online,
-          readings: { temperature: { value: celsius, observedAt } },
+          readings: online
+            ? { temperature: { value: celsius, observedAt } }
+            : {},
         },
       ]),
     );
   },
 };
 
-export default createBackendModule({
+export const sensorsModuleAcme = createBackendModule({
   pluginId: 'sensors',
   moduleId: 'acme',
   register(reg) {
@@ -51,7 +103,8 @@ export default createBackendModule({
 ```
 
 - **`getStates`** has every sensor, and is called every `pollInterval`, not when
-  someone looks. Set it by the vendor's limits.
+  someone looks. Set it by the vendor's limits. If the vendor can't be asked, let it
+  throw: the last readings stay, and the sensors show as unreachable.
 - **`subscribe`** is for vendors that push. It gives the whole new state of what
   changed, so that a push doesn't cost a request. `getStates` is still polled, as
   pushes get lost, and a reading that stays the same has to be confirmed or it
@@ -59,32 +112,115 @@ export default createBackendModule({
 - **`observedAt`** is when a reading was last known to be right. If the vendor says
   when it was measured, or when the sensor last checked in, use that. If it only
   has the current value, use the time of the request while the sensor is
-  reachable, and keep the last time while it isn't.
+  reachable, and keep the last reading and its time while it isn't. The example leaves
+  the reading out instead, which is simpler.
 - **Leave out a measure** that has no value. Don't use 0 for it.
+- **Units** are °C, % and lux. For a vendor that has °F, there is
+  `fahrenheitToCelsius` in [sensors-common](../sensors-common/README.md#readings).
 - **Motion that has a start but no end** is `detected` for as long as the vendor
   suggests, and then only has `lastDetectedAt`. The provider keeps that time, and
   calls `onChange` for the end too.
 
-## Entities
+### 3. Provide the entities
 
-The vendor's own catalog module makes the entities, with `createSensorEntity`, so
-that those of every vendor look the same:
+`createSensorEntity` makes those of every vendor look the same. Its `provider` and `id`
+are how readings are found, so they have to be the `id` of the provider above, and a key
+of the map that its `getStates` returns.
 
 ```ts
-createSensorEntity({
-  provider: 'acme', // the `id` of the provider
-  id: device.id,
-  title: device.name,
-  measures: ['temperature', 'motion'],
-  owner: 'group:default/home',
+// plugins/catalog-backend-module-acme/src/module.ts
+import {
+  coreServices,
+  createBackendModule,
+} from '@backstage/backend-plugin-api';
+import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
+import { createSensorEntity } from '@beverts312/backstage-plugin-sensors-node';
+import { listDevices } from '@internal/acme-node';
+
+export const catalogModuleAcme = createBackendModule({
+  pluginId: 'catalog',
+  moduleId: 'acme',
+  register(reg) {
+    reg.registerInit({
+      deps: {
+        catalog: catalogProcessingExtensionPoint,
+        scheduler: coreServices.scheduler,
+      },
+      async init({ catalog, scheduler }) {
+        const schedule = scheduler.createScheduledTaskRunner({
+          frequency: { hours: 1 },
+          timeout: { minutes: 1 },
+        });
+        catalog.addEntityProvider({
+          getProviderName: () => 'acme',
+          connect: connection =>
+            schedule.run({
+              id: 'acme:sync',
+              fn: async () => {
+                // If this throws, the entities stay as they are.
+                const devices = await listDevices();
+                await connection.applyMutation({
+                  type: 'full',
+                  entities: devices.map(({ id, name }) => ({
+                    locationKey: 'acme',
+                    entity: createSensorEntity({
+                      provider: 'acme',
+                      id,
+                      title: name,
+                      measures: ['temperature'],
+                      owner: 'group:default/home', // one that you have
+                    }),
+                  })),
+                });
+              },
+            }),
+        });
+      },
+    });
+  },
 });
 ```
 
-The name is made from the ID, so renaming a sensor keeps its entity. Readings never
-go in the catalog.
+The entity's name is made from the ID, so renaming a sensor keeps its entity. Readings
+never go in the catalog, as everyone can read it and they change all the time.
 
 For a thermostat or a camera, make an entity with a type of its own, and give it
 the annotation, with `stringifySensorId`, and `spec.measures`.
+
+### 4. Install both
+
+`yarn new` has already added both modules to your backend. If it didn't, do it by hand:
+
+```ts
+// packages/backend/src/index.ts
+backend.add(import('@internal/backstage-plugin-sensors-backend-module-acme'));
+backend.add(import('@internal/backstage-plugin-catalog-backend-module-acme'));
+```
+
+Restart the backend. Each sensor now has a page in the catalog, with a card that shows its
+readings to those who [may see them](../sensors/README.md#who-may-see-readings).
+
+### 5. Put a sensor in a room
+
+A device with the ID `kitchen-1` has the entity `acme-sensor-kitchen-1`. As it is
+generated, list it in the [`contents` of the room](../places/README.md#putting-things-in-it):
+
+```yaml
+contents:
+  - ref: resource:default/acme-sensor-kitchen-1
+    position: { x: 2, y: 3 } # leave it out if you didn't measure
+```
+
+Open the **Floor plan** tab of the building, and pick **Temperature**. The room has the
+color and value of the sensor, in 2D and 3D, and nothing else has to know about Acme.
+
+### If there is no reading
+
+Ask the [API](../sensors-backend/README.md#api) for the entity. Its `reason` says which
+part doesn't fit: `no-provider` if the first part of the annotation isn't the `id` of an
+installed provider, and `unknown-sensor` if `getStates` has no sensor with the rest of
+it. If the sensor is there but shows as unreachable, the provider failed, and the log of
+the backend says why.
 
 ## Without a vendor
 

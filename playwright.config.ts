@@ -186,6 +186,27 @@ const SECURITY_SERVERS = [
   },
 ];
 
+/** The sensors plugin's, likewise, with fake sensors. */
+const SENSORS_PROJECT = '@beverts312/backstage-plugin-sensors';
+const SENSORS_E2E_CONFIG = '../../plugins/sensors/e2e-tests/app-config.yaml';
+const SENSORS_APP_URL = 'http://localhost:3013';
+
+/** Needs no credentials or other servers, so CI starts it too. */
+const SENSORS_SERVERS = [
+  {
+    command: `yarn workspace dev-backend start --config ${SENSORS_E2E_CONFIG}`,
+    port: 7020,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+  {
+    command: `yarn workspace ${SENSORS_PROJECT} start --config e2e-tests/app-config.yaml`,
+    url: SENSORS_APP_URL,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+];
+
 /** The temporal plugin's, likewise, with its own Temporal server and worker. */
 const TEMPORAL_PROJECT = '@beverts312/backstage-plugin-temporal';
 const TEMPORAL_E2E_CONFIG = '../../plugins/temporal/e2e-tests/app-config.yaml';
@@ -217,7 +238,7 @@ const TEMPORAL_SERVERS = [
 
 /**
  * `E2E_ONLY=cloud-resources`, `hue`, `govee`, `nest`, `places`, `security`,
- * `temporal` or `ubiquiti` starts only what that plugin's tests need, e.g. in CI. Run them
+ * `sensors`, `temporal` or `ubiquiti` starts only what that plugin's tests need, e.g. in CI. Run them
  * with `--project` and the plugin's package name.
  */
 function webServers<T>(all: T[]) {
@@ -234,6 +255,8 @@ function webServers<T>(all: T[]) {
       return PLACES_SERVERS;
     case 'security':
       return SECURITY_SERVERS;
+    case 'sensors':
+      return SENSORS_SERVERS;
     case 'temporal':
       return TEMPORAL_SERVERS;
     case 'ubiquiti':
@@ -256,6 +279,7 @@ const DEV_APP_URLS: Record<string, string> = {
   [NEST_PROJECT]: process.env.PLAYWRIGHT_NEST_URL ?? NEST_APP_URL,
   [PLACES_PROJECT]: process.env.PLAYWRIGHT_PLACES_URL ?? PLACES_APP_URL,
   [SECURITY_PROJECT]: process.env.PLAYWRIGHT_SECURITY_URL ?? SECURITY_APP_URL,
+  [SENSORS_PROJECT]: process.env.PLAYWRIGHT_SENSORS_URL ?? SENSORS_APP_URL,
   [TEMPORAL_PROJECT]: process.env.PLAYWRIGHT_TEMPORAL_URL ?? TEMPORAL_APP_URL,
   [UBIQUITI_PROJECT]: process.env.PLAYWRIGHT_UBIQUITI_URL ?? UBIQUITI_APP_URL,
 };
@@ -338,6 +362,7 @@ export default defineConfig({
     ...NEST_SERVERS,
     ...PLACES_SERVERS,
     ...SECURITY_SERVERS,
+    ...SENSORS_SERVERS,
     ...TEMPORAL_SERVERS,
     ...UBIQUITI_SERVERS,
   ]),

@@ -5,10 +5,15 @@ vendor they are from, gives it to those who may see it, and tells their open pag
 when something changes.
 
 > [!NOTE]
-> In progress. No vendor is supported yet, so every sensor is without a reading. To
-> add one, see [sensors-node](../sensors-node/README.md).
+> No vendor is supported yet, so every sensor is without a reading.
+> [sensors-node](../sensors-node/README.md#adding-a-vendor) has a guide to adding yours.
 
 ## Installation
+
+```sh
+# From your root directory
+yarn --cwd packages/backend add @beverts312/backstage-plugin-sensors-backend
+```
 
 ```ts
 // packages/backend/src/index.ts

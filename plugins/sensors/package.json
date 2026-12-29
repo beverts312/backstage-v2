@@ -66,6 +66,7 @@
     "@backstage/plugin-signals": "^0.0.37",
     "@backstage/plugin-signals-react": "^0.0.28",
     "@beverts312/backstage-plugin-places": "workspace:^",
+    "@playwright/test": "^1.32.3",
     "@testing-library/dom": "^10.0.0",
     "@testing-library/jest-dom": "^6.0.0",
     "@testing-library/react": "^16.0.0",

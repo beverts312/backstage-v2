@@ -17,7 +17,7 @@ come from
 
 **In 3D**, a floor with [heights](#measuring-heights) can be turned and looked into, and
 all floors can be shown on top of each other. It comes first where there are heights, and
-**2D** is a click away.
+**2D** is a click away. [What is known of a floor](#3d) decides which views it has.
 
 ![The floors of a house and its back yard in 3D](https://raw.githubusercontent.com/beverts312/backstage-v2/main/plugins/places/docs/3d.png)
 
@@ -41,8 +41,9 @@ opens it. A room in another namespace than its building is
 
 Other plugins can add **layers** to the Floor plan tab: live data that shows on
 its rooms and items, and in the list. With any installed, a switch above the plan
-turns one on, and `?layer=<id>` in the URL opens it. See
-[places-react](../places-react/README.md) for how to add one, or a section to the
+turns one on, and `?layer=<id>` in the URL opens it. The
+[sensors plugin](../sensors/README.md#on-floor-plans) has some for temperature, humidity,
+light and motion. See [places-react](../places-react/README.md) for how to add one, or a section to the
 room panel.
 
 The list beside a plan also has what isn't on the plan. Something a place lists that isn't in
