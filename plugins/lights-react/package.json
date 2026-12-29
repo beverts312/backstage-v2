@@ -47,9 +47,9 @@
     "@backstage/frontend-plugin-api": "^1.0.0",
     "@backstage/plugin-permission-common": "^0.9.13",
     "@backstage/plugin-permission-react": "^0.5.7",
-    "@backstage/plugin-signals-react": "^0.0.28",
     "@backstage/ui": "^0.20.0",
     "@beverts312/backstage-plugin-lights-common": "workspace:^",
+    "@beverts312/backstage-plugin-live-reload-react": "workspace:^",
     "@remixicon/react": "^4.6.0"
   },
   "peerDependencies": {
@@ -58,6 +58,7 @@
   "devDependencies": {
     "@backstage/cli": "^0.36.8",
     "@backstage/frontend-test-utils": "^1.0.0",
+    "@backstage/plugin-signals-react": "^0.0.28",
     "@testing-library/dom": "^10.0.0",
     "@testing-library/jest-dom": "^6.0.0",
     "@testing-library/react": "^16.0.0",

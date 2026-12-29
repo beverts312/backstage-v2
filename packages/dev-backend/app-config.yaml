@@ -186,6 +186,8 @@ security:
 sensors:
   readers:
     - group:default/sensors-readers
+    # Whom the sensors plugin's dev app gets signals as (its dev/index.tsx).
+    - user:default/mock
   admins:
     - group:default/sensors-admins
 

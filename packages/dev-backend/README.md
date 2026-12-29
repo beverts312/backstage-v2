@@ -10,7 +10,7 @@ yarn start   # in this directory; listens on http://localhost:7007
 ```
 
 Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`,
-`plugins/rss`, `plugins/hue`, `plugins/govee`, `plugins/nest`, `plugins/security`, `plugins/temporal`, `plugins/ubiquiti` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
+`plugins/rss`, `plugins/hue`, `plugins/govee`, `plugins/nest`, `plugins/sensors`, `plugins/security`, `plugins/temporal`, `plugins/ubiquiti` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
 `plugins/places` has a dev app too, without users to pick.
 
 ## Users
@@ -272,7 +272,8 @@ are in the places of `examples/places.yaml`:
 | `porch-sensor`               | `porch`       | The cabin's porch | temperature and light                                  |
 
 The other rooms have none. The admin and Alice may see readings, and Bob may not.
-There is no page for them yet. The API is at `/api/sensors`:
+To see their readings, run `yarn start` in `plugins/sensors` and open one, such as
+`/catalog/default/resource/living-room-sensor`. The API is at `/api/sensors`:
 
 ```sh
 curl -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/alice"}' \

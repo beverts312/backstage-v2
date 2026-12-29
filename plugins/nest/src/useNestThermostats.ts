@@ -14,7 +14,7 @@ import {
   NestEvent,
   NestThermostatList,
 } from '@beverts312/backstage-plugin-nest-common';
-import { useLiveReload } from '@beverts312/backstage-plugin-lights-react';
+import { useLiveReload } from '@beverts312/backstage-plugin-live-reload-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { nestApiRef } from './api';
 

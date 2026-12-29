@@ -1,10 +1,10 @@
+import { useLiveReload } from '@beverts312/backstage-plugin-live-reload-react';
 import {
   LightStateChange,
   LightWithState,
 } from '@beverts312/backstage-plugin-lights-common';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LightClient, LightSnapshot, LightStore } from './LightStore';
-import { useLiveReload } from './useLiveReload';
 
 /**
  * The live state of a light or a group of lights, and a function to change it.

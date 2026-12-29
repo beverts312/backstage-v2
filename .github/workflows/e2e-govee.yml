@@ -9,6 +9,7 @@ on:
       - 'plugins/govee-*/**'
       - 'plugins/catalog-backend-module-govee/**'
       - 'plugins/lights-*/**'
+      - 'plugins/live-reload-react/**'
       - 'packages/dev-backend/src/seed/goveeFixtures.ts'
       - 'packages/dev-backend/examples/govee-*.yaml'
       - '.github/workflows/e2e-govee.yml'

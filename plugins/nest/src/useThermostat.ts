@@ -1,5 +1,5 @@
 import { useApi } from '@backstage/frontend-plugin-api';
-import { useLiveReload } from '@beverts312/backstage-plugin-lights-react';
+import { useLiveReload } from '@beverts312/backstage-plugin-live-reload-react';
 import {
   NEST_SIGNALS_CHANNEL,
   NestEvent,
