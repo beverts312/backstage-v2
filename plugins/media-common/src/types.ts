@@ -19,7 +19,10 @@ export interface MediaFile {
   role: MediaFileRole;
   /** Tells files with the same role apart. Always set for `other`. */
   label?: string;
-  /** The name of a store in the app config. */
+  /**
+   * The name of a store, or the entity ref of a bucket in the catalog, such as
+   * `resource:default/raw-footage`.
+   */
   store: string;
   /** Where the file is in the store, without a leading slash. */
   path: string;

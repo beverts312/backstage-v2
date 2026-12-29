@@ -6,6 +6,13 @@
 
 export * from './constants';
 export * from './entity';
+export { getMediaFormat } from './formats';
+export type { MediaFormat } from './formats';
+export type {
+  MediaImportInfo,
+  MediaImportRequest,
+  MediaImportResult,
+} from './import';
 export * from './permissions';
 export * from './types';
 export { getMediaAssetAdmins, parseMediaAssetChange } from './edit';

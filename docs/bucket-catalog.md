@@ -13,6 +13,10 @@ Files can be in any folder, end in `.yaml` or `.yml`, and have several entities.
 look the same as a `catalog-info.yaml`. The settings are in
 [app-config.gcs-catalog.yaml](../app-config.gcs-catalog.yaml).
 
+This is only for YAML files. Backstage never looks for audio, video or images in a bucket.
+To make an asset of one, see [Media assets](media.md#import-a-file-from-a-bucket), which also
+has a bucket of its own for YAML.
+
 ## Setting up Google Cloud
 
 This is done once, with `gcloud`, signed in as someone who may administer the

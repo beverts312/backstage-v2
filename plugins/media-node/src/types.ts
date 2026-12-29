@@ -86,6 +86,11 @@ export interface MediaBucketTarget extends StorageBucketTarget {
 export interface MediaStore {
   readonly name: string;
   readonly type: MediaStoreType;
+  /**
+   * Whether people can read its files without access to an asset, such as in a public
+   * bucket. Only a bucket that is used by its entity ref can be.
+   */
+  readonly isPublic?: boolean;
   /** The file's details, or undefined if there is no such file. */
   head(path: string): Promise<MediaFileInfo | undefined>;
   /** Streams a file. Rejects with `NotFoundError` if there is none. */
@@ -119,8 +124,8 @@ export interface MediaStore {
 }
 
 /**
- * Access to the stores in `media.stores`, and to buckets in the catalog with
- * `spec.media`.
+ * Access to the stores in `media.stores`, and to the buckets in the catalog that are from
+ * `media.buckets.locations`: by their entity ref, or by the name in their `spec.media`.
  *
  * @public
  */
@@ -130,6 +135,6 @@ export interface MediaStoresService {
    * `ServiceUnavailableError` if the catalog hasn't said yet which ones it has.
    */
   store(name: string): Promise<MediaStore>;
-  /** The names of all stores. */
+  /** The names of all stores, without buckets that only have an entity ref. */
   listStores(): Promise<string[]>;
 }

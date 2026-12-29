@@ -73,6 +73,20 @@ or file exists isn't checked.
 `spec.access` can say who may view, edit and manage an asset. It needs a permission
 policy; see [below](#permissions).
 
+### In a bucket
+
+With [`media.defaults.entityBucket`](../media-node/README.md#default-buckets), the module also
+provides the assets that were
+[imported](../media-backend/README.md#importing-files). It reads `assets/<name>/asset.yaml` in
+that bucket, for each `<name>`, and nothing else there.
+
+- It looks for changes every 5 minutes, and at once after an import or edit in Backstage.
+- Each file has one `MediaAsset`, in the namespace `default` and with the name of its folder.
+- A file with a mistake keeps its last good version, and the log says what is wrong.
+- If the bucket can't be read, every asset stays as it is. If a file is deleted, its asset is
+  removed.
+- `catalog.rules` don't apply here. **Whoever can write to the bucket can add assets.**
+
 ## Relations
 
 | From     | Relation              | To         |
@@ -113,7 +127,8 @@ return createCatalogConditionalDecision(permission, {
 `role` is `reader`, `editor` or `admin`, and each also allows those
 with a role after it. The owner
 is an admin. Use `editor` for `media.asset.update`, and `admin` for
-`media.asset.access.update` and `catalog.entity.delete`.
+`media.asset.access.update` and `catalog.entity.delete`. `media.asset.import` isn't about an
+asset: only allow it to those who may read every bucket.
 
 Also deny `catalog.location.create`, `catalog.location.analyze` and
 `catalog.entity.validate` to those who may not see every asset, if the backend can read

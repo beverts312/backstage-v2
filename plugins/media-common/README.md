@@ -9,7 +9,10 @@ The `MediaAsset` catalog kind, for audio, video and images, and helpers to read 
 - **Types** (`types.ts`): `MediaAssetEntity`, and the parsed `MediaAssetSpec`,
   `MediaFile` and `MediaAccess`.
 - **Permissions** (`permissions.ts`): `media.asset.update` and
-  `media.asset.access.update`.
+  `media.asset.access.update` for one asset, which are in `mediaPermissions`, and
+  `media.asset.import`, to make assets of files in buckets.
+- **Formats** (`formats.ts`): `getMediaFormat`, which tells the type and MIME type of a file
+  by its extension.
 - **Helpers** (`entity.ts`): `isMediaAsset`; `getMediaAssetSpec`, which validates and
   reads an asset; `isRestricted`; and `pickPlayableFile`, which picks the best file
   that the browser can play.
@@ -34,16 +37,16 @@ The title, description and tags are in `metadata`, as for any entity.
 
 ### Files
 
-| Field             |                                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `role`            | Required. `original`, `mezzanine`, `proxy`, `thumbnail`, `captions` or `other`.                                                |
-| `label`           | Tells files with the same role apart, such as `720p`. Required for `other`.                                                    |
-| `store`           | Required. The name of a [store](../media-node/README.md#configuration), with only `a-z`, `0-9` and `-`. Never a URL or bucket. |
-| `path`            | Required. Where the file is in the store, without a leading `/`, and with no `.` or `..` part.                                 |
-| `mimeType`        | Required. Without parameters, such as `video/mp4`. A thumbnail has to be an image.                                             |
-| `size`            | In bytes.                                                                                                                      |
-| `width`, `height` | In pixels.                                                                                                                     |
-| `codec`           | Free text, such as `h264`.                                                                                                     |
+| Field             |                                                                                                                                                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `role`            | Required. `original`, `mezzanine`, `proxy`, `thumbnail`, `captions` or `other`.                                                                                                                            |
+| `label`           | Tells files with the same role apart, such as `720p`. Required for `other`.                                                                                                                                |
+| `store`           | Required. The name of a [store](../media-node/README.md#configuration), with only `a-z`, `0-9` and `-`, or the entity ref of a bucket in the catalog, such as `resource:default/raw-footage`. Never a URL. |
+| `path`            | Required. Where the file is in the store, without a leading `/`, and with no `.` or `..` part.                                                                                                             |
+| `mimeType`        | Required. Without parameters, such as `video/mp4`. A thumbnail has to be an image.                                                                                                                         |
+| `size`            | In bytes.                                                                                                                                                                                                  |
+| `width`, `height` | In pixels.                                                                                                                                                                                                 |
+| `codec`           | Free text, such as `h264`.                                                                                                                                                                                 |
 
 A role can be there more than once, but not the same file.
 

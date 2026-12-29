@@ -59,17 +59,29 @@ const usage = (): Record<string, BucketUsage> => ({
   },
 });
 
-/** A media store. Its files are copies of those in examples/media. */
-const MEDIA: [StorageBucketTarget, Record<string, string>] = [
-  {
-    vendor: 'aws',
-    bucket: 'example-storefront-media',
-    accountId: '333333333333',
-  },
-  {
-    'summer-banner/original.jpg': 'nas/gradient/sunset.jpg',
-    'summer-banner/thumb.jpg': 'nas/gradient/thumb.jpg',
-  },
+/** Copies of files in examples/media. */
+const MEDIA: Array<[StorageBucketTarget, Record<string, string>]> = [
+  // A media store, and where imported assets go.
+  [
+    {
+      vendor: 'aws',
+      bucket: 'example-storefront-media',
+      accountId: '333333333333',
+    },
+    {
+      'summer-banner/original.jpg': 'nas/gradient/sunset.jpg',
+      'summer-banner/thumb.jpg': 'nas/gradient/thumb.jpg',
+    },
+  ],
+  // Not a media store. This is to import.
+  [
+    {
+      vendor: 'aws',
+      bucket: 'example-prod-assets',
+      accountId: '123456789012',
+    },
+    { 'images/evening_sky.jpg': 'nas/gradient/sunset.jpg' },
+  ],
 ];
 
 /**
@@ -90,16 +102,14 @@ export const storageFixturesServiceFactory = createServiceFactory({
         await bucket.put(key, Buffer.from(text), { contentType: 'text/plain' });
       }
     }
-    const [mediaTarget, mediaFiles] = MEDIA;
-    const mediaBucket = await storage.connect(mediaTarget);
-    for (const [key, file] of Object.entries(mediaFiles)) {
-      await mediaBucket.put(
-        key,
-        await readFile(
-          resolvePackagePath('dev-backend', 'examples/media', file),
-        ),
-        { contentType: 'image/jpeg' },
-      );
+    for (const [target, files] of MEDIA) {
+      const bucket = await storage.connect(target);
+      for (const [key, file] of Object.entries(files)) {
+        const path = resolvePackagePath('dev-backend', 'examples/media', file);
+        await bucket.put(key, await readFile(path), {
+          contentType: 'image/jpeg',
+        });
+      }
     }
 
     const opened = new Map<string, StorageBucket>();

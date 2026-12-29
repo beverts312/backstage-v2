@@ -47,8 +47,8 @@ and goes on where it was. If a file is missing or can't be played, it says which
 ## Editing an asset
 
 Those who may edit an asset have **Edit** in the details card. It changes the asset's YAML,
-with a commit to [`media.catalogRepo`](../media-backend/README.md#editing-assets). If the YAML
-is somewhere else, it says where.
+in [`media.catalogRepo`](../media-backend/README.md#editing-assets) with a commit, or in the
+default entity bucket. If the YAML is somewhere else, it says where.
 
 | Who                  | Can change                                           |
 | -------------------- | ---------------------------------------------------- |
@@ -59,12 +59,21 @@ If someone else changed the same asset in the meantime, nothing is saved, and wh
 typed stays in the form. The page shows a change as soon as the catalog has it, normally
 in a few seconds.
 
+## Importing files from buckets
+
+With the [storage](../storage/README.md) plugin, videos, audio files and images in the tab
+**Objects** of a bucket have a button **Import**. It asks for the title, owner and who can view
+it, and makes an asset. The extension is `storage-object-action:media/import`, for those with
+the permission `media.asset.import`. The backend needs
+[`media.defaults.entityBucket`](../media-backend/README.md#importing-files).
+
 ## Development
 
 Run `yarn start` here and in [packages/dev-backend](../../packages/dev-backend/README.md),
 and sign in as one of its users. Add `?switch-user` to any URL to choose another.
 It has [example media](../../packages/dev-backend/README.md#example-media) of every type,
-including restricted and broken ones.
+including restricted and broken ones. To import a file, sign in as Ada Admin and open
+`/catalog/default/resource/prod-assets/objects?folder=images/`.
 
 The e2e tests also run in CI. To run only them, from the root directory:
 

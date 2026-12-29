@@ -99,6 +99,17 @@ export function createOpenBucketCheck(config: Config) {
     open[vendor].some(b => b.name === bucket);
 }
 
+/** Which bucket an entity stands for. Throws if it doesn't say. */
+export function readLocation(entity: Entity): BucketLocation {
+  const location = getBucketLocation(entity);
+  if (!location) {
+    throw new InputError(
+      'spec: it needs the vendor aws or google, and the externalId of the bucket',
+    );
+  }
+  return location;
+}
+
 /** Reads the entity of a bucket with `spec.media`. Throws if something is wrong. */
 export function readBucketEntity(
   entity: Entity,
@@ -115,12 +126,7 @@ export function readBucketEntity(
         .join('; '),
     );
   }
-  const location = getBucketLocation(entity);
-  if (!location) {
-    throw new InputError(
-      'spec: it needs the vendor aws or google, and the externalId of the bucket',
-    );
-  }
+  const location = readLocation(entity);
   if (entity.spec?.publicAccess === true) {
     throw new InputError(
       'spec.publicAccess: people can read the files of a public bucket without access to the asset',

@@ -61,6 +61,8 @@ const api: jest.Mocked<MediaApi> = {
   fetchFile: jest.fn(),
   getEditInfo: jest.fn(),
   updateAsset: jest.fn(),
+  getImportInfo: jest.fn(),
+  importAsset: jest.fn(),
 };
 
 const render = (Card: ComponentType, entity: Entity) =>

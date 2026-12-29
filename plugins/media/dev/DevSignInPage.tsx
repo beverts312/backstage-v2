@@ -16,8 +16,8 @@ const users = [
   {
     ref: 'user:default/admin',
     name: 'Ada Admin',
-    groups: ['group:default/media-admins'],
-    role: 'Media admin: may see and manage every asset.',
+    groups: ['group:default/media-admins', 'group:default/storage-admins'],
+    role: 'Media and storage admin: may see and manage every asset, and import files.',
   },
   {
     ref: 'user:default/alice',

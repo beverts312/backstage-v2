@@ -8,8 +8,11 @@ import {
 import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import {
   MEDIA_PLUGIN_ID,
+  getMediaFormat,
   isMediaAsset,
+  mediaAssetImportPermission,
 } from '@beverts312/backstage-plugin-media-common';
+import { ObjectActionBlueprint } from '@beverts312/backstage-plugin-storage-react';
 import { RiFilmLine } from '@remixicon/react';
 import { MediaClient, mediaApiRef } from './api';
 import { rootRouteRef } from './routes';
@@ -65,15 +68,36 @@ export const detailsCard = EntityCardBlueprint.make({
   },
 });
 
+/** Makes an asset of a file in a bucket, in the object browser of the storage plugin. */
+export const importAction = ObjectActionBlueprint.make({
+  name: 'import',
+  if: { permissions: { $contains: mediaAssetImportPermission.name } },
+  params: {
+    title: 'Import',
+    filter: ({ key }) => getMediaFormat(key) !== undefined,
+    loader: () =>
+      import('./components/ImportAsset/ImportAssetDialog').then(
+        m => m.ImportAssetDialog,
+      ),
+  },
+});
+
 /**
  * Frontend plugin with a page to browse media assets, which plays and shows them on
- * their own pages.
+ * their own pages. With the storage plugin, files in buckets can be imported as assets.
  *
  * @public
  */
 export const mediaPlugin = createFrontendPlugin({
   pluginId: MEDIA_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [mediaApi, mediaPage, playerCard, filesCard, detailsCard],
+  extensions: [
+    mediaApi,
+    mediaPage,
+    playerCard,
+    filesCard,
+    detailsCard,
+    importAction,
+  ],
   routes: { root: rootRouteRef },
 });

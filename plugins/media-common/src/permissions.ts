@@ -25,7 +25,18 @@ export const mediaAssetAccessUpdatePermission = createPermission({
 });
 
 /**
- * All permissions defined by the media plugin, each for one asset. To view an
+ * Permission to import files from buckets as media assets. It is about no asset, as there
+ * is none yet. The user also has to be able to read the bucket.
+ *
+ * @public
+ */
+export const mediaAssetImportPermission = createPermission({
+  name: 'media.asset.import',
+  attributes: { action: 'create' },
+});
+
+/**
+ * The permissions of the media plugin that are for one asset. To view an
  * asset takes the catalog's `catalog.entity.read`, and to remove it
  * `catalog.entity.delete`.
  *

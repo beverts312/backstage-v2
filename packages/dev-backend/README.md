@@ -378,6 +378,8 @@ are served from three stores: the folder `nas`, and the in-memory buckets `s3` a
 
 The bucket `storefront-media` of `examples/cloud-resources.yaml` is a store too, with
 `spec.media`. `src/seed/storageFixtures.ts` puts the files of `summer-banner` there.
+It is also the default entity bucket, so the YAML of imported assets goes there. To import one,
+open `/catalog/default/resource/prod-assets/objects?folder=images/` as Ada.
 
 | Asset              | What it shows                                                       |
 | ------------------ | ------------------------------------------------------------------- |

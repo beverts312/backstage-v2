@@ -1,4 +1,5 @@
 import {
+  DEFAULT_NAMESPACE,
   KubernetesValidatorFunctions,
   parseEntityRef,
   stringifyEntityRef,
@@ -43,12 +44,29 @@ const refSchema = (options: {
     return z.NEVER;
   });
 
-const storeSchema = z
+const storeNameSchema = z
   .string()
   .regex(
     /^[a-z0-9]+(-[a-z0-9]+)*$/,
-    'Must be the name of a store, with only a-z, 0-9 and -',
+    'Must be the name of a store, with only a-z, 0-9 and -, or the entity ref of a bucket, such as resource:default/raw-footage',
   );
+const bucketRefSchema = refSchema({
+  defaultNamespace: DEFAULT_NAMESPACE,
+  kinds: ['resource'],
+});
+// A name can't have a colon, so there is no doubt which one it is.
+const storeSchema = z.string().transform((value, ctx) => {
+  const result = (
+    value.includes(':') ? bucketRefSchema : storeNameSchema
+  ).safeParse(value);
+  if (result.success) {
+    return result.data;
+  }
+  for (const { message } of result.error.issues) {
+    ctx.addIssue({ code: 'custom', message });
+  }
+  return z.NEVER;
+});
 
 // The same rules as for keys in s3-node and gcs-node.
 const pathSchema = z

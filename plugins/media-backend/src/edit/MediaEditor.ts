@@ -6,11 +6,7 @@ import {
   stringifyEntityRef,
 } from '@backstage/catalog-model';
 import { Config } from '@backstage/config';
-import {
-  ConflictError,
-  InputError,
-  ServiceUnavailableError,
-} from '@backstage/errors';
+import { ConflictError, InputError } from '@backstage/errors';
 import { ScmIntegrationRegistry } from '@backstage/integration';
 import { CatalogService } from '@backstage/plugin-catalog-node';
 import {
@@ -27,12 +23,14 @@ import {
 } from '@beverts312/backstage-plugin-media-common';
 import { createHash } from 'crypto';
 import { changeFields, EditableFields, Fields, readFields } from './fields';
+import { EntityBucket } from '../EntityBucket';
+import { guard } from '../guard';
 import { Place, Places } from './places';
 
 /** How often to try when something else in the repo changes too. */
 const ATTEMPTS = 4;
 
-type WritablePlace = Extract<Place, { type: 'git' }>;
+type WritablePlace = Exclude<Place, { type: 'other' }>;
 
 /** YAML as it is now. */
 interface Snapshot {
@@ -87,6 +85,8 @@ export class MediaEditor {
       auth: AuthService;
       catalog: CatalogService;
       config: Config;
+      /** If there is a `media.defaults.entityBucket`. */
+      entities?: EntityBucket;
       integrations: ScmIntegrationRegistry;
       logger: LoggerService;
     },
@@ -100,7 +100,7 @@ export class MediaEditor {
     if (place.type === 'other') {
       return { isEditable: false, source, url };
     }
-    const { text } = await this.readRepo(place, entity, '-');
+    const { text } = await this.readPlace(place, entity, '-');
     try {
       const { fields, version } = parse(text, entity);
       return { isEditable: true, version, ...fields, source, url };
@@ -132,7 +132,7 @@ export class MediaEditor {
       );
     }
     for (let attempt = 1; ; attempt++) {
-      const snapshot = await this.readRepo(place, entity, user);
+      const snapshot = await this.readPlace(place, entity, user);
       const now = parse(snapshot.text, entity);
       if (now.version !== version) {
         throw new ConflictError(
@@ -167,14 +167,38 @@ export class MediaEditor {
     }
   }
 
-  private async readRepo(
+  private async readPlace(
     place: WritablePlace,
+    entity: Entity,
+    user: string,
+  ): Promise<Snapshot> {
+    if (place.type === 'git') {
+      return this.readRepo(place, entity, user);
+    }
+    const { entities } = this.options;
+    const { name } = place;
+    const yaml = await entities!.read(name);
+    if (!yaml) {
+      throw gone();
+    }
+    return {
+      text: yaml.text,
+      write: async next => {
+        await entities!.write(name, next, yaml.etag);
+        return {};
+      },
+    };
+  }
+
+  private async readRepo(
+    place: Extract<Place, { type: 'git' }>,
     entity: Entity,
     user: string,
   ): Promise<Snapshot> {
     const { repo, path, source } = place;
     const { auth, catalog, integrations, logger } = this.options;
-    const { client, sha, text } = await this.guard(
+    const { client, sha, text } = await guard(
+      this.options.logger,
       `read ${source}`,
       async () => {
         const github = await createGithubClient({
@@ -198,7 +222,7 @@ export class MediaEditor {
       text,
       write: async next => {
         const ref = stringifyEntityRef(entity);
-        const { url } = await this.guard(`commit to ${source}`, () =>
+        const { url } = await guard(logger, `commit to ${source}`, () =>
           commitToBaseBranch({
             client,
             repo,
@@ -218,22 +242,5 @@ export class MediaEditor {
         return { commitUrl: url };
       },
     };
-  }
-
-  /**
-   * The log says why it failed, and the caller only that it did, except for what they
-   * can do something about.
-   */
-  private async guard<T>(what: string, action: () => Promise<T>): Promise<T> {
-    try {
-      return await action();
-    } catch (error) {
-      const { name, message } = error as Error;
-      if (name === 'ConflictError' || name === 'InputError') {
-        throw error;
-      }
-      this.options.logger.error(`Could not ${what}: ${message}`);
-      throw new ServiceUnavailableError(`Could not ${what}. Try again later.`);
-    }
   }
 }

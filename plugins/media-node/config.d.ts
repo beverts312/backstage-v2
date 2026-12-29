@@ -1,11 +1,36 @@
 export interface Config {
   media?: {
     /**
+     * Where Backstage puts what it makes, as entity refs of buckets in the catalog, such
+     * as `acme-media` or `resource:default/acme-media`. They have to be from
+     * `media.buckets.locations`.
+     */
+    defaults?: {
+      /**
+       * Where the YAML of imported assets goes, in `assets/<name>/asset.yaml`. The
+       * catalog reads it from there, so whoever can write to this bucket can add assets
+       * with any file in a store. It can't be public.
+       * @visibility backend
+       */
+      entityBucket?: string;
+      /**
+       * Where thumbnails go. Nothing makes them yet. Defaults to `entityBucket`.
+       * @visibility backend
+       */
+      thumbnailBucket?: string;
+      /**
+       * Where proxies go. Nothing makes them yet. Defaults to `entityBucket`.
+       * @visibility backend
+       */
+      proxyBucket?: string;
+    };
+
+    /**
      * Which buckets in the catalog can be stores.
      */
     buckets?: {
       /**
-       * A bucket with `spec.media` is a store if its entity comes from one of these:
+       * A bucket can be used, and is a store with `spec.media`, if its entity comes from one of these:
        * a URL with a branch, or a path for `file` locations. One that ends in a slash is
        * a folder. Whoever can change files there decides which buckets Backstage opens.
        * @visibility backend

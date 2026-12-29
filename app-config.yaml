@@ -322,6 +322,10 @@ media:
     locations:
       - https://github.com/beverts312/catalog/tree/main/aws/
       - https://github.com/beverts312/catalog/tree/main/google/
+  # To import files from the object browser of a bucket, name a bucket in the catalog for
+  # their YAML. Whoever can write to it can add assets; see docs/media.md.
+  # defaults:
+  #   entityBucket: acme-media
   # Assets are edited on their pages by a commit to the folder media of this repo.
   catalogRepo:
     url: https://github.com/beverts312/catalog

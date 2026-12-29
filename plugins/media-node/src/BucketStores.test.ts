@@ -215,4 +215,43 @@ describe('stores from buckets in the catalog', () => {
       setup([], { media: { buckets: { locations: [location] } } }),
     ).toThrow('has to name a branch');
   });
+
+  it('opens any bucket by its entity ref, and says if it is public', async () => {
+    const { stores, warnings, connect } = setup([
+      raw({ store: 'raw', path: 'films' }),
+      entity('Exports', { ...google, externalId: 'acme-exports' }),
+      entity('site', {
+        ...google,
+        externalId: 'acme-site',
+        publicAccess: true,
+      }),
+      entity('lost', { vendor: 'aws', externalId: 'arn:aws:s3:::acme-lost' }),
+      entity('odd', { vendor: 'azure' }),
+      entity('theirs', google, 'url:https://github.com/acme/other/tree/x/a'),
+    ]);
+    // All of it, and not only the folder of its store.
+    const whole = await stores.store('resource:default/raw');
+    expect(whole).toMatchObject({ type: 'gcs', isPublic: false });
+    expect(connect).toHaveBeenLastCalledWith({
+      vendor: 'google',
+      bucket: 'acme-raw',
+    });
+    expect(await stores.store('resource:default/exports')).toBeDefined();
+    expect(await stores.store('resource:default/site')).toMatchObject({
+      isPublic: true,
+    });
+    for (const [name, problem] of [
+      ['lost', 'it needs an account with an accountId'],
+      ['odd', 'it needs the vendor aws or google'],
+      ['theirs', 'is from one of media.buckets.locations'],
+      ['none', 'is from one of media.buckets.locations'],
+    ]) {
+      await expect(stores.store(`resource:default/${name}`)).rejects.toThrow(
+        problem,
+      );
+    }
+    // Only stores with a name are listed, and what is wrong with others isn't logged.
+    expect(await stores.listStores()).toEqual(['raw']);
+    expect(warnings()).toEqual([]);
+  });
 });

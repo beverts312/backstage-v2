@@ -177,6 +177,49 @@ test.describe('media', () => {
     await expect(heading(page, 'Autumn banner')).toBeVisible();
   });
 
+  test('imports a file from a bucket that is no media store', async ({
+    page,
+    browser,
+  }) => {
+    const objects = '/catalog/default/resource/prod-assets/objects?folder=';
+    await signInTo(page, 'Ada Admin', `${objects}css/`);
+    await expect(page.getByText('site.css')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Import/ })).toHaveCount(0);
+
+    await page.goto(`${objects}images/`);
+    await page.getByRole('button', { name: 'Import evening_sky.jpg' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByLabel('Title')).toHaveValue('evening sky');
+    await dialog.getByLabel('Title').fill('Evening sky');
+    await dialog.getByRole('button', { name: 'Import' }).click();
+    await dialog.getByRole('link', { name: 'Open evening-sky' }).click();
+    await expect(heading(page, 'Evening sky')).toBeVisible();
+
+    // Its YAML is in the default entity bucket, where it can be changed.
+    await page.getByRole('button', { name: 'Edit asset' }).click();
+    await page.getByRole('dialog').getByLabel('Title').fill('Late sky');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(heading(page, 'Late sky')).toBeVisible();
+    await page.goto(
+      '/catalog/default/resource/storefront-media/objects?folder=assets/evening-sky/',
+    );
+    await expect(page.getByText('asset.yaml')).toBeVisible();
+
+    // Others see it, but can't import.
+    const other = await (await browser.newContext()).newPage();
+    await signInTo(other, 'Bob Reader', '/media');
+    await expect(card(other, 'Late sky')).toBeVisible();
+    const file = await other.request.get(fileUrl('evening-sky'));
+    expect(file.status()).toBe(200);
+    expect((await file.body()).length).toBe(33635);
+    const imports = `${BACKEND}/api/media/imports?bucket=resource:default/prod-assets`;
+    const token = JSON.stringify({ sub: 'user:default/bob' });
+    const refused = await other.request.get(imports, {
+      headers: { Authorization: `Bearer mock-user-token:${token}` },
+    });
+    expect(refused.status()).toBe(403);
+  });
+
   test('shows a restricted asset only to those who may see it', async ({
     page,
     browser,

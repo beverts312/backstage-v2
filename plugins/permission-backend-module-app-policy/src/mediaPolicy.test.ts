@@ -29,6 +29,7 @@ import searchCatalogModule from '@backstage/plugin-search-backend-module-catalog
 import mediaModule from '@beverts312/backstage-plugin-catalog-backend-module-media';
 import {
   mediaAssetAccessUpdatePermission,
+  mediaAssetImportPermission,
   mediaAssetUpdatePermission,
   mediaPermissions,
 } from '@beverts312/backstage-plugin-media-common';
@@ -87,6 +88,16 @@ describe('media rules without a backend', () => {
       expect(await decide(permission, undefined)).toBe('DENY');
     },
   );
+
+  it('allow imports to those who can read every bucket', async () => {
+    const data = { ...config, global: { storage: { admin: [OTHER] } } };
+    const permission = mediaAssetImportPermission;
+    expect(await decide(permission, OTHER, data)).toBe('ALLOW');
+    for (const user of [OWNER, CONTACTS_ADMIN, undefined]) {
+      expect(await decide(permission, user, data)).toBe('DENY');
+    }
+    expect(await decide(permission, OTHER)).toBe('DENY');
+  });
 
   it('deny media permissions that are not known', async () => {
     expect(await decide({ name: 'media.other' }, OWNER)).toBe('DENY');
