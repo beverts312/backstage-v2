@@ -408,9 +408,8 @@ function hostsIn(range) {
 async function scan(range) {
   const hosts = hostsIn(range);
   say(`Looking for devices at ${hosts.length} addresses...`);
-  const found = [];
-  const next = hosts.values();
-  const worker = async () => {
+  const found = new Set();
+  const worker = async next => {
     for (const host of next) {
       const [kasa, login] = await Promise.all([
         new Promise(resolve => {
@@ -419,18 +418,22 @@ async function scan(range) {
             socket.destroy();
             resolve(isOpen);
           };
-          socket.setTimeout(1_500, () => finish(false));
+          socket.setTimeout(3_000, () => finish(false));
           socket.once('connect', () => finish(true));
           socket.once('error', () => finish(false));
         }),
         askLoginDevice(host),
       ]);
-      if (kasa || login) found.push(host);
+      if (kasa || login) found.add(host);
     }
   };
-  await Promise.all(Array.from({ length: 64 }, worker));
-  say(`Found ${found.length}.`);
-  return hosts.filter(host => found.includes(host));
+  // Few at a time and twice, as a real device was missed by a faster scan.
+  for (let round = 1; round <= 2; round++) {
+    const next = hosts.filter(host => !found.has(host)).values();
+    await Promise.all(Array.from({ length: 32 }, () => worker(next)));
+    say(`Found ${found.size} after round ${round} of 2.`);
+  }
+  return hosts.filter(host => found.has(host));
 }
 
 /** Whether a connection stays open, and how many there can be. */
