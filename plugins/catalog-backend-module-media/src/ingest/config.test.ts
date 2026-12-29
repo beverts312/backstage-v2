@@ -71,4 +71,47 @@ describe('readIngestConfigs', () => {
   it('refuses the same id twice', () => {
     expect(() => read(valid, valid)).toThrow("'nas' is there twice");
   });
+
+  it('reads where to write YAML', () => {
+    const writeTo = (value: object) =>
+      readIngestConfigs(
+        new ConfigReader({
+          media: { ingest: [{ ...valid, path: 'in', writeTo: value }] },
+        }),
+        ['nas', 'yaml'],
+      )[0].writeTo;
+    expect(writeTo({ type: 'sidecar' })).toEqual({ type: 'sidecar' });
+    expect(writeTo({ type: 'store', store: 'yaml', path: '/a/' })).toEqual({
+      type: 'store',
+      store: 'yaml',
+      path: 'a',
+    });
+    expect(
+      writeTo({
+        type: 'git',
+        url: 'https://github.com/acme/catalog.git',
+        path: 'media',
+      }),
+    ).toEqual({
+      type: 'git',
+      url: 'https://github.com/acme/catalog',
+      repo: { owner: 'acme', name: 'catalog', branch: 'main', path: 'media' },
+    });
+    for (const [value, message] of [
+      [{ type: 'file' }, "'file' is not one of sidecar, store, git"],
+      [{ type: 'store', store: 'x', path: 'a' }, "'x' is not in media.stores"],
+      [{ type: 'store', store: 'nas', path: 'in/x' }, 'that is scanned'],
+      [{ type: 'store', store: 'yaml', path: 'a/../b' }, 'must be a folder'],
+      [{ type: 'git', url: 'acme/catalog', path: 'a' }, 'must be a repo'],
+    ] as const) {
+      expect(() => writeTo(value)).toThrow(message);
+    }
+    const target = { type: 'git', url: 'https://x.test/a/b', path: 'm' };
+    expect(() =>
+      read(
+        { ...valid, writeTo: target },
+        { ...valid, id: 'b', writeTo: target },
+      ),
+    ).toThrow('another scan writes to the same folder');
+  });
 });

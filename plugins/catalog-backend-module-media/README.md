@@ -157,7 +157,53 @@ spec:
 
 Each problem is logged once, as an error that says which file it is about.
 
-Everything that a scan finds is in the catalog only. Nothing is written to the store.
+### Writing YAML
+
+By default, what a scan finds is only in the catalog. With `writeTo`, it also writes YAML
+for each asset, where you can add details. Losing the database then loses nothing.
+
+```yaml
+media:
+  ingest:
+    - id: nas
+      # …
+      writeTo: { type: sidecar }
+```
+
+| `writeTo`                                                          | The YAML goes                                     |
+| ------------------------------------------------------------------ | ------------------------------------------------- |
+| `{ type: sidecar }`                                                | Beside the files, as `asset.yaml`                 |
+| `{ type: store, store: cloud, path: media-yaml }`                  | To a folder of another store, or outside the scan |
+| `{ type: git, url: https://github.com/acme/catalog, path: media }` | To a repo on GitHub, with one commit for a scan   |
+
+A scan only changes the files of an asset in it: it adds new ones, takes out those that
+are gone, and sets sizes. Your edits, comments and other fields stay.
+
+- **It only changes YAML that it wrote**, which has the annotation
+  `media.beverts312.io/scan`. Take that out of a sidecar to keep scans from changing it.
+- `defaults` are only used for new YAML. Changing them doesn't change assets that have some.
+- If someone changes the YAML during a scan, their change stays, and the scan adds its own
+  the next time. In a folder there is a gap of a few milliseconds in which it can't tell,
+  if the change isn't made by Backstage.
+- YAML is never deleted. If all files of an asset are gone, it is left out of the catalog,
+  or for a repo, the log says which file to delete.
+- For `store` and `git`, YAML beside the files is only read for assets that have none in
+  the new place yet, which then start with what it says.
+- **The backend doesn't start if a folder to write to is read-only.** A bucket only shows
+  that on the first write, which is logged. Its `allowedContentTypes` must have
+  `application/yaml`.
+
+For a repo:
+
+- Add it to [`catalog.locations`](#installation), as `media/**/*.yaml`, with a rule that
+  allows `MediaAsset`. The assets then come from there, and not from the scan.
+- It needs `integrations.github` with `contents: write`, and a branch that takes commits
+  without a pull request.
+- **Whoever can read the repo sees the names of restricted assets.**
+- You can move and rename the files in the folder, as they are found by the annotation.
+  If you take that out, the scan can't find the file any more, and logs a problem.
+- The first scan reads each file with a request, and GitHub allows 5,000 an hour. For
+  more assets than that, use `sidecar` or `store`.
 
 ## Relations
 

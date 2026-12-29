@@ -55,6 +55,13 @@ export class InMemoryStorage implements StorageLike {
     };
     const file = (key: string): StorageFileLike => ({
       async save(data, options) {
+        const expected = options.preconditionOpts?.ifGenerationMatch;
+        if (
+          expected !== undefined &&
+          Number(expected) !== (store.get(key)?.generation ?? 0)
+        ) {
+          throw apiError(412, 'Precondition failed');
+        }
         write(key, data, options);
       },
       createWriteStream(options) {

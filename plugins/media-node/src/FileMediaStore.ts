@@ -1,4 +1,5 @@
 import {
+  ConflictError,
   InputError,
   NotFoundError,
   ServiceUnavailableError,
@@ -6,6 +7,7 @@ import {
 import { randomUUID } from 'crypto';
 import { BigIntStats, constants, createWriteStream } from 'fs';
 import {
+  access,
   lstat,
   mkdir,
   open,
@@ -18,6 +20,7 @@ import {
 import { join } from 'path';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
+import { Lock } from './Lock';
 import { checkPath, isValidPath } from './paths';
 import {
   MediaFileInfo,
@@ -61,6 +64,7 @@ function toInfo(path: string, stats: BigIntStats): MediaFileInfo {
  */
 export class FileMediaStore implements MediaStore {
   readonly type = 'file';
+  private readonly lock = new Lock();
 
   constructor(readonly name: string, private readonly root: string) {}
 
@@ -151,6 +155,10 @@ export class FileMediaStore implements MediaStore {
     if (!options.contentType?.trim()) {
       throw new InputError('A content type is required to store a file');
     }
+    const { ifMatch } = options;
+    if (ifMatch !== undefined && !Buffer.isBuffer(body)) {
+      throw new InputError('With ifMatch, the body has to be a Buffer');
+    }
     await this.checkRoot();
     let folder = this.root;
     for (const part of path.split('/').slice(0, -1)) {
@@ -181,12 +189,34 @@ export class FileMediaStore implements MediaStore {
         createWriteStream(temporary, { flags: 'wx', flush: true }),
       );
       written = await stat(temporary, { bigint: true });
-      await rename(temporary, target);
+      await this.lock.run(path, async () => {
+        if (ifMatch !== undefined) {
+          const current = await ifExists(lstat(target, { bigint: true }));
+          if ((current ? toInfo(path, current).etag : null) !== ifMatch) {
+            throw new ConflictError(
+              `File ${path} in store ${this.name} has changed`,
+            );
+          }
+        }
+        await rename(temporary, target);
+      });
     } catch (error) {
       await rm(temporary, { force: true });
       throw error;
     }
     return toInfo(path, written);
+  }
+
+  async checkWritable(): Promise<void> {
+    try {
+      // eslint-disable-next-line no-bitwise
+      await access(this.root, constants.W_OK | constants.X_OK);
+    } catch (error) {
+      if (['EROFS', 'EACCES', 'EPERM'].includes(codeOf(error) ?? '')) {
+        throw new InputError(`Media store ${this.name} is read-only`);
+      }
+      throw this.unavailable(codeOf(error) ?? 'unknown error');
+    }
   }
 
   /** What is at a path, or undefined if it is not there or behind a symlink. */

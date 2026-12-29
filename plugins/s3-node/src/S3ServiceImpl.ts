@@ -1,4 +1,4 @@
-import { InputError, NotFoundError } from '@backstage/errors';
+import { ConflictError, InputError, NotFoundError } from '@backstage/errors';
 import { Readable, Transform, pipeline } from 'stream';
 import { S3BucketConfig, isAllowedContentType } from './config';
 import { ObjectTooLargeError } from './errors';
@@ -87,6 +87,10 @@ class BucketHandle implements S3Bucket {
         `Content type '${options.contentType}' is not allowed in bucket ${this.name}`,
       );
     }
+    const { ifMatch } = options;
+    if (ifMatch !== undefined && !Buffer.isBuffer(body)) {
+      throw new InputError('With ifMatch, the body has to be a Buffer');
+    }
     const fullKey = this.fullKey(key);
     let data: Buffer | Readable;
     if (Buffer.isBuffer(body)) {
@@ -100,14 +104,34 @@ class BucketHandle implements S3Bucket {
       // The limiter fails, and so fails the upload, past maxBytes.
       data = pipeline(body, limitBytes(maxBytes), () => {});
     }
-    await this.client.putObject({
+    const conflict = () =>
+      new ConflictError(`Object ${key} in bucket ${this.name} has changed`);
+    // S3 checks this too, but not every service that is like S3 does.
+    if (
+      ifMatch !== undefined &&
+      ((await this.head(key))?.etag ?? null) !== ifMatch
+    ) {
+      throw conflict();
+    }
+    const input = {
       bucket: this.name,
       key: fullKey,
       body: data,
       contentType: options.contentType,
       ...(options.cacheControl ? { cacheControl: options.cacheControl } : {}),
       ...(options.metadata ? { metadata: options.metadata } : {}),
-    });
+      ...(ifMatch === undefined ? {} : { ifMatch }),
+    };
+    try {
+      await this.client.putObject(input);
+    } catch (error) {
+      // 409 is for another write at the same moment, and 404 for a deleted object.
+      const status = (error as { $metadata?: { httpStatusCode?: number } })
+        .$metadata?.httpStatusCode;
+      throw ifMatch !== undefined && [404, 409, 412].includes(status ?? 0)
+        ? conflict()
+        : error;
+    }
     const info = await this.head(key);
     if (!info) {
       throw new Error(`Object ${key} is missing right after it was written`);

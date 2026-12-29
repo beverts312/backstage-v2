@@ -1,4 +1,4 @@
-import { InputError, NotFoundError } from '@backstage/errors';
+import { ConflictError, InputError, NotFoundError } from '@backstage/errors';
 import { PassThrough, Readable, Transform, pipeline } from 'stream';
 import { promisify } from 'util';
 import { GcsBucketConfig, isAllowedContentType } from './config';
@@ -84,6 +84,10 @@ class BucketHandle implements GcsBucket {
         `Content type '${options.contentType}' is not allowed in bucket ${this.name}`,
       );
     }
+    const { ifMatch } = options;
+    if (ifMatch !== undefined && !Buffer.isBuffer(body)) {
+      throw new InputError('With ifMatch, the body has to be a Buffer');
+    }
     const file = this.file(key);
     const writeOptions = {
       resumable: false,
@@ -99,7 +103,20 @@ class BucketHandle implements GcsBucket {
           `Object is over the ${maxBytes} byte limit`,
         );
       }
-      await file.save(body, writeOptions);
+      try {
+        await file.save(body, {
+          ...writeOptions,
+          ...(ifMatch === undefined
+            ? {}
+            : { preconditionOpts: { ifGenerationMatch: ifMatch ?? 0 } }),
+        });
+      } catch (error) {
+        throw ifMatch !== undefined && (error as { code?: number }).code === 412
+          ? new ConflictError(
+              `Object ${key} in bucket ${this.name} has changed`,
+            )
+          : error;
+      }
     } else {
       await pipelineAsync(
         body,

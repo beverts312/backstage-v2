@@ -38,6 +38,9 @@ control character or a backslash, so a plugin cannot leave its prefix. A
 missing object is a `NotFoundError`, a content type the bucket does not allow
 is an `InputError` and a write over `maxBytes` is an `ObjectTooLargeError`.
 
+To not lose someone else's change, give `put` the ETag that you read as `ifMatch`, or
+`null` for a new object. If it has changed, you get a `ConflictError`.
+
 `list` gives one folder level, with the folders below it in `prefixes`. With
 `recursive: true` it gives the objects at any depth instead, except those whose
 name fails the checks above. Go on until there is no `nextPageToken`:

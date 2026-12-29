@@ -17,6 +17,11 @@ export interface GcsPutOptions {
   contentType: string;
   cacheControl?: string;
   metadata?: Record<string, string>;
+  /**
+   * Only writes if the object still has this `etag`, or with `null`, if there is none
+   * yet. Otherwise it throws a `ConflictError`. The body has to be a `Buffer`.
+   */
+  ifMatch?: string | null;
 }
 
 /** @public */
@@ -127,6 +132,8 @@ export interface StorageFileLike {
       resumable: boolean;
       contentType: string;
       metadata?: Record<string, unknown>;
+      /** Fails with code 412 for another generation. 0 is for no object. */
+      preconditionOpts?: { ifGenerationMatch: string | number };
     },
   ): Promise<void>;
   createWriteStream(options: {

@@ -31,8 +31,12 @@ env.registerInit({
 | `read`          | A stream of a file, or of a range of it.                                                                        |
 | `list`          | One folder level, or everything with `recursive`. In pages, sorted by path.                                     |
 | `put`           | Writes or replaces a file. If it fails halfway, the store stays as it was.                                      |
+| `checkWritable` | Fails if a folder is mounted read-only. A bucket only shows that on the first write.                            |
 | `signedReadUrl` | A URL to read a file straight from the bucket. **A folder doesn't have this method**, so stream the file there. |
 
+- To change a file without losing someone else's change, give `put` the `ifMatch` of the
+  version that you read, or `null` for a new file. If it has changed, you get a
+  `ConflictError`. In a folder, that is sure for changes by the same backend only.
 - **There are no access checks here.** A plugin has to check that the user may see the
   asset before it gives them a file or a signed URL.
 - A path can't be empty or have `.`, `..` or empty parts, a control character or a

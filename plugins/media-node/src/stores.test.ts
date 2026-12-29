@@ -1,3 +1,4 @@
+import { ConflictError } from '@backstage/errors';
 import {
   coreServices,
   createBackendPlugin,
@@ -63,6 +64,30 @@ describe.each([
     await (type === 'file'
       ? writeFileSync(join(root, 'zz'), 'last')
       : store.put('zz', Buffer.from('last'), text));
+  });
+
+  it('only writes over the version that it was told', async () => {
+    const put = (body: string, ifMatch?: string | null) =>
+      store.put('a.txt', Buffer.from(body), { ...text, ifMatch });
+    const first = await put('one', null);
+    await expect(put('two', null)).rejects.toThrow(ConflictError);
+    const second = await put('three', first.etag);
+    expect((await store.head('a.txt'))?.etag).toBe(second.etag);
+    await expect(put('four', first.etag)).rejects.toThrow(ConflictError);
+
+    // Of those at the same time, only one wins.
+    const results = await Promise.allSettled(
+      ['five!', 'six!!!', 'seven!!'].map(body => put(body, second.etag)),
+    );
+    expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+
+    await expect(
+      store.put('b.txt', Readable.from(['x']), { ...text, ifMatch: null }),
+    ).rejects.toThrow('has to be a Buffer');
+    await expect(
+      store.put('gone.txt', Buffer.from('x'), { ...text, ifMatch: '1' }),
+    ).rejects.toThrow(ConflictError);
+    await store.checkWritable();
   });
 
   const listAll = async (options: MediaListOptions = {}) => {
