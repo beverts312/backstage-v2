@@ -19,6 +19,7 @@
     "role": "node-library",
     "pluginId": "sensors",
     "pluginPackages": [
+      "@beverts312/backstage-plugin-sensors-backend",
       "@beverts312/backstage-plugin-sensors-common",
       "@beverts312/backstage-plugin-sensors-node"
     ]

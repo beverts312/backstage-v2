@@ -69,6 +69,7 @@
     "@beverts312/backstage-plugin-search-backend-module-glossary": "workspace:^",
     "@beverts312/backstage-plugin-search-backend-module-pages": "workspace:^",
     "@beverts312/backstage-plugin-security-backend": "workspace:^",
+    "@beverts312/backstage-plugin-sensors-backend": "workspace:^",
     "@beverts312/backstage-plugin-temporal-backend": "workspace:^",
     "@beverts312/backstage-plugin-ubiquiti-backend": "workspace:^",
     "@internal/backstage-plugin-permission-backend-module-app-policy": "workspace:^",

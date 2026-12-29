@@ -262,6 +262,11 @@ security:
   readers: []
   # Users and groups who may also manage policies and approve exemptions.
   admins: [group:default/admins]
+sensors:
+  # Users and groups who may see what sensors measure. Motion shows whether
+  # someone is home.
+  readers: []
+  admins: [group:default/admins]
 temporal:
   # Users and groups who may browse Temporal in Backstage.
   readers: []

@@ -5,12 +5,13 @@ contract for reading them, and the entities to make for them. What a sensor
 measures and in which unit is in [sensors-common](../sensors-common/README.md).
 
 > [!WARNING]
-> Unstable. No vendor uses this yet, and there is no backend to add one to. It may
-> change in any release until the first one does.
+> Unstable. No vendor uses this yet, and it may change in any release until the
+> first one does.
 
 ## Adding a vendor
 
-Make a backend module, `sensors-backend-module-<vendor>`, with a provider:
+Make a backend module for [sensors-backend](../sensors-backend/README.md),
+`sensors-backend-module-<vendor>`, with a provider:
 
 ```ts
 import { createBackendModule } from '@backstage/backend-plugin-api';

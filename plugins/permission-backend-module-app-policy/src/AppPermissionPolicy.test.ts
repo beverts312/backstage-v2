@@ -67,6 +67,7 @@ import {
   ubiquitiEntityAssociatePermission,
   ubiquitiPermissions,
 } from '@beverts312/backstage-plugin-ubiquiti-common';
+import { sensorsPermissions } from '@beverts312/backstage-plugin-sensors-common';
 import { AppPermissionPolicy } from './AppPermissionPolicy';
 
 const ADMINS = 'group:default/admins';
@@ -527,6 +528,34 @@ describe('ubiquiti rules', () => {
         nobody: DENY,
       });
     }
+  });
+});
+
+describe('sensors rules', () => {
+  const READERS = 'group:default/team-a';
+  const { ALLOW, DENY } = AuthorizeResult;
+  const decide = async (config: object) =>
+    Promise.all(
+      [admin, teamMember, alice, undefined].flatMap(user =>
+        sensorsPermissions.map(
+          async permission =>
+            (await createPolicy(config).handle({ permission }, user)).result,
+        ),
+      ),
+    );
+
+  it('lets admins and readers see readings, and nobody else', async () => {
+    expect(
+      await decide({ sensors: { readers: [READERS], admins: [ADMINS] } }),
+    ).toEqual([ALLOW, ALLOW, DENY, DENY]);
+  });
+
+  it.each([
+    ['nothing is configured', {}],
+    ['both lists are empty', { sensors: { readers: [], admins: [] } }],
+    ['only other plugins have admins', { hue: { admins: [ADMINS, READERS] } }],
+  ])('denies everyone when %s', async (_, config) => {
+    expect(await decide(config)).toEqual([DENY, DENY, DENY, DENY]);
   });
 });
 

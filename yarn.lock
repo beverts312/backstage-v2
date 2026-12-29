@@ -6397,6 +6397,32 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-sensors-backend@workspace:^, @beverts312/backstage-plugin-sensors-backend@workspace:plugins/sensors-backend":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-sensors-backend@workspace:plugins/sensors-backend"
+  dependencies:
+    "@backstage/backend-openapi-utils": "npm:^0.7.4"
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config": "npm:^1.3.11"
+    "@backstage/errors": "npm:^1.4.0"
+    "@backstage/plugin-catalog-node": "npm:^3.0.0"
+    "@backstage/plugin-permission-common": "npm:^0.9.13"
+    "@backstage/plugin-signals-node": "npm:^0.2.7"
+    "@backstage/repo-tools": "npm:^0.19.3"
+    "@backstage/types": "npm:^1.2.2"
+    "@beverts312/backstage-plugin-sensors-common": "workspace:^"
+    "@beverts312/backstage-plugin-sensors-node": "workspace:^"
+    "@types/express": "npm:^4.17.6"
+    "@types/supertest": "npm:^7.0.0"
+    express: "npm:^4.14.0"
+    supertest: "npm:^7.0.0"
+    yaml: "npm:^2.0.0"
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-sensors-common@workspace:^, @beverts312/backstage-plugin-sensors-common@workspace:plugins/sensors-common":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-sensors-common@workspace:plugins/sensors-common"
@@ -6404,10 +6430,12 @@ __metadata:
     "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/cli": "npm:^0.36.8"
     "@backstage/plugin-permission-common": "npm:^0.9.13"
+    cross-fetch: "npm:^4.1.0"
+    uri-template: "npm:^2.0.0"
   languageName: unknown
   linkType: soft
 
-"@beverts312/backstage-plugin-sensors-node@workspace:plugins/sensors-node":
+"@beverts312/backstage-plugin-sensors-node@workspace:^, @beverts312/backstage-plugin-sensors-node@workspace:plugins/sensors-node":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-sensors-node@workspace:plugins/sensors-node"
   dependencies:
@@ -7977,6 +8005,7 @@ __metadata:
     "@beverts312/backstage-plugin-pages-common": "workspace:^"
     "@beverts312/backstage-plugin-security-backend": "workspace:^"
     "@beverts312/backstage-plugin-security-common": "workspace:^"
+    "@beverts312/backstage-plugin-sensors-common": "workspace:^"
     "@beverts312/backstage-plugin-temporal-common": "workspace:^"
     "@beverts312/backstage-plugin-ubiquiti-common": "workspace:^"
   languageName: unknown
@@ -17465,6 +17494,7 @@ __metadata:
     "@beverts312/backstage-plugin-search-backend-module-glossary": "workspace:^"
     "@beverts312/backstage-plugin-search-backend-module-pages": "workspace:^"
     "@beverts312/backstage-plugin-security-backend": "workspace:^"
+    "@beverts312/backstage-plugin-sensors-backend": "workspace:^"
     "@beverts312/backstage-plugin-temporal-backend": "workspace:^"
     "@beverts312/backstage-plugin-ubiquiti-backend": "workspace:^"
     "@internal/backstage-plugin-permission-backend-module-app-policy": "workspace:^"

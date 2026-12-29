@@ -53,3 +53,16 @@ export interface SensorState {
   reachable: boolean;
   readings: SensorReadings;
 }
+
+/**
+ * What the API would now say something else about: the state of these sensors, by
+ * their `sensors.beverts312.io/id` annotation. There is none for a reading that
+ * was only confirmed, so a page that stays open also has to ask now and then, or
+ * its readings become stale.
+ *
+ * @public
+ */
+export interface SensorsEvent {
+  type: 'state';
+  sensorIds: string[];
+}

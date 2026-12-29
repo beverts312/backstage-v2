@@ -1,0 +1,238 @@
+openapi: 3.0.3
+info:
+  title: sensors
+  version: '1'
+  description: >-
+    The sensors plugin API: what sensors last measured, whichever vendor they are
+    from. Temperatures are in Celsius, humidity in percent and light in lux.
+  license:
+    name: UNLICENSED
+servers:
+  - url: /
+tags:
+  - name: Sensors
+paths:
+  /health:
+    get:
+      operationId: GetHealth
+      summary: Liveness check. Does not require authentication.
+      security: []
+      responses:
+        '200':
+          description: The plugin is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+  /sensors/{kind}/{namespace}/{name}:
+    get:
+      operationId: GetSensor
+      tags: [Sensors]
+      summary: Get the state of the sensor that an entity stands for.
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: namespace
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The state of the sensor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SensorResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /sensors/by-refs:
+    post:
+      operationId: GetSensorsByRefs
+      tags: [Sensors]
+      summary: >-
+        Get the state of the sensors that several entities stand for. An entity
+        without a state says why, and doesn't fail the rest.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SensorsByRefsRequest'
+      responses:
+        '200':
+          description: One item for each ref, in the same order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SensorsByRefsResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+components:
+  responses:
+    ErrorResponse:
+      description: An error response from the backend.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [error, request, response]
+      properties:
+        error:
+          type: object
+          required: [name, message]
+          properties:
+            name:
+              type: string
+            message:
+              type: string
+            stack:
+              type: string
+            code:
+              type: string
+        request:
+          type: object
+          required: [method, url]
+          properties:
+            method:
+              type: string
+            url:
+              type: string
+        response:
+          type: object
+          required: [statusCode]
+          properties:
+            statusCode:
+              type: number
+    NumericReading:
+      type: object
+      additionalProperties: false
+      required: [value, observedAt]
+      properties:
+        value:
+          type: number
+        observedAt:
+          type: string
+          description: When this was last known to be right, as an ISO 8601 time.
+    MotionReading:
+      type: object
+      additionalProperties: false
+      required: [detected, observedAt]
+      properties:
+        detected:
+          type: boolean
+          description: Whether there is motion now.
+        lastDetectedAt:
+          type: string
+          description: When there last was motion, if known, as an ISO 8601 time.
+        observedAt:
+          type: string
+          description: When this was last known to be right, as an ISO 8601 time.
+    SensorReadings:
+      type: object
+      additionalProperties: false
+      description: >-
+        The latest reading of each measure in the entity's `spec.measures`. One
+        without a value yet is left out.
+      properties:
+        temperature:
+          $ref: '#/components/schemas/NumericReading'
+        humidity:
+          $ref: '#/components/schemas/NumericReading'
+        light:
+          $ref: '#/components/schemas/NumericReading'
+        motion:
+          $ref: '#/components/schemas/MotionReading'
+    SensorState:
+      type: object
+      additionalProperties: false
+      required: [reachable, readings]
+      properties:
+        reachable:
+          type: boolean
+          description: False when it, or its vendor, can't be reached. The readings are the last.
+        readings:
+          $ref: '#/components/schemas/SensorReadings'
+    SensorProblem:
+      type: object
+      additionalProperties: false
+      required: [reason, message]
+      description: Why an entity has no state.
+      properties:
+        reason:
+          type: string
+          enum: [not-found, not-a-sensor, invalid, no-provider, unknown-sensor]
+          description: >-
+            `not-found`: there is no such entity, or the caller may not see it.
+            `not-a-sensor`: it has no sensor annotation. `invalid`: the ref, the
+            annotation or `spec.measures` is malformed. `no-provider`: the provider
+            in the annotation isn't installed. `unknown-sensor`: the provider has no
+            sensor with that ID.
+        message:
+          type: string
+    SensorResponse:
+      type: object
+      additionalProperties: false
+      required: [staleAfterMs, state]
+      properties:
+        staleAfterMs:
+          type: number
+          description: >-
+            How old a reading may be before it is stale, by `sensors.staleAfter` in
+            the config.
+        state:
+          $ref: '#/components/schemas/SensorState'
+    SensorItem:
+      type: object
+      additionalProperties: false
+      required: [entityRef]
+      description: Has either a state or a problem.
+      properties:
+        entityRef:
+          type: string
+          description: As it was in the request.
+        state:
+          $ref: '#/components/schemas/SensorState'
+        problem:
+          $ref: '#/components/schemas/SensorProblem'
+    SensorsByRefsRequest:
+      type: object
+      additionalProperties: false
+      required: [entityRefs]
+      properties:
+        entityRefs:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+    SensorsByRefsResponse:
+      type: object
+      additionalProperties: false
+      required: [staleAfterMs, items]
+      properties:
+        staleAfterMs:
+          type: number
+          description: >-
+            How old a reading may be before it is stale, by `sensors.staleAfter` in
+            the config.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SensorItem'

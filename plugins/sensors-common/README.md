@@ -6,8 +6,8 @@ light and motion, whichever vendor a sensor is from.
 To add a vendor, see [sensors-node](../sensors-node/README.md).
 
 > [!NOTE]
-> In progress. There is no backend or frontend yet, and this may change until
-> the first vendor uses it.
+> In progress. There is no frontend yet, and this may change until the first vendor
+> uses it.
 
 ## Entities
 
