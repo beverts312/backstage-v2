@@ -55,7 +55,9 @@
     "@backstage/ui": "^0.20.0",
     "@beverts312/backstage-plugin-kasa-common": "workspace:^",
     "@beverts312/backstage-plugin-lights-react": "workspace:^",
-    "@beverts312/backstage-plugin-live-reload-react": "workspace:^"
+    "@beverts312/backstage-plugin-live-reload-react": "workspace:^",
+    "@beverts312/backstage-plugin-places-react": "workspace:^",
+    "@remixicon/react": "^4.6.0"
   },
   "peerDependencies": {
     "react": "^18.0.0"
@@ -68,6 +70,7 @@
     "@backstage/plugin-catalog": "^2.1.0",
     "@backstage/plugin-permission-common": "^0.9.13",
     "@backstage/plugin-signals": "^0.0.37",
+    "@beverts312/backstage-plugin-places": "workspace:^",
     "@testing-library/dom": "^10.0.0",
     "@testing-library/jest-dom": "^6.0.0",
     "@testing-library/react": "^16.0.0",

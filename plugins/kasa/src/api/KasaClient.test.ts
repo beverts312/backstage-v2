@@ -19,6 +19,12 @@ function setup(status: number, body: object) {
 }
 
 describe('KasaClient', () => {
+  it('lists devices', async () => {
+    const { client, fetch } = setup(200, { items: [] });
+    await expect(client.listDevices()).resolves.toEqual({ items: [] });
+    expect(fetch.mock.calls[0][0]).toBe('http://test/api/kasa/devices');
+  });
+
   it('gets and changes the device of an entity', async () => {
     const { client, fetch } = setup(200, { name: 'Lamp' });
     await expect(client.getDevice(REF)).resolves.toEqual({ name: 'Lamp' });
@@ -36,6 +42,7 @@ describe('KasaClient', () => {
       response: { statusCode: 403 },
     });
     const error = { statusCode: 403, cause: { message: 'protected' } };
+    await expect(client.listDevices()).rejects.toMatchObject(error);
     await expect(client.getDevice(REF)).rejects.toMatchObject(error);
     await expect(client.changeState(REF, {})).rejects.toMatchObject(error);
   });

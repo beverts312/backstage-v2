@@ -3,13 +3,18 @@ import {
   createFrontendPlugin,
   discoveryApiRef,
   fetchApiRef,
+  PageBlueprint,
 } from '@backstage/frontend-plugin-api';
 import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import {
   isKasaDevice,
   KASA_PLUGIN_ID,
+  kasaStateReadPermission,
 } from '@beverts312/backstage-plugin-kasa-common';
+import { PlanLayerBlueprint } from '@beverts312/backstage-plugin-places-react';
+import { RiPlugLine } from '@remixicon/react';
 import { KasaClient, kasaApiRef } from './api';
+import { rootRouteRef } from './routes';
 
 /** The Kasa API, backed by the Kasa backend. */
 export const kasaApi = ApiBlueprint.make({
@@ -22,6 +27,17 @@ export const kasaApi = ApiBlueprint.make({
     }),
 });
 
+/** All devices. */
+export const kasaPage = PageBlueprint.make({
+  params: {
+    path: '/kasa',
+    title: 'Kasa',
+    icon: <RiPlugLine size={20} />,
+    routeRef: rootRouteRef,
+    loader: () => import('./components/KasaPage').then(m => <m.KasaPage />),
+  },
+});
+
 /** Controls and health on the entity page of Kasa devices. */
 export const controlsCard = EntityCardBlueprint.make({
   name: 'controls',
@@ -29,6 +45,16 @@ export const controlsCard = EntityCardBlueprint.make({
     type: 'info',
     filter: isKasaDevice,
     loader: () => import('./components').then(m => <m.KasaControlsCard />),
+  },
+});
+
+/** What is switched on, on the floor plans of the places plugin. */
+export const planLayer = PlanLayerBlueprint.make({
+  name: 'devices',
+  params: {
+    title: 'Kasa',
+    permission: kasaStateReadPermission,
+    loader: () => import('./useKasaLayer').then(m => m.useKasaLayer),
   },
 });
 
@@ -40,5 +66,6 @@ export const controlsCard = EntityCardBlueprint.make({
 export const kasaPlugin = createFrontendPlugin({
   pluginId: KASA_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [kasaApi, controlsCard],
+  extensions: [kasaApi, kasaPage, controlsCard, planLayer],
+  routes: { root: rootRouteRef },
 });

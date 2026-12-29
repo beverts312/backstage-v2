@@ -26,6 +26,17 @@ Then [connect your devices](../kasa-backend/README.md#connecting-devices),
 [protect](../kasa-backend/README.md#protecting-devices) what must stay on, and say
 [who may switch the rest](../kasa-backend/README.md#who-may-do-what).
 
+## The page
+
+![All devices on one page](docs/page.png)
+
+`/kasa` has all devices with the same controls, and links to their entities. Search
+finds the names of devices and of outlets. There are filters for what is on, what is
+offline, and what has a weak Wi-Fi signal. An offline device is never in the first, as
+it isn't known whether it is on.
+
+To leave the page out, add `page:kasa: false` to `app.extensions` in the app config.
+
 ## The card
 
 `entity-card:kasa/controls` is on the entity page of every Kasa device: those with
@@ -41,8 +52,25 @@ Then [connect your devices](../kasa-backend/README.md#connecting-devices),
 
 To use the same controls elsewhere, there is `KasaControls`, which takes an `entityRef`.
 
+## On floor plans
+
+With the [places](../places/README.md) plugin, the Floor plan tab of a building or room
+has a **Kasa** layer, which shows live what is switched on.
+
+![The Kasa layer on a floor plan](docs/plan.png)
+
+- **A room** says how many of its devices are on, such as "2 of 5 on". Each outlet of a
+  power strip counts as one.
+- **An offline device** counts as offline, not as off. A strip that never answered counts
+  as one, as it isn't known how many outlets it has.
+- A room without Kasa devices has no color or value.
+
+Put devices in a room [as anything else](../places/README.md). To open a plan with the
+layer, link to `/catalog/default/place/<building>/plan?layer=kasa/devices`.
+
 ## Development
 
 Run `yarn start` in [`packages/dev-backend`](../../packages/dev-backend/README.md#fake-kasa-devices),
-which has fake devices, and `yarn start` here. Then open
-`/catalog/default/resource/example-kasa-strip`.
+which has fake devices, and `yarn start` here. Then open `/kasa`, or
+`/catalog/default/resource/example-kasa-strip`. Some of them are in the house at
+`/catalog/default/place/example-house/plan?layer=kasa/devices`.

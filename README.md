@@ -80,6 +80,12 @@ yarn start
   them control the thermostats. See [plugins/nest](plugins/nest/README.md), which
   has a guide from registering with Google to a template that sets your
   thermostats.
+- **Kasa** (`/kasa`): see and switch TP-Link Kasa plugs, power strips, wall switches
+  and dimmers over the local network. The devices are those in the catalog with an
+  annotation, and UniFi says where they are. Add users or groups to `kasa.admins` in
+  `app-config.yaml` to let them switch the devices. See
+  [plugins/kasa](plugins/kasa/README.md), and
+  [plugins/kasa-backend](plugins/kasa-backend/README.md) to connect and protect them.
 - **Security** (`/security`): security policies, findings and CVEs for the
   applications and infrastructure in the catalog, in an overview and on a tab of
   their entity pages. Each CVE has a page with where you are affected. Frameworks show how

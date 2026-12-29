@@ -60,7 +60,6 @@ function mergeChanges(
  * meanwhile are merged for each outlet, so the last one always wins.
  */
 export class KasaDeviceStore {
-  private device?: KasaDevice;
   private loadError?: Error;
   private changeError?: Error;
   private sending?: KasaStateChange;
@@ -74,6 +73,8 @@ export class KasaDeviceStore {
   constructor(
     private readonly client: KasaDeviceClient,
     private readonly onUpdate: (snapshot: KasaDeviceSnapshot) => void,
+    /** Shown until the state is loaded. */
+    private device?: KasaDevice,
   ) {}
 
   /** Nothing is reported after this. Changes that were made are still sent. */

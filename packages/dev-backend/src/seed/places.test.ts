@@ -29,19 +29,22 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { EXAMPLE_SENSORS } from './sensorsFixtures';
 
-const location = {
-  type: 'file',
-  target: resolve(__dirname, '../../examples/places.yaml'),
-};
+function readExamples(file: string): Entity[] {
+  const location = {
+    type: 'file',
+    target: resolve(__dirname, '../../examples', file),
+  };
+  return [...parseEntityYaml(readFileSync(location.target), location)].map(
+    result => {
+      if (result.type !== 'entity') {
+        throw new Error(`Not an entity: ${JSON.stringify(result)}`);
+      }
+      return result.entity;
+    },
+  );
+}
 
-const entities = [
-  ...parseEntityYaml(readFileSync(location.target), location),
-].map((result): Entity => {
-  if (result.type !== 'entity') {
-    throw new Error(`Not an entity: ${JSON.stringify(result)}`);
-  }
-  return result.entity;
-});
+const entities = readExamples('places.yaml');
 
 function specOf(entity: Entity) {
   const result = getPlaceSpec(entity);
@@ -179,7 +182,9 @@ describe('places seed data', () => {
 
   it('only refers to resources here or of the fake accounts', () => {
     const known = new Set([
-      ...entities.map(entity => stringifyEntityRef(entity)),
+      ...[...entities, ...readExamples('kasa.yaml')].map(entity =>
+        stringifyEntityRef(entity),
+      ),
       ...[
         FAKE_HUE.colorLight,
         FAKE_HUE.whiteLight,
