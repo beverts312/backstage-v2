@@ -6,5 +6,5 @@
 
 export { mediaPlugin as default } from './plugin';
 export { MediaClient, mediaApiRef } from './api';
-export type { MediaApi, MediaFileProblem } from './api';
+export type { MediaApi, MediaAssetName, MediaFileProblem } from './api';
 export * from './components';

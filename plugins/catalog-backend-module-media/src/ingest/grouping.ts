@@ -4,7 +4,12 @@ import {
   MediaFile,
   MediaFileRole,
 } from '@beverts312/backstage-plugin-media-common';
-import { MediaFileInfo } from '@beverts312/backstage-plugin-media-node';
+import {
+  MediaFileInfo,
+  canHaveMediaRole,
+  getMediaFolderRole,
+  readMediaFileName,
+} from '@beverts312/backstage-plugin-media-node';
 import { IngestLayout } from './config';
 
 /** The formats to look for, by the extension of a file. */
@@ -46,30 +51,6 @@ const MIME_TYPES: Record<string, string> = {
   vtt: 'text/vtt',
 };
 
-/** What says the role of a file in its name, or that of its folder. */
-const ROLE_WORDS = new Map<string, MediaFileRole>([
-  ...['original', 'originals', 'master', 'masters'].map(
-    word => [word, 'original'] as const,
-  ),
-  ...['mezzanine', 'mezzanines', 'mezz'].map(
-    word => [word, 'mezzanine'] as const,
-  ),
-  ...['proxy', 'proxies', 'preview', 'previews'].map(
-    word => [word, 'proxy'] as const,
-  ),
-  ...[
-    'thumbnail',
-    'thumbnails',
-    'thumb',
-    'thumbs',
-    'poster',
-    'posters',
-    'cover',
-    'covers',
-  ].map(word => [word, 'thumbnail'] as const),
-  ...['captions', 'subtitles', 'subs'].map(word => [word, 'captions'] as const),
-]);
-
 /** Files that may be one asset, and the YAML beside them that describes it. */
 export interface AssetGroup {
   /** Tells groups apart, and stays the same between scans. */
@@ -84,6 +65,8 @@ export interface AssetGroup {
   /** Undefined if there is nothing to play or show. */
   type?: MediaAssetType;
   files: MediaFile[];
+  /** In seconds, if it is known. */
+  duration?: number;
 }
 
 interface Candidate {
@@ -98,47 +81,6 @@ interface Candidate {
 const isHidden = (part: string) => /^[.@]|^#recycle$/i.test(part);
 
 const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
-
-/** Whether a file of this format can have a role. Avoids a song called `cover`. */
-function canBe(role: MediaFileRole, mimeType: string): boolean {
-  if (role === 'thumbnail') {
-    return mimeType.startsWith('image/');
-  }
-  return (role === 'captions') === mimeType.startsWith('text/');
-}
-
-/** The role and label that part of a name says, such as `proxy` or `proxy-720p`. */
-function readRoleWord(part: string) {
-  const [, word, label] = part.match(/^([a-z]+)(?:[-_ ](.+))?$/i) ?? [];
-  const role = word && ROLE_WORDS.get(word.toLowerCase());
-  return role ? { role, label } : undefined;
-}
-
-/**
- * Reads a name such as `beach.proxy.720p.mp4`, without the extension. The base is
- * what comes before the role, or everything if there is none.
- */
-function readName(
-  stem: string,
-  mimeType: string,
-  needsBase: boolean,
-): { base: string; role?: MediaFileRole; label?: string } {
-  const parts = stem.split('.');
-  for (let i = parts.length - 1; i >= (needsBase ? 1 : 0); i--) {
-    const word = readRoleWord(parts[i]);
-    if (word && canBe(word.role, mimeType)) {
-      const label = [word.label, ...parts.slice(i + 1)]
-        .filter(Boolean)
-        .join(' ');
-      return {
-        base: parts.slice(0, i).join('.'),
-        role: word.role,
-        ...(label && { label }),
-      };
-    }
-  }
-  return { base: stem };
-}
 
 /** Decides what each file of a group is for. */
 function toMediaFiles(
@@ -244,8 +186,8 @@ export function groupFiles(
     }
     const name = parts.pop()!;
     let folderRole: MediaFileRole | undefined;
-    while (parts.length && ROLE_WORDS.has(parts.at(-1)!.toLowerCase())) {
-      folderRole ??= ROLE_WORDS.get(parts.at(-1)!.toLowerCase());
+    while (parts.length && getMediaFolderRole(parts.at(-1)!)) {
+      folderRole ??= getMediaFolderRole(parts.at(-1)!);
       parts.pop();
     }
     // In the folder layout, a file outside any folder is no asset.
@@ -268,10 +210,12 @@ export function groupFiles(
       continue;
     }
     const stem = name.slice(0, dot);
-    const read = readName(stem, mimeType, flat);
+    const read = readMediaFileName(stem, mimeType, flat);
     const role =
       read.role ??
-      (folderRole && canBe(folderRole, mimeType) ? folderRole : undefined);
+      (folderRole && canHaveMediaRole(folderRole, mimeType)
+        ? folderRole
+        : undefined);
     const candidate: Candidate = {
       info,
       name,

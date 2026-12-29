@@ -6,11 +6,16 @@ import { InputError } from '@backstage/errors';
 import { ScmIntegrations } from '@backstage/integration';
 import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
 import { mediaPermissions } from '@beverts312/backstage-plugin-media-common';
-import { mediaStoresServiceRef } from '@beverts312/backstage-plugin-media-node';
+import {
+  MediaDeriver,
+  mediaStoresServiceRef,
+} from '@beverts312/backstage-plugin-media-node';
+import { temporalClientServiceRef } from '@beverts312/backstage-plugin-temporal-node';
 import { createGithubClient } from '@beverts312/backstage-plugin-catalog-repo-node';
 import { GitWriter } from './ingest/GitWriter';
 import { readIngestConfigs } from './ingest/config';
 import { MediaIngestProvider } from './ingest/MediaIngestProvider';
+import { ScanDeriver } from './ingest/ScanDeriver';
 import { MediaProcessor } from './MediaProcessor';
 import { hasMediaRole } from './permissions';
 
@@ -32,6 +37,7 @@ export const catalogModuleMedia = createBackendModule({
         permissionsRegistry: coreServices.permissionsRegistry,
         scheduler: coreServices.scheduler,
         stores: mediaStoresServiceRef,
+        temporal: temporalClientServiceRef,
       },
       async init({
         catalog,
@@ -40,12 +46,15 @@ export const catalogModuleMedia = createBackendModule({
         permissionsRegistry,
         scheduler,
         stores,
+        temporal,
       }) {
         catalog.addProcessor(new MediaProcessor());
         permissionsRegistry.addPermissions(mediaPermissions);
         permissionsRegistry.addPermissionRules([hasMediaRole]);
         const integrations = ScmIntegrations.fromConfig(config);
-        for (const ingest of readIngestConfigs(config, stores.listStores())) {
+        const ingests = readIngestConfigs(config, stores.listStores());
+        const deriver = new MediaDeriver({ config, temporal });
+        for (const ingest of ingests) {
           const { id, store, writeTo, schedule } = ingest;
           const target =
             writeTo?.type === 'store'
@@ -75,6 +84,9 @@ export const catalogModuleMedia = createBackendModule({
                     createGithubClient({ integrations, repoUrl: writeTo.url }),
                   logger,
                 }),
+              }),
+              ...(deriver.isOn(id) && {
+                deriver: new ScanDeriver({ scanId: id, deriver, logger }),
               }),
               logger,
               taskRunner: scheduler.createScheduledTaskRunner(schedule),

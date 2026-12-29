@@ -73,6 +73,17 @@ export interface Config {
           };
 
       /**
+       * What to have made of files that lack it, by the worker in
+       * `temporal/media-worker`. Needs `temporal.connections`. The default is nothing.
+       */
+      derive?: {
+        /** A JPEG, for video and images. */
+        thumbnail?: boolean;
+        /** An MP4 for video, or an M4A for audio. */
+        proxy?: boolean;
+      };
+
+      /**
        * How often to scan. The default is every 30 minutes.
        */
       schedule?: SchedulerServiceTaskScheduleDefinitionConfig;

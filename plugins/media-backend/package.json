@@ -40,9 +40,11 @@
     "@backstage/config": "^1.3.11",
     "@backstage/errors": "^1.4.0",
     "@backstage/plugin-catalog-node": "^3.0.0",
+    "@backstage/plugin-permission-common": "^0.9.13",
     "@backstage/types": "^1.2.2",
     "@beverts312/backstage-plugin-media-common": "workspace:^",
     "@beverts312/backstage-plugin-media-node": "workspace:^",
+    "@beverts312/backstage-plugin-temporal-node": "workspace:^",
     "express": "^4.14.0",
     "express-promise-router": "^4.1.1",
     "range-parser": "^1.2.1"

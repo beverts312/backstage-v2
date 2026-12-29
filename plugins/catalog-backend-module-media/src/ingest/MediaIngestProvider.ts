@@ -16,10 +16,10 @@ import { IngestConfig } from './config';
 import { Fields, getScan, parseSidecar, toEntity } from './entities';
 import { GitAsset, GitWriter } from './GitWriter';
 import { AssetGroup, groupFiles } from './grouping';
+import { inParallel } from './inParallel';
 import { newContent, relativeKey, toText, updateContent } from './managed';
+import { DeriveAsset, ScanDeriver } from './ScanDeriver';
 
-/** How many sidecars to read, or write, at the same time. */
-const CONCURRENCY = 5;
 /** Far more than an asset needs. A bigger sidecar is treated as broken. */
 const MAX_SIDECAR_BYTES = 1024 * 1024;
 /** How long a file in a folder has to stay the same before it counts as complete. */
@@ -47,28 +47,6 @@ const messageOf = (error: unknown) =>
 
 const sidecarKey = (store: MediaStore, path: string) => `${store.name}:${path}`;
 
-/** Does a few at a time. After one fails it starts no others, and then fails too. */
-async function inParallel<T>(items: T[], action: (item: T) => Promise<void>) {
-  const rest = items.values();
-  let failure: { error: unknown } | undefined;
-  const worker = async () => {
-    for (const item of rest) {
-      try {
-        await action(item);
-      } catch (error) {
-        failure ??= { error };
-      }
-      if (failure) {
-        return;
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-  if (failure) {
-    throw failure.error;
-  }
-}
-
 /**
  * Provides an asset for each group of media files in a store, with what the YAML
  * beside them says.
@@ -79,6 +57,7 @@ export class MediaIngestProvider implements EntityProvider {
   /** Where the YAML goes, for `writeTo.type: store`. */
   private readonly yamlStore?: MediaStore;
   private readonly git?: GitWriter;
+  private readonly deriver?: ScanDeriver;
   private readonly logger: LoggerService;
   private readonly taskRunner: SchedulerServiceTaskRunner;
   private connection?: EntityProviderConnection;
@@ -103,6 +82,7 @@ export class MediaIngestProvider implements EntityProvider {
     store: MediaStore;
     yamlStore?: MediaStore;
     git?: GitWriter;
+    deriver?: ScanDeriver;
     logger: LoggerService;
     taskRunner: SchedulerServiceTaskRunner;
   }) {
@@ -110,6 +90,7 @@ export class MediaIngestProvider implements EntityProvider {
     this.store = options.store;
     this.yamlStore = options.yamlStore;
     this.git = options.git;
+    this.deriver = options.deriver;
     this.logger = options.logger.child({ target: this.getProviderName() });
     this.taskRunner = options.taskRunner;
   }
@@ -136,12 +117,18 @@ export class MediaIngestProvider implements EntityProvider {
    */
   sync(signal?: AbortSignal): Promise<void> {
     // One at a time, so an older scan never replaces a newer one.
-    const next = this.last.then(() => this.syncNow(signal));
+    const next = this.last.then(async () => {
+      // Once more if it learned something about files that it had seen already.
+      if (await this.syncNow(signal)) {
+        await this.syncNow(signal);
+      }
+    });
     this.last = next.catch(() => {});
     return next;
   }
 
-  private async syncNow(signal?: AbortSignal) {
+  /** Gives whether another scan now would know more. */
+  private async syncNow(signal?: AbortSignal): Promise<boolean> {
     const { store, path, layout } = this.config;
     const started = Date.now();
     const infos = await this.list(this.store, path, signal);
@@ -149,6 +136,7 @@ export class MediaIngestProvider implements EntityProvider {
     const waiting = this.findWaiting(infos, yaml);
     const sizes = new Map(infos.map(info => [info.path, info.size]));
     const groups = groupFiles(infos, { layout, root: path, store });
+    this.deriver?.addDetails(groups);
     const read = await this.readSidecars(groups, yaml, signal);
     const isWaiting = (group: AssetGroup) => {
       const target = yaml.get(this.yamlPath(group));
@@ -160,14 +148,15 @@ export class MediaIngestProvider implements EntityProvider {
       );
     };
     if (this.git) {
-      await this.syncGit(groups, isWaiting, sizes, signal);
-      return;
+      return this.syncGit(groups, infos, isWaiting, sizes, signal);
     }
 
     const problems = new Map<string, string>();
     const unsure: string[] = [];
     const assets = new Map<string, Entity>();
     const writes = new Map<string, Write>();
+    /** With YAML of someone else that lists its files, so a new one wouldn't be used. */
+    const fixed = new Set<string>();
     for (const group of groups) {
       const known = this.assets.get(group.key);
       const keep = () => {
@@ -207,6 +196,12 @@ export class MediaIngestProvider implements EntityProvider {
         }
         const from = source ? { ...group, sidecar: source } : group;
         assets.set(group.key, toEntity(from, plan.content, this.config));
+        if (
+          (plan.content?.spec as Fields | undefined)?.files &&
+          !getScan(plan.content)
+        ) {
+          fixed.add(group.key);
+        }
         if (plan.write) {
           writes.set(group.key, plan.write);
         }
@@ -230,7 +225,7 @@ export class MediaIngestProvider implements EntityProvider {
           path && ` in ${path}`
         }, so any assets are kept`,
       );
-      return;
+      return false;
     }
 
     const holders = this.settleClashes(groups, assets, problems);
@@ -265,6 +260,24 @@ export class MediaIngestProvider implements EntityProvider {
       problems,
       signal,
     );
+    const held = new Set(holders.values());
+    const hasNews = await this.derive(
+      groups
+        .filter(
+          group =>
+            held.has(group.key) &&
+            !isWaiting(group) &&
+            !problems.has(group.key) &&
+            !fixed.has(group.key),
+        )
+        .map(({ key }) => ({
+          key,
+          spec: assets.get(key)!.spec as unknown as DeriveAsset['spec'],
+        })),
+      infos,
+      problems,
+      signal,
+    );
     this.report(problems);
     this.logger.info(
       `Scanned store ${store}${path && ` in ${path}`}: ${infos.length} files, ${
@@ -277,6 +290,16 @@ export class MediaIngestProvider implements EntityProvider {
         canRemove ? '' : '. No asset is removed until all of them can be read'
       }`,
     );
+    return hasNews;
+  }
+
+  private async derive(
+    assets: DeriveAsset[],
+    infos: MediaFileInfo[],
+    problems: Map<string, string>,
+    signal?: AbortSignal,
+  ): Promise<boolean> {
+    return (await this.deriver?.run(assets, infos, problems, signal)) ?? false;
   }
 
   /** Where the YAML of a group goes. */
@@ -372,10 +395,11 @@ export class MediaIngestProvider implements EntityProvider {
   /** Commits the YAML. The catalog reads it from the repo, so none comes from here. */
   private async syncGit(
     groups: AssetGroup[],
+    infos: MediaFileInfo[],
     isWaiting: (group: AssetGroup) => boolean,
     sizes: Map<string, number>,
     signal?: AbortSignal,
-  ) {
+  ): Promise<boolean> {
     const { store, path } = this.config;
     if (!groups.length) {
       this.logger.warn(
@@ -383,7 +407,7 @@ export class MediaIngestProvider implements EntityProvider {
           path && ` in ${path}`
         }, so the repo is left as it is`,
       );
-      return;
+      return false;
     }
     const assets = groups
       .filter(group => !isWaiting(group))
@@ -401,12 +425,21 @@ export class MediaIngestProvider implements EntityProvider {
     );
     // Those from before `writeTo` was set would be in the way of those in the repo.
     await this.connection!.applyMutation({ type: 'full', entities: [] });
+    const hasNews = await this.derive(
+      assets.flatMap(({ group: { key, type, files } }) =>
+        type && !problems.has(key) ? [{ key, spec: { type, files } }] : [],
+      ),
+      infos,
+      problems,
+      signal,
+    );
     this.report(problems);
     this.logger.info(
       `Scanned store ${store}${path && ` in ${path}`}: ${
         assets.length
       } assets for the repo, ${problems.size} problems`,
     );
+    return hasNews;
   }
 
   /** The YAML in the store for it, by path. */

@@ -41,6 +41,10 @@ Only metadata is loaded until someone presses play.
 The URLs of files in buckets stop working after a while. The player then gets a new one,
 and goes on where it was. If a file is missing or can't be played, it says which.
 
+If the asset comes from a scan with
+[`derive`](../catalog-backend-module-media/README.md#thumbnails-and-proxies) and lacks a
+thumbnail or proxy, its editors can have it made with **Generate** in the files card.
+
 ## Development
 
 Run `yarn start` here and in [packages/dev-backend](../../packages/dev-backend/README.md),

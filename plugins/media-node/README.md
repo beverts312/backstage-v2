@@ -36,7 +36,9 @@ env.registerInit({
 
 - To change a file without losing someone else's change, give `put` the `ifMatch` of the
   version that you read, or `null` for a new file. If it has changed, you get a
-  `ConflictError`. In a folder, that is sure for changes by the same backend only.
+  `ConflictError`. In a folder, that is
+  sure for changes by the same backend only. New files are safe from other programs too,
+  if the disk has hard links.
 - **There are no access checks here.** A plugin has to check that the user may see the
   asset before it gives them a file or a signed URL.
 - A path can't be empty or have `.`, `..` or empty parts, a control character or a
@@ -44,6 +46,10 @@ env.registerInit({
 - A missing file is a `NotFoundError`, and so is a store that isn't configured.
 - Errors of the file system can have the path of the folder in them, so don't pass them
   on to users.
+
+`MediaDeriver` has thumbnails and proxies made by the
+[media worker](../../temporal/README.md#media), for scans with `derive`. It doesn't check
+access either.
 
 For tests, give `createMediaStoresService` the in-memory services of
 [s3-node](../s3-node/README.md) and [gcs-node](../gcs-node/README.md).
