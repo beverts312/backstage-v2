@@ -65,7 +65,7 @@ export const mediaPlugin = createBackendPlugin({
         httpRouter.use(
           createDeriveRouter({
             catalog,
-            deriver: new MediaDeriver({ config, temporal }),
+            deriver: new MediaDeriver({ config, temporal, stores }),
             httpAuth,
             logger,
             permissions,

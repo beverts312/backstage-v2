@@ -126,11 +126,11 @@ export class MediaEditor {
       stores: MediaStoresService;
     },
   ) {
-    this.places = new Places(options.config);
+    this.places = new Places(options.config, options.stores);
   }
 
   async get(entity: Entity): Promise<EditInfo> {
-    const place = this.places.find(entity);
+    const place = await this.places.find(entity);
     const { source, url } = place;
     if (place.type === 'other') {
       const { problem } = place;
@@ -161,7 +161,7 @@ export class MediaEditor {
     user: string,
     checkSharing: (sharing: MediaAssetSharing) => Promise<void>,
   ): Promise<EditResult> {
-    const place = this.places.find(entity);
+    const place = await this.places.find(entity);
     if (place.type === 'other') {
       throw new InputError(
         `Backstage can't change this asset. Its YAML is in ${place.source}`,
@@ -220,7 +220,7 @@ export class MediaEditor {
     const { store: name, path, scanId, source } = place;
     const { stores, events, logger } = this.options;
     const { etag, text } = await this.guard(`read ${source}`, async () => {
-      const store = stores.store(name);
+      const store = await stores.store(name);
       const info = await store.head(path);
       if (!info) {
         throw gone();
@@ -237,8 +237,10 @@ export class MediaEditor {
     return {
       text,
       write: async next => {
-        const written = await this.guard(`write ${source}`, () =>
-          stores.store(name).put(path, Buffer.from(next), {
+        const written = await this.guard(`write ${source}`, async () =>
+          (
+            await stores.store(name)
+          ).put(path, Buffer.from(next), {
             contentType: 'application/yaml',
             ifMatch: etag,
           }),

@@ -36,6 +36,8 @@ export interface IngestConfig {
   schedule: SchedulerServiceTaskScheduleDefinition;
   /** Without it, nothing is written. */
   writeTo?: WriteTo;
+  /** Whether it has missing thumbnails or proxies made. */
+  derives?: boolean;
 }
 
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -72,7 +74,7 @@ function readWriteTo(
     }
     const store = config.getString('store');
     if (!stores.includes(store)) {
-      throw invalid('store', `'${store}' is not in media.stores`);
+      throw invalid('store', `'${store}' is not one of the media stores`);
     }
     if (
       store === scan.store &&
@@ -124,17 +126,18 @@ function readDefaults(config: Config, at: string): IngestConfig['defaults'] {
 
 /**
  * Reads and checks `media.ingest`; a bad config stops the backend from starting.
- * `stores` are the names of the ones in `media.stores`.
+ * `stores` are the names of the ones that there are.
  */
 export function readIngestConfigs(
   config: Config,
   stores: string[],
+  where = (index: number) => `media.ingest[${index}]`,
 ): IngestConfig[] {
   const seen = new Set<string>();
   const targets = new Set<string>();
   return (config.getOptionalConfigArray('media.ingest') ?? []).map(
     (entry, index) => {
-      const at = `media.ingest[${index}]`;
+      const at = where(index);
       const invalid = (key: string, problem: string) =>
         new InputError(`Invalid config at ${at}.${key}: ${problem}`);
       const id = entry.getString('id');
@@ -147,7 +150,7 @@ export function readIngestConfigs(
       seen.add(id);
       const store = entry.getString('store');
       if (!stores.includes(store)) {
-        throw invalid('store', `'${store}' is not in media.stores`);
+        throw invalid('store', `'${store}' is not one of the media stores`);
       }
       const path = (entry.getOptionalString('path') ?? '').replace(
         /^\/|\/$/g,
@@ -185,6 +188,9 @@ export function readIngestConfigs(
             )
           : DEFAULT_SCHEDULE,
         ...(writeTo && { writeTo }),
+        ...((['thumbnail', 'proxy'] as const).some(kind =>
+          entry.getOptionalBoolean(`derive.${kind}`),
+        ) && { derives: true }),
       };
     },
   );

@@ -1,5 +1,5 @@
 import { ANNOTATION_ORIGIN_LOCATION, Entity } from '@backstage/catalog-model';
-import { Config } from '@backstage/config';
+import { Config, ConfigReader } from '@backstage/config';
 import { InputError } from '@backstage/errors';
 import {
   MediaAssetSpec,
@@ -12,6 +12,7 @@ import {
 } from '@beverts312/backstage-plugin-temporal-node';
 import { createHash } from 'crypto';
 import { readMediaFileName } from './fileNames';
+import { MediaBucketTarget, MediaStoresService } from './types';
 
 /**
  * On YAML that a scan wrote, and says which files it is about, as
@@ -31,6 +32,8 @@ const DEADLINE_MS = 10_000;
 export interface DeriveMediaInput {
   type: MediaAssetType;
   store: string;
+  /** Where that store is, if it is a bucket in the catalog. */
+  target?: MediaBucketTarget;
   /** The file to make them from, as of one version. */
   source: { path: string; etag: string };
   /** Where to put a JPEG. Without it, none is made. */
@@ -97,31 +100,39 @@ export function getMediaScanId(entity: Entity): string | undefined {
   return id;
 }
 
-function readScans(config: Config): Map<string, Scan> {
-  const scans = new Map<string, Scan>();
-  (config.getOptionalConfigArray('media.ingest') ?? []).forEach((scan, i) => {
-    const derive = scan.getOptionalConfig('derive');
-    if (!derive) {
-      return;
-    }
-    const unknown = derive
-      .keys()
-      .find(key => key !== 'thumbnail' && key !== 'proxy');
-    if (unknown) {
-      throw new InputError(
-        `Invalid config at media.ingest[${i}].derive: '${unknown}' is not one of thumbnail, proxy`,
-      );
-    }
-    const thumbnail = derive.getOptionalBoolean('thumbnail') ?? false;
-    const proxy = derive.getOptionalBoolean('proxy') ?? false;
-    if (thumbnail || proxy) {
-      scans.set(scan.getString('id'), {
+/** What to make for one scan. Undefined if that is nothing. */
+function readScan(scan: Config, at: string): Scan | undefined {
+  const derive = scan.getOptionalConfig('derive');
+  if (!derive) {
+    return undefined;
+  }
+  const unknown = derive
+    .keys()
+    .find(key => key !== 'thumbnail' && key !== 'proxy');
+  if (unknown) {
+    throw new InputError(
+      `Invalid config at ${at}.derive: '${unknown}' is not one of thumbnail, proxy`,
+    );
+  }
+  const thumbnail = derive.getOptionalBoolean('thumbnail') ?? false;
+  const proxy = derive.getOptionalBoolean('proxy') ?? false;
+  return thumbnail || proxy
+    ? {
         store: scan.getString('store'),
         path: (scan.getOptionalString('path') ?? '').replace(/^\/|\/$/g, ''),
         layout: scan.getString('layout'),
         thumbnail,
         proxy,
-      });
+      }
+    : undefined;
+}
+
+function readScans(config: Config): Map<string, Scan> {
+  const scans = new Map<string, Scan>();
+  (config.getOptionalConfigArray('media.ingest') ?? []).forEach((entry, i) => {
+    const scan = readScan(entry, `media.ingest[${i}]`);
+    if (scan) {
+      scans.set(entry.getString('id'), scan);
     }
   });
   return scans;
@@ -138,11 +149,17 @@ export class MediaDeriver {
   private readonly namespace: string;
   private readonly taskQueue: string;
   private readonly temporal: TemporalClientService;
+  private readonly stores: MediaStoresService;
 
   /** Throws if the config is wrong, but not if Temporal is down. */
-  constructor(options: { config: Config; temporal: TemporalClientService }) {
-    const { config, temporal } = options;
+  constructor(options: {
+    config: Config;
+    temporal: TemporalClientService;
+    stores: MediaStoresService;
+  }) {
+    const { config, temporal, stores } = options;
     this.temporal = temporal;
+    this.stores = stores;
     this.scans = readScans(config);
     this.namespace =
       config.getOptionalString('media.derive.namespace') ?? 'default';
@@ -155,20 +172,29 @@ export class MediaDeriver {
     }
   }
 
-  /** Whether a scan has `derive`. */
-  isOn(scanId: string): boolean {
-    return this.scans.has(scanId);
+  private async findScan(id: string): Promise<Scan | undefined> {
+    const known = this.scans.get(id);
+    if (known) {
+      return known;
+    }
+    const { scans } = await this.stores.listScans();
+    const scan = scans.find(({ config }) => config.id === id);
+    try {
+      return scan && readScan(new ConfigReader(scan.config), 'spec.media.scan');
+    } catch {
+      return undefined; // The catalog module says what is wrong with it.
+    }
   }
 
   /**
    * What can be made for an asset, and from which file. Undefined if its scan has no
    * `derive`, or if none of its files can be used.
    */
-  plan(
+  async plan(
     scanId: string | undefined,
     spec: Pick<MediaAssetSpec, 'type' | 'files'>,
-  ): MediaDerivePlan | undefined {
-    const scan = scanId === undefined ? undefined : this.scans.get(scanId);
+  ): Promise<MediaDerivePlan | undefined> {
+    const scan = scanId === undefined ? undefined : await this.findScan(scanId);
     if (!scan) {
       return undefined;
     }
@@ -267,9 +293,11 @@ export class MediaDeriver {
    */
   async start(plan: MediaDerivePlan, etag: string): Promise<boolean> {
     const { type, store, source, thumbnail, proxy } = plan;
+    const { target } = await this.stores.store(store);
     const input: DeriveMediaInput = {
       type,
       store,
+      ...(target && { target }),
       source: { path: source.path, etag },
       ...(thumbnail && { thumbnail }),
       ...(proxy && { proxy }),

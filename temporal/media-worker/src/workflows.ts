@@ -23,8 +23,8 @@ const { probeMedia, makeThumbnail, makeProxy } = proxyActivities<Activities>({
 export async function deriveMediaWorkflow(
   input: DeriveMediaInput,
 ): Promise<DeriveMediaResult> {
-  const { type, store, source, thumbnail, proxy } = input;
-  const base = { type, store, source };
+  const { type, store, target, source, thumbnail, proxy } = input;
+  const base = { type, store, target, source };
   const result = await probeMedia(base);
   let failure: { error: unknown } | undefined;
   if (thumbnail) {

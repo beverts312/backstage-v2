@@ -18,6 +18,19 @@ export interface Config {
     };
 
     /**
+     * Which buckets in the catalog can be stores.
+     */
+    buckets?: {
+      /**
+       * A bucket with `spec.media` is a store if its entity comes from one of these:
+       * a URL with a branch, or a path for `file` locations. One that ends in a slash is
+       * a folder. Whoever can change files there decides which buckets Backstage opens.
+       * @visibility backend
+       */
+      locations?: string[];
+    };
+
+    /**
      * Where the files of media assets are. An asset names a store, and never a
      * bucket or folder.
      */

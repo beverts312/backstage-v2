@@ -155,13 +155,13 @@ async function start(
     s3: createInMemoryS3Service({ config }),
     gcs: createInMemoryGcsService({ config }),
   });
-  const put = (path: string, text: string, store = 'archive') =>
-    stores
-      .store(store)
-      .put(path, Buffer.from(text), { contentType: 'application/yaml' });
+  const put = async (path: string, text: string, store = 'archive') =>
+    (await stores.store(store)).put(path, Buffer.from(text), {
+      contentType: 'application/yaml',
+    });
   const text = async (path: string, store = 'archive') => {
     const chunks: Buffer[] = [];
-    for await (const chunk of await stores.store(store).read(path)) {
+    for await (const chunk of await (await stores.store(store)).read(path)) {
       chunks.push(chunk);
     }
     return Buffer.concat(chunks).toString();
@@ -322,7 +322,9 @@ describe('/details', () => {
         )
         .concat('  system: system:default/summer\n'),
     );
-    const { etag } = (await stores.store('archive').head('clip/asset.yaml'))!;
+    const { etag } = (await (
+      await stores.store('archive')
+    ).head('clip/asset.yaml'))!;
     expect(events.publish).toHaveBeenCalledWith({
       topic: 'media.yaml-changed',
       eventPayload: {
@@ -515,7 +517,7 @@ describe('/details', () => {
   it('keeps files that a scan adds at the same moment', async () => {
     const { get, send, put, text, stores } = await start();
     const { version } = (await get('clip')).body;
-    const store = stores.store('archive');
+    const store = await stores.store('archive');
     const file = '    - { role: proxy, path: p.mp4, mimeType: video/mp4 }\n';
     const write = store.put.bind(store);
     const spy = jest

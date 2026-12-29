@@ -100,6 +100,13 @@ media:
 > [!IMPORTANT] > **Everyone who is signed in can see new assets**, unless `defaults.access` has
 > `readers`. Set it if the store may have something that isn't for everyone.
 
+To scan an S3 or Google Cloud Storage bucket that is in the catalog, put the same settings on
+its entity instead; see
+[Buckets in the catalog](../media-node/README.md#buckets-in-the-catalog). Such a scan starts,
+changes and stops with the entity. **Without the scan or the bucket, its assets go too.** They
+come back with it, and what `writeTo` wrote stays. After a mistake in any bucket's
+`spec.media`, no assets are removed until it is fixed.
+
 The layout says which files are one asset:
 
 | Layout   | One asset is                                     | Example                                           | Its YAML           |

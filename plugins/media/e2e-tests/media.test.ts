@@ -69,14 +69,22 @@ test.describe('media', () => {
   test.beforeAll(async ({ request }) => {
     const user = JSON.stringify({ sub: 'user:default/admin' });
     const entities = `${BACKEND}/api/catalog/entities/by-name/mediaasset/default`;
-    for (const name of ['fractal-zoom', 'game-of-life', 'planning-session']) {
+    for (const name of [
+      'fractal-zoom',
+      'game-of-life',
+      'planning-session',
+      'summer-banner',
+    ]) {
       await expect
-        .poll(async () => {
-          const answer = await request.get(`${entities}/${name}`, {
-            headers: { Authorization: `Bearer mock-user-token:${user}` },
-          });
-          return answer.status();
-        })
+        .poll(
+          async () => {
+            const answer = await request.get(`${entities}/${name}`, {
+              headers: { Authorization: `Bearer mock-user-token:${user}` },
+            });
+            return answer.status();
+          },
+          { timeout: 60_000 },
+        )
         .toBe(200);
     }
   });
@@ -146,6 +154,20 @@ test.describe('media', () => {
 
     await page.goto(assetPath('chimes'));
     await expectPlaysAndSeeks(player(page, 'audio'), 10);
+  });
+
+  test('shows files of a bucket that is only in the catalog', async ({
+    page,
+  }) => {
+    await signInTo(page, 'Bob Reader', '/media');
+    const picture = card(page, 'summer-banner').locator('img');
+    await picture.scrollIntoViewIfNeeded();
+    await expect.poll(() => isLoaded(picture)).toBe(true);
+    const answer = await page.request.get(fileUrl('summer-banner'), {
+      maxRedirects: 0,
+    });
+    expect(answer.status()).toBe(302);
+    expect(answer.headers().location).toContain('/fixtures/signed-storage/');
   });
 
   test('shows a restricted asset only to those who may see it', async ({

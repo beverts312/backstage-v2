@@ -12,8 +12,75 @@ A file in a bucket goes from the bucket to the browser, and not through ngrok. A
 folder does go through ngrok, so keep big ones in a bucket, or make small copies of them;
 see [Thumbnails and proxies](#thumbnails-and-proxies).
 
+If the bucket is in the catalog already, go to
+[A bucket in the catalog](#a-bucket-in-the-catalog).
+
 You need a bucket or a folder, not both. The names here, such as `acme-media`, are
 examples.
+
+## A bucket in the catalog
+
+An Amazon S3 or Google Cloud Storage bucket that has an entity in the
+[catalog repo](https://github.com/beverts312/catalog), under `aws/` or `google/`, needs no
+settings of its own here. For Wasabi and folders, go on with
+[step 1](#1-give-access-to-the-files).
+
+Do this once, for all buckets:
+
+1. Give Backstage access to them, as in the
+   [storage browser](storage-browser.md#setting-up-aws). You don't need storage admins for it.
+   For only the media buckets on Google Cloud, give its account the role on those.
+2. Let browsers load files from them, in `deploy/local/app-config.local.yaml`:
+
+   ```yaml
+   backend:
+     csp:
+       # For Google Cloud Storage, and for S3 buckets in one region.
+       media-src:
+         - "'self'"
+         - https://storage.googleapis.com
+         - https://*.s3.us-east-1.amazonaws.com
+       img-src:
+         - "'self'"
+         - 'data:'
+         - https://storage.googleapis.com
+         - https://*.s3.us-east-1.amazonaws.com
+   ```
+
+3. In `deploy/.env`, add both files to `BACKSTAGE_EXTRA_ARGS`, and restart Backstage with
+   `./deploy/deploy-local.sh --recreate`:
+
+   ```sh
+   BACKSTAGE_EXTRA_ARGS=--config app-config.storage.yaml --config local/app-config.local.yaml
+   ```
+
+Then, for each bucket, add `media` to the `spec` of its entity in the catalog repo:
+
+```yaml
+spec:
+  type: bucket
+  # …
+  media:
+    store: raw # its name in assets
+    scan:
+      layout: folder # one asset for each folder
+      writeTo: { type: sidecar }
+```
+
+Once that is on `main` and the catalog has read it, the log says
+`Media stores from the catalog: raw` and `Started media scan raw`. Go on with
+[step 3](#3-add-an-asset). New assets get the owner of the bucket.
+
+> [!IMPORTANT]
+> Everyone who can sign in sees new assets. To change that, add
+> `defaults: { access: { readers: [group:default/family] } }` to `scan`.
+
+- `path`, `defaults` and the other settings are in the
+  [README of media-node](../plugins/media-node/README.md#buckets-in-the-catalog).
+- Neither the importer nor Terraform touches `media`.
+- **If you take `media` or the bucket out, its assets go too.** The files stay.
+- If a bucket is in `media.stores` already, take it out there and from `media.ingest`, and use
+  the same `store` and `scan.id` here. Its assets then keep their YAML and their pages.
 
 ## 1. Give access to the files
 
@@ -221,7 +288,7 @@ thumbnail and a small copy, a proxy, of new files:
 
 1. Set up [Temporal](../temporal/README.md#start) and its
    [media worker](../temporal/README.md#media) on the same machine, with the same names of
-   stores and the same `MEDIA_FOLDER`.
+   stores and the same `MEDIA_FOLDER`. For buckets in the catalog, it needs only credentials.
 2. Connect Backstage to it, as in
    [Browse in Backstage](../temporal/README.md#browse-in-backstage).
 3. Add this to the scan, and restart Backstage:
@@ -248,11 +315,15 @@ Someone who can see an asset can also download all of its files.
   `asset.yaml` is there.
 - Whoever can read the catalog repo sees the names of restricted assets in it.
 - The link to a file in a bucket works for an hour, for anyone who has it.
+- Whoever can change `aws/` and `google/` in the catalog repo decides which buckets are media
+  stores, and Backstage can often open all of them.
 
 ## Troubleshooting
 
 - **Backstage doesn't start:** the log says which setting is wrong. For a folder that can't
   be written to, fix that or leave out `writeTo`.
+- **A bucket in the catalog is no store:** the log has its name, and why. It takes some minutes
+  after a change on `main`.
 - **An asset doesn't show up:** look for the name of its file in the log. A new file in a
   folder has to stay the same for a minute first. For `layout: folder`, files have to be in
   a folder.

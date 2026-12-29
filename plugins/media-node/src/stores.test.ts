@@ -60,7 +60,7 @@ describe.each([
 ])('store %s of type %s', (name, type) => {
   let store: MediaStore;
   beforeEach(async () => {
-    store = create().store(name);
+    store = await create().store(name);
     // Every store has something in it, as a new folder store must.
     await (type === 'file'
       ? writeFileSync(join(root, 'zz'), 'last')
@@ -261,8 +261,8 @@ describe('new files in a folder that several processes use', () => {
         .mockRejectedValue(Object.assign(new Error('no'), { code: 'EPERM' }));
     }
     // Each has its own lock, as two processes would.
-    const stores = Array.from({ length: links ? 20 : 1 }, () =>
-      create().store('nas'),
+    const stores = await Promise.all(
+      Array.from({ length: links ? 20 : 1 }, () => create().store('nas')),
     );
     const results = await Promise.allSettled(
       stores.map((store, i) => write(store, `from ${i}`)),
@@ -274,7 +274,7 @@ describe('new files in a folder that several processes use', () => {
     expect(await readAll(await stores[0].read('new.txt'))).toBe(
       `from ${done[0]}`,
     );
-    await expect(write(create().store('nas'), 'later')).rejects.toThrow(
+    await expect(write(await create().store('nas'), 'later')).rejects.toThrow(
       ConflictError,
     );
     expect(readdirSync(root).sort()).toEqual(['new.txt', 'zz']);
@@ -284,7 +284,9 @@ describe('new files in a folder that several processes use', () => {
 
 describe('signed URLs', () => {
   it.each(['archive', 'cloud'])('come from the bucket of %s', async name => {
-    const url = await create().store(name).signedReadUrl!('a/b.mp4', {
+    const url = await (
+      await create().store(name)
+    ).signedReadUrl!('a/b.mp4', {
       expiresIn: 60,
       contentType: 'video/mp4',
       download: 'clip.mp4',
@@ -294,8 +296,8 @@ describe('signed URLs', () => {
     expect(url).toContain('clip.mp4');
   });
 
-  it('are not there for a folder', () => {
-    expect(create().store('nas').signedReadUrl).toBeUndefined();
+  it('are not there for a folder', async () => {
+    expect((await create().store('nas')).signedReadUrl).toBeUndefined();
   });
 });
 
@@ -305,11 +307,13 @@ describe('media.stores', () => {
     return create;
   };
 
-  it('has only the configured stores', () => {
-    expect(create().listStores()).toEqual(['archive', 'cloud', 'nas']);
-    expect(() => create().store('other')).toThrow(/not configured/);
+  it('has only the configured stores', async () => {
+    expect(await create().listStores()).toEqual(['archive', 'cloud', 'nas']);
+    await expect(create().store('other')).rejects.toThrow(
+      /not in media.stores/,
+    );
     data = {};
-    expect(create().listStores()).toEqual([]);
+    expect(await create().listStores()).toEqual([]);
   });
 
   it.each([
@@ -351,7 +355,7 @@ describe('media.stores', () => {
 
   it('is a service for plugins', async () => {
     const { stores, backend } = await startWith(data);
-    expect(stores?.listStores()).toEqual(['archive', 'cloud', 'nas']);
+    expect(await stores?.listStores()).toEqual(['archive', 'cloud', 'nas']);
     await backend.stop();
   });
 

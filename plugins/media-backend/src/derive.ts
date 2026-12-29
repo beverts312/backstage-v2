@@ -56,13 +56,13 @@ export function createDeriveRouter(options: {
   async function inspect(entity: Entity, ref: string) {
     const spec = getMediaAssetSpec(entity);
     const wanted = spec?.success
-      ? deriver.plan(getMediaScanId(entity), spec.data)
+      ? await deriver.plan(getMediaScanId(entity), spec.data)
       : undefined;
     if (!wanted?.thumbnail && !wanted?.proxy) {
       return undefined;
     }
     try {
-      const store = stores.store(wanted.store);
+      const store = await stores.store(wanted.store);
       const [source, thumbnail, proxy] = await Promise.all(
         [wanted.source.path, wanted.thumbnail, wanted.proxy].map(path =>
           path ? store.head(path) : undefined,

@@ -6,10 +6,13 @@
 !.yarn/releases
 !packages/*/package.json
 !plugins/*/package.json
+!plugins/cloud-resources-common/src
 !plugins/gcs-node/src
 !plugins/media-common/src
 !plugins/media-node/src
 !plugins/s3-node/src
+!plugins/storage-common/src
+!plugins/storage-node/src
 !plugins/temporal-node/src
 !temporal/worker/package.json
 !temporal/media-worker

@@ -3,11 +3,12 @@ import {
   ANNOTATION_LOCATION,
   Entity,
 } from '@backstage/catalog-model';
-import { Config } from '@backstage/config';
+import { Config, ConfigReader } from '@backstage/config';
 import {
   ConfiguredGithubRepo,
   readGithubRepoConfig,
 } from '@beverts312/backstage-plugin-catalog-repo-node';
+import { MediaStoresService } from '@beverts312/backstage-plugin-media-node';
 import { Defaults } from './fields';
 
 /** Where the YAML of an asset is. */
@@ -37,56 +38,88 @@ interface Scan {
   defaults: Defaults;
 }
 
-/** Finds the YAML of assets. The catalog module checks `media.ingest`. */
+/** What scans say about where YAML is. */
+class Scans {
+  readonly byId = new Map<string, Scan>();
+  readonly repos: ConfiguredGithubRepo[] = [];
+
+  add(scan: Config, at: string) {
+    const writeTo = scan.getOptionalConfig('writeTo');
+    const type = writeTo?.getString('type');
+    const repo =
+      type === 'git' && readGithubRepoConfig(writeTo!, `${at}.writeTo`);
+    const store = scan.getString('store');
+    this.byId.set(scan.getString('id'), {
+      store,
+      layout: scan.getString('layout'),
+      yamlStore: type === 'store' ? writeTo!.getString('store') : store,
+      canWrite: type === 'sidecar' || type === 'store',
+      defaults: scan.getOptional<Defaults>('defaults') ?? {},
+    });
+    if (repo) {
+      this.repos.push(repo);
+    }
+  }
+}
+
+/** Finds the YAML of assets. The catalog module checks the scans. */
 export class Places {
-  private readonly scans = new Map<string, Scan>();
-  private readonly repos: ConfiguredGithubRepo[] = [];
+  private readonly scans = new Scans();
 
   /** Throws if `media.catalogRepo` is wrong. */
-  constructor(config: Config) {
+  constructor(
+    config: Config,
+    private readonly stores: Pick<MediaStoresService, 'listScans'>,
+  ) {
     const repo = config.getOptionalConfig('media.catalogRepo');
     if (repo) {
-      this.repos.push(readGithubRepoConfig(repo, 'media.catalogRepo', 'media'));
+      this.scans.repos.push(
+        readGithubRepoConfig(repo, 'media.catalogRepo', 'media'),
+      );
     }
-    (config.getOptionalConfigArray('media.ingest') ?? []).forEach((scan, i) => {
-      const writeTo = scan.getOptionalConfig('writeTo');
-      const type = writeTo?.getString('type');
-      if (type === 'git') {
-        this.repos.push(
-          readGithubRepoConfig(writeTo!, `media.ingest[${i}].writeTo`),
-        );
-      }
-      const store = scan.getString('store');
-      this.scans.set(scan.getString('id'), {
-        store,
-        layout: scan.getString('layout'),
-        yamlStore: type === 'store' ? writeTo!.getString('store') : store,
-        canWrite: type === 'sidecar' || type === 'store',
-        defaults: scan.getOptional<Defaults>('defaults') ?? {},
-      });
-    });
+    (config.getOptionalConfigArray('media.ingest') ?? []).forEach((scan, i) =>
+      this.scans.add(scan, `media.ingest[${i}]`),
+    );
   }
 
-  find(entity: Entity): Place {
+  async find(entity: Entity): Promise<Place> {
     const { annotations = {} } = entity.metadata;
     // The catalog and our scans set it, so YAML can't point to another file.
     const location = annotations[ANNOTATION_LOCATION] ?? '';
-    const [, scanId, path] =
-      location.match(/^media-ingest:([a-z0-9-]+)\/(.+)$/) ?? [];
-    const scan = this.scans.get(scanId);
-    if (scan) {
-      return this.findInStore(scan, scanId, path);
-    }
     const target = location.replace(/^url:/, '');
-    return (
-      this.findInRepo(target) ?? {
-        type: 'other',
-        source: target || 'the catalog',
-        url: [annotations[ANNOTATION_EDIT_URL], target].find(url =>
-          /^https?:\/\//.test(url ?? ''),
-        ),
+    for (const read of [async () => this.scans, () => this.readBucketScans()]) {
+      const { byId, repos } = await read();
+      const [, scanId, path] =
+        location.match(/^media-ingest:([a-z0-9-]+)\/(.+)$/) ?? [];
+      const scan = byId.get(scanId);
+      if (scan) {
+        return this.findInStore(scan, scanId, path);
       }
-    );
+      const place = this.findInRepo(repos, target);
+      if (place) {
+        return place;
+      }
+    }
+    return {
+      type: 'other',
+      source: target || 'the catalog',
+      url: [annotations[ANNOTATION_EDIT_URL], target].find(url =>
+        /^https?:\/\//.test(url ?? ''),
+      ),
+    };
+  }
+
+  private async readBucketScans(): Promise<Scans> {
+    const result = new Scans();
+    const { scans } = await this.stores.listScans();
+    for (const { config } of scans) {
+      try {
+        result.add(new ConfigReader(config), 'spec.media.scan');
+      } catch {
+        // The catalog module says what is wrong with it, and doesn't use it.
+      }
+    }
+    return result;
   }
 
   private findInStore(scan: Scan, scanId: string, path: string): Place {
@@ -113,8 +146,11 @@ export class Places {
       : { type: 'other', source };
   }
 
-  private findInRepo(target: string): Place | undefined {
-    for (const repo of this.repos) {
+  private findInRepo(
+    repos: ConfiguredGithubRepo[],
+    target: string,
+  ): Place | undefined {
+    for (const repo of repos) {
       for (const view of ['blob', 'tree']) {
         const root = `${repo.url}/${view}/${repo.branch}/`;
         if (target.toLowerCase().startsWith(root.toLowerCase())) {

@@ -2,6 +2,7 @@ import { ConfigReader } from '@backstage/config';
 import { MediaFile } from '@beverts312/backstage-plugin-media-common';
 import { TemporalClientService } from '@beverts312/backstage-plugin-temporal-node';
 import { MediaDeriver, getMediaScanId } from './MediaDeriver';
+import { MediaStoresService } from './types';
 
 const create = (scan: object, rest: object = {}) =>
   new MediaDeriver({
@@ -15,6 +16,9 @@ const create = (scan: object, rest: object = {}) =>
       ...rest,
     }),
     temporal: {} as TemporalClientService,
+    stores: {
+      listScans: async () => ({ scans: [], isComplete: true }),
+    } as unknown as MediaStoresService,
   });
 const file = (role: string, path: string, mimeType: string) =>
   ({ role, path, mimeType, store: 'nas' } as MediaFile);
@@ -36,44 +40,52 @@ describe('MediaDeriver', () => {
       'in/beach.proxy.mp4',
       'in/beach.thumb.jpg',
     ],
-  ])('puts files where the scan finds them: %s %s', (layout, path, p, t) => {
-    const deriver = create({ layout, ...both });
-    expect(
-      deriver.plan('nas', {
-        type: 'video',
-        files: [file('original', path, 'video/quicktime')],
-      }),
-    ).toMatchObject({ proxy: p, thumbnail: t, source: { path } });
-  });
+  ])(
+    'puts files where the scan finds them: %s %s',
+    async (layout, path, p, t) => {
+      const deriver = create({ layout, ...both });
+      expect(
+        await deriver.plan('nas', {
+          type: 'video',
+          files: [file('original', path, 'video/quicktime')],
+        }),
+      ).toMatchObject({ proxy: p, thumbnail: t, source: { path } });
+    },
+  );
 
-  it('only makes what is switched on, missing and possible', () => {
-    const plan = (type: any, files: MediaFile[], scan: object = both) => {
-      const { proxy, thumbnail } = create(scan).plan('nas', { type, files })!;
+  it('only makes what is switched on, missing and possible', async () => {
+    const plan = async (type: any, files: MediaFile[], scan: object = both) => {
+      const { proxy, thumbnail } = (await await create(scan).plan('nas', {
+        type,
+        files,
+      }))!;
       return { proxy, thumbnail };
     };
     const video = file('original', 'in/a/clip.mov', 'video/quicktime');
-    expect(plan('video', [video], { derive: { thumbnail: true } })).toEqual({
+    expect(
+      await plan('video', [video], { derive: { thumbnail: true } }),
+    ).toEqual({
       thumbnail: 'in/a/thumb.jpg',
     });
     expect(
-      plan('video', [video, file('proxy', 'in/a/x.mp4', 'video/mp4')]),
+      await plan('video', [video, file('proxy', 'in/a/x.mp4', 'video/mp4')]),
     ).toEqual({ thumbnail: 'in/a/thumb.jpg' });
     expect(
-      plan('audio', [file('original', 'in/a/song.wav', 'audio/wav')]),
+      await plan('audio', [file('original', 'in/a/song.wav', 'audio/wav')]),
     ).toEqual({ proxy: 'in/a/proxy.m4a' });
     expect(
-      plan('image', [file('original', 'in/a/x.png', 'image/png')]),
+      await plan('image', [file('original', 'in/a/x.png', 'image/png')]),
     ).toEqual({ thumbnail: 'in/a/thumb.jpg' });
   });
 
-  it('is off without derive, and for files outside the scan', () => {
+  it('is off without derive, and for files outside the scan', async () => {
     const files = [file('original', 'in/a/clip.mov', 'video/quicktime')];
     const spec = { type: 'video' as const, files };
-    expect(create({}).plan('nas', spec)).toBeUndefined();
-    expect(create({ derive: {} }).plan('nas', spec)).toBeUndefined();
+    expect(await create({}).plan('nas', spec)).toBeUndefined();
+    expect(await create({ derive: {} }).plan('nas', spec)).toBeUndefined();
     const deriver = create(both);
-    expect(deriver.plan(undefined, spec)).toBeUndefined();
-    expect(deriver.plan('other', spec)).toBeUndefined();
+    expect(await deriver.plan(undefined, spec)).toBeUndefined();
+    expect(await deriver.plan('other', spec)).toBeUndefined();
     for (const change of [
       { path: 'elsewhere/clip.mov' },
       { path: 'inner/clip.mov' },
@@ -81,9 +93,55 @@ describe('MediaDeriver', () => {
       { mimeType: 'image/svg+xml' },
     ]) {
       expect(
-        deriver.plan('nas', { ...spec, files: [{ ...files[0], ...change }] }),
+        await deriver.plan('nas', {
+          ...spec,
+          files: [{ ...files[0], ...change }],
+        }),
       ).toBeUndefined();
     }
+  });
+
+  it('has files made for a bucket in the catalog, and says where it is', async () => {
+    const config = { id: 'raw', store: 'raw', layout: 'folder', ...both };
+    const bucketScan = { entityRef: 'resource:default/raw', storeId: 'x' };
+    const target = { vendor: 'google' as const, bucket: 'acme-raw' };
+    const start = jest.fn();
+    const deriver = new MediaDeriver({
+      config: new ConfigReader({}),
+      temporal: {
+        getClient: async () => ({
+          withDeadline: (_: unknown, fn: () => unknown) => fn(),
+          workflow: { start },
+        }),
+      } as unknown as TemporalClientService,
+      stores: {
+        store: async () => ({ target }),
+        listScans: async () => ({
+          scans: [
+            { ...bucketScan, config },
+            // The catalog module says what is wrong with this one.
+            {
+              ...bucketScan,
+              config: { ...config, id: 'bad', derive: { x: true } },
+            },
+          ],
+          isComplete: true,
+        }),
+      } as unknown as MediaStoresService,
+    });
+    const original = {
+      ...file('original', 'a/clip.mov', 'video/quicktime'),
+      store: 'raw',
+    };
+    const spec = { type: 'video' as const, files: [original] };
+    const plan = (await deriver.plan('raw', spec))!;
+    expect(plan.proxy).toBe('a/proxy.mp4');
+    await deriver.start(plan, 'v1');
+    expect(start.mock.calls[0][1].args[0]).toMatchObject({
+      store: 'raw',
+      target,
+    });
+    expect(await deriver.plan('bad', spec)).toBeUndefined();
   });
 
   it('refuses a wrong config', () => {

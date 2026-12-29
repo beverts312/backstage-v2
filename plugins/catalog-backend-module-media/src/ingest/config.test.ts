@@ -52,7 +52,7 @@ describe('readIngestConfigs', () => {
 
   it.each([
     [{ id: 'My NAS' }, "ingest[0].id: 'My NAS' must have only"],
-    [{ store: 'other' }, "'other' is not in media.stores"],
+    [{ store: 'other' }, "'other' is not one of the media stores"],
     [{ path: 'a/../b' }, "'a/../b' has an empty, '.' or '..' part"],
     [{ layout: 'tree' }, "'tree' is not one of folder, flat"],
     [{ defaults: {} }, 'ingest[0].defaults: owner: '],
@@ -99,7 +99,10 @@ describe('readIngestConfigs', () => {
     });
     for (const [value, message] of [
       [{ type: 'file' }, "'file' is not one of sidecar, store, git"],
-      [{ type: 'store', store: 'x', path: 'a' }, "'x' is not in media.stores"],
+      [
+        { type: 'store', store: 'x', path: 'a' },
+        "'x' is not one of the media stores",
+      ],
       [{ type: 'store', store: 'nas', path: 'in/x' }, 'that is scanned'],
       [{ type: 'store', store: 'yaml', path: 'a/../b' }, 'must be a folder'],
       [{ type: 'git', url: 'acme/catalog', path: 'a' }, 'must be a repo'],

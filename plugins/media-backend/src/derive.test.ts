@@ -72,10 +72,10 @@ async function start(options: { result?: any } = {}) {
     s3: createInMemoryS3Service({ config }),
     gcs: createInMemoryGcsService({ config }),
   });
-  const put = (path: string) =>
-    stores
-      .store('archive')
-      .put(path, Buffer.from('x'), { contentType: 'video/mp4' });
+  const put = async (path: string) =>
+    (await stores.store('archive')).put(path, Buffer.from('x'), {
+      contentType: 'video/mp4',
+    });
   await put('secret/clip.mov');
 
   const handle = { describe: jest.fn(), result: jest.fn() };
@@ -210,7 +210,9 @@ describe('/derived', () => {
 
   it('says why it failed, but not what others say', async () => {
     const { send, handle, stores } = await start();
-    const { etag } = (await stores.store('archive').head('secret/clip.mov'))!;
+    const { etag } = (await (
+      await stores.store('archive')
+    ).head('secret/clip.mov'))!;
     const { createHash } = jest.requireActual('crypto');
     const version = createHash('sha256')
       .update(JSON.stringify([etag]))
@@ -245,7 +247,7 @@ describe('/derived', () => {
     expect(post.status).toBe(503);
     expect(post.text).not.toContain('10.0.0.1');
     jest
-      .spyOn(stores.store('archive'), 'head')
+      .spyOn(await stores.store('archive'), 'head')
       .mockRejectedValue(new Error('bucket acme-media: no access'));
     const get = await send('get');
     expect(get.status).toBe(503);

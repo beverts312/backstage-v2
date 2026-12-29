@@ -5,6 +5,7 @@
  */
 export { mediaStoresServiceRef } from './serviceRef';
 export { createMediaStoresService } from './createMediaStoresService';
+export { openMediaBucket } from './openMediaBucket';
 export {
   canHaveMediaRole,
   getMediaFolderRole,
@@ -23,6 +24,9 @@ export type {
   MediaDeriveStatus,
 } from './MediaDeriver';
 export type {
+  MediaBucketScan,
+  MediaBucketScans,
+  MediaBucketTarget,
   MediaFileInfo,
   MediaListOptions,
   MediaListResult,

@@ -116,22 +116,24 @@ export class MediaIngestProvider implements EntityProvider {
     await this.events?.subscribe({
       id: this.getProviderName(),
       topics: [MEDIA_YAML_CHANGED_TOPIC],
-      onEvent: async ({ eventPayload }) => {
-        const { scanId, store, path, etag } =
-          eventPayload as MediaYamlChangedEvent;
-        if (scanId === this.config.id) {
-          this.complete.set(`${store}:${path}`, { etag, at: Date.now() });
-          // Not awaited, as whoever wrote it doesn't need to wait for a scan.
-          this.sync().catch(error =>
-            this.logger.error(`Could not scan: ${messageOf(error)}`),
-          );
-        }
-      },
+      onEvent: async ({ eventPayload }) =>
+        this.onYamlChanged(eventPayload as MediaYamlChangedEvent),
     });
     await this.taskRunner.run({
       id: `${this.getProviderName()}:sync`,
       fn: signal => this.sync(signal),
     });
+  }
+
+  /** Scans again if Backstage changed the YAML of one of its assets. */
+  onYamlChanged({ scanId, store, path, etag }: MediaYamlChangedEvent) {
+    if (scanId === this.config.id) {
+      this.complete.set(`${store}:${path}`, { etag, at: Date.now() });
+      // Not awaited, as whoever wrote it doesn't need to wait for a scan.
+      this.sync().catch(error =>
+        this.logger.error(`Could not scan: ${messageOf(error)}`),
+      );
+    }
   }
 
   /**

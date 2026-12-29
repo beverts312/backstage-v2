@@ -3,6 +3,11 @@ import { createServer } from 'node:http';
 import { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { MockActivityEnvironment } from '@temporalio/testing';
+import { openMediaBucket } from '@beverts312/backstage-plugin-media-node';
+import {
+  createInMemoryStorageService,
+  StorageService,
+} from '@beverts312/backstage-plugin-storage-node';
 import { createActivities, prepareWorkDir } from './activities';
 import { toReason } from './ffmpeg';
 import { createStores, makeMedia, probe } from './testUtils';
@@ -22,7 +27,11 @@ afterEach(() => env.cleanup());
 const run = (
   name: 'probeMedia' | 'makeThumbnail' | 'makeProxy',
   input: any,
-  options: { timeoutMs?: number; maxOutputBytes?: number } = {},
+  options: {
+    timeoutMs?: number;
+    maxOutputBytes?: number;
+    storage?: StorageService;
+  } = {},
   activityEnv = new MockActivityEnvironment(),
 ): Promise<any> =>
   activityEnv.run(
@@ -149,15 +158,15 @@ describe('media activities', () => {
 
   it('works in a bucket', async () => {
     await makeMedia(file('a.mp4'), `${VIDEO} ${FAST}`);
-    await env.stores
-      .store('archive')
-      .put('a.mp4', await readFile(file('a.mp4')), {
-        contentType: 'video/mp4',
-      });
+    await (
+      await env.stores.store('archive')
+    ).put('a.mp4', await readFile(file('a.mp4')), {
+      contentType: 'video/mp4',
+    });
     const input = await env.source('a.mp4', 'video', 'archive');
     await run('makeProxy', { ...input, path: 'proxy.mp4' });
     expect(
-      (await env.stores.store('archive').head('proxy.mp4'))!.size,
+      (await (await env.stores.store('archive')).head('proxy.mp4'))!.size,
     ).toBeGreaterThan(1000);
     await expect(
       run('makeThumbnail', { ...input, path: 'thumb.jpg' }),
@@ -176,7 +185,7 @@ describe('media activities', () => {
     expect(await readFile(file('thumb.jpg'), 'utf8')).toBe('mine');
 
     // Also not one that comes while it works.
-    const store = env.stores.store('nas');
+    const store = await env.stores.store('nas');
     const head = store.head.bind(store);
     jest.spyOn(store, 'head').mockImplementation(async path => {
       const info = await head(path);
@@ -264,11 +273,33 @@ describe('media activities', () => {
     expect(await readdir(env.workDir)).toEqual([]);
   });
 
+  it('opens a bucket of the catalog with its own storage credentials', async () => {
+    await makeMedia(file('a.mp4'), `${VIDEO} ${FAST}`);
+    const storage = createInMemoryStorageService({ maxUploadBytes: 1e8 });
+    const target = { vendor: 'google' as const, bucket: 'raw', path: 'in' };
+    const store = await openMediaBucket(storage, 'raw', target);
+    const { etag } = await store.put('a.mp4', await readFile(file('a.mp4')), {
+      contentType: 'video/mp4',
+    });
+    const source = { path: 'a.mp4', etag };
+    const input = { type: 'video', store: 'raw', target, source };
+    await run('makeThumbnail', { ...input, path: 'thumb.jpg' }, { storage });
+    expect(await store.head('thumb.jpg')).toBeDefined();
+    await expect(run('probeMedia', input)).rejects.toMatchObject({
+      nonRetryable: true,
+      message: 'The media worker has no storage credentials for store raw',
+    });
+    // The worker's own config goes first.
+    await expect(
+      run('probeMedia', { ...input, store: 'nas' }, { storage }),
+    ).rejects.toThrow('The file has changed in the meantime');
+  });
+
   it('may be tried again if the store fails', async () => {
     await makeMedia(file('a.mp4'), `${VIDEO} ${FAST}`);
     const input = await env.source('a.mp4');
     jest
-      .spyOn(env.stores.store('nas'), 'read')
+      .spyOn(await env.stores.store('nas'), 'read')
       .mockRejectedValue(new Error('unreachable'));
     const error = await run('probeMedia', input).catch(e => e);
     expect(error.message).toBe('unreachable');

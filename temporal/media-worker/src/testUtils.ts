@@ -54,7 +54,10 @@ export async function createStores() {
     source: async (path: string, type: any = 'video', store = 'nas') => ({
       type,
       store,
-      source: { path, etag: (await stores.store(store).head(path))!.etag },
+      source: {
+        path,
+        etag: (await (await stores.store(store)).head(path))!.etag,
+      },
     }),
     cleanup: () => rm(folder, { recursive: true, force: true }),
   };

@@ -1216,6 +1216,13 @@ spec:
   versioning: true
   publicAccess: false
   encryptionKey: storefront-key
+  # Makes it a media store, and its folders assets at /media. Its files are put there by
+  # packages/dev-backend itself (src/seed/storageFixtures.ts).
+  media:
+    store: storefront
+    scan:
+      layout: folder
+      writeTo: { type: sidecar }
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource

@@ -2,12 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import type {
+import {
   DeriveMediaInput,
   DeriveMediaResult,
   MediaStore,
   MediaStoresService,
+  openMediaBucket,
 } from '@beverts312/backstage-plugin-media-node';
+import { StorageService } from '@beverts312/backstage-plugin-storage-node';
 import { Context } from '@temporalio/activity';
 import { ApplicationFailure } from '@temporalio/common';
 import { MediaError, run, SAFE_INPUT } from './ffmpeg';
@@ -22,12 +24,14 @@ const PROXY_SIZE = 1280;
 
 export interface ActivityOptions {
   stores: MediaStoresService;
+  /** For stores that aren't in `stores`, but come with their bucket. */
+  storage?: StorageService;
   workDir: string;
   timeoutMs: number;
   maxOutputBytes: number;
 }
 
-type Input = Pick<DeriveMediaInput, 'type' | 'store' | 'source'>;
+type Input = Pick<DeriveMediaInput, 'type' | 'store' | 'target' | 'source'>;
 
 const RESULT = /^media-worker-[0-9a-f-]{36}\.\w+$/;
 
@@ -52,11 +56,26 @@ const fit = (size: number, even: boolean) =>
   }`;
 
 export function createActivities(options: ActivityOptions) {
-  const { stores, workDir, timeoutMs, maxOutputBytes } = options;
+  const { stores, storage, workDir, timeoutMs, maxOutputBytes } = options;
+
+  /** Its own config goes first, so that decides which keys it uses for a store. */
+  async function openStore(name: string, target: Input['target']) {
+    if ((await stores.listStores()).includes(name)) {
+      return stores.store(name);
+    }
+    if (target && storage) {
+      return openMediaBucket(storage, name, target);
+    }
+    throw new MediaError(
+      target
+        ? `The media worker has no storage credentials for store ${name}`
+        : `The media worker has no store named ${name}`,
+    );
+  }
 
   /** Lets `work` read the source, and says what went wrong in a way for users. */
   async function withSource<T>(
-    { store: name, source }: Input,
+    { store: name, target, source }: Input,
     work: (context: {
       store: MediaStore;
       input: string[];
@@ -68,10 +87,7 @@ export function createActivities(options: ActivityOptions) {
     const timer = setInterval(() => context.heartbeat(), HEARTBEAT_INTERVAL_MS);
     let server: SourceServer | undefined;
     try {
-      if (!stores.listStores().includes(name)) {
-        throw new MediaError(`The media worker has no store named ${name}`);
-      }
-      const store = stores.store(name);
+      const store = await openStore(name, target);
       const info = await store.head(source.path);
       if (!info) {
         throw new MediaError('The file is gone');

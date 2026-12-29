@@ -54,6 +54,7 @@
     "@backstage/plugin-permission-common": "^0.9.13",
     "@beverts312/backstage-plugin-gcs-node": "workspace:^",
     "@beverts312/backstage-plugin-s3-node": "workspace:^",
+    "@beverts312/backstage-plugin-storage-node": "workspace:^",
     "@types/supertest": "^7.0.0",
     "supertest": "^7.0.0"
   },

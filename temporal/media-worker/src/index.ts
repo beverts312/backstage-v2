@@ -3,6 +3,7 @@ import { ConfigSources, FileConfigSource } from '@backstage/config-loader';
 import { createGcsService } from '@beverts312/backstage-plugin-gcs-node';
 import { createMediaStoresService } from '@beverts312/backstage-plugin-media-node';
 import { createS3Service } from '@beverts312/backstage-plugin-s3-node';
+import { createStorageService } from '@beverts312/backstage-plugin-storage-node';
 import { NativeConnection, Worker } from '@temporalio/worker';
 import {
   createActivities,
@@ -23,9 +24,12 @@ async function main() {
     s3: createS3Service({ config }),
     gcs: createGcsService({ config }),
   });
-  if (!stores.listStores().length) {
+  const storage = config.has('storage')
+    ? createStorageService({ config })
+    : undefined;
+  if (!(await stores.listStores()).length && !storage) {
     throw new Error(
-      `There is nothing in media.stores in ${settings.configFile}`,
+      `There is nothing in media.stores or storage in ${settings.configFile}`,
     );
   }
   await prepareWorkDir(workDir);
@@ -40,6 +44,7 @@ async function main() {
       taskQueue: settings.taskQueue,
       activities: createActivities({
         stores,
+        storage,
         workDir,
         timeoutMs,
         maxOutputBytes,

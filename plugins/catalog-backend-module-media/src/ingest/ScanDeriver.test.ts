@@ -66,7 +66,7 @@ function fakeTemporal() {
   };
 }
 
-function setup(options: Partial<IngestConfig> = {}, derive: object = {}) {
+async function setup(options: Partial<IngestConfig> = {}, derive: object = {}) {
   const config = new ConfigReader({
     temporal: { connections: [{ name: 'local', address: 'x:1' }] },
     s3: { buckets: [{ name: 'acme-media' }] },
@@ -82,11 +82,12 @@ function setup(options: Partial<IngestConfig> = {}, derive: object = {}) {
       ],
     },
   });
-  const store = createMediaStoresService({
+  const stores = createMediaStoresService({
     config,
     s3: createInMemoryS3Service({ config }),
     gcs: createInMemoryGcsService({ config }),
-  }).store('archive');
+  });
+  const store = await stores.store('archive');
   const temporal = fakeTemporal();
   const logger = mockServices.logger.mock();
   logger.child.mockReturnValue(logger);
@@ -106,7 +107,11 @@ function setup(options: Partial<IngestConfig> = {}, derive: object = {}) {
       },
       deriver: new ScanDeriver({
         scanId: 'archive',
-        deriver: new MediaDeriver({ config, temporal: temporal.service }),
+        deriver: new MediaDeriver({
+          config,
+          temporal: temporal.service,
+          stores,
+        }),
         logger,
       }),
       taskRunner: { run: async () => {} },
@@ -151,7 +156,7 @@ const details = { duration: 93.5, width: 1920, height: 1080, codec: 'prores' };
 
 describe('ScanDeriver', () => {
   it('has missing files made once, and adds them and what is known', async () => {
-    const test = setup({ writeTo: { type: 'sidecar' } });
+    const test = await setup({ writeTo: { type: 'sidecar' } });
     await test.put('beach/clip.mov');
     await test.scan();
     expect(test.spec('beach').files).toHaveLength(1);
@@ -188,7 +193,7 @@ describe('ScanDeriver', () => {
   });
 
   it('keeps details that someone changed', async () => {
-    const test = setup({ writeTo: { type: 'sidecar' } });
+    const test = await setup({ writeTo: { type: 'sidecar' } });
     await test.put('beach/clip.mov');
     await test.scan();
     const text = await test.text('beach/asset.yaml');
@@ -204,7 +209,7 @@ describe('ScanDeriver', () => {
   });
 
   it('says why a file failed once, and only tries again for a new version', async () => {
-    const test = setup();
+    const test = await setup();
     await test.put('beach/clip.mov');
     await test.scan();
     const [run] = test.runs.values();
@@ -229,7 +234,7 @@ describe('ScanDeriver', () => {
   });
 
   it("doesn't make a file again that someone deleted", async () => {
-    const test = setup();
+    const test = await setup();
     await test.put('beach/clip.mov');
     await test.scan();
     const [run] = test.runs.values();
@@ -240,7 +245,7 @@ describe('ScanDeriver', () => {
   });
 
   it('scans as always while Temporal is down, and catches up', async () => {
-    const test = setup();
+    const test = await setup();
     test.setDown(true);
     await test.put('beach/clip.mov');
     await test.put('dunes/clip.mov');
@@ -256,7 +261,7 @@ describe('ScanDeriver', () => {
   });
 
   it('leaves out assets that it would not add the files to', async () => {
-    const test = setup();
+    const test = await setup();
     const yaml = (spec: string) =>
       `apiVersion: media.beverts312.io/v1alpha1\nkind: MediaAsset\n${spec}`;
     await test.put('listed/clip.mov');

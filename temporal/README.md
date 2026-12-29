@@ -182,6 +182,10 @@ it can reach the media stores, but has no token for GitHub or a cloud account.
 2. For buckets, put the keys in `media.env`. They need to read and write objects, and
    nothing else. If the bucket has `allowedContentTypes`, add `image/jpeg`, `video/mp4`
    and `audio/mp4`.
+   For [buckets in the catalog](../docs/media.md#a-bucket-in-the-catalog), list no stores,
+   but give the worker its own credentials in `storage`. **Limit those to the media buckets**,
+   as whoever can start runs in Temporal says which bucket to open. Google needs
+   `roles/storage.objectUser` on them.
 3. In `.env`, set `COMPOSE_PROFILES=media`, and `MEDIA_FOLDER` for files in a folder. The
    worker's user (uid 1000) must be able to write there.
 4. Run `docker compose up -d --build`.

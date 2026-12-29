@@ -54,7 +54,7 @@ async function write(path: string, content = 'x', minutesAgo = 10) {
   await utimes(file, time, time);
 }
 
-function getStore(type: 'file' | 's3' = 'file'): MediaStore {
+async function getStore(type: 'file' | 's3' = 'file'): Promise<MediaStore> {
   const config = new ConfigReader({
     s3: { buckets: [{ name: 'acme-media' }] },
     media: {
@@ -72,15 +72,16 @@ function getStore(type: 'file' | 's3' = 'file'): MediaStore {
   }).store('nas');
 }
 
-function setup(
+async function setup(
   options: Partial<IngestConfig> = {},
-  store = getStore(),
+  givenStore?: MediaStore,
   others: {
     yamlStore?: MediaStore;
     git?: GitWriter;
     events?: EventsService;
   } = {},
 ) {
+  const store = givenStore ?? (await getStore());
   const logger = mockServices.logger.mock();
   logger.child.mockReturnValue(logger);
   const catalog = new Map<string, Entity>();
@@ -139,9 +140,13 @@ describe('an edit in Backstage', () => {
     const events = DefaultEventsService.create({
       logger: mockServices.logger.mock(),
     });
-    const context = setup({ writeTo: { type: 'sidecar' } }, getStore(), {
-      events,
-    });
+    const context = await setup(
+      { writeTo: { type: 'sidecar' } },
+      await getStore(),
+      {
+        events,
+      },
+    );
     await context.start();
     await context.provider.sync();
     const { store, catalog, provider } = context;
@@ -204,7 +209,7 @@ describe('an edit in Backstage', () => {
 
   it('puts the place of its YAML in the catalog, also when that is new', async () => {
     await write('clip/clip.mp4');
-    const { catalog, provider, start } = setup({
+    const { catalog, provider, start } = await setup({
       writeTo: { type: 'sidecar' },
     });
     await start();
@@ -237,7 +242,7 @@ spec:
     readers: [group:family]
 `),
     );
-    const { start, catalog } = setup();
+    const { start, catalog } = await setup();
     await start();
 
     expect([...catalog.values()]).toEqual([
@@ -297,13 +302,16 @@ spec:
   });
 
   it('works the same in a bucket, where files are complete at once', async () => {
-    const store = getStore('s3');
+    const store = await getStore('s3');
     const put = (path: string, body: string) =>
       store.put(path, Buffer.from(body), { contentType: 'text/plain' });
     await put('media/beach.mov', 'x');
     await put('media/beach.asset.yaml', yaml('metadata: { title: Sunny }'));
     await put('elsewhere/other.mov', 'x');
-    const { start, catalog } = setup({ layout: 'flat', path: 'media' }, store);
+    const { start, catalog } = await setup(
+      { layout: 'flat', path: 'media' },
+      store,
+    );
     await start();
     expect([...catalog.values()].map(e => e.metadata.title)).toEqual(['Sunny']);
   });
@@ -312,7 +320,7 @@ spec:
     await write('a/clip.mp4');
     await write('a/asset.yaml', yaml('metadata: { title: One }'));
     await write('b/clip.mp4');
-    const { start, provider, read, catalog } = setup();
+    const { start, provider, read, catalog } = await setup();
     await start();
     expect(read.mock.calls.map(([path]) => path)).toEqual(['a/asset.yaml']);
     await provider.sync();
@@ -327,7 +335,7 @@ spec:
   it('removes assets that are gone, but none if the list fails or is empty', async () => {
     await write('a/clip.mp4');
     await write('b/clip.mp4');
-    const { start, provider, store, names, mutations } = setup();
+    const { start, provider, store, names, mutations } = await setup();
     await start();
     await rm(join(root, 'b'), { recursive: true });
     await provider.sync();
@@ -351,7 +359,7 @@ spec:
   it('keeps the last good version of an asset with broken YAML, and says so once', async () => {
     await write('a/clip.mp4');
     await write('a/asset.yaml', yaml('metadata: { title: Good }'));
-    const { start, provider, catalog, errors } = setup();
+    const { start, provider, catalog, errors } = await setup();
     await start();
     await write('a/asset.yaml', 'kind: [', 5);
     await provider.sync();
@@ -371,7 +379,8 @@ spec:
       yaml('spec: { access: { readers: [] } }\nmetadata: {}'),
     );
     await write('b/clip.mp4');
-    const { start, provider, names, mutations, errors, catalog } = setup();
+    const { start, provider, names, mutations, errors, catalog } =
+      await setup();
     catalog.set('from-before', {} as Entity);
     await start();
     expect(names()).toEqual(['b', 'from-before']);
@@ -399,7 +408,7 @@ spec:
           `spec: { type: video, files: [{ role: proxy, ${file}, mimeType: video/mp4 }] }`,
         ),
       );
-      const { start, names, errors } = setup();
+      const { start, names, errors } = await setup();
       await start();
       expect(names()).toEqual(allowed ? ['a'] : []);
       expect(errors()).toHaveLength(allowed ? 0 : 1);
@@ -408,7 +417,7 @@ spec:
 
   it('reports a name clash, and leaves the name with who had it', async () => {
     await write('b/Clip/clip.mp4', 'x', 10);
-    const { start, provider, catalog, errors } = setup();
+    const { start, provider, catalog, errors } = await setup();
     await start();
     // Older by its time, and first by its name.
     await write('a/clip/clip.mp4', 'x', 60);
@@ -427,7 +436,7 @@ spec:
   it('waits for files that are still being copied', async () => {
     await write('done/clip.mp4');
     await write('new/clip.mp4', 'half', 0);
-    const { start, provider, catalog, names } = setup();
+    const { start, provider, catalog, names } = await setup();
     await start();
     expect(names()).toEqual(['done']);
 
@@ -448,7 +457,7 @@ spec:
   it("goes by when it saw a file if the store's clock is ahead", async () => {
     await write('a/clip.mp4', 'x', -60);
     await write('b/clip.mp4');
-    const { start, provider, names } = setup();
+    const { start, provider, names } = await setup();
     await start();
     expect(names()).toEqual(['b']);
     jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000);
@@ -459,7 +468,7 @@ spec:
 
   it('runs one scan at a time', async () => {
     await write('a/clip.mp4');
-    const { start, provider, store } = setup();
+    const { start, provider, store } = await setup();
     await start();
     let running = 0;
     let most = 0;
@@ -487,7 +496,7 @@ describe('writing YAML beside the files', () => {
   it('writes new assets, and reads them again without a change', async () => {
     await write('Beach/clip.mov');
     await write('Beach/proxies/small.mp4');
-    const { start, provider, catalog, mutations } = setup({
+    const { start, provider, catalog, mutations } = await setup({
       ...sidecar,
       defaults: {
         owner: 'group:default/studio',
@@ -529,7 +538,7 @@ spec:
     expect(await text('Beach/asset.yaml')).toBe(before);
     // Another process, with an empty catalog and other defaults.
     await edit('Beach/asset.yaml', old => old);
-    const second = setup(sidecar);
+    const second = await setup(sidecar);
     await second.start();
     expect(second.catalog.get('beach')!.spec).toEqual(spec);
   });
@@ -537,7 +546,7 @@ spec:
   it('keeps edits, comments and unknown fields when the files change', async () => {
     await write('Beach/clip.mov');
     await write('Beach/old.jpg');
-    const { start, provider, catalog, errors } = setup(sidecar);
+    const { start, provider, catalog, errors } = await setup(sidecar);
     await start();
     await edit('Beach/asset.yaml', old =>
       old
@@ -570,7 +579,7 @@ spec:
 
   it("doesn't put back defaults that someone took out", async () => {
     await write('a/clip.mov');
-    const { start, provider, catalog } = setup({
+    const { start, provider, catalog } = await setup({
       ...sidecar,
       defaults: {
         owner: 'group:default/studio',
@@ -590,7 +599,7 @@ spec:
     await write('a/clip.mov');
     await write('a/proxy.mp4');
     await write('a/asset.yaml', mine);
-    const { start, catalog } = setup(sidecar);
+    const { start, catalog } = await setup(sidecar);
     await start();
     expect(await text('a/asset.yaml')).toBe(mine);
     expect((catalog.get('a')!.spec as any).files).toHaveLength(1);
@@ -598,7 +607,7 @@ spec:
 
   it("doesn't write over a change that is made during a scan", async () => {
     await write('a/clip.mov');
-    const { start, provider, store, catalog, errors } = setup(sidecar);
+    const { start, provider, store, catalog, errors } = await setup(sidecar);
     await start();
     await write('a/proxy.mp4');
     const put = store.put.bind(store);
@@ -619,7 +628,7 @@ spec:
 
   it('supplies an asset that it could not write, and says so once', async () => {
     await write('a/clip.mov');
-    const { start, provider, store, names, errors } = setup(sidecar);
+    const { start, provider, store, names, errors } = await setup(sidecar);
     jest.spyOn(store, 'put').mockRejectedValue(new Error('disk full'));
     await start();
     await provider.sync();
@@ -630,7 +639,7 @@ spec:
   it('leaves out an asset whose files are gone, but keeps its YAML', async () => {
     await write('a/clip.mov');
     await write('b/clip.mov');
-    const { start, provider, names } = setup(sidecar);
+    const { start, provider, names } = await setup(sidecar);
     await start();
     await rename(join(root, 'a/clip.mov'), `${root}-clip`);
     await provider.sync();
@@ -644,7 +653,7 @@ spec:
   it("doesn't write one that is left out because of its name", async () => {
     await write('x/clip/a.mov', 'x', 60);
     await write('y/clip/a.mov');
-    await setup(sidecar).start();
+    await (await setup(sidecar)).start();
     await expect(text('x/clip/asset.yaml')).resolves.toContain('name: clip');
     await expect(text('y/clip/asset.yaml')).rejects.toThrow('ENOENT');
   });
@@ -672,8 +681,8 @@ describe('writing YAML to another store', () => {
         'metadata: { title: Sunny }\nspec: { access: { readers: [group:family] } }',
       ),
     );
-    const yamlStore = getStore('s3');
-    const { start, provider, catalog } = setup(options, undefined, {
+    const yamlStore = await getStore('s3');
+    const { start, provider, catalog } = await setup(options, undefined, {
       yamlStore,
     });
     await start();
@@ -695,8 +704,10 @@ describe('writing YAML to another store', () => {
 
   it('changes nothing if all the YAML is gone', async () => {
     await write('in/beach.mov');
-    const yamlStore = getStore('s3');
-    const { start, provider, names } = setup(options, undefined, { yamlStore });
+    const yamlStore = await getStore('s3');
+    const { start, provider, names } = await setup(options, undefined, {
+      yamlStore,
+    });
     await start();
     await provider.sync();
     jest
@@ -710,7 +721,7 @@ describe('writing YAML to another store', () => {
 describe('writing YAML to a repo', () => {
   const repo = { owner: 'o', name: 'r', branch: 'main', path: 'media' };
   const target = { type: 'git' as const, url: 'https://github.com/o/r', repo };
-  function setupGit(files: Record<string, string> = { 'README.md': '' }) {
+  async function setupGit(files: Record<string, string> = { 'README.md': '' }) {
     const github = new FakeGithub(files);
     const request = jest.spyOn(github, 'request');
     const config: IngestConfig = {
@@ -740,7 +751,7 @@ describe('writing YAML to a repo', () => {
         message: 'x',
       });
     return {
-      ...setup(config, undefined, { git }),
+      ...(await setup(config, undefined, { git })),
       github,
       request,
       commits,
@@ -752,7 +763,7 @@ describe('writing YAML to a repo', () => {
     await write('a/clip.mov');
     await write('sub/b/clip.mov');
     const { start, provider, github, commits, request, mutations, names } =
-      setupGit();
+      await setupGit();
     await start();
     expect(commits()).toHaveLength(1);
     const files = github.filesOn('main');
@@ -775,7 +786,7 @@ describe('writing YAML to a repo', () => {
 
   it('keeps edits, also in a file that was moved', async () => {
     await write('a/clip.mov');
-    const { start, provider, github, change } = setupGit();
+    const { start, provider, github, change } = await setupGit();
     await start();
     const moved = github
       .filesOn('main')
@@ -801,7 +812,7 @@ describe('writing YAML to a repo', () => {
 
   it('starts again if the repo changes meanwhile', async () => {
     await write('a/clip.mov');
-    const { start, provider, github, change, request } = setupGit();
+    const { start, provider, github, change, request } = await setupGit();
     await start();
     await write('a/proxy.mp4');
     const original = FakeGithub.prototype.request.bind(github);
@@ -831,7 +842,7 @@ describe('writing YAML to a repo', () => {
       'media/y.yaml': taken,
       'media/c.yaml': 'kind: Other',
     };
-    const { start, github, commits, errors } = setupGit(files);
+    const { start, github, commits, errors } = await setupGit(files);
     await start();
     expect(commits()).toHaveLength(0);
     expect(github.filesOn('main')).toEqual(files);

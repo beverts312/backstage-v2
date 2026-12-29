@@ -1,3 +1,4 @@
+import { schedulerServiceFactory } from '@backstage/backend-defaults/scheduler';
 import { createServiceFactory } from '@backstage/backend-plugin-api';
 import { InputError } from '@backstage/errors';
 import {
@@ -10,6 +11,10 @@ import catalogPlugin from '@backstage/plugin-catalog-backend';
 import { mkdir, mkdtemp, rm, utimes, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import {
+  createInMemoryStorageService,
+  storageServiceRef,
+} from '@beverts312/backstage-plugin-storage-node';
 import request from 'supertest';
 import { testEntities } from './__testUtils__/testEntities';
 import { catalogModuleMedia } from './module';
@@ -137,6 +142,81 @@ describe('catalogModuleMedia', () => {
     }
   }, 30_000);
 
+  it('adds the assets of a bucket in the catalog', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'media-buckets-'));
+    try {
+      const target = join(root, 'buckets.yaml');
+      await writeFile(
+        target,
+        [
+          'apiVersion: backstage.io/v1alpha1',
+          'kind: Resource',
+          'metadata: { name: raw }',
+          'spec:',
+          '  type: bucket',
+          '  owner: studio',
+          '  vendor: google',
+          '  externalId: acme-raw',
+          '  media: { store: raw, scan: { layout: folder } }',
+        ].join('\n'),
+      );
+      const storage = createInMemoryStorageService();
+      const bucket = await storage.connect({
+        vendor: 'google',
+        bucket: 'acme-raw',
+      });
+      await bucket.put('beach/clip.mp4', Buffer.from('x'), {
+        contentType: 'video/mp4',
+      });
+      const { server } = await startTestBackend({
+        features: [
+          catalogPlugin,
+          mockServices.rootConfig.factory({
+            data: {
+              catalog: {
+                rules: [{ allow: ['Resource'] }],
+                locations: [{ type: 'file', target }],
+                processingInterval: { seconds: 1 },
+              },
+              media: { buckets: { locations: [target] } },
+            },
+          }),
+          createServiceFactory({
+            service: storageServiceRef,
+            deps: {},
+            factory: () => storage,
+          }),
+          // The mock one runs each task only once.
+          schedulerServiceFactory,
+          catalogModuleMedia,
+        ],
+      });
+      const deadline = Date.now() + 50_000;
+      const get = async () => {
+        const { body } = await request(server).get(
+          '/api/catalog/entities?filter=kind=mediaasset',
+        );
+        return body as Entity[];
+      };
+      let found: Entity[] = [];
+      while (!found.length && Date.now() < deadline) {
+        await new Promise(done => setTimeout(done, 200));
+        found = await get();
+      }
+      expect(found).toEqual([
+        expect.objectContaining({
+          metadata: expect.objectContaining({ name: 'beach' }),
+          spec: expect.objectContaining({
+            owner: 'group:default/studio',
+            files: [expect.objectContaining({ store: 'raw' })],
+          }),
+        }),
+      ]);
+    } finally {
+      await rm(root, { recursive: true });
+    }
+  }, 60_000);
+
   it('refuses to start if it cannot write YAML beside the files', async () => {
     const store = {
       checkWritable: async () => {
@@ -150,6 +230,7 @@ describe('catalogModuleMedia', () => {
           mockServices.rootConfig.factory({
             data: {
               media: {
+                stores: [{ name: 'nas' }],
                 ingest: [
                   {
                     id: 'films',
@@ -165,13 +246,17 @@ describe('catalogModuleMedia', () => {
           createServiceFactory({
             service: mediaStoresServiceRef,
             deps: {},
-            factory: () => ({ store: () => store, listStores: () => ['nas'] }),
+            factory: () => ({
+              store: async () => store,
+              listStores: async () => ['nas'],
+              listScans: async () => ({ scans: [], isComplete: true }),
+            }),
           }),
           catalogModuleMedia,
         ],
       });
     await expect(start({ type: 'sidecar' })).rejects.toThrow(
-      "Scan films in media.ingest can't write its YAML: Media store nas is read-only",
+      "Scan films can't write its YAML: Media store nas is read-only",
     );
     const { server } = await start();
     expect(server).toBeDefined();

@@ -376,6 +376,10 @@ are served from three stores: the folder `nas`, and the in-memory buckets `s3` a
 `gcs`. Signed URLs for the buckets work as real ones do, but lead to
 `/fixtures/signed-s3` and `/fixtures/signed-gcs`.
 
+The bucket `storefront-media` of `examples/cloud-resources.yaml` is a store too, with
+`spec.media`. A scan makes the asset `summer-banner` of its files, which
+`src/seed/storageFixtures.ts` puts there.
+
 | Asset              | What it shows                                                       |
 | ------------------ | ------------------------------------------------------------------- |
 | `fractal-zoom`     | A video with captions, a proxy in the folder and the original in S3 |

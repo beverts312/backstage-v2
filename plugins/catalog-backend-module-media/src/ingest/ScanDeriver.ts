@@ -78,7 +78,7 @@ export class ScanDeriver {
     let started = 0;
     try {
       await inParallel(assets, async ({ key, spec }) => {
-        const plan = deriver.plan(scanId, spec);
+        const plan = await deriver.plan(scanId, spec);
         const etag = plan && etags.get(plan.source.path);
         if (!plan || !etag || signal?.aborted) {
           return;

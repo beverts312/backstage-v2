@@ -1,9 +1,12 @@
-import { LoggerService } from '@backstage/backend-plugin-api';
+import { AuthService, LoggerService } from '@backstage/backend-plugin-api';
 import { Config } from '@backstage/config';
 import { NotFoundError } from '@backstage/errors';
+import { CatalogService } from '@backstage/plugin-catalog-node';
 import { GcsService } from '@beverts312/backstage-plugin-gcs-node';
 import { S3Service } from '@beverts312/backstage-plugin-s3-node';
+import { StorageService } from '@beverts312/backstage-plugin-storage-node';
 import { BucketMediaStore } from './BucketMediaStore';
+import { BucketStores } from './BucketStores';
 import { readMediaStoresConfig } from './config';
 import { FileMediaStore } from './FileMediaStore';
 import { MediaStore, MediaStoresService } from './types';
@@ -11,6 +14,8 @@ import { MediaStore, MediaStoresService } from './types';
 /**
  * Creates the service for the stores in `media.stores`. Throws if the config is
  * wrong, but not if a store can't be reached, as it may come back.
+ *
+ * Without `catalog`, there are no stores from buckets in the catalog.
  *
  * For tests, pass the in-memory services of `s3-node` and `gcs-node`.
  *
@@ -20,9 +25,15 @@ export function createMediaStoresService(options: {
   config: Config;
   s3: S3Service;
   gcs: GcsService;
+  /** For the buckets in `media.buckets.locations`. */
+  catalog?: {
+    auth: AuthService;
+    catalog: CatalogService;
+    storage: StorageService;
+  };
   logger?: LoggerService;
 }): MediaStoresService {
-  const { config, s3, gcs, logger } = options;
+  const { config, s3, gcs, catalog, logger } = options;
   const stores = new Map<string, MediaStore>(
     readMediaStoresConfig(config).map(store => {
       const { name, type } = store;
@@ -34,21 +45,29 @@ export function createMediaStoresService(options: {
     }),
   );
   const names = [...stores.keys()];
+  const buckets =
+    catalog && new BucketStores({ ...catalog, config, taken: names, logger });
   logger?.info(
-    names.length
-      ? `Media stores enabled: ${names.join(', ')}`
-      : 'No media stores are configured in media.stores',
+    `${
+      names.length
+        ? `Media stores enabled: ${names.join(', ')}`
+        : 'No media stores are configured in media.stores'
+    }${buckets?.isOn ? '. More can come from buckets in the catalog' : ''}`,
   );
   return {
-    store(name) {
-      const store = stores.get(name);
+    async store(name) {
+      const store = stores.get(name) ?? (await buckets?.find(name));
       if (!store) {
         throw new NotFoundError(
-          `Store ${name} is not configured in media.stores`,
+          `Store ${name} is not in media.stores${
+            buckets?.isOn ? ', nor a bucket in the catalog' : ''
+          }`,
         );
       }
       return store;
     },
-    listStores: () => [...names],
+    listStores: async () => [...names, ...((await buckets?.list()) ?? [])],
+    listScans: async () =>
+      (await buckets?.listScans()) ?? { scans: [], isComplete: true },
   };
 }

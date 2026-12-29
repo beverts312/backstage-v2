@@ -72,6 +72,7 @@ describe('deriving with Temporal', () => {
         },
       }),
       temporal: { getClient: async () => temporal.client } as any,
+      stores: env.stores,
     });
     const activities = createActivities({
       stores: env.stores,
@@ -79,15 +80,15 @@ describe('deriving with Temporal', () => {
       timeoutMs: 50_000,
       maxOutputBytes: 1e9,
     });
-    const plan = (path: string) =>
-      deriver.plan('nas', {
+    const plan = async (path: string) =>
+      (await deriver.plan('nas', {
         type: 'video',
         files: [
           { role: 'original', store: 'nas', path, mimeType: 'video/mp4' },
         ],
-      })!;
+      }))!;
     const etag = async (path: string) =>
-      (await env.stores.store('nas').head(path))!.etag;
+      (await (await env.stores.store('nas')).head(path))!.etag;
     const withWorker = async <T>(fn: () => Promise<T>) =>
       (
         await Worker.create({
@@ -100,7 +101,7 @@ describe('deriving with Temporal', () => {
     const finished = async (path: string) => {
       const version = await etag(path);
       for (;;) {
-        const status = await deriver.getStatus(plan(path), version);
+        const status = await deriver.getStatus(await plan(path), version);
         if (status.state !== 'running') return status;
         await new Promise(resolve => setTimeout(resolve, 100));
       }
@@ -117,17 +118,17 @@ describe('deriving with Temporal', () => {
       '-f lavfi -i testsrc2=s=320x180:d=2:r=10 -c:v libx264 -preset ultrafast',
     );
     const version = await etag(path);
-    expect(await deriver.getStatus(plan(path), version)).toEqual({
+    expect(await deriver.getStatus(await plan(path), version)).toEqual({
       state: 'none',
       isCurrent: false,
     });
     // Two backends at the same moment.
     const started = await Promise.all([
-      deriver.start(plan(path), version),
-      deriver.start(plan(path), version),
+      deriver.start(await plan(path), version),
+      deriver.start(await plan(path), version),
     ]);
     expect(started.sort()).toEqual([false, true]);
-    expect(await deriver.getStatus(plan(path), version)).toEqual({
+    expect(await deriver.getStatus(await plan(path), version)).toEqual({
       state: 'running',
       isCurrent: true,
     });
@@ -142,7 +143,7 @@ describe('deriving with Temporal', () => {
     expect(proxy.streams[0].codec_name).toBe('h264');
     await probe(join(env.root, `film-${runs}.thumb.jpg`));
     // For another version, it would have to run again.
-    expect(await deriver.getStatus(plan(path), 'new')).toMatchObject({
+    expect(await deriver.getStatus(await plan(path), 'new')).toMatchObject({
       isCurrent: false,
     });
 
@@ -158,7 +159,7 @@ describe('deriving with Temporal', () => {
     const path = `corrupt-${runs}.mp4`;
     await writeFile(join(env.root, path), 'not a video');
     const probeMedia = jest.spyOn(activities, 'probeMedia');
-    await deriver.start(plan(path), await etag(path));
+    await deriver.start(await plan(path), await etag(path));
     const status = await withWorker(() => finished(path));
     expect(status).toEqual({
       state: 'failed',
@@ -179,7 +180,7 @@ describe('deriving with Temporal', () => {
     activities.makeThumbnail = async () => {
       throw ApplicationFailure.nonRetryable('No picture', 'MediaProblem');
     };
-    await deriver.start(plan(path), await etag(path));
+    await deriver.start(await plan(path), await etag(path));
     expect(await withWorker(() => finished(path))).toMatchObject({
       state: 'failed',
       reason: 'No picture',
