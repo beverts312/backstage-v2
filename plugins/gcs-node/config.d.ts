@@ -4,12 +4,27 @@ export interface Config {
    */
   gcs?: {
     /**
-     * The Google Cloud project, if it cannot be found from the environment.
-     * Credentials are Application Default Credentials, such as Workload
-     * Identity on GKE.
+     * The Google Cloud project, if it cannot be found from the credentials or
+     * the environment.
      * @visibility backend
      */
     projectId?: string;
+
+    /**
+     * The key of a service account, as an object or as JSON text, such as from
+     * `$file`. Only used for the buckets below. Defaults to Application Default
+     * Credentials, such as Workload Identity on GKE.
+     * @visibility secret
+     * @deepVisibility secret
+     */
+    credentials?:
+      | string
+      | {
+          client_email: string;
+          private_key: string;
+          project_id?: string;
+          [key: string]: unknown;
+        };
 
     /**
      * The origins that may embed served objects in a frame, as CSP
