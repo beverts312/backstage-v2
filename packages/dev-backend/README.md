@@ -230,7 +230,8 @@ curl -H 'Govee-API-Key: fake-api-key' \
 Fake TP-Link Kasa devices run at the ports in `kasa.hosts` in `app-config.yaml`.
 They are described in
 [kasa-node](../../plugins/kasa-node/README.md#without-devices), and start over when
-the backend does. Nothing in Backstage shows them yet.
+the backend does. Those that answer are in the catalog, such as
+`/catalog/default/resource/kasa-plug-3100000000000000000000000000000000000000`.
 
 This turns on the second outlet of the strip, as if at the strip itself. The
 others are `plug`, `switch`, `dimmer` and `offline`:

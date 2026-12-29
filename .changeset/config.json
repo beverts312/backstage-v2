@@ -88,6 +88,7 @@
       "@beverts312/backstage-plugin-nest-node"
     ],
     [
+      "@beverts312/backstage-plugin-catalog-backend-module-kasa",
       "@beverts312/backstage-plugin-kasa-common",
       "@beverts312/backstage-plugin-kasa-node"
     ],

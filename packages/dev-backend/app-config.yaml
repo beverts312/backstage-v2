@@ -214,6 +214,8 @@ hue:
 kasa:
   admins:
     - group:default/kasa-admins
+  catalog:
+    owner: group:default/kasa-admins
   hosts:
     - 127.0.0.1:17131
     - 127.0.0.1:17132

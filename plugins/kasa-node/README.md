@@ -41,6 +41,9 @@ devices has to do that itself. It does refuse to switch
 - If the answer to a command is lost, the command isn't sent again. The device is
   asked whether it worked.
 
+To have the devices in the catalog, add
+[catalog-backend-module-kasa](../catalog-backend-module-kasa/README.md).
+
 | Error                     | When                                                        |
 | ------------------------- | ----------------------------------------------------------- |
 | `NotAllowedError`         | the device is protected, or an outlet of the strip is       |

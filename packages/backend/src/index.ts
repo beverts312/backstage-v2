@@ -136,6 +136,9 @@ backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-govee'),
 );
 
+// kasa plugin: TP-Link Kasa devices; see plugins/kasa-node
+backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-kasa'));
+
 // nest plugin: Nest thermostats; see plugins/nest-backend
 backend.add(import('@beverts312/backstage-plugin-nest-backend'));
 backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-nest'));
