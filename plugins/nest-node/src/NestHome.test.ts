@@ -18,6 +18,7 @@ const eventOf = (traits: ApiTraits, inMs = 0) => ({
   timestamp: new Date(Date.now() + inMs).toISOString(),
   resourceUpdate: { name: deviceName(DEVICE_ID), traits },
 });
+const HUMID = { ambientHumidityPercent: 55 };
 const setpoint = (heatCelsius: number) => ({
   [TRAITS.setpoint]: { heatCelsius, coolCelsius: 24 },
 });
@@ -80,7 +81,7 @@ describe('NestHome', () => {
     return home;
   }
 
-  /** Waits until events come in. */
+  /** Waits until events are asked for. */
   async function createLive(limits?: Partial<NestLimits>) {
     const live = create({ limits, live: true });
     await waitFor(() => expect(google.count('pull')).toBeGreaterThan(1));
@@ -375,8 +376,47 @@ describe('NestHome', () => {
       expect(await nest.listDevices()).toHaveLength(2);
     });
 
+    it('relies on events only after the first one', async () => {
+      const nest = await createLive({ stateMs: 20 });
+      const pause = () => new Promise(resolve => setTimeout(resolve, 40));
+      // From before the start, so it doesn't say that events come in now.
+      google.sendEvent(eventOf(setpoint(12), -60_000));
+      await waitFor(() => expect(google.acknowledged).toHaveLength(1));
+      await pause();
+      // Nobody asked, so nothing is read.
+      expect(google.count('list')).toBe(1);
+
+      google.setTraits(setpoint(15));
+      expect(await nest.getState(DEVICE_ID)).toMatchObject({ heatCelsius: 15 });
+      expect(google.count('list')).toBe(2);
+      expect(logger.info.mock.calls).toEqual([
+        [expect.stringMatching(/^Waiting for the first Nest event/)],
+      ]);
+
+      // Something changed that no event told about, so it is read once more.
+      await pause();
+      google.setTraits({ ...setpoint(16), [TRAITS.humidity]: HUMID });
+      google.sendEvent(eventOf(setpoint(16)));
+      await waitFor(() => expect(google.count('list')).toBe(3));
+      await waitFor(async () =>
+        expect(await nest.getState(DEVICE_ID)).toMatchObject({
+          heatCelsius: 16,
+          humidityPercent: 55,
+        }),
+      );
+      expect(logger.info).toHaveBeenLastCalledWith('Nest events come in');
+
+      await pause();
+      await nest.getState(DEVICE_ID);
+      expect(google.count('list')).toBe(3);
+    });
+
     it('reads everything again after events were gone', async () => {
       const nest = await createLive();
+      google.sendEvent(eventOf({ [TRAITS.humidity]: HUMID }));
+      await waitFor(() =>
+        expect(logger.info).toHaveBeenCalledWith('Nest events come in'),
+      );
       google.setTraits(setpoint(15));
       google.answers.pull = Array(3).fill({ status: 503 });
       await waitFor(() =>
