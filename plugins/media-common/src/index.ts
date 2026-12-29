@@ -23,3 +23,12 @@ export type {
   MediaAssetEditInfo,
   MediaAssetSharing,
 } from './edit';
+export { MEDIA_WORKFLOW_PROBLEM } from './workflows';
+export type {
+  MediaRunInfo,
+  MediaRunMetadata,
+  MediaWorkflowInfo,
+  MediaWorkflowInput,
+  MediaWorkflowList,
+  MediaWorkflowRun,
+} from './workflows';

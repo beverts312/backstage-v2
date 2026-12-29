@@ -1,7 +1,8 @@
 # @beverts312/backstage-plugin-media-backend
 
 A backend plugin that serves the files of [media assets](../media-common/README.md) to
-browsers, changes the YAML of assets, and makes assets of files in buckets. Someone can load a file if they may see the
+browsers, changes the YAML of assets, makes assets of files in buckets, and runs Temporal
+workflows on assets. Someone can load a file if they may see the
 asset in the catalog.
 
 ## Installation
@@ -72,6 +73,77 @@ to `assets/<name>/asset.yaml` in `entityBucket`, and
 - It takes two permissions, `media.asset.import` and `storage.object.read`. **Give the first
   one only to those who may read every bucket**, as whoever can see the asset can see its file.
 - Each try is in the audit log as `asset-import`, with who, which file and which asset.
+
+### Workflows
+
+Editors can run Temporal workflows on an asset. This needs a cluster in
+[`temporal.connections`](../temporal-node/README.md#configuration), and a worker. Three are
+there without any config: `proxy`, `thumbnail` and `metadata`, for the worker in
+[temporal/media-worker](../../temporal/README.md#media-worker). Change them or add others by ID:
+
+```yaml
+media:
+  workflows:
+    proxy:
+      enabled: false
+    transcribe:
+      title: Transcribe
+      workflowType: transcribeWorkflow
+      taskQueue: my-queue
+      allow: [group:default/studio]
+      filter:
+        spec.type: { $in: [video, audio] }
+```
+
+| Setting        |                                                                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `title`        | Required, except for the built-in ones, as are the next two.                                                                 |
+| `workflowType` | The name of the workflow in the worker.                                                                                      |
+| `taskQueue`    | `media` for the built-in ones.                                                                                               |
+| `namespace`    | Of Temporal. Defaults to `default`.                                                                                          |
+| `description`  | Shows below the title.                                                                                                       |
+| `allow`        | Users and groups who may run it. Without it, all editors of the asset. It gives nothing to those who may not edit the asset. |
+| `filter`       | Which assets it is for. Without it, all.                                                                                     |
+| `enabled`      | `false` turns it off.                                                                                                        |
+
+`filter` is a [filter predicate](https://www.npmjs.com/package/@backstage/filter-predicates)
+on the entity of the asset, so on any of its fields:
+
+```yaml
+filter:
+  $all:
+    - spec.files: { $contains: { role: original, mimeType: image/heic } }
+    - metadata.tags: { $contains: drone }
+    - $not: { spec.metadata.camera: { $hasPrefix: Google } }
+```
+
+It has `$all`, `$any`, `$not`, `$in`, `$exists`, `$contains` and `$hasPrefix`, but can't tell
+whether a number is bigger. The built-in ones also never run on assets that they can't work with.
+
+- Both are checked for each start, which is in the audit log as `asset-workflow-start`.
+- An asset has at most one run of a workflow at a time, for at most 48 hours.
+- Temporal's own list of runs doesn't say which asset one is for, but its input does.
+
+#### Your own workers
+
+A workflow gets one argument, `{ asset, workflow, run }`: the entity ref of the asset, the ID
+from the config, and a secret for this run. With `run`, and a
+[static token](https://backstage.io/docs/auth/service-to-service-auth/#static-tokens) for the
+plugin `media`, its worker can use these, for as long as the workflow is running:
+
+| Request                     |                                                                                                                                                                                                                                            |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/media/runs/<run>` | The type and files of the asset. `source` is the place of the best one to make others from.                                                                                                                                                |
+| `GET …/files/<index>`       | A file, also in ranges.                                                                                                                                                                                                                    |
+| `PUT …/outputs/<role>`      | Adds a file to the asset, with its type in `Content-Type`, and `label`, `width`, `height` and `codec` in the query. It replaces what was made with that role and label before. Any [role](../media-common/README.md#files) but `original`. |
+| `PUT …/metadata`            | JSON with `file`, `duration`, `capturedAt` and `metadata`; see `MediaRunMetadata` in media-common.                                                                                                                                         |
+
+Files can be JPEG, PNG, WebP, MP4, WebM, M4A, MP3, VTT, plain text and JSON, up to
+`storage.maxUploadBytes`. They go to `assets/<name>/` in `media.defaults.thumbnailBucket` or
+`proxyBucket`. Each change is in the audit log as `asset-workflow-result`.
+
+If a failure has the type `MediaProblem`, people see its message. For others, they are told
+to look in Temporal.
 
 ### Content security policy
 
@@ -153,6 +225,12 @@ answers with its `entityRef` and the `source` of its YAML:
 The name comes from the title, or without one, from the file. It never replaces an asset: a
 second `beach-at-dawn` is `beach-at-dawn-2`. An asset of a file in a public bucket can't have
 `access.readers`.
+
+### Workflows of an asset
+
+`GET /api/media/workflows/<namespace>/<name>` gives those that the user may run, each with its
+last `run`. `POST /api/media/workflows/<namespace>/<name>/<id>` starts one, and gives 409 if it
+is running for the asset already.
 
 ### From a browser
 

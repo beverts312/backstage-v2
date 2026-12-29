@@ -265,6 +265,45 @@ describe('getMediaAssetSpec', () => {
   });
 });
 
+describe('metadata', () => {
+  const parse = (metadata: unknown) =>
+    getMediaAssetSpec({
+      apiVersion: 'media.beverts312.io/v1alpha1',
+      kind: 'MediaAsset',
+      metadata: { name: 'a' },
+      spec: {
+        type: 'image',
+        owner: 'studio',
+        files: [
+          { role: 'original', store: 'nas', path: 'a', mimeType: 'image/png' },
+        ],
+        metadata,
+      } as any,
+    });
+
+  it('can have some of its fields', () => {
+    const metadata = {
+      camera: 'Google Pixel',
+      resolution: '12 MP',
+      location: { latitude: -33.9, longitude: 151.2 },
+    };
+    expect(parse(metadata)).toMatchObject({
+      success: true,
+      data: { metadata },
+    });
+  });
+
+  it.each([
+    [{}],
+    [{ color: 'red' }],
+    [{ orientation: 'tilted' }],
+    [{ location: { latitude: 91, longitude: 0 } }],
+    [{ location: { latitude: 1 } }],
+  ])('refuses %j', metadata => {
+    expect(parse(metadata)?.success).toBe(false);
+  });
+});
+
 describe('isRestricted', () => {
   it('is so only with readers', () => {
     const user = ['user:default/jane'];

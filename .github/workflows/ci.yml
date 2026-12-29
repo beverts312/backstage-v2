@@ -35,6 +35,15 @@ jobs:
       - name: Install dependencies
         run: yarn install --immutable
 
+      # For the tests of temporal/media-worker.
+      - name: Install media programs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ffmpeg libheif-examples libheif-plugin-aomenc libheif-plugin-libde265 \
+            libheif-plugin-x265 \
+            libimage-exiftool-perl
+
       # Fails when a published plugin changed without a changeset. Add one
       # with `yarn changeset` (or `yarn changeset --empty` for no release).
       - name: Check for changeset

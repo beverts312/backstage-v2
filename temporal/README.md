@@ -142,6 +142,27 @@ Backstage's own importer
 yet. `cloudResourcesImport.configs` is empty in `app-config.production.yaml`,
 to keep it off in production when it is.
 
+### `generateProxyWorkflow`, `generateThumbnailWorkflow`, `extractMetadataWorkflow`
+
+For media assets, on the task queue `media`. Backstage starts these; see
+[Media worker](#media-worker). They don't work when started by hand, as only Backstage can
+give them access to an asset.
+
+## Media worker
+
+Makes proxies and thumbnails of [media assets](../docs/media.md#workflows) with ffmpeg, and
+reads their metadata with exiftool. It has no keys of buckets: it reads and writes files
+through Backstage, and only those of an asset while a workflow is running for it.
+
+1. Make a token: `openssl rand -hex 32`.
+2. In `deploy/.env`, set `MEDIA_WORKER_TOKEN` to it. `app-config.temporal.yaml` has to be on;
+   see [Entity refs](#entity-refs).
+3. In `temporal/.env`, set the same `MEDIA_WORKER_TOKEN`, `BACKSTAGE_URL` as for entity refs,
+   and `COMPOSE_PROFILES=media` (or `media,sherlock` for both).
+4. Run `docker compose up -d --build` here, and restart Backstage.
+
+`.env.example` has limits for its time, size, processors and memory.
+
 ## From templates
 
 Software templates can start workflows with
@@ -274,13 +295,14 @@ To look up entities by ref, the worker needs to reach Backstage. Without that,
 pass the whole entity.
 
 1. Make a token: `openssl rand -hex 32`.
-2. In `deploy/.env`, set `TEMPORAL_WORKER_TOKEN` to it, and add
-   `--config app-config.temporal.yaml` to `BACKSTAGE_EXTRA_ARGS`. The token can
-   only read catalog entities. This needs a Backstage image built after that
+2. In `deploy/.env`, set `TEMPORAL_WORKER_TOKEN` to it, `MEDIA_WORKER_TOKEN` to
+   another one, and add `--config app-config.temporal.yaml` to
+   `BACKSTAGE_EXTRA_ARGS`. The first token can only read catalog entities. This needs a Backstage image built after that
    file was added.
 3. In `temporal/.env`, set `BACKSTAGE_TOKEN` to the same token, and
    `BACKSTAGE_URL`:
    - Docker Desktop on a Mac, same machine: `http://host.docker.internal:7007`
+   - Rancher Desktop on a Mac: `http://host.rancher-desktop.internal:7007`
    - Linux, or another machine: Backstage's public URL. On Linux the worker
      can't reach a port that is only open on `127.0.0.1`, which is how
      `deploy/docker-compose.prod.yml` opens it.
@@ -294,7 +316,9 @@ yarn workspace @internal/temporal-worker test
 yarn workspace @internal/temporal-worker bundle # what the image runs
 ```
 
-The tests download a Temporal server.
+The tests download a Temporal server. Those of the media worker,
+`@internal/temporal-media-worker`, need ffmpeg, exiftool and libheif's programs, as in
+[CI](../.github/workflows/ci.yml).
 
 The Sherlock worker needs [uv](https://docs.astral.sh/uv/) instead of Yarn. In
 `temporal/sherlock-worker`:

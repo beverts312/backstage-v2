@@ -23,19 +23,23 @@ or folder to an asset that plays, with the permissions that a bucket needs.
 ## Browse
 
 `/media` shows the assets that you may see, as cards with their thumbnail, or an icon
-without one. It has the catalog's own search and filters, which are in the URL, so
-that you can share a link to what you see. The extension is `page:media`.
+without one. The search looks in the name, title, description, tags, camera, lens and codecs.
+With [metadata](../media-backend/README.md#workflows), there are filters for the camera,
+resolution, orientation and codec. All of it is in the URL, so that you can share a link to
+what you see. The extension is `page:media`.
 
 Sorting by title goes by `metadata.title`, and by age by `spec.capturedAt`. Assets
 without the field come last.
 
 ## Cards on the asset's page
 
-| Extension                   | Shows                                                                                            |
-| --------------------------- | ------------------------------------------------------------------------------------------------ |
-| `entity-card:media/player`  | A player for audio and video, with captions, or the image. Audio has its thumbnail as cover.     |
-| `entity-card:media/files`   | Every file, with its role, format, size and store, to download.                                  |
-| `entity-card:media/details` | When it was made, how long it is, and who can view, edit and manage it. Editors can change that. |
+| Extension                     | Shows                                                                                                                   |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `entity-card:media/player`    | A player for audio and video, with captions, or the image. Audio has its thumbnail as cover.                            |
+| `entity-card:media/files`     | Every file, with its role, format, size and store, to download.                                                         |
+| `entity-card:media/details`   | When it was made, how long it is, and who can view, edit and manage it. Editors can change that.                        |
+| `entity-card:media/metadata`  | The camera, dimensions, location and so on, once the workflow for it has run. The location links to OpenStreetMap.      |
+| `entity-card:media/workflows` | The [workflows](../media-backend/README.md#workflows) that you can run on the asset, and how the last run of each went. |
 
 The player takes the first file that the browser says it can play: the proxy, then the
 mezzanine, then the original. People can choose another, and it goes on at the same time.

@@ -16,6 +16,8 @@ import {
   MediaImportInfo,
   MediaImportRequest,
   MediaImportResult,
+  MediaWorkflowInfo,
+  MediaWorkflowList,
 } from '@beverts312/backstage-plugin-media-common';
 
 /** Which asset, in the default namespace if there is none. @public */
@@ -59,6 +61,10 @@ export interface MediaApi {
   getImportInfo(bucketRef: string): Promise<MediaImportInfo>;
   /** Makes an asset of a file in a bucket. */
   importAsset(request: MediaImportRequest): Promise<MediaImportResult>;
+  /** The workflows that the user may run on an asset, and their last runs. */
+  getWorkflows(asset: MediaAssetName): Promise<MediaWorkflowList>;
+  /** Starts one. Fails with status 409 if it is running for the asset already. */
+  startWorkflow(asset: MediaAssetName, id: string): Promise<MediaWorkflowInfo>;
 }
 
 /** @public */
@@ -143,13 +149,29 @@ export class MediaClient implements MediaApi {
     });
   }
 
+  getWorkflows(asset: MediaAssetName) {
+    return this.fetchAsset<MediaWorkflowList>('workflows', asset);
+  }
+
+  startWorkflow(asset: MediaAssetName, id: string) {
+    return this.fetchAsset<MediaWorkflowInfo>(
+      'workflows',
+      asset,
+      { method: 'POST' },
+      `/${encodeURIComponent(id)}`,
+    );
+  }
+
   private fetchAsset<T>(
-    what: 'details',
+    what: 'details' | 'workflows',
     { namespace = DEFAULT_NAMESPACE, name }: MediaAssetName,
     init?: RequestInit,
+    rest: string = '',
   ): Promise<T> {
     return this.fetchJson(
-      `${what}/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}`,
+      `${what}/${encodeURIComponent(namespace)}/${encodeURIComponent(
+        name,
+      )}${rest}`,
       init,
     );
   }

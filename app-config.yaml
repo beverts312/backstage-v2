@@ -326,6 +326,11 @@ media:
   # their YAML. Whoever can write to it can add assets; see docs/media.md.
   # defaults:
   #   entityBucket: acme-media
+  # Temporal workflows that editors can run on assets. Without this, there are proxy,
+  # thumbnail and metadata; see "Workflows" in docs/media.md for limits and your own.
+  # workflows:
+  #   proxy:
+  #     allow: [group:default/admins]
   # Assets are edited on their pages by a commit to the folder media of this repo.
   catalogRepo:
     url: https://github.com/beverts312/catalog

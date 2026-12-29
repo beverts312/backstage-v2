@@ -1,0 +1,533 @@
+import { createServiceFactory } from '@backstage/backend-plugin-api';
+import {
+  mockCredentials,
+  mockServices,
+  startTestBackend,
+} from '@backstage/backend-test-utils';
+import { Entity } from '@backstage/catalog-model';
+import { ConfigReader } from '@backstage/config';
+import { catalogServiceRef } from '@backstage/plugin-catalog-node';
+import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
+import { eventsServiceRef } from '@backstage/plugin-events-node';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
+import { createInMemoryGcsService } from '@beverts312/backstage-plugin-gcs-node';
+import {
+  createMediaStoresService,
+  mediaStoresServiceRef,
+} from '@beverts312/backstage-plugin-media-node';
+import { createInMemoryS3Service } from '@beverts312/backstage-plugin-s3-node';
+import { createInMemoryStorageService } from '@beverts312/backstage-plugin-storage-node';
+import { temporalClientServiceRef } from '@beverts312/backstage-plugin-temporal-node';
+import request from 'supertest';
+import { parse } from 'yaml';
+import mediaPlugin from '../index';
+
+const LIBRARY = 'resource:default/library';
+const RAW = 'resource:default/raw';
+const YAML = `# By hand.
+apiVersion: media.beverts312.io/v1alpha1
+kind: MediaAsset
+metadata:
+  name: beach
+spec:
+  type: video
+  owner: user:default/jane # for now
+  files:
+    - role: original
+      store: ${RAW}
+      path: beach.mov
+      mimeType: video/quicktime
+`;
+
+const bucket = (name: string, spec: object = {}): Entity => ({
+  apiVersion: 'backstage.io/v1alpha1',
+  kind: 'Resource',
+  metadata: {
+    name,
+    annotations: { 'backstage.io/managed-by-location': 'file:/buckets/a.yaml' },
+  },
+  spec: {
+    ...{ type: 'bucket', owner: 'studio', vendor: 'google' },
+    externalId: `acme-${name}`,
+    ...spec,
+  } as Entity['spec'],
+});
+
+/** As much of Temporal as is used. */
+class FakeTemporal {
+  readonly runs = new Map<string, any>();
+  isDown = false;
+
+  getClient = async () => {
+    if (this.isDown) throw new Error('down');
+    return {
+      withDeadline: (_: number, work: () => unknown) => work(),
+      workflow: {
+        start: async (type: string, options: any) => {
+          const id = options.workflowId;
+          if (this.runs.get(id)?.status.name === 'RUNNING') {
+            throw Object.assign(new Error('x'), {
+              name: 'WorkflowExecutionAlreadyStartedError',
+            });
+          }
+          this.runs.set(id, {
+            ...{ type, options, memo: options.memo, historyLength: 2 },
+            ...{ status: { name: 'RUNNING' }, startTime: new Date(0) },
+          });
+        },
+        getHandle: (id: string) => ({
+          describe: async () => {
+            if (!this.runs.has(id)) {
+              throw Object.assign(new Error('x'), {
+                name: 'WorkflowNotFoundError',
+              });
+            }
+            return this.runs.get(id);
+          },
+          result: async () => {
+            throw this.runs.get(id).error;
+          },
+        }),
+      },
+    } as any;
+  };
+
+  /** The only run. */
+  get last() {
+    return [...this.runs.values()].at(-1);
+  }
+}
+
+const cleanup: (() => Promise<unknown>)[] = [];
+afterEach(async () => {
+  for (const fn of cleanup.splice(0).reverse()) await fn();
+});
+
+async function start(
+  options: {
+    canEdit?: boolean;
+    media?: object;
+    spec?: object;
+    namespace?: string;
+    buckets?: Entity[];
+    location?: string;
+  } = {},
+) {
+  const { canEdit = true, namespace = 'default' } = options;
+  const data = {
+    media: {
+      buckets: { locations: ['/buckets/'] },
+      defaults: { entityBucket: 'library' },
+      ...options.media,
+    },
+    temporal: { connections: [{ name: 'x', address: 'localhost:1' }] },
+  };
+  const config = new ConfigReader(data);
+  const beach: Entity = {
+    ...parse(YAML),
+    metadata: {
+      ...{ name: 'beach', namespace },
+      annotations: {
+        'backstage.io/managed-by-location':
+          options.location ?? `media-bucket:${LIBRARY}/assets/beach/asset.yaml`,
+      },
+    },
+    spec: { ...parse(YAML).spec, ...options.spec },
+  };
+  const catalog = catalogServiceMock({
+    entities: [
+      bucket('library'),
+      bucket('raw'),
+      bucket('open', { publicAccess: true }),
+      beach,
+    ],
+  });
+  const storage = createInMemoryStorageService();
+  const open = (name: string) =>
+    storage.connect({ vendor: 'google', bucket: `acme-${name}` });
+  const put = async (name: string, key: string, text: string) =>
+    (await open(name)).put(key, Buffer.from(text), {
+      contentType: 'text/plain',
+    });
+  const text = async (key: string, name = 'library') =>
+    (await (await open(name)).download(key)).toString();
+  await put('raw', 'beach.mov', '0123456789');
+  await put('library', 'assets/beach/asset.yaml', YAML);
+  const temporal = new FakeTemporal();
+  const audit: any[] = [];
+  const backend = await startTestBackend({
+    features: [
+      mediaPlugin,
+      mockServices.rootConfig.factory({ data }),
+      mockServices.httpAuth.factory({
+        defaultCredentials: mockCredentials.none(),
+      }),
+      mockServices.userInfo.mock({
+        getUserInfo: async () => ({
+          userEntityRef: 'user:default/mock',
+          ownershipEntityRefs: ['user:default/mock', 'group:default/studio'],
+        }),
+      }).factory,
+      mockServices.permissions.mock({
+        authorize: async (requests: any[]) =>
+          requests.map(() => ({
+            result: canEdit ? AuthorizeResult.ALLOW : AuthorizeResult.DENY,
+          })) as any,
+      }).factory,
+      mockServices.auditor.mock({
+        createEvent: async (event: any) => ({
+          success: async () => {
+            audit.push({ id: event.eventId, ...event.meta });
+          },
+          fail: async ({ error }: any) => {
+            audit.push({ id: event.eventId, ...event.meta, error: error.name });
+          },
+        }),
+      }).factory,
+      createServiceFactory({
+        service: catalogServiceRef,
+        deps: {},
+        factory: () => catalog as any,
+      }),
+      createServiceFactory({
+        service: eventsServiceRef,
+        deps: {},
+        factory: () => ({ publish: async () => {}, subscribe: async () => {} }),
+      }),
+      createServiceFactory({
+        service: temporalClientServiceRef,
+        deps: {},
+        factory: () => temporal as any,
+      }),
+      createServiceFactory({
+        service: mediaStoresServiceRef,
+        deps: {},
+        factory: () =>
+          createMediaStoresService({
+            config,
+            s3: createInMemoryS3Service({ config }),
+            gcs: createInMemoryGcsService({ config }),
+            catalog: { auth: mockServices.auth(), catalog, storage },
+          }),
+      }),
+    ],
+  });
+  cleanup.push(() => backend.stop());
+  const user = mockCredentials.user.header();
+  const service = mockCredentials.service.header({
+    onBehalfOf: mockCredentials.service(),
+    targetPluginId: 'media',
+  });
+  const base = `/api/media/workflows/${namespace}/beach`;
+  const list = () =>
+    request(backend.server).get(base).set('Authorization', user);
+  const run = (id: string) =>
+    request(backend.server).post(`${base}/${id}`).set('Authorization', user);
+  /** As a worker, for the last run. */
+  const worker = (
+    method: 'get' | 'put',
+    path = '',
+    id = temporal.last?.options.args[0].run,
+  ) =>
+    request(backend.server)
+      [method](`/api/media/runs/${id}${path}`)
+      .set('Authorization', service);
+  const upload = (role: string, body = 'made', type = 'video/mp4') =>
+    worker('put', `/outputs/${role}`)
+      .set('Content-Type', type)
+      .send(Buffer.from(body));
+  return {
+    ...{ server: backend.server, audit, list, run, worker, upload },
+    ...{ temporal, text, put, user },
+  };
+}
+
+const idsOf = ({ body }: any) => body.workflows.map(({ id }: any) => id);
+
+describe('/workflows', () => {
+  it('lists what the user can run, and starts one at a time', async () => {
+    const { audit, list, run, temporal } = await start();
+    expect((await list()).body).toEqual({
+      workflows: [
+        expect.objectContaining({ id: 'proxy', title: 'Generate proxy' }),
+        expect.objectContaining({ id: 'thumbnail' }),
+        expect.objectContaining({ id: 'metadata' }),
+      ],
+    });
+    const { status, body } = await run('proxy');
+    expect(status).toBe(202);
+    expect(body).toMatchObject({ id: 'proxy', run: { state: 'waiting' } });
+    expect(temporal.last).toMatchObject({
+      type: 'generateProxyWorkflow',
+      options: {
+        taskQueue: 'media',
+        workflowId: expect.stringMatching(/^media-proxy-[0-9a-f]{32}$/),
+        args: [
+          {
+            asset: 'mediaasset:default/beach',
+            workflow: 'proxy',
+            run: expect.stringMatching(/^[0-9a-f-]{36}$/),
+          },
+        ],
+      },
+    });
+    expect((await run('proxy')).status).toBe(409);
+    temporal.last.historyLength = 5;
+    expect((await list()).body.workflows[0].run.state).toBe('running');
+    expect((await run('thumbnail')).status).toBe(202);
+    expect(audit).toMatchObject([
+      { id: 'asset-workflow-start', workflow: 'proxy' },
+      { workflow: 'proxy', error: 'ConflictError' },
+      { workflow: 'thumbnail' },
+    ]);
+  });
+
+  it('says how a run ended, with only reasons that are for users', async () => {
+    const { list, run, temporal } = await start();
+    await run('proxy');
+    const closeTime = new Date(1000);
+    Object.assign(temporal.last, {
+      status: { name: 'FAILED' },
+      closeTime,
+      error: Object.assign(new Error('outer'), {
+        cause: Object.assign(new Error('No picture'), { type: 'MediaProblem' }),
+      }),
+    });
+    const last = async () => (await list()).body.workflows[0].run;
+    expect(await last()).toMatchObject({
+      state: 'failed',
+      reason: 'No picture',
+    });
+    temporal.last.error = new Error('gs://secret');
+    expect((await last()).reason).not.toContain('secret');
+    temporal.last.status = { name: 'COMPLETED' };
+    expect(await last()).toEqual({
+      state: 'done',
+      startedAt: new Date(0).toISOString(),
+      finishedAt: closeTime.toISOString(),
+    });
+  });
+
+  it('has none for people who may not edit the asset', async () => {
+    const { list, run, temporal } = await start({ canEdit: false });
+    expect((await list()).body).toEqual({ workflows: [] });
+    expect((await run('proxy')).status).toBe(404);
+    expect(temporal.runs.size).toBe(0);
+  });
+
+  it('checks allow and filter from the config for each start', async () => {
+    const mine = { title: 'M', workflowType: 'mine', taskQueue: 'mine' };
+    const { list, run, temporal } = await start({
+      media: {
+        workflows: {
+          proxy: { allow: ['group:default/admins'] },
+          thumbnail: { filter: { 'spec.type': 'image' } },
+          mine: { ...mine, allow: ['group:default/studio'] },
+          theirs: { ...mine, allow: ['user:default/kim'] },
+        },
+      },
+    });
+    expect(idsOf(await list())).toEqual(['metadata', 'mine']);
+    for (const id of ['proxy', 'thumbnail', 'theirs', 'nothing']) {
+      expect((await run(id)).status).toBe(404);
+    }
+    expect((await run('mine')).status).toBe(202);
+    expect(temporal.last.type).toBe('mine');
+  });
+
+  it('says so if Temporal is down', async () => {
+    const { list, run, temporal } = await start();
+    temporal.isDown = true;
+    expect((await list()).body).toMatchObject({ isUnavailable: true });
+    expect((await run('proxy')).status).toBe(503);
+  });
+
+  it('does not start what could not write its result', async () => {
+    const { run } = await start({ location: 'url:https://git.example/a.yaml' });
+    const { status, body } = await run('proxy');
+    expect(status).toBe(400);
+    expect(body.error.message).toContain('https://git.example/a.yaml');
+  });
+});
+
+describe('/runs', () => {
+  it('gives a worker the asset and its files while it runs', async () => {
+    const { run, server, temporal, user, worker } = await start();
+    await run('proxy');
+    expect((await worker('get')).body).toMatchObject({
+      ...{ asset: 'mediaasset:default/beach', workflow: 'proxy' },
+      ...{ type: 'video', source: 0, files: [{ path: 'beach.mov' }] },
+    });
+    const part = await worker('get', '/files/0').set('Range', 'bytes=2-4');
+    expect(part.status).toBe(206);
+    expect(part.body.toString()).toBe('234');
+    expect((await worker('get', '/files/1')).status).toBe(404);
+
+    const id = temporal.last.options.args[0].run;
+    const asUser = await request(server)
+      .get(`/api/media/runs/${id}`)
+      .set('Authorization', user);
+    expect(asUser.status).toBe(403);
+    expect((await request(server).get(`/api/media/runs/${id}`)).status).toBe(
+      401,
+    );
+  });
+
+  it('gives nothing for a run that ended or that Backstage did not start', async () => {
+    const { run, temporal, worker, upload } = await start();
+    await run('proxy');
+    const { memo } = temporal.last;
+    temporal.last.memo = { run: 'another' };
+    expect((await worker('get')).status).toBe(404);
+    temporal.last.memo = memo;
+    temporal.last.status = { name: 'COMPLETED' };
+    expect((await worker('get')).status).toBe(404);
+    expect((await upload('proxy')).status).toBe(404);
+    const made = '00000000-0000-4000-8000-000000000000';
+    expect((await worker('get', '', made)).status).toBe(404);
+    expect((await worker('get', '', 'x')).status).toBe(404);
+  });
+
+  it('puts files beside the YAML, and adds them to it', async () => {
+    const { audit, run, text, worker } = await start();
+    await run('proxy');
+    const send = (body: string) =>
+      worker('put', '/outputs/proxy?width=1280&height=720&codec=h264')
+        .set('Content-Type', 'video/mp4')
+        .send(Buffer.from(body));
+    expect((await send('one')).status).toBe(200);
+    expect((await send('second')).status).toBe(200);
+    expect(await text('assets/beach/proxy.mp4')).toBe('second');
+    const yaml = await text('assets/beach/asset.yaml');
+    expect(yaml).toContain('# By hand.');
+    expect(yaml).toContain('# for now');
+    expect(parse(yaml).spec.files).toEqual([
+      expect.objectContaining({ role: 'original', store: RAW }),
+      {
+        ...{ role: 'proxy', store: LIBRARY, path: 'assets/beach/proxy.mp4' },
+        ...{ mimeType: 'video/mp4', size: 6, codec: 'h264' },
+        ...{ width: 1280, height: 720 },
+      },
+    ]);
+    expect(audit.at(-1)).toEqual({
+      ...{ id: 'asset-workflow-result', asset: 'mediaasset:default/beach' },
+      ...{ workflow: 'proxy', what: 'proxy', startedBy: 'user:default/mock' },
+    });
+  });
+
+  it('goes by the buckets in the config', async () => {
+    const defaults = { entityBucket: 'library', thumbnailBucket: 'raw' };
+    const { run, text, upload } = await start({
+      media: { defaults },
+    });
+    await run('thumbnail');
+    expect((await upload('thumbnail', 'x', 'image/jpeg')).status).toBe(200);
+    expect(await text('assets/beach/thumbnail.jpg', 'raw')).toBe('x');
+  });
+
+  it.each([
+    ['original', 'video/mp4', 'x', {}],
+    ['nothing', 'video/mp4', 'x', {}],
+    ['other', 'video/mp4', 'x', {}],
+    ['proxy', 'text/html', 'x', {}],
+    ['proxy', 'video/mp4', '', {}],
+    ['proxy', 'video/mp4', 'x', { namespace: 'films' }],
+    [
+      'proxy',
+      'video/mp4',
+      'x',
+      {
+        media: { defaults: { entityBucket: 'library', proxyBucket: 'open' } },
+        spec: { access: { readers: ['user:default/jane'] } },
+      },
+    ],
+  ])('refuses %s of type %s: %j %j', async (role, type, body, options) => {
+    const { run, text, upload } = await start({
+      ...options,
+      // Backstage could write this one, if it had the same name.
+      ...('namespace' in options && {
+        media: {
+          defaults: { entityBucket: 'library' },
+          workflows: {
+            mine: { title: 'M', workflowType: 'm', taskQueue: 'm' },
+          },
+        },
+      }),
+    } as any);
+    expect((await run('namespace' in options ? 'mine' : 'proxy')).status).toBe(
+      202,
+    );
+    expect((await upload(role, body, type)).status).toBe(400);
+    expect(await text('assets/beach/asset.yaml')).toBe(YAML);
+  });
+
+  it('adds metadata, and keeps what people wrote', async () => {
+    const { run, text, worker } = await start();
+    await run('metadata');
+    const send = (body: object) => worker('put', '/metadata').send(body);
+    const file = { store: RAW, path: 'beach.mov' };
+    const found = {
+      file: { ...file, size: 10, width: 1920, height: 1080, codec: 'hevc' },
+      duration: 12.5,
+      capturedAt: '2026-07-04',
+      metadata: {
+        camera: 'Google Pixel',
+        location: { latitude: 1.5, longitude: -2 },
+      },
+    };
+    expect((await send(found)).status).toBe(204);
+    const spec = async () => parse(await text('assets/beach/asset.yaml')).spec;
+    expect(await spec()).toMatchObject({
+      ...{ duration: 12.5, capturedAt: '2026-07-04' },
+      ...{ metadata: found.metadata, files: [found.file] },
+    });
+    // It is there now, so it stays. Metadata is only from the last run.
+    expect(
+      (await send({ file, capturedAt: '2027-01-01', metadata: { lens: 'x' } }))
+        .status,
+    ).toBe(204);
+    expect(await spec()).toMatchObject({
+      ...{ capturedAt: '2026-07-04', metadata: { lens: 'x' } },
+    });
+    expect((await spec()).metadata).toEqual({ lens: 'x' });
+
+    for (const bad of [
+      {},
+      { file: { ...file, path: 'other.mov' } },
+      { file, metadata: { hacked: true } },
+      { file, metadata: { location: { latitude: 100, longitude: 0 } } },
+      { file, duration: 'long' },
+    ]) {
+      expect((await send(bad)).status).toBe(400);
+    }
+  });
+
+  it('takes results of several workflows at once', async () => {
+    const { run, temporal, text, worker } = await start();
+    const ids = [];
+    for (const id of ['proxy', 'thumbnail', 'metadata']) {
+      await run(id);
+      ids.push(temporal.last.options.args[0].run);
+    }
+    const answers = await Promise.all([
+      worker('put', '/outputs/proxy', ids[0])
+        .set('Content-Type', 'video/mp4')
+        .send(Buffer.from('p')),
+      worker('put', '/outputs/thumbnail', ids[1])
+        .set('Content-Type', 'image/jpeg')
+        .send(Buffer.from('t')),
+      worker('put', '/metadata', ids[2]).send({
+        file: { store: RAW, path: 'beach.mov' },
+        duration: 3,
+      }),
+    ]);
+    expect(answers.map(({ status }) => status)).toEqual([200, 200, 204]);
+    const { spec } = parse(await text('assets/beach/asset.yaml'));
+    expect(spec.duration).toBe(3);
+    expect(spec.files.map(({ role }: any) => role).sort()).toEqual([
+      'original',
+      'proxy',
+      'thumbnail',
+    ]);
+  });
+});

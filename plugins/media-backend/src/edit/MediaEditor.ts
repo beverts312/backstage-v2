@@ -18,8 +18,10 @@ import {
   updateEntityInYaml,
 } from '@beverts312/backstage-plugin-catalog-repo-node';
 import {
+  getMediaAssetSpec,
   MediaAssetChange,
   MediaAssetSharing,
+  MediaAssetSpec,
 } from '@beverts312/backstage-plugin-media-common';
 import { createHash } from 'crypto';
 import { changeFields, EditableFields, Fields, readFields } from './fields';
@@ -160,6 +162,62 @@ export class MediaEditor {
         return { changed, commitUrl };
       } catch (error) {
         // Often only its files, or another file in the repo.
+        if ((error as Error).name !== 'ConflictError' || attempt === ATTEMPTS) {
+          throw error;
+        }
+      }
+    }
+  }
+
+  /**
+   * Changes fields of the spec that people don't edit in the form, such as the files. If
+   * someone changes the YAML at the same time, `change` is called again with theirs.
+   *
+   * @param change - Gets the spec with refs in full, and as it is written. Gives the
+   * fields to set. All others stay as they are written.
+   */
+  async updateSpec(
+    entity: Entity,
+    change: (spec: MediaAssetSpec, written: Fields) => Fields,
+    user: string,
+  ): Promise<void> {
+    const place = this.places.find(entity);
+    if (place.type === 'other') {
+      throw new InputError(
+        `Backstage can't change this asset. Its YAML is in ${place.source}`,
+      );
+    }
+    for (let attempt = 1; ; attempt++) {
+      const snapshot = await this.readPlace(place, entity, user);
+      const { content } = parse(snapshot.text, entity);
+      const parseSpec = (spec: unknown) => {
+        const result = getMediaAssetSpec({ ...entity, spec: spec as any })!;
+        if (!result.success) {
+          throw new InputError(
+            `The YAML of the asset would have a mistake: ${result.errors.join(
+              '; ',
+            )}`,
+          );
+        }
+        return result.data;
+      };
+      const spec = {
+        ...content.spec,
+        ...change(parseSpec(content.spec), content.spec),
+      };
+      parseSpec(spec);
+      const text = updateEntityInYaml(
+        snapshot.text,
+        getCompoundEntityRef(entity),
+        { ...content, spec },
+      );
+      if (text === snapshot.text) {
+        return;
+      }
+      try {
+        await snapshot.write(text);
+        return;
+      } catch (error) {
         if ((error as Error).name !== 'ConflictError' || attempt === ATTEMPTS) {
           throw error;
         }

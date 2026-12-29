@@ -14,12 +14,12 @@ export interface Config {
        */
       entityBucket?: string;
       /**
-       * Where thumbnails go. Nothing makes them yet. Defaults to `entityBucket`.
+       * Where thumbnails that workflows make go. Defaults to `entityBucket`.
        * @visibility backend
        */
       thumbnailBucket?: string;
       /**
-       * Where proxies go. Nothing makes them yet. Defaults to `entityBucket`.
+       * Where other files that workflows make go, such as proxies. Defaults to `entityBucket`.
        * @visibility backend
        */
       proxyBucket?: string;
