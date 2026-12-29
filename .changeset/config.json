@@ -85,6 +85,7 @@
       "@beverts312/backstage-plugin-places-react"
     ],
     [
+      "@beverts312/backstage-plugin-search-backend-module-security",
       "@beverts312/backstage-plugin-security",
       "@beverts312/backstage-plugin-security-backend",
       "@beverts312/backstage-plugin-security-common"

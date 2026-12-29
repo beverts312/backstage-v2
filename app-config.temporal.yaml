@@ -3,6 +3,8 @@
 # Opt in with `--config app-config.temporal.yaml`; see temporal/README.md.
 backend:
   auth:
+    # Replaces the list of any file before this one, so tokens for other scripts and
+    # scanners go here too; see plugins/security-backend/README.md.
     externalAccess:
       - type: static
         options:

@@ -52,6 +52,7 @@ export interface ListPoliciesOptions {
   states?: PolicyState[];
   /** Policies that can apply to such an entity. */
   target?: { kind?: PolicyTargetKind; type?: string; vendor?: string };
+  withDescription?: boolean;
   limit: number;
   offset: number;
 }
@@ -174,7 +175,9 @@ export class PolicyStore {
       .select('*');
     const policies = await this.withDetails(this.knex, rows);
     return {
-      items: policies.map(({ description, remediation, ...rest }) => rest),
+      items: policies.map(({ description, remediation, ...rest }) =>
+        options.withDescription ? { ...rest, description } : rest,
+      ),
       totalCount: Number(count),
     };
   }

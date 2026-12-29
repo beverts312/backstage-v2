@@ -1,0 +1,35 @@
+name: E2E Security
+
+on:
+  pull_request:
+    # The plugin, the workspace packages it needs and its fixtures. Keep this
+    # up to date when it gets another workspace dependency.
+    paths: &paths
+      - 'plugins/security/**'
+      - 'plugins/security-*/**'
+      - 'plugins/search-backend-module-security/**'
+      - 'plugins/permission-backend-module-app-policy/**'
+      - 'packages/dev-backend/src/seed/*ecurity*.ts'
+      - 'packages/dev-backend/examples/security-*.yaml'
+      - 'packages/dev-backend/examples/catalog.yaml'
+      - 'packages/dev-backend/examples/cloud-resources.yaml'
+      - 'packages/dev-backend/examples/org.yaml'
+      - '.github/workflows/e2e-security.yml'
+      - '.github/workflows/e2e.yml'
+      - '!**/*.md'
+  push:
+    branches: [main]
+    paths: *paths
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    uses: ./.github/workflows/e2e.yml
+    with:
+      plugin: security

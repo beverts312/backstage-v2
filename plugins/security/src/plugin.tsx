@@ -28,6 +28,7 @@ import {
   vulnerabilitiesRouteRef,
   vulnerabilityRouteRef,
 } from './routes';
+import { policySearchResultListItem, policySearchResultType } from './search';
 
 /** The Security API, backed by the Security backend. */
 export const securityApi = ApiBlueprint.make({
@@ -86,8 +87,8 @@ export const securityContent = EntityContentBlueprint.makeWithOverrides({
  * infrastructure do on security policies, and which CVEs they have. Its own pages
  * have an overview, all findings, CVEs and entities with filters, the policies,
  * which admins import and edit, the frameworks whose controls these support, and
- * the exemptions, which owners request and
- * admins decide about.
+ * the exemptions, which owners request and admins decide about. It also shows
+ * policies in search results.
  *
  * @public
  */
@@ -107,5 +108,12 @@ export const securityPlugin = createFrontendPlugin({
     exemptions: exemptionsRouteRef,
     entityContent: securityContentRouteRef,
   },
-  extensions: [securityApi, securityPage, postureCard, securityContent],
+  extensions: [
+    securityApi,
+    securityPage,
+    postureCard,
+    securityContent,
+    policySearchResultListItem,
+    policySearchResultType,
+  ],
 });

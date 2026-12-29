@@ -145,6 +145,14 @@ export const spec = {
             },
           },
           {
+            name: 'withDescription',
+            in: 'query',
+            description: 'Also give the `description` of each policy.',
+            schema: {
+              type: 'boolean',
+            },
+          },
+          {
             name: 'limit',
             in: 'query',
             schema: {
@@ -1657,7 +1665,8 @@ export const spec = {
       },
       PolicySummary: {
         type: 'object',
-        description: 'A policy without its long texts.',
+        description:
+          'A policy without its long texts, except for the description if that was asked for.',
         additionalProperties: false,
         required: [
           'id',
@@ -1682,6 +1691,10 @@ export const spec = {
           },
           category: {
             type: 'string',
+          },
+          description: {
+            type: 'string',
+            description: 'Only with `withDescription`. Markdown.',
           },
           severity: {
             $ref: '#/components/schemas/PolicySeverity',

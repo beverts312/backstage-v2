@@ -60,6 +60,7 @@
     "@beverts312/backstage-plugin-scaffolder-backend-module-temporal": "workspace:^",
     "@beverts312/backstage-plugin-search-backend-module-glossary": "workspace:^",
     "@beverts312/backstage-plugin-search-backend-module-pages": "workspace:^",
+    "@beverts312/backstage-plugin-search-backend-module-security": "workspace:^",
     "@beverts312/backstage-plugin-security-backend": "workspace:^",
     "@beverts312/backstage-plugin-security-common": "workspace:^",
     "@beverts312/backstage-plugin-temporal-backend": "workspace:^",

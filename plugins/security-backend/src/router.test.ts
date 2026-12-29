@@ -241,6 +241,15 @@ describe('policy routes', () => {
       'critical',
       'low',
     ]);
+
+    // As the search backend does.
+    const described = await client.listPolicies(
+      { query: { withDescription: true } },
+      { token: mockCredentials.service.token() },
+    );
+    for (const item of (await described.json()).items) {
+      expect(item.description).toBe(content.description);
+    }
   });
 
   describe('permissions', () => {

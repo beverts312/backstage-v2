@@ -65,10 +65,12 @@ yarn start
   applications and infrastructure in the catalog, in an overview and on a tab of
   their entity pages. Each CVE has a page with where you are affected. Frameworks show how
   their controls do. Members of `security.admins` edit policies and frameworks, or
-  import them from a file. Owners request exemptions, and the admins decide about them. In
-  progress: results are added through the API. See
-  [plugins/security](plugins/security/README.md) and
-  [plugins/security-backend](plugins/security-backend/README.md).
+  import them from a file. Owners request exemptions, and the admins decide about them.
+  Scanners and CI jobs report what they find through the API. See
+  [plugins/security](plugins/security/README.md), which has a guide from making a
+  token to a finding on an entity page,
+  [plugins/security-backend](plugins/security-backend/README.md) and
+  [plugins/search-backend-module-security](plugins/search-backend-module-security/README.md).
 - **Sensors**: temperature, humidity, light and motion in the rooms of a place. In
   progress: there is an API, but no vendor or page yet. See
   [plugins/sensors-backend](plugins/sensors-backend/README.md) and
@@ -124,7 +126,7 @@ The plugins are published to npm and versioned separately from the app:
 | Company Calendar       | `@beverts312/backstage-plugin-calendar`, `@beverts312/backstage-plugin-calendar-backend`, `@beverts312/backstage-plugin-calendar-common`                                                                                                                                                                      |
 | Cloud Storage          | `@beverts312/backstage-plugin-gcs-backend`, `@beverts312/backstage-plugin-gcs-node`                                                                                                                                                                                                                           |
 | Amazon S3              | `@beverts312/backstage-plugin-s3-backend`, `@beverts312/backstage-plugin-s3-node`                                                                                                                                                                                                                             |
-| Security               | `@beverts312/backstage-plugin-security`, `@beverts312/backstage-plugin-security-backend`, `@beverts312/backstage-plugin-security-common`                                                                                                                                                                      |
+| Security               | `@beverts312/backstage-plugin-security`, `@beverts312/backstage-plugin-security-backend`, `@beverts312/backstage-plugin-security-common`, `@beverts312/backstage-plugin-search-backend-module-security`                                                                                                       |
 | Temporal               | `@beverts312/backstage-plugin-temporal`, `@beverts312/backstage-plugin-temporal-backend`, `@beverts312/backstage-plugin-temporal-common`, `@beverts312/backstage-plugin-temporal-node`, `@beverts312/backstage-plugin-scaffolder-backend-module-temporal`, `@beverts312/backstage-plugin-scaffolder-temporal` |
 | RSS Feeds              | `@beverts312/backstage-plugin-rss`, `@beverts312/backstage-plugin-rss-backend`, `@beverts312/backstage-plugin-rss-common`                                                                                                                                                                                     |
 | Philips Hue            | `@beverts312/backstage-plugin-hue`, `@beverts312/backstage-plugin-hue-backend`, `@beverts312/backstage-plugin-hue-common`, `@beverts312/backstage-plugin-hue-node`, `@beverts312/backstage-plugin-catalog-backend-module-hue`                                                                                 |

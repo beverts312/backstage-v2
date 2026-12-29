@@ -12,6 +12,10 @@ Shared contract for the Security plugin.
   `policyAcceptsResults` says whether a state takes results.
 - **Reports**: `reportSchema` validates them, so a scanner can check its own
   before it sends them.
+- **Frameworks**: `frameworkContentSchema` validates them, and `controlStatus`
+  decides the status of a control.
+- **Import**: `bundlePolicySchema` and `bundleFrameworkSchema` validate what is in
+  a file.
 - **Exemptions**: `exemptionRequestSchema` and `exemptionCommentSchema` validate
   requests and decisions.
 - **Compliance**: `policyAppliesTo`, `policyStatus` and `complianceOf` are the

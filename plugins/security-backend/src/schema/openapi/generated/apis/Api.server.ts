@@ -186,6 +186,7 @@ export type ListPolicies = {
     targetKind?: PolicyTargetKind;
     targetType?: string;
     targetVendor?: string;
+    withDescription?: boolean;
     limit?: number;
     offset?: number;
   };

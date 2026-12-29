@@ -3,13 +3,18 @@
 The backend of the Security plugin, which tracks security policies, findings and
 CVEs for the applications and infrastructure in the catalog.
 
-It is at its start (see
-[the epic](https://github.com/beverts312/backstage-v2/issues/278)). It has the
-permissions, and APIs for the policy library, for scanners and CI jobs to report
-what they find, to read how entities and applications do, and for exemptions.
-[`security`](../security/README.md) has the pages.
+It has the policy library with frameworks, takes the reports of scanners and CI
+jobs, decides whether entities and applications are compliant, and keeps
+exemptions. It doesn't scan anything itself.
+[`security`](../security/README.md) has the pages, and a guide to
+[your first finding](../security/README.md#your-first-finding).
 
 ## Installation
+
+```bash
+# From your root directory
+yarn --cwd packages/backend add @beverts312/backstage-plugin-security-backend
+```
 
 ```ts
 // packages/backend/src/index.ts
@@ -66,24 +71,43 @@ backend:
             permission: security.report.create
 ```
 
-If several config files have `externalAccess`, the last one **replaces** the
-others, so put all tokens in the same file.
+**Put all tokens in the same config file.** Backstage doesn't merge lists: if
+several files have `externalAccess`, the last one replaces the others, and their
+tokens stop working. In this repository, `app-config.temporal.yaml` has the token
+of the Temporal worker. If you load that file, add the scanner's token to the
+list there, and don't put one in `app-config.yaml` or
+`local/app-config.local.yaml`.
+
+A few things to know:
+
+- **Make a long random token** for each scanner, and keep it as a secret:
+
+  ```bash
+  node -p 'require("crypto").randomBytes(24).toString("base64")'
+  ```
+
+- **The `subject` is the source of the results**, so give each scanner its own,
+  without spaces. After a new token with the same subject, it goes on where it was. A new subject is
+  a new source: the findings of the old one stay open until it reports again.
+- **It can't read anything**, but it can report about every entity. Whoever has it
+  can resolve the findings of its own source, and add false ones.
+- **To replace one**, change it in the config and restart the backend.
 
 ## Policies
 
 A policy says what is required, why, how to fix it, how severe a failure is and
 which entities it applies to. The routes are under `/api/security`:
 
-| Route                          | Does                                                                                       |
-| ------------------------------ | ------------------------------------------------------------------------------------------ |
-| `GET /policies`                | lists policies, by `q`, `category`, `severity`, `state` and target, without the long texts |
-| `POST /policies`               | creates a policy, as a draft                                                               |
-| `POST /policies/import`        | creates and updates many from a file, see [below](#importing-policies-and-frameworks)      |
-| `GET /policy-categories`       | lists the categories that policies have                                                    |
-| `GET /policies/{id}`           | gets a policy                                                                              |
-| `PUT /policies/{id}`           | replaces its content                                                                       |
-| `POST /policies/{id}/state`    | enables, disables, retires or brings it back                                               |
-| `GET /policies/{id}/revisions` | lists what it was after each change, who made it and why                                   |
+| Route                          | Does                                                                                                                                     |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /policies`                | lists policies, by `q`, `category`, `severity`, `state` and target, without the long texts. `withDescription=true` adds the descriptions |
+| `POST /policies`               | creates a policy, as a draft                                                                                                             |
+| `POST /policies/import`        | creates and updates many from a file, see [below](#importing-policies-and-frameworks)                                                    |
+| `GET /policy-categories`       | lists the categories that policies have                                                                                                  |
+| `GET /policies/{id}`           | gets a policy                                                                                                                            |
+| `PUT /policies/{id}`           | replaces its content                                                                                                                     |
+| `POST /policies/{id}/state`    | enables, disables, retires or brings it back                                                                                             |
+| `GET /policies/{id}/revisions` | lists what it was after each change, who made it and why                                                                                 |
 
 `DefaultApiClient` in `@beverts312/backstage-plugin-security-common` has a method
 for each.
@@ -266,6 +290,86 @@ scans**, such as line numbers, and put that in the `message`.
 
 A vulnerability with a CVE and a GHSA ID is one vulnerability, once any report has
 one as the alias of the other.
+
+### From GitHub Actions
+
+This workflow reports the known vulnerabilities of a repository's npm packages, on
+each push and once a day. It needs a `catalog-info.yaml` with
+`github.com/project-slug`, and a Backstage that GitHub's runners can reach. Save the
+token as the secret `SECURITY_SCANNER_TOKEN`, and the URL as the variable
+`BACKSTAGE_URL`:
+
+```yaml
+# .github/workflows/report-vulnerabilities.yml
+name: Report vulnerabilities
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 4 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Fails if it finds something, so the next step looks at the output instead.
+      - name: Scan
+        run: npm audit --json > audit.json || true
+
+      - name: Make the report
+        run: |
+          jq --arg repo "$GITHUB_REPOSITORY" --arg commit "$GITHUB_SHA" '
+            {
+              target: { githubRepo: $repo },
+              scope: "npm",
+              commit: $commit,
+              completedAt: (now | todate)
+            } +
+            if .vulnerabilities then {
+              status: "succeeded",
+              vulnerabilities: [
+                .vulnerabilities[].via[] | objects | {
+                  id: (.url | split("/") | last),
+                  severity: ({ moderate: "medium", info: "low" }[.severity] // .severity),
+                  summary: .title,
+                  links: [.url],
+                  package: .name
+                }
+              ] | unique
+            } else {
+              status: "failed",
+              error: (.error.summary // .message // "npm audit failed")
+            } end
+          ' audit.json > report.json
+
+      - name: Send it
+        env:
+          BACKSTAGE_URL: ${{ vars.BACKSTAGE_URL }}
+          TOKEN: ${{ secrets.SECURITY_SCANNER_TOKEN }}
+        run: |
+          curl --fail-with-body --retry 3 "$BACKSTAGE_URL/api/security/reports" \
+            -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/json' \
+            --data-binary @report.json
+```
+
+- **Report a scan that failed as `failed`.** With an empty list, everything that was
+  found before would be resolved.
+- **Report the default branch only.** Otherwise the findings change with every
+  branch.
+- **In a monorepo** with several components, use a `target` with an `entityRef` and
+  a report for each.
+- Policies work the same way, with `policies` in the report: for example
+  `{ "id": "ACME_REPO_01", "result": "pass" }` after a step that checks it.
+- Pull requests from forks don't get the secret, so don't report from them.
+
+### Old results
 
 Old reports and resolved findings are deleted once a day. These are the defaults:
 

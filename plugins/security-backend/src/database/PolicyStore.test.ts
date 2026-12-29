@@ -327,6 +327,14 @@ describe('PolicyStore', () => {
       expect(page.items.map(policy => policy.id)).toEqual(['Bucket_Public']);
       expect(page.items[0]).not.toHaveProperty('description');
       expect(page.items[0].targets).toHaveLength(2);
+
+      const [first] = (
+        await store.listPolicies({ limit: 1, offset: 0, withDescription: true })
+      ).items;
+      expect(first.description).toBe(
+        (await store.getPolicy(first.id))!.description,
+      );
+      expect(first).not.toHaveProperty('remediation');
     });
   });
 });
