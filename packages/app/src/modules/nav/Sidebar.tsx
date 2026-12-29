@@ -15,6 +15,8 @@ import SearchIcon from '@material-ui/icons/Search';
 import { SidebarSearchModal } from '@backstage/plugin-search';
 import { UserSettingsSignInAvatar } from '@backstage/plugin-user-settings';
 import { NotificationsSidebarItem } from '@backstage/plugin-notifications';
+import { RequirePermission } from '@backstage/plugin-permission-react';
+import { contactsContactWritePermission } from '@beverts312/backstage-plugin-contacts-common';
 
 export const SidebarContent = NavContentBlueprint.make({
   params: {
@@ -48,6 +50,13 @@ export const SidebarContent = NavContentBlueprint.make({
                 {nav.take('page:rss')}
                 {nav.take('page:pages')}
               </CollapsibleSidebarSection>
+              {/* For others it could be empty, or say that there are contacts. */}
+              <RequirePermission
+                permission={contactsContactWritePermission}
+                errorPage={<></>}
+              >
+                {nav.take('page:contacts')}
+              </RequirePermission>
               {nav.rest({ sortBy: 'title' })}
             </SidebarScrollWrapper>
           </SidebarGroup>

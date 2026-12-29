@@ -10,7 +10,10 @@ import {
   entityRouteRef,
 } from '@backstage/plugin-catalog-react';
 import { catalogApiMock } from '@backstage/plugin-catalog-react/testUtils';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
+import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { screen, waitFor, within } from '@testing-library/react';
+import { SWRConfig } from 'swr';
 import { DetailsCard } from './DetailsCard';
 import { ProfilesCard } from './ProfilesCard';
 import { RelationshipsCard } from './RelationshipsCard';
@@ -43,13 +46,23 @@ async function render(
   Card: ComponentType,
   entity: Entity,
   catalog: Partial<typeof catalogApiRef.T> = catalogApiMock(),
+  permission: object = {
+    authorize: async () => ({ result: AuthorizeResult.ALLOW }),
+  },
 ) {
   return renderInTestApp(
-    <TestApiProvider apis={[[catalogApiRef, catalog as any]]}>
-      <EntityProvider entity={entity}>
-        <Card />
-      </EntityProvider>
-    </TestApiProvider>,
+    <SWRConfig value={{ provider: () => new Map() }}>
+      <TestApiProvider
+        apis={[
+          [catalogApiRef, catalog as any],
+          [permissionApiRef, permission as any],
+        ]}
+      >
+        <EntityProvider entity={entity}>
+          <Card />
+        </EntityProvider>
+      </TestApiProvider>
+    </SWRConfig>,
     { mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef } },
   );
 }
@@ -112,17 +125,26 @@ describe('DetailsCard for contacts', () => {
   const profile = { displayName: 'Jane', email: 'jane@example.com' };
   const annotations = { 'backstage.io/edit-url': 'https://git.example/jane' };
 
-  it('has their email address and an edit link', async () => {
+  it('has their email address, and a button for those who may edit', async () => {
     const jane = user('contacts/jane', { spec: { profile } });
     jane.metadata.annotations = annotations;
     await render(DetailsCard, jane);
     expect(
       screen.getByRole('link', { name: 'jane@example.com' }),
     ).toHaveAttribute('href', 'mailto:jane@example.com');
-    expect(screen.getByRole('link', { name: 'Edit details' })).toHaveAttribute(
-      'href',
-      'https://git.example/jane',
-    );
+    expect(
+      await screen.findByRole('button', { name: 'Edit contact' }),
+    ).toBeInTheDocument();
+  });
+
+  it('has no way to edit for readers', async () => {
+    const jane = user('contacts/jane', { spec: { profile } });
+    jane.metadata.annotations = annotations;
+    const authorize = jest.fn(async () => ({ result: AuthorizeResult.DENY }));
+    await render(DetailsCard, jane, undefined, { authorize });
+    await waitFor(() => expect(authorize).toHaveBeenCalled());
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 
   it('says so if there is nothing yet', async () => {

@@ -10,8 +10,9 @@ import { readFile } from 'fs/promises';
  * Serves a fake GitHub from the backend itself, at `/fixtures/github`, so
  * plugins can open pull requests without a token or a real repo. It is the
  * only GitHub in the dev app config, under `integrations.github`, and has a
- * catalog repo with examples/catalog-repo.yaml and
- * examples/ubiquiti-associations.yaml in it.
+ * catalog repo with examples/catalog-repo.yaml,
+ * examples/ubiquiti-associations.yaml and a file for each of
+ * examples/contacts.yaml in it.
  */
 export const githubFixturesPlugin = createBackendPlugin({
   pluginId: 'github-fixtures',
@@ -24,8 +25,16 @@ export const githubFixturesPlugin = createBackendPlugin({
       async init({ config, rootHttpRouter }) {
         const example = (name: string) =>
           readFile(resolvePackagePath('dev-backend', 'examples', name), 'utf8');
+        const contacts = (await example('contacts.yaml'))
+          .split(/^---$/m)
+          .slice(1)
+          .map(content => [
+            `contacts/${content.match(/^ {2}name: (.+)$/m)![1]}.yaml`,
+            content.trimStart(),
+          ]);
         const github = new FakeGithub(
           {
+            ...Object.fromEntries(contacts),
             'entities/home.yaml': await example('catalog-repo.yaml'),
             'ubiquiti-associations/home-default.yaml': await example(
               'ubiquiti-associations.yaml',

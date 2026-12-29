@@ -58,6 +58,7 @@ backend.add(
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-contacts'),
 );
+backend.add(import('@beverts312/backstage-plugin-contacts-backend'));
 
 // Adds media assets (the MediaAsset kind); see plugins/catalog-backend-module-media
 backend.add(

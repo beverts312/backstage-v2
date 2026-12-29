@@ -1,0 +1,305 @@
+openapi: 3.0.3
+info:
+  title: contacts
+  version: '1'
+  description: >-
+    The contacts plugin API: add, change and delete contacts in the catalog repo.
+  license:
+    name: UNLICENSED
+servers:
+  - url: /
+tags:
+  - name: Contacts
+paths:
+  /health:
+    get:
+      operationId: GetHealth
+      summary: Liveness check. Does not require authentication.
+      security: []
+      responses:
+        '200':
+          description: The plugin is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+  /contacts:
+    post:
+      operationId: CreateContact
+      tags: [Contacts]
+      summary: Add a contact.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateContactRequest'
+      responses:
+        '201':
+          description: The contact was committed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactChange'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /contacts/{name}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        description: The `metadata.name` of a contact.
+        schema:
+          type: string
+          maxLength: 63
+    get:
+      operationId: GetContact
+      tags: [Contacts]
+      summary: >-
+        Get a contact to change it, as it is in the catalog repo. The catalog may
+        still have an older one. Needs the permission to change contacts.
+      responses:
+        '200':
+          description: The contact.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+    put:
+      operationId: UpdateContact
+      tags: [Contacts]
+      summary: >-
+        Change a contact. What isn't in the request, such as comments and other
+        fields, stays as it is.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateContactRequest'
+      responses:
+        '200':
+          description: The change was committed, or there was nothing to change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactChange'
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+    delete:
+      operationId: DeleteContact
+      tags: [Contacts]
+      summary: Delete a contact.
+      parameters:
+        - name: version
+          in: query
+          required: true
+          description: The `version` of the contact that was seen.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The change was committed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactChange'
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+components:
+  responses:
+    ErrorResponse:
+      description: An error response from the backend.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [error, request, response]
+      properties:
+        error:
+          type: object
+          required: [name, message]
+          properties:
+            name:
+              type: string
+            message:
+              type: string
+            stack:
+              type: string
+            code:
+              type: string
+        request:
+          type: object
+          required: [method, url]
+          properties:
+            method:
+              type: string
+            url:
+              type: string
+        response:
+          type: object
+          required: [statusCode]
+          properties:
+            statusCode:
+              type: number
+    ContactPhone:
+      type: object
+      additionalProperties: false
+      required: [number]
+      properties:
+        label:
+          type: string
+          maxLength: 200
+        number:
+          type: string
+          maxLength: 200
+    ContactDetails:
+      type: object
+      additionalProperties: false
+      required: [phones, usernames]
+      properties:
+        birthday:
+          type: string
+          maxLength: 10
+          description: As `1990-06-14`, or `06-14`.
+        location:
+          type: string
+          maxLength: 500
+        company:
+          type: string
+          maxLength: 500
+        title:
+          type: string
+          maxLength: 500
+        phones:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/ContactPhone'
+        usernames:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            maxLength: 200
+    ContactProfile:
+      type: object
+      additionalProperties: false
+      required: [title, url]
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        url:
+          type: string
+          maxLength: 2000
+    ContactRelationship:
+      type: object
+      additionalProperties: false
+      required: [type, target]
+      properties:
+        type:
+          type: string
+          enum:
+            - spouse
+            - partner
+            - parent
+            - child
+            - sibling
+            - friend
+            - colleague
+            - other
+        target:
+          type: string
+          maxLength: 300
+          description: The ref of a user.
+        label:
+          type: string
+          maxLength: 200
+    ContactFields:
+      type: object
+      additionalProperties: false
+      required: [displayName, details, profiles, relationships]
+      properties:
+        displayName:
+          type: string
+          maxLength: 500
+        email:
+          type: string
+          maxLength: 500
+        details:
+          $ref: '#/components/schemas/ContactDetails'
+        profiles:
+          type: array
+          maxItems: 100
+          description: 'The links with `type: social`.'
+          items:
+            $ref: '#/components/schemas/ContactProfile'
+        relationships:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/ContactRelationship'
+    Contact:
+      type: object
+      additionalProperties: false
+      required: [name, version, fields, url]
+      properties:
+        name:
+          type: string
+        version:
+          type: string
+          description: Changes when the file does. Send it back with a change.
+        fields:
+          $ref: '#/components/schemas/ContactFields'
+        url:
+          type: string
+          description: The file on GitHub.
+    CreateContactRequest:
+      type: object
+      additionalProperties: false
+      required: [name, fields]
+      properties:
+        name:
+          type: string
+          maxLength: 63
+          description: The `metadata.name`, and the name of the file.
+        fields:
+          $ref: '#/components/schemas/ContactFields'
+    UpdateContactRequest:
+      type: object
+      additionalProperties: false
+      required: [version, fields]
+      properties:
+        version:
+          type: string
+          description: >-
+            The `version` of the contact that was changed. If it has another one
+            by now, this is a conflict.
+        fields:
+          $ref: '#/components/schemas/ContactFields'
+    ContactChange:
+      type: object
+      additionalProperties: false
+      required: [entityRef]
+      properties:
+        entityRef:
+          type: string
+        commitUrl:
+          type: string
+          description: Missing if there was nothing to change.

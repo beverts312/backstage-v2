@@ -293,6 +293,10 @@ contacts:
   readers: []
   # Users and groups who may also change them.
   admins: [group:default/admins]
+  # Where they are changed, with commits to its main branch. They are in the folder
+  # `contacts`, which is one of `catalog.locations`.
+  catalogRepo:
+    url: https://github.com/beverts312/catalog
 govee:
   # Users and groups who may control Govee lights.
   admins: [group:default/admins]

@@ -29,6 +29,7 @@
     "pluginId": "contacts",
     "pluginPackages": [
       "@beverts312/backstage-plugin-contacts",
+      "@beverts312/backstage-plugin-contacts-backend",
       "@beverts312/backstage-plugin-contacts-common"
     ]
   },
@@ -44,15 +45,19 @@
   },
   "dependencies": {
     "@backstage/catalog-model": "^1.10.3",
+    "@backstage/core-components": "^0.18.16",
+    "@backstage/errors": "^1.4.0",
     "@backstage/frontend-plugin-api": "^1.0.0",
     "@backstage/plugin-catalog-react": "^4.0.0",
+    "@backstage/plugin-permission-react": "^0.5.7",
     "@backstage/ui": "^0.20.0",
     "@beverts312/backstage-plugin-contacts-common": "workspace:^",
     "@remixicon/react": "^4.6.0",
     "react-use": "^17.6.1"
   },
   "peerDependencies": {
-    "react": "^18.0.0"
+    "react": "^18.0.0",
+    "react-router-dom": "^6.30.2"
   },
   "devDependencies": {
     "@backstage/cli": "^0.36.8",
@@ -62,10 +67,14 @@
     "@backstage/plugin-catalog": "^2.1.0",
     "@backstage/plugin-catalog-graph": "^0.6.10",
     "@backstage/plugin-org": "^0.8.1",
+    "@backstage/plugin-permission-common": "^0.9.13",
     "@testing-library/dom": "^10.0.0",
     "@testing-library/jest-dom": "^6.0.0",
     "@testing-library/react": "^16.0.0",
-    "react": "^18.0.0"
+    "@testing-library/user-event": "^14.0.0",
+    "react": "^18.0.0",
+    "react-router-dom": "^6.30.2",
+    "swr": "^2.0.0"
   },
   "files": [
     "dist"
