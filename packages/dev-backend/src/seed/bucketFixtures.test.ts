@@ -33,7 +33,11 @@ describe('bucket fixtures', () => {
           factory: () => scheduler,
         }),
         mockServices.rootConfig.factory({
-          data: { gcs, catalog: { providers: catalog.providers } },
+          data: {
+            backend: { baseUrl: 'http://localhost:7007' },
+            gcs,
+            catalog: { providers: catalog.providers },
+          },
         }),
       ],
     });

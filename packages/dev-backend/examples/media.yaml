@@ -1,0 +1,288 @@
+# Media assets for the media plugins, with made-up files in examples/media. See
+# "Example media" in the README for who may do what with them.
+---
+# A proxy in a folder and the original in S3, with captions.
+apiVersion: media.beverts312.io/v1alpha1
+kind: MediaAsset
+metadata:
+  name: fractal-zoom
+  title: Fractal zoom
+  description: A zoom into the Mandelbrot set, with captions.
+  tags: [generated, maths]
+spec:
+  type: video
+  owner: group:default/sre
+  system: developer-portal
+  capturedAt: '2026-03-14'
+  duration: 12
+  files:
+    - role: original
+      store: s3
+      path: fractal-zoom/original.mp4
+      mimeType: video/mp4
+      size: 635787
+      width: 960
+      height: 540
+      codec: h264
+    - role: proxy
+      label: 360p
+      store: nas
+      path: fractal-zoom/proxy.webm
+      mimeType: video/webm
+      size: 445062
+      width: 640
+      height: 360
+      codec: vp9
+    - role: thumbnail
+      store: nas
+      path: fractal-zoom/thumb.jpg
+      mimeType: image/jpeg
+      size: 15565
+      width: 640
+      height: 360
+    - role: captions
+      label: English
+      store: nas
+      path: fractal-zoom/en.vtt
+      mimeType: text/vtt
+      size: 165
+---
+# All in Cloud Storage.
+apiVersion: media.beverts312.io/v1alpha1
+kind: MediaAsset
+metadata:
+  name: game-of-life
+  title: Game of Life
+  description: Cells that live and die by simple rules.
+  tags: [generated, maths]
+spec:
+  type: video
+  owner: group:default/platform
+  capturedAt: '2026-05-02T18:30:00Z'
+  duration: 10
+  files:
+    - role: original
+      store: gcs
+      path: game-of-life/life.webm
+      mimeType: video/webm
+      size: 349686
+      width: 640
+      height: 360
+      codec: vp9
+    - role: thumbnail
+      store: gcs
+      path: game-of-life/thumb.jpg
+      mimeType: image/jpeg
+      size: 26628
+      width: 640
+      height: 360
+---
+# Audio with a cover.
+apiVersion: media.beverts312.io/v1alpha1
+kind: MediaAsset
+metadata:
+  name: chimes
+  title: Chimes
+  description: Four notes, over and over.
+  tags: [generated, sound]
+spec:
+  type: audio
+  owner: group:default/platform
+  capturedAt: '2026-01-20'
+  duration: 16
+  files:
+    - role: original
+      store: s3
+      path: chimes/chimes.mp3
+      mimeType: audio/mpeg
+      size: 128566
+    - role: thumbnail
+      store: s3
+      path: chimes/cover.jpg
+      mimeType: image/jpeg
+      size: 4224
+      width: 480
+      height: 480
+---
+# An image.
+apiVersion: media.beverts312.io/v1alpha1
+kind: MediaAsset
+metadata:
+  name: sunset
+  title: Sunset
+  description: Two colours that meet.
+  tags: [generated]
+spec:
+  type: image
+  owner: group:default/sre
+  capturedAt: '2026-07-04'
+  files:
+    - role: original
+      store: nas
+      path: gradient/sunset.jpg
+      mimeType: image/jpeg
+      size: 33635
+      width: 1600
+      height: 1000
+    - role: thumbnail
+      store: nas
+      path: gradient/thumb.jpg
+      mimeType: image/jpeg
+      size: 6826
+      width: 640
+      height: 400
+---
+# Restricted. Alice owns it through her group, and Bob may not see it.
+apiVersion: media.beverts312.io/v1alpha1
+kind: MediaAsset
+metadata:
+  name: planning-session
+  title: Planning session
+  description: Only for the SRE team.
+  tags: [restricted]
+spec:
+  type: video
+  owner: group:default/sre
+  capturedAt: '2026-09-01'
+  duration: 5
+  access:
+    readers: [group:default/sre]
+  files:
+    - role: original
+      store: s3
+      path: private/session.webm
+      mimeType: video/webm
+      size: 3898
+      width: 640
+      height: 360
+---
+# Restricted. Alice may edit it, and Bob may not see it.
+apiVersion: media.beverts312.io/v1alpha1
+kind: MediaAsset
+metadata:
+  name: launch-jingle
+  title: Launch jingle
+  description: Alice may edit it.
+  tags: [restricted, sound]
+spec:
+  type: audio
+  owner: group:default/platform
+  duration: 4
+  access:
+    readers: [group:default/platform]
+    editors: [user:default/alice]
+  files:
+    - role: original
+      store: s3
+      path: private/jingle.mp3
+      mimeType: audio/mpeg
+      size: 24521
+---
+# Restricted. Alice may only view it, and Bob may not see it.
+apiVersion: media.beverts312.io/v1alpha1
+kind: MediaAsset
+metadata:
+  name: launch-poster
+  title: Launch poster
+  description: Alice may only view it.
+  tags: [restricted]
+spec:
+  type: image
+  owner: group:default/platform
+  access:
+    readers: [group:default/sre]
+  files:
+    - role: original
+      store: s3
+      path: private/poster.jpg
+      mimeType: image/jpeg
+      size: 57196
+      width: 960
+      height: 640
+---
+# Restricted. Only Bob may see it, and media admins.
+apiVersion: media.beverts312.io/v1alpha1
+kind: MediaAsset
+metadata:
+  name: bobs-demo
+  title: Bob's demo
+  description: Only for Bob.
+  tags: [restricted]
+spec:
+  type: video
+  owner: user:default/bob
+  capturedAt: '2026-10-31'
+  duration: 5
+  access:
+    readers: [user:default/bob]
+  files:
+    - role: original
+      store: s3
+      path: private/session.webm
+      mimeType: video/webm
+      size: 3898
+      width: 640
+      height: 360
+---
+# Broken. The file isn't in the store.
+apiVersion: media.beverts312.io/v1alpha1
+kind: MediaAsset
+metadata:
+  name: lost-tape
+  title: Lost tape
+  description: Its file isn't in the store.
+  tags: [broken]
+spec:
+  type: video
+  owner: group:default/sre
+  files:
+    - role: original
+      store: s3
+      path: broken/lost.webm
+      mimeType: video/webm
+---
+# Broken. Neither the video nor the thumbnail is what it says.
+apiVersion: media.beverts312.io/v1alpha1
+kind: MediaAsset
+metadata:
+  name: corrupt-video
+  title: Corrupt video
+  description: Neither its video nor its thumbnail can be read.
+  tags: [broken]
+spec:
+  type: video
+  owner: group:default/sre
+  files:
+    - role: proxy
+      store: nas
+      path: broken/corrupt.webm
+      mimeType: video/webm
+      size: 21
+    - role: thumbnail
+      store: nas
+      path: broken/corrupt.jpg
+      mimeType: image/jpeg
+      size: 22
+---
+# A format that no browser plays, to download.
+apiVersion: media.beverts312.io/v1alpha1
+kind: MediaAsset
+metadata:
+  name: old-tape
+  title: Old tape
+  description: In a format for video editing, which browsers don't play.
+  tags: [broken]
+spec:
+  type: video
+  owner: group:default/platform
+  capturedAt: '1999-12-31'
+  duration: 0.4
+  files:
+    - role: original
+      store: nas
+      path: broken/tape.mxf
+      mimeType: video/mxf
+      size: 28217
+      width: 720
+      height: 576
+      codec: mpeg2video

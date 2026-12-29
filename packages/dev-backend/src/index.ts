@@ -3,14 +3,18 @@
  * runs the real catalog, permission policy, search, scaffolder, signals,
  * glossary, calendar, pages and rss plugins, and a fake Hue bridge, Govee and
  * Nest accounts, UniFi console, GitHub, sensors and
- * Cloud Storage bucket, but signs in with mock tokens, so any user in
+ * buckets, but signs in with mock tokens, so any user in
  * examples/org.yaml can be used without an identity provider. See the README. Never deploy it.
  */
 
 import { createBackend } from '@backstage/backend-defaults';
+import { resolvePackagePath } from '@backstage/backend-plugin-api';
 import { mockServices } from '@backstage/backend-test-utils';
 import { devHttpAuthServiceFactory } from './httpAuth';
-import { bucketFixturesServiceFactory } from './seed/bucketFixtures';
+import {
+  bucketFixturesServiceFactory,
+  s3FixturesServiceFactory,
+} from './seed/bucketFixtures';
 import { calendarSeedModule } from './seed/seedCalendar';
 import { githubFixturesPlugin } from './seed/githubFixtures';
 import { goveeFixturesPlugin } from './seed/goveeFixtures';
@@ -23,6 +27,12 @@ import { pagesSeedModule } from './seed/seedPages';
 import { securitySeedModule } from './seed/seedSecurity';
 import { unifiFixturesPlugin } from './seed/unifiFixtures';
 import { catalogUserInfoServiceFactory } from './userInfo';
+
+// For app-config.yaml, which is read when the backend starts.
+process.env.DEV_BACKEND_MEDIA_ROOT = resolvePackagePath(
+  'dev-backend',
+  'examples/media/nas',
+);
 
 const backend = createBackend();
 
@@ -49,6 +59,7 @@ backend.add(import('@beverts312/backstage-plugin-media-backend'));
 
 backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-gcs'));
 backend.add(bucketFixturesServiceFactory);
+backend.add(s3FixturesServiceFactory);
 
 backend.add(
   import('@backstage/plugin-catalog-backend-module-scaffolder-entity-model'),

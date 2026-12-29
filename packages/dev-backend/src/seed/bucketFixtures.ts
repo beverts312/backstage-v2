@@ -9,21 +9,32 @@ import {
   GcsService,
   gcsServiceRef,
 } from '@beverts312/backstage-plugin-gcs-node';
+import {
+  createInMemoryS3Service,
+  S3Bucket,
+  s3ServiceRef,
+} from '@beverts312/backstage-plugin-s3-node';
 import express from 'express';
 import Router from 'express-promise-router';
 import { readdir, readFile } from 'fs/promises';
 import path from 'path';
+import { withSignedUrls } from './signedUrls';
 
-/** The bucket in the dev app config, under `gcs.buckets`. */
-const EXAMPLE_BUCKET = 'example-catalog';
+/** Media assets say what type their files have. */
+const ANY_TYPE = 'application/octet-stream';
 
-async function putExamples(bucket: GcsBucket) {
-  const root = resolvePackagePath('dev-backend', 'examples/bucket');
+/** Puts the files of a folder in `examples` in a bucket. */
+async function putExamples(
+  bucket: GcsBucket | S3Bucket,
+  folder: string,
+  contentType: string,
+) {
+  const root = resolvePackagePath('dev-backend', 'examples', folder);
   const entries = await readdir(root, { recursive: true, withFileTypes: true });
   for (const entry of entries.filter(e => e.isFile())) {
     const file = path.join(entry.parentPath, entry.name);
     const key = path.relative(root, file).split(path.sep).join('/');
-    await bucket.put(key, await readFile(file), { contentType: 'text/yaml' });
+    await bucket.put(key, await readFile(file), { contentType });
   }
 }
 
@@ -65,8 +76,8 @@ export function createBucketFixturesRouter(gcs: GcsService): express.Router {
 
 /**
  * Keeps the buckets of `gcs.buckets` in memory, so nothing here can reach
- * Google Cloud. One has the files in examples/bucket. They can be changed at
- * `/fixtures/gcs`, until the backend starts again.
+ * Google Cloud. They have the files in examples/bucket and examples/media/gcs, and
+ * can be changed at `/fixtures/gcs`, until the backend starts again.
  */
 export const bucketFixturesServiceFactory = createServiceFactory({
   service: gcsServiceRef,
@@ -76,8 +87,36 @@ export const bucketFixturesServiceFactory = createServiceFactory({
   },
   async factory({ config, rootHttpRouter }) {
     const gcs = createInMemoryGcsService({ config });
-    await putExamples(gcs.bucket(EXAMPLE_BUCKET));
+    await putExamples(gcs.bucket('example-catalog'), 'bucket', 'text/yaml');
+    await putExamples(gcs.bucket('example-media'), 'media/gcs', ANY_TYPE);
     rootHttpRouter.use('/fixtures/gcs', createBucketFixturesRouter(gcs));
-    return gcs;
+    const { bucket, router } = withSignedUrls(
+      name => gcs.bucket(name),
+      `${config.getString('backend.baseUrl')}/fixtures/signed-gcs`,
+    );
+    rootHttpRouter.use('/fixtures/signed-gcs', router);
+    return { bucket, listBuckets: () => gcs.listBuckets() };
+  },
+});
+
+/**
+ * Keeps the buckets of `s3.buckets` in memory, so nothing here can reach S3. One has
+ * the files in examples/media/s3.
+ */
+export const s3FixturesServiceFactory = createServiceFactory({
+  service: s3ServiceRef,
+  deps: {
+    config: coreServices.rootConfig,
+    rootHttpRouter: coreServices.rootHttpRouter,
+  },
+  async factory({ config, rootHttpRouter }) {
+    const s3 = createInMemoryS3Service({ config });
+    await putExamples(s3.bucket('example-media'), 'media/s3', ANY_TYPE);
+    const { bucket, router } = withSignedUrls(
+      name => s3.bucket(name),
+      `${config.getString('backend.baseUrl')}/fixtures/signed-s3`,
+    );
+    rootHttpRouter.use('/fixtures/signed-s3', router);
+    return { bucket, listBuckets: () => s3.listBuckets() };
   },
 });

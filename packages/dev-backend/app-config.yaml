@@ -71,6 +71,10 @@ catalog:
       rules:
         - allow: [Place, Resource]
     - type: file
+      target: ./examples/media.yaml
+      rules:
+        - allow: [MediaAsset]
+    - type: file
       target: ./examples/hue-template.yaml
       rules:
         - allow: [Template]
@@ -104,10 +108,16 @@ catalog:
         - allow: [Template]
 
 # Kept in memory by packages/dev-backend itself (src/seed/bucketFixtures.ts), with
-# the files in examples/bucket.
+# the files in examples/bucket and examples/media/gcs.
 gcs:
   buckets:
     - name: example-catalog
+    - name: example-media
+
+# Kept in memory too, with the files in examples/media/s3.
+s3:
+  buckets:
+    - name: example-media
 
 glossary:
   admins:
@@ -202,6 +212,18 @@ hue:
 media:
   admins:
     - group:default/media-admins
+  # They are named after the folders in examples/media.
+  stores:
+    - name: nas
+      type: file
+      # Set in src/index.ts, as it has to be an absolute path.
+      root: ${DEV_BACKEND_MEDIA_ROOT}
+    - name: s3
+      type: s3
+      bucket: example-media
+    - name: gcs
+      type: gcs
+      bucket: example-media
 
 # A fake Google account, served by packages/dev-backend itself (src/seed/nestFixtures.ts).
 nest:

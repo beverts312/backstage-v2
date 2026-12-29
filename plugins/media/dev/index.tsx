@@ -21,7 +21,8 @@ const devSignIn = createFrontendModule({
   ],
 });
 
-// Run `yarn start` in packages/dev-backend alongside.
+// Run `yarn start` in packages/dev-backend alongside, which has example media, and open
+// /media.
 createDevApp({
   features: [plugin, catalogPlugin, catalogGraphPlugin, devSignIn],
 });
