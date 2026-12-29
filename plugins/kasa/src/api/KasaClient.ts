@@ -4,6 +4,7 @@ import { DiscoveryApi, FetchApi } from '@backstage/frontend-plugin-api';
 import {
   DefaultApiClient,
   KasaDevice,
+  KasaDeviceList,
   KasaStateChange,
 } from '@beverts312/backstage-plugin-kasa-common';
 import { KasaApi } from './KasaApi';
@@ -28,6 +29,10 @@ export class KasaClient implements KasaApi {
 
   constructor(options: { discoveryApi: DiscoveryApi; fetchApi: FetchApi }) {
     this.client = new DefaultApiClient(options);
+  }
+
+  async listDevices(): Promise<KasaDeviceList> {
+    return read(await this.client.listDevices({}));
   }
 
   async getDevice(entityRef: string): Promise<KasaDevice> {

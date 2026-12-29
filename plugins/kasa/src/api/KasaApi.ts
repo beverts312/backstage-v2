@@ -1,6 +1,7 @@
 import { createApiRef } from '@backstage/frontend-plugin-api';
 import {
   KasaDevice,
+  KasaDeviceList,
   KasaStateChange,
 } from '@beverts312/backstage-plugin-kasa-common';
 
@@ -10,6 +11,9 @@ import {
  * @public
  */
 export interface KasaApi {
+  /** Needs `kasa.state.read`. */
+  listDevices(): Promise<KasaDeviceList>;
+
   /** Needs `kasa.state.read`. */
   getDevice(entityRef: string): Promise<KasaDevice>;
 

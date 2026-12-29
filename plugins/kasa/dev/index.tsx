@@ -54,7 +54,7 @@ const devSignals = createFrontendModule({
 });
 
 // Run `yarn start` in packages/dev-backend alongside: it has fake Kasa devices,
-// entities for them, and mock users. Open one, such as
+// entities for them, and mock users. Open /kasa, or one of them, such as
 // /catalog/default/resource/example-kasa-strip.
 createDevApp({
   features: [plugin, catalogPlugin, signalsPlugin, devSignals, devSignIn],

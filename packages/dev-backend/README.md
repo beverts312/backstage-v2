@@ -232,7 +232,7 @@ Fake TP-Link Kasa devices are clients of the Cabin site of the
 are described in [kasa-node](../../plugins/kasa-node/README.md#without-devices), and
 start over when the backend does.
 
-To see and switch them, run `yarn start` in `plugins/kasa` and open one, such as
+To see and switch them, run `yarn start` in `plugins/kasa` and open `/kasa`, or one, such as
 `/catalog/default/resource/example-kasa-strip`. The API is at `/api/kasa`. This turns on the coffee machine as
 the admin:
 

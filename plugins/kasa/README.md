@@ -26,6 +26,17 @@ Then [connect your devices](../kasa-backend/README.md#connecting-devices),
 [protect](../kasa-backend/README.md#protecting-devices) what must stay on, and say
 [who may switch the rest](../kasa-backend/README.md#who-may-do-what).
 
+## The page
+
+![All devices on one page](docs/page.png)
+
+`/kasa` has all devices with the same controls, and links to their entities. Search
+finds the names of devices and of outlets. There are filters for what is on, what is
+offline, and what has a weak Wi-Fi signal. An offline device is never in the first, as
+it isn't known whether it is on.
+
+To leave the page out, add `page:kasa: false` to `app.extensions` in the app config.
+
 ## The card
 
 `entity-card:kasa/controls` is on the entity page of every Kasa device: those with
@@ -44,5 +55,5 @@ To use the same controls elsewhere, there is `KasaControls`, which takes an `ent
 ## Development
 
 Run `yarn start` in [`packages/dev-backend`](../../packages/dev-backend/README.md#fake-kasa-devices),
-which has fake devices, and `yarn start` here. Then open
+which has fake devices, and `yarn start` here. Then open `/kasa`, or
 `/catalog/default/resource/example-kasa-strip`.

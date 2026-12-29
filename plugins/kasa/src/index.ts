@@ -7,4 +7,4 @@
 export { kasaPlugin as default } from './plugin';
 export { kasaApiRef, KasaClient } from './api';
 export type { KasaApi } from './api';
-export { KasaControls, KasaControlsCard } from './components';
+export { KasaControls, KasaControlsCard, KasaPage } from './components';

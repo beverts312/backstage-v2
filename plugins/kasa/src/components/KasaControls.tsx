@@ -131,8 +131,18 @@ function Controls(props: {
  *
  * @public
  */
-export function KasaControls({ entityRef }: { entityRef: string }) {
-  const { snapshot, change } = useKasaDevice(entityRef);
+export function KasaControls(props: {
+  entityRef: string;
+  /** Shown until the current state is loaded. */
+  initial?: KasaDevice;
+  /**
+   * `compact` is for lists, which say once that they are read-only. It leaves
+   * out the model and firmware.
+   */
+  variant?: 'full' | 'compact';
+}) {
+  const { entityRef, initial, variant = 'full' } = props;
+  const { snapshot, change } = useKasaDevice(entityRef, initial);
   const permission = usePermission({ permission: kasaStateControlPermission });
   const { device, loadError, changeError } = snapshot;
 
@@ -148,6 +158,7 @@ export function KasaControls({ entityRef }: { entityRef: string }) {
   }
   // Says nothing about what nobody can control.
   const isReadOnly =
+    variant === 'full' &&
     device.reachable &&
     !permission.loading &&
     !permission.allowed &&
@@ -177,7 +188,7 @@ export function KasaControls({ entityRef }: { entityRef: string }) {
           You can see this, but not control it.
         </Text>
       )}
-      <KasaHealth device={device} />
+      <KasaHealth device={device} variant={variant} />
     </Flex>
   );
 }

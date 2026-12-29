@@ -77,6 +77,7 @@ async function render(
   const { allowed = true } = options;
   const backend = { device: options.device ?? PLUG };
   const api = {
+    listDevices: jest.fn(),
     getDevice: jest.fn(async (_: string) => {
       if (options.loadError) {
         throw options.loadError;
