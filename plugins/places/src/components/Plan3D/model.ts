@@ -76,11 +76,17 @@ export const BOX_HEIGHT = 0.4;
 /** Between things that are at the same height, so that they don't flicker. */
 const GAP = 0.02;
 
-/** A point in the middle of a shape, or of its widest part if that is outside. */
-export function middleOf(outline: Point[]): Point {
+/**
+ * A point in the middle of a shape, or of its widest part if that is outside or
+ * where something else is.
+ */
+export function middleOf(outline: Point[], others: Point[][] = []): Point {
   const { x, y, width, depth } = getBounds(outline)!;
   const center = { x: x + width / 2, y: y + depth / 2 };
-  if (isPointInPolygon(center, outline)) {
+  const isFree = (point: Point) =>
+    isPointInPolygon(point, outline) &&
+    !others.some(other => isPointInPolygon(point, other));
+  if (isFree(center)) {
     return center;
   }
   const steps = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
@@ -89,17 +95,19 @@ export function middleOf(outline: Point[]): Point {
   );
   const toEdge = (point: Point) =>
     Math.min(
-      ...outline.map((a, i) => {
-        const b = outline[(i + 1) % outline.length];
-        const [dx, dy] = [b.x - a.x, b.y - a.y];
-        const along =
-          ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy);
-        const t = Math.min(1, Math.max(0, along || 0));
-        return Math.hypot(point.x - a.x - t * dx, point.y - a.y - t * dy);
-      }),
+      ...[outline, ...others].flatMap(shape =>
+        shape.map((a, i) => {
+          const b = shape[(i + 1) % shape.length];
+          const [dx, dy] = [b.x - a.x, b.y - a.y];
+          const along =
+            ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy);
+          const t = Math.min(1, Math.max(0, along || 0));
+          return Math.hypot(point.x - a.x - t * dx, point.y - a.y - t * dy);
+        }),
+      ),
     );
   return candidates
-    .filter(point => isPointInPolygon(point, outline))
+    .filter(isFree)
     .reduce(
       (best, point) => (toEdge(point) > toEdge(best) ? point : best),
       outline[0],
@@ -184,14 +192,24 @@ export function getPlaced({ units, floors, outdoors = [] }: Model3D): Placed[] {
 
 /** The name of each room and outdoor place, or else of the building. */
 export function getLabels(model: Model3D): Label[] {
+  const surfaces = getSurfaces(model);
   return [
-    ...getSurfaces(model).flatMap(({ room, outline, z }): Label[] =>
+    ...surfaces.flatMap(({ room, outline, z, isOutdoor }, i): Label[] =>
       room
         ? [
             {
               room: room.ref,
               text: room.title,
-              position: { ...middleOf(outline), z },
+              position: {
+                // Beside the house or patio in the middle of a yard.
+                ...middleOf(
+                  outline,
+                  isOutdoor
+                    ? surfaces.slice(0, i).map(other => other.outline)
+                    : [],
+                ),
+                z,
+              },
             },
           ]
         : [],

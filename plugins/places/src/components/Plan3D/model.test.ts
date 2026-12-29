@@ -118,6 +118,15 @@ describe('model', () => {
     expect(isPointInPolygon(middleOf(horseshoe), horseshoe)).toBe(true);
     expect(middleOf(square(0, 0, 10))).toEqual({ x: 5, y: 5 });
   });
+
+  it('names a yard beside the house in the middle of it', () => {
+    const { position } = getLabels(model).find(
+      ({ room: ref }) => ref === 'yard',
+    )!;
+    expect(isPointInPolygon(position, square(-10, -10, 40))).toBe(true);
+    expect(isPointInPolygon(position, square(0, 0, 10))).toBe(false);
+    expect(isPointInPolygon(position, square(12, 0, 5))).toBe(false);
+  });
 });
 
 describe('pick', () => {

@@ -4,7 +4,7 @@ Lets a plugin show live data on the floor plans of the
 [places plugin](../places/README.md), as a **layer** that users switch on.
 
 A layer says what to show of each room and item, and not how. The plan and the
-list beside it both show the same data, and the layer has nothing to draw.
+list beside it both show the same data, in 2D and 3D, and the layer has nothing to draw.
 
 ## Adding a layer
 
@@ -60,7 +60,7 @@ An item has the `annotations` of its entity, which say whether it is one of your
 hook only runs while its layer is on. It gets the rooms, or outdoor places,
 and items on show,
 which stay the same arrays until something else is. Whenever it returns
-something new, the plan follows, and keeps its zoom and focus. If it throws, the
+something new, the plan follows, and keeps its zoom, focus and 3D view. If it throws, the
 error shows above the plan, which still works.
 
 The layer's ID in the URL is `<plugin ID>/<name>`, as in

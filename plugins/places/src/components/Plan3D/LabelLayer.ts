@@ -1,24 +1,19 @@
 import { COLORS } from '../FloorPlan/planColors';
-import { Box, LINE_HEIGHT, PixelSize, overlaps } from '../FloorPlan/layout';
-
-export interface PlacedLabel {
-  key: string;
-  text: string;
-  /** Its middle. */
-  x: number;
-  y: number;
-}
+import { Box, LINE_HEIGHT, PixelSize } from '../FloorPlan/layout';
+import { WantedLabel, arrangeLabels } from './labels';
 
 /**
- * Text on top of the canvas, which is sharper there and follows the theme. It is
- * changed on every frame, so not by React.
+ * Text on top of the canvas, which is sharper there, always faces the viewer and
+ * follows the theme. It is changed on every frame, so not by React.
  */
 export class LabelLayer {
   readonly element = document.createElement('div');
-  private readonly labels = new Map<
-    string,
-    { element: HTMLElement; text: string; width: number }
-  >();
+  private readonly ruler = this.element.appendChild(
+    document.createElement('span'),
+  );
+  private readonly shown = new Map<string, HTMLElement>();
+  /** Of the texts in the last frame, as measuring is slow. */
+  private widths = new Map<string, number>();
 
   constructor() {
     this.element.setAttribute('aria-hidden', 'true');
@@ -29,7 +24,8 @@ export class LabelLayer {
       pointerEvents: 'none',
       fontSize: '12px',
       lineHeight: `${LINE_HEIGHT}px`,
-      whiteSpace: 'nowrap',
+      textAlign: 'center',
+      whiteSpace: 'pre',
       color: COLORS.text,
       textShadow: [
         [-1, -1],
@@ -44,59 +40,50 @@ export class LabelLayer {
         .map(([x, y]) => `${x}px ${y}px 1px ${COLORS.background}`)
         .join(', '),
     });
-  }
-
-  private get(key: string, text: string) {
-    const known = this.labels.get(key);
-    if (known?.text === text) {
-      return known;
-    }
-    const element =
-      known?.element ??
-      this.element.appendChild(document.createElement('span'));
-    element.style.position = 'absolute';
-    element.style.left = '0';
-    element.style.top = '0';
-    element.style.visibility = 'hidden';
-    element.textContent = text;
-    // Only measured when it changes, as that is slow.
-    const label = { element, text, width: element.offsetWidth };
-    this.labels.set(key, label);
-    return label;
+    Object.assign(this.ruler.style, {
+      position: 'absolute',
+      visibility: 'hidden',
+    });
   }
 
   /** Shows these, the first ones first, except where they would overlap. */
-  show(wanted: PlacedLabel[], size: PixelSize) {
-    const taken: Box[] = [];
-    const shown = new Set<string>();
-    for (const { key, text, x, y } of wanted) {
-      const { element, width } = this.get(key, text);
-      const box = {
-        x: x - width / 2,
-        y: y - LINE_HEIGHT / 2,
-        width,
-        height: LINE_HEIGHT,
-      };
-      const isInView =
-        box.x + box.width > 0 &&
-        box.y + box.height > 0 &&
-        box.x < size.width &&
-        box.y < size.height;
-      if (isInView && !taken.some(other => overlaps(box, other))) {
-        taken.push(box);
-        shown.add(key);
-        element.style.transform = `translate(${box.x}px, ${box.y}px)`;
-        element.style.visibility = 'visible';
+  show(wanted: WantedLabel[], markers: Box[], size: PixelSize) {
+    const widths = new Map<string, number>();
+    const widthOf = (text: string) => {
+      let width = widths.get(text) ?? this.widths.get(text);
+      if (width === undefined) {
+        this.ruler.textContent = text;
+        width = this.ruler.offsetWidth;
+        this.ruler.textContent = '';
+      }
+      widths.set(text, width);
+      return width;
+    };
+    const arranged = arrangeLabels(wanted, { markers, size, widthOf });
+    this.widths = widths;
+
+    const keys = new Set(arranged.map(({ key }) => key));
+    for (const [key, element] of this.shown) {
+      if (!keys.has(key)) {
+        element.remove();
+        this.shown.delete(key);
       }
     }
-    const known = new Set(wanted.map(({ key }) => key));
-    for (const [key, { element }] of this.labels) {
-      if (!known.has(key)) {
-        element.remove();
-        this.labels.delete(key);
-      } else if (!shown.has(key)) {
-        element.style.visibility = 'hidden';
+    for (const { key, text, x, y } of arranged) {
+      let element = this.shown.get(key);
+      if (!element) {
+        element = this.element.appendChild(document.createElement('span'));
+        Object.assign(element.style, {
+          position: 'absolute',
+          left: '0',
+          top: '0',
+        });
+        this.shown.set(key, element);
       }
+      if (element.textContent !== text) {
+        element.textContent = text;
+      }
+      element.style.transform = `translate(${x}px, ${y}px)`;
     }
   }
 }
