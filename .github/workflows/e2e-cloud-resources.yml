@@ -1,0 +1,31 @@
+name: E2E Cloud Resources
+
+on:
+  pull_request:
+    # The plugin, the workspace packages it needs and its fixtures. Keep this
+    # up to date when it gets another workspace dependency.
+    paths: &paths
+      - 'plugins/cloud-resources/**'
+      - 'plugins/cloud-resources-common/**'
+      - 'plugins/catalog-backend-module-cloud-resources/**'
+      - 'packages/dev-backend/examples/catalog.yaml'
+      - 'packages/dev-backend/examples/cloud-resources.yaml'
+      - '.github/workflows/e2e-cloud-resources.yml'
+      - '.github/workflows/e2e.yml'
+      - '!**/*.md'
+  push:
+    branches: [main]
+    paths: *paths
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    uses: ./.github/workflows/e2e.yml
+    with:
+      plugin: cloud-resources

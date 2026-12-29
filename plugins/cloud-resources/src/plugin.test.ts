@@ -14,14 +14,14 @@ describe('cloudResourcesPlugin', () => {
     expect(() => cloudResourcesPlugin.getExtension(id)).not.toThrow();
   });
 
-  it.each(['overview', 'details', 'related-resources'] as const)(
-    'provides the %s entity card',
-    name => {
-      expect(() =>
-        cloudResourcesPlugin.getExtension(
-          `entity-card:cloud-resources/${name}`,
-        ),
-      ).not.toThrow();
-    },
-  );
+  it.each([
+    'overview',
+    'details',
+    'related-resources',
+    'neighborhood',
+  ] as const)('provides the %s entity card', name => {
+    expect(() =>
+      cloudResourcesPlugin.getExtension(`entity-card:cloud-resources/${name}`),
+    ).not.toThrow();
+  });
 });

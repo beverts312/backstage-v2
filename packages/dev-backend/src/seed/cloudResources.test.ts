@@ -11,13 +11,14 @@ import {
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
-const location = {
+const example = (name: string) => ({
   type: 'file',
-  target: resolve(__dirname, '../../examples/cloud-resources.yaml'),
-};
+  target: resolve(__dirname, '../../examples', name),
+});
+const location = example('cloud-resources.yaml');
 
-function loadEntities(): Entity[] {
-  const parsed = [...parseEntityYaml(readFileSync(location.target), location)];
+function loadEntities(from = location): Entity[] {
+  const parsed = [...parseEntityYaml(readFileSync(from.target), from)];
   return parsed.map(result => {
     if (result.type !== 'entity') {
       throw new Error(`Not an entity: ${JSON.stringify(result)}`);
@@ -71,6 +72,16 @@ describe('cloud resources seed data', () => {
     );
     const dangling = targets.filter(t => !refs.has(t));
     expect([...new Set(dangling)]).toEqual([]);
+  });
+
+  it('points every plain dependency at a resource in the seed data', () => {
+    const refs = new Set(entities.map(e => stringifyEntityRef(e)));
+    const dependencies = [
+      ...entities,
+      ...loadEntities(example('catalog.yaml')),
+    ].flatMap(e => (e.spec?.dependsOn as string[] | undefined) ?? []);
+    expect(dependencies).not.toEqual([]);
+    expect(dependencies.filter(ref => !refs.has(ref))).toEqual([]);
   });
 
   it('has account hierarchies of more than one level', () => {

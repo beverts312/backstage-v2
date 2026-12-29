@@ -4,7 +4,8 @@ import {
   EntityContentBlueprint,
 } from '@backstage/plugin-catalog-react/alpha';
 import { isCloudResource } from '@beverts312/backstage-plugin-cloud-resources-common';
-import { mayUseCloudResources } from './filters';
+import { hasNeighborhood, mayUseCloudResources } from './filters';
+import { diagramRouteRef } from './routes';
 
 /**
  * Overview card for cloud resources: vendor, account, region, environment, ID
@@ -40,6 +41,21 @@ export const relatedResourcesCard = EntityCardBlueprint.make({
   },
 });
 
+/**
+ * Small diagram of what is right next to an entity. Off by default: turn it on
+ * under `app.extensions`.
+ */
+export const neighborhoodCard = EntityCardBlueprint.make({
+  name: 'neighborhood',
+  disabled: true,
+  params: {
+    type: 'content',
+    filter: hasNeighborhood,
+    loader: () =>
+      import('./components/neighborhood').then(m => <m.NeighborhoodCard />),
+  },
+});
+
 /** Resources of an account, grouped by type, on the account's entity page. */
 export const accountContent = EntityContentBlueprint.make({
   name: 'account',
@@ -69,6 +85,7 @@ export const diagramContent = EntityContentBlueprint.make({
   name: 'diagram',
   params: {
     path: '/diagram',
+    routeRef: diagramRouteRef,
     title: 'Diagram',
     filter: mayUseCloudResources,
     loader: () => import('./components/system').then(m => <m.SystemPage />),

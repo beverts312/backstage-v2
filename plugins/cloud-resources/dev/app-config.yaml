@@ -6,3 +6,5 @@ app:
     - page:catalog:
         config:
           path: /catalog
+    # Off by default.
+    - entity-card:cloud-resources/neighborhood

@@ -106,6 +106,18 @@ describe('OverviewCard', () => {
     ).toHaveAttribute('href', 'https://console.hetzner.cloud/servers/42');
   });
 
+  it('says which kind of cluster it is', async () => {
+    await renderCard(
+      <OverviewCard />,
+      resource({
+        type: 'cluster',
+        vendor: 'aws',
+        externalId: 'arn:aws:ecs:us-east-1:123456789012:cluster/shop',
+      }),
+    );
+    expect(screen.getByText('ECS cluster')).toBeInTheDocument();
+  });
+
   it('shows only what is set', async () => {
     await renderCard(<OverviewCard />, resource({ type: 'queue' }));
     expect(screen.getByText('queue')).toBeInTheDocument();

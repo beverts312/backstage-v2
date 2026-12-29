@@ -788,3 +788,528 @@ spec:
   format: docker
   url: ghcr.io/beverts312
   visibility: public
+---
+# The storefront, a system in an account and network of its own: DNS, a CDN, a
+# load balancer, services on a cluster, and their data. Its network is peered
+# with production and with shared services, and checkout publishes to the order
+# topic in the production account. Its components are in catalog.yaml.
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: aws-storefront
+  description: AWS account of the storefront.
+spec:
+  type: account
+  owner: 'group:default/platform'
+  vendor: aws
+  environment: production
+  parent: aws-workloads-ou
+  externalId: '333333333333'
+  accountId: '333333333333'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: aws-shared
+  description: AWS account for what the other accounts share.
+spec:
+  type: account
+  owner: 'group:default/platform'
+  vendor: aws
+  environment: production
+  parent: aws-org
+  externalId: '444444444444'
+  accountId: '444444444444'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-vpc
+  description: VPC of the storefront.
+spec:
+  type: network
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:ec2:us-east-1:333333333333:vpc/vpc-0c5d6e7f'
+  cidrBlocks:
+    - '10.2.0.0/16'
+  peers:
+    - prod-vpc
+    - shared-vpc
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-public-a
+  description: Public subnet in zone a.
+spec:
+  type: subnet
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  network: storefront-vpc
+  cidrBlock: '10.2.101.0/24'
+  zone: us-east-1a
+  visibility: public
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-public-b
+  description: Public subnet in zone b.
+spec:
+  type: subnet
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  network: storefront-vpc
+  cidrBlock: '10.2.102.0/24'
+  zone: us-east-1b
+  visibility: public
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-private-a
+  description: Private subnet in zone a.
+spec:
+  type: subnet
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  network: storefront-vpc
+  cidrBlock: '10.2.1.0/24'
+  zone: us-east-1a
+  visibility: private
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-private-b
+  description: Private subnet in zone b.
+spec:
+  type: subnet
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  network: storefront-vpc
+  cidrBlock: '10.2.2.0/24'
+  zone: us-east-1b
+  visibility: private
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-data-a
+  description: Subnet for data stores in zone a.
+spec:
+  type: subnet
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  network: storefront-vpc
+  cidrBlock: '10.2.11.0/24'
+  zone: us-east-1a
+  visibility: private
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-data-b
+  description: Subnet for data stores in zone b.
+spec:
+  type: subnet
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  network: storefront-vpc
+  cidrBlock: '10.2.12.0/24'
+  zone: us-east-1b
+  visibility: private
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-igw
+  description: Internet gateway of the storefront VPC.
+spec:
+  type: gateway
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:ec2:us-east-1:333333333333:internet-gateway/igw-0a2b4c6d'
+  gatewayType: internet
+  networks:
+    - storefront-vpc
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-nat
+  description: Outbound internet access for the storefront services.
+spec:
+  type: gateway
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:ec2:us-east-1:333333333333:natgateway/nat-0b3c5d7e'
+  gatewayType: nat
+  networks:
+    - storefront-vpc
+  subnet: storefront-public-a
+  publicIps:
+    - '203.0.113.20'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-alb
+  description: Entry point of the storefront services.
+spec:
+  type: load-balancer
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:elasticloadbalancing:us-east-1:333333333333:loadbalancer/app/storefront/1a2b3c4d5e6f7a8b'
+  network: storefront-vpc
+  subnets:
+    - storefront-public-a
+    - storefront-public-b
+  scheme: external
+  layer: l7
+  dnsName: storefront-1234567890.us-east-1.elb.amazonaws.com
+  targets:
+    - storefront-web
+    - storefront-checkout
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-alb-sg
+  description: Lets HTTPS in to the storefront load balancer.
+spec:
+  type: firewall
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:ec2:us-east-1:333333333333:security-group/sg-0a1b2c3d'
+  network: storefront-vpc
+  rules:
+    - direction: ingress
+      action: allow
+      protocol: tcp
+      ports: '443'
+      cidrBlocks:
+        - '0.0.0.0/0'
+      description: HTTPS from anywhere
+  appliesTo:
+    - storefront-alb
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-ecs
+  description: Runs the storefront services.
+spec:
+  type: cluster
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:ecs:us-east-1:333333333333:cluster/storefront'
+  network: storefront-vpc
+  subnets:
+    - storefront-private-a
+    - storefront-private-b
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-web
+  description: Serves the pages of the shop.
+spec:
+  type: container-service
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:ecs:us-east-1:333333333333:service/storefront/web'
+  image: '444444444444.dkr.ecr.us-east-1.amazonaws.com/storefront:5.2.0'
+  desiredCount: 3
+  cluster: storefront-ecs
+  identity: storefront-task-role
+  dependsOn:
+    - resource:default/storefront-images
+    - resource:default/storefront-cache
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-checkout
+  description: Takes orders and publishes them.
+spec:
+  type: container-service
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:ecs:us-east-1:333333333333:service/storefront/checkout'
+  image: '444444444444.dkr.ecr.us-east-1.amazonaws.com/storefront:5.2.0'
+  desiredCount: 2
+  cluster: storefront-ecs
+  identity: storefront-task-role
+  dependsOn:
+    - resource:default/storefront-images
+    - resource:default/storefront-db
+    - resource:default/storefront-db-password
+    - resource:default/order-topic
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-task-role
+  description: Role of the storefront services.
+spec:
+  type: identity
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:iam::333333333333:role/storefront-task'
+  principal: 'arn:aws:iam::333333333333:role/storefront-task'
+  principalType: role
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-key
+  description: Encrypts the data of the storefront.
+spec:
+  type: key
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:kms:us-east-1:333333333333:key/2345bcde-23bc-45de-67fa-2345678901bc'
+  purpose: encrypt
+  protection: software
+  rotation:
+    enabled: true
+    interval: '365d'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-db
+  description: Products, carts and orders of the storefront.
+spec:
+  type: database
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:rds:us-east-1:333333333333:cluster:storefront'
+  network: storefront-vpc
+  subnets:
+    - storefront-data-a
+    - storefront-data-b
+  engine: aurora-postgresql
+  engineVersion: '17'
+  tier: db.r7g.large
+  highAvailability: true
+  endpoint: 'storefront.cluster-example.us-east-1.rds.amazonaws.com:5432'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-db-password
+  description: Credentials for the storefront database. Metadata only.
+spec:
+  type: secret
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:secretsmanager:us-east-1:333333333333:secret:storefront-db-password-GhIjKl'
+  rotation:
+    enabled: true
+    interval: '30d'
+  encryptionKey: storefront-key
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-cache
+  description: Rendered pages and sessions.
+spec:
+  type: cache
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:elasticache:us-east-1:333333333333:replicationgroup:storefront'
+  network: storefront-vpc
+  subnets:
+    - storefront-data-a
+    - storefront-data-b
+  engine: valkey
+  engineVersion: '8'
+  tier: cache.t4g.small
+  endpoint: 'storefront.example.cache.amazonaws.com:6379'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-media
+  description: Product images.
+spec:
+  type: bucket
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:s3:::example-storefront-media'
+  versioning: true
+  publicAccess: false
+  encryptionKey: storefront-key
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-cdn
+  description: Serves product images, and passes the rest on to the load balancer.
+spec:
+  type: cdn
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  environment: production
+  externalId: 'arn:aws:cloudfront::333333333333:distribution/E1EXAMPLE2SHOP'
+  domains:
+    - shop.example.com
+  origins:
+    - storefront-media
+    - storefront-alb
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shop-example-com-cname
+  description: Points shop.example.com at the CDN of the storefront.
+spec:
+  type: dns-record
+  owner: 'group:default/platform'
+  vendor: cloudflare
+  account: cloudflare-main
+  environment: production
+  externalId: abcdef0123456789abcdef0123456789/dns/shop.example.com/CNAME
+  dnsZone: example-com-zone
+  domain: shop.example.com
+  recordType: CNAME
+  values:
+    - d111111abcdef8.cloudfront.net
+  ttl: 300
+  proxied: false
+  targets:
+    - storefront-cdn
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shared-vpc
+  description: VPC of the shared services.
+spec:
+  type: network
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-shared
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:ec2:us-east-1:444444444444:vpc/vpc-0d6e7f8a'
+  cidrBlocks:
+    - '10.3.0.0/16'
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shared-private-a
+  description: Private subnet of the shared services.
+spec:
+  type: subnet
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-shared
+  region: us-east-1
+  environment: production
+  network: shared-vpc
+  cidrBlock: '10.3.1.0/24'
+  zone: us-east-1a
+  visibility: private
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: ci-runner
+  description: Builds and deploys from inside the network.
+spec:
+  type: vm
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-shared
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:ec2:us-east-1:444444444444:instance/i-0fedcba9876543210'
+  network: shared-vpc
+  subnet: shared-private-a
+  machineType: c7g.large
+  image: ami-0fedcba0987654321
+  zone: us-east-1a
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-images
+  description: Container images of the storefront.
+spec:
+  type: registry
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-shared
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:ecr:us-east-1:444444444444:repository/storefront'
+  format: docker
+  url: '444444444444.dkr.ecr.us-east-1.amazonaws.com/storefront'
+  visibility: private

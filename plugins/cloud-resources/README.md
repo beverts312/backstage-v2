@@ -40,7 +40,7 @@ see the [field reference](docs/field-reference.md). The catalog must allow the
 
 ## Entity cards
 
-Three cards go on the catalog entity overview. Each is filtered to cloud
+These cards go on the catalog entity overview. Each is filtered to cloud
 resources, so other resources keep the default page. Like any entity card,
 they can be moved or hidden in `app-config.yaml`.
 
@@ -49,6 +49,24 @@ they can be moved or hidden in `app-config.yaml`.
 | `entity-card:cloud-resources/overview`          | Vendor, account, region, environment, ID and a console link. The link comes from the vendor registry and falls back to the first `metadata.links` entry. |
 | `entity-card:cloud-resources/details`           | The fields specific to the type, such as a certificate's expiry or a database's engine and version.                                                      |
 | `entity-card:cloud-resources/related-resources` | Lives in, contains, depends on and used by, from the catalog relations.                                                                                  |
+
+### Neighborhood card
+
+`entity-card:cloud-resources/neighborhood` is a small diagram of what is right
+next to a resource, or to a system or component that uses resources directly,
+with a link to the [full diagram](#system-diagram). It is **off by default**.
+Turn it on in `app-config.yaml`. Cards that are listed there come before the
+others:
+
+```yaml
+app:
+  extensions:
+    - entity-card:cloud-resources/neighborhood
+```
+
+It shows at most 10 neighbors, and says how many there are. The account isn't
+one of them. `account` and `network` resources don't have the card, as they have
+a [topology](#topology).
 
 ## Account page and vendor filter
 
@@ -65,7 +83,7 @@ system, so there is no vendor column there; use the filter, or the account tab.
 
 ## Topology
 
-![The topology of a network: its zones and subnets, what runs in them, and a peered network](https://raw.githubusercontent.com/beverts312/backstage-v2/main/plugins/cloud-resources/docs/topology.png)
+![The topology of a network: its zones and subnets, what runs in them, and two peered networks](https://raw.githubusercontent.com/beverts312/backstage-v2/main/plugins/cloud-resources/docs/topology.png)
 
 `entity-content:cloud-resources/topology` is a **Topology** tab on `network` and
 `account` resources. It draws accounts, networks, zones and subnets around the
@@ -86,7 +104,7 @@ Filter by vendor, region or environment. At most 200 resources are shown.
 
 ## System diagram
 
-![The diagram of a function: the API and queues in front of it, and the components that use those](https://raw.githubusercontent.com/beverts312/backstage-v2/main/plugins/cloud-resources/docs/diagram.png)
+![The diagram of a system: a load balancer, its components, the services they run as, and the topic and data stores those use](https://raw.githubusercontent.com/beverts312/backstage-v2/main/plugins/cloud-resources/docs/diagram.png)
 
 `entity-content:cloud-resources/diagram` is a **Diagram** tab on cloud resources,
 and on systems and components that may use some. It follows traffic, events and
@@ -113,4 +131,6 @@ See [how diagrams are drawn](docs/diagram-rendering.md) for why it works this wa
 
 ## Development
 
-Run `yarn start` in this package to serve the plugin on its own.
+Run `yarn start` in this package to serve the plugin on its own, with `yarn start`
+in `packages/dev-backend` alongside for example resources. The `storefront`
+system and `storefront-vpc` network have the most to draw.

@@ -42,7 +42,7 @@ export function OverviewCard() {
   const rows: FieldRow[] = [
     {
       label: 'Type',
-      value: getResourceTerm(vendorId, type),
+      value: getResourceTerm(vendorId, type, externalId),
     },
   ];
   if (vendor) {
