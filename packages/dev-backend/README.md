@@ -230,8 +230,16 @@ curl -H 'Govee-API-Key: fake-api-key' \
 Fake TP-Link Kasa devices are clients of the Cabin site of the
 [fake UniFi console](#fake-unifi-console-and-github), and entities in `examples/kasa.yaml`. They
 are described in [kasa-node](../../plugins/kasa-node/README.md#without-devices), and
-start over when the backend does. The backend connects to them, but only its log
-shows that yet.
+start over when the backend does.
+
+No page shows them yet. The API is at `/api/kasa`. This turns on the coffee machine as
+the admin:
+
+```sh
+curl -X PATCH -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/admin"}' \
+  -H 'Content-Type: application/json' -d '{"on":true}' \
+  http://localhost:7007/api/kasa/devices/resource/default/example-kasa-plug
+```
 
 This turns on the second outlet of the strip, as if at the strip itself. The
 others are `plug`, `switch`, `dimmer` and `offline`:
