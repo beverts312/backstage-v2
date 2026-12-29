@@ -68,6 +68,60 @@ The spec is in `src/schema/openapi.yaml`. After changing it, run `yarn generate`
 to update the server types here and the client in
 `@beverts312/backstage-plugin-nest-common`.
 
+## Templates and AI agents
+
+Two actions are in Backstage's actions registry. Software templates and MCP
+clients can use them once `nest` is a plugin source:
+
+```yaml
+backend:
+  actions:
+    pluginSources:
+      - nest
+```
+
+| Action           | Permission           | Input                                                                         |
+| ---------------- | -------------------- | ----------------------------------------------------------------------------- |
+| `nest:get-state` | `nest.state.read`    | `targets`                                                                     |
+| `nest:set-state` | `nest.state.control` | `targets`, and `mode`, `eco`, and `temperature` or `heat` and `cool` + `unit` |
+
+`targets` are the entity refs of up to 50 thermostats. Both return `results`, with
+the `target`, `name`, `displayUnit`, `modes` and `state` of each. Temperatures in the
+state are in Celsius.
+
+```yaml
+steps:
+  - id: set
+    name: Warm up
+    action: nest:set-state
+    input:
+      targets: ${{ parameters.targets }}
+      mode: heat
+      temperature: 68
+      unit: fahrenheit
+```
+
+- **`unit` is required with any temperature**: `celsius` or `fahrenheit`.
+- `temperature` is what to heat to in the mode `heat`, and to cool to in the mode
+  `cool`. In `heat-cool`, set `heat` and `cool` instead.
+- They run as the user who started the template or signed in to the MCP client,
+  with the same permissions, `nest.limits` and audit events as the API. A static
+  token is not a user, so it can't change thermostats.
+- `nest:set-state` changes nothing if a target is not a Nest thermostat in the
+  catalog. Otherwise it tries every target, and fails if any of them did. The error
+  says which, and which did work.
+- Google allows ten commands a minute for the whole account, and a change can take
+  up to three for each thermostat.
+- MCP clients are told that `nest.set-state` is destructive, so that they ask first.
+  It is up to the client whether it does.
+- A failed template step only shows the HTTP status, such as `403 Forbidden`, because
+  Backstage leaves out the error of registered actions. The backend log has it, and
+  MCP clients are told.
+- A dry run of a template skips `nest:set-state`.
+
+[hue-backend](../hue-backend/README.md#from-an-mcp-client) explains how to connect an
+MCP client. The tools are `nest.get-state` and `nest.set-state`.
+
 ## Live updates
 
 When something changes, the plugin sends a `NestEvent` on the `nest` signals channel
