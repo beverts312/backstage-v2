@@ -27,6 +27,7 @@ export const DETAIL_FIELDS: Record<CloudResourceType, DetailField[]> = {
   bucket: [
     { key: 'versioning', label: 'Versioning' },
     { key: 'publicAccess', label: 'Public access' },
+    { key: 'storageClass', label: 'Storage class' },
   ],
   database: [
     { key: 'engine', label: 'Engine' },

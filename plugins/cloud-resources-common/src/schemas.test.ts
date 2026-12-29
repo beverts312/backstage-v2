@@ -50,7 +50,22 @@ const full: Record<CloudResourceType, Record<string, unknown>> = {
   account: { accountId: '123', parent: 'org' },
   network: { cidrBlocks: ['10.0.0.0/16'], peers: ['other-vpc'] },
   subnet: { cidrBlock: '10.0.1.0/24', zone: 'a', visibility: 'private' },
-  bucket: { versioning: true, publicAccess: false, encryptionKey: 'k' },
+  bucket: {
+    versioning: true,
+    publicAccess: false,
+    encryptionKey: 'k',
+    storageClass: 'NEARLINE',
+    labels: { team: 'orders' },
+    lifecycleRules: [{ action: 'delete', ageDays: 30, prefixes: ['tmp/'] }],
+    cors: [
+      {
+        origins: ['https://example.com'],
+        methods: ['GET'],
+        responseHeaders: ['Content-Type'],
+        maxAgeSeconds: 3600,
+      },
+    ],
+  },
   database: {
     engine: 'postgres',
     engineVersion: '17',
@@ -255,5 +270,36 @@ describe('subnets', () => {
     expect(schema.safeParse({ type, subnets: 'private-a' }).success).toBe(
       false,
     );
+  });
+});
+
+describe('bucket lifecycle rules', () => {
+  const parse = (rule: unknown) =>
+    cloudResourceSchemas.bucket.safeParse({
+      type: 'bucket',
+      lifecycleRules: [rule],
+    }).success;
+
+  it.each([
+    { action: 'delete', noncurrentDays: 7, newerVersions: 3 },
+    { action: 'set-storage-class', storageClass: 'COLDLINE', ageDays: 90 },
+    { action: 'abort-multipart-upload', ageDays: 7, prefixes: ['uploads/'] },
+  ])('accepts %j', rule => {
+    expect(parse(rule)).toBe(true);
+  });
+
+  it.each([
+    { action: 'delete' },
+    { action: 'delete', prefixes: ['tmp/'] },
+    { action: 'delete', ageDays: 0 },
+    // A misspelt condition next to a valid one.
+    { action: 'delete', ageDays: 30, prefix: 'tmp/' },
+    { action: 'delete', ageDays: 30, storageClass: 'COLDLINE' },
+    { action: 'set-storage-class', ageDays: 30 },
+    { action: 'abort-multipart-upload', prefixes: ['uploads/'] },
+    { action: 'abort-multipart-upload', ageDays: 7, newerVersions: 1 },
+    { action: 'archive', ageDays: 30 },
+  ])('rejects %j', rule => {
+    expect(parse(rule)).toBe(false);
   });
 });
