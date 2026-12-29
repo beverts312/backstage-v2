@@ -1,0 +1,21 @@
+/** @public */
+export const MEDIA_PLUGIN_ID = 'media';
+
+/** The `apiVersion` of `MediaAsset` entities. @public */
+export const MEDIA_ASSET_API_VERSION = 'media.beverts312.io/v1alpha1';
+
+/** The `kind` of `MediaAsset` entities. @public */
+export const MEDIA_ASSET_KIND = 'MediaAsset';
+
+/** Each `spec.type` of a `MediaAsset`. @public */
+export const MEDIA_ASSET_TYPES = ['audio', 'video', 'image'] as const;
+
+/** What a file of an asset can be for. @public */
+export const MEDIA_FILE_ROLES = [
+  'original',
+  'mezzanine',
+  'proxy',
+  'thumbnail',
+  'captions',
+  'other',
+] as const;

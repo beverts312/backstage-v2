@@ -56,6 +56,11 @@ yarn start
   [plugins/catalog-backend-module-places](plugins/catalog-backend-module-places/README.md),
   [plugins/places-react](plugins/places-react/README.md) for showing live data on
   the plans, and the [field reference](plugins/places-common/README.md#fields).
+- **Media**: audio, video and images in the catalog, with their files in object
+  storage or a mounted folder. In progress: assets can be added as YAML, but there
+  is no player or page to browse them yet, and `access` isn't enforced. See
+  [plugins/catalog-backend-module-media](plugins/catalog-backend-module-media/README.md)
+  and the [field reference](plugins/media-common/README.md#fields).
 - **Lights** (`/lights`): the Philips Hue and Govee lights on one page, with
   one filter. See [plugins/lights](plugins/lights/README.md), and
   [plugins/hue](plugins/hue/README.md) to set up Hue.
@@ -144,6 +149,7 @@ The plugins are published to npm and versioned separately from the app:
 | Nest                   | `@beverts312/backstage-plugin-nest`, `@beverts312/backstage-plugin-nest-backend`, `@beverts312/backstage-plugin-nest-common`, `@beverts312/backstage-plugin-nest-node`, `@beverts312/backstage-plugin-catalog-backend-module-nest`                                                                            |
 | Lights                 | `@beverts312/backstage-plugin-lights`, `@beverts312/backstage-plugin-lights-common`, `@beverts312/backstage-plugin-lights-react`                                                                                                                                                                              |
 | Live reload            | `@beverts312/backstage-plugin-live-reload-react`                                                                                                                                                                                                                                                              |
+| Media                  | `@beverts312/backstage-plugin-catalog-backend-module-media`, `@beverts312/backstage-plugin-media-common`                                                                                                                                                                                                      |
 | Places                 | `@beverts312/backstage-plugin-places`, `@beverts312/backstage-plugin-catalog-backend-module-places`, `@beverts312/backstage-plugin-places-common`                                                                                                                                                             |
 | Sensors                | `@beverts312/backstage-plugin-sensors`, `@beverts312/backstage-plugin-sensors-backend`, `@beverts312/backstage-plugin-sensors-common`, `@beverts312/backstage-plugin-sensors-node`                                                                                                                            |
 | Ubiquiti UniFi         | `@beverts312/backstage-plugin-ubiquiti`, `@beverts312/backstage-plugin-ubiquiti-backend`, `@beverts312/backstage-plugin-ubiquiti-common`, `@beverts312/backstage-plugin-ubiquiti-node`, `@beverts312/backstage-plugin-catalog-backend-module-ubiquiti`                                                        |

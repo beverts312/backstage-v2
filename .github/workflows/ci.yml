@@ -57,7 +57,8 @@ jobs:
               package.json .yarnrc.yml .yarn .github/workflows/ci.yml
           then
             yarn test --since origin/main
-            # --since doesn't see these either, which decide who can sign in.
+            # --since doesn't see these either, which decide who can sign in
+            # and what the catalog allows.
             git diff --quiet origin/main...HEAD -- \
               app-config.yaml app-config.production.yaml ||
               yarn workspace backend test

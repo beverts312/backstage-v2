@@ -59,6 +59,11 @@ backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-contacts'),
 );
 
+// Adds media assets (the MediaAsset kind); see plugins/catalog-backend-module-media
+backend.add(
+  import('@beverts312/backstage-plugin-catalog-backend-module-media'),
+);
+
 // permission plugin
 backend.add(import('@backstage/plugin-permission-backend'));
 // The app's permission policy; see plugins/permission-backend-module-app-policy

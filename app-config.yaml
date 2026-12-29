@@ -218,6 +218,12 @@ catalog:
       target: https://github.com/beverts312/catalog/blob/main/places/*.{yaml,yml}
       rules:
         - allow: [Place]
+    # The only place that media assets may come from. An asset can name any file
+    # in the media stores, so whoever can add one can see that file.
+    - type: url
+      target: https://github.com/beverts312/catalog/blob/main/media/**/*.{yaml,yml}
+      rules:
+        - allow: [MediaAsset]
     # People who can't sign in, and only `contacts.readers` and admins may see.
     - type: url
       target: https://github.com/beverts312/catalog/blob/main/contacts/*.{yaml,yml}

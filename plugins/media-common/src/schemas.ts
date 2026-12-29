@@ -1,0 +1,166 @@
+import {
+  KubernetesValidatorFunctions,
+  parseEntityRef,
+  stringifyEntityRef,
+} from '@backstage/catalog-model';
+import { z } from 'zod';
+import { MEDIA_ASSET_TYPES, MEDIA_FILE_ROLES } from './constants';
+
+const text = z.string().trim().min(1);
+const pixels = z.number().int().positive();
+
+const refSchema = (options: {
+  defaultKind?: string;
+  defaultNamespace: string;
+  kinds?: string[];
+}) =>
+  z.string().transform((value, ctx) => {
+    const { kinds, ...defaults } = options;
+    try {
+      const ref = parseEntityRef(value, defaults);
+      // Parsing takes `user:a/b/c`, which no entity can have.
+      if (
+        !KubernetesValidatorFunctions.isValidObjectName(ref.name) ||
+        !KubernetesValidatorFunctions.isValidNamespace(
+          ref.namespace.toLowerCase(),
+        )
+      ) {
+        throw new TypeError(`${value} has an invalid name or namespace`);
+      }
+      if (!kinds || kinds.includes(ref.kind.toLowerCase())) {
+        return stringifyEntityRef(ref);
+      }
+      ctx.addIssue({
+        code: 'custom',
+        message: `Must be a ${kinds.join(' or ')}: ${value}`,
+      });
+    } catch (error) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `Invalid entity reference: ${(error as Error).message}`,
+      });
+    }
+    return z.NEVER;
+  });
+
+const storeSchema = z
+  .string()
+  .regex(
+    /^[a-z0-9]+(-[a-z0-9]+)*$/,
+    'Must be the name of a store, with only a-z, 0-9 and -',
+  );
+
+// The same rules as for keys in s3-node and gcs-node.
+const pathSchema = z
+  .string()
+  .refine(
+    path => path.split('/').every(part => !['', '.', '..'].includes(part)),
+    "Must be a path in the store, with no empty, '.' or '..' part",
+  )
+  .refine(
+    // eslint-disable-next-line no-control-regex
+    path => !/[\u0000-\u001f\u007f\\]/.test(path),
+    'Must not have a control character or backslash',
+  );
+
+const mimeTypeSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(
+    /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/,
+    'Must be a MIME type without parameters, such as video/mp4',
+  );
+
+const dateSchema = z
+  .string()
+  .refine(
+    value =>
+      z.iso.date().safeParse(value).success ||
+      z.iso.datetime({ offset: true }).safeParse(value).success,
+    "Must be a date such as '2026-07-04', or a date and time with an offset such as '2026-07-04T06:12:00Z'",
+  );
+
+const fileSchema = z
+  .strictObject({
+    role: z.enum(MEDIA_FILE_ROLES),
+    label: text.optional(),
+    store: storeSchema,
+    path: pathSchema,
+    mimeType: mimeTypeSchema,
+    size: z.number().int().nonnegative().optional(),
+    width: pixels.optional(),
+    height: pixels.optional(),
+    codec: text.optional(),
+  })
+  .superRefine(({ role, label, mimeType }, ctx) => {
+    if (role === 'other' && label === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['label'],
+        message: 'Required for a file with the role other',
+      });
+    }
+    if (role === 'thumbnail' && !mimeType.startsWith('image/')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['mimeType'],
+        message: 'Must be an image for a thumbnail',
+      });
+    }
+  });
+
+/**
+ * The schema of a `MediaAsset`'s spec. It is strict, so a misspelled field is
+ * an error rather than ignored. That matters most for `access`.
+ *
+ * @param namespace - The entity's own, for refs that don't have one.
+ */
+export function createMediaAssetSchema(namespace: string) {
+  // No default kind: `jane` could be a user or a group, and a wrong guess
+  // would silently shut someone out.
+  const accessListSchema = z
+    .array(
+      refSchema({ defaultNamespace: namespace, kinds: ['user', 'group'] }),
+      { error: 'Must be a list of users and groups' },
+    )
+    .min(1, 'Must not be empty. Leave it out if it is not needed');
+
+  return z.strictObject({
+    type: z.enum(MEDIA_ASSET_TYPES),
+    owner: refSchema({ defaultKind: 'group', defaultNamespace: namespace }),
+    system: refSchema({
+      defaultKind: 'system',
+      defaultNamespace: namespace,
+      kinds: ['system'],
+    }).optional(),
+    capturedAt: dateSchema.optional(),
+    duration: z.number().positive().optional(),
+    files: z
+      .array(fileSchema)
+      .min(1, 'Must have at least one file')
+      .superRefine((files, ctx) => {
+        const ids = files.map(({ store, path }) => `${store}:${path}`);
+        ids.forEach((id, i) => {
+          if (ids.indexOf(id) !== i) {
+            ctx.addIssue({
+              code: 'custom',
+              path: [i, 'path'],
+              message: `Duplicate: ${files[i].path}`,
+            });
+          }
+        });
+      }),
+    access: z
+      .strictObject({
+        readers: accessListSchema.optional(),
+        editors: accessListSchema.optional(),
+        admins: accessListSchema.optional(),
+      })
+      .refine(
+        access => Object.values(access).some(Boolean),
+        'Must have readers, editors or admins. Leave it out if it is not needed',
+      )
+      .optional(),
+  });
+}
