@@ -255,14 +255,16 @@ so CI does not run on the version PR. It only changes versions and changelogs.
   Trusted publishing → GitHub Actions and enter owner `beverts312`,
   repository `backstage-v2` and workflow `release.yml`, with no environment.
 - **New packages:** npm only allows a trusted publisher on a package that
-  already exists. Publish a new package's first version by hand, then add its
-  trusted publisher before the next release:
+  already exists. Before a new package's first release, create it on npm with
+  an empty placeholder version and add its trusted publisher:
 
   ```sh
-  yarn tsc
-  yarn workspace <package-name> build
-  yarn workspace <package-name> npm publish --access public
+  yarn init:npm            # shows which packages are missing
+  yarn init:npm --publish  # creates them, asking for your npm passkey
   ```
+
+  In the browser, choose to skip two-factor authentication for 5 minutes, so
+  npm doesn't ask for every package. If it stops partway, run it again.
 
 - **Workflow permissions:** under Settings → Actions → General, enable
   "Allow GitHub Actions to create and approve pull requests" so the workflow
