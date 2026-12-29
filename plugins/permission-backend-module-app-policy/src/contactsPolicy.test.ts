@@ -418,9 +418,7 @@ describe('contacts in a real backend', () => {
       // With access it is read, so it is the policy that stops it.
       expect((await as(READER).post(path, body)).status).not.toBe(403);
       // Analyzing only reads files with a module for their host, such as GitHub's.
-      if (name !== 'analyzing a location') {
-        expect(fileReads).toBeGreaterThan(0);
-      }
+      expect(fileReads > 0).toBe(name !== 'analyzing a location');
     });
 
     it('would be in the result of a dry run', async () => {
