@@ -12,7 +12,7 @@ import { placesApiRef } from '../../client';
 import { planContent } from '../../plugin';
 
 // In a file of its own, as answers about permissions are cached between tests.
-it('does not offer the import to those who may not', async () => {
+it('offers neither the import nor the editor to those who may not', async () => {
   const entities = house();
   const authorize = jest.fn(async () => ({ result: AuthorizeResult.DENY }));
   renderTestApp({
@@ -31,4 +31,5 @@ it('does not offer the import to those who may not', async () => {
     }),
   );
   expect(screen.queryByRole('button', { name: 'Import' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
 });

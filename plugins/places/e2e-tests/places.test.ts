@@ -12,6 +12,17 @@ const plan = (page: Page, name: string) =>
 
 const in3d = (page: Page) => page.getByRole('img', { name: /, in 3D$/ });
 
+/** The dev app has no sign-in, so this says who makes the requests. */
+const actAs = (page: Page, user: string) =>
+  page.route(/:7014\/api\//, route =>
+    route.continue({
+      headers: {
+        ...route.request().headers(),
+        authorization: `Bearer mock-user-token:{"sub":"user:default/${user}"}`,
+      },
+    }),
+  );
+
 test.describe('places in 3D', () => {
   test('shows a floor, opens a room, and keeps both in 2D and back', async ({
     page,
@@ -341,19 +352,19 @@ test.describe('places', () => {
     await page.getByRole('radio', { name: '3D' }).click();
     await expect(in3d(page).locator('canvas')).toBeVisible();
     expect(await getOverflow()).toBeLessThanOrEqual(0);
+
+    // Those who can edit have more buttons.
+    await page.setViewportSize({ width: 340, height: 700 });
+    await actAs(page, 'admin');
+    await page.goto(`${HOUSE}/plan?view=2d`);
+    await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
+    expect(await getOverflow()).toBeLessThanOrEqual(0);
+    await page.getByRole('button', { name: 'Edit' }).click();
+    await page.getByRole('button', { name: /^Sofa, in / }).click();
+    await expect(page.getByRole('textbox', { name: /^Width/ })).toBeVisible();
+    expect(await getOverflow()).toBeLessThanOrEqual(0);
   });
 });
-
-/** The dev app has no sign-in, so this says who makes the requests. */
-const actAs = (page: Page, user: string) =>
-  page.route(/:7014\/api\//, route =>
-    route.continue({
-      headers: {
-        ...route.request().headers(),
-        authorization: `Bearer mock-user-token:{"sub":"user:default/${user}"}`,
-      },
-    }),
-  );
 
 test.describe('setting the place', () => {
   // In the fake Nest account, and in no place.
@@ -478,4 +489,68 @@ test('an admin imports, restores and exports a layout', async ({
     version: version + 3,
     layout,
   });
+});
+
+test('an admin puts something on the plan, and moves it', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('places.view', '2d'));
+  await actAs(page, 'admin');
+  const loaded: string[] = [];
+  page.on('request', request => loaded.push(request.url()));
+  await page.goto('/catalog/default/place/example-house/plan?floor=upstairs');
+  await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  // Only those who edit download the editor.
+  const isEditor = (url: string) => /PlanEditor_PlanEditor/.test(url);
+  expect(loaded.filter(isEditor)).toEqual([]);
+
+  const editor = page.getByRole('region', { name: 'Editing Example house' });
+  const save = editor.getByRole('button', { name: 'Save' });
+  const bed = editor.getByRole('button', { name: /^Bed, in / });
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await expect(bed).toBeVisible();
+  expect(loaded.some(isEditor)).toBe(true);
+  // Tests may run again on the same backend, so it is taken off first.
+  await bed.click();
+  await editor.getByRole('button', { name: 'Take off the plan' }).click();
+  await expect(bed).toBeHidden();
+
+  // From the list to a wall of its room, which is the middle of the plan's.
+  const inList = editor.getByRole('button', { name: 'Bed', exact: true });
+  await editor.getByRole('button', { name: 'Put on the plan' }).click();
+  const target = (await bed.boundingBox())!;
+  const middle = { x: target.x + 12, y: target.y + 12 };
+  await editor.getByRole('button', { name: 'Undo' }).click();
+  await expect(bed).toBeHidden();
+  await inList.hover();
+  await page.mouse.down();
+  await page.mouse.move(middle.x + 10, middle.y + 10, { steps: 5 });
+  await page.mouse.up();
+  await expect(bed).toBeVisible();
+
+  // Far outside its room.
+  await bed.hover();
+  await page.mouse.down();
+  await page.mouse.move(target.x + 12, target.y + 600, { steps: 5 });
+  const plan2d = editor.getByRole('group', {
+    name: 'Example house, Upstairs',
+    exact: true,
+  });
+  const box = (await plan2d.boundingBox())!;
+  await page.mouse.move(box.x + 5, box.y + 5);
+  await page.mouse.up();
+  await expect(editor.getByText("Bed can't go there")).toBeVisible();
+
+  const left = editor.getByRole('textbox', { name: 'From the left (ft)' });
+  await left.fill('6');
+  await left.press('Tab');
+  await editor.getByRole('textbox', { name: /^Width/ }).fill('5');
+  await page.keyboard.press('Tab');
+  await save.click();
+  await expect(editor).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole('link', { name: /^Bed, in / })).toBeVisible();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await bed.click();
+  await expect(left).toHaveValue('6');
+  await editor.getByRole('button', { name: 'Cancel' }).click();
 });

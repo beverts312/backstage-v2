@@ -120,8 +120,8 @@ your permission policy allows what it doesn't know, the button would only give a
 ## Importing measurements
 
 With [the backend](../places-backend/README.md#layouts), location and size are in its
-database rather than in YAML. There is no editor for them yet, so they start in YAML, as
-[below](#your-first-building).
+database rather than in YAML. What is in a room has [an editor](#editing-the-plan). Rooms,
+doors, windows and heights don't yet, so they start in YAML, as [below](#your-first-building).
 
 Those who have `places.layout.write` then see **Import** above the floor plan of the
 building. It copies the measurements of the building, its rooms and yards, and what is in
@@ -133,6 +133,33 @@ and the `floor` of what is in the building's own `contents`. Rooms and yards sti
 their `floor`.
 
 Without the backend, the YAML is all there is, and works as before.
+
+## Editing the plan
+
+Those who have `places.layout.write` see **Edit** above the floor plan of a building, room or
+yard that is measured. It is for where the things in it are, in 2D:
+
+- **Put something on the plan** by dragging it there from the list, or select it there and
+  press **Put on the plan**.
+- **Move** it by dragging. Near a wall, it goes on the wall.
+- **Resize and turn** it by the two dots beside it. The size changes on all sides at once.
+- **Type exact numbers** in the fields for what is selected, such as its height above the
+  floor. Clear the width or depth to take away the size.
+- **Undo and redo** with the buttons, or Ctrl or Cmd and Z. Add Shift to redo.
+
+**Save** stores the changes on all floors at once, as one entry in the
+[history](#history-and-files). **Cancel** drops them. Following a link or closing the tab with
+unsaved changes asks first, but the browser's back button doesn't.
+
+If someone else saved in the meantime, nothing is lost: **Get the new layout** puts your
+changes on top of theirs. For something that both of you changed, yours wins.
+
+Something can only be put in the place it is in. To move it to another room, use
+[**Change** on its page](#putting-a-device-in-a-room). Rooms can't be edited yet, and layers
+are off while editing.
+
+Saving a place whose measurements are still in YAML [imports](#importing-measurements) that
+place.
 
 ## History and files
 

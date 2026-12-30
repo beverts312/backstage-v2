@@ -1,0 +1,313 @@
+import { ResponseError } from '@backstage/errors';
+import { Entity } from '@backstage/catalog-model';
+import { renderTestApp } from '@backstage/frontend-test-utils';
+import { catalogApiRef, entityRouteRef } from '@backstage/plugin-catalog-react';
+import {
+  catalogApiMock,
+  createTestEntityPage,
+} from '@backstage/plugin-catalog-react/testUtils';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { house, layoutsOf, split } from '../../__testUtils__/house';
+import { VersionedLayout, placesApiRef } from '../../client';
+import { planContent } from '../../plugin';
+import { LEAVE_MESSAGE } from './useUnsavedChangesGuard';
+
+const HOUSE = 'place:default/house';
+const OFFICE = 'place:default/office';
+const LAMP = 'resource:default/lamp';
+
+beforeEach(() => localStorage.clear());
+
+/** The API answers with what was saved last, and refuses old versions. */
+function setup(options: { entity?: string; layouts?: VersionedLayout[] } = {}) {
+  const { entities, layouts } = split(house());
+  const stored = new Map(
+    (options.layouts ?? layouts).map(saved => [saved.placeRef, saved]),
+  );
+  const placesApi = layoutsOf();
+  placesApi.getLayouts.mockImplementation(async refs =>
+    refs.flatMap(ref => stored.get(ref) ?? []),
+  );
+  placesApi.saveLayouts.mockImplementation(async saved => {
+    if (
+      saved.some(
+        ({ placeRef, version }) =>
+          (stored.get(placeRef)?.version ?? 0) !== version,
+      )
+    ) {
+      throw await ResponseError.fromResponse({
+        status: 409,
+        statusText: 'Conflict',
+        headers: new Headers({ 'content-type': 'application/json' }),
+        text: async () =>
+          JSON.stringify({
+            error: { name: 'ConflictError', message: 'Changed' },
+            response: { statusCode: 409 },
+          }),
+      } as Response);
+    }
+    for (const { version, ...rest } of saved) {
+      stored.set(rest.placeRef, { ...rest, version: version + 1 });
+    }
+  });
+  const entity = entities.find(
+    ({ metadata }) => metadata.name === (options.entity ?? 'house'),
+  ) as Entity;
+  renderTestApp({
+    extensions: [createTestEntityPage({ entity }), planContent],
+    apis: [
+      [catalogApiRef, catalogApiMock({ entities })],
+      [placesApiRef, placesApi],
+    ],
+    mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef },
+  } as Parameters<typeof renderTestApp>[0]);
+  return { placesApi, stored };
+}
+
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const press = async (name: string | RegExp) =>
+  userEvent.click(await screen.findByRole('button', { name }));
+const startEditing = async (title = 'My house') => {
+  await press('Edit');
+  return screen.findByRole('region', { name: `Editing ${title}` });
+};
+const enter = async (label: string | RegExp, value: string) => {
+  const field = screen.getByRole('textbox', { name: label });
+  await userEvent.clear(field);
+  if (value) {
+    await userEvent.type(field, value);
+  }
+  await userEvent.tab();
+};
+const itemIn = (layouts: Map<string, VersionedLayout>, ref: string) =>
+  layouts.get(OFFICE)?.layout.items?.find(item => item.ref === ref);
+
+/** jsdom has no pointer events with positions, which mouse events have. */
+const pointer = (
+  target: Element | Window,
+  type: string,
+  clientX: number,
+  clientY: number,
+) =>
+  fireEvent(
+    target,
+    new MouseEvent(type, { bubbles: true, button: 0, clientX, clientY }),
+  );
+const drag = (
+  target: Element,
+  [x, y]: [number, number],
+  [dx, dy]: [number, number],
+) => {
+  pointer(target, 'pointerdown', x, y);
+  pointer(window, 'pointermove', x + dx / 2, y + dy / 2);
+  pointer(window, 'pointermove', x + dx, y + dy);
+  pointer(window, 'pointerup', x + dx, y + dy);
+};
+const middleOf = (element: Element): [number, number] => {
+  const circle = element.querySelector('circle')!;
+  return [Number(circle.getAttribute('cx')), Number(circle.getAttribute('cy'))];
+};
+
+it('puts something on the plan that only its annotation puts in the room', async () => {
+  const { placesApi, stored } = setup();
+  const editor = await startEditing();
+  expect(button('Save')).toBeDisabled();
+  const list = within(editor).getByRole('list', { name: 'In Office' });
+  await userEvent.click(within(list).getByRole('button', { name: 'Printer' }));
+  await press('Put on the plan');
+  expect(button('Printer, in Office')).toHaveAttribute('aria-pressed', 'true');
+
+  await enter(/^Width/, '4');
+  await enter(/^Depth/, '2');
+  await enter('Turned (degrees)', '-90');
+  await enter('Above the floor (ft)', '3');
+  await press('Save');
+  await screen.findByRole('button', { name: 'Edit' });
+  expect(placesApi.saveLayouts).toHaveBeenCalledTimes(1);
+  // Only the office, and all that it had.
+  expect(placesApi.saveLayouts.mock.calls[0][0]).toMatchObject([
+    { placeRef: OFFICE, version: 1 },
+  ]);
+  expect(stored.get(OFFICE)?.layout.outline).toHaveLength(4);
+  expect(itemIn(stored, LAMP)).toBeDefined();
+  expect(itemIn(stored, 'resource:default/printer')).toEqual({
+    ref: 'resource:default/printer',
+    position: { x: 5, y: 6, z: 3 },
+    size: { width: 4, depth: 2 },
+    rotation: 270,
+  });
+  expect(
+    screen.getByRole('link', { name: 'Printer, in Office' }),
+  ).toBeVisible();
+});
+
+it('moves by dragging, undoes and redoes', async () => {
+  const { stored } = setup();
+  await startEditing();
+  const lamp = button('Lamp, in Office');
+  const from = middleOf(lamp);
+  drag(lamp, from, [30, 40]);
+  const [x, y] = middleOf(button('Lamp, in Office'));
+  // To the nearest hundredth of a foot.
+  expect(x).toBeCloseTo(from[0] + 30, 0);
+  expect(y).toBeCloseTo(from[1] + 40, 0);
+
+  await press('Undo');
+  expect(middleOf(button('Lamp, in Office'))).toEqual(from);
+  expect(button('Save')).toBeDisabled();
+  fireEvent.keyDown(button('Lamp, in Office'), {
+    key: 'Z',
+    ctrlKey: true,
+    shiftKey: true,
+  });
+  expect(middleOf(button('Lamp, in Office'))[0]).toBeCloseTo(x);
+  expect(button('Redo')).toBeDisabled();
+  await press('Save');
+  await screen.findByRole('button', { name: 'Edit' });
+  expect(itemIn(stored, LAMP)?.position?.x).toBeGreaterThan(1);
+});
+
+it('drags something from the list, and by its handles', async () => {
+  const { stored } = setup();
+  const editor = await startEditing();
+  const list = within(editor).getByRole('list', { name: 'In Office' });
+  // Things in the list are at no position here, so it is that on the plan.
+  const to = middleOf(button('Lamp, in Office'));
+  const printer = within(list).getByRole('button', { name: 'Printer' });
+  drag(printer, [0, 0], [to[0] + 50, to[1] + 50]);
+  expect(button('Printer, in Office')).toHaveAttribute('aria-pressed', 'true');
+
+  const center = middleOf(button('Printer, in Office'));
+  drag(screen.getByTestId('size-handle'), center, [40, 20]);
+  const width = screen.getByTestId('footprint').getAttribute('width');
+  expect(Number(width)).toBeCloseTo(80, -1);
+  // From above it to the right of it.
+  drag(screen.getByTestId('rotation-handle'), center, [60, 0]);
+  await press('Save');
+  await screen.findByRole('button', { name: 'Edit' });
+  const saved = itemIn(stored, 'resource:default/printer');
+  expect(saved?.rotation).toBe(90);
+  expect(saved?.size!.width).toBeCloseTo(saved!.size!.depth * 2, 1);
+});
+
+it('refuses another room, and says why', async () => {
+  const { placesApi } = setup();
+  await startEditing();
+  const lamp = button('Lamp, in Office');
+  const from = middleOf(lamp);
+  drag(lamp, from, [-60, 0]);
+  expect(await screen.findByText("Lamp can't go there")).toBeVisible();
+  expect(screen.getByText(/It is in Office/)).toBeVisible();
+  expect(middleOf(button('Lamp, in Office'))).toEqual(from);
+  await enter('From the left (ft)', '99');
+  expect(await screen.findByText("Lamp can't go there")).toBeVisible();
+  expect(button('Save')).toBeDisabled();
+  expect(placesApi.saveLayouts).not.toHaveBeenCalled();
+});
+
+it('takes something off, and cancels without saving', async () => {
+  const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
+  const { placesApi } = setup();
+  await startEditing();
+  await userEvent.click(button('Lamp, in Office'));
+  await press('Take off the plan');
+  expect(screen.queryByRole('button', { name: 'Lamp, in Office' })).toBeNull();
+
+  // Links ask first.
+  const link = document.createElement('a');
+  link.href = '/elsewhere';
+  document.body.append(link);
+  link.click();
+  expect(confirm).toHaveBeenCalledWith(LEAVE_MESSAGE);
+  link.remove();
+  confirm.mockRestore();
+
+  await press('Cancel');
+  expect(await screen.findByRole('button', { name: 'Edit' })).toHaveFocus();
+  expect(screen.getByRole('link', { name: 'Lamp, in Office' })).toBeVisible();
+  expect(placesApi.saveLayouts).not.toHaveBeenCalled();
+});
+
+it('keeps changes on all floors, and undoes on the one they were on', async () => {
+  const { stored } = setup();
+  await startEditing();
+  await userEvent.click(screen.getByRole('radio', { name: 'up' }));
+  const list = screen.getByRole('list', { name: 'Not in a room' });
+  await userEvent.click(
+    within(list).getByRole('button', { name: 'Solar panels' }),
+  );
+  await press('Put on the plan');
+  await userEvent.click(screen.getByRole('radio', { name: 'Ground floor' }));
+  expect(screen.queryByRole('button', { name: /^Solar/ })).toBeNull();
+  await press('Undo');
+  expect(screen.getByRole('radio', { name: 'up' })).toBeChecked();
+  await press('Redo');
+  await press('Save');
+  // On the floor that was edited.
+  await screen.findByRole('button', { name: 'Edit' });
+  expect(screen.getByRole('radio', { name: 'up' })).toBeChecked();
+  expect(stored.get(HOUSE)?.layout).toMatchObject({
+    units: 'ft',
+    items: [
+      { ref: 'resource:default/meter', floor: 'ground' },
+      { ref: 'resource:default/solar', floor: 'up' },
+    ],
+  });
+});
+
+it('loses nothing to a conflict or an error', async () => {
+  const { placesApi, stored } = setup();
+  await startEditing();
+  await userEvent.click(button('Lamp, in Office'));
+  await enter('Above the floor (ft)', '5');
+
+  placesApi.saveLayouts.mockRejectedValueOnce(new Error('No connection'));
+  await press('Save');
+  expect(await screen.findByText(/No connection/)).toBeVisible();
+
+  // Someone else moves the lamp's neighbor.
+  const { layout } = stored.get(OFFICE)!;
+  const gone = 'resource:default/gone';
+  stored.set(OFFICE, {
+    placeRef: OFFICE,
+    version: 2,
+    layout: {
+      ...layout,
+      items: layout.items!.map(item =>
+        item.ref === gone ? { ...item, position: { x: 2, y: 9 } } : item,
+      ),
+    },
+  });
+  await press('Save');
+  await screen.findByText('Someone else saved this in the meantime');
+
+  placesApi.getLayouts.mockRejectedValueOnce(new Error('Still no connection'));
+  await press('Get the new layout');
+  expect(await screen.findByText('Still no connection')).toBeVisible();
+  await press('Get the new layout');
+  await screen.findByText(/with your changes on top/);
+  await press('Save');
+  await screen.findByRole('button', { name: 'Edit' });
+  expect(stored.get(OFFICE)?.version).toBe(3);
+  expect(itemIn(stored, gone)?.position).toEqual({ x: 2, y: 9 });
+  expect(itemIn(stored, LAMP)?.position).toEqual({ x: 1, y: 1, z: 5 });
+});
+
+it('edits a room on its own page', async () => {
+  const { stored } = setup({ entity: 'office' });
+  await startEditing('Office');
+  await userEvent.click(button('Lamp, in Office'));
+  await enter('From the left (ft)', '7.5');
+  await press('Save');
+  await screen.findByRole('button', { name: 'Edit' });
+  expect(itemIn(stored, LAMP)?.position).toEqual({ x: 7.5, y: 1 });
+});
+
+it('is not there for a room without an outline', async () => {
+  setup({ entity: 'garage' });
+  await screen.findByRole('button', { name: 'List' });
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull(),
+  );
+});

@@ -74,7 +74,7 @@ function render(
     entities?: Entity[];
     catalogApi?: any;
     route?: string;
-    authorize?: () => Promise<{ result: AuthorizeResult }>;
+    authorize?: (request: unknown) => Promise<{ result: AuthorizeResult }>;
     setPlace?: jest.Mock;
     placesApi?: ReturnType<typeof layoutsOf>;
     layers?: ReturnType<typeof layer>[];
@@ -1147,14 +1147,23 @@ describe('layers', () => {
       layer('other', 'Other secret', () => ({}), permission),
       layer('windows', 'Windows', () => ({})),
     ];
-    const authorize = jest.fn(async () => ({ result: AuthorizeResult.DENY }));
+    const authorize = jest.fn(async (_request: unknown) => ({
+      result: AuthorizeResult.DENY,
+    }));
     const { unmount } = render(planContent, building, {
       route: '/?layer=test/secret',
       layers,
       authorize,
     });
     await screen.findByRole('radio', { name: 'Windows' });
-    await waitFor(() => expect(authorize).toHaveBeenCalledTimes(1));
+    // Once for both layers. The page asks about permissions of its own too.
+    await waitFor(() =>
+      expect(
+        authorize.mock.calls.filter(
+          ([request]) => (request as any).permission === permission,
+        ),
+      ).toHaveLength(1),
+    );
     expect(screen.queryByRole('radio', { name: 'Secret' })).toBeNull();
     expect(screen.getByRole('radio', { name: 'None' })).toBeChecked();
     unmount();

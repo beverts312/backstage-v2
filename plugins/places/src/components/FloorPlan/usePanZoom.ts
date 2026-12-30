@@ -101,6 +101,16 @@ export function usePanZoom(bounds: Bounds, size: PixelSize) {
       x: size.width / 2 + (x - view.center.x) * scale,
       y: size.height / 2 + (y - view.center.y) * scale,
     }),
+    /** The point of the floor under a pointer, unless that is off the plan. */
+    toFloor: (event: { clientX: number; clientY: number }) => {
+      const { x, y } = pointOf(event);
+      return x < 0 || y < 0 || x > size.width || y > size.height
+        ? undefined
+        : {
+            x: view.center.x + (x - size.width / 2) / scale,
+            y: view.center.y + (y - size.height / 2) / scale,
+          };
+    },
     zoomBy,
     fit,
     /** Pans to a point, in pixels, if it is out of sight. */

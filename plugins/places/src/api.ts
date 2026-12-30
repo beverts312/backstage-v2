@@ -20,6 +20,7 @@ import {
   Point,
   RoomSpec,
   applyLayout,
+  dropOtherFloors,
   getFloorElevations,
   getPlaceSpec,
   getSpecLayout,
@@ -79,7 +80,7 @@ export interface BuildingContents {
   /** Measurements that are only in the catalog, to save in the backend. */
   toImport: VersionedLayout[];
   /** All that is shown, wherever it is kept. */
-  layouts: LayoutInFile[];
+  layouts: VersionedLayout[];
   /** The building, and its rooms and outdoor places. */
   places: { ref: string; title: string }[];
 }
@@ -87,6 +88,8 @@ export interface BuildingContents {
 /** The layouts of places by ref, or why there are none. */
 export interface Layouts {
   get(ref: string): PlaceLayout | undefined;
+  /** With its version. */
+  find(ref: string): VersionedLayout | undefined;
   error?: Error;
 }
 
@@ -115,11 +118,18 @@ export async function loadLayouts(
   try {
     const found = await placesApi.getLayouts(refs);
     const layouts = new Map(
-      found.map(({ placeRef, layout }) => [placeRef, layout]),
+      found.map(versioned => [versioned.placeRef, versioned]),
     );
-    return { get: ref => layouts.get(ref) };
+    return {
+      get: ref => layouts.get(ref)?.layout,
+      find: ref => layouts.get(ref),
+    };
   } catch (error) {
-    return { get: () => undefined, error: error as Error };
+    return {
+      get: () => undefined,
+      find: () => undefined,
+      error: error as Error,
+    };
   }
 }
 
@@ -395,10 +405,15 @@ export async function getBuildingContents(
     layoutError: layouts.error,
     toImport,
     layouts: places.flatMap(({ ref: placeRef }) => {
-      const layout =
-        layouts.get(placeRef) ??
-        toImport.find(other => other.placeRef === placeRef)?.layout;
-      return layout ? [{ placeRef, layout }] : [];
+      const found =
+        layouts.find(placeRef) ??
+        toImport.find(other => other.placeRef === placeRef);
+      if (!found) {
+        return [];
+      }
+      return placeRef === buildingRef
+        ? [{ ...found, layout: dropOtherFloors(found.layout, floorIds) }]
+        : [found];
     }),
     places,
   };
@@ -446,10 +461,13 @@ export async function getRoomWithBuilding<T extends RoomSpec | OutdoorSpec>(
   building?: BuildingSpec;
   buildingError?: Error;
   layoutError?: Error;
+  /** That of the room, wherever it is kept. */
+  layout?: VersionedLayout;
 }> {
   const { parent } = spec;
+  const roomRef = stringifyEntityRef(room);
   const [layouts, found] = await Promise.all([
-    loadLayouts(placesApi, [stringifyEntityRef(room), parent]),
+    loadLayouts(placesApi, [roomRef, parent]),
     getPlaces(catalogApi, [parent]).then(
       places => ({ spec: places.get(parent)?.spec, error: undefined }),
       error => ({ spec: undefined, error: error as Error }),
@@ -463,6 +481,7 @@ export async function getRoomWithBuilding<T extends RoomSpec | OutdoorSpec>(
         : undefined,
     buildingError: found.error,
     layoutError: layouts.error,
+    layout: layouts.find(roomRef) ?? toImportOf(roomRef, spec, layouts)[0],
   };
 }
 

@@ -1,7 +1,7 @@
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { z } from 'zod';
 import { getPlaceSpec } from './entity';
-import { PlaceLayout } from './layout';
+import { PlaceLayout, dropOtherFloors } from './layout';
 import { formatIssues } from './schemas';
 
 const FORMAT = 'places-layout';
@@ -34,15 +34,7 @@ export function createLayoutFile(
     .map(({ placeRef, layout }) => ({
       ref: placeRef,
       layout:
-        placeRef === buildingRef
-          ? {
-              ...layout,
-              floors: layout.floors?.filter(({ id }) => floorIds.has(id)),
-              items: layout.items?.filter(
-                ({ floor }) => floor === undefined || floorIds.has(floor),
-              ),
-            }
-          : layout,
+        placeRef === buildingRef ? dropOtherFloors(layout, floorIds) : layout,
     }))
     .sort((a, b) => a.ref.localeCompare(b.ref));
   const file = { format: FORMAT, version: 1, building: buildingRef, places };

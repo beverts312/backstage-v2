@@ -193,7 +193,11 @@ describe('getBuildingContents', () => {
       entities[0],
       layoutsOf(layouts),
     );
-    expect(after).toEqual({ ...before, toImport: [] });
+    expect(after).toEqual({
+      ...before,
+      toImport: [],
+      layouts: before.layouts.map(saved => ({ ...saved, version: 1 })),
+    });
   });
 
   it('has a position for what is only there by its annotation', async () => {
@@ -248,5 +252,7 @@ it('gives the same plan from a file that is imported into an empty database', as
     placeRefs: before.places.map(({ ref }) => ref),
   });
   expect(result).toEqual({ leftOut: [] });
-  expect(await load(catalogApi, building, empty)).toEqual(before);
+  const after = await load(catalogApi, building, empty);
+  const sameVersions = before.layouts.map(saved => ({ ...saved, version: 0 }));
+  expect(after).toEqual({ ...before, layouts: sameVersions });
 });
