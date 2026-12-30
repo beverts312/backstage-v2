@@ -112,6 +112,11 @@ Backstage has to be able to write to it.
    have it.
 3. Check the title, owner and who can view it, and choose **Import**.
 
+To import many files of a folder, select them and choose **Import selected**. Each becomes an
+asset of its own, with a title from its file name. The description, tags, system, owner and who
+can view them are the same for all. If some fail, the others are still imported, and you can
+try the rest again. Choose **Load more** first if the folder has more files than it shows.
+
 The file stays where it is, and is the `original` of the asset. The YAML goes to a folder of
 its own in the default entity bucket, such as `assets/beach-sunrise/asset.yaml`, and the asset
 shows in the catalog after some seconds. If there is a `beach-sunrise` already, the new one is

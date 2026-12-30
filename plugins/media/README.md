@@ -67,7 +67,8 @@ in a few seconds.
 
 With the [storage](../storage/README.md) plugin, videos, audio files and images in the tab
 **Objects** of a bucket have a button **Import**. It asks for the title, owner and who can view
-it, and makes an asset. The extension is `storage-object-action:media/import`, for those with
+it, and makes an asset. To import many, select them and choose **Import selected**: they get
+titles from their file names, and share the rest. The extension is `storage-object-action:media/import`, for those with
 the permission `media.asset.import`. The backend needs
 [`media.defaults.entityBucket`](../media-backend/README.md#importing-files).
 

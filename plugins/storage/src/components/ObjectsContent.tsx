@@ -29,7 +29,14 @@ import {
 } from '@beverts312/backstage-plugin-storage-common';
 import { ObjectAction } from '@beverts312/backstage-plugin-storage-react';
 import { RiFileLine, RiFolderLine } from '@remixicon/react';
-import { ChangeEvent, CSSProperties, ReactNode, useRef, useState } from 'react';
+import {
+  ChangeEvent,
+  CSSProperties,
+  ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BucketName, storageApiRef } from '../api';
 import { DeleteDialog } from './DeleteDialog';
@@ -170,6 +177,25 @@ function ObjectBrowser(props: {
     action: ObjectAction;
     object: StorageObject;
   }>();
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [bulk, setBulk] = useState<{
+    Dialog: NonNullable<ObjectAction['BulkDialog']>;
+    objects: StorageObject[];
+  }>();
+  // Also when the browser goes back. What can't be seen shouldn't be selected.
+  useEffect(() => setSelected(new Set()), [folder]);
+
+  const isFor = ({ filter }: ObjectAction, object: StorageObject) =>
+    filter?.(object, entity) ?? true;
+  const bulkActions = actions.filter(({ BulkDialog }) => BulkDialog);
+  const selectable = (list?.objects ?? []).filter(
+    object =>
+      isUsableKey(object.key) &&
+      bulkActions.some(action => isFor(action, object)),
+  );
+  const selectableKeys = new Set(selectable.map(({ key }) => key));
+  // Without those that are gone since.
+  const chosen = selectable.filter(({ key }) => selected.has(key));
 
   const open = (next: string) => {
     setDone(undefined);
@@ -252,7 +278,7 @@ function ObjectBrowser(props: {
                 Download
               </Button>
               {actions
-                .filter(({ filter }) => filter?.(object, entity) ?? true)
+                .filter(action => isFor(action, object))
                 .map(action => (
                   <Button
                     key={action.id}
@@ -357,9 +383,50 @@ function ObjectBrowser(props: {
           }
         />
       )}
+      {selectable.length > 0 && (
+        <Flex align="center" gap="3" style={{ flexWrap: 'wrap' }}>
+          <Text color="secondary" role="status">
+            {chosen.length} selected
+          </Text>
+          {bulkActions.map(action => {
+            const objects = chosen.filter(object => isFor(action, object));
+            return (
+              <Button
+                key={action.id}
+                variant="secondary"
+                size="small"
+                isDisabled={!objects.length}
+                onPress={() => {
+                  setDone(undefined);
+                  setBulk({ Dialog: action.BulkDialog!, objects });
+                }}
+              >
+                {action.title} selected
+              </Button>
+            );
+          })}
+        </Flex>
+      )}
       {rows.length > 0 && (
         <div style={{ overflowX: 'auto' }}>
-          <TableRoot aria-label="Objects" style={{ minWidth: 800 }}>
+          <TableRoot
+            aria-label="Objects"
+            style={{ minWidth: 800 }}
+            selectionMode={selectable.length ? 'multiple' : 'none'}
+            selectedKeys={chosen.map(({ key }) => key)}
+            onSelectionChange={keys =>
+              setSelected(
+                new Set(
+                  keys === 'all' ? selectableKeys : [...keys].map(String),
+                ),
+              )
+            }
+            disabledKeys={rows
+              .map(({ id }) => id)
+              .filter(id => !selectableKeys.has(id))}
+            // Their buttons still work.
+            disabledBehavior="selection"
+          >
             <TableHeader>
               <Column id="name" isRowHeader style={{ width: '40%' }}>
                 Name
@@ -423,6 +490,20 @@ function ObjectBrowser(props: {
           entity={entity}
           object={running.object}
           onClose={() => setRunning(undefined)}
+        />
+      )}
+      {bulk && (
+        <bulk.Dialog
+          entity={entity}
+          objects={bulk.objects}
+          onDone={objects =>
+            setSelected(current => {
+              const rest = new Set(current);
+              objects.forEach(({ key }) => rest.delete(key));
+              return rest;
+            })
+          }
+          onClose={() => setBulk(undefined)}
         />
       )}
       {toDelete && (

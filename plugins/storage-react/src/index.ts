@@ -9,6 +9,7 @@ export {
   objectActionDataRef,
 } from './ObjectActionBlueprint';
 export type {
+  BulkObjectActionDialogProps,
   ObjectAction,
   ObjectActionBlueprintParams,
   ObjectActionDialogProps,

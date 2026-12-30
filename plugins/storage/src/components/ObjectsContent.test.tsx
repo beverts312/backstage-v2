@@ -156,6 +156,67 @@ describe('ObjectsContent', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('lets people select files for actions that take many', async () => {
+    const listObjects = jest.fn(async (_: unknown, folder: string) =>
+      folder
+        ? page({ objects: [object('docs/d.mov')] })
+        : page({
+            folders: ['docs/'],
+            objects: [object('a.mov'), object('b.txt'), object('c.mov')],
+          }),
+    );
+    await render(
+      { listObjects },
+      ['read'],
+      [
+        {
+          id: 'media/import',
+          title: 'Import',
+          filter: ({ key }) => key.endsWith('.mov'),
+          Dialog: () => <div />,
+          BulkDialog: ({ objects, onDone, onClose }) => (
+            <div role="dialog">
+              {objects.map(({ key }) => key).join()}
+              <button
+                onClick={() => {
+                  onDone(objects.slice(0, 1));
+                  onClose();
+                }}
+              >
+                Finish
+              </button>
+            </div>
+          ),
+        },
+      ],
+    );
+    const start = await screen.findByRole('button', {
+      name: 'Import selected',
+    });
+    expect(start).toBeDisabled();
+    const box = (name: RegExp) =>
+      within(screen.getByRole('row', { name })).getByRole('checkbox');
+    expect(box(/b\.txt/)).toBeDisabled();
+    expect(box(/docs/)).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all' }));
+    expect(screen.getByText('2 selected')).toBeInTheDocument();
+    await userEvent.click(start);
+    expect(screen.getByRole('dialog')).toHaveTextContent('a.mov,c.mov');
+    await userEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    expect(screen.getByText('1 selected')).toBeInTheDocument();
+    expect(box(/a\.mov/)).not.toBeChecked();
+    expect(box(/c\.mov/)).toBeChecked();
+
+    // Nothing stays selected in another folder, or after coming back.
+    await userEvent.click(screen.getByRole('button', { name: 'docs' }));
+    await screen.findByText('d.mov');
+    expect(screen.getByText('0 selected')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'acme-files' }));
+    await screen.findByText('c.mov');
+    expect(screen.getByText('0 selected')).toBeInTheDocument();
+  });
+
   it('loads more pages', async () => {
     const listObjects = jest.fn(async (_b: unknown, _f: string, token = '') =>
       token

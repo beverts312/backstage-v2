@@ -80,7 +80,11 @@ const MEDIA: Array<[StorageBucketTarget, Record<string, string>]> = [
       bucket: 'example-prod-assets',
       accountId: '123456789012',
     },
-    { 'images/evening_sky.jpg': 'nas/gradient/sunset.jpg' },
+    {
+      'images/evening_sky.jpg': 'nas/gradient/sunset.jpg',
+      'campaign/harbor_day.jpg': 'nas/gradient/sunset.jpg',
+      'campaign/harbor_night.jpg': 'nas/gradient/thumb.jpg',
+    },
   ],
 ];
 

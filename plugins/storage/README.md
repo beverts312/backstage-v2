@@ -28,7 +28,8 @@ out for others. The card needs `storage.usage.read`. Uploading and deleting need
 - A file with the same name is only replaced after a question.
 - Files are always downloaded, and never shown in Backstage.
 - Other plugins can add a button to files, with [storage-react](../storage-react/README.md).
-  The [media](../media/README.md) plugin adds **Import**.
+  The [media](../media/README.md) plugin adds **Import**. Files can be selected if there is
+  an action for many at once.
 - One file at a time can be uploaded or deleted. Folders appear when a file is put in
   them: use `/` in its name.
 - Objects with names such as `/a` or `a//b` are listed, but can't be used.

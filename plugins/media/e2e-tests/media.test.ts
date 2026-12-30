@@ -224,6 +224,33 @@ test.describe('media', () => {
     expect(refused.status()).toBe(403);
   });
 
+  test('imports many files at once', async ({ page }) => {
+    await signInTo(
+      page,
+      'Ada Admin',
+      '/catalog/default/resource/prod-assets/objects?folder=campaign/',
+    );
+    const start = page.getByRole('button', { name: 'Import selected' });
+    await expect(start).toBeDisabled();
+    // The box itself is hidden, and its label takes the click.
+    await page
+      .getByRole('columnheader')
+      .filter({ has: page.getByRole('checkbox', { name: 'Select all' }) })
+      .locator('label')
+      .click();
+    await expect(page.getByText('2 selected')).toBeVisible();
+    await start.click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Tags').fill('harbor');
+    await dialog.getByRole('button', { name: 'Import' }).click();
+    await expect(dialog.getByText('Imported 2 files')).toBeVisible();
+    await expect(
+      dialog.getByRole('link', { name: 'harbor-night' }),
+    ).toBeVisible({ timeout: 30_000 });
+    await dialog.getByRole('link', { name: 'harbor-day' }).click();
+    await expect(heading(page, 'harbor day')).toBeVisible();
+  });
+
   test('shows a restricted asset only to those who may see it', async ({
     page,
     browser,

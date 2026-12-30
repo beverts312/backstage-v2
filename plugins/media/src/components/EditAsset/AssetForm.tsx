@@ -49,8 +49,11 @@ export function AssetForm(props: {
   /** For the button that submits it. */
   id: string;
   initial: AssetFormValues;
-  /** What the asset is called now, in case its YAML has no title. */
-  shownTitle: string;
+  /**
+   * What the asset is called now, in case its YAML has no title. Without it there is no
+   * field for the title, for when the form is about many assets.
+   */
+  shownTitle?: string;
   /** Whether to also show who may do what with it. */
   canShare: boolean;
   onSubmit: (change: MediaAssetChange) => void;
@@ -112,17 +115,19 @@ export function AssetForm(props: {
       }}
     >
       <Flex direction="column" gap="5">
-        <WithError error={errors.title}>
-          {a11y => (
-            <TextField
-              label="Title"
-              autoComplete="off"
-              placeholder={props.shownTitle}
-              {...text('title')}
-              {...a11y}
-            />
-          )}
-        </WithError>
+        {props.shownTitle !== undefined && (
+          <WithError error={errors.title}>
+            {a11y => (
+              <TextField
+                label="Title"
+                autoComplete="off"
+                placeholder={props.shownTitle}
+                {...text('title')}
+                {...a11y}
+              />
+            )}
+          </WithError>
+        )}
         <WithError error={errors.description}>
           {a11y => (
             <TextAreaField

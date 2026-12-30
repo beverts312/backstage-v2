@@ -19,6 +19,10 @@ const importAction = ObjectActionBlueprint.make({
 });
 ```
 
+With `bulkLoader`, people can also select files and choose the action for all of them. Its
+dialog gets `objects`, only those that pass `filter`, and `onDone`, to call with the ones that
+are finished, so that they aren't selected any more.
+
 Add it to the `extensions` of your plugin. Without the storage plugin in the app, it does
 nothing. **`if` only hides the button**, so check the permission in your backend too.
 

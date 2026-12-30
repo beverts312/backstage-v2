@@ -88,7 +88,7 @@ export const workflowsCard = EntityCardBlueprint.make({
   },
 });
 
-/** Makes an asset of a file in a bucket, in the object browser of the storage plugin. */
+/** Makes assets of files in a bucket, one or many at a time, in the object browser of the storage plugin. */
 export const importAction = ObjectActionBlueprint.make({
   name: 'import',
   if: { permissions: { $contains: mediaAssetImportPermission.name } },
@@ -98,6 +98,10 @@ export const importAction = ObjectActionBlueprint.make({
     loader: () =>
       import('./components/ImportAsset/ImportAssetDialog').then(
         m => m.ImportAssetDialog,
+      ),
+    bulkLoader: () =>
+      import('./components/ImportAsset/ImportAssetsDialog').then(
+        m => m.ImportAssetsDialog,
       ),
   },
 });
