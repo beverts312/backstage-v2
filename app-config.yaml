@@ -10,11 +10,10 @@ app:
     # for first-time visitors is set in packages/app/public/theme.js.
     - theme:app/spectrum-noir
 
-    # Default landing page configuration.
-    # The catalog is mounted at /catalog by default but is overridden here to
-    # serve as the root page. To switch to the Home page, comment out the
-    # catalog path override and uncomment the page:home path override below.
-    - page:catalog:
+    # The home page is the landing page. It would be at /home by default. The
+    # catalog is at its default, /catalog. The home page's layout is fixed, see
+    # packages/app/src/modules/home.
+    - page:home:
         config:
           path: /
 
@@ -49,11 +48,6 @@ app:
               - $not:
                   kind: user
                   metadata.links: { $contains: { type: social } }
-
-    # The home page layout is fixed, see packages/app/src/modules/home.
-    # - page:home:
-    #     config:
-    #       path: /
 
 organization:
   name: My Company
