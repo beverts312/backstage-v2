@@ -13,7 +13,13 @@ export const TEXT_FIELDS = [
   'spec.metadata.camera',
   'spec.metadata.lens',
   'spec.metadata.audioCodec',
+  'spec.metadata.tags.title',
+  'spec.metadata.tags.artist',
+  'spec.metadata.tags.album',
+  'spec.metadata.credits.creator',
+  'spec.metadata.credits.keywords',
   'spec.files.codec',
+  'spec.files.sha256',
 ];
 
 /** Finds assets by more than their title. */

@@ -424,4 +424,30 @@ test.describe('media', () => {
       200,
     );
   });
+
+  test('finds an asset by its checksum, and others with the same file', async ({
+    page,
+    browser,
+  }) => {
+    const sha256 =
+      '5eb14e1d0b61c325d5aa04050ffa024b87b32dd87ecae9bec2876123a8f2d851';
+    await signInTo(page, 'Ada Admin', '/media');
+    await page.getByRole('searchbox', { name: 'Search media' }).fill(sha256);
+    await expect(cards(page)).toHaveCount(2);
+    await card(page, 'Planning session').click();
+    await expect(page.getByText('Same file as')).toBeVisible();
+    await page.getByRole('link', { name: /bobs-demo|Bob's demo/ }).click();
+    await expect(heading(page, "Bob's demo")).toBeVisible();
+
+    // Bob may not see the other one, so he doesn't get to know of it.
+    const other = await (await browser.newContext()).newPage();
+    await signInTo(other, 'Bob Reader', assetPath('bobs-demo'));
+    const answer = other.waitForResponse(response =>
+      response.url().includes('/entities/by-query'),
+    );
+    await other.reload();
+    await expect(other.getByText(/^SHA-256: /)).toBeVisible();
+    await answer;
+    await expect(other.getByText('Same file as')).toHaveCount(0);
+  });
 });

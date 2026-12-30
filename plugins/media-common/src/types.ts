@@ -3,6 +3,7 @@ import {
   MEDIA_ACCESS_ROLES,
   MEDIA_ASSET_TYPES,
   MEDIA_FILE_ROLES,
+  MEDIA_HDR_FORMATS,
   MEDIA_ORIENTATIONS,
 } from './constants';
 
@@ -37,6 +38,8 @@ export interface MediaFile {
   height?: number;
   /** Free text, such as `h264`. */
   codec?: string;
+  /** The SHA-256 of all of it, as 64 hexadecimal digits in lower case. */
+  sha256?: string;
 }
 
 /**
@@ -64,6 +67,56 @@ export interface MediaLocation {
   altitude?: number;
 }
 
+/** How a photo was taken. @public */
+export interface MediaExposure {
+  /** In seconds, such as `0.004`. */
+  shutterSpeed?: number;
+  /** The f-number, such as `1.8`. */
+  aperture?: number;
+  iso?: number;
+  /** In millimetres. */
+  focalLength?: number;
+  /** What it would be on a 35 mm camera, in millimetres. */
+  focalLength35mm?: number;
+  /** Whether the flash fired. */
+  flash?: boolean;
+}
+
+/** How the picture of a video is stored. @public */
+export interface MediaColor {
+  /** Of the codec, such as `Main 10`. */
+  profile?: string;
+  /** Such as `yuv420p10le`. */
+  pixelFormat?: string;
+  /** Per channel. */
+  bitDepth?: number;
+  /** Such as `bt709`. */
+  space?: string;
+  /** Only for a high dynamic range. */
+  hdr?: (typeof MEDIA_HDR_FORMATS)[number];
+}
+
+/** What a recording is, mostly for music. @public */
+export interface MediaTags {
+  title?: string;
+  artist?: string;
+  album?: string;
+  /** Its number on the album. */
+  track?: number;
+  genre?: string;
+  year?: number;
+}
+
+/** Who made something, and with what. @public */
+export interface MediaCredits {
+  creator?: string;
+  copyright?: string;
+  description?: string;
+  keywords?: string[];
+  /** What wrote the file. */
+  software?: string;
+}
+
 /**
  * What the original says about itself, besides what is in `duration`, `capturedAt` and its
  * entry in `files`. The workflow "Extract metadata" writes it.
@@ -87,6 +140,15 @@ export interface MediaAssetMetadata {
   /** A name for the size, to filter by, such as `4k` or `12 MP`. */
   resolution?: string;
   location?: MediaLocation;
+  /** Of the first frame of a video, such as `01:00:00:00`. */
+  timecode?: string;
+  /** Of an image. */
+  exposure?: MediaExposure;
+  /** Of a video. */
+  color?: MediaColor;
+  /** Of audio. */
+  tags?: MediaTags;
+  credits?: MediaCredits;
 }
 
 /** The parsed `spec` of a media asset. @public */

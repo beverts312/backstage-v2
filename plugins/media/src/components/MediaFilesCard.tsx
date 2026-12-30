@@ -1,12 +1,15 @@
+import { CopyTextButton } from '@backstage/core-components';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { Flex, Link, Text } from '@backstage/ui';
 import { getMediaAssetSpec } from '@beverts312/backstage-plugin-media-common';
 import { describeFile, nameFile } from '../format';
+import { Duplicates } from './Duplicates';
 import { TitledCard } from './Fields';
 import { useFileUrls, useMediaCookie } from './useMedia';
 
 /**
- * Entity page card with every file of a media asset, to download.
+ * Entity page card with every file of a media asset, to download, and other assets with
+ * the same original.
  *
  * @public
  */
@@ -16,6 +19,7 @@ export function MediaFilesCard() {
   const files = spec?.success ? spec.data.files : [];
   const urls = useFileUrls(entity, files.length);
   const cookie = useMediaCookie();
+  const checksum = files.find(({ role }) => role === 'original')?.sha256;
   if (!files.length) {
     return null;
   }
@@ -47,6 +51,23 @@ export function MediaFilesCard() {
                 >
                   {file.store}: {file.path}
                 </Text>
+                {file.sha256 && (
+                  <Flex align="center" gap="1">
+                    <Text
+                      variant="body-small"
+                      color="secondary"
+                      title={file.sha256}
+                    >
+                      SHA-256: {file.sha256.slice(0, 12)}…
+                    </Text>
+                    <CopyTextButton
+                      text={file.sha256}
+                      tooltipText="Copied"
+                      aria-label={`Copy the SHA-256 of ${nameFile(file)}`}
+                      variant="tertiary"
+                    />
+                  </Flex>
+                )}
               </Flex>
               {urls && cookie.status === 'ready' && (
                 <Link
@@ -61,6 +82,7 @@ export function MediaFilesCard() {
           </li>
         ))}
       </ul>
+      {checksum && <Duplicates entity={entity} sha256={checksum} />}
     </TitledCard>
   );
 }

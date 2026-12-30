@@ -35,7 +35,8 @@ To turn one off, set it to `false` in `app.extensions`.
 ### Assets
 
 The first tab shows the assets that you may see, as cards with their thumbnail, or an icon
-without one. The search looks in the name, title, description, tags, camera, lens and codecs.
+without one. The search looks in the name, title, description, tags, camera, lens and codecs, in the
+title, artist and album of audio, in the creator and keywords, and in SHA-256 checksums.
 With [metadata](../media-backend/README.md#workflows), there are filters for the camera,
 resolution, orientation and codec. All of it is in the URL, so that you can share a link to
 what you see. The extension of the whole page is `page:media`.
@@ -72,13 +73,13 @@ Each run has its asset, how it went and who started it. With the
 
 ## Cards on the asset's page
 
-| Extension                     | Shows                                                                                                                   |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `entity-card:media/player`    | A player for audio and video, with captions, or the image. Audio has its thumbnail as cover.                            |
-| `entity-card:media/files`     | Every file, with its role, format, size and store, to download.                                                         |
-| `entity-card:media/details`   | When it was made, how long it is, and who can view, edit and manage it. Editors can change that.                        |
-| `entity-card:media/metadata`  | The camera, dimensions, location and so on, once the workflow for it has run. The location links to OpenStreetMap.      |
-| `entity-card:media/workflows` | The [workflows](../media-backend/README.md#workflows) that you can run on the asset, and how the last run of each went. |
+| Extension                     | Shows                                                                                                                                              |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entity-card:media/player`    | A player for audio and video, with captions, or the image. Audio has its thumbnail as cover.                                                       |
+| `entity-card:media/files`     | Every file, with its role, format, size, store and SHA-256, to download. Links to other assets with the same original.                             |
+| `entity-card:media/details`   | When it was made, how long it is, and who can view, edit and manage it. Editors can change that.                                                   |
+| `entity-card:media/metadata`  | The camera, dimensions, exposure, color, tags, credits, location and so on, once the workflow for it has run. The location links to OpenStreetMap. |
+| `entity-card:media/workflows` | The [workflows](../media-backend/README.md#workflows) that you can run on the asset, and how the last run of each went.                            |
 
 The tab **Workflow history**, `entity-content:media/workflow-history`, has every run of a workflow on
 the asset, with how it went and who started it. Only editors see the runs, and others see a note.

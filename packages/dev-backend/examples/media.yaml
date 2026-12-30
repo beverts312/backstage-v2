@@ -161,6 +161,7 @@ spec:
       size: 3898
       width: 640
       height: 360
+      sha256: 5eb14e1d0b61c325d5aa04050ffa024b87b32dd87ecae9bec2876123a8f2d851
 ---
 # Restricted. Alice may edit it, and Bob may not see it.
 apiVersion: media.beverts312.io/v1alpha1
@@ -206,7 +207,8 @@ spec:
       width: 960
       height: 640
 ---
-# Restricted. Only Bob may see it, and media admins.
+# Restricted. Only Bob may see it, and media admins. It has the same file as the planning
+# session, which only media admins get to know.
 apiVersion: media.beverts312.io/v1alpha1
 kind: MediaAsset
 metadata:
@@ -229,6 +231,7 @@ spec:
       size: 3898
       width: 640
       height: 360
+      sha256: 5eb14e1d0b61c325d5aa04050ffa024b87b32dd87ecae9bec2876123a8f2d851
 ---
 # Broken. The file isn't in the store.
 apiVersion: media.beverts312.io/v1alpha1

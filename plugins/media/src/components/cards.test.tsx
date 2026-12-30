@@ -5,6 +5,7 @@ import {
   TestApiProvider,
 } from '@backstage/frontend-test-utils';
 import {
+  catalogApiRef,
   EntityProvider,
   entityRouteRef,
 } from '@backstage/plugin-catalog-react';
@@ -70,9 +71,16 @@ const api: jest.Mocked<MediaApi> = {
   getStorageInfo: jest.fn(),
 };
 
+const catalog = { queryEntities: jest.fn() };
+
 const render = (Card: ComponentType, entity: Entity) =>
   renderInTestApp(
-    <TestApiProvider apis={[[mediaApiRef, api]]}>
+    <TestApiProvider
+      apis={[
+        [mediaApiRef, api],
+        [catalogApiRef, catalog as any],
+      ]}
+    >
       <EntityProvider entity={entity}>
         <Card />
       </EntityProvider>
@@ -331,6 +339,52 @@ describe('cards', () => {
     expect(screen.getByText('video/quicktime · 8.1 GB')).toBeInTheDocument();
     expect(screen.getByText('archive: film.mov')).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  describe('checksums', () => {
+    const sha256 = 'a1'.repeat(32);
+    const film = asset('video', [{ ...original, sha256 }, proxy]);
+    const named = (name: string) => ({
+      ...film,
+      metadata: { name, namespace: 'default' },
+    });
+
+    it('copies one, and links to assets with the same file', async () => {
+      const user = userEvent.setup();
+      catalog.queryEntities.mockResolvedValue({
+        items: [named('film'), named('film-copy')],
+        totalItems: 2,
+      });
+      await render(MediaFilesCard, film);
+      expect(
+        await screen.findByRole('link', { name: /film-copy/ }),
+      ).toBeInTheDocument();
+      // Not to itself.
+      expect(screen.queryByRole('link', { name: /film$/ })).toBeNull();
+      expect(catalog.queryEntities).toHaveBeenCalledWith(
+        expect.objectContaining({
+          filter: { kind: 'MediaAsset', 'spec.files.sha256': sha256 },
+        }),
+      );
+      expect(screen.getByTitle(sha256)).toHaveTextContent(
+        'SHA-256: a1a1a1a1a1a1…',
+      );
+      // The proxy has none.
+      await user.click(screen.getByRole('button', { name: /^Copy/ }));
+      expect(await screen.findByText('Copied')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['there are none', () => Promise.resolve({ items: [], totalItems: 0 })],
+      ['the catalog is down', () => Promise.reject(new Error('Down'))],
+    ])('says nothing of others if %s', async (_, answer) => {
+      catalog.queryEntities.mockImplementation(answer);
+      await render(MediaFilesCard, film);
+      expect(await screen.findByTitle(sha256)).toBeInTheDocument();
+      await waitFor(() => expect(catalog.queryEntities).toHaveBeenCalled());
+      expect(screen.queryByText('Same file as')).not.toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
   });
 
   it('shows details and who may see it', async () => {

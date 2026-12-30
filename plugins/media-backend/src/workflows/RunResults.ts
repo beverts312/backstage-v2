@@ -169,10 +169,13 @@ export class RunResults {
           throw new InputError('The asset no longer has this file');
         }
         const next: Fields[] = [...written.files];
-        const { size, width, height, codec } = file;
+        const { size, width, height, codec, sha256 } = file;
         // As it is written, such as with a store without its namespace.
         next[index] = JSON.parse(
-          JSON.stringify({ ...next[index], size, width, height, codec }),
+          JSON.stringify({
+            ...next[index],
+            ...{ size, width, height, codec, sha256 },
+          }),
         );
         return {
           files: next,

@@ -8,6 +8,7 @@ import { z } from 'zod';
 import {
   MEDIA_ASSET_TYPES,
   MEDIA_FILE_ROLES,
+  MEDIA_HDR_FORMATS,
   MEDIA_ORIENTATIONS,
 } from './constants';
 
@@ -114,6 +115,10 @@ const fileSchema = z
     width: pixels.optional(),
     height: pixels.optional(),
     codec: text.optional(),
+    sha256: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/, 'Must be 64 digits of 0-9 and a-f')
+      .optional(),
   })
   .superRefine(({ role, label, mimeType }, ctx) => {
     if (role === 'other' && label === undefined) {
@@ -132,29 +137,67 @@ const fileSchema = z
     }
   });
 
-const metadataSchema = z
-  .strictObject({
-    camera: text.optional(),
-    lens: text.optional(),
-    frameRate: z.number().positive().optional(),
-    bitrate: z.number().int().positive().optional(),
-    audioCodec: text.optional(),
-    audioChannels: z.number().int().positive().optional(),
-    sampleRate: z.number().int().positive().optional(),
-    orientation: z.enum(MEDIA_ORIENTATIONS).optional(),
-    resolution: text.optional(),
-    location: z
-      .strictObject({
-        latitude: z.number().min(-90).max(90),
-        longitude: z.number().min(-180).max(180),
-        altitude: z.number().optional(),
-      })
-      .optional(),
-  })
-  .refine(
-    metadata => Object.values(metadata).some(value => value !== undefined),
-    'Must not be empty. Leave it out if it is not needed',
-  );
+/** An object that has at least one of its fields. All of them have to be optional. */
+const someOf = <T extends z.ZodRawShape>(shape: T) =>
+  z
+    .strictObject(shape)
+    .refine(
+      value => Object.values(value).some(field => field !== undefined),
+      'Must not be empty. Leave it out if it is not needed',
+    );
+
+const positive = z.number().positive();
+const count = z.number().int().positive();
+
+const metadataSchema = someOf({
+  camera: text.optional(),
+  lens: text.optional(),
+  frameRate: z.number().positive().optional(),
+  bitrate: z.number().int().positive().optional(),
+  audioCodec: text.optional(),
+  audioChannels: z.number().int().positive().optional(),
+  sampleRate: z.number().int().positive().optional(),
+  orientation: z.enum(MEDIA_ORIENTATIONS).optional(),
+  resolution: text.optional(),
+  location: z
+    .strictObject({
+      latitude: z.number().min(-90).max(90),
+      longitude: z.number().min(-180).max(180),
+      altitude: z.number().optional(),
+    })
+    .optional(),
+  timecode: text.optional(),
+  exposure: someOf({
+    shutterSpeed: positive.optional(),
+    aperture: positive.optional(),
+    iso: positive.optional(),
+    focalLength: positive.optional(),
+    focalLength35mm: positive.optional(),
+    flash: z.boolean().optional(),
+  }).optional(),
+  color: someOf({
+    profile: text.optional(),
+    pixelFormat: text.optional(),
+    bitDepth: count.optional(),
+    space: text.optional(),
+    hdr: z.enum(MEDIA_HDR_FORMATS).optional(),
+  }).optional(),
+  tags: someOf({
+    title: text.optional(),
+    artist: text.optional(),
+    album: text.optional(),
+    track: count.optional(),
+    genre: text.optional(),
+    year: count.optional(),
+  }).optional(),
+  credits: someOf({
+    creator: text.optional(),
+    copyright: text.optional(),
+    description: text.optional(),
+    keywords: z.array(text).min(1).optional(),
+    software: text.optional(),
+  }).optional(),
+});
 
 /**
  * The schema of a `MediaAsset`'s spec. It is strict, so a misspelled field is

@@ -107,6 +107,15 @@ describe('getMediaAssetSpec', () => {
     expect(read(asset(spec))).toEqual(spec);
   });
 
+  it('takes a SHA-256 as 64 digits in lower case', () => {
+    expect(errorsOfFile({ sha256: 'a1'.repeat(32) })).toEqual([]);
+    for (const sha256 of ['', 'a1', 'A1'.repeat(32), 'g1'.repeat(32)]) {
+      expect(errorsOfFile({ sha256 })).toEqual([
+        'spec.files.0.sha256: Must be 64 digits of 0-9 and a-f',
+      ]);
+    }
+  });
+
   it('names each field that is wrong', () => {
     expect(
       errorsOf({
@@ -286,6 +295,11 @@ describe('metadata', () => {
       camera: 'Google Pixel',
       resolution: '12 MP',
       location: { latitude: -33.9, longitude: 151.2 },
+      timecode: '01:00:00:00',
+      exposure: { shutterSpeed: 0.004, aperture: 1.8, flash: false },
+      color: { bitDepth: 10, hdr: 'HLG' },
+      tags: { artist: 'The Band', track: 3 },
+      credits: { keywords: ['beach'] },
     };
     expect(parse(metadata)).toMatchObject({
       success: true,
@@ -299,6 +313,11 @@ describe('metadata', () => {
     [{ orientation: 'tilted' }],
     [{ location: { latitude: 91, longitude: 0 } }],
     [{ location: { latitude: 1 } }],
+    [{ exposure: {} }],
+    [{ exposure: { iso: 0 } }],
+    [{ color: { hdr: 'HDR' } }],
+    [{ tags: { singer: 'x' } }],
+    [{ credits: { keywords: [] } }],
   ])('refuses %j', metadata => {
     expect(parse(metadata)?.success).toBe(false);
   });

@@ -1,6 +1,7 @@
 import type {
   MediaAssetMetadata,
   MediaAssetType,
+  MediaColor,
   MediaFile,
   MediaLocation,
 } from '@beverts312/backstage-plugin-media-common';
@@ -13,7 +14,51 @@ export interface Extracted {
   metadata: MediaAssetMetadata;
 }
 
+const MAX_TEXT = 2000;
+const MAX_KEYWORDS = 50;
+
 const round = (value: number, digits: number) => Number(value.toFixed(digits));
+
+const positive = (value: unknown) =>
+  Number(value) > 0 && Number.isFinite(Number(value))
+    ? Number(value)
+    : undefined;
+
+/** One line of text from a file, which can have anything in it. */
+function toText(value: unknown): string | undefined {
+  if (typeof value !== 'string' && typeof value !== 'number') {
+    return undefined;
+  }
+  const line = String(value)
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\s\u0000-\u001f\u007f-\u009f]+/g, ' ')
+    .trim();
+  // By character, so that it doesn't cut one in half.
+  return Array.from(line).slice(0, MAX_TEXT).join('').trim() || undefined;
+}
+
+/** Without what is empty or there twice. exiftool gives a list of one as a text. */
+const toTexts = (value: unknown): string[] => [
+  ...new Set(
+    [value].flat().flatMap(item => {
+      const line = toText(item);
+      return line ? [line] : [];
+    }),
+  ),
+];
+
+/** The first of some tags that says anything. */
+const firstText = (...values: unknown[]) =>
+  values.map(value => toText(toTexts(value).join(', '))).find(Boolean);
+
+function toKeywords(...values: unknown[]): string[] | undefined {
+  const keywords = toTexts(values.flat()).slice(0, MAX_KEYWORDS);
+  return keywords.length ? keywords : undefined;
+}
+
+/** Undefined if it has no values, as empty groups aren't valid. */
+const group = <T extends object>(fields: T): T | undefined =>
+  Object.values(fields).some(value => value !== undefined) ? fields : undefined;
 
 /** Such as `Canon EOS R5` and not `Canon Canon EOS R5`. */
 export function nameCamera(make: unknown, model: unknown): string | undefined {
@@ -135,6 +180,9 @@ export function fromExif(tags: Record<string, any>): Extracted {
   );
   const [width, height] = turned ? [h, w] : [w, h];
   const lens = String(tags.LensModel ?? '').trim();
+  const shutter = positive(tags.ExposureTime);
+  const aperture = positive(tags.FNumber);
+  const focalLength = positive(tags.FocalLength);
   return {
     file: { width, height, codec: tags.FileType?.toLowerCase() },
     capturedAt:
@@ -149,6 +197,27 @@ export function fromExif(tags: Record<string, any>): Extracted {
         tags.GPSLongitude,
         tags.GPSAltitude,
       ),
+      exposure: group({
+        shutterSpeed: shutter && Number(shutter.toPrecision(4)),
+        aperture: aperture && round(aperture, 2),
+        iso: positive(tags.ISO),
+        focalLength: focalLength && round(focalLength, 2),
+        focalLength35mm: positive(tags.FocalLengthIn35mmFormat),
+        // The lowest bit says whether it fired, and the others how it was set.
+        flash:
+          typeof tags.Flash === 'number' ? tags.Flash % 2 === 1 : undefined,
+      }),
+      credits: group({
+        creator: firstText(tags.Artist, tags.Creator, tags['By-line']),
+        copyright: firstText(tags.Copyright, tags.Rights),
+        description: firstText(
+          tags.ImageDescription,
+          tags.Description,
+          tags['Caption-Abstract'],
+        ),
+        keywords: toKeywords(tags.Keywords, tags.Subject),
+        software: firstText(tags.Software, tags.CreatorTool),
+      }),
     },
   };
 }
@@ -157,6 +226,45 @@ export function fromExif(tags: Record<string, any>): Extracted {
 const isTurned = (stream: any) =>
   (stream.side_data_list ?? []).some(
     (data: any) => Math.abs(data.rotation ?? 0) % 180 === 90,
+  );
+
+/** Per channel. ffprobe only says it for some codecs, but it is in the pixel format. */
+function toBitDepth(stream: any): number | undefined {
+  const format = String(stream.pix_fmt ?? '');
+  const deep = /(?:p0?|gray)(9|10|12|14|16)(?:le|be)$/.exec(format);
+  return (
+    positive(stream.bits_per_raw_sample) ??
+    (deep
+      ? Number(deep[1])
+      : (/^(yuv[aj]?\d{3}p|nv\d\d|gray)$/.test(format) && 8) || undefined)
+  );
+}
+
+function toHdr(stream: any): MediaColor['hdr'] {
+  const isDolbyVision = (stream.side_data_list ?? []).some((data: any) =>
+    /^DOVI/.test(data.side_data_type ?? ''),
+  );
+  if (isDolbyVision) {
+    return 'Dolby Vision';
+  }
+  switch (stream.color_transfer) {
+    case 'smpte2084':
+      return 'HDR10';
+    case 'arib-std-b67':
+      return 'HLG';
+    default:
+      return undefined;
+  }
+}
+
+/** ffprobe has a word for what a file doesn't say. */
+const known = (value: unknown) =>
+  value === 'unknown' ? undefined : toText(value);
+
+/** The names in lower case, as each format writes them in its own way. */
+const lowerKeys = (tags: object = {}): Record<string, unknown> =>
+  Object.fromEntries(
+    Object.entries(tags).map(([name, value]) => [name.toLowerCase(), value]),
   );
 
 /** From what ffprobe says of audio or video. Undefined if it has nothing of its type. */
@@ -174,12 +282,8 @@ export function fromProbe(
     return undefined;
   }
   const { format = {} } = probed;
-  const tags: Record<string, unknown> = { ...main.tags, ...format.tags };
+  const tags = { ...lowerKeys(main.tags), ...lowerKeys(format.tags) };
   const apple = (name: string) => tags[`com.apple.quicktime.${name}`];
-  const positive = (value: unknown) =>
-    Number(value) > 0 && Number.isFinite(Number(value))
-      ? Number(value)
-      : undefined;
 
   const [w, h] =
     type === 'video' ? [positive(main.width), positive(main.height)] : [];
@@ -208,7 +312,45 @@ export function fromProbe(
       audioChannels: positive(audio?.channels),
       sampleRate: positive(audio?.sample_rate),
       ...describeSize(type, width, height),
-      location: parseIso6709(apple('location.ISO6709') ?? tags.location),
+      location: parseIso6709(apple('location.iso6709') ?? tags.location),
+      ...(type === 'video' && {
+        // Some formats have it in a stream of its own.
+        timecode: [main, format, ...streams]
+          .map(({ tags: own }) => toText(lowerKeys(own).timecode))
+          .find(Boolean),
+        color: group({
+          profile: known(main.profile),
+          pixelFormat: known(main.pix_fmt),
+          bitDepth: toBitDepth(main),
+          space: known(main.color_space),
+          hdr: toHdr(main),
+        }),
+      }),
+      ...(type === 'audio' && {
+        tags: group({
+          title: toText(tags.title),
+          artist: toText(tags.artist),
+          album: toText(tags.album),
+          // Such as `3/12` and `2019-05-01`.
+          track: positive(parseInt(String(tags.track ?? tags.tracknumber), 10)),
+          genre: toText(tags.genre),
+          year: positive(/^\d{4}/.exec(String(tags.date ?? tags.year))?.[0]),
+        }),
+      }),
+      credits: group({
+        creator: firstText(
+          apple('author'),
+          tags.author,
+          // Of audio, it is with the other tags.
+          type === 'video' ? tags.artist : undefined,
+        ),
+        copyright: firstText(apple('copyright'), tags.copyright),
+        description: firstText(apple('description'), tags.description),
+        keywords: toKeywords(
+          String(apple('keywords') ?? tags.keywords ?? '').split(/[,;]/),
+        ),
+        software: firstText(apple('software'), tags.software, tags.encoder),
+      }),
     },
   };
 }

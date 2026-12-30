@@ -54,26 +54,33 @@ see, such as contacts.
 | `size`            | In bytes.                                                                                                                                                                                                  |
 | `width`, `height` | In pixels.                                                                                                                                                                                                 |
 | `codec`           | Free text, such as `h264`.                                                                                                                                                                                 |
+| `sha256`          | Its SHA-256, as 64 hexadecimal digits in lower case.                                                                                                                                                       |
 
 A role can be there more than once, but not the same file.
 
 ### Metadata
 
 The workflow [Extract metadata](../media-backend/README.md#workflows) writes these. All are
-optional, but there has to be at least one.
+optional, but there has to be at least one, and also in each of the groups at the end. It also
+sets the size, dimensions, codec and `sha256` of the original in `files`.
 
-| Field           |                                                                            |
-| --------------- | -------------------------------------------------------------------------- |
-| `camera`        | Make and model, such as `Google Pixel`.                                    |
-| `lens`          | Its model.                                                                 |
-| `frameRate`     | In frames per second.                                                      |
-| `bitrate`       | Of the whole file, in bits per second.                                     |
-| `audioCodec`    | Of a video, such as `aac`.                                                 |
-| `audioChannels` | How many.                                                                  |
-| `sampleRate`    | In hertz.                                                                  |
-| `orientation`   | `landscape`, `portrait` or `square`.                                       |
-| `resolution`    | A name for the size, such as `4k` or `12 MP`.                              |
-| `location`      | `latitude` and `longitude` in degrees, and `altitude` in metres, if known. |
+| Field           |                                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `camera`        | Make and model, such as `Google Pixel`.                                                                                                           |
+| `lens`          | Its model.                                                                                                                                        |
+| `frameRate`     | In frames per second.                                                                                                                             |
+| `bitrate`       | Of the whole file, in bits per second.                                                                                                            |
+| `audioCodec`    | Of a video, such as `aac`.                                                                                                                        |
+| `audioChannels` | How many.                                                                                                                                         |
+| `sampleRate`    | In hertz.                                                                                                                                         |
+| `orientation`   | `landscape`, `portrait` or `square`.                                                                                                              |
+| `resolution`    | A name for the size, such as `4k` or `12 MP`.                                                                                                     |
+| `location`      | `latitude` and `longitude` in degrees, and `altitude` in metres, if known.                                                                        |
+| `timecode`      | Of the first frame of a video, such as `01:00:00:00`.                                                                                             |
+| `exposure`      | Of an image: `shutterSpeed` in seconds, `aperture`, `iso`, `focalLength` and `focalLength35mm` in millimetres, and `flash`, for whether it fired. |
+| `color`         | Of a video: `profile` (of the codec), `pixelFormat`, `bitDepth`, `space`, and `hdr`: `HDR10`, `HLG` or `Dolby Vision`.                            |
+| `tags`          | Of audio: `title`, `artist`, `album`, `track`, `genre` and `year`.                                                                                |
+| `credits`       | `creator`, `copyright`, `description`, `keywords` (a list) and `software`.                                                                        |
 
 ### Access
 

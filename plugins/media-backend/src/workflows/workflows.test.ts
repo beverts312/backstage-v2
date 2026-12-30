@@ -731,13 +731,19 @@ describe('/runs', () => {
     await run('metadata');
     const send = (body: object) => worker('put', '/metadata').send(body);
     const file = { store: RAW, path: 'beach.mov' };
+    const sha256 = 'a1'.repeat(32);
     const found = {
-      file: { ...file, size: 10, width: 1920, height: 1080, codec: 'hevc' },
+      file: {
+        ...{ ...file, size: 10, width: 1920, height: 1080, codec: 'hevc' },
+        sha256,
+      },
       duration: 12.5,
       capturedAt: '2026-07-04',
       metadata: {
         camera: 'Google Pixel',
         location: { latitude: 1.5, longitude: -2 },
+        exposure: { iso: 100, flash: false },
+        credits: { keywords: ['beach'] },
       },
     };
     expect((await send(found)).status).toBe(204);
@@ -755,11 +761,15 @@ describe('/runs', () => {
       ...{ capturedAt: '2026-07-04', metadata: { lens: 'x' } },
     });
     expect((await spec()).metadata).toEqual({ lens: 'x' });
+    // So is the checksum, as the file may have changed since then.
+    expect((await spec()).files[0]).not.toHaveProperty('sha256');
 
     for (const bad of [
       {},
       { file: { ...file, path: 'other.mov' } },
       { file, metadata: { hacked: true } },
+      { file, metadata: { exposure: { hacked: true } } },
+      { file: { ...file, sha256: 'nonsense' } },
       { file, metadata: { location: { latitude: 100, longitude: 0 } } },
       { file, duration: 'long' },
     ]) {

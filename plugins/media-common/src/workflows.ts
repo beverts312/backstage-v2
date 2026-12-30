@@ -92,7 +92,7 @@ export interface MediaRunInfo {
 export interface MediaRunMetadata {
   /** Which file it is about. */
   file: Pick<MediaFile, 'store' | 'path'> &
-    Partial<Pick<MediaFile, 'size' | 'width' | 'height' | 'codec'>>;
+    Partial<Pick<MediaFile, 'size' | 'width' | 'height' | 'codec' | 'sha256'>>;
   /** In seconds. */
   duration?: number;
   /** Only used if the asset has none yet. */

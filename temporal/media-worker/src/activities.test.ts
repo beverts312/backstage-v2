@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer, Server } from 'node:http';
 import { AddressInfo } from 'node:net';
@@ -16,7 +17,14 @@ const TOKEN = 'secret-token';
 let folder: string;
 let server: Server;
 /** What the fake Backstage has, and what it got. */
-let source: { type: string; mimeType: string; body: Buffer; etag?: string };
+let source: {
+  type: string;
+  mimeType: string;
+  body: Buffer;
+  etag?: string;
+  /** What it gives without a range, if that isn't all of it. */
+  cut?: Buffer;
+};
 let uploads: Array<{ url: URL; type?: string; body: Buffer }>;
 let metadata: any;
 let refuse: { status: number; message: string } | undefined;
@@ -41,7 +49,8 @@ beforeAll(async () => {
       const all = source.body;
       const [, from, to] =
         /^bytes=(\d+)-(\d+)$/.exec(req.headers.range ?? '') ?? [];
-      const part = from ? all.subarray(Number(from), Number(to) + 1) : all;
+      const whole = (req.method === 'GET' && source.cut) || all;
+      const part = from ? all.subarray(Number(from), Number(to) + 1) : whole;
       res.writeHead(from ? 206 : 200, {
         ETag: (req.method === 'GET' && source.etag) || '"1"',
         'Content-Length': part.length,
@@ -74,6 +83,9 @@ afterAll(async () => {
   await new Promise(resolve => server.close(resolve));
   await rm(folder, { recursive: true, force: true });
 });
+
+const sha256 = (body: Buffer) =>
+  createHash('sha256').update(body).digest('hex');
 
 async function run(
   name: 'makeProxy' | 'makeThumbnail' | 'extractMetadata',
@@ -217,18 +229,25 @@ describe('images', () => {
     await make('e.jpg', 'image', 'image/jpeg', HALVES, [
       ...['-Orientation#=8', '-Make=Google', '-Model=Pixel', ...GPS],
       ...['-DateTimeOriginal=2024:10:17 15:55:24', '-LensModel=Wide'],
+      ...['-ExposureTime=1/250', '-FNumber=1.8', '-ISO=100', '-Flash#=0'],
+      ...['-Artist=Jane', '-Keywords=beach', '-Keywords=sea'],
     ]);
     await run('extractMetadata');
     expect(metadata).toEqual({
       file: {
         ...{ store: 'raw', path: 'a', size: source.body.length },
         ...{ width: 600, height: 800, codec: 'jpeg' },
+        sha256: sha256(source.body),
       },
       capturedAt: '2024-10-17',
       metadata: {
         ...{ camera: 'Google Pixel', lens: 'Wide' },
         ...{ orientation: 'portrait', resolution: 'Under 1 MP' },
         location: { latitude: -33.5, longitude: 151.25 },
+        exposure: {
+          ...{ shutterSpeed: 0.004, aperture: 1.8, iso: 100, flash: false },
+        },
+        credits: { creator: 'Jane', keywords: ['beach', 'sea'] },
       },
     });
   });
@@ -266,22 +285,34 @@ describe('video and audio', () => {
     });
     await run('extractMetadata');
     expect(metadata).toMatchObject({
-      file: { width: 1920, height: 1080, codec: 'h264' },
+      file: {
+        ...{ width: 1920, height: 1080, codec: 'h264' },
+        sha256: sha256(source.body),
+      },
       capturedAt: '2024-10-17T22:55:24Z',
       metadata: {
         ...{ frameRate: 30, audioCodec: 'aac', audioChannels: 1 },
         ...{ sampleRate: 44_100, resolution: '1080p' },
+        color: { bitDepth: 8 },
       },
     });
     expect(metadata.duration).toBeCloseTo(2, 0);
   }, 60_000);
 
   it('reads the metadata of audio, and makes nothing else of it', async () => {
-    await make('c.mp3', 'audio', 'audio/mpeg', '-f lavfi -i sine=d=3');
+    await make(
+      'c.mp3',
+      'audio',
+      'audio/mpeg',
+      '-f lavfi -i sine=d=3 -metadata artist=Jane -metadata track=3/12',
+    );
     await run('extractMetadata');
     expect(metadata).toMatchObject({
-      file: { codec: 'mp3' },
-      metadata: { audioChannels: 1, sampleRate: 44_100 },
+      file: { codec: 'mp3', sha256: sha256(source.body) },
+      metadata: {
+        ...{ audioChannels: 1, sampleRate: 44_100 },
+        tags: { artist: 'Jane', track: 3 },
+      },
     });
     expect(metadata.duration).toBeCloseTo(3, 0);
     await expect(run('makeProxy')).rejects.toThrow('only for images and video');
@@ -320,6 +351,15 @@ describe('problems', () => {
     await make('b.png', 'image', 'image/png', HALVES);
     source.etag = '"2"';
     await expect(run('makeProxy')).rejects.toThrow('changed in the meantime');
+  });
+
+  it('tries again if it did not get all of the file', async () => {
+    await make('d.mp3', 'audio', 'audio/mpeg', '-f lavfi -i sine=d=1');
+    source.cut = source.body.subarray(0, -10);
+    const error: any = await run('extractMetadata').catch(e => e);
+    expect(error.message).toMatch(/^Got \d+ bytes of a file with \d+$/);
+    expect(error.nonRetryable).toBeFalsy();
+    expect(metadata).toBeUndefined();
   });
 
   it('tries again only if that can help', async () => {

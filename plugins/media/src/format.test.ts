@@ -1,4 +1,11 @@
-import { describeFile, formatDuration, formatSize, nameFile } from './format';
+import {
+  describeFile,
+  formatDuration,
+  formatFocalLength,
+  formatShutter,
+  formatSize,
+  nameFile,
+} from './format';
 
 const file = { store: 'nas', path: 'a.mp4', mimeType: 'video/mp4' };
 
@@ -23,6 +30,22 @@ describe('format', () => {
     [3725, '1:02:05'],
   ])('formats %d seconds', (seconds, expected) => {
     expect(formatDuration(seconds)).toBe(expected);
+  });
+
+  it.each([
+    [0.00025, '1/4000 s'],
+    [0.03333, '1/30 s'],
+    [0.5, '0.5 s'],
+    [2, '2 s'],
+  ])('formats a shutter speed of %d', (seconds, expected) => {
+    expect(formatShutter(seconds)).toBe(expected);
+  });
+
+  it('formats focal lengths', () => {
+    expect(formatFocalLength(6.8, 24)).toBe('6.8 mm (24 mm equivalent)');
+    expect(formatFocalLength(50, 50)).toBe('50 mm');
+    expect(formatFocalLength(undefined, 24)).toBe('24 mm equivalent');
+    expect(formatFocalLength()).toBeUndefined();
   });
 
   it('names and describes files', () => {

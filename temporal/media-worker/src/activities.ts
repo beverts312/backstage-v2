@@ -1,6 +1,9 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { createReadStream } from 'node:fs';
 import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import {
   MEDIA_WORKFLOW_PROBLEM,
   type MediaFile,
@@ -82,6 +85,18 @@ const EXIF_TAGS = [
   'Composite:GPSLatitude',
   'Composite:GPSLongitude',
   'Composite:GPSAltitude',
+  'ExposureTime',
+  'FNumber',
+  'ISO',
+  'FocalLength',
+  'FocalLengthIn35mmFormat',
+  'Flash',
+  // From EXIF, XMP and IPTC, which each have names of their own.
+  ...['Artist', 'Creator', 'By-line'],
+  ...['Copyright', 'Rights'],
+  ...['ImageDescription', 'Description', 'Caption-Abstract'],
+  ...['Keywords', 'Subject'],
+  ...['Software', 'CreatorTool'],
 ];
 
 /** No embedded data, such as where it was made, in a copy. */
@@ -94,6 +109,7 @@ interface Job {
   source: MediaFile;
   size: number;
   etag: string;
+  signal: AbortSignal;
   /** Gives a path in the work folder. The file is deleted when the activity ends. */
   temp: (extension?: string) => string;
   exec: (command: Parameters<typeof run>[0], args: string[]) => Promise<string>;
@@ -133,7 +149,7 @@ export function createActivities(options: ActivityOptions) {
       const exec: Job['exec'] = (command, args) =>
         run(command, args, { signal, timeoutMs });
       await work({
-        ...{ backstage, info, index, size, etag, exec },
+        ...{ backstage, info, index, size, etag, signal, exec },
         source: info.files[index],
         temp: (extension = '') => {
           const path = join(
@@ -175,6 +191,26 @@ export function createActivities(options: ActivityOptions) {
     const path = temp();
     await backstage.download(index, etag, path);
     return path;
+  }
+
+  /** The SHA-256 of all of the source, without keeping any of it. */
+  async function hashOf({ size, signal }: Job, body: Readable) {
+    const hash = createHash('sha256');
+    let read = 0;
+    await pipeline(
+      body,
+      async (chunks: AsyncIterable<Buffer>) => {
+        for await (const chunk of chunks) {
+          hash.update(chunk);
+          read += chunk.length;
+        }
+      },
+      { signal },
+    );
+    if (read !== size) {
+      throw new Error(`Got ${read} bytes of a file with ${size}`);
+    }
+    return hash.digest('hex');
   }
 
   async function readExif(job: Job, path: string) {
@@ -319,23 +355,28 @@ export function createActivities(options: ActivityOptions) {
 
     async extractMetadata(input: MediaWorkflowInput): Promise<void> {
       await withSource(input, async job => {
-        const { backstage, info, size, source } = job;
-        const found =
-          info.type === 'image'
-            ? fromExif(await readExif(job, await download(job)))
-            : await job.streaming(from => probe(job, from));
+        const { backstage, etag, index, info, size, source } = job;
+        const copy = info.type === 'image' ? await download(job) : undefined;
+        const found = copy
+          ? fromExif(await readExif(job, copy))
+          : await job.streaming(from => probe(job, from));
         if (!found) {
           throw new MediaError(
             `The file has no ${info.type === 'audio' ? 'sound' : 'picture'}`,
           );
         }
+        // Last, as it takes the longest, so a broken file fails before it.
+        const sha256 = await hashOf(
+          job,
+          copy ? createReadStream(copy) : await backstage.read(index, etag),
+        );
         const { file, metadata, ...rest } = found;
         const { store, path } = source;
         const hasMetadata = Object.values(metadata).some(
           value => value !== undefined,
         );
         await backstage.setMetadata({
-          file: { store, path, size, ...file },
+          file: { store, path, size, sha256, ...file },
           ...rest,
           ...(hasMetadata && { metadata }),
         });

@@ -150,7 +150,7 @@ give them access to an asset.
 ## Media worker
 
 Makes proxies and thumbnails of [media assets](../docs/media/workflows.md) with ffmpeg, and
-reads their metadata with exiftool. It has no keys of buckets: it reads and writes files
+reads their metadata with exiftool and ffprobe, and their checksum. It has no keys of buckets: it reads and writes files
 through Backstage, and only those of an asset while a workflow is running for it.
 
 1. Make a token: `openssl rand -hex 32`.
@@ -161,6 +161,9 @@ through Backstage, and only those of an asset while a workflow is running for it
 4. Run `docker compose up -d --build` here, and restart Backstage.
 
 `.env.example` has limits for its time, size, processors and memory.
+
+Update Backstage before the worker. An older Backstage refuses metadata that it doesn't know, and the
+workflow then fails.
 
 ## From templates
 

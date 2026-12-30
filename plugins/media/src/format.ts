@@ -83,3 +83,24 @@ export function formatLocation(location: MediaLocation): string {
     ...(altitude === undefined ? [] : [`${altitude} m`]),
   ].join(', ');
 }
+
+/** Such as `1/250 s` or `2 s`. */
+export function formatShutter(seconds: number): string {
+  // From about a third of a second on, cameras show it as a decimal.
+  return seconds < 0.3
+    ? `1/${Math.round(1 / seconds)} s`
+    : `${Number(seconds.toFixed(1))} s`;
+}
+
+/** Such as `6.8 mm (24 mm equivalent)`. */
+export function formatFocalLength(
+  length?: number,
+  equivalent?: number,
+): string | undefined {
+  if (!length) {
+    return equivalent ? `${equivalent} mm equivalent` : undefined;
+  }
+  return equivalent && equivalent !== length
+    ? `${length} mm (${equivalent} mm equivalent)`
+    : `${length} mm`;
+}

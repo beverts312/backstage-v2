@@ -154,4 +154,27 @@ describe('MediaMetadataCard', () => {
       'https://www.openstreetmap.org/?mlat=37.3349&mlon=-122.009#map=15/37.3349/-122.009',
     );
   });
+
+  it('has sections for what else is known', async () => {
+    await render(
+      MediaMetadataCard,
+      asset({
+        metadata: {
+          exposure: { shutterSpeed: 0.004, aperture: 1.8, flash: false },
+          color: { bitDepth: 10, hdr: 'HLG' },
+          credits: { creator: 'Jane', keywords: ['beach', 'sea'] },
+          timecode: '01:00:00:00',
+        },
+      }),
+    );
+    const section = (name: string) => screen.getByRole('region', { name });
+    expect(section('Exposure')).toHaveTextContent(
+      /1\/250 s.*f\/1\.8.*Did not fire/,
+    );
+    expect(section('Color')).toHaveTextContent(/HLG.*10 bit/);
+    expect(section('Credits')).toHaveTextContent(/Jane.*beach, sea/);
+    expect(screen.getByText('01:00:00:00')).toBeInTheDocument();
+    expect(screen.queryByText('Tags')).not.toBeInTheDocument();
+    expect(screen.queryByText('ISO')).not.toBeInTheDocument();
+  });
 });

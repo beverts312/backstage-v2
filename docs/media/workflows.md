@@ -3,14 +3,24 @@
 A workflow makes something from the files of an asset, such as a smaller copy that browsers can play.
 Workflows run in [Temporal](../../temporal/README.md), and only when someone starts them.
 
-| Workflow           | ID          | For                     | Does                                                                                                   |
-| ------------------ | ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| Generate proxy     | `proxy`     | Images and video        | Makes `proxy.jpg` (at most 2048 pixels) or `proxy.mp4` (H.264, at most 1280 pixels)                    |
-| Generate thumbnail | `thumbnail` | Images and video        | Makes `thumbnail.jpg` (at most 640 pixels)                                                             |
-| Extract metadata   | `metadata`  | Images, video and audio | Adds the size, length, codec, camera, location and so on to the YAML, for the page and to search by it |
+| Workflow           | ID          | For                     | Does                                                                                                                            |
+| ------------------ | ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Generate proxy     | `proxy`     | Images and video        | Makes `proxy.jpg` (at most 2048 pixels) or `proxy.mp4` (H.264, at most 1280 pixels)                                             |
+| Generate thumbnail | `thumbnail` | Images and video        | Makes `thumbnail.jpg` (at most 640 pixels)                                                                                      |
+| Extract metadata   | `metadata`  | Images, video and audio | Adds the size, SHA-256, length, codec, camera, exposure, tags, location and so on to the YAML, for the page and to search by it |
 
 > **Extract metadata adds where a photo or video was taken**, if the file says so. Everyone who can see the
-> asset sees that. The copies don't have it, but the original does.
+> asset sees that. The copies don't have it, but the original does. The same goes for names, copyright,
+> keywords and descriptions in the file.
+
+**Extract metadata** reads all of the original for its checksum, so it takes a while for big videos. With
+the checksum you can:
+
+- Check a download: `shasum -a 256 <file>` has to give the same.
+- Find an asset by its file: paste the checksum into the search at `/media`.
+- See on the page of an asset which others have the same file, of those that you may see.
+
+Run it again on older assets to add what they don't have yet.
 
 HEIC and AVIF work. Of DNG there is only metadata, and SVG has no workflows.
 
