@@ -11,8 +11,11 @@ import {
   isNode,
   isScalar,
   isSeq,
+  Node,
+  Pair,
   parseAllDocuments,
   ParsedNode,
+  visit,
   YAMLMap,
   YAMLSeq,
 } from 'yaml';
@@ -20,10 +23,10 @@ import {
 type JsonObject = Record<string, any>;
 
 // So that what YAML 1.1 would not read as a string, such as a date, is quoted.
-const PARSE_OPTIONS = { compat: 'yaml-1.1' } as const;
+const NEW_OPTIONS = { compat: 'yaml-1.1' } as const;
 
 function parse(content: string): Document[] {
-  const docs = parseAllDocuments(content, PARSE_OPTIONS);
+  const docs = parseAllDocuments(content);
   if (!Array.isArray(docs)) {
     return [];
   }
@@ -107,6 +110,25 @@ const isObject = (value: unknown): value is JsonObject =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
+ * What YAML 1.1 would not read as a string gets quotes. That is only for what is new:
+ * a `y` that is there already, as in `{ x: 1, y: 2 }`, stays as someone wrote it.
+ */
+function quote<T extends Node | Pair>(node: T): T {
+  visit(node as Node, {
+    Scalar(_, scalar) {
+      const { value } = scalar;
+      if (
+        typeof value === 'string' &&
+        /^["']/.test(new Document(value, NEW_OPTIONS).toString())
+      ) {
+        scalar.type = 'QUOTE_DOUBLE';
+      }
+    },
+  });
+  return node;
+}
+
+/**
  * A node that says `value`: the old one if it can be changed, so its comments,
  * order and style are kept.
  */
@@ -122,7 +144,7 @@ function change(doc: Document, old: unknown, value: unknown): unknown {
       return changeSeq(doc, old, value);
     }
     if (isScalar(old) && !isObject(value) && !Array.isArray(value)) {
-      const node = doc.createNode(value) as unknown as ParsedNode;
+      const node = quote(doc.createNode(value)) as unknown as ParsedNode;
       node.comment = old.comment;
       node.commentBefore = old.commentBefore;
       node.spaceBefore = old.spaceBefore;
@@ -132,7 +154,7 @@ function change(doc: Document, old: unknown, value: unknown): unknown {
       return node;
     }
   }
-  return doc.createNode(value);
+  return quote(doc.createNode(value) as Node);
 }
 
 function changeMap(doc: Document, map: YAMLMap, value: JsonObject) {
@@ -144,7 +166,7 @@ function changeMap(doc: Document, map: YAMLMap, value: JsonObject) {
   const existing = new Set(map.items.map(({ key }) => keyOf(key)));
   for (const [key, item] of Object.entries(value)) {
     if (!existing.has(key)) {
-      map.items.push(doc.createPair(key, item));
+      map.items.push(quote(doc.createPair(key, item)));
     }
   }
   if (map.items.length > 0 && map.flow && existing.size === 0) {
@@ -263,8 +285,7 @@ export function removeEntityFromYaml(
  * @public
  */
 export function entityToYaml(entity: object): string {
-  return new Document(
-    JSON.parse(JSON.stringify(entity)),
-    PARSE_OPTIONS,
-  ).toString({ lineWidth: 0 });
+  return new Document(JSON.parse(JSON.stringify(entity)), NEW_OPTIONS).toString(
+    { lineWidth: 0 },
+  );
 }

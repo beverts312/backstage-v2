@@ -1,6 +1,9 @@
 import {
+  ApiBlueprint,
   createExtensionInput,
   createFrontendPlugin,
+  discoveryApiRef,
+  fetchApiRef,
 } from '@backstage/frontend-plugin-api';
 import {
   EntityCardBlueprint,
@@ -9,12 +12,25 @@ import {
 import {
   PLACES_PLUGIN_ID,
   isPlace,
+  placesPlacementWritePermission,
 } from '@beverts312/backstage-plugin-places-common';
 import {
   planLayerDataRef,
   roomSectionDataRef,
 } from '@beverts312/backstage-plugin-places-react';
-import { isInPlace } from './api';
+import { isInPlace, isUnplacedDevice } from './api';
+import { PlacesClient, placesApiRef } from './client';
+
+/** The places API, backed by the places backend. */
+export const placesApi = ApiBlueprint.make({
+  params: defineParams =>
+    defineParams({
+      api: placesApiRef,
+      deps: { discoveryApi: discoveryApiRef, fetchApi: fetchApiRef },
+      factory: ({ discoveryApi, fetchApi }) =>
+        new PlacesClient({ discoveryApi, fetchApi }),
+    }),
+});
 
 /**
  * The address, size and rooms of a building, or the building of a room or
@@ -40,6 +56,17 @@ export const locatedInCard = EntityCardBlueprint.make({
     filter: isInPlace,
     loader: () =>
       import('./components/LocatedInCard').then(m => <m.LocatedInCard />),
+  },
+});
+
+/** Puts a device that is in no place yet in one. Needs the places backend. */
+export const setPlaceCard = EntityCardBlueprint.make({
+  name: 'set-place',
+  if: { permissions: { $contains: placesPlacementWritePermission.name } },
+  params: {
+    type: 'content',
+    filter: isUnplacedDevice,
+    loader: () => import('./components/SetPlace').then(m => <m.SetPlaceCard />),
   },
 });
 
@@ -79,5 +106,11 @@ export const planContent = EntityContentBlueprint.makeWithOverrides({
 export const placesPlugin = createFrontendPlugin({
   pluginId: PLACES_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [overviewCard, locatedInCard, planContent],
+  extensions: [
+    placesApi,
+    overviewCard,
+    locatedInCard,
+    setPlaceCard,
+    planContent,
+  ],
 });

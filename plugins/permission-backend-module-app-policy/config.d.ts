@@ -77,6 +77,13 @@ export interface Config {
      */
     admins?: string[];
   };
+  places?: {
+    /**
+     * User or group entity refs whose members may say in which place something
+     * is. Who may see places is up to the catalog's permissions.
+     */
+    admins?: string[];
+  };
   security?: {
     /**
      * User or group entity refs whose members may see the findings, CVEs and

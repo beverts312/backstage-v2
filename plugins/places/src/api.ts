@@ -327,7 +327,8 @@ export async function getBuildingOf(
   return spec?.type === 'building' ? spec : undefined;
 }
 
-const placesOf = (entity: Entity) =>
+/** The refs of the places that something is in. */
+export const placesOf = (entity: Entity) =>
   (entity.relations ?? [])
     .filter(
       ({ type, targetRef }) =>
@@ -338,6 +339,70 @@ const placesOf = (entity: Entity) =>
 /** Whether something is in a place. Not for what a building consists of. */
 export const isInPlace = (entity: Entity) =>
   !isPlace(entity) && placesOf(entity).length > 0;
+
+/**
+ * Words in the `spec.type` of things that are somewhere. Not those that are also for
+ * cloud resources, such as `network` or `storage`.
+ */
+const DEVICE_WORDS =
+  /(^|-)(accessory|bridge|camera|dimmer|light|lock|plug|sensor|speaker|strip|switch|thermostat)$/;
+
+/** Whether something is a device, such as a thermostat, that is in no place. */
+export const isUnplacedDevice = (entity: Entity) => {
+  const type = entity.spec?.type;
+  return (
+    entity.kind.toLowerCase() === 'resource' &&
+    typeof type === 'string' &&
+    DEVICE_WORDS.test(type.toLowerCase()) &&
+    !isInPlace(entity)
+  );
+};
+
+/**
+ * Every place that something can be put in, with a title that also has its building
+ * and floor. Makes one request.
+ */
+export async function getPlaceOptions(
+  catalogApi: CatalogApi,
+): Promise<{ ref: string; title: string }[]> {
+  const { items } = await catalogApi.getEntities({
+    filter: { kind: PLACE_KIND },
+    fields: ['apiVersion', 'kind', 'metadata', 'spec'],
+  });
+  const places = new Map(
+    items.flatMap(entity => {
+      const parsed = getPlaceSpec(entity);
+      return parsed?.success
+        ? [
+            [
+              stringifyEntityRef(entity),
+              { title: titleOf(entity), spec: parsed.data },
+            ] as const,
+          ]
+        : [];
+    }),
+  );
+  return [...places]
+    .map(([ref, { title, spec }]) => {
+      if (spec.type === 'building') {
+        return { ref, title };
+      }
+      const building = places.get(spec.parent);
+      const floors =
+        building?.spec.type === 'building' ? building.spec.floors : [];
+      const floor =
+        spec.type === 'room'
+          ? floors.find(({ id }) => id === spec.floor)
+          : undefined;
+      const path = [
+        building?.title ?? entityPresentationSnapshot(spec.parent).primaryTitle,
+        ...(floor ? [floor.title ?? floor.id] : []),
+        title,
+      ];
+      return { ref, title: path.join(' › ') };
+    })
+    .sort(byTitle);
+}
 
 /** A place that something is in. */
 export interface EntityLocation {

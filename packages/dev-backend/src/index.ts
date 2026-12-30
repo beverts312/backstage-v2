@@ -50,6 +50,7 @@ backend.add(
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-places'),
 );
+backend.add(import('@beverts312/backstage-plugin-places-backend'));
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-contacts'),
 );

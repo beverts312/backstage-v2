@@ -67,8 +67,9 @@ catalog:
       target: ./examples/cloud-resources.yaml
       rules:
         - allow: [Resource]
-    - type: file
-      target: ./examples/places.yaml
+    # examples/places.yaml, which the places plugin can change there.
+    - type: url
+      target: https://github.example/example/catalog/blob/main/places/*.{yaml,yml}
       rules:
         - allow: [Place, Resource]
     - type: file
@@ -159,6 +160,12 @@ calendar:
     - id: training
       label: Training
       color: '#8250df'
+
+places:
+  catalogRepo:
+    url: https://github.example/example/catalog
+  admins:
+    - group:default/places-admins
 
 contacts:
   catalogRepo:

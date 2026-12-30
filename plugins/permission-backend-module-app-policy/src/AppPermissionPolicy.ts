@@ -19,6 +19,7 @@ import { kasaPolicy } from './kasaPolicy';
 import { mediaPolicy } from './mediaPolicy';
 import { nestPolicy } from './nestPolicy';
 import { pagesPolicy } from './pagesPolicy';
+import { placesPolicy } from './placesPolicy';
 import { securityPolicy } from './securityPolicy';
 import { sensorsPolicy } from './sensorsPolicy';
 import { storagePolicy } from './storagePolicy';
@@ -61,6 +62,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
   private readonly groups: Map<string, string[]>;
   private readonly plugins: Record<string, PluginPolicy> = {
     pages: pagesPolicy,
+    places: placesPolicy,
     glossary: glossaryPolicy,
     calendar: calendarPolicy,
     catalog: catalogPolicy,

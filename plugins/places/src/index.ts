@@ -6,3 +6,5 @@
 
 export { placesPlugin as default } from './plugin';
 export * from './components';
+export { PlacesClient, placesApiRef } from './client';
+export type { PlacesApi } from './client';

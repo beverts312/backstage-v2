@@ -324,3 +324,60 @@ test.describe('places', () => {
     expect(await getOverflow()).toBeLessThanOrEqual(0);
   });
 });
+
+test.describe('setting the place', () => {
+  // In the fake Nest account, and in no place.
+  const THERMOSTAT = '/catalog/default/resource/nest-thermostat-1e5f34887de0';
+
+  /** The dev app has no sign-in, so this says who makes the requests. */
+  const actAs = (page: Page, user: string) =>
+    page.route(/:7014\/api\//, route =>
+      route.continue({
+        headers: {
+          ...route.request().headers(),
+          authorization: `Bearer mock-user-token:{"sub":"user:default/${user}"}`,
+        },
+      }),
+    );
+
+  test('an admin puts a thermostat in a room, and takes it out', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await actAs(page, 'admin');
+    await page.goto(THERMOSTAT);
+    await expect(page.getByText('Not in a place yet')).toBeVisible();
+    await page.getByRole('button', { name: 'Set place' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Where is Garage?' });
+    await dialog.getByRole('button', { name: /Choose a place/ }).click();
+    await page.getByPlaceholder('Search places').fill('hall');
+    await page
+      .getByRole('option', { name: 'Example house › Ground floor › Hall' })
+      .click();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    // Once the catalog has read the commit.
+    await expect(dialog).toBeHidden({ timeout: 30_000 });
+    await expect(page.getByText('Only the room is known')).toBeVisible();
+    await expect(plan(page, 'Example house, Ground floor, Hall')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Change place' }).click();
+    await dialog.getByRole('button', { name: /› Hall/ }).click();
+    await page.getByRole('option', { name: 'Not in a place' }).click();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Not in a place yet')).toBeVisible({
+      timeout: 30_000,
+    });
+  });
+
+  test('others can only see where things are', async ({ page }) => {
+    await actAs(page, 'bob');
+    await page.goto('/catalog/default/resource/nest-thermostat-e28aca15ff7e');
+    await expect(page.getByText('Located in')).toBeVisible();
+    await expect(
+      plan(page, 'Example house, Ground floor, Living room'),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Change place' }),
+    ).toBeHidden();
+  });
+});

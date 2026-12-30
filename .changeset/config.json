@@ -109,6 +109,7 @@
     [
       "@beverts312/backstage-plugin-catalog-backend-module-places",
       "@beverts312/backstage-plugin-places",
+      "@beverts312/backstage-plugin-places-backend",
       "@beverts312/backstage-plugin-places-common",
       "@beverts312/backstage-plugin-places-react"
     ],

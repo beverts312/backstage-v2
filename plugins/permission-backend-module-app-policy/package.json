@@ -66,6 +66,7 @@
     "@backstage/plugin-scaffolder-backend": "^4.3.0",
     "@backstage/plugin-search-backend": "^2.1.9",
     "@backstage/plugin-search-backend-module-catalog": "^0.3.21",
+    "@beverts312/backstage-plugin-places-common": "workspace:^",
     "@types/supertest": "^7.0.0",
     "supertest": "^7.0.0"
   },

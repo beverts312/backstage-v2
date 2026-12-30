@@ -53,6 +53,7 @@ backend.add(
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-places'),
 );
+backend.add(import('@beverts312/backstage-plugin-places-backend'));
 
 // Checks contacts, and relates them to each other; see plugins/catalog-backend-module-contacts
 backend.add(

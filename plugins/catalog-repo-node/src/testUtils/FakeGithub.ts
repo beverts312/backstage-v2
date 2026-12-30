@@ -17,8 +17,7 @@ const pageOf = <T>(items: T[], p: Record<string, any>): T[] => {
   const start = (Number(p.page ?? 1) - 1) * size;
   return items.slice(start, start + size);
 };
-const blobSha = (content: string) =>
-  `blob:${Buffer.from(content).toString('base64')}`;
+const blobSha = (content: string) => sha({ blob: content });
 /** The URL of a repo in the API. `apiUrl` is only known over HTTP. */
 const apiUrlOf = (p: Record<string, any>) =>
   `${p.apiUrl ?? 'https://api.github.com'}/repos/${p.owner}/${p.repo}`;
@@ -104,6 +103,7 @@ export class FakeGithub implements GithubClient {
     { tree: string; parents: string[]; message: string }
   >();
   trees = new Map<string, Map<string, string>>(); // tree sha → path → content
+  private readonly blobs = new Map<string, string>(); // blob sha → content
   pulls: FakePullRequest[] = [];
   comments: { issue: number; body: string }[] = [];
   calls: string[] = [];
@@ -124,6 +124,9 @@ export class FakeGithub implements GithubClient {
   putTree(files: Map<string, string>) {
     const id = sha([...files].sort());
     this.trees.set(id, files);
+    for (const content of files.values()) {
+      this.blobs.set(blobSha(content), content);
+    }
     return id;
   }
 
@@ -247,20 +250,21 @@ export class FakeGithub implements GithubClient {
               path,
               type: 'blob',
               sha: blobSha(content),
-              url: `${apiUrlOf(p)}/git/blobs/${encodeURIComponent(
-                blobSha(content),
-              )}`,
+              url: `${apiUrlOf(p)}/git/blobs/${blobSha(content)}`,
             })),
           },
         };
       }
-      case 'GET /repos/{owner}/{repo}/git/blobs/{file_sha}':
+      case 'GET /repos/{owner}/{repo}/git/blobs/{file_sha}': {
+        const content = this.blobs.get(p.file_sha);
+        if (content === undefined) throw notFound();
         return {
           data: {
-            content: p.file_sha.slice('blob:'.length),
+            content: Buffer.from(content).toString('base64'),
             encoding: 'base64',
           },
         };
+      }
       case 'GET /repos/{owner}/{repo}/contents/{path}': {
         const commit = this.refs.get(`heads/${p.ref ?? 'main'}`) ?? p.ref;
         const tree = this.trees.get(this.commits.get(commit)?.tree ?? '');

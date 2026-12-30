@@ -17,3 +17,10 @@ ubiquiti:
     - name: home
       host: http://localhost:7022/fixtures/unifi
       apiKey: fake-api-key
+
+# The fake GitHub, which has the example house.
+integrations:
+  github:
+    - host: github.example
+      apiBaseUrl: http://localhost:7022/fixtures/github
+      token: fake-token
