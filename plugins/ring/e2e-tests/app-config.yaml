@@ -1,0 +1,23 @@
+# Layered over the dev app's and dev backend's config by the root
+# playwright.config.ts, so the e2e tests have their own ports and never reuse
+# a running `yarn start` (or the other plugins' e2e servers).
+app:
+  baseUrl: http://localhost:3016
+backend:
+  baseUrl: http://localhost:7023
+  listen:
+    port: 7023
+  cors:
+    origin: http://localhost:3016
+
+# The same fake Ring as packages/dev-backend/app-config.yaml, on this backend's
+# port. It is served by the dev backend itself.
+ring:
+  apiUrl: http://localhost:7023/fixtures/ring
+  live:
+    # The tests ask nobody on the internet.
+    stunServers: []
+
+# Importing a recording starts workflows, which must not reach a real Temporal.
+temporal:
+  connections: []

@@ -10,6 +10,17 @@ Ring doorbells and cameras in Backstage, through
 Recordings can be [exported to a bucket](#export-recordings). Other backend plugins can use the account with
 [ring-node](../ring-node/README.md).
 
+## What to know first
+
+- **This isn't an alarm.** Events can come late or not at all, if Ring, your internet connection or Backstage
+  has a problem. Nobody is notified, and nothing here replaces the Ring app.
+- **It starts when you link the account.** Ring doesn't give events, snapshots or recordings from before.
+- **Devices with end-to-end encryption are missing.** Ring leaves them out, and doesn't say so. To see one
+  here, turn that off for it in the Ring app.
+- **Exported recordings stay until you delete them**, also after Ring deletes its own or you unlink the account.
+  See [how to delete them](#delete-exported-recordings).
+- You need a Ring plan or trial that records, and a Backstage that Ring can reach from the internet.
+
 ## Getting started
 
 ### 1. Install the plugins
@@ -130,7 +141,7 @@ copied unless someone chooses it.
   a restart. If Ring or the bucket can't be used for a moment, it tries again, up to 10 times.
 - **Each recording is exported once.** If you do so again, you see where it is. If its file was deleted, it
   is copied again. A file of someone else is never replaced.
-- **Unlinking the account keeps the copies.** Delete them in the bucket.
+- **Unlinking the account keeps the copies.** [Delete them](#delete-exported-recordings) yourself.
 
 ```yaml
 ring:
@@ -154,6 +165,20 @@ camera, and starts the workflows `metadata` and `thumbnail`, if the user may run
 - To import later, or to choose viewers and more yourself, select exported events and choose **Import**.
 - An event that was imported links to its asset, for those who can view it. The page of the camera shows it in
   the card **Media**.
+
+### Delete exported recordings
+
+Backstage never deletes a recording that it copied. To do so:
+
+1. If it is a media asset, delete the asset's folder, such as `assets/front-door-motion`, in the
+   [default media buckets](../../docs/media/index.md). It has the `asset.yaml`, and the thumbnail and smaller
+   copies, which show the recording too. This leaves the recording itself where it is.
+2. Delete the files. **Latest exports** on `/ring` says which bucket has each. All of a camera are in one folder,
+   such as `ring/front-door`. For a bucket, use the tab [**Objects**](../../docs/storage-browser.md) on its
+   page, or the tools of its cloud. For a file system, delete them there.
+3. If the bucket keeps old versions of objects, also delete those.
+
+Ring's own recordings aren't changed. While it has one, you can export it again.
 
 ## Live video
 
@@ -183,3 +208,10 @@ shows on its page and in its room on the floor plan, for those who may see
 Run `yarn start` in [`packages/dev-backend`](../../packages/dev-backend/README.md#fake-ring), which has
 a fake Ring, and `yarn start` here. Then open `/ring`, or `http://localhost:7007/fixtures/ring/link` to
 link the account as from Ring.
+
+The e2e tests also run in CI. They need no account or cameras, and ask nothing of Ring. To run only them,
+from the root directory:
+
+```sh
+E2E_ONLY=ring yarn test:e2e --project=@beverts312/backstage-plugin-ring
+```

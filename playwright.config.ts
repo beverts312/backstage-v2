@@ -187,6 +187,27 @@ const NEST_SERVERS = [
   },
 ];
 
+/** The ring plugin's, likewise, with its own fake account. */
+const RING_PROJECT = '@beverts312/backstage-plugin-ring';
+const RING_E2E_CONFIG = '../../plugins/ring/e2e-tests/app-config.yaml';
+const RING_APP_URL = 'http://localhost:3016';
+
+/** Needs no credentials or other servers, so CI starts it too. */
+const RING_SERVERS = [
+  {
+    command: `yarn workspace dev-backend start --config ${RING_E2E_CONFIG}`,
+    port: 7023,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+  {
+    command: `yarn workspace ${RING_PROJECT} start --config e2e-tests/app-config.yaml`,
+    url: RING_APP_URL,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+];
+
 /** The security plugin's, likewise. The tests report results themselves. */
 const SECURITY_PROJECT = '@beverts312/backstage-plugin-security';
 const SECURITY_E2E_CONFIG = '../../plugins/security/e2e-tests/app-config.yaml';
@@ -280,7 +301,7 @@ const TEMPORAL_SERVERS = [
 ];
 
 /**
- * `E2E_ONLY=cloud-resources`, `hue`, `govee`, `kasa`, `media`, `nest`, `places`, `security`,
+ * `E2E_ONLY=cloud-resources`, `hue`, `govee`, `kasa`, `media`, `nest`, `places`, `ring`, `security`,
  * `sensors`, `temporal` or `ubiquiti` starts only what that plugin's tests need, e.g. in CI. Run them
  * with `--project` and the plugin's package name.
  */
@@ -300,6 +321,8 @@ function webServers<T>(all: T[]) {
       return NEST_SERVERS;
     case 'places':
       return PLACES_SERVERS;
+    case 'ring':
+      return RING_SERVERS;
     case 'security':
       return SECURITY_SERVERS;
     case 'sensors':
@@ -327,6 +350,7 @@ const DEV_APP_URLS: Record<string, string> = {
   [MEDIA_PROJECT]: process.env.PLAYWRIGHT_MEDIA_URL ?? MEDIA_APP_URL,
   [NEST_PROJECT]: process.env.PLAYWRIGHT_NEST_URL ?? NEST_APP_URL,
   [PLACES_PROJECT]: process.env.PLAYWRIGHT_PLACES_URL ?? PLACES_APP_URL,
+  [RING_PROJECT]: process.env.PLAYWRIGHT_RING_URL ?? RING_APP_URL,
   [SECURITY_PROJECT]: process.env.PLAYWRIGHT_SECURITY_URL ?? SECURITY_APP_URL,
   [SENSORS_PROJECT]: process.env.PLAYWRIGHT_SENSORS_URL ?? SENSORS_APP_URL,
   [TEMPORAL_PROJECT]: process.env.PLAYWRIGHT_TEMPORAL_URL ?? TEMPORAL_APP_URL,
@@ -412,6 +436,7 @@ export default defineConfig({
     ...MEDIA_SERVERS,
     ...NEST_SERVERS,
     ...PLACES_SERVERS,
+    ...RING_SERVERS,
     ...SECURITY_SERVERS,
     ...SENSORS_SERVERS,
     ...TEMPORAL_SERVERS,

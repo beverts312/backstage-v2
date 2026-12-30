@@ -1,0 +1,39 @@
+name: E2E Ring
+
+on:
+  pull_request:
+    # The plugin, the workspace packages it needs and its fixtures. Keep this
+    # up to date when it gets another workspace dependency.
+    paths:
+      - 'plugins/ring/**'
+      - 'plugins/ring-*/**'
+      - 'plugins/catalog-backend-module-ring/**'
+      - 'plugins/sensors-common/**'
+      - 'plugins/live-reload-react/**'
+      # Exports go to a bucket, and become media assets.
+      - 'plugins/media/**'
+      - 'plugins/media-*/**'
+      - 'plugins/catalog-backend-module-media/**'
+      - 'plugins/storage-*/**'
+      # Who may see what is decided here.
+      - 'plugins/permission-backend-module-app-policy/**'
+      - 'packages/dev-backend/app-config.yaml'
+      - 'packages/dev-backend/examples/org.yaml'
+      - 'packages/dev-backend/src/seed/ringFixtures.ts'
+      - 'packages/dev-backend/src/seed/storageFixtures.ts'
+      - '.github/workflows/e2e-ring.yml'
+      - '.github/workflows/e2e.yml'
+      - '!**/*.md'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    uses: ./.github/workflows/e2e.yml
+    with:
+      plugin: ring

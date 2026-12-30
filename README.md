@@ -84,6 +84,11 @@ yarn start
   them control the thermostats. See [plugins/nest](plugins/nest/README.md), which
   has a guide from registering with Google to a template that sets your
   thermostats.
+- **Ring** (`/ring`): the events, snapshots and live video of your Ring doorbells and
+  cameras, through Ring's official API. Export recordings to a bucket or a NAS, and import
+  them as media assets. Members of `ring.readers` in `app-config.yaml` see events, and only
+  those of `ring.admins` see images. See [plugins/ring](plugins/ring/README.md), which has a
+  guide from making an app at Ring to the first export.
 - **Kasa** (`/kasa`): see and switch TP-Link Kasa plugs, power strips, wall switches
   and dimmers over the local network. The devices are those in the catalog with an
   annotation, and UniFi says where they are. Software templates and AI agents can
