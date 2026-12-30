@@ -199,7 +199,12 @@ function BuildingPlan(props: {
                   .join(', ')}
               />
             )}
-            <Flex align="center" justify="between" gap="2">
+            <Flex
+              align="center"
+              justify="between"
+              gap="2"
+              style={{ flexWrap: 'wrap' }}
+            >
               {views.length > 1 ? (
                 <Switch
                   label="Floor"

@@ -12,6 +12,17 @@ const plan = (page: Page, name: string) =>
 
 const in3d = (page: Page) => page.getByRole('img', { name: /, in 3D$/ });
 
+/** The dev app has no sign-in, so this says who makes the requests. */
+const actAs = (page: Page, user: string) =>
+  page.route(/:7014\/api\//, route =>
+    route.continue({
+      headers: {
+        ...route.request().headers(),
+        authorization: `Bearer mock-user-token:{"sub":"user:default/${user}"}`,
+      },
+    }),
+  );
+
 test.describe('places in 3D', () => {
   test('shows a floor, opens a room, and keeps both in 2D and back', async ({
     page,
@@ -341,19 +352,19 @@ test.describe('places', () => {
     await page.getByRole('radio', { name: '3D' }).click();
     await expect(in3d(page).locator('canvas')).toBeVisible();
     expect(await getOverflow()).toBeLessThanOrEqual(0);
+
+    // Those who can edit have more buttons.
+    await page.setViewportSize({ width: 340, height: 700 });
+    await actAs(page, 'admin');
+    await page.goto(`${HOUSE}/plan?view=2d`);
+    await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
+    expect(await getOverflow()).toBeLessThanOrEqual(0);
+    await page.getByRole('button', { name: 'Edit' }).click();
+    await page.getByRole('button', { name: /^Sofa, in / }).click();
+    await expect(page.getByRole('textbox', { name: /^Width/ })).toBeVisible();
+    expect(await getOverflow()).toBeLessThanOrEqual(0);
   });
 });
-
-/** The dev app has no sign-in, so this says who makes the requests. */
-const actAs = (page: Page, user: string) =>
-  page.route(/:7014\/api\//, route =>
-    route.continue({
-      headers: {
-        ...route.request().headers(),
-        authorization: `Bearer mock-user-token:{"sub":"user:default/${user}"}`,
-      },
-    }),
-  );
 
 test.describe('setting the place', () => {
   // In the fake Nest account, and in no place.
