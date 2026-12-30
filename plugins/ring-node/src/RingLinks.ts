@@ -71,19 +71,49 @@ export class RingLinks {
   }
 
   async getStatus(): Promise<RingLinkStatus> {
-    const sealed = await this.store?.read();
-    const link = sealed && this.open(sealed);
+    const link = await this.peek();
     if (!link) {
       return 'not-linked';
     }
     return link.refreshToken === this.refused ? 'expired' : 'linked';
   }
 
-  /** Replaces the link, or forgets it. */
-  async set(link: RingLink | undefined): Promise<void> {
-    await this.getStore().update(
-      async () => link && this.sealer.seal(JSON.stringify(link)),
-    );
+  /** What is stored, whether or not Ring still accepts it. */
+  async peek(): Promise<RingLink | undefined> {
+    const sealed = await this.store?.read();
+    return sealed ? this.open(sealed) : undefined;
+  }
+
+  /** Replaces the link. */
+  async set(link: RingLink): Promise<void> {
+    await this.getStore().update(async () => this.seal(link));
+    this.reset(link);
+  }
+
+  /**
+   * Forgets the link, also one that can't be read.
+   *
+   * @param isThis - Leaves any other link as it is.
+   * @returns Whether it is gone.
+   */
+  async forget(isThis?: (link: RingLink) => boolean): Promise<boolean> {
+    let isGone = false;
+    await this.getStore().update(async sealed => {
+      const link = sealed && this.open(sealed);
+      isGone = !isThis || Boolean(link && isThis(link));
+      return isGone ? undefined : sealed;
+    });
+    if (isGone) {
+      this.reset();
+    }
+    return isGone;
+  }
+
+  seal(link: RingLink): string {
+    return this.sealer.seal(JSON.stringify(link));
+  }
+
+  private reset(link?: RingLink) {
     this.known = link;
     this.unsaved = undefined;
     this.refused = undefined;
@@ -139,7 +169,7 @@ export class RingLinks {
           throw error;
         });
         result = { ...link, ...tokens, refreshedAt: this.now() };
-        const next = this.sealer.seal(JSON.stringify(result));
+        const next = this.seal(result);
         this.unsaved = { replaces: sealed, link: result, sealed: next };
         return next;
       });
@@ -152,7 +182,8 @@ export class RingLinks {
     return result!;
   }
 
-  private open(sealed: string): RingLink | undefined {
+  /** Undefined if it was sealed with another key. */
+  open(sealed: string): RingLink | undefined {
     const text = this.sealer.open(sealed);
     return text === undefined ? undefined : JSON.parse(text);
   }

@@ -68,3 +68,14 @@ export type RingEvent =
  * @public
  */
 export type RingLinkStatus = 'off' | 'not-linked' | 'expired' | 'linked';
+
+/**
+ * What open pages are told on `RING_SIGNALS_CHANNEL`: that something happened, but not
+ * what. Only readers and admins get it.
+ *
+ * @public
+ */
+export interface RingSignal {
+  type: RingEvent['type'];
+  deviceId?: string;
+}

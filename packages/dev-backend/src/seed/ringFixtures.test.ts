@@ -34,7 +34,10 @@ it('has a linked Ring account, where things can happen', async () => {
   const backend = await startTestBackend({
     features: [
       mockServices.rootConfig.factory({
-        data: { ring: data.ring },
+        data: {
+          ring: data.ring,
+          backend: { baseUrl: `http://localhost:${port}` },
+        },
       }),
       ringFixturesPlugin,
       createBackendPlugin({

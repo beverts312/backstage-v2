@@ -5,6 +5,7 @@ import { RingEvent } from '@beverts312/backstage-plugin-ring-common';
 import { readRingConfig } from './config';
 import { RingAccount } from './RingAccount';
 import { RingClient } from './RingClient';
+import { RingLinker } from './RingLinker';
 import { RingService } from './types';
 
 const KEEP_ALIVE_EVERY_MS = 3600_000;
@@ -27,6 +28,7 @@ export function createRingService(options: {
   let timer: NodeJS.Timeout | undefined;
   const client = config && new RingClient(config, stopping.signal);
   const ring = client && {
+    linker: new RingLinker(config, client),
     links: client.links,
     account: new RingAccount(client),
   };
@@ -55,6 +57,11 @@ export function createRingService(options: {
       timer.unref();
       keepAlive();
     },
+    receiveCode: async request => configured().linker.receiveCode(request),
+    claimLink: async request => configured().linker.claimLink(request),
+    unlink: async only => configured().linker.unlink(only),
+    readWebhook: async (body, signature) =>
+      configured().linker.readWebhook(body, signature),
     listDevices: async () => configured().account.listDevices(),
     listEvents: async (deviceId, page) =>
       configured().account.listEvents(deviceId, page),

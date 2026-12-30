@@ -22,6 +22,8 @@ export interface RingRequest {
   json?: object;
   /** An SDP offer. */
   sdp?: string;
+  /** Signs in as this account, and not as the linked one. */
+  as?: RingLink;
   /** Statuses to give back, besides those of success. */
   allow?: number[];
 }
@@ -82,13 +84,34 @@ export class RingClient {
   }
 
   private async refresh(link: RingLink): Promise<RingTokens> {
+    const tokens = await this.grant(link.hardwareId, {
+      grant_type: 'refresh_token',
+      refresh_token: link.refreshToken,
+    });
+    if (!tokens) {
+      throw new RingLinkError('expired');
+    }
+    return tokens;
+  }
+
+  /** Undefined if Ring doesn't accept the code, which works once and for a minute. */
+  async exchange(
+    code: string,
+    hardwareId: string,
+  ): Promise<RingTokens | undefined> {
+    return this.grant(hardwareId, { grant_type: 'authorization_code', code });
+  }
+
+  private async grant(
+    hardwareId: string,
+    params: Record<string, string>,
+  ): Promise<RingTokens | undefined> {
     const { clientId, clientSecret } = this.config;
     const response = await this.send(this.urls.token, {
       method: 'POST',
-      headers: { 'user-agent': USER_AGENT, hardware_id: link.hardwareId },
+      headers: { 'user-agent': USER_AGENT, hardware_id: hardwareId },
       body: new URLSearchParams({
-        grant_type: 'refresh_token',
-        refresh_token: link.refreshToken,
+        ...params,
         client_id: clientId,
         client_secret: clientSecret,
       }),
@@ -96,12 +119,12 @@ export class RingClient {
     if (!response.ok) {
       const code = await codeOf(response);
       if (code === 'invalid_grant') {
-        throw new RingLinkError('expired');
+        return undefined;
       }
       throw unavailable(
         code === 'invalid_client'
           ? 'it does not accept ring.clientId and ring.clientSecret'
-          : `refreshing the link failed with status ${response.status}`,
+          : `getting tokens failed with status ${response.status}`,
       );
     }
     const body = await this.readJson(response);
@@ -120,15 +143,15 @@ export class RingClient {
     };
   }
 
-  async getJson(path: string): Promise<any> {
-    return this.readJson(await this.call(path));
+  async getJson(path: string, request?: RingRequest): Promise<any> {
+    return this.readJson(await this.call(path, request));
   }
 
-  /** Signs in as the linked account. `path` can be a full URL of the API. */
+  /** Signs in as the linked account, unless `as` is another. `path` can be a full URL of the API. */
   async call(path: string, request: RingRequest = {}): Promise<Response> {
     let refusedToken: string | undefined;
     for (;;) {
-      const link = await this.links.get(refusedToken);
+      const link = request.as ?? (await this.links.get(refusedToken));
       const pause = this.pausedUntil - performance.now();
       if (pause > 0) {
         throw tooMany(pause);
@@ -140,7 +163,7 @@ export class RingClient {
       if (response.ok || request.allow?.includes(response.status)) {
         return response;
       }
-      if (response.status === 401 && !refusedToken) {
+      if (response.status === 401 && !refusedToken && !request.as) {
         await response.body?.cancel();
         refusedToken = link.accessToken;
         continue;

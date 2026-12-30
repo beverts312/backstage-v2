@@ -147,6 +147,9 @@ backend.add(import('@beverts312/backstage-plugin-kasa-backend'));
 backend.add(import('@beverts312/backstage-plugin-nest-backend'));
 backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-nest'));
 
+// ring plugin: links the Ring account; see plugins/ring-backend
+backend.add(import('@beverts312/backstage-plugin-ring-backend'));
+
 // security plugin: policies, findings and CVEs; see plugins/security-backend
 backend.add(import('@beverts312/backstage-plugin-security-backend'));
 

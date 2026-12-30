@@ -70,6 +70,7 @@
     "@beverts312/backstage-plugin-nest-backend": "workspace:^",
     "@beverts312/backstage-plugin-pages-backend": "workspace:^",
     "@beverts312/backstage-plugin-places-backend": "workspace:^",
+    "@beverts312/backstage-plugin-ring-backend": "workspace:^",
     "@beverts312/backstage-plugin-rss-backend": "workspace:^",
     "@beverts312/backstage-plugin-s3-backend": "workspace:^",
     "@beverts312/backstage-plugin-scaffolder-backend-module-temporal": "workspace:^",

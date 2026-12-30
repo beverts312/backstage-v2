@@ -32,6 +32,8 @@
     "role": "node-library",
     "pluginId": "ring",
     "pluginPackages": [
+      "@beverts312/backstage-plugin-ring",
+      "@beverts312/backstage-plugin-ring-backend",
       "@beverts312/backstage-plugin-ring-common",
       "@beverts312/backstage-plugin-ring-node"
     ]

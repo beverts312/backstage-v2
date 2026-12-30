@@ -106,13 +106,14 @@ const invalid = () => new Refusal(400, 'INVALID_PAYLOAD');
 export class FakeRing {
   /** When the account was linked, in ms since 1970. */
   linkedAt = Date.now() - 3 * DAY_MS;
+  /** Where to send webhooks. Without it, there are none. */
+  webhookUrl?: string;
 
   private readonly devices = new Map<string, FakeDevice>(
     fakeDevices().map(device => [device.id, device]),
   );
   private readonly recordings: FakeRecording[] = pastRecordings(Date.now());
   private readonly pageSize: number;
-  private readonly webhookUrl?: string;
   private readonly accessTokens = new Map<string, number>([
     [FAKE_RING.accessToken, Date.now() + TOKEN_MS],
   ]);

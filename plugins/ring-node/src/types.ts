@@ -24,6 +24,34 @@ export interface RingLinkStore {
   ): Promise<void>;
 }
 
+/**
+ * Tokens that Ring sent, but that nobody has linked yet.
+ *
+ * @public
+ */
+export interface RingUnclaimedLink {
+  accountId: string;
+  /** Encrypted with `ring.tokenKey`. */
+  sealed: string;
+}
+
+/**
+ * Something that Ring sent, with a signature that is right.
+ *
+ * @public
+ */
+export interface RingWebhook {
+  /** The same if Ring sends it again. */
+  requestId: string;
+  accountId: string;
+  /** When it happened. */
+  at: Date;
+  /** What to tell others. Undefined if it isn't of the linked account, or isn't of use. */
+  event?: RingEvent;
+  /** Whether someone removed the app from the account. */
+  isUnlink: boolean;
+}
+
 /** @public */
 export interface RingEventPage {
   /** The newest first. */
@@ -90,6 +118,47 @@ export interface RingService {
    * nothing can be asked of Ring.
    */
   useLinkStore(store: RingLinkStore): void;
+
+  /**
+   * Exchanges the code that Ring sends to link an account. The result does nothing until
+   * `claimLink` has it. Throws an `InputError` if the code is for another app, or Ring
+   * doesn't accept it. Only for the backend of the Ring plugin.
+   */
+  receiveCode(request: {
+    clientId: string;
+    code: string;
+  }): Promise<RingUnclaimedLink>;
+  /**
+   * Links the account that Ring sent someone to the link page for, instead of the one that
+   * is linked now. **Check first who it is.** Only for the backend of the Ring plugin.
+   *
+   * @param request - `nonce` and `time` are from the URL of the link page.
+   * @returns The one that is linked now.
+   */
+  claimLink(request: {
+    nonce: string;
+    time: string;
+    unclaimed: RingUnclaimedLink[];
+  }): Promise<RingUnclaimedLink>;
+  /**
+   * Forgets the tokens. Ring only lets the owner of the account remove the app there. Only
+   * for the backend of the Ring plugin.
+   *
+   * @param only - Leaves the link of another account, or one that was made later.
+   * @returns Whether it was forgotten.
+   */
+  unlink(only?: { accountId: string; before: Date }): Promise<boolean>;
+  /**
+   * Checks and reads a webhook. Throws an `AuthenticationError` if Ring didn't sign it, and
+   * an `InputError` if it isn't what Ring sends. Only for the backend of the Ring plugin.
+   *
+   * @param body - As it was received.
+   * @param signature - The header `X-Signature`.
+   */
+  readWebhook(
+    body: Buffer,
+    signature: string | undefined,
+  ): Promise<RingWebhook>;
 
   /** Doorbells and cameras. Other devices are left out, and Ring leaves out those with end-to-end encryption. */
   listDevices(): Promise<RingDevice[]>;

@@ -1,0 +1,124 @@
+openapi: 3.0.3
+info:
+  title: ring
+  version: '1'
+  description: >-
+    The Ring plugin API: the link to a Ring account. What Ring itself calls,
+    `POST /oauth/token` and `POST /webhook`, is not here, as it is not for clients.
+  license:
+    name: UNLICENSED
+servers:
+  - url: /
+tags:
+  - name: Link
+paths:
+  /link:
+    get:
+      operationId: GetLink
+      tags: [Link]
+      summary: Say whether a Ring account is linked.
+      responses:
+        '200':
+          description: The state of the link.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RingLinkInfo'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+    post:
+      operationId: ClaimLink
+      tags: [Link]
+      summary: >-
+        Link the account that Ring sent the user here for, instead of the one
+        that is linked now.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RingLinkClaim'
+      responses:
+        '200':
+          description: The new state of the link.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RingLinkInfo'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+    delete:
+      operationId: Unlink
+      tags: [Link]
+      summary: >-
+        Forget the account and its tokens. The app stays in the account at Ring,
+        until its owner removes it there.
+      responses:
+        '204':
+          description: No account is linked any more.
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+components:
+  responses:
+    ErrorResponse:
+      description: An error response from the backend.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [error, request, response]
+      properties:
+        error:
+          type: object
+          required: [name, message]
+          properties:
+            name:
+              type: string
+            message:
+              type: string
+            stack:
+              type: string
+            code:
+              type: string
+        request:
+          type: object
+          required: [method, url]
+          properties:
+            method:
+              type: string
+            url:
+              type: string
+        response:
+          type: object
+          required: [statusCode]
+          properties:
+            statusCode:
+              type: number
+    RingLinkInfo:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: ['off', not-linked, expired, linked]
+          description: >-
+            `off` if Ring is not set up in the config, and `expired` if Ring does
+            not accept the link any more.
+    RingLinkClaim:
+      type: object
+      additionalProperties: false
+      required: [nonce, time]
+      properties:
+        nonce:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: From the URL of the page that Ring opened.
+        time:
+          type: string
+          pattern: '^[0-9]{1,15}$'
+          description: From the same URL, in milliseconds since 1970.

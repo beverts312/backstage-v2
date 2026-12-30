@@ -67,6 +67,7 @@
     "@beverts312/backstage-plugin-pages-common": "workspace:^",
     "@beverts312/backstage-plugin-places-backend": "workspace:^",
     "@beverts312/backstage-plugin-places-common": "workspace:^",
+    "@beverts312/backstage-plugin-ring-backend": "workspace:^",
     "@beverts312/backstage-plugin-ring-node": "workspace:^",
     "@beverts312/backstage-plugin-rss-backend": "workspace:^",
     "@beverts312/backstage-plugin-s3-node": "workspace:^",

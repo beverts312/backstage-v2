@@ -80,14 +80,14 @@ list in the other files.** Without a key that it names, Backstage doesn't start.
 
 All of this is optional:
 
-| Settings                                  | What they do                                                                                         |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `techdocs`                                | Read documentation from Google Cloud Storage; see [TechDocs](techdocs.md#setting-up-google-cloud)    |
-| `gcs`, `catalog.providers.gcs`            | Add entities from a bucket; see [Entities from a bucket](bucket-catalog.md#turning-it-on)            |
-| `storage`                                 | Browse buckets; see [Storage browser](storage-browser.md#turning-it-on)                              |
-| `backend.auth.externalAccess`, `temporal` | Connect to the Temporal stack on the same machine; see [Temporal](../temporal/README.md#entity-refs) |
-| `media`                                   | [Storage locations](media/storage-locations.md) of media assets                                      |
-| `hue`, `govee`, `nest`, `ubiquiti`        | Connect to devices; see the READMEs of those plugins                                                 |
+| Settings                                   | What they do                                                                                         |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `techdocs`                                 | Read documentation from Google Cloud Storage; see [TechDocs](techdocs.md#setting-up-google-cloud)    |
+| `gcs`, `catalog.providers.gcs`             | Add entities from a bucket; see [Entities from a bucket](bucket-catalog.md#turning-it-on)            |
+| `storage`                                  | Browse buckets; see [Storage browser](storage-browser.md#turning-it-on)                              |
+| `backend.auth.externalAccess`, `temporal`  | Connect to the Temporal stack on the same machine; see [Temporal](../temporal/README.md#entity-refs) |
+| `media`                                    | [Storage locations](media/storage-locations.md) of media assets                                      |
+| `hue`, `govee`, `nest`, `ring`, `ubiquiti` | Connect to devices; see the READMEs of those plugins                                                 |
 
 ## Media
 

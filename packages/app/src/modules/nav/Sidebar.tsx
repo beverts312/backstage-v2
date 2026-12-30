@@ -17,6 +17,7 @@ import { UserSettingsSignInAvatar } from '@backstage/plugin-user-settings';
 import { NotificationsSidebarItem } from '@backstage/plugin-notifications';
 import { RequirePermission } from '@backstage/plugin-permission-react';
 import { contactsContactWritePermission } from '@beverts312/backstage-plugin-contacts-common';
+import { ringEventReadPermission } from '@beverts312/backstage-plugin-ring-common';
 
 export const SidebarContent = NavContentBlueprint.make({
   params: {
@@ -58,6 +59,12 @@ export const SidebarContent = NavContentBlueprint.make({
                 errorPage={<></>}
               >
                 {nav.take('page:contacts')}
+              </RequirePermission>
+              <RequirePermission
+                permission={ringEventReadPermission}
+                errorPage={<></>}
+              >
+                {nav.take('page:ring')}
               </RequirePermission>
               {nav.rest({ sortBy: 'title' })}
             </SidebarScrollWrapper>

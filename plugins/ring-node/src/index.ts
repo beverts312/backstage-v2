@@ -15,4 +15,6 @@ export type {
   RingRecordingRequest,
   RingService,
   RingSnapshot,
+  RingUnclaimedLink,
+  RingWebhook,
 } from './types';

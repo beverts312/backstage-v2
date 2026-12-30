@@ -305,13 +305,21 @@ curl -H 'Authorization: Bearer fake-access-token' \
 A fake of Ring's APIs runs at `/fixtures/ring`, and is the one in `app-config.yaml`. Its account
 is linked from the start, and has the doorbell, cameras and events described in
 [ring-node](../../plugins/ring-node/README.md#without-an-account). It starts over when the
-backend does. No plugin shows it yet. `admin` is in `ring.admins`, and `alice` in `ring.readers`.
+backend does. `admin` is in `ring.admins`, and `alice` in `ring.readers`.
 
 This presses the doorbell. Its recording is there after 10 seconds, or as many as `seconds` says:
 
 ```sh
 curl -H 'Content-Type: application/json' -d '{"type":"ding"}' \
   http://localhost:7007/fixtures/ring/trigger/ava1.ring.device.FAKE-Doorbell
+```
+
+Open `http://localhost:7007/fixtures/ring/link` in the browser to link the account as if the app
+was just added at Ring: it sends a code to the backend, and opens `/ring/link` in the app. This
+removes the app at Ring:
+
+```sh
+curl -X POST http://localhost:7007/fixtures/ring/unlink
 ```
 
 `{"type":"motion","detection":"person"}` is motion, which every device but the one that is

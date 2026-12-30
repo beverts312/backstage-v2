@@ -50,7 +50,9 @@ describe('RingLinks', () => {
     expect(await links.getStatus()).toBe('linked');
     expect(refresh).not.toHaveBeenCalled();
 
-    await links.set(undefined);
+    expect(await links.forget(() => false)).toBe(false);
+    expect(await links.getStatus()).toBe('linked');
+    expect(await links.forget()).toBe(true);
     expect(store.value).toBeUndefined();
     await expect(links.get()).rejects.toMatchObject({ reason: 'not-linked' });
   });

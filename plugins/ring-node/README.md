@@ -7,7 +7,7 @@ recordings, snapshots and live video.
 > **The service doesn't check permissions.** What it gives shows people, and when they are home. Check
 > the permissions of [ring-common](../ring-common/README.md) before you pass anything on.
 
-An account can't be linked yet: the backend plugin that does it is still to come.
+[ring-backend](../ring-backend/README.md) links the account. Without it, nothing can be asked of Ring.
 
 ## Use
 

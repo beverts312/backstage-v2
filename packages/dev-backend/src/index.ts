@@ -124,6 +124,7 @@ backend.add(import('@beverts312/backstage-plugin-nest-backend'));
 backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-nest'));
 backend.add(nestFixturesPlugin);
 
+backend.add(import('@beverts312/backstage-plugin-ring-backend'));
 backend.add(ringFixturesPlugin);
 
 backend.add(import('@beverts312/backstage-plugin-security-backend'));
