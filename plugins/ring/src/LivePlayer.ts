@@ -2,9 +2,10 @@ import { RingApi } from './api';
 
 /** Starts the next session this long before the end of one, as that takes some seconds. */
 const RENEW_BEFORE_MS = 8_000;
-const CONNECT_TIMEOUT_MS = 15_000;
-/** Without a STUN server, the browser finds its candidates at once. */
-const GATHER_TIMEOUT_MS = 2_000;
+/** A camera with a battery has to wake up first. */
+const CONNECT_TIMEOUT_MS = 25_000;
+/** For a STUN server that doesn't answer. Those that do take far less. */
+const GATHER_TIMEOUT_MS = 3_000;
 /** Watching uses a battery, so nobody should do it by accident. */
 export const WATCH_MS = 5 * 60_000;
 export const ASK_BEFORE_MS = 30_000;
@@ -12,6 +13,39 @@ export const ASK_BEFORE_MS = 30_000;
 /** The browser and Ring found no way to each other. */
 export class LiveConnectionError extends Error {
   name = 'LiveConnectionError';
+}
+
+/** How many candidates of each type are in an SDP, such as `1 host, 1 srflx`. */
+function countCandidates(sdp = ''): string {
+  const types = [...sdp.matchAll(/^a=candidate:.* typ (\w+)/gm)].map(
+    ([, type]) => type,
+  );
+  return (
+    [...new Set(types)]
+      .map(type => `${types.filter(one => one === type).length} ${type}`)
+      .join(', ') || 'none'
+  );
+}
+
+/** How far a connection came, for whoever has to find out why. Has no addresses. */
+async function describe(connection: RTCPeerConnection): Promise<string> {
+  let packets = 0;
+  let frames = 0;
+  (await connection.getStats()).forEach(stat => {
+    if (stat.type === 'inbound-rtp' && stat.kind === 'video') {
+      packets += stat.packetsReceived ?? 0;
+      frames += stat.framesDecoded ?? 0;
+    }
+  });
+  return [
+    `connection ${connection.connectionState}`,
+    `ICE ${connection.iceConnectionState}`,
+    `candidates of the browser: ${countCandidates(
+      connection.localDescription?.sdp,
+    )}`,
+    `of Ring: ${countCandidates(connection.remoteDescription?.sdp)}`,
+    `video: ${packets} packets, ${frames} images`,
+  ].join('; ');
 }
 
 export interface LiveState {
@@ -73,6 +107,7 @@ export class LivePlayer {
     private readonly options: {
       api: Pick<RingApi, 'startLive' | 'endLive'>;
       deviceId: string;
+      stunServers: string[];
       onChange: (state: LiveState) => void;
     },
   ) {}
@@ -140,11 +175,13 @@ export class LivePlayer {
   }
 
   private async connect() {
-    const { api, deviceId } = this.options;
+    const { api, deviceId, stunServers } = this.options;
     const follows = this.lastId;
     let connection: RTCPeerConnection;
     try {
-      connection = new RTCPeerConnection();
+      connection = new RTCPeerConnection({
+        iceServers: stunServers.length ? [{ urls: stunServers }] : [],
+      });
     } catch {
       this.fail(new LiveConnectionError('This browser has no WebRTC'));
       return;
@@ -163,7 +200,7 @@ export class LivePlayer {
     });
     connection.addEventListener('connectionstatechange', () => {
       if (connection.connectionState === 'failed') {
-        this.handleFailure(session, new LiveConnectionError());
+        void this.handleNoConnection(session);
       }
     });
     try {
@@ -187,7 +224,7 @@ export class LivePlayer {
       this.lastId = id;
       session.endsAt = Date.now() + durationMs;
       session.timer = setTimeout(
-        () => this.handleFailure(session, new LiveConnectionError()),
+        () => void this.handleNoConnection(session),
         CONNECT_TIMEOUT_MS,
       );
       await connection.setRemoteDescription({ type: 'answer', sdp: answer });
@@ -197,6 +234,11 @@ export class LivePlayer {
     } catch (error) {
       this.handleFailure(session, error as Error);
     }
+  }
+
+  private async handleNoConnection(session: Session) {
+    const details = await describe(session.connection).catch(() => '');
+    this.handleFailure(session, new LiveConnectionError(details));
   }
 
   private handleFailure(session: Session, error: Error) {

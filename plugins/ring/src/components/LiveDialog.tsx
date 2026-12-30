@@ -1,4 +1,4 @@
-import { useApi } from '@backstage/frontend-plugin-api';
+import { configApiRef, useApi } from '@backstage/frontend-plugin-api';
 import {
   Alert,
   Button,
@@ -55,12 +55,15 @@ function Video(props: {
 }
 
 const MINUTES = WATCH_MS / 60_000;
+/** The one in Ring's docs. */
+const STUN_SERVERS = ['stun:stun.l.google.com:19302'];
 
 /** Shows live video of a device until it is closed. **This is in the audit log.** */
 export function LiveDialog(props: { device: RingDevice; onClose: () => void }) {
   const { device, onClose } = props;
   const { deviceId, hasBattery, name } = device;
   const api = useApi(ringApiRef);
+  const configApi = useApi(configApiRef);
   const [state, setState] = useState<LiveState>(START);
   const [hasSound, setHasSound] = useState(false);
   const player = useRef<LivePlayer>();
@@ -69,6 +72,9 @@ export function LiveDialog(props: { device: RingDevice; onClose: () => void }) {
     const current = new LivePlayer({
       api,
       deviceId,
+      stunServers:
+        configApi.getOptionalStringArray('ring.live.stunServers') ??
+        STUN_SERVERS,
       onChange: change => isShown && setState(change),
     });
     player.current = current;
@@ -83,7 +89,7 @@ export function LiveDialog(props: { device: RingDevice; onClose: () => void }) {
       window.removeEventListener('pagehide', stop);
       current.stop();
     };
-  }, [api, deviceId]);
+  }, [api, configApi, deviceId]);
 
   const { error, isAsking, reason, status, videos } = state;
   const isOver = status === 'stopped' || status === 'failed';
@@ -157,6 +163,11 @@ export function LiveDialog(props: { device: RingDevice; onClose: () => void }) {
               title="The video could not connect"
               description="It comes straight from Ring to this browser. A firewall, a VPN or the network that you are on can block it."
             />
+          )}
+          {error instanceof LiveConnectionError && error.message && (
+            <Text variant="body-small" color="secondary">
+              Details: {error.message}
+            </Text>
           )}
           {error && !(error instanceof LiveConnectionError) && (
             <RingError error={error} title="Could not show live video" />

@@ -7,10 +7,12 @@ export class FakeConnection extends EventTarget {
   connectionState = 'new';
   iceGatheringState = FakeConnection.isGathering ? 'gathering' : 'complete';
   localDescription?: { sdp: string };
-  remote?: object;
   readonly transceivers: Array<[string, string]> = [];
 
-  constructor() {
+  iceConnectionState = 'checking';
+  remoteDescription?: { sdp: string };
+
+  constructor(readonly configuration?: object) {
     super();
     FakeConnection.all.push(this);
   }
@@ -27,8 +29,14 @@ export class FakeConnection extends EventTarget {
     this.localDescription = description;
   }
 
-  async setRemoteDescription(description: object) {
-    this.remote = description;
+  async setRemoteDescription(description: { sdp: string }) {
+    this.remoteDescription = description;
+  }
+
+  async getStats() {
+    return new Map([
+      ['v', { type: 'inbound-rtp', kind: 'video', packetsReceived: 3 }],
+    ]);
   }
 
   close() {

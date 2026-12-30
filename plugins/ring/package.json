@@ -82,6 +82,8 @@
     "swr": "^2.0.0"
   },
   "files": [
+    "config.d.ts",
     "dist"
-  ]
+  ],
+  "configSchema": "config.d.ts"
 }

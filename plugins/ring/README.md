@@ -167,6 +167,9 @@ log, once for as long as you watch.
 - **Video goes straight from Ring to your browser**, over WebRTC. The backend only starts it, so that Ring's token
   and the address of the session stay there. If the video can't connect, a firewall, a VPN or your network
   can be the reason.
+- To find the way to Ring, the browser asks a STUN server for its public address. By default that is Google's, as
+  Ring recommends, so **Google learns the IP address of who watches**. Set `ring.live.stunServers` to use
+  others, or to `[]` for none, which only works on some networks.
 - There is sound if you turn it on. You can't talk back.
 
 ## On the floor plan

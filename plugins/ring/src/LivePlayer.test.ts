@@ -32,6 +32,7 @@ describe('LivePlayer', () => {
     const player = new LivePlayer({
       api,
       deviceId: 'door',
+      stunServers: ['stun:x'],
       onChange: change => {
         state = change;
       },
@@ -57,6 +58,9 @@ describe('LivePlayer', () => {
     player.start();
     await wait();
     const [connection] = FakeConnection.all;
+    expect(connection.configuration).toEqual({
+      iceServers: [{ urls: ['stun:x'] }],
+    });
     expect(connection.transceivers).toEqual([
       ['video', 'recvonly'],
       ['audio', 'recvonly'],
@@ -65,7 +69,10 @@ describe('LivePlayer', () => {
     connection.finishGathering();
     await wait();
     expect(api.startLive).toHaveBeenCalledWith('door', { offer: 'offer' });
-    expect(connection.remote).toEqual({ type: 'answer', sdp: 'answer' });
+    expect(connection.remoteDescription).toEqual({
+      type: 'answer',
+      sdp: 'answer',
+    });
     expect(get().status).toBe('starting');
     player.handlePlaying(1);
     expect(get()).toMatchObject({ status: 'playing', isAsking: false });
@@ -133,6 +140,7 @@ describe('LivePlayer', () => {
     player.start();
     await play();
     FakeConnection.all[0].change('failed');
+    await wait();
     expect(get().status).toBe('starting');
     expect(ended()).toEqual(['s1']);
     await wait();
@@ -141,17 +149,30 @@ describe('LivePlayer', () => {
       follows: 's1',
     });
     FakeConnection.all[1].change('failed');
+    await wait();
     expect(get().error).toBeInstanceOf(LiveConnectionError);
   });
 
-  it('says so if no video comes', async () => {
-    const { ended, get, player, wait } = create();
+  it('says so if no video comes, and how far it came', async () => {
+    const { api, ended, get, player, wait } = create();
+    const candidate = (type: string) =>
+      `a=candidate:1 1 udp 1 192.0.2.1 9 typ ${type}\r\n`;
+    api.startLive.mockResolvedValueOnce({
+      id: 's1',
+      answer: `v=0\r\n${candidate('host')}${candidate('host')}${candidate(
+        'relay',
+      )}`,
+      durationMs: 60_000,
+    });
     player.start();
-    await wait(14_900);
+    await wait(24_900);
     expect(get().status).toBe('starting');
     await wait(100);
     expect(get()).toMatchObject({ status: 'failed' });
     expect(get().error).toBeInstanceOf(LiveConnectionError);
+    expect(get().error?.message).toBe(
+      'connection new; ICE checking; candidates of the browser: none; of Ring: 2 host, 1 relay; video: 3 packets, 0 images',
+    );
     expect(ended()).toEqual(['s1']);
   });
 
