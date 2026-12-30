@@ -1,8 +1,7 @@
 name: Release
 
 # Versions and publishes the plugins in plugins/ with Changesets.
-# Runs on demand: Actions → Release → Run workflow, on main. A release takes
-# two runs:
+# Runs on every push to main:
 # - With pending changesets on main: opens or updates the
 #   "chore: version packages" PR.
 # - After that PR merges: builds and publishes the changed plugins to npm,
@@ -12,7 +11,8 @@ name: Release
 # plugins" in the README.
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [main]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -26,8 +26,6 @@ permissions:
 
 jobs:
   release:
-    # A manual run can pick any branch; only release from main.
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
