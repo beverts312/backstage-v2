@@ -130,19 +130,30 @@ same way as the first role. The project is that of the bucket's entity: its
 
 ## Turning it on
 
-1. In `deploy/.env`, set `STORAGE_AWS_ACCESS_KEY_ID` and
-   `STORAGE_AWS_SECRET_ACCESS_KEY`, and add the config file to what is already in
-   `BACKSTAGE_EXTRA_ARGS`:
+1. In `deploy/.env`, set `STORAGE_AWS_ACCESS_KEY_ID` and `STORAGE_AWS_SECRET_ACCESS_KEY`.
+2. Add this to `deploy/local/app-config.local.yaml`; see
+   [Deployment](deployment.md#configuration). If you use only one of AWS and Google Cloud,
+   leave the other out:
 
-   ```sh
-   BACKSTAGE_EXTRA_ARGS=--config app-config.storage.yaml
+   ```yaml
+   global:
+     storage:
+       admin:
+         - group:default/admins
+
+   storage:
+     aws:
+       credentials:
+         accessKeyId: ${STORAGE_AWS_ACCESS_KEY_ID}
+         secretAccessKey: ${STORAGE_AWS_SECRET_ACCESS_KEY}
+       # Assumed for buckets in other accounts than that of the key.
+       role: OrganizationAccountAccessRole
+     google:
+       credentials:
+         $file: ./storage-browser.json
    ```
 
-   If you use only one of AWS and Google Cloud, leave the other out: copy the part you
-   need to a file in `deploy/local`, and add that one.
-
-2. Set `global.storage.admin`, in `app-config.yaml` or in a file in `deploy/local`.
-3. Build and restart with `./deploy/deploy-local.sh`.
+3. Restart with `./deploy/deploy-local.sh --recreate`.
 4. Open a bucket in the catalog, and its tab **Objects**.
 
 ## Troubleshooting

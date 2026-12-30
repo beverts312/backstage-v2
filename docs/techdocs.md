@@ -104,13 +104,24 @@ To let production read the docs:
 
 1. Create the key with the command that the script prints. It goes in
    `deploy/local/techdocs-reader.json`.
-2. In `deploy/.env`, add the config file to `BACKSTAGE_EXTRA_ARGS`:
+2. Add this to `deploy/local/app-config.local.yaml`; see
+   [Deployment](deployment.md#configuration):
 
-   ```sh
-   BACKSTAGE_EXTRA_ARGS=--config app-config.techdocs.yaml
+   ```yaml
+   techdocs:
+     builder: external
+     publisher:
+       type: googleGcs
+       googleGcs:
+         bucketName: ee-main-f6604-techdocs
+         projectId: ee-main-f6604
+         # Only for TechDocs. GOOGLE_APPLICATION_CREDENTIALS would also apply to
+         # other plugins that use Google Cloud.
+         credentials:
+           $file: ./techdocs-reader.json
    ```
 
-3. Restart it with `./deploy/deploy-local.sh`.
+3. Restart it with `./deploy/deploy-local.sh --recreate`.
 
 To replace the key, create a new one in the same place, run
 `./deploy/deploy-local.sh --recreate`, and then delete the old one in Google Cloud.

@@ -26,8 +26,8 @@ After changing only `deploy/.env` or a file in `deploy/local`, skip the build:
 ./deploy/deploy-local.sh --recreate
 ```
 
-The root `app-config*.yaml` files are part of the image, so changes to them need a
-build.
+`app-config.yaml` and `app-config.production.yaml` are part of the image, so changes to them
+need a build.
 
 ## Backups
 
@@ -66,16 +66,28 @@ Later files win over earlier ones:
 
 1. `app-config.yaml`
 2. `app-config.production.yaml`
-3. The files in `BACKSTAGE_EXTRA_ARGS`, in `deploy/.env`
+3. `deploy/local/app-config.local.yaml`, with what needs the keys of this machine or is only
+   for it
 
-These are optional, and go in `BACKSTAGE_EXTRA_ARGS`:
+The last one isn't in git. It is loaded by this line in `deploy/.env`:
 
-| File                          | What it does                                                                                      |
-| ----------------------------- | ------------------------------------------------------------------------------------------------- |
-| `app-config.techdocs.yaml`    | Reads documentation from Google Cloud Storage; see [TechDocs](techdocs.md)                        |
-| `app-config.gcs-catalog.yaml` | Adds entities from a Google Cloud Storage bucket; see [Entities from a bucket](bucket-catalog.md) |
-| `app-config.temporal.yaml`    | Connects to the Temporal stack on the same machine                                                |
-| `local/app-config.local.yaml` | Settings of this machine only, such as a Hue bridge or [media stores](media/storage-locations.md) |
+```sh
+BACKSTAGE_EXTRA_ARGS=--config local/app-config.local.yaml
+```
+
+A path in it, such as that of a key, starts at `deploy/local`. **A list there replaces the same
+list in the other files.** Without a key that it names, Backstage doesn't start.
+
+All of this is optional:
+
+| Settings                                  | What they do                                                                                         |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `techdocs`                                | Read documentation from Google Cloud Storage; see [TechDocs](techdocs.md#setting-up-google-cloud)    |
+| `gcs`, `catalog.providers.gcs`            | Add entities from a bucket; see [Entities from a bucket](bucket-catalog.md#turning-it-on)            |
+| `storage`                                 | Browse buckets; see [Storage browser](storage-browser.md#turning-it-on)                              |
+| `backend.auth.externalAccess`, `temporal` | Connect to the Temporal stack on the same machine; see [Temporal](../temporal/README.md#entity-refs) |
+| `media`                                   | [Storage locations](media/storage-locations.md) of media assets                                      |
+| `hue`, `govee`, `nest`, `ubiquiti`        | Connect to devices; see the READMEs of those plugins                                                 |
 
 ## Media
 

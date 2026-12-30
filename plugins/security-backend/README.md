@@ -73,10 +73,9 @@ backend:
 
 **Put all tokens in the same config file.** Backstage doesn't merge lists: if
 several files have `externalAccess`, the last one replaces the others, and their
-tokens stop working. In this repository, `app-config.temporal.yaml` has the token
-of the Temporal worker. If you load that file, add the scanner's token to the
-list there, and don't put one in `app-config.yaml` or
-`local/app-config.local.yaml`.
+tokens stop working. In this repository, `deploy/local/app-config.local.yaml` has the
+tokens of the Temporal workers. Add the scanner's token to the list there, and don't
+put one in `app-config.yaml`.
 
 A few things to know:
 

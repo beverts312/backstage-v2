@@ -132,8 +132,8 @@ proxy:
   #     changeOrigin: true
 
 # Reference documentation http://backstage.io/docs/features/techdocs/configuration
-# This is for development. Production reads docs from Google Cloud Storage, with
-# app-config.techdocs.yaml; see docs/techdocs.md.
+# This is for development. Production reads docs from Google Cloud Storage, which is set
+# in deploy/local/app-config.local.yaml; see docs/techdocs.md.
 techdocs:
   builder: 'local' # Alternatives - 'external'
   generator:
@@ -397,6 +397,13 @@ temporal:
       address: localhost:7233
       namespaces: [default]
       uiBaseUrl: http://localhost:8233
+  # The workflows that everyone who can run a template may start; see
+  # plugins/scaffolder-backend-module-temporal. This one changes nothing.
+  scaffolder:
+    allow:
+      - namespace: default
+        taskQueue: backstage
+        workflowType: helloWorldWorkflow
 ubiquiti:
   # Users and groups who may see the live status of UniFi devices, and connected
   # clients.

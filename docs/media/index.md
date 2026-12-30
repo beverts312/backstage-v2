@@ -51,12 +51,6 @@ All of these plugins are in this app already. What is left is to configure them:
 4. [Import a file](#import-files), or [write an asset](#write-an-asset) yourself.
 
 In production, settings go in `deploy/local/app-config.local.yaml`, and secrets in `deploy/.env`.
-Name each config file that you use there:
-
-```sh
-BACKSTAGE_EXTRA_ARGS=--config app-config.storage.yaml --config local/app-config.local.yaml
-```
-
 Then restart Backstage with `./deploy/deploy-local.sh --recreate`. **A list in a later file replaces
 the same list in earlier ones.** [Deployment](../deployment.md#configuration) has the rest.
 

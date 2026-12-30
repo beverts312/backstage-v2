@@ -10,8 +10,7 @@ gs://evertsenterprises-catalog/**/*.yaml ──> Backstage, every 10 minutes ─
 ```
 
 Files can be in any folder, end in `.yaml` or `.yml`, and have several entities. They
-look the same as a `catalog-info.yaml`. The settings are in
-[app-config.gcs-catalog.yaml](../app-config.gcs-catalog.yaml).
+look the same as a `catalog-info.yaml`.
 
 This is only for YAML files. Backstage never looks for audio, video or images in a bucket.
 To make an asset of one, see [Media assets](media/index.md#import-files), which also
@@ -49,14 +48,33 @@ run it again.
 
 ## Turning it on
 
-1. In `deploy/.env`, add the config file to `BACKSTAGE_EXTRA_ARGS`, next to what is
-   already there:
+1. Add this to `deploy/local/app-config.local.yaml`; see
+   [Deployment](deployment.md#configuration):
 
-   ```sh
-   BACKSTAGE_EXTRA_ARGS=--config app-config.gcs-catalog.yaml
+   ```yaml
+   gcs:
+     # Only for these buckets. GOOGLE_APPLICATION_CREDENTIALS would also apply to
+     # other plugins that use Google Cloud.
+     credentials:
+       $file: ./gcs-reader.json
+     buckets:
+       - name: evertsenterprises-catalog
+
+   catalog:
+     providers:
+       gcs:
+         evertsenterprises:
+           bucket: evertsenterprises-catalog
+           pattern: '**/*.{yaml,yml}'
+           # Whoever can write to the bucket can change these. Don't add User or
+           # Group without need, as they decide who can sign in.
+           allow: [Component, System, API, Resource]
+           schedule:
+             frequency: { minutes: 10 }
+             timeout: { minutes: 3 }
    ```
 
-2. Build and restart with `./deploy/deploy-local.sh`.
+2. Restart with `./deploy/deploy-local.sh --recreate`.
 
 3. Upload a file, such as this `example.yaml`:
 

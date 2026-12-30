@@ -42,11 +42,10 @@ Backstage shows the runs and schedules here at `/temporal`; see
 [plugins/temporal](../plugins/temporal/README.md). For the production stack in
 `deploy/`, on the same machine:
 
-1. Set `TEMPORAL_WORKER_TOKEN` and add `--config app-config.temporal.yaml`, as in
-   steps 1 and 2 of [Entity refs](#entity-refs). That file also has the
-   connection to Temporal.
-2. The group `admins` can now see it. To let others, add them in a config file in
-   `deploy/local`. A list there replaces the one in `app-config.yaml`:
+1. Set the tokens and add the settings, as in steps 1 to 3 of
+   [Entity refs](#entity-refs). Those also have the connection to Temporal.
+2. The group `admins` can now see it. To let others, add them in
+   `deploy/local/app-config.local.yaml`. A list there replaces the one in `app-config.yaml`:
 
    ```yaml
    temporal:
@@ -155,8 +154,8 @@ reads their metadata with exiftool. It has no keys of buckets: it reads and writ
 through Backstage, and only those of an asset while a workflow is running for it.
 
 1. Make a token: `openssl rand -hex 32`.
-2. In `deploy/.env`, set `MEDIA_WORKER_TOKEN` to it. `app-config.temporal.yaml` has to be on;
-   see [Entity refs](#entity-refs).
+2. In `deploy/.env`, set `MEDIA_WORKER_TOKEN` to it. The settings of
+   [Entity refs](#entity-refs) have to be there.
 3. In `temporal/.env`, set the same `MEDIA_WORKER_TOKEN`, `BACKSTAGE_URL` as for entity refs,
    and `COMPOSE_PROFILES=media` (or `media,sherlock` for both).
 4. Run `docker compose up -d --build` here, and restart Backstage.
@@ -169,12 +168,11 @@ Software templates can start workflows with
 [`temporal:workflow:start`](../plugins/scaffolder-backend-module-temporal/README.md).
 For the production stack in `deploy/`, on the same machine:
 
-1. Set `TEMPORAL_WORKER_TOKEN` and add `--config app-config.temporal.yaml`, as in
-   steps 1 and 2 of [Entity refs](#entity-refs). That file also has the
-   connection to Temporal. Docker Desktop and Rancher Desktop on a Mac need
+1. Set the tokens and add the settings, as in steps 1 to 3 of
+   [Entity refs](#entity-refs). Those also have the connection to Temporal. Docker Desktop and Rancher Desktop on a Mac need
    nothing else.
-2. That file allows only `helloWorldWorkflow`. To let templates use others, list
-   all of them in a config file in `deploy/local`, which replaces that list:
+2. `app-config.yaml` allows only `helloWorldWorkflow`. To let templates use others, list
+   all of them in `deploy/local/app-config.local.yaml`, which replaces that list:
 
    ```yaml
    temporal:
@@ -295,11 +293,42 @@ To look up entities by ref, the worker needs to reach Backstage. Without that,
 pass the whole entity.
 
 1. Make a token: `openssl rand -hex 32`.
-2. In `deploy/.env`, set `TEMPORAL_WORKER_TOKEN` to it, `MEDIA_WORKER_TOKEN` to
-   another one, and add `--config app-config.temporal.yaml` to
-   `BACKSTAGE_EXTRA_ARGS`. The first token can only read catalog entities. This needs a Backstage image built after that
-   file was added.
-3. In `temporal/.env`, set `BACKSTAGE_TOKEN` to the same token, and
+2. In `deploy/.env`, set `TEMPORAL_WORKER_TOKEN` to it, and `MEDIA_WORKER_TOKEN` to
+   another one. That one is always needed, also without the media worker.
+3. Add this to `deploy/local/app-config.local.yaml`; see
+   [Deployment](../docs/deployment.md#configuration). The first token can only read
+   catalog entities, and the second only work on assets that a workflow is running for:
+
+   ```yaml
+   backend:
+     auth:
+       # A list in another file would replace this one, so other tokens go here too.
+       externalAccess:
+         - type: static
+           options:
+             token: ${TEMPORAL_WORKER_TOKEN}
+             subject: temporal-worker
+           accessRestrictions:
+             - plugin: catalog
+               permission: catalog.entity.read
+         - type: static
+           options:
+             token: ${MEDIA_WORKER_TOKEN}
+             subject: media-worker
+           accessRestrictions:
+             - plugin: media
+
+   temporal:
+     connections:
+       - name: local
+         # The host, as seen from the Backstage container.
+         address: host.docker.internal:7233
+         namespaces: [default]
+         # Opened by the browser, so these links only work on that machine.
+         uiBaseUrl: http://localhost:8233
+   ```
+
+4. In `temporal/.env`, set `BACKSTAGE_TOKEN` to the same token, and
    `BACKSTAGE_URL`:
    - Docker Desktop on a Mac, same machine: `http://host.docker.internal:7007`
    - Rancher Desktop on a Mac: `http://host.rancher-desktop.internal:7007`
