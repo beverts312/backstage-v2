@@ -155,6 +155,12 @@ camera, and starts the workflows `metadata` and `thumbnail`, if the user may run
 - An event that was imported links to its asset, for those who can view it. The page of the camera shows it in
   the card **Media**.
 
+## On the floor plan
+
+With [sensors-backend-module-ring](../sensors-backend-module-ring/README.md), motion at a doorbell or camera
+shows on its page and in its room on the floor plan, for those who may see
+[sensors](../sensors/README.md#who-may-see-readings). They don't have to be in `ring.readers`.
+
 ## Development
 
 Run `yarn start` in [`packages/dev-backend`](../../packages/dev-backend/README.md#fake-ring), which has

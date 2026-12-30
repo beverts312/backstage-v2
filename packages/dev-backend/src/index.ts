@@ -142,6 +142,7 @@ backend.add(githubFixturesPlugin);
 
 backend.add(import('@beverts312/backstage-plugin-sensors-backend'));
 backend.add(import('@beverts312/backstage-plugin-sensors-backend-module-nest'));
+backend.add(import('@beverts312/backstage-plugin-sensors-backend-module-ring'));
 backend.add(sensorsFixturesModule);
 
 backend.start();

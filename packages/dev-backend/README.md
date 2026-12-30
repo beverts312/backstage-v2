@@ -318,6 +318,8 @@ curl -H 'Content-Type: application/json' -d '{"type":"ding"}' \
   http://localhost:7007/fixtures/ring/trigger/ava1.ring.device.FAKE-Doorbell
 ```
 
+With `{"type":"motion"}`, the room of the device has motion on the floor plan for a minute.
+
 Open `http://localhost:7007/fixtures/ring/link` in the browser to link the account as if the app
 was just added at Ring: it sends a code to the backend, and opens `/ring/link` in the app. This
 removes the app at Ring:

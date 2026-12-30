@@ -4,7 +4,8 @@ A node library for adding the sensors of a vendor to the sensors plugin: the
 contract for reading them, and the entities to make for them. What a sensor
 measures and in which unit is in [sensors-common](../sensors-common/README.md).
 
-[Nest](../sensors-backend-module-nest/README.md) is a real vendor that uses it. A change
+[Nest](../sensors-backend-module-nest/README.md) and
+[Ring](../sensors-backend-module-ring/README.md) are real vendors that use it. A change
 that breaks providers is named as such in the changelog.
 
 ## Adding a vendor
@@ -277,7 +278,7 @@ The contract was checked against the documented APIs of three vendors in Decembe
 | **Limit**      | None documented   | 100 requests a second for an app     | Sandbox: `devices.list` 5 times a minute    |
 | **Reachable**  | `state`           | `online`                             | Thermostats only                            |
 | **Time**       | Of motion only    | `reported_at`, the last check-in     | Of events only                              |
-| **Motion end** | Yes               | Motion sensors: only in the status   | Only with an `eventThreadState`, as `ENDED` |
+| **Motion end** | Yes               | Cameras: no. Sensors: in the status  | Only with an `eventThreadState`, as `ENDED` |
 
 ### UniFi Protect
 
@@ -312,8 +313,11 @@ the cloud, with OAuth for a registered app.
 - Webhooks tell of motion and of crossed thresholds, not of each new reading. They
   need a public URL. Ring says to treat the status as the authority, so polling
   alone also works.
-- Camera motion is only an event. Skip `motion_detected` with the `sub_type`
-  `glass_break`, which isn't motion.
+- Camera motion is only an event, with a start but no end; tried with real cameras. It came 0.5 to
+  4 seconds after the motion. Skip `motion_detected` with the `sub_type` `glass_break`, which
+  isn't motion.
+- [Its module](../sensors-backend-module-ring/README.md) only has doorbells and cameras. It takes any
+  event as a sign that they still come in, so that a reading becomes stale if they don't.
 - `ring-client-api` is an unofficial library that signs in as a user. It knows the
   motion and temperature sensors of Ring Alarm, but Ring doesn't document what it
   uses.

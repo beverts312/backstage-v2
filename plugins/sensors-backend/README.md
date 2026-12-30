@@ -6,7 +6,8 @@ when something changes.
 
 > [!NOTE]
 > Each vendor needs a module of its own. There is one for
-> [Nest thermostats](../sensors-backend-module-nest/README.md), and
+> [Nest thermostats](../sensors-backend-module-nest/README.md),
+> [Ring doorbells and cameras](../sensors-backend-module-ring/README.md), and
 > [sensors-node](../sensors-node/README.md#adding-a-vendor) has a guide to adding yours.
 
 ## Installation

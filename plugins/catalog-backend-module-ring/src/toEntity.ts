@@ -8,9 +8,15 @@ import {
   RING_ENTITY_TYPES,
   RingDevice,
 } from '@beverts312/backstage-plugin-ring-common';
+import {
+  Measure,
+  SENSOR_ID_ANNOTATION,
+  stringifySensorId,
+} from '@beverts312/backstage-plugin-sensors-common';
 import { createHash } from 'crypto';
 
 const LOCATION = 'ring:account';
+const MEASURES: Measure[] = ['motion'];
 
 /**
  * The entity for a doorbell or camera. Everyone who can read the catalog sees it, so it
@@ -32,8 +38,13 @@ export function toEntity(device: RingDevice, owner: string): Entity {
         [ANNOTATION_LOCATION]: LOCATION,
         [ANNOTATION_ORIGIN_LOCATION]: LOCATION,
         [RING_DEVICE_ID_ANNOTATION]: deviceId,
+        // As `sensors-backend-module-ring` provides them.
+        [SENSOR_ID_ANNOTATION]: stringifySensorId({
+          provider: 'ring',
+          id: deviceId,
+        }),
       },
     },
-    spec: { type: RING_ENTITY_TYPES[type], owner },
+    spec: { type: RING_ENTITY_TYPES[type], owner, measures: MEASURES },
   };
 }

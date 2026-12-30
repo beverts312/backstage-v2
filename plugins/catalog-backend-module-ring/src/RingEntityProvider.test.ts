@@ -116,9 +116,14 @@ describe('RingEntityProvider', () => {
             'backstage.io/managed-by-location': 'ring:account',
             'backstage.io/managed-by-origin-location': 'ring:account',
             'ring.beverts312.io/device-id': FAKE_RING.doorbell,
+            'sensors.beverts312.io/id': `ring/${FAKE_RING.doorbell}`,
           },
         },
-        spec: { type: 'ring-doorbell', owner: 'group:default/home' },
+        spec: {
+          type: 'ring-doorbell',
+          owner: 'group:default/home',
+          measures: ['motion'],
+        },
       });
       provider.stop();
     });

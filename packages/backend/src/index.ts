@@ -163,6 +163,7 @@ backend.add(import('@beverts312/backstage-plugin-security-backend'));
 // sensors plugin: what sensors measure; see plugins/sensors-backend
 backend.add(import('@beverts312/backstage-plugin-sensors-backend'));
 backend.add(import('@beverts312/backstage-plugin-sensors-backend-module-nest'));
+backend.add(import('@beverts312/backstage-plugin-sensors-backend-module-ring'));
 
 // temporal plugin: browse Temporal clusters; see plugins/temporal-backend
 backend.add(import('@beverts312/backstage-plugin-temporal-backend'));

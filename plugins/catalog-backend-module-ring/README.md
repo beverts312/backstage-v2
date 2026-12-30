@@ -39,10 +39,15 @@ metadata:
   description: Ring doorbell
   annotations:
     ring.beverts312.io/device-id: <Ring's device ID>
+    sensors.beverts312.io/id: ring/<Ring's device ID>
 spec:
   type: ring-doorbell
   owner: group:default/home
+  measures: [motion]
 ```
+
+The last annotation and `measures` are for
+[sensors-backend-module-ring](../sensors-backend-module-ring/README.md), which shows motion.
 
 **Everyone who can read the catalog sees these**, so they have the name of each device, but not
 whether it is online, what happened, or where it is. Those need the permissions of

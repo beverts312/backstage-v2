@@ -80,6 +80,7 @@
     "@beverts312/backstage-plugin-security-common": "workspace:^",
     "@beverts312/backstage-plugin-sensors-backend": "workspace:^",
     "@beverts312/backstage-plugin-sensors-backend-module-nest": "workspace:^",
+    "@beverts312/backstage-plugin-sensors-backend-module-ring": "workspace:^",
     "@beverts312/backstage-plugin-sensors-common": "workspace:^",
     "@beverts312/backstage-plugin-sensors-node": "workspace:^",
     "@beverts312/backstage-plugin-storage-backend": "workspace:^",
