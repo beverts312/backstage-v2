@@ -171,7 +171,8 @@ const ImportDialog = useMediaImportDialog();
 }
 ```
 
-All but `key` is optional. The dialog shows what each file comes with, and what people choose to
+All but `key` is optional. With `isRestricted`, the form starts with the user as the only viewer, and not
+with everyone. Use it for private files. The dialog shows what each file comes with, and what people choose to
 relate the assets to is added to its `relatedTo`.
 
 ## Development

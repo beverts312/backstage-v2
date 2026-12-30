@@ -14,4 +14,8 @@ export interface RingExportFilesInner {
    * Whether Ring only had some of this part.
    */
   isPartial: boolean;
+  /**
+   * When its part of the recording begins.
+   */
+  start: string;
 }

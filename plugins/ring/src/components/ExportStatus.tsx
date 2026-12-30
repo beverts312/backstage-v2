@@ -47,14 +47,16 @@ function FailedExport(props: { item: RingExport; onChange: () => void }) {
 
 /**
  * A table cell with how far the export of a recording is, and which bucket has it, or with
- * `showFiles`, which file.
+ * `showFiles`, which file. With an `asset`, it links to that.
  */
 export function ExportStatus(props: {
   item?: RingExport;
   showFiles?: boolean;
+  /** The entity ref of its media asset. */
+  asset?: string;
   onChange: () => void;
 }) {
-  const { item, showFiles, onChange } = props;
+  const { item, showFiles, asset, onChange } = props;
   const entityLink = useRouteRef(entityRouteRef);
   switch (item?.status) {
     case 'failed':
@@ -62,17 +64,17 @@ export function ExportStatus(props: {
     case 'done':
       return (
         <CellText
-          title={
+          title={`${asset ? 'Media asset' : 'Exported'}${
             item.files.some(({ isPartial }) => isPartial)
-              ? 'Exported, but Ring only had a part'
-              : 'Exported'
-          }
+              ? ', but Ring only had a part'
+              : ''
+          }`}
           description={
             showFiles
               ? describeFiles(item)
               : parseEntityRef(item.bucketRef).name
           }
-          href={entityLink?.(parseEntityRef(item.bucketRef))}
+          href={entityLink?.(parseEntityRef(asset ?? item.bucketRef))}
         />
       );
     case 'running':

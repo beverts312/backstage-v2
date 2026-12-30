@@ -23,6 +23,11 @@ export interface Config {
        * catalog.
        */
       bucket?: string;
+      /**
+       * The folder in the bucket that is filled in at first, such as `home/cameras`, or `/`
+       * for the top of the bucket. Each device gets a folder in it. Defaults to `ring`.
+       */
+      folder?: string;
     };
   };
 }

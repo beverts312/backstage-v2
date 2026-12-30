@@ -41,7 +41,7 @@ beforeEach(() => {
   }));
 });
 
-const render = (files: MediaImportFile[] = objects) =>
+const render = (files: MediaImportFile[] = objects, isRestricted?: boolean) =>
   renderInTestApp(
     <TestApiProvider
       apis={[
@@ -61,6 +61,7 @@ const render = (files: MediaImportFile[] = objects) =>
       <ImportAssetsDialog
         entity={entity}
         objects={files}
+        isRestricted={isRestricted}
         onDone={onDone}
         onClose={onClose}
       />
@@ -72,6 +73,24 @@ const submit = async () =>
   userEvent.click(await screen.findByRole('button', { name: 'Import' }));
 
 describe('ImportAssetsDialog', () => {
+  it.each([
+    [undefined, false, undefined],
+    [true, false, { readers: ['user:default/jane'] }],
+    // Those have to be for everyone.
+    [true, true, undefined],
+  ])(
+    'with isRestricted %p and a public bucket %p starts with access %p',
+    async (isRestricted, isPublic, access) => {
+      mediaApi.getImportInfo.mockResolvedValue({ isPublic, target: 'x' });
+      await render(objects.slice(0, 1), isRestricted);
+      await submit();
+      await screen.findByText('Imported 1 file');
+      expect(mediaApi.importAsset.mock.calls[0][0].sharing.access).toEqual(
+        access,
+      );
+    },
+  );
+
   it('imports each file with its own title and the same details', async () => {
     await render();
     await userEvent.type(

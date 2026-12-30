@@ -138,16 +138,22 @@ export class ExportStore {
   }
 
   /**
-   * Runs one again that isn't running now. A new destination has none of its files.
+   * Runs one again that isn't running now. With `to`, someone asked for it anew, maybe for
+   * another place, so none of its files count.
    *
    * @returns Whether it does, as someone else may have done this just now.
    */
-  async restart(item: StoredExport, to?: ExportDestination): Promise<boolean> {
+  async restart(item: StoredExport, to?: NewExport): Promise<boolean> {
     const count = await this.knex(TABLE)
       .where({ id: item.id, status: item.status, claim: item.claim })
       .update({
         ...queued(),
-        ...(to && { ...destinationColumns(to), files: '[]' }),
+        ...(to && {
+          ...destinationColumns(to),
+          files: '[]',
+          created_by: to.createdBy,
+          created_at: new Date(),
+        }),
       });
     return count > 0;
   }

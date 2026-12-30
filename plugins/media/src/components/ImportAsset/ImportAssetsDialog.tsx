@@ -128,6 +128,11 @@ export interface MediaImportDialogProps<
   entity: Entity;
   /** At least one. */
   objects: T[];
+  /**
+   * Starts with the user as the only viewer, and not with everyone. People can change that.
+   * It does nothing for a public bucket, whose assets have to be for everyone.
+   */
+  isRestricted?: boolean;
   /** Called after each try, with those that are assets now. */
   onDone: (objects: T[]) => void;
   onClose: () => void;
@@ -164,7 +169,7 @@ function KnownFields({ file }: { file: MediaImportFile }) {
 export function ImportAssetsDialog<T extends MediaImportFile>(
   props: MediaImportDialogProps<T>,
 ) {
-  const { entity, objects, onDone, onClose } = props;
+  const { entity, objects, isRestricted, onDone, onClose } = props;
   const mediaApi = useApi(mediaApiRef);
   const catalogApi = useApi(catalogApiRef);
   const formId = useId();
@@ -304,6 +309,7 @@ export function ImportAssetsDialog<T extends MediaImportFile>(
             <ImportForm
               id={formId}
               importInfo={importInfo}
+              isRestricted={isRestricted}
               keys={rest.map(({ key }) => key)}
               workflowIds={workflowIds}
               onWorkflowIds={setWorkflowIds}

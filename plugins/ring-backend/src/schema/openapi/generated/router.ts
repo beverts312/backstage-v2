@@ -474,7 +474,7 @@ export const spec = {
       RingBucketList: {
         type: 'object',
         additionalProperties: false,
-        required: ['items'],
+        required: ['items', 'defaultFolder'],
         properties: {
           items: {
             type: 'array',
@@ -500,6 +500,11 @@ export const spec = {
           defaultRef: {
             type: 'string',
             description: 'The one in the config.',
+          },
+          defaultFolder: {
+            type: 'string',
+            description:
+              'The one in the config. Empty for the top of the bucket.',
           },
         },
       },
@@ -553,7 +558,7 @@ export const spec = {
             items: {
               type: 'object',
               additionalProperties: false,
-              required: ['key', 'size', 'isPartial'],
+              required: ['key', 'size', 'isPartial', 'start'],
               properties: {
                 key: {
                   type: 'string',
@@ -564,6 +569,10 @@ export const spec = {
                 isPartial: {
                   type: 'boolean',
                   description: 'Whether Ring only had some of this part.',
+                },
+                start: {
+                  type: 'string',
+                  description: 'When its part of the recording begins.',
                 },
               },
             },

@@ -14,15 +14,18 @@ import {
   Text,
   TextField,
 } from '@backstage/ui';
+import { useMediaImportDialog } from '@beverts312/backstage-plugin-media';
 import {
   RingExportResult,
   RingHistoryEvent,
 } from '@beverts312/backstage-plugin-ring-common';
 import { isUsableKey } from '@beverts312/backstage-plugin-storage-common';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import { ringApiRef } from '../api';
 import { describeFiles, formatTime } from '../format';
+import { useRingData } from '../useRingData';
+import { ExportedEvent, isExported } from './ImportRecordings';
 import { RingError } from './RingError';
 
 const recordings = (count: number) =>
@@ -64,18 +67,71 @@ function Result({ result }: { result: RingExportResult }) {
   );
 }
 
+/** Waits until the recordings are in the bucket, or can't be, and gives those that are. */
+function WaitForExports(props: {
+  result: RingExportResult;
+  events: RingHistoryEvent[];
+  onExported: (events: ExportedEvent[]) => void;
+}) {
+  const { result, events, onExported } = props;
+  const api = useApi(ringApiRef);
+  const load = useCallback(() => api.listExports(), [api]);
+  const { value } = useRingData(load, { withExports: true });
+  const items = result.items.map(
+    item => value?.find(({ id }) => id === item.id) ?? item,
+  );
+  const over = items.filter(({ status }) =>
+    ['done', 'failed'].includes(status),
+  );
+  const isOver = over.length === items.length;
+  const done = events
+    .map(event => ({
+      ...event,
+      export: items.find(({ eventId }) => eventId === event.id),
+    }))
+    .filter(isExported);
+  useEffect(() => {
+    if (isOver && done.length) {
+      onExported(done);
+    }
+    // It is called once, as this is gone then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOver]);
+  if (isOver && !done.length) {
+    return (
+      <Alert
+        status="danger"
+        icon
+        role="alert"
+        title="None of them could be exported"
+        description="The list of events shows why."
+      />
+    );
+  }
+  return (
+    <Text role="status">
+      {over.length} of {items.length} done. Then you can import them. If you
+      close this, select them later and choose Import.
+    </Text>
+  );
+}
+
 /** Asks where to copy the recordings of events to. */
 export function ExportDialog(props: {
   events: RingHistoryEvent[];
   onClose: () => void;
   /** When the backend has them. */
   onAdded: () => void;
+  /** When they are there, if the user wants to import them. */
+  onExported: (events: ExportedEvent[]) => void;
 }) {
-  const { events, onClose, onAdded } = props;
+  const { events, onClose, onAdded, onExported } = props;
   const api = useApi(ringApiRef);
   const buckets = useAsync(() => api.listBuckets(), [api]);
   const [chosen, setChosen] = useState<string>();
-  const [folder, setFolder] = useState('ring');
+  const [typedFolder, setFolder] = useState<string>();
+  const canImport = useMediaImportDialog() !== undefined;
+  const [wantsImport, setWantsImport] = useState(false);
   const [audio, setAudio] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<Error>();
@@ -84,6 +140,7 @@ export function ExportDialog(props: {
   const items = buckets.value?.items ?? [];
   const bucketRef = chosen ?? buckets.value?.defaultRef;
   const bucket = items.find(({ ref }) => ref === bucketRef);
+  const folder = typedFolder ?? buckets.value?.defaultFolder ?? '';
   const path = folder.replace(/^\/+|\/+$/g, '');
   const isUsable = path === '' || isUsableKey(path);
 
@@ -114,7 +171,18 @@ export function ExportDialog(props: {
 
   let body;
   if (result) {
-    body = <Result result={result} />;
+    body = (
+      <Flex direction="column" gap="4">
+        <Result result={result} />
+        {wantsImport && (
+          <WaitForExports
+            result={result}
+            events={events}
+            onExported={onExported}
+          />
+        )}
+      </Flex>
+    );
   } else if (buckets.error) {
     body = (
       <RingError error={buckets.error} title="Could not get the buckets" />
@@ -167,6 +235,15 @@ export function ExportDialog(props: {
         <Checkbox isSelected={audio} onChange={setAudio} isDisabled={isBusy}>
           Include sound
         </Checkbox>
+        {canImport && (
+          <Checkbox
+            isSelected={wantsImport}
+            onChange={setWantsImport}
+            isDisabled={isBusy}
+          >
+            Import as media assets
+          </Checkbox>
+        )}
         <Text variant="body-small" color="secondary">
           Everyone who can read the bucket can watch them. They stay there until
           someone deletes them, also if Ring deletes its own.

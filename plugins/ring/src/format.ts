@@ -54,6 +54,19 @@ export function describeFiles({ files }: Pick<RingExport, 'files'>): string {
   return `${files[0]?.key ?? ''}${more > 0 ? ` and ${more} more` : ''}`;
 }
 
+/** Such as `Front door: person, Dec 29, 2026, 2:05 PM`. */
+export function titleOfAsset(device: string, event: RingHistoryEvent): string {
+  const seen = event.detections.filter(detection => detection !== 'other');
+  const what = seen.length
+    ? seen.join(', ')
+    : KINDS[event.kind].toLocaleLowerCase();
+  const time = new Date(event.start).toLocaleString(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+  return `${device}: ${what}, ${time}`;
+}
+
 /** In the backend's own words, if it is from there. */
 export const messageOf = (error: Error) =>
   ResponseError.is(error) ? error.cause.message : error.message;

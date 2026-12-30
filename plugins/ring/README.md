@@ -121,7 +121,7 @@ copied unless someone chooses it.
 - **Who can:** `ring.admins` who may also write to buckets, which is up to `storage.object.write`. In this
   repository, those are the admins of the [storage browser](../../docs/storage-browser.md).
 - **Where to:** any S3 or Cloud Storage bucket [in the catalog](../../docs/storage-browser.md) that the user can
-  see. `ring.export.bucket` is the one that is chosen at first. **Anyone who can read the bucket can watch the
+  see. The config below says what is filled in at first. **Anyone who can read the bucket can watch the
   recordings**, and the dialog warns if its entity has `publicAccess: true`.
 - **Names:** `ring/front-door/2026/12/30/170801Z-motion-3f9a1c22.mp4`. The time is in UTC.
 - **Long recordings** become several files, of at most 15 minutes, or shorter to fit in `storage.maxUploadBytes`.
@@ -136,7 +136,20 @@ copied unless someone chooses it.
 ring:
   export:
     bucket: resource:default/recordings
+    # In the bucket; / is the top. The default is ring. Each device gets a folder in it.
+    folder: home/cameras
 ```
+
+### As media assets
+
+With the [media](../media/README.md) plugin, those who may import files can tick **Import as media assets** when
+they export. Once the files are in the bucket, its import opens, with the title, the date and the camera
+filled in. **At first, only you can view the assets**; choose others there. For a public bucket, they have to
+be for everyone.
+
+If you close the page before that, or want to do it later, select the events and choose **Import**. An event that
+was imported links to its asset, for those who can view it. The page of the camera shows it in the card
+**Media**.
 
 ## Development
 

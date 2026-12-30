@@ -11,8 +11,10 @@ import {
   Table,
   Text,
 } from '@backstage/ui';
+import { useMediaImportDialog } from '@beverts312/backstage-plugin-media';
 import {
   RingDevice,
+  RingExport,
   RingEventKind,
   RingHistoryEvent,
   ringMediaReadPermission,
@@ -20,10 +22,16 @@ import {
 import { useCallback, useState } from 'react';
 import { ringApiRef } from '../api';
 import { describeEvent, formatLength, formatTime, KINDS } from '../format';
+import { useAssets } from '../useAssets';
 import { useCanExport } from '../useCanExport';
 import { useJustHappened, useRingData } from '../useRingData';
 import { ExportDialog } from './ExportDialog';
 import { ExportStatus } from './ExportStatus';
+import {
+  ExportedEvent,
+  ImportRecordings,
+  isExported,
+} from './ImportRecordings';
 import { RingError } from './RingError';
 import { SnapshotDialog } from './Snapshot';
 
@@ -61,6 +69,8 @@ function Events(props: {
   });
   const canExport = useCanExport();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const canImport = useMediaImportDialog() !== undefined && canExport;
+  const [toImport, setToImport] = useState<ExportedEvent[]>();
   const [toExport, setToExport] = useState<RingHistoryEvent[]>();
   /** Those of the pages up to this one, without the first. */
   const [cursors, setCursors] = useState<string[]>([]);
@@ -80,6 +90,15 @@ function Events(props: {
   });
   // What can't be seen shouldn't be selected.
   const chosen = value?.items.filter(({ id }) => selected.has(id)) ?? [];
+  const assets = useAssets(
+    value?.items.flatMap(event => (isExported(event) ? event.export : [])) ??
+      [],
+  );
+  const isImported = (item: RingExport) =>
+    item.files.every(({ key }) => assets.find(item.bucketRef, key));
+  const importable = chosen
+    .filter(isExported)
+    .filter(event => !isImported(event.export));
   const goTo = (next: string[]) => {
     setSelected(new Set());
     setCursors(next);
@@ -147,7 +166,18 @@ function Events(props: {
             label: 'Recording',
             minWidth: 180,
             cell: (event: RingHistoryEvent) => (
-              <ExportStatus item={event.export} onChange={reload} />
+              <ExportStatus
+                item={event.export}
+                asset={
+                  event.export?.files.length && isImported(event.export)
+                    ? assets.find(
+                        event.export.bucketRef,
+                        event.export.files[0].key,
+                      )
+                    : undefined
+                }
+                onChange={reload}
+              />
             ),
           },
         ]
@@ -181,6 +211,16 @@ function Events(props: {
           >
             Export
           </Button>
+          {canImport && (
+            <Button
+              size="small"
+              variant="secondary"
+              isDisabled={!importable.length}
+              onPress={() => setToImport(importable)}
+            >
+              Import
+            </Button>
+          )}
         </Flex>
       )}
       {(value || !error) && (
@@ -243,6 +283,23 @@ function Events(props: {
           onAdded={() => {
             setSelected(new Set());
             reload();
+          }}
+          onExported={events => {
+            setToExport(undefined);
+            setToImport(events);
+            reload();
+          }}
+        />
+      )}
+      {toImport && (
+        <ImportRecordings
+          events={toImport}
+          isImported={(bucketRef, key) => !!assets.find(bucketRef, key)}
+          onDone={() => setSelected(new Set())}
+          onClose={() => {
+            setToImport(undefined);
+            // By then, the catalog mostly has them.
+            assets.reload();
           }}
         />
       )}

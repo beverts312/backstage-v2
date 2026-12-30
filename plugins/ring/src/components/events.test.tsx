@@ -29,6 +29,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ReactNode } from 'react';
 import { SWRConfig } from 'swr';
+import { mediaApiRef } from '@beverts312/backstage-plugin-media';
 import { ringApiRef } from '../api';
 import { rootRouteRef } from '../routes';
 import { HomePage } from './HomePage';
@@ -85,6 +86,7 @@ const hall: Entity = {
   kind: 'Place',
   metadata: { name: 'hall', title: 'Hall' },
 };
+const START = '2026-12-30T10:00:00.000Z';
 const exported = (change: Partial<RingExport> = {}): RingExport => ({
   id: 'export-1',
   eventId: '1',
@@ -94,7 +96,7 @@ const exported = (change: Partial<RingExport> = {}): RingExport => ({
   end: '2026-12-30T10:01:05.000Z',
   bucketRef: 'resource:default/recordings',
   status: 'done',
-  files: [{ key: 'ring/door/1.mp4', size: 1, isPartial: false }],
+  files: [{ key: 'ring/door/1.mp4', size: 1, isPartial: false, start: START }],
   ...change,
 });
 const failure = (status: number, name: string, message: string) =>
@@ -116,6 +118,7 @@ async function render(
     path?: string;
     entities?: Entity[];
     denied?: string;
+    hasMedia?: boolean;
     exports?: RingExport[];
     existing?: string[];
     listEvents?: (filter?: any) => Promise<RingHistoryPage>;
@@ -161,6 +164,7 @@ async function render(
           },
         ],
         defaultRef: 'resource:default/recordings',
+        defaultFolder: 'cams',
       }),
     ),
     listExports: jest.fn(async () => options.exports ?? []),
@@ -174,6 +178,13 @@ async function render(
     ),
     retryExport: jest.fn(async () => exported({ status: 'queued' })),
   };
+  const media = {
+    getImportInfo: jest.fn(async () => ({ isPublic: false, target: 'x' })),
+    importAsset: jest.fn(async (_request: any) => ({
+      entityRef: 'mediaasset:default/new',
+      source: 'x',
+    })),
+  };
   const listeners = new Set<(signal: RingSignal) => void>();
   const signals = {
     subscribe: (_channel: string, onMessage: any) => {
@@ -185,6 +196,7 @@ async function render(
     <TestApiProvider
       apis={[
         [ringApiRef, api],
+        ...(options.hasMedia ? [[mediaApiRef, media] as any] : []),
         [signalApiRef, signals],
         [
           catalogApiRef,
@@ -216,6 +228,7 @@ async function render(
   return {
     ...view,
     api,
+    media,
     signal: (signal: RingSignal) =>
       act(async () => listeners.forEach(listener => listener(signal))),
   };
@@ -241,6 +254,8 @@ describe('exports', () => {
     const inDialog = within(dialog);
     expect(inDialog.getByText('Export 2 recordings')).toBeInTheDocument();
     const folder = await inDialog.findByRole('textbox', { name: 'Folder' });
+    expect(folder).toHaveValue('cams');
+    expect(inDialog.getAllByRole('checkbox')).toHaveLength(1);
     await userEvent.clear(folder);
     await userEvent.type(folder, '../x');
     expect(inDialog.getByRole('button', { name: 'Export' })).toBeDisabled();
@@ -286,6 +301,7 @@ describe('exports', () => {
     api.listBuckets.mockResolvedValue({
       items: [{ ref: 'resource:default/w', title: 'Website', isPublic: true }],
       defaultRef: 'resource:default/w',
+      defaultFolder: 'cams',
     });
     api.addExports.mockRejectedValue(
       await failure(400, 'InputError', 'it needs an account'),
@@ -303,8 +319,8 @@ describe('exports', () => {
       exported(),
       exported({
         files: [
-          { key: 'a.mp4', size: 1, isPartial: true },
-          { key: 'b.mp4', size: 1, isPartial: false },
+          { key: 'a.mp4', size: 1, isPartial: true, start: START },
+          { key: 'b.mp4', size: 1, isPartial: false, start: START },
         ],
       }),
       exported({ status: 'running', files: [] }),
@@ -351,8 +367,8 @@ describe('exports', () => {
         exported({
           id: 'export-2',
           files: [
-            { key: 'a.mp4', size: 1, isPartial: false },
-            { key: 'b.mp4', size: 1, isPartial: false },
+            { key: 'a.mp4', size: 1, isPartial: false, start: START },
+            { key: 'b.mp4', size: 1, isPartial: false, start: START },
           ],
         }),
       ],
@@ -364,6 +380,155 @@ describe('exports', () => {
     await waitFor(() => expect(api.listExports).toHaveBeenCalledTimes(2));
     expect(api.listDevices).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('import', () => {
+  const bucket: Entity = {
+    apiVersion: 'backstage.io/v1alpha1',
+    kind: 'Resource',
+    metadata: { name: 'recordings' },
+    spec: { type: 'bucket' },
+  };
+  const door: Entity = {
+    ...entity,
+    metadata: { ...entity.metadata, title: 'Front door' },
+  };
+  const asset = (path: string): Entity => ({
+    apiVersion: 'media.beverts312.io/v1alpha1',
+    kind: 'MediaAsset',
+    metadata: { name: 'old' },
+    spec: { files: [{ store: 'resource:default/recordings', path }] },
+  });
+  const two = exported({
+    files: [
+      { key: 'a.mp4', size: 1, isPartial: false, start: START },
+      {
+        key: 'b.mp4',
+        size: 1,
+        isPartial: false,
+        start: '2026-12-30T10:15:00.000Z',
+      },
+    ],
+  });
+  const listOf = (item?: RingExport) => async () => ({
+    items: [
+      event('1', { detections: ['person'], ...(item && { export: item }) }),
+    ],
+  });
+  const select = async () =>
+    userEvent.click(within((await rows())[0]).getByRole('checkbox'));
+
+  it('imports what was exported before, except what is an asset', async () => {
+    const { media } = await render(<RingEventsContent />, {
+      hasMedia: true,
+      entities: [bucket, door, asset('a.mp4')],
+      listEvents: listOf(two),
+    });
+    await select();
+    await waitFor(async () =>
+      expect(await button('Import')).not.toBeDisabled(),
+    );
+    await userEvent.click(await button('Import'));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(
+      await dialog.findByText(/^Front door: person, .* \(2 of 2\)$/),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      await dialog.findByRole('button', { name: 'Import' }),
+    );
+    await screen.findByText('Imported 1 file');
+    expect(media.importAsset.mock.calls).toEqual([
+      [
+        expect.objectContaining({
+          bucket: 'resource:default/recordings',
+          path: 'b.mp4',
+          capturedAt: '2026-12-30T10:15:00.000Z',
+          relatedTo: ['resource:default/ring-doorbell-1'],
+          sharing: expect.objectContaining({
+            access: { readers: [expect.stringMatching(/^user:/)] },
+          }),
+        }),
+      ],
+    ]);
+  });
+
+  it('links to the asset, and does not import it again', async () => {
+    await render(<RingEventsContent />, {
+      hasMedia: true,
+      entities: [bucket, door, asset('ring/door/1.mp4')],
+      listEvents: listOf(exported()),
+    });
+    expect(
+      await screen.findByRole('link', { name: 'Media asset' }),
+    ).toHaveAttribute('href', '/catalog/default/mediaasset/old');
+    await select();
+    expect(await button('Import')).toBeDisabled();
+  });
+
+  it('opens once the export is done, if that was chosen', async () => {
+    const waiting = exported({ status: 'running', files: [] });
+    const { api, signal } = await render(<RingEventsContent />, {
+      hasMedia: true,
+      entities: [bucket, door],
+      exports: [waiting],
+      listEvents: listOf(),
+    });
+    api.addExports.mockResolvedValue({ items: [waiting], existing: [] });
+    await select();
+    await userEvent.click(await button('Export'));
+    await userEvent.click(
+      await screen.findByRole('checkbox', { name: 'Import as media assets' }),
+    );
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Export',
+      }),
+    );
+    expect(await screen.findByText(/^0 of 1 done/)).toBeInTheDocument();
+    expect(screen.queryByText('Import 1 file')).toBeNull();
+    api.listExports.mockResolvedValue([exported()]);
+    await signal({ type: 'export' });
+    expect(await screen.findByText('Import 1 file')).toBeInTheDocument();
+  });
+
+  it('says so if nothing could be exported', async () => {
+    const { api } = await render(<RingEventsContent />, {
+      hasMedia: true,
+      exports: [exported({ status: 'failed', files: [] })],
+      listEvents: listOf(),
+    });
+    await select();
+    await userEvent.click(await button('Export'));
+    await userEvent.click(
+      await screen.findByRole('checkbox', { name: 'Import as media assets' }),
+    );
+    api.addExports.mockResolvedValue({
+      items: [exported({ status: 'queued', files: [] })],
+      existing: [],
+    });
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Export',
+      }),
+    );
+    expect(
+      await screen.findByText('None of them could be exported'),
+    ).toBeInTheDocument();
+  });
+
+  it.each([{ hasMedia: false }, { denied: 'media.asset.import' }])(
+    'is not there with %p',
+    async options => {
+      await render(<RingEventsContent />, {
+        hasMedia: true,
+        listEvents: listOf(exported()),
+        ...options,
+      });
+      await select();
+      expect(await button('Export')).toBeEnabled();
+      expect(screen.queryByRole('button', { name: 'Import' })).toBeNull();
+    },
+  );
 });
 
 describe('RingEventsContent', () => {

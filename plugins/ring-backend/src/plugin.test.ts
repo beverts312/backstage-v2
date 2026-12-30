@@ -90,7 +90,7 @@ describe('ringPlugin', () => {
               apiUrl: ringApi.url,
               admins: ['group:default/Admins'],
               readers: ['user:default/reader'],
-              export: { bucket: 'recordings' },
+              export: { bucket: 'recordings', folder: '/home/cameras/' },
             },
           },
         }),
@@ -523,6 +523,7 @@ describe('ringPlugin', () => {
         {
           key: expect.stringMatching(/^ring\/front-door\/20\d\d\/.+\.mp4$/),
           isPartial: false,
+          start: item.start,
         },
       ],
     });
@@ -617,6 +618,7 @@ describe('ringPlugin', () => {
         { ref: 'resource:default/website', title: 'website', isPublic: true },
       ],
       defaultRef: BUCKET,
+      defaultFolder: 'home/cameras',
     });
     for (const [body, expected] of [
       [{ bucketRef: 'resource:default/elsewhere' }, 404],

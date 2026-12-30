@@ -14,4 +14,8 @@ export interface RingBucketList {
    * The one in the config.
    */
   defaultRef?: string;
+  /**
+   * The one in the config. Empty for the top of the bucket.
+   */
+  defaultFolder: string;
 }

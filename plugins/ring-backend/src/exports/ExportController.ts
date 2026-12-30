@@ -26,18 +26,15 @@ import {
   StorageBucketTarget,
   StorageService,
 } from '@beverts312/backstage-plugin-storage-node';
-import {
-  ExportDestination,
-  ExportStore,
-  NewExport,
-  StoredExport,
-} from './ExportStore';
+import { ExportStore, NewExport, StoredExport } from './ExportStore';
 import { toFolderName } from './names';
 import { RingExporter } from './RingExporter';
 
 type UserCredentials = BackstageCredentials<BackstageUserPrincipal>;
 
-const LATEST = 20;
+/** As many as one request can have, so that all of those can be followed. */
+const LATEST = 100;
+const withoutSlashes = (folder: string) => folder.replace(/^\/+|\/+$/g, '');
 const MAX_LENGTH_MS = 24 * 3600_000;
 
 /** Without what is only for the backend. */
@@ -51,16 +48,18 @@ export const toPublicExport = (item: StoredExport): RingExport => ({
   bucketRef: item.bucketRef,
   status: item.status,
   ...(item.error && { error: item.error }),
-  files: item.files.map(({ key, size, isPartial }) => ({
+  files: item.files.map(({ key, size, isPartial }, i) => ({
     key,
     size,
     isPartial,
+    start: item.files[i - 1]?.end ?? item.start.toISOString(),
   })),
 });
 
 /** What people can do with exports. It doesn't check permissions. */
 export class ExportController {
   private readonly defaultBucket?: string;
+  private readonly defaultFolder: string;
 
   constructor(
     private readonly options: {
@@ -83,6 +82,14 @@ export class ExportController {
         `Invalid config at ring.export.bucket: '${bucket}' is not an entity ref`,
       );
     }
+    const folder =
+      options.config.getOptionalString('ring.export.folder') ?? 'ring';
+    this.defaultFolder = withoutSlashes(folder);
+    if (this.defaultFolder && !isUsableKey(this.defaultFolder)) {
+      throw new InputError(
+        `Invalid config at ring.export.folder: '${folder}' can not be used as a folder`,
+      );
+    }
   }
 
   /** Those in the catalog that the user can see. */
@@ -103,6 +110,7 @@ export class ExportController {
     return {
       items: buckets,
       ...(hasDefault && { defaultRef: this.defaultBucket }),
+      defaultFolder: this.defaultFolder,
     };
   }
 
@@ -117,7 +125,7 @@ export class ExportController {
   ): Promise<{ items: RingExport[]; existing: string[] }> {
     const { exporter, exports, ring } = this.options;
     const { bucketRef, audio, events } = request;
-    const folder = request.folder.replace(/^\/+|\/+$/g, '');
+    const folder = withoutSlashes(request.folder);
     if (folder && !isUsableKey(folder)) {
       throw new InputError('This folder has a name that can not be used');
     }
@@ -187,10 +195,7 @@ export class ExportController {
   }
 
   /** Whether it was started again: it failed, or someone deleted a file. */
-  private async runAgain(
-    item: StoredExport,
-    to: ExportDestination,
-  ): Promise<boolean> {
+  private async runAgain(item: StoredExport, to: NewExport): Promise<boolean> {
     const { exports, logger, storage } = this.options;
     if (item.status === 'queued' || item.status === 'running') {
       return false;

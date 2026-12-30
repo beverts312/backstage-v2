@@ -11,6 +11,8 @@ import { useRingData } from '../useRingData';
 import { ExportStatus } from './ExportStatus';
 import { RingError } from './RingError';
 
+const SHOWN = 20;
+
 /** The last recordings that were copied to buckets, if any, also of older events. */
 export function ExportsList({ devices }: { devices: RingDevice[] }) {
   const api = useApi(ringApiRef);
@@ -54,7 +56,7 @@ export function ExportsList({ devices }: { devices: RingDevice[] }) {
       {value && (
         <Table
           columnConfig={columns}
-          data={value}
+          data={value.slice(0, SHOWN)}
           pagination={{ type: 'none' }}
         />
       )}

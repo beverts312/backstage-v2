@@ -41,6 +41,8 @@ export function ImportForm(props: {
   title?: string;
   /** The name of the file. Without it, the form is for many and has no title. */
   shownTitle?: string;
+  /** Whether it starts with only the user as viewer. */
+  isRestricted?: boolean;
   /** The files to import. */
   keys: string[];
   /** The IDs of the workflows to run on the new assets. */
@@ -48,7 +50,7 @@ export function ImportForm(props: {
   onWorkflowIds: (ids: string[]) => void;
   onSubmit: (change: MediaAssetChange) => void;
 }) {
-  const { id, importInfo, title, shownTitle, onSubmit } = props;
+  const { id, importInfo, title, shownTitle, isRestricted, onSubmit } = props;
   const { keys, workflowIds, onWorkflowIds } = props;
   const { value, error } = importInfo;
   if (error) {
@@ -87,7 +89,11 @@ export function ImportForm(props: {
       )}
       <AssetForm
         id={id}
-        initial={toValues({ title, tags: [] }, [], { owner: userEntityRef })}
+        initial={toValues({ title, tags: [] }, [], {
+          owner: userEntityRef,
+          ...(isRestricted &&
+            !info.isPublic && { access: { readers: [userEntityRef] } }),
+        })}
         shownTitle={shownTitle}
         canShare
         onSubmit={onSubmit}
