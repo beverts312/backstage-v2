@@ -4,23 +4,23 @@ import {
   createFrontendPlugin,
   PageBlueprint,
 } from '@backstage/frontend-plugin-api';
-import { LightsSectionBlueprint } from '@beverts312/backstage-plugin-lights-react';
+import { DevicesBlueprint } from '@beverts312/backstage-plugin-lights-react';
 import { RiHomeGearLine } from '@remixicon/react';
 import { rootRouteRef } from './routes';
 
-/** All devices, in a section for each plugin that adds one. */
+/** The devices of all plugins that add theirs, to group and filter together. */
 export const devicesPage = PageBlueprint.makeWithOverrides({
   inputs: {
-    sections: createExtensionInput([
+    devices: createExtensionInput([
       coreExtensionData.title,
-      LightsSectionBlueprint.dataRefs.component,
+      DevicesBlueprint.dataRefs.reporter,
     ]),
   },
   factory(originalFactory, { inputs }) {
-    const sections = inputs.sections.map(section => ({
-      id: section.node.spec.id,
-      title: section.get(coreExtensionData.title),
-      Component: section.get(LightsSectionBlueprint.dataRefs.component),
+    const brands = inputs.devices.map(brand => ({
+      id: brand.node.spec.id,
+      title: brand.get(coreExtensionData.title),
+      Reporter: brand.get(DevicesBlueprint.dataRefs.reporter),
     }));
     return originalFactory({
       path: '/devices',
@@ -29,7 +29,7 @@ export const devicesPage = PageBlueprint.makeWithOverrides({
       routeRef: rootRouteRef,
       loader: () =>
         import('./components/DevicesPage').then(m => (
-          <m.DevicesPage sections={sections} />
+          <m.DevicesPage brands={brands} />
         )),
     });
   },

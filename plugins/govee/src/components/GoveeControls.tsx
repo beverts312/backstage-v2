@@ -5,6 +5,7 @@ import {
 } from '@beverts312/backstage-plugin-govee-common';
 import { LightControls } from '@beverts312/backstage-plugin-lights-react';
 import { useGoveeLight } from '../useGoveeLight';
+import { DELAY_NOTE } from './GoveeProblems';
 import { GOVEE_TEXTS } from './texts';
 
 /**
@@ -34,8 +35,7 @@ export function GoveeControls(props: {
       />
       {variant === 'full' && snapshot.light && !snapshot.loadError && (
         <Text variant="body-small" color="secondary">
-          Changes made elsewhere, such as in the Govee Home app, can take a
-          minute or more to show here.
+          {DELAY_NOTE}
         </Text>
       )}
     </Flex>

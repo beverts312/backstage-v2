@@ -20,6 +20,10 @@ import { goveeApiRef } from './api';
 
 /** Each light follows its own state. */
 const changesTheList = (event: GoveeEvent) => event.type !== 'state';
+const ALL_EVENTS = () => true;
+
+/** Many can change at once, such as a room or while dragging a slider. */
+const STATES_INTERVAL_MS = 500;
 
 export interface GoveeLights {
   list?: GoveeLightList;
@@ -30,7 +34,13 @@ export interface GoveeLights {
 }
 
 /** All lights, kept up to date, and the entities for them. */
-export function useGoveeLights(): GoveeLights {
+export function useGoveeLights(
+  options: {
+    /** Whether the states in the list are kept up to date too. */
+    withStates?: boolean;
+  } = {},
+): GoveeLights {
+  const { withStates = false } = options;
   const goveeApi = useApi(goveeApiRef);
   const catalogApi = useApi(catalogApiRef);
   const [lights, setLights] = useState<GoveeLights>({ entities: new Map() });
@@ -87,8 +97,9 @@ export function useGoveeLights(): GoveeLights {
   }, [reload, ignorePending]);
   useLiveReload({
     channel: GOVEE_SIGNALS_CHANNEL,
-    concerns: changesTheList,
+    concerns: withStates ? ALL_EVENTS : changesTheList,
     reload,
+    coalesceMs: withStates ? STATES_INTERVAL_MS : undefined,
   });
   return lights;
 }

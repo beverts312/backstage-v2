@@ -24,6 +24,10 @@ export const keyOf = ({ bridge, resourceId }: HueTargetRef) =>
 
 /** Each light follows its own state. */
 const changesTheList = (event: HueEvent) => event.type !== 'state';
+const ALL_EVENTS = () => true;
+
+/** Many can change at once, such as a room or while dragging a slider. */
+const STATES_INTERVAL_MS = 500;
 
 export interface HueResources {
   list?: HueResourceList;
@@ -34,7 +38,13 @@ export interface HueResources {
 }
 
 /** Everything on the bridges, kept up to date, and the entities for it. */
-export function useHueResources(): HueResources {
+export function useHueResources(
+  options: {
+    /** Whether the states in the list are kept up to date too. */
+    withStates?: boolean;
+  } = {},
+): HueResources {
+  const { withStates = false } = options;
   const hueApi = useApi(hueApiRef);
   const catalogApi = useApi(catalogApiRef);
   const [resources, setResources] = useState<HueResources>({
@@ -94,8 +104,9 @@ export function useHueResources(): HueResources {
   }, [reload, ignorePending]);
   useLiveReload({
     channel: HUE_SIGNALS_CHANNEL,
-    concerns: changesTheList,
+    concerns: withStates ? ALL_EVENTS : changesTheList,
     reload,
+    coalesceMs: withStates ? STATES_INTERVAL_MS : undefined,
   });
   return resources;
 }

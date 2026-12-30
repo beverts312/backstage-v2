@@ -11,7 +11,6 @@ import {
   ToggleButtonGroup,
 } from '@backstage/ui';
 import {
-  KASA_DEVICE_ANNOTATION,
   KasaDevice,
   kasaStateControlPermission,
 } from '@beverts312/backstage-plugin-kasa-common';
@@ -20,6 +19,7 @@ import { CSSProperties, ReactNode, useMemo, useState } from 'react';
 import { useKasaDevices } from '../useKasaDevices';
 import { KasaControls } from './KasaControls';
 import { isWeakSignal } from './KasaHealth';
+import { NoKasaDevices } from './NoKasaDevices';
 import { KASA_TEXTS } from './texts';
 
 const GRID: CSSProperties = {
@@ -50,13 +50,13 @@ const FILTERS: Array<{
   },
 ];
 
-function Tile(props: { device: KasaDevice; headingLevel: 2 | 3 }) {
-  const { device, headingLevel } = props;
+function Tile(props: { device: KasaDevice }) {
+  const { device } = props;
   const { entityRef, name } = device;
   return (
     <Card role="group" aria-label={name}>
       <CardHeader>
-        <Text as={`h${headingLevel}`} variant="body-medium" weight="bold">
+        <Text as="h2" variant="body-medium" weight="bold">
           <EntityRefLink entityRef={entityRef} title={name} hideIcon />
         </Text>
       </CardHeader>
@@ -77,10 +77,8 @@ export function KasaDevices(props: {
   filter: string;
   /** Shown above the devices, if there are any, with filters by state. */
   search?: ReactNode;
-  /** Of the devices. */
-  headingLevel: 2 | 3;
 }) {
-  const { filter, search, headingLevel } = props;
+  const { filter, search } = props;
   const [filterId, setFilterId] = useState('all');
   const { devices, error } = useKasaDevices();
   const permission = usePermission({ permission: kasaStateControlPermission });
@@ -110,12 +108,7 @@ export function KasaDevices(props: {
     return (
       <Flex direction="column" gap="4">
         {error && <LightLoadError error={error} texts={KASA_TEXTS} />}
-        <Text color="secondary" role="status">
-          There are no Kasa devices in the catalog. An entity is one if it has
-          its MAC address, and the annotation{' '}
-          <code>{KASA_DEVICE_ANNOTATION}: 'true'</code>. A new one shows within
-          a minute.
-        </Text>
+        <NoKasaDevices />
       </Flex>
     );
   }
@@ -156,11 +149,7 @@ export function KasaDevices(props: {
       {shown.length > 0 ? (
         <div style={GRID}>
           {shown.map(device => (
-            <Tile
-              key={device.entityRef}
-              device={device}
-              headingLevel={headingLevel}
-            />
+            <Tile key={device.entityRef} device={device} />
           ))}
         </div>
       ) : (

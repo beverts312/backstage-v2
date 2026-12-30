@@ -14,7 +14,6 @@ export function NestPage() {
     <Content>
       <NestThermostats
         filter={filter}
-        headingLevel={2}
         search={
           <SearchField
             aria-label="Filter by name or room"
