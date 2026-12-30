@@ -13,19 +13,29 @@ import {
   OutdoorSpec,
   PLACE_KIND,
   PlaceItem,
+  PlaceLayout,
   PlaceSpec,
   PlaceUnits,
   Point,
   RoomSpec,
+  applyLayout,
   getFloorElevations,
   getPlaceSpec,
+  getSpecLayout,
   isPlace,
 } from '@beverts312/backstage-plugin-places-common';
+import { PlacesApi, VersionedLayout } from './client';
 import {
   FloorPlanItem,
   FloorPlanProps,
   FloorPlanRoom,
 } from './components/FloorPlan';
+
+/** What places are read from. */
+export interface PlaceApis {
+  catalogApi: CatalogApi;
+  placesApi: PlacesApi;
+}
 
 /** Where an entity's page is. */
 export type HrefOf = (ref: string) => string;
@@ -61,6 +71,16 @@ export interface BuildingContents {
   };
   /** Rooms and outdoor places that name a floor the building doesn't have. */
   misplaced: { ref: string; title: string; floor: string }[];
+  /** Why the layouts are missing. What the catalog has is still here. */
+  layoutError?: Error;
+  /** Measurements that are only in the catalog, to save in the backend. */
+  toImport: VersionedLayout[];
+}
+
+/** The layouts of places by ref, or why there are none. */
+export interface Layouts {
+  get(ref: string): PlaceLayout | undefined;
+  error?: Error;
 }
 
 interface Part<T> {
@@ -75,6 +95,50 @@ export interface BuildingParts {
   rooms: Part<RoomSpec>[];
   /** Such as yards. */
   outdoors: Part<OutdoorSpec>[];
+  /** Those of the building too, which are not in its spec yet. */
+  layouts: Layouts;
+  toImport: VersionedLayout[];
+}
+
+/** Never throws, as there is still a lot to show without them. */
+export async function loadLayouts(
+  placesApi: PlacesApi,
+  refs: string[],
+): Promise<Layouts> {
+  try {
+    const found = await placesApi.getLayouts(refs);
+    const layouts = new Map(
+      found.map(({ placeRef, layout }) => [placeRef, layout]),
+    );
+    return { get: ref => layouts.get(ref) };
+  } catch (error) {
+    return { get: () => undefined, error: error as Error };
+  }
+}
+
+/** The spec of a place with its layout, and all that says it is there. */
+export const measure = <T extends PlaceSpec>(
+  entity: Entity,
+  spec: T,
+  layouts: Layouts,
+): T =>
+  applyLayout(
+    spec,
+    layouts.get(stringifyEntityRef(entity)),
+    (entity.relations ?? [])
+      .filter(({ type }) => type === RELATION_HAS_PART)
+      .map(({ targetRef }) => targetRef),
+  );
+
+/** What to save for a place that only has measurements in its spec. */
+function toImportOf(
+  placeRef: string,
+  spec: PlaceSpec,
+  layouts: Layouts,
+): VersionedLayout[] {
+  const layout =
+    layouts.error || layouts.get(placeRef) ? undefined : getSpecLayout(spec);
+  return layout ? [{ placeRef, version: 0, layout }] : [];
 }
 
 const titleOf = (entity: Entity) =>
@@ -88,9 +152,12 @@ const isSpecOf =
   (part: Part<PlaceSpec>): part is Part<Extract<PlaceSpec, { type: T }>> =>
     part.spec.type === type;
 
-/** The rooms and outdoor places of a building. Makes one request. */
+/**
+ * The rooms and outdoor places of a building, with their layouts. Makes two
+ * requests.
+ */
 export async function getParts(
-  catalogApi: CatalogApi,
+  { catalogApi, placesApi }: PlaceApis,
   buildingRef: string,
 ): Promise<BuildingParts> {
   const { items } = await catalogApi.getEntities({
@@ -101,7 +168,7 @@ export async function getParts(
     },
     fields: ['apiVersion', 'kind', 'metadata', 'spec', 'relations'],
   });
-  const parts = items
+  const written = items
     .flatMap((entity): Part<PlaceSpec>[] => {
       const parsed = getPlaceSpec(entity);
       return parsed?.success &&
@@ -118,9 +185,21 @@ export async function getParts(
         : [];
     })
     .sort(byTitle);
+  const layouts = await loadLayouts(placesApi, [
+    buildingRef,
+    ...written.map(({ ref }) => ref),
+  ]);
+  const parts = written.map(part => ({
+    ...part,
+    spec: measure(part.entity, part.spec, layouts),
+  }));
   return {
     rooms: parts.filter(isSpecOf('room')),
     outdoors: parts.filter(isSpecOf('outdoor')),
+    layouts,
+    toImport: written.flatMap(({ ref, spec }) =>
+      toImportOf(ref, spec, layouts),
+    ),
   };
 }
 
@@ -139,7 +218,10 @@ const toPlanRoom = (
 });
 
 /** The shape of the building around which outdoor places are drawn. */
-const getShape = ({ rooms, outdoors }: BuildingParts): Point[][] => {
+const getShape = ({
+  rooms,
+  outdoors,
+}: Pick<BuildingParts, 'rooms' | 'outdoors'>): Point[][] => {
   const floors = new Set(
     outdoors.flatMap(({ spec }) => (spec.outline ? [spec.floor] : [])),
   );
@@ -207,18 +289,20 @@ async function createDescribe(
 }
 
 /**
- * Everything in a building, by floor. Makes two requests, however much is in
- * it: one for the rooms and outdoor places, and one for what is in them and in
- * neither.
+ * Everything in a building, by floor. Makes three requests, however much is in
+ * it: for the rooms and outdoor places, for their layouts, and for what is in
+ * them and in neither.
  */
 export async function getBuildingContents(
-  catalogApi: CatalogApi,
+  apis: PlaceApis,
   building: Entity,
-  spec: BuildingSpec,
+  written: BuildingSpec,
   hrefOf: HrefOf,
 ): Promise<BuildingContents> {
-  const parts = await getParts(catalogApi, stringifyEntityRef(building));
-  const { rooms, outdoors } = parts;
+  const buildingRef = stringifyEntityRef(building);
+  const parts = await getParts(apis, buildingRef);
+  const { rooms, outdoors, layouts } = parts;
+  const spec = measure(building, written, layouts);
   const contentsOf = new Map(
     [...rooms, ...outdoors].map(({ ref, entity, spec: { contents } }) => [
       ref,
@@ -234,7 +318,7 @@ export async function getBuildingContents(
       (position || !refsInParts.has(ref)),
   );
   const describe = await createDescribe(
-    catalogApi,
+    apis.catalogApi,
     [...inParts, ...ownContents],
     hrefOf,
   );
@@ -290,10 +374,16 @@ export async function getBuildingContents(
           ? []
           : [{ ref, title, floor }],
     ),
+    layoutError: layouts.error,
+    toImport: [...toImportOf(buildingRef, written, layouts), ...parts.toImport],
   };
 }
 
-/** A room or outdoor place, and what is in it. Makes one request at most. */
+/**
+ * A room or outdoor place, and what is in it. Makes one request at most.
+ *
+ * @param spec - With its layout.
+ */
 export async function getRoomContents(
   catalogApi: CatalogApi,
   room: Entity,
@@ -318,13 +408,37 @@ export async function getRoomContents(
   };
 }
 
-/** The building of a room. Makes one request. */
-export async function getBuildingOf(
-  catalogApi: CatalogApi,
-  { parent }: RoomSpec,
-): Promise<BuildingSpec | undefined> {
-  const spec = (await getPlaces(catalogApi, [parent])).get(parent)?.spec;
-  return spec?.type === 'building' ? spec : undefined;
+/**
+ * A room or outdoor place and its building, if that can be found, with their
+ * layouts. Makes two requests.
+ */
+export async function getRoomWithBuilding<T extends RoomSpec | OutdoorSpec>(
+  { catalogApi, placesApi }: PlaceApis,
+  room: Entity,
+  spec: T,
+): Promise<{
+  spec: T;
+  building?: BuildingSpec;
+  buildingError?: Error;
+  layoutError?: Error;
+}> {
+  const { parent } = spec;
+  const [layouts, found] = await Promise.all([
+    loadLayouts(placesApi, [stringifyEntityRef(room), parent]),
+    getPlaces(catalogApi, [parent]).then(
+      places => ({ spec: places.get(parent)?.spec, error: undefined }),
+      error => ({ spec: undefined, error: error as Error }),
+    ),
+  ]);
+  return {
+    spec: measure(room, spec, layouts),
+    building:
+      found.spec?.type === 'building'
+        ? applyLayout(found.spec, layouts.get(parent))
+        : undefined,
+    buildingError: found.error,
+    layoutError: layouts.error,
+  };
 }
 
 /** The refs of the places that something is in. */
@@ -414,6 +528,8 @@ export interface EntityLocation {
   plan?: PlanContents & { building?: FloorPlanProps['building'] };
   /** Whether it is itself on the plan, and not just its room or yard. */
   isPlaced?: boolean;
+  /** Why its layout is missing. */
+  layoutError?: Error;
 }
 
 /** Entities by ref, with the parsed spec of those that are places. */
@@ -435,14 +551,15 @@ async function getPlaces(catalogApi: CatalogApi, refs: string[]) {
 }
 
 /**
- * Every place that something is in. Makes two requests, and one more for each
+ * Every place that something is in. Makes two requests, and two more for each
  * building.
  */
 export async function getLocations(
-  catalogApi: CatalogApi,
+  apis: PlaceApis,
   entity: Entity,
   hrefOf: HrefOf,
 ): Promise<EntityLocation[]> {
+  const { catalogApi } = apis;
   const selfRef = stringifyEntityRef(entity);
   const refs = [...new Set(placesOf(entity))];
   const places = await getPlaces(catalogApi, refs);
@@ -459,9 +576,7 @@ export async function getLocations(
       buildingRefs.filter(ref => !places.has(ref)),
     ),
     Promise.all(
-      buildingRefs.map(
-        async ref => [ref, await getParts(catalogApi, ref)] as const,
-      ),
+      buildingRefs.map(async ref => [ref, await getParts(apis, ref)] as const),
     ).then(entries => new Map(entries)),
   ]);
 
@@ -472,8 +587,9 @@ export async function getLocations(
       const { primaryTitle } = entityPresentationSnapshot(ref);
       return { ref, path: [{ title: primaryTitle }], isMissing: true };
     }
-    const { spec } = place;
     const buildingRef = buildingOf(ref);
+    const layouts = parts.get(buildingRef)?.layouts;
+    const spec = applyLayout(place.spec, layouts?.get(ref), [selfRef]);
     const building = places.get(buildingRef) ?? buildings.get(buildingRef);
     const listed = spec.contents.find(item => item.ref === selfRef);
     const item: FloorPlanItem = {
@@ -510,6 +626,7 @@ export async function getLocations(
       : rooms.filter(room => room.spec.floor === floorId);
     return {
       ref,
+      layoutError: layouts?.error,
       path: [
         {
           title: buildingTitle,

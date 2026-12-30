@@ -9,7 +9,7 @@ import {
   PLACE_API_VERSION,
   PLACE_KIND,
 } from './constants';
-import { createPlaceSchemas } from './schemas';
+import { createPlaceSchemas, formatIssues } from './schemas';
 import { PlaceEntity, PlaceSpec } from './types';
 
 /** Whether an entity is a `Place`. Its `spec` may be invalid. @public */
@@ -52,6 +52,8 @@ export type PlaceSpecResult =
  * Entity refs become `kind:namespace/name`, with the entity's own namespace if
  * they have none. An outline becomes a list of corners, however it is written.
  *
+ * The places backend may have newer measurements, for {@link applyLayout}.
+ *
  * @public
  */
 export function getPlaceSpec(entity: Entity): PlaceSpecResult | undefined {
@@ -73,9 +75,7 @@ export function getPlaceSpec(entity: Entity): PlaceSpecResult | undefined {
     ? { success: true, data: result.data }
     : {
         success: false,
-        errors: result.error.issues.map(
-          ({ path, message }) => `${['spec', ...path].join('.')}: ${message}`,
-        ),
+        errors: formatIssues('spec', result.error),
       };
 }
 

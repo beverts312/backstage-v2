@@ -2,7 +2,7 @@
   "name": "@beverts312/backstage-plugin-places-backend",
   "version": "0.1.0",
   "license": "Apache-2.0",
-  "description": "Backend to put anything in your Backstage catalog in a room, with commits to its repo",
+  "description": "Backend to put anything in your Backstage catalog in a room, and to keep floor plans",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "publishConfig": {
@@ -46,6 +46,7 @@
     "@beverts312/backstage-plugin-catalog-repo-node": "workspace:^",
     "@beverts312/backstage-plugin-places-common": "workspace:^",
     "express": "^4.14.0",
+    "knex": "^3.1.0",
     "yaml": "^2.0.0"
   },
   "devDependencies": {
@@ -58,7 +59,8 @@
   },
   "files": [
     "dist",
-    "config.d.ts"
+    "config.d.ts",
+    "migrations"
   ],
   "configSchema": "config.d.ts"
 }

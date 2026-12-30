@@ -7,6 +7,7 @@ import {
   RunningFakeGithub,
 } from '@beverts312/backstage-plugin-catalog-repo-node/testUtils';
 import request from 'supertest';
+import { parseAllDocuments } from 'yaml';
 import { placesPlugin } from './plugin';
 
 const HOME = `# Our home.
@@ -75,7 +76,9 @@ describe('placesPlugin', () => {
   });
   afterEach(() => server.close());
 
-  async function start(options: { allow?: boolean; repo?: boolean } = {}) {
+  async function start(
+    options: { allow?: boolean; repo?: boolean; hidden?: string } = {},
+  ) {
     const audit: any[] = [];
     const refreshed: string[] = [];
     const logger = mockServices.logger.mock();
@@ -91,11 +94,7 @@ describe('placesPlugin', () => {
       resource('elsewhere', {
         relations: [{ type: 'partOf', targetRef: 'place:default/cabin' }],
       }),
-      {
-        ...resource('office'),
-        apiVersion: 'places.beverts312.io/v1alpha1',
-        kind: 'Place',
-      },
+      ...parseAllDocuments(HOME).map(doc => doc.toJS() as Entity),
     ];
     const catalog = catalogServiceMock({ entities });
     const backend = await startTestBackend({
@@ -128,6 +127,14 @@ describe('placesPlugin', () => {
         }),
         catalogServiceMock.mock({
           getEntityByRef: (ref: any, o: any) => catalog.getEntityByRef(ref, o),
+          getEntitiesByRefs: async (query: any, o: any) => {
+            const { items } = await catalog.getEntitiesByRefs(query, o);
+            return {
+              items: items.map((item, i) =>
+                query.entityRefs[i] === options.hidden ? undefined : item,
+              ),
+            };
+          },
           refreshEntity: async (ref: any) => {
             refreshed.push(ref);
           },
@@ -147,7 +154,7 @@ describe('placesPlugin', () => {
             requests.map(({ permission }) => ({
               result:
                 options.allow !== false &&
-                permission.name === 'places.placement.write'
+                /^places\.(placement|layout)\.write$/.test(permission.name)
                   ? AuthorizeResult.ALLOW
                   : AuthorizeResult.DENY,
             })) as any,
@@ -156,7 +163,16 @@ describe('placesPlugin', () => {
     });
     const put = (entityRef: string, placeRef?: string) =>
       request(backend.server).put(URL).send({ entityRef, placeRef });
-    return { put, audit, refreshed, server: backend.server };
+    const save = (...layouts: object[]) =>
+      request(backend.server).put('/api/places/layouts').send({ layouts });
+    const query = async (...placeRefs: string[]) => {
+      const { status, body } = await request(backend.server)
+        .post('/api/places/layouts/query')
+        .send({ placeRefs });
+      expect(status).toBe(200);
+      return body.layouts;
+    };
+    return { put, save, query, audit, refreshed, server: backend.server };
   }
 
   const file = (name: string) => github.filesOn('main')[`places/${name}.yaml`];
@@ -241,5 +257,170 @@ describe('placesPlugin', () => {
       (await request(without.server).get('/api/places/health')).body,
     ).toEqual({ status: 'ok' });
     expect(head()).toBe(before);
+  });
+
+  describe('layouts', () => {
+    const HOUSE = 'place:default/home';
+    const OFFICE = 'place:default/office';
+    const HALL = 'place:default/hall';
+    const outline = [
+      { x: 0, y: 0 },
+      { x: 4, y: 0 },
+      { x: 4, y: 5 },
+    ];
+    const at = (ref: string) => ({ ref, position: { x: 1, y: 2 } });
+
+    it('saves and returns those of several places', async () => {
+      const { save, query, audit } = await start();
+      const layouts = [
+        {
+          placeRef: OFFICE,
+          version: 0,
+          layout: { outline, openings: [], items: [at(THERMOSTAT)] },
+        },
+        {
+          placeRef: HOUSE,
+          version: 0,
+          layout: { units: 'ft', floors: [{ id: 'ground' }], items: [] },
+        },
+      ];
+      const { status, body } = await save(...layouts);
+      expect([status, body]).toEqual([
+        200,
+        {
+          layouts: [
+            { placeRef: OFFICE, version: 1 },
+            { placeRef: HOUSE, version: 1 },
+          ],
+        },
+      ]);
+      const stored = await query(HOUSE, OFFICE, HALL, 'place:default/none');
+      expect(stored).toHaveLength(2);
+      expect(stored).toEqual(
+        expect.arrayContaining(
+          layouts.map(layout => ({ ...layout, version: 1 })),
+        ),
+      );
+      expect(audit).toEqual([
+        { id: 'layouts-update', placeRefs: [OFFICE, HOUSE] },
+      ]);
+    });
+
+    it('saves nothing if one was changed in the meantime', async () => {
+      const { save, query } = await start();
+      const change = (placeRef: string, version: number, height: number) => ({
+        placeRef,
+        version,
+        layout: { height },
+      });
+      expect((await save(change(OFFICE, 0, 1))).status).toBe(200);
+      expect((await save(change(OFFICE, 1, 2))).status).toBe(200);
+      for (const version of [0, 1, 3]) {
+        const { status, body } = await save(
+          change(HALL, 0, 3),
+          change(OFFICE, version, 3),
+        );
+        expect(status).toBe(409);
+        expect(body.error.message).toContain(OFFICE);
+      }
+      expect(await query(OFFICE, HALL)).toEqual([
+        expect.objectContaining({
+          version: 2,
+          layout: expect.objectContaining({ height: 2 }),
+        }),
+      ]);
+    });
+
+    it.each([
+      [
+        [{ placeRef: OFFICE, version: 0, layout: { height: -1 } }],
+        400,
+        'layout.height',
+      ],
+      [
+        [{ placeRef: OFFICE, version: 0, layout: { units: 'm' } }],
+        400,
+        'units',
+      ],
+      [[{ placeRef: OFFICE, version: -1, layout: {} }], 400, 'version'],
+      [
+        [1, 2].map(() => ({ placeRef: HALL, version: 0, layout: {} })),
+        400,
+        'more than once',
+      ],
+      [
+        [{ placeRef: 'place:default/none', version: 0, layout: {} }],
+        404,
+        'default/none',
+      ],
+      [[{ placeRef: THERMOSTAT, version: 0, layout: {} }], 404, 'not a place'],
+    ])('refuses %j', async (layouts, code, message) => {
+      const { save } = await start();
+      const { status, body } = await save(...layouts);
+      expect(status).toBe(code);
+      expect(body.error.message).toContain(message);
+    });
+
+    it('hides those of places that the caller cannot read', async () => {
+      const { save, query } = await start({ hidden: OFFICE });
+      const layout = { height: 3 };
+      expect((await save({ placeRef: HALL, version: 0, layout })).status).toBe(
+        200,
+      );
+      expect(
+        (await save({ placeRef: OFFICE, version: 0, layout })).status,
+      ).toBe(404);
+      expect(await query(HALL, OFFICE)).toHaveLength(1);
+    });
+
+    it('needs the permission to change them', async () => {
+      const { save, query, audit } = await start({ allow: false });
+      const { status, body } = await save({
+        placeRef: OFFICE,
+        version: 0,
+        layout: {},
+      });
+      expect(status).toBe(403);
+      expect(body.error.message).toContain('places.layout.write');
+      expect(await query(OFFICE)).toEqual([]);
+      expect(audit).toEqual([
+        expect.objectContaining({ error: expect.anything() }),
+      ]);
+    });
+
+    it('takes more than 100 kB', async () => {
+      const { save } = await start();
+      const items = Array.from({ length: 5000 }, (_, i) =>
+        at(`resource:default/thing-${i}`),
+      );
+      const { status } = await save({
+        placeRef: OFFICE,
+        version: 0,
+        layout: { items },
+      });
+      expect(status).toBe(200);
+    });
+
+    it('forgets the position of something that moves to another place', async () => {
+      const { put, save, query } = await start();
+      const lamp = at('resource:default/lamp');
+      await save(
+        ...[OFFICE, HALL].map(placeRef => ({
+          placeRef,
+          version: 0,
+          layout: { items: [at(THERMOSTAT), lamp] },
+        })),
+      );
+      expect((await put(THERMOSTAT, HALL)).status).toBe(200);
+      const itemsIn = async (ref: string) => (await query(ref))[0];
+      expect(await itemsIn(OFFICE)).toMatchObject({
+        version: 2,
+        layout: { items: [lamp] },
+      });
+      expect(await itemsIn(HALL)).toMatchObject({
+        version: 1,
+        layout: { items: [at(THERMOSTAT), lamp] },
+      });
+    });
   });
 });

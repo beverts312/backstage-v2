@@ -156,8 +156,9 @@ global:
   state of all these can hint at whether someone is home, so think
   about who can sign in.
 
-- `places.placement.write`, to say in which place something is: only for the users and
-  groups listed under `places.admins`. Without them, nobody can. Who sees places is up to
+- `places.placement.write`, to say in which place something is, and `places.layout.write`,
+  to change where places and things are and how big they are: only for the users and groups
+  listed under `places.admins`. Without them, nobody can. Who sees places is up to
   `catalog.entity.read`.
 
 - `security.*`:

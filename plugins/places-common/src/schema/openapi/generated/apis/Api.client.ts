@@ -10,6 +10,9 @@ import crossFetch from 'cross-fetch';
 import { pluginId } from '../pluginId';
 import * as parser from 'uri-template';
 import { GetHealth200Response } from '../models/GetHealth200Response.model';
+import { LayoutsQuery } from '../models/LayoutsQuery.model';
+import { SavedLayouts } from '../models/SavedLayouts.model';
+import { StoredLayouts } from '../models/StoredLayouts.model';
 import { Placement } from '../models/Placement.model';
 import { PlacementChange } from '../models/PlacementChange.model';
 
@@ -34,6 +37,18 @@ export interface RequestOptions {
  * @public
  */
 export type GetHealth = {};
+/**
+ * @public
+ */
+export type GetLayouts = {
+  body: LayoutsQuery;
+};
+/**
+ * @public
+ */
+export type SaveLayouts = {
+  body: StoredLayouts;
+};
 /**
  * @public
  */
@@ -76,6 +91,57 @@ export class DefaultApiClient {
         ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
       },
       method: 'GET',
+    });
+  }
+
+  /**
+   * Get the layouts of places. Those that have none, or that you can\'t read in the catalog, are left out.
+   * @param layoutsQuery -
+   */
+  public async getLayouts(
+    // @ts-ignore
+    request: GetLayouts,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<StoredLayouts>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/layouts/query`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
+    });
+  }
+
+  /**
+   * If one was changed since the version that is given, the answer is 409 and nothing is saved.
+   * Save the layouts of places. It saves all of them or none.
+   * @param storedLayouts -
+   */
+  public async saveLayouts(
+    // @ts-ignore
+    request: SaveLayouts,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<SavedLayouts>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/layouts`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'PUT',
+      body: JSON.stringify(request.body),
     });
   }
 

@@ -1,5 +1,9 @@
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
-import { getPlaceSpec } from '@beverts312/backstage-plugin-places-common';
+import {
+  getPlaceSpec,
+  getSpecLayout,
+} from '@beverts312/backstage-plugin-places-common';
+import { PlacesApi, VersionedLayout } from '../client';
 
 export const place = (
   name: string,
@@ -117,3 +121,45 @@ export const house = () =>
     // By the annotation on the printer.
     [['resource:default/printer', 'place:default/office']],
   );
+
+/** A places API with these layouts. */
+export const layoutsOf = (layouts: VersionedLayout[] = []) => ({
+  setPlace: jest.fn<ReturnType<PlacesApi['setPlace']>, [string, string?]>(),
+  getLayouts: jest.fn(async (refs: string[]) =>
+    layouts.filter(({ placeRef }) => refs.includes(placeRef)),
+  ),
+  saveLayouts: jest.fn(async (saved: VersionedLayout[]) => {
+    layouts.push(...saved);
+  }),
+});
+
+/** Takes the measurements out of places, as they are once they are imported. */
+export function split(entities: Entity[]) {
+  const layouts: VersionedLayout[] = [];
+  const bare = entities.map((entity): Entity => {
+    const parsed = getPlaceSpec(entity);
+    if (!parsed?.success) {
+      return entity;
+    }
+    const layout = getSpecLayout(parsed.data);
+    if (layout) {
+      const placeRef = stringifyEntityRef(entity);
+      layouts.push({ placeRef, version: 1, layout });
+    }
+    const { units, outline, openings, height, floors, contents, ...spec } =
+      entity.spec as any;
+    return {
+      ...entity,
+      spec: {
+        ...spec,
+        ...(floors && {
+          floors: floors.map(({ id, title }: any) => ({ id, title })),
+        }),
+        ...(contents && {
+          contents: contents.map(({ ref }: any) => ({ ref })),
+        }),
+      },
+    };
+  });
+  return { entities: bare, layouts };
+}

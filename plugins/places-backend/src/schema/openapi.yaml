@@ -3,13 +3,15 @@ info:
   title: places
   version: '1'
   description: >-
-    The places plugin API: say in which place something is, in the catalog repo.
+    The places plugin API: say in which place something is, in the catalog repo,
+    and keep where places and things are and how big they are, in the database.
   license:
     name: UNLICENSED
 servers:
   - url: /
 tags:
   - name: Placement
+  - name: Layouts
 paths:
   /health:
     get:
@@ -49,6 +51,52 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlacementChange'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /layouts:
+    put:
+      operationId: SaveLayouts
+      tags: [Layouts]
+      summary: >-
+        Save the layouts of places. It saves all of them or none.
+      description: >-
+        If one was changed since the version that is given, the answer is 409 and
+        nothing is saved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoredLayouts'
+      responses:
+        '200':
+          description: All were saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedLayouts'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /layouts/query:
+    post:
+      operationId: GetLayouts
+      tags: [Layouts]
+      summary: >-
+        Get the layouts of places. Those that have none, or that you can't read in
+        the catalog, are left out.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LayoutsQuery'
+      responses:
+        '200':
+          description: In no particular order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoredLayouts'
         default:
           $ref: '#/components/responses/ErrorResponse'
 components:
@@ -112,3 +160,64 @@ components:
         commitUrl:
           type: string
           description: Not there if there was nothing to change.
+    LayoutsQuery:
+      type: object
+      additionalProperties: false
+      required: [placeRefs]
+      properties:
+        placeRefs:
+          type: array
+          maxItems: 1000
+          items:
+            type: string
+            maxLength: 300
+          description: Full refs.
+    StoredLayouts:
+      type: object
+      additionalProperties: false
+      required: [layouts]
+      properties:
+        layouts:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/StoredLayout'
+    StoredLayout:
+      type: object
+      additionalProperties: false
+      required: [placeRef, version, layout]
+      properties:
+        placeRef:
+          type: string
+          maxLength: 300
+          description: The full ref of the place.
+        version:
+          type: integer
+          minimum: 0
+          description: >-
+            Goes up with each change. To save, the version that the change is
+            based on, or 0 if the place has no layout yet.
+        layout:
+          type: object
+          additionalProperties: true
+          description: >-
+            A `PlaceLayout`, as in places-common, which also validates it.
+    SavedLayouts:
+      type: object
+      additionalProperties: false
+      required: [layouts]
+      properties:
+        layouts:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavedLayout'
+    SavedLayout:
+      type: object
+      additionalProperties: false
+      required: [placeRef, version]
+      properties:
+        placeRef:
+          type: string
+        version:
+          type: integer
+          description: The new one.

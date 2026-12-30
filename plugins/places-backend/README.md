@@ -1,10 +1,14 @@
 # places-backend
 
-Lets admins say in which place something is, from its page in Backstage. It is the backend
-of the button in [the places plugin](../places/README.md#putting-a-device-in-a-room), and
-changes the `contents` of places in the repo of your catalog.
+The backend of [the places plugin](../places/README.md). It does two things:
 
-That works for anything in the catalog, also for entities that are generated and so have
+- **Keeps layouts:** where each place is, how big it is, and where things are in it. They
+  are in its database, so a change needs no commit. See [Layouts](#layouts).
+- **Lets admins say in which place something is**, from
+  [its page](../places/README.md#putting-a-device-in-a-room). That changes the `contents` of
+  places in the repo of your catalog.
+
+The second works for anything in the catalog, also for entities that are generated and so have
 no file of their own, such as Nest thermostats and Hue lights.
 
 ## Installation
@@ -28,12 +32,18 @@ places:
     path: places # the default
 ```
 
-The folder has to be one of your `catalog.locations`, and `integrations.github` needs
+`places.catalogRepo` is only for changing in which place something is. The folder has to be one of your `catalog.locations`, and `integrations.github` needs
 `contents: write` on the repo.
 
 ## Permissions
 
-It takes `places.placement.write`. In this repository, members of `places.admins` have it:
+| Permission               | To                                              |
+| ------------------------ | ----------------------------------------------- |
+| `places.placement.write` | Change in which place something is              |
+| `places.layout.write`    | Change where places and things are, and how big |
+
+Whoever can read a place in the catalog can read its layout. In this repository, members of
+`places.admins` have both permissions:
 
 ```yaml
 places:
@@ -45,13 +55,34 @@ places:
 > A permission policy that allows what it doesn't know lets everyone who can sign in do
 > this. Only users can, and not other plugins or services.
 
-## What a change does
+## Layouts
+
+The catalog says what exists and what belongs to what. The database says where it is and
+how big:
+
+| In the catalog                                             | In the database                                             |
+| ---------------------------------------------------------- | ----------------------------------------------------------- |
+| A building, with the `id`, `title` and order of its floors | Its `units`, and the `height` and `elevation` of each floor |
+| A room or outdoor place, with its `parent` and `floor`     | Its `outline`, `openings` and `height`                      |
+| What is in a place, by its `contents` or an annotation     | The `position`, `size` and `rotation` of each thing         |
+
+- **There is no editor yet.** Use [the API](#api), or write measurements in the YAML and
+  [import them](../places/README.md#importing-measurements).
+- **Measurements in the YAML of a place are only used until it has a layout here.** The two
+  are never mixed.
+- Something that moves to another place in Backstage loses its position in the old one.
+- The layout of a place that is no longer in the catalog is kept, and used again if the
+  place comes back under the same name.
+
+> [!WARNING]
+> The database is the only copy of what is changed here, and has no history. Back it up.
+
+## What changing the place does
 
 - It goes **straight to the branch**, without a pull request. The commit says who made it,
   what was put where, and nothing else.
 - The entity is added to the `contents` of the place, and **taken out of every other
-  place**, with the position it had there. To put it on the floor plan, add a `position`
-  [in the file](../places-common/README.md#fields).
+  place**, with the position it had there.
 - If the place already has it, its position stays.
 - Comments and the order of fields stay. Spacing in a file that changes may not.
 - Only files directly in the folder are changed. One with a mistake is left alone.
@@ -66,10 +97,12 @@ is in a place that is not in the repo, as it would still be there as well.
 [openapi.yaml](src/schema/openapi.yaml) has the details. `places-common` has a client that is
 generated from it: run `yarn generate` after a change.
 
-| Method and path  | Does                                                              |
-| ---------------- | ----------------------------------------------------------------- |
-| `PUT /placement` | Puts `entityRef` in `placeRef`, or in no place without `placeRef` |
-| `GET /health`    | Whether the plugin runs, without signing in                       |
+| Method and path       | Does                                                                                                                                                                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PUT /placement`      | Puts `entityRef` in `placeRef`, or in no place without `placeRef`                                                                                                                                                                    |
+| `POST /layouts/query` | The layouts of the places in `placeRefs`, with their versions. Leaves out those that have none or that the caller can't read                                                                                                         |
+| `PUT /layouts`        | Saves the layouts of one or more places, all or none. Each has the `version` that it is a change of, or 0 for the first. 409 if there is a newer one. An audit event `layouts-update` says for which places, without what is in them |
+| `GET /health`         | Whether the plugin runs, without signing in                                                                                                                                                                                          |
 
 ## Development
 

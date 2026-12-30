@@ -12,6 +12,10 @@ helpers for drawing them.
 - **Entity helpers** (`entity.ts`): `isPlace`, `isBuilding`, `isRoom`, `isOutdoor`,
   `getPlaceSpec`, which validates and reads a place, and `getLocatedIn`, which
   reads the annotation that puts any entity in a place.
+- **Layouts** (`layout.ts`): `PlaceLayout`, the measurements of a place as the
+  [backend](../places-backend/README.md#layouts) keeps them, `parsePlaceLayout`, which
+  validates one, `applyLayout`, which gives a parsed spec those measurements, and
+  `getSpecLayout`, which reads them from a spec.
 - **Geometry** (`geometry.ts`): `getBounds`, `getArea`, `isPointInPolygon` and
   `roomToFloor`.
 - **Heights** (`heights.ts`): `getFloorElevations`, `getRoomHeight`, and
@@ -38,6 +42,11 @@ use the place's own.
 | `height`   |                                                                                  | From its floor to its ceiling, if not that of the building's floor.                  |                                                                   |
 | `openings` |                                                                                  | Doors and windows: `{ type: door, from: [x, y], to: [x, y] }`. They need an outline. |                                                                   |
 | `contents` | What is in the building but not in a room. See below.                            | What is in the room.                                                                 | What is there.                                                    |
+
+`units`, `outline`, `openings`, a `height` or `elevation`, and the `position`, `size` and
+`rotation` below are **deprecated** if you have the
+[places backend](../places-backend/README.md#layouts), which keeps them in its database.
+They are only used for a place that has no layout there.
 
 Each item in `contents` has:
 

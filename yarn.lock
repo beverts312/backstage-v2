@@ -6494,6 +6494,7 @@ __metadata:
     "@types/express": "npm:^4.17.6"
     "@types/supertest": "npm:^7.0.0"
     express: "npm:^4.14.0"
+    knex: "npm:^3.1.0"
     supertest: "npm:^7.0.0"
     yaml: "npm:^2.0.0"
   languageName: unknown

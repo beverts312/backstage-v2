@@ -22,7 +22,14 @@ import {
   UsePlanLayer,
 } from '@beverts312/backstage-plugin-places-react';
 import { useSyncExternalStore } from 'react';
-import { house, place, relate, resource } from './__testUtils__/house';
+import {
+  house,
+  layoutsOf,
+  place,
+  relate,
+  resource,
+  split,
+} from './__testUtils__/house';
 import { getPlaceOptions, isInPlace, isUnplacedDevice } from './api';
 import { hasWebGL } from './components/Plan3D/webgl';
 import type { Plan3DProps } from './components/Plan3D/Plan3D';
@@ -69,6 +76,7 @@ function render(
     route?: string;
     authorize?: () => Promise<{ result: AuthorizeResult }>;
     setPlace?: jest.Mock;
+    placesApi?: ReturnType<typeof layoutsOf>;
     layers?: ReturnType<typeof layer>[];
     sections?: ReturnType<typeof section>[];
   } = {},
@@ -86,9 +94,13 @@ function render(
         options.catalogApi ??
           catalogApiMock({ entities: options.entities ?? house() }),
       ],
-      ...(options.setPlace
-        ? [[placesApiRef, { setPlace: options.setPlace }]]
-        : []),
+      [
+        placesApiRef,
+        {
+          ...(options.placesApi ?? layoutsOf()),
+          ...(options.setPlace && { setPlace: options.setPlace }),
+        },
+      ],
       ...(options.authorize
         ? [[permissionApiRef, { authorize: options.authorize }]]
         : []),
@@ -1457,5 +1469,93 @@ describe('setting the place', () => {
       'My house › Ground floor › Office',
       'My house › up › Bedroom',
     ]);
+  });
+});
+
+describe('layouts in the backend', () => {
+  const allow = async () => ({ result: AuthorizeResult.ALLOW });
+  const PLAN = 'My house, Ground floor';
+
+  it('are not offered for import if there is nothing', async () => {
+    const { entities, layouts } = split(house());
+    render(planContent, entities[0], {
+      entities,
+      authorize: allow,
+      placesApi: layoutsOf(layouts),
+    });
+    await screen.findByRole('group', { name: PLAN });
+    expect(screen.queryByRole('button', { name: 'Import' })).toBeNull();
+  });
+
+  it('are imported from the catalog by those who may', async () => {
+    const placesApi = layoutsOf();
+    placesApi.saveLayouts.mockRejectedValueOnce(new Error('Someone else did'));
+    render(planContent, building, { authorize: allow, placesApi });
+    const button = await screen.findByRole('button', { name: 'Import' });
+    await userEvent.click(button);
+    expect(await screen.findByText('Someone else did')).toBeInTheDocument();
+    await userEvent.click(button);
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Import' })).toBeNull(),
+    );
+    expect(
+      await screen.findByRole('group', { name: PLAN }),
+    ).toBeInTheDocument();
+    const [saved] = placesApi.saveLayouts.mock.calls[1];
+    expect(saved.map(({ placeRef, version }) => [placeRef, version])).toEqual([
+      ['place:default/house', 0],
+      ['place:default/attic', 0],
+      ['place:default/bedroom', 0],
+      ['place:default/office', 0],
+    ]);
+  });
+
+  it('are used on every page', async () => {
+    const { entities, layouts } = split(house());
+    const [bareHouse, bareOffice] = entities;
+    const options = { entities, placesApi: layoutsOf(layouts) };
+    const first = render(overviewCard, bareHouse, options);
+    expect(await screen.findByText(/^245 ft²/)).toBeInTheDocument();
+    first.unmount();
+    const second = render(overviewCard, bareOffice, options);
+    expect(await screen.findByText(/^120 ft²/)).toBeInTheDocument();
+    second.unmount();
+    const third = render(planContent, bareOffice, options);
+    const room = await screen.findByRole('group', { name: 'Office' });
+    expect(within(room).getByRole('link', { name: /^Lamp/ })).toBeVisible();
+    third.unmount();
+    for (const [name, note] of [
+      ['meter', 0],
+      ['lamp', 0],
+      ['printer', 1],
+    ] as const) {
+      const entity = entities.find(({ metadata }) => metadata.name === name)!;
+      const card = render(locatedInCard, entity, options);
+      expect(
+        await screen.findByRole('group', { name: /^My house, Ground floor/ }),
+      ).toBeInTheDocument();
+      expect(screen.queryAllByText('Only the room is known')).toHaveLength(
+        note,
+      );
+      card.unmount();
+    }
+  });
+
+  it.each([
+    ['a building', planContent, 0, 'Office'],
+    ['a room', planContent, 1, 'Lamp'],
+    ['the overview', overviewCard, 0, 'Open map'],
+    ['the overview of a room', overviewCard, 1, 'house'],
+    ['something in a room', locatedInCard, 7, 'Office'],
+  ])('leave the rest if they fail, for %s', async (_, card, index, link) => {
+    const { entities } = split(house());
+    const placesApi = layoutsOf();
+    placesApi.getLayouts.mockRejectedValue(new Error('No database'));
+    render(card, entities[index], { entities, placesApi });
+    expect(await screen.findByText(/No database/)).toBeInTheDocument();
+    expect(
+      (await screen.findAllByRole('link', { name: new RegExp(link, 'i') }))
+        .length,
+    ).toBeGreaterThan(0);
   });
 });
