@@ -1,5 +1,13 @@
 # @beverts312/backstage-plugin-sensors-backend
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-sensors-common@0.2.1
+  - @beverts312/backstage-plugin-sensors-node@0.2.1
+
 ## 0.2.0
 
 ### Minor Changes

@@ -1,5 +1,15 @@
 # @beverts312/backstage-plugin-sensors-backend-module-nest
 
+## 0.3.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-nest-common@0.3.0
+  - @beverts312/backstage-plugin-nest-node@0.3.0
+  - @beverts312/backstage-plugin-sensors-common@0.2.1
+  - @beverts312/backstage-plugin-sensors-node@0.2.1
+
 ## 0.2.0
 
 ### Patch Changes

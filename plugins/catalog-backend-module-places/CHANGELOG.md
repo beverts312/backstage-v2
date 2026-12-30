@@ -1,5 +1,12 @@
 # @beverts312/backstage-plugin-catalog-backend-module-places
 
+## 0.3.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-places-common@0.3.0
+
 ## 0.2.0
 
 ### Patch Changes

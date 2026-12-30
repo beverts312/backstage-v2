@@ -1,5 +1,15 @@
 # @beverts312/backstage-plugin-kasa-backend
 
+## 0.3.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-kasa-common@0.3.0
+  - @beverts312/backstage-plugin-kasa-node@0.3.0
+  - @beverts312/backstage-plugin-ubiquiti-common@0.2.1
+  - @beverts312/backstage-plugin-ubiquiti-node@0.2.1
+
 ## 0.2.0
 
 ### Patch Changes

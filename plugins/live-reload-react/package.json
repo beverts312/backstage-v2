@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-live-reload-react",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "Apache-2.0",
   "description": "Keeps a page of a Backstage plugin up to date, with signals and polling",
   "main": "src/index.ts",

@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-hue-backend",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "license": "Apache-2.0",
   "description": "Backend for the Philips Hue plugin: an API to read and control lights, and live updates",
   "main": "src/index.ts",

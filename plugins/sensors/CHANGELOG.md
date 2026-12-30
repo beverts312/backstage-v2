@@ -1,5 +1,14 @@
 # @beverts312/backstage-plugin-sensors
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies [[`3937442`](https://github.com/beverts312/backstage-v2/commit/39374428b8adf3b051bfa499f114019bc3c83e45)]:
+  - @beverts312/backstage-plugin-live-reload-react@0.2.0
+  - @beverts312/backstage-plugin-places-react@0.3.0
+  - @beverts312/backstage-plugin-sensors-common@0.2.1
+
 ## 0.2.0
 
 ### Minor Changes

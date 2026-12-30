@@ -1,5 +1,17 @@
 # @beverts312/backstage-plugin-places
 
+## 0.3.0
+
+### Minor Changes
+
+- [`abb0e7a`](https://github.com/beverts312/backstage-v2/commit/abb0e7a596aef6acf5c7eabef6acc7effdd02a72) Thanks [@beverts312](https://github.com/beverts312)! - The floor plan has a full screen mode, with its list and the switches for the floor, layer and view.
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-places-common@0.3.0
+  - @beverts312/backstage-plugin-places-react@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes
