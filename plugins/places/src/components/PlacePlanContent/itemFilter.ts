@@ -32,6 +32,11 @@ const VENDORS: { prefix: string; name: string; annotations: string[] }[] = [
     annotations: ['kasa.beverts312.io/device'],
   },
   {
+    prefix: 'ring-',
+    name: 'Ring',
+    annotations: ['ring.beverts312.io/device-id'],
+  },
+  {
     prefix: 'ubiquiti-',
     name: 'Ubiquiti',
     annotations: ['ubiquiti.beverts312.io/device-mac'],

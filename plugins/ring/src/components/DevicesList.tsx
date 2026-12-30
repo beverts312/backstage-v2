@@ -1,3 +1,8 @@
+import {
+  Entity,
+  RELATION_PART_OF,
+  stringifyEntityRef,
+} from '@backstage/catalog-model';
 import { useApi, useRouteRef } from '@backstage/frontend-plugin-api';
 import {
   CATALOG_FILTER_EXISTS,
@@ -20,21 +25,37 @@ import { OnlineStatus } from './OnlineStatus';
 export function DevicesList({ devices }: { devices: RingDevice[] }) {
   const catalogApi = useApi(catalogApiRef);
   const entityLink = useRouteRef(entityRouteRef);
-  const { value: entities } = useAsync(async () => {
+  const { value: found } = useAsync(async () => {
     const { items } = await catalogApi.getEntities({
-      filter: {
-        kind: 'Resource',
-        [`metadata.annotations.${RING_DEVICE_ID_ANNOTATION}`]:
-          CATALOG_FILTER_EXISTS,
-      },
-      fields: ['kind', 'metadata', 'spec.type'],
+      filter: [
+        {
+          kind: 'Resource',
+          [`metadata.annotations.${RING_DEVICE_ID_ANNOTATION}`]:
+            CATALOG_FILTER_EXISTS,
+        },
+        { kind: 'Place' },
+      ],
+      fields: ['kind', 'metadata', 'spec.type', 'relations'],
     });
-    return new Map(
-      items
-        .filter(isRingDevice)
-        .map(entity => [getRingDeviceId(entity), entity]),
-    );
+    return {
+      entities: new Map(
+        items
+          .filter(isRingDevice)
+          .map(entity => [getRingDeviceId(entity), entity]),
+      ),
+      places: new Map(
+        items
+          .filter(({ kind }) => kind === 'Place')
+          .map(entity => [stringifyEntityRef(entity), entity]),
+      ),
+    };
   }, [catalogApi]);
+  const linkTo = (entity?: Entity) =>
+    entity && entityLink?.(entityRouteParams(entity));
+  const placeOf = (entity: Entity) =>
+    entity.relations?.flatMap(({ type, targetRef }) =>
+      type === RELATION_PART_OF ? found?.places.get(targetRef) ?? [] : [],
+    )[0];
 
   const columns: ColumnConfig<RingDevice & { id: string }>[] = [
     {
@@ -43,13 +64,8 @@ export function DevicesList({ devices }: { devices: RingDevice[] }) {
       minWidth: 180,
       isRowHeader: true,
       cell: ({ deviceId, name }) => {
-        const entity = entities?.get(deviceId);
-        return (
-          <CellText
-            title={name}
-            href={entity && entityLink?.(entityRouteParams(entity))}
-          />
-        );
+        const entity = found?.entities.get(deviceId);
+        return <CellText title={name} href={linkTo(entity)} />;
       },
     },
     {
@@ -62,6 +78,32 @@ export function DevicesList({ devices }: { devices: RingDevice[] }) {
         </Cell>
       ),
     },
+    // Only of use with the places plugin.
+    ...(found?.places.size
+      ? [
+          {
+            id: 'location',
+            label: 'Location',
+            minWidth: 150,
+            cell: ({ deviceId }: RingDevice) => {
+              const entity = found.entities.get(deviceId);
+              const place = entity && placeOf(entity);
+              return place ? (
+                <CellText
+                  title={place.metadata.title ?? place.metadata.name}
+                  href={linkTo(place)}
+                />
+              ) : (
+                // Its page has the button for it.
+                <CellText
+                  title={entity ? 'Set location' : ''}
+                  href={linkTo(entity)}
+                />
+              );
+            },
+          },
+        ]
+      : []),
     {
       id: 'type',
       label: 'Type',

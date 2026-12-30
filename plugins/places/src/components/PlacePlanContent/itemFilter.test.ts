@@ -22,6 +22,7 @@ describe('getItemType', () => {
     expect(getItemType(item('hue-light'))).toBe('Light');
     expect(getItemType(item('govee-light'))).toBe('Light');
     expect(getItemType(item('ubiquiti-access-point'))).toBe('Access point');
+    expect(getItemType(item('ring-doorbell'))).toBe('Doorbell');
     expect(getItemType(item('power-strip'))).toBe('Power strip');
     expect(getItemType(item())).toBe('Resource');
     expect(getItemType({ ...item(), isMissing: true })).toBe('Unknown');
@@ -31,6 +32,7 @@ describe('getItemType', () => {
 describe('getItemVendor', () => {
   it('is by annotation, or else by type', () => {
     expect(getItemVendor(item('hue-light'))).toBe('Philips Hue');
+    expect(getItemVendor(item('ring-camera'))).toBe('Ring');
     expect(
       getItemVendor(item('plug', { 'kasa.beverts312.io/device': 'true' })),
     ).toBe('Kasa');

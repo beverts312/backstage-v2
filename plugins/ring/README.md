@@ -94,6 +94,11 @@ If something is wrong:
 doesn't let Backstage remove the app from the account, so also remove it in the Ring App Store. If you
 only do it there, Ring tells Backstage, which then forgets the account too.
 
+## Where a device is
+
+With the [places](../places/README.md) plugin, `/ring` says which room each device is in. For one that is
+in none, **Set location** opens its page, which has the button **Set** under **Located in**.
+
 ## Events and snapshots
 
 - **Ring lists an event once it is over**, so a new one is first shown as something that just happened.

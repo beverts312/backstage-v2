@@ -65,6 +65,21 @@ const entity: Entity = {
     annotations: { 'ring.beverts312.io/device-id': 'door' },
   },
   spec: { type: 'ring-doorbell' },
+  relations: [{ type: 'partOf', targetRef: 'place:default/hall' }],
+};
+const shed: Entity = {
+  apiVersion: 'backstage.io/v1alpha1',
+  kind: 'Resource',
+  metadata: {
+    name: 'ring-camera-2',
+    annotations: { 'ring.beverts312.io/device-id': 'shed' },
+  },
+  spec: { type: 'ring-camera' },
+};
+const hall: Entity = {
+  apiVersion: 'places.beverts312.io/v1alpha1',
+  kind: 'Place',
+  metadata: { name: 'hall', title: 'Hall' },
 };
 const failure = (status: number, name: string, message: string) =>
   ResponseError.fromResponse(
@@ -83,6 +98,7 @@ async function render(
     canSeeMedia?: boolean;
     status?: RingLinkInfo['status'];
     path?: string;
+    entities?: Entity[];
     listEvents?: (filter?: any) => Promise<RingHistoryPage>;
   } = {},
 ) {
@@ -124,7 +140,12 @@ async function render(
       apis={[
         [ringApiRef, api],
         [signalApiRef, signals],
-        [catalogApiRef, catalogApiMock({ entities: [entity] })],
+        [
+          catalogApiRef,
+          catalogApiMock({
+            entities: options.entities ?? [entity, shed, hall],
+          }),
+        ],
         mockApis.permission({
           authorize: ({ permission }) =>
             permission.name === 'ring.event.read' || canSeeMedia
@@ -304,5 +325,23 @@ describe('HomePage', () => {
     const { api } = await render(<HomePage />, { status });
     expect(await screen.findByText(text)).toBeInTheDocument();
     expect(api.listDevices).not.toHaveBeenCalled();
+  });
+
+  it('says where devices are, and links to where to set it', async () => {
+    await render(<HomePage />);
+    expect(await screen.findByRole('link', { name: 'Hall' })).toHaveAttribute(
+      'href',
+      '/catalog/default/place/hall',
+    );
+    expect(screen.getByRole('link', { name: 'Set location' })).toHaveAttribute(
+      'href',
+      '/catalog/default/resource/ring-camera-2',
+    );
+  });
+
+  it('has no locations without places', async () => {
+    await render(<HomePage />, { entities: [entity, shed] });
+    await screen.findByRole('link', { name: 'Shed' });
+    expect(screen.queryByText('Location')).toBeNull();
   });
 });

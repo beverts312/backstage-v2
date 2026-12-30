@@ -1700,6 +1700,8 @@ describe('setting the place', () => {
       'ubiquiti-router',
       'ubiquiti-switch',
       'ubiquiti-access-point',
+      'ring-camera',
+      'ring-doorbell',
     ]) {
       expect(isUnplacedDevice(ofType(type))).toBe(true);
     }

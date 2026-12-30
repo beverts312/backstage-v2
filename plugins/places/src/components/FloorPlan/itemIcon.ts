@@ -39,7 +39,7 @@ const TYPES: [RegExp, RemixiconComponentType][] = [
   [/printer/, RiPrinterLine],
   [/router|access-point|network/, RiRouterLine],
   [/server|nas|storage/, RiServerLine],
-  [/camera/, RiWebcamLine],
+  [/camera|doorbell/, RiWebcamLine],
   [/thermostat|heat|climate/, RiTempColdLine],
   [/lock/, RiLockLine],
   [/sensor|meter|alarm/, RiSensorLine],

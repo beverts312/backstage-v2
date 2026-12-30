@@ -132,8 +132,8 @@ app:
 With [the backend](../places-backend/README.md), those who have `places.placement.write` can
 choose the room of something on its page:
 
-- A device that is in no place, such as a thermostat, light, sensor, router, switch or
-  access point, has a card **Located in** with the button **Set**.
+- A device that is in no place, such as a thermostat, light, sensor, camera, doorbell, router,
+  switch or access point, has a card **Located in** with the button **Set**.
 - Anything that is in a place has the button **Change** there. That also takes it out.
 
 The room is changed in the repo of your catalog, and shows after a few seconds.
