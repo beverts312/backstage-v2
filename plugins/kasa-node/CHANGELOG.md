@@ -1,5 +1,12 @@
 # @beverts312/backstage-plugin-kasa-node
 
+## 0.3.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-kasa-common@0.3.0
+
 ## 0.2.0
 
 ### Patch Changes

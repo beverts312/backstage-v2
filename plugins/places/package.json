@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-places",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "Apache-2.0",
   "description": "Floor plans for buildings, rooms and yards in the Backstage catalog",
   "main": "src/index.ts",

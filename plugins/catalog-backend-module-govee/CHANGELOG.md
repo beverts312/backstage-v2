@@ -1,5 +1,13 @@
 # @beverts312/backstage-plugin-catalog-backend-module-govee
 
+## 0.2.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-govee-common@0.2.0
+  - @beverts312/backstage-plugin-govee-node@0.2.0
+
 ## 0.1.1
 
 ### Patch Changes

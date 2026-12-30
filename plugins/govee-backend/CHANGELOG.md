@@ -1,5 +1,14 @@
 # @beverts312/backstage-plugin-govee-backend
 
+## 0.2.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-govee-common@0.2.0
+  - @beverts312/backstage-plugin-govee-node@0.2.0
+  - @beverts312/backstage-plugin-lights-common@0.3.0
+
 ## 0.1.1
 
 ### Patch Changes

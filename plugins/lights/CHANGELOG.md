@@ -1,5 +1,22 @@
 # @beverts312/backstage-plugin-lights
 
+## 0.3.0
+
+### Minor Changes
+
+- [#492](https://github.com/beverts312/backstage-v2/pull/492) [`3937442`](https://github.com/beverts312/backstage-v2/commit/39374428b8adf3b051bfa499f114019bc3c83e45) Thanks [@beverts312](https://github.com/beverts312)! - The devices page can group devices by room, type or brand, and filter them by name, room, brand,
+  type and state.
+
+  **Breaking:** `LightsSectionBlueprint` is replaced by `DevicesBlueprint`, which takes a hook with
+  the devices instead of a component. The extensions of the plugins are now called `devices:hue`
+  instead of `lights-section:hue`, and so on. Update all of these plugins together.
+
+### Patch Changes
+
+- Updated dependencies [[`3937442`](https://github.com/beverts312/backstage-v2/commit/39374428b8adf3b051bfa499f114019bc3c83e45)]:
+  - @beverts312/backstage-plugin-lights-react@0.3.0
+  - @beverts312/backstage-plugin-places-common@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes

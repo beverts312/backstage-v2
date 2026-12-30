@@ -1,5 +1,13 @@
 # @beverts312/backstage-plugin-nest-backend
 
+## 0.3.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-nest-common@0.3.0
+  - @beverts312/backstage-plugin-nest-node@0.3.0
+
 ## 0.2.0
 
 ### Patch Changes

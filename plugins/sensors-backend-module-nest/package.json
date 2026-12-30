@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-sensors-backend-module-nest",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "Apache-2.0",
   "description": "Shows what Nest thermostats measure in the sensors plugin",
   "main": "src/index.ts",
