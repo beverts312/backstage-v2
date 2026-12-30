@@ -4,7 +4,7 @@ on:
   pull_request:
     # The plugin, the workspace packages it needs and its fixtures. Keep this
     # up to date when it gets another workspace dependency.
-    paths: &paths
+    paths:
       - 'plugins/security/**'
       - 'plugins/security-*/**'
       - 'plugins/search-backend-module-security/**'
@@ -17,9 +17,6 @@ on:
       - '.github/workflows/e2e-security.yml'
       - '.github/workflows/e2e.yml'
       - '!**/*.md'
-  push:
-    branches: [main]
-    paths: *paths
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
