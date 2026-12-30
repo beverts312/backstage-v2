@@ -63,16 +63,29 @@ export class RunStore {
 
   async get(id: string): Promise<Run | undefined> {
     const row = await this.knex(TABLE).where({ id }).first();
-    return (
-      row && {
-        id: row.id,
-        assetRef: row.asset_ref,
-        workflow: row.workflow,
-        namespace: row.namespace,
-        temporalId: row.temporal_id,
-        startedBy: row.started_by,
-        startedAt: new Date(row.started_at),
-      }
-    );
+    return row && toRun(row);
   }
+
+  /** The newest first. */
+  async list(limit: number): Promise<Run[]> {
+    const rows = await this.knex(TABLE)
+      .orderBy([
+        { column: 'started_at', order: 'desc' },
+        { column: 'id', order: 'asc' },
+      ])
+      .limit(limit);
+    return rows.map(toRun);
+  }
+}
+
+function toRun(row: any): Run {
+  return {
+    id: row.id,
+    assetRef: row.asset_ref,
+    workflow: row.workflow,
+    namespace: row.namespace,
+    temporalId: row.temporal_id,
+    startedBy: row.started_by,
+    startedAt: new Date(row.started_at),
+  };
 }

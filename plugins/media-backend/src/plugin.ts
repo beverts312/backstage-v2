@@ -25,9 +25,11 @@ import { EntityBucket } from './EntityBucket';
 import { MediaImporter } from './import/MediaImporter';
 import { createImportRouter } from './import/router';
 import { createRouter } from './router';
+import { createStorageRouter } from './storageRouter';
 import { readWorkflows } from './workflows/config';
 import { MediaWorkflows } from './workflows/MediaWorkflows';
 import { createWorkflowRouter } from './workflows/router';
+import { createRunListRouter } from './workflows/runListRouter';
 import { RunResults } from './workflows/RunResults';
 import { createRunRouter } from './workflows/runRouter';
 import { RunStore } from './workflows/RunStore';
@@ -121,6 +123,17 @@ export const mediaPlugin = createBackendPlugin({
             ...{ runner, userInfo, workflows },
           }),
         );
+        httpRouter.use(
+          createRunListRouter({
+            catalog,
+            httpAuth,
+            logger,
+            permissions,
+            runner,
+            workflows,
+          }),
+        );
+        httpRouter.use(createStorageRouter({ defaults, httpAuth }));
         if (runner) {
           httpRouter.use(
             createRunRouter({
@@ -147,6 +160,8 @@ export const mediaPlugin = createBackendPlugin({
               stores,
             }),
             permissions,
+            userInfo,
+            workflows: runner ? workflows : [],
           }),
         );
         // The cookie lets <video>, <audio> and <img> load files.

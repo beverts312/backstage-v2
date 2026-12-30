@@ -1,6 +1,7 @@
 import {
   ApiBlueprint,
   PageBlueprint,
+  SubPageBlueprint,
   createFrontendPlugin,
   discoveryApiRef,
   fetchApiRef,
@@ -15,7 +16,11 @@ import {
 import { ObjectActionBlueprint } from '@beverts312/backstage-plugin-storage-react';
 import { RiFilmLine } from '@remixicon/react';
 import { MediaClient, mediaApiRef } from './api';
-import { rootRouteRef } from './routes';
+import {
+  rootRouteRef,
+  temporalRunRouteRef,
+  workflowRunsRouteRef,
+} from './routes';
 
 /** Loads files from the media backend. */
 export const mediaApi = ApiBlueprint.make({
@@ -27,14 +32,45 @@ export const mediaApi = ApiBlueprint.make({
     }),
 });
 
-/** Every media asset, as cards with thumbnails. */
+/** Has a tab for each of the sub-pages. */
 export const mediaPage = PageBlueprint.make({
   params: {
     path: '/media',
     title: 'Media',
     icon: <RiFilmLine size={20} />,
     routeRef: rootRouteRef,
+  },
+});
+
+/** Every media asset, as cards with thumbnails. The first tab, so `/media` leads here. */
+export const assetsTab = SubPageBlueprint.make({
+  name: 'assets',
+  params: {
+    path: 'assets',
+    title: 'Assets',
     loader: () => import('./components/MediaPage').then(m => <m.MediaPage />),
+  },
+});
+
+/** The buckets for media. */
+export const storageTab = SubPageBlueprint.make({
+  name: 'storage',
+  params: {
+    path: 'storage',
+    title: 'Storage locations',
+    loader: () => import('./components/StorageTab').then(m => <m.StorageTab />),
+  },
+});
+
+/** The latest runs of workflows for assets. */
+export const workflowRunsTab = SubPageBlueprint.make({
+  name: 'workflow-runs',
+  params: {
+    path: 'workflow-runs',
+    title: 'Workflow runs',
+    routeRef: workflowRunsRouteRef,
+    loader: () =>
+      import('./components/WorkflowRunsTab').then(m => <m.WorkflowRunsTab />),
   },
 });
 
@@ -118,6 +154,9 @@ export const mediaPlugin = createFrontendPlugin({
   extensions: [
     mediaApi,
     mediaPage,
+    assetsTab,
+    storageTab,
+    workflowRunsTab,
     playerCard,
     detailsCard,
     metadataCard,
@@ -125,5 +164,6 @@ export const mediaPlugin = createFrontendPlugin({
     workflowsCard,
     importAction,
   ],
-  routes: { root: rootRouteRef },
+  routes: { root: rootRouteRef, workflowRuns: workflowRunsRouteRef },
+  externalRoutes: { temporalRun: temporalRunRouteRef },
 });

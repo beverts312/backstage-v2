@@ -16,8 +16,10 @@ import {
   MediaImportInfo,
   MediaImportRequest,
   MediaImportResult,
+  MediaStorageInfo,
   MediaWorkflowInfo,
   MediaWorkflowList,
+  MediaWorkflowRunList,
 } from '@beverts312/backstage-plugin-media-common';
 
 /** Which asset, in the default namespace if there is none. @public */
@@ -65,6 +67,10 @@ export interface MediaApi {
   getWorkflows(asset: MediaAssetName): Promise<MediaWorkflowList>;
   /** Starts one. Fails with status 409 if it is running for the asset already. */
   startWorkflow(asset: MediaAssetName, id: string): Promise<MediaWorkflowInfo>;
+  /** The latest runs of workflows, for all assets that the user may edit. */
+  getWorkflowRuns(): Promise<MediaWorkflowRunList>;
+  /** The buckets that Backstage puts files of assets in. */
+  getStorageInfo(): Promise<MediaStorageInfo>;
 }
 
 /** @public */
@@ -160,6 +166,14 @@ export class MediaClient implements MediaApi {
       { method: 'POST' },
       `/${encodeURIComponent(id)}`,
     );
+  }
+
+  getWorkflowRuns() {
+    return this.fetchJson<MediaWorkflowRunList>('workflow-runs');
+  }
+
+  getStorageInfo() {
+    return this.fetchJson<MediaStorageInfo>('storage');
   }
 
   private fetchAsset<T>(

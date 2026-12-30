@@ -18,7 +18,11 @@ const entity = {
 const objects = ['day 1/a_one.mov', 'day 1/b_two.mov', 'day 1/c.jpg'].map(
   key => ({ key, size: 5, updated: '2026-12-01T00:00:00Z' }),
 );
-const mediaApi = { getImportInfo: jest.fn(), importAsset: jest.fn() };
+const mediaApi = {
+  getImportInfo: jest.fn(),
+  importAsset: jest.fn(),
+  startWorkflow: jest.fn(),
+};
 const catalogApi = { getEntities: jest.fn(), getEntitiesByRefs: jest.fn() };
 const onClose = jest.fn();
 const onDone = jest.fn();
@@ -117,6 +121,52 @@ describe('ImportAssetsDialog', () => {
     expect(await screen.findByText('Imported 3 files')).toBeVisible();
     expect(paths()).toEqual([...objects, objects[0]].map(({ key }) => key));
   });
+
+  it('runs workflows on each new asset once, also when some are tried again', async () => {
+    mediaApi.getImportInfo.mockResolvedValue({
+      ...{ isPublic: false, target: 'x' },
+      workflows: [
+        {
+          id: 'metadata',
+          title: 'Extract metadata',
+          types: ['image', 'video'],
+        },
+        { id: 'proxy', title: 'Generate proxy', types: ['video'] },
+      ],
+    });
+    mediaApi.importAsset.mockRejectedValueOnce(new Error('No space'));
+    mediaApi.startWorkflow.mockRejectedValueOnce(new Error('Not now'));
+    await render();
+    await userEvent.click(
+      await screen.findByRole('checkbox', { name: /Extract metadata/ }),
+    );
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: /Proxy.*For 2 of 3 files/i }),
+    );
+    await submit();
+    expect(
+      await screen.findByText('Started 2 workflow runs', {}, { timeout: 5000 }),
+    ).toBeVisible();
+    expect(
+      screen.getByText('Extract metadata on b-two: Not now'),
+    ).toBeVisible();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Try the rest again' }),
+    );
+    await submit();
+    expect(
+      await screen.findByText('Started 4 workflow runs', {}, { timeout: 5000 }),
+    ).toBeVisible();
+    expect(
+      mediaApi.startWorkflow.mock.calls.map(([{ name }, id]) => [name, id]),
+    ).toEqual([
+      ['b-two', 'metadata'],
+      ['b-two', 'proxy'],
+      ['c', 'metadata'],
+      ['a-one', 'metadata'],
+      ['a-one', 'proxy'],
+    ]);
+  }, 20_000);
 
   it('can be stopped', async () => {
     let finish = (_: object) => {};

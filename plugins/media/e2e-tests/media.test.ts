@@ -120,6 +120,51 @@ test.describe('media', () => {
     await expect(player(page, 'audio')).toBeVisible();
   });
 
+  test('selects several assets, to run a workflow on them', async ({
+    page,
+  }) => {
+    await signInTo(page, 'Bob Reader', '/media');
+    // The box itself is hidden, and its label takes the click.
+    for (const name of ['Fractal zoom', 'Chimes']) {
+      await card(page, name).locator('label').click();
+    }
+    await expect(page.getByText('2 selected')).toBeVisible();
+    await expect(page).toHaveURL(/\/media\/assets/);
+    await page.getByRole('button', { name: 'Run workflow' }).click();
+    // Bob may see these, but not edit them.
+    await expect(
+      page.getByRole('dialog').getByText(/There are no workflows that you can/),
+    ).toBeVisible();
+  });
+
+  test('has tabs for storage locations and workflow runs', async ({ page }) => {
+    // What was shared before there were tabs still works.
+    await signInTo(page, 'Bob Reader', '/media?filters[text]=chimes');
+    await expect(page).toHaveURL(/\/media\/assets\?.*chimes/);
+    await expect(cards(page)).toHaveCount(1);
+
+    await page.getByRole('tab', { name: 'Storage locations' }).click();
+    await expect(page).toHaveURL(/\/media\/storage$/);
+    const defaults = page.getByRole('grid', { name: 'Default buckets' });
+    await expect(
+      defaults.getByRole('row', { name: /storefront-media/ }),
+    ).toContainText('Imported assets, Thumbnails, Proxies');
+    const others = page.getByRole('grid', { name: 'Other media buckets' });
+    await expect(
+      others.getByRole('link', { name: 'prod-assets' }),
+    ).toBeVisible();
+    await expect(others.getByText('storefront-media')).toHaveCount(0);
+
+    await page.getByRole('tab', { name: 'Workflow runs' }).click();
+    await expect(page).toHaveURL(/\/media\/workflow-runs$/);
+    // There can be some, from trying it out on the same backend.
+    await expect(
+      page
+        .getByText(/^There are no runs/)
+        .or(page.getByRole('grid', { name: 'Workflow runs' })),
+    ).toBeVisible();
+  });
+
   test('plays and seeks a video in a folder', async ({ page }) => {
     await signInTo(page, 'Bob Reader', assetPath('fractal-zoom'));
     const video = player(page, 'video');

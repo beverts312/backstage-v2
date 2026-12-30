@@ -22,14 +22,50 @@ or folder to an asset that plays, with the permissions that a bucket needs.
 
 ## Browse
 
-`/media` shows the assets that you may see, as cards with their thumbnail, or an icon
+`/media` has a tab for each of these:
+
+| Extension                      | Path                   | Shows                                                                                                       |
+| ------------------------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `sub-page:media/assets`        | `/media/assets`        | The assets. `/media` leads here, and keeps the filters in the URL.                                          |
+| `sub-page:media/storage`       | `/media/storage`       | The [default buckets](../media-node/README.md#default-buckets), and [others for media](#storage-locations). |
+| `sub-page:media/workflow-runs` | `/media/workflow-runs` | The latest runs of [workflows](../media-backend/README.md#workflows), for the assets that you may edit.     |
+
+To turn one off, set it to `false` in `app.extensions`.
+
+### Assets
+
+The first tab shows the assets that you may see, as cards with their thumbnail, or an icon
 without one. The search looks in the name, title, description, tags, camera, lens and codecs.
 With [metadata](../media-backend/README.md#workflows), there are filters for the camera,
 resolution, orientation and codec. All of it is in the URL, so that you can share a link to
-what you see. The extension is `page:media`.
+what you see. The extension of the whole page is `page:media`.
 
 Sorting by title goes by `metadata.title`, and by age by `spec.capturedAt`. Assets
 without the field come last.
+
+To run a [workflow](../media-backend/README.md#workflows) on several assets, tick them and choose
+**Run workflow**. Each asset gets a run of its own. It shows for how many of them each workflow
+is, and leaves out the others and those that it is running for already. The selection stays when
+you go to another page or change the filters.
+
+### Storage locations
+
+Besides the default buckets, it lists the buckets in the catalog that are a
+[media store](../media-node/README.md#buckets-in-the-catalog) or have this annotation, if you may
+see them:
+
+```yaml
+metadata:
+  annotations:
+    media.beverts312.io/related: 'true'
+```
+
+It is only for this list: it gives nobody access, and doesn't make the bucket a store.
+
+### Workflow runs
+
+Each run has its asset, how it went and who started it. With the
+[temporal](../temporal/README.md) plugin, those who may see workflow runs there get a link to it.
 
 ## Cards on the asset's page
 
@@ -68,7 +104,9 @@ in a few seconds.
 With the [storage](../storage/README.md) plugin, videos, audio files and images in the tab
 **Objects** of a bucket have a button **Import**. It asks for the title, owner and who can view
 it, and makes an asset. To import many, select them and choose **Import selected**: they get
-titles from their file names, and share the rest. The extension is `storage-object-action:media/import`, for those with
+titles from their file names, and share the rest. Both can also run the workflows `proxy`,
+`thumbnail` and `metadata` on the new assets, for those who may; none is ticked at first. They start
+from the browser once the catalog has the asset, also if the dialog is closed. The extension is `storage-object-action:media/import`, for those with
 the permission `media.asset.import`. The backend needs
 [`media.defaults.entityBucket`](../media-backend/README.md#importing-files).
 

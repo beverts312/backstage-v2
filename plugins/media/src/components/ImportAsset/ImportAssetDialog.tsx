@@ -20,6 +20,11 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { mediaApiRef } from '../../api';
 import { messageOf, waitUntil } from '../EditAsset/useSave';
 import { fileNameOf, ImportForm, titleOf, useImportInfo } from './ImportForm';
+import {
+  isForFile,
+  useNewAssetWorkflows,
+  WorkflowsStarted,
+} from './ImportWorkflows';
 
 type State =
   | { status: 'idle' | 'saving' }
@@ -72,6 +77,8 @@ export function ImportAssetDialog(props: ObjectActionDialogProps) {
   const catalogApi = useApi(catalogApiRef);
   const formId = useId();
   const [state, setState] = useState<State>({ status: 'idle' });
+  const [workflowIds, setWorkflowIds] = useState<string[]>([]);
+  const { start, ...started } = useNewAssetWorkflows();
   const isGone = useRef(false);
   useEffect(() => {
     isGone.current = false;
@@ -98,6 +105,16 @@ export function ImportAssetDialog(props: ObjectActionDialogProps) {
       return;
     }
     setState({ status: 'waiting', result });
+    start([
+      {
+        asset: result.entityRef,
+        workflows: (importInfo.value?.info.workflows ?? []).filter(
+          workflow =>
+            workflowIds.includes(workflow.id) &&
+            isForFile(workflow, object.key),
+        ),
+      },
+    ]);
     const isThere = await waitUntil(
       async () => Boolean(await catalogApi.getEntityByRef(result.entityRef)),
       () => isGone.current,
@@ -115,13 +132,19 @@ export function ImportAssetDialog(props: ObjectActionDialogProps) {
       <DialogBody>
         <Flex direction="column" gap="4">
           {isDone ? (
-            <Imported state={state} />
+            <>
+              <Imported state={state} />
+              <WorkflowsStarted {...started} />
+            </>
           ) : (
             <ImportForm
               id={formId}
               importInfo={importInfo}
               title={titleOf(object.key)}
               shownTitle={fileName}
+              keys={[object.key]}
+              workflowIds={workflowIds}
+              onWorkflowIds={setWorkflowIds}
               onSubmit={submit}
             />
           )}

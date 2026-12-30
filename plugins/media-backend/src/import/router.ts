@@ -2,6 +2,7 @@ import {
   AuditorService,
   HttpAuthService,
   PermissionsService,
+  UserInfoService,
 } from '@backstage/backend-plugin-api';
 import {
   KubernetesValidatorFunctions,
@@ -13,6 +14,7 @@ import { CatalogService } from '@backstage/plugin-catalog-node';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import {
   mediaAssetImportPermission,
+  MediaImportInfo,
   parseMediaAssetChange,
 } from '@beverts312/backstage-plugin-media-common';
 import {
@@ -22,6 +24,7 @@ import {
 import express from 'express';
 import Router from 'express-promise-router';
 import { checkAdmins } from '../checkAdmins';
+import { isAllowed, MediaWorkflow } from '../workflows/config';
 import { MediaImporter } from './MediaImporter';
 
 /**
@@ -34,8 +37,12 @@ export function createImportRouter(options: {
   httpAuth: HttpAuthService;
   importer: MediaImporter;
   permissions: PermissionsService;
+  userInfo: UserInfoService;
+  /** Those that can run. Empty if there is no Temporal. */
+  workflows: MediaWorkflow[];
 }): express.Router {
   const { auditor, catalog, httpAuth, importer, permissions } = options;
+  const { userInfo, workflows } = options;
   const router = Router();
 
   async function authorize(req: express.Request) {
@@ -83,7 +90,19 @@ export function createImportRouter(options: {
   router.get('/imports', async (req, res) => {
     const credentials = await authorize(req);
     const bucket = await findBucket(req.query.bucket, credentials);
-    res.json(await importer.getInfo(bucket));
+    const info = await importer.getInfo(bucket);
+    const { ownershipEntityRefs } = await userInfo.getUserInfo(credentials);
+    const offered = workflows.flatMap(workflow => {
+      const { id, title, description, types } = workflow;
+      return types && isAllowed(workflow, ownershipEntityRefs)
+        ? [{ id, title, description, types }]
+        : [];
+    });
+    const body: MediaImportInfo = {
+      ...info,
+      ...(offered.length > 0 && { workflows: offered }),
+    };
+    res.json(body);
   });
 
   router.post('/imports', express.json(), async (req, res) => {

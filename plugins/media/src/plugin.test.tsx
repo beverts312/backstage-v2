@@ -5,6 +5,14 @@ describe('mediaPlugin', () => {
     expect(() => mediaPlugin.getExtension('page:media')).not.toThrow();
   });
 
+  it('has a tab for each part of the page', () => {
+    for (const name of ['assets', 'storage', 'workflow-runs'] as const) {
+      expect(() =>
+        mediaPlugin.getExtension(`sub-page:media/${name}`),
+      ).not.toThrow();
+    }
+  });
+
   it('has a card for each part', () => {
     expect(mediaPlugin.pluginId).toBe('media');
     for (const name of [

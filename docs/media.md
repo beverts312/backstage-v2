@@ -78,6 +78,20 @@ Once that is on `main` and the catalog has read it, the log says
   load.
 - If a bucket is in `media.stores` already, take it out there, and use the same name here.
 
+### See which buckets are for media
+
+`/media` has a tab **Storage locations**. It shows the [default buckets](#set-it-up), the
+buckets with `spec.media`, and every other bucket with this annotation on its entity:
+
+```yaml
+metadata:
+  annotations:
+    media.beverts312.io/related: 'true'
+```
+
+The annotation only lists the bucket there. It gives nobody access to it, and doesn't make it a
+store.
+
 ## Import a file from a bucket
 
 A storage admin can make an asset of any video, audio file or image in a bucket that is in
@@ -112,6 +126,10 @@ Backstage has to be able to write to it.
    have it.
 3. Check the title, owner and who can view it, and choose **Import**.
 
+Tick **Generate proxy**, **Generate thumbnail** or **Extract metadata** to run those
+[workflows](#workflows) on the new asset. They start once the catalog has it, so don't close or
+reload Backstage before the dialog says so. They are only there once workflows are set up.
+
 To import many files of a folder, select them and choose **Import selected**. Each becomes an
 asset of its own, with a title from its file name. The description, tags, system, owner and who
 can view them are the same for all. If some fail, the others are still imported, and you can
@@ -141,13 +159,19 @@ The page of an asset has a card **Workflows** for those who may edit it:
 | Generate thumbnail | Images and video        | Makes `thumbnail.jpg` (at most 640 pixels)                                                             |
 | Extract metadata   | Images, video and audio | Adds the size, length, codec, camera, location and so on to the YAML, for the page and to search by it |
 
-They start only when someone chooses **Run**. The files go to `assets/<name>/` in
+They start only when someone chooses **Run**, there, [on import](#import), or for
+several assets at once: tick them at `/media`, and choose **Run workflow**. Each asset gets a run of
+its own. The files go to `assets/<name>/` in
 `media.defaults.proxyBucket` and `thumbnailBucket`, and into the YAML of the asset. To run one
 again replaces only what it made before.
 
 > [!IMPORTANT]
 > Extract metadata adds where a photo or video was taken, if the file says so. Everyone who
 > can see the asset sees that. The copies don't have it, but the original does.
+
+The tab **Workflow runs** of `/media` has the latest runs for all assets that you may edit, also
+those that others started. A run is gone from there once Temporal forgets about it, or after
+30 days.
 
 - HEIC and AVIF work. Of DNG there is only metadata, and SVG has no workflows.
 - An asset has to be in the namespace `default`, and its YAML where Backstage can change it.

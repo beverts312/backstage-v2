@@ -1,4 +1,4 @@
-import { stringifyEntityRef } from '@backstage/catalog-model';
+import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { Content } from '@backstage/core-components';
 import {
   CatalogFilterLayout,
@@ -11,12 +11,21 @@ import {
   UserListPicker,
   useEntityList,
 } from '@backstage/plugin-catalog-react';
-import { Alert, Button, Flex, Select, Skeleton, Text } from '@backstage/ui';
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Flex,
+  Select,
+  Skeleton,
+  Text,
+} from '@backstage/ui';
 import { MEDIA_ASSET_KIND } from '@beverts312/backstage-plugin-media-common';
-import { ReactNode, useEffect, useState } from 'react';
+import { CSSProperties, ReactNode, useEffect, useState } from 'react';
 import { FIELD_FILTERS, FieldFilterName, MediaFilters } from '../filters';
 import { MediaAssetCard } from './MediaAssetCard';
 import { MediaSearch, MetadataPickers } from './MediaFilters';
+import { RunWorkflowDialog } from './RunWorkflowDialog';
 import { useMediaCookie } from './useMedia';
 
 const PAGE_SIZE = 24;
@@ -68,6 +77,18 @@ function OrderPicker() {
   );
 }
 
+/** In a corner of the picture, and readable on any. */
+const CHECKBOX_STYLE: CSSProperties = {
+  position: 'absolute',
+  top: 'var(--bui-space-2)',
+  left: 'var(--bui-space-2)',
+  zIndex: 1,
+  display: 'flex',
+  padding: 'var(--bui-space-1)',
+  borderRadius: 'var(--bui-radius-2)',
+  background: 'var(--bui-bg-app)',
+};
+
 /** As many columns as fit, and one on a phone. */
 function Grid(props: { busy?: boolean; children: ReactNode }) {
   return (
@@ -89,7 +110,110 @@ function Grid(props: { busy?: boolean; children: ReactNode }) {
   );
 }
 
+/** The chosen assets by their entity ref, also those on other pages of the list. */
+type Selection = ReadonlyMap<string, Entity>;
+
+/** Adds assets to a selection, or takes them out. */
+function withAssets(
+  selection: Selection,
+  assets: Entity[],
+  isSelected: boolean,
+): Selection {
+  const next = new Map(selection);
+  for (const asset of assets) {
+    const ref = stringifyEntityRef(asset);
+    if (isSelected) {
+      next.set(ref, asset);
+    } else {
+      next.delete(ref);
+    }
+  }
+  return next;
+}
+
+function SelectionBar(props: {
+  selection: Selection;
+  onSelect: (assets: Entity[], isSelected: boolean) => void;
+  onClear: () => void;
+  onRun: () => void;
+}) {
+  const { selection, onSelect, onClear, onRun } = props;
+  const { entities } = useEntityList<MediaFilters>();
+  const here = entities.filter(entity =>
+    selection.has(stringifyEntityRef(entity)),
+  ).length;
+  if (!entities.length && !selection.size) {
+    return null;
+  }
+  return (
+    <Flex
+      justify="between"
+      align="center"
+      gap="4"
+      style={{ flexWrap: 'wrap', minHeight: 32 }}
+    >
+      <Checkbox
+        isDisabled={!entities.length}
+        isSelected={here > 0 && here === entities.length}
+        isIndeterminate={here > 0 && here < entities.length}
+        onChange={isSelected => onSelect(entities, isSelected)}
+      >
+        Select all on this page
+      </Checkbox>
+      <Flex align="center" gap="2">
+        <Text role="status" color="secondary">
+          {selection.size > 0 && `${selection.size} selected`}
+        </Text>
+        {selection.size > 0 && (
+          <Button size="small" variant="tertiary" onPress={onClear}>
+            Clear selection
+          </Button>
+        )}
+        <Button
+          size="small"
+          variant="secondary"
+          isDisabled={!selection.size}
+          onPress={onRun}
+        >
+          Run workflow
+        </Button>
+      </Flex>
+    </Flex>
+  );
+}
+
+/** The list, and what can be done with several assets at once. */
 function Assets() {
+  const [selection, setSelection] = useState<Selection>(new Map());
+  /** Those in the dialog, which stay when the selection changes. */
+  const [toRun, setToRun] = useState<Entity[]>();
+  const select = (assets: Entity[], isSelected: boolean) =>
+    setSelection(now => withAssets(now, assets, isSelected));
+  return (
+    <Flex direction="column" gap="4">
+      <SelectionBar
+        selection={selection}
+        onSelect={select}
+        onClear={() => setSelection(new Map())}
+        onRun={() => setToRun([...selection.values()])}
+      />
+      <AssetList selection={selection} onSelect={select} />
+      {toRun && (
+        <RunWorkflowDialog
+          assets={toRun}
+          onStarted={started => select(started, false)}
+          onClose={() => setToRun(undefined)}
+        />
+      )}
+    </Flex>
+  );
+}
+
+function AssetList(props: {
+  selection: Selection;
+  onSelect: (assets: Entity[], isSelected: boolean) => void;
+}) {
+  const { selection, onSelect } = props;
   const {
     entities,
     error,
@@ -162,11 +286,24 @@ function Assets() {
       {entities.length > 0 && (
         <Grid busy={loading}>
           {entities.map(entity => (
-            <li key={stringifyEntityRef(entity)}>
+            <li
+              key={stringifyEntityRef(entity)}
+              style={{ position: 'relative' }}
+            >
               <MediaAssetCard
                 entity={entity}
                 canLoad={cookie.status === 'ready'}
               />
+              {/* Beside the card and not in it, as all of that is a link. */}
+              <div style={CHECKBOX_STYLE}>
+                <Checkbox
+                  aria-label={`Select ${
+                    entity.metadata.title ?? entity.metadata.name
+                  }`}
+                  isSelected={selection.has(stringifyEntityRef(entity))}
+                  onChange={isSelected => onSelect([entity], isSelected)}
+                />
+              </div>
             </li>
           ))}
         </Grid>

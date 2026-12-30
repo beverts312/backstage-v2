@@ -1,4 +1,14 @@
 import { MediaAssetDetails, MediaAssetSharing } from './edit';
+import { MediaAssetType } from './types';
+
+/** A workflow that can be run on an asset right after its import. @public */
+export interface MediaImportWorkflow {
+  id: string;
+  title: string;
+  description?: string;
+  /** The types of assets that it can work with. */
+  types: MediaAssetType[];
+}
 
 /** What to know before a file of a bucket is imported. @public */
 export interface MediaImportInfo {
@@ -9,6 +19,8 @@ export interface MediaImportInfo {
   isPublic: boolean;
   /** Where the YAML of the asset goes, for people. */
   target: string;
+  /** What the user can run on new assets. Undefined if there is nothing. */
+  workflows?: MediaImportWorkflow[];
 }
 
 /** Makes an asset of a file in a bucket. The file stays where it is. @public */

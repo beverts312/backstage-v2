@@ -59,6 +59,8 @@ const component: Entity = {
 };
 
 const mediaApi = {
+  getWorkflows: jest.fn(),
+  startWorkflow: jest.fn(),
   getFileUrls: async (entity: Entity, count: number) =>
     Array.from({ length: count }, (_, i) => ({
       url: `/${entity.metadata.name}/${i}`,
@@ -118,7 +120,8 @@ describe('MediaPage', () => {
     expect(grid().querySelectorAll('img')).toHaveLength(1);
     expect(image).toHaveAttribute('src', '/beach/1');
     expect(image).toHaveAttribute('loading', 'lazy');
-    const icons = () => grid().querySelectorAll('svg').length;
+    // Those of the cards, and not the ones in checkboxes.
+    const icons = () => grid().querySelectorAll('svg[width="48"]').length;
     expect(icons()).toBe(1);
     fireEvent.error(image);
     expect(grid().querySelector('img')).not.toBeInTheDocument();
@@ -203,6 +206,157 @@ describe('MediaPage', () => {
     expect(next).toBeDisabled();
     await new Promise(resolve => setTimeout(resolve, 800));
     expect(titles()[0]).toBe('Clip 24');
+  }, 15_000);
+
+  describe('running a workflow on several assets', () => {
+    const proxy = { id: 'proxy', title: 'Generate proxy' };
+    const metadata = { id: 'metadata', title: 'Extract metadata' };
+    const active = {
+      ...metadata,
+      run: { state: 'running', startedAt: '2026-07-04T06:12:00Z' },
+    };
+    const started = () =>
+      mediaApi.startWorkflow.mock.calls.map(([{ name }, id]) => [name, id]);
+    const click = async (role: string, name: string | RegExp) =>
+      userEvent.click(await screen.findByRole(role, { name }));
+
+    beforeEach(() => {
+      jest.resetAllMocks();
+      mediaApi.startWorkflow.mockResolvedValue(proxy);
+    });
+
+    it('starts one for each that it can run on', async () => {
+      mediaApi.getWorkflows.mockImplementation(async ({ name }) => ({
+        workflows: {
+          beach: [proxy, metadata],
+          hills: [proxy, active],
+          song: [metadata],
+        }[name as string],
+      }));
+      await render([beach, song, asset('hills', 'Hills')]);
+      expect(
+        await screen.findByRole('button', { name: 'Run workflow' }),
+      ).toBeDisabled();
+      await click('checkbox', 'Select all on this page');
+      expect(screen.getByText('3 selected')).toBeInTheDocument();
+      await click('button', 'Run workflow');
+      expect(await screen.findByText('For 2 of 3 assets.')).toBeInTheDocument();
+      expect(
+        screen.getByText('For 2 of 3 assets. Already running for 1.'),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Run' })).toBeDisabled();
+      await click('radio', /Generate proxy/);
+      await click('button', 'Run on 2 assets');
+      expect(
+        await screen.findByText('Started Generate proxy for 2 assets'),
+      ).toBeInTheDocument();
+      expect(started()).toEqual([
+        ['beach', 'proxy'],
+        ['hills', 'proxy'],
+      ]);
+      // There is one in the header too.
+      await userEvent.click(
+        screen.getAllByRole('button', { name: 'Close' }).at(-1)!,
+      );
+      // The one that it wasn't for stays.
+      expect(await screen.findByText('1 selected')).toBeInTheDocument();
+      expect(
+        screen.getByRole('checkbox', { name: 'Select Song' }),
+      ).toBeChecked();
+    });
+
+    it('says which failed, and tries only those again', async () => {
+      mediaApi.getWorkflows.mockResolvedValue({ workflows: [proxy] });
+      mediaApi.startWorkflow.mockImplementationOnce(async () => {
+        throw new Error('Not now');
+      });
+      await render([beach, song]);
+      await click('checkbox', 'Select Beach');
+      await click('checkbox', 'Select Song');
+      await click('button', 'Run workflow');
+      await click('radio', /Generate proxy/);
+      await click('button', 'Run on 2 assets');
+      expect(await screen.findByText('Beach: Not now')).toBeInTheDocument();
+      await click('button', 'Try the rest again');
+      expect(
+        await screen.findByText('Started Generate proxy for 2 assets'),
+      ).toBeInTheDocument();
+      expect(started().map(([name]) => name)).toEqual([
+        'beach',
+        'song',
+        'beach',
+      ]);
+    });
+
+    it('stops after the asset that it is starting it for', async () => {
+      mediaApi.getWorkflows.mockResolvedValue({ workflows: [proxy] });
+      let finish = () => {};
+      mediaApi.startWorkflow.mockImplementationOnce(
+        () =>
+          new Promise<void>(resolve => {
+            finish = resolve;
+          }),
+      );
+      await render([beach, song]);
+      await click('checkbox', 'Select all on this page');
+      await click('button', 'Run workflow');
+      await click('radio', /Generate proxy/);
+      await click('button', 'Run on 2 assets');
+      await click('button', 'Stop');
+      finish();
+      expect(
+        await screen.findByText('Stopped before 1 asset'),
+      ).toBeInTheDocument();
+      expect(started()).toHaveLength(1);
+    });
+
+    it.each([
+      [{ workflows: [] }, /^There are no workflows that you can run/],
+      [
+        { workflows: [proxy], isUnavailable: true },
+        /^Temporal can't be reached/,
+      ],
+    ])('cannot run any with %j', async (list, text) => {
+      mediaApi.getWorkflows.mockResolvedValue(list);
+      await render([beach]);
+      await click('checkbox', 'Select Beach');
+      await click('button', 'Run workflow');
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Run' })).toBeDisabled();
+    });
+
+    it('leaves out assets that it could not ask about', async () => {
+      mediaApi.getWorkflows.mockResolvedValue({ workflows: [proxy] });
+      mediaApi.getWorkflows.mockRejectedValueOnce(new Error('down'));
+      await render([beach, song]);
+      await click('checkbox', 'Select all on this page');
+      await click('button', 'Run workflow');
+      expect(
+        await screen.findByText('Could not find out what can run on 1 asset'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('For 1 of 2 assets.')).toBeInTheDocument();
+    });
+  });
+
+  it('keeps what is selected on other pages', async () => {
+    const many = Array.from({ length: 26 }, (_, i) =>
+      asset(`a${i}`, `Clip ${String(i).padStart(2, '0')}`),
+    );
+    await render(many);
+    const next = await screen.findByRole('button', { name: 'Next' });
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Select Clip 03' }),
+    );
+    await waitFor(() => expect(next).toBeEnabled(), { timeout: 3000 });
+    await userEvent.click(next);
+    await userEvent.click(
+      await screen.findByRole('checkbox', { name: 'Select Clip 25' }),
+    );
+    expect(screen.getByText('2 selected')).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Clear selection' }),
+    );
+    expect(screen.queryByText('2 selected')).not.toBeInTheDocument();
   }, 15_000);
 
   it('offers to try again if the catalog fails', async () => {

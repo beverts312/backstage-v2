@@ -17,6 +17,12 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { mediaApiRef } from '../../api';
 import { messageOf, waitUntil } from '../EditAsset/useSave';
 import { fileNameOf, ImportForm, titleOf, useImportInfo } from './ImportForm';
+import {
+  isForFile,
+  NewAsset,
+  useNewAssetWorkflows,
+  WorkflowsStarted,
+} from './ImportWorkflows';
 
 /** The longest title that an asset can have. */
 const MAX_TITLE = 500;
@@ -109,6 +115,8 @@ export function ImportAssetsDialog(props: BulkObjectActionDialogProps) {
   const formId = useId();
   const importInfo = useImportInfo(entity);
   const [status, setStatus] = useState<'form' | 'running' | 'finished'>('form');
+  const [workflowIds, setWorkflowIds] = useState<string[]>([]);
+  const { start, ...started } = useNewAssetWorkflows();
   const [isStopping, setIsStopping] = useState(false);
   /** Entity refs of the new assets, by the key of their file. */
   const [imported, setImported] = useState<ReadonlyMap<string, string>>(
@@ -140,6 +148,10 @@ export function ImportAssetsDialog(props: BulkObjectActionDialogProps) {
     setCatalogStatus('waiting');
     const done = new Map(imported);
     const problems = new Map<string, string>();
+    const chosen = (importInfo.value?.info.workflows ?? []).filter(({ id }) =>
+      workflowIds.includes(id),
+    );
+    const added: NewAsset[] = [];
     setFailed(problems);
     // One by one, so that many files are no burden for the backend.
     for (const { key } of rest) {
@@ -154,6 +166,10 @@ export function ImportAssetsDialog(props: BulkObjectActionDialogProps) {
           sharing: sharing!,
         });
         done.set(key, entityRef);
+        added.push({
+          asset: entityRef,
+          workflows: chosen.filter(workflow => isForFile(workflow, key)),
+        });
       } catch (e) {
         problems.set(key, messageOf(e as Error));
       }
@@ -162,6 +178,7 @@ export function ImportAssetsDialog(props: BulkObjectActionDialogProps) {
         setFailed(new Map(problems));
       }
     }
+    start(added);
     if (isGone.current) {
       return;
     }
@@ -218,7 +235,14 @@ export function ImportAssetsDialog(props: BulkObjectActionDialogProps) {
                 </ul>
               </>
             )}
-            <ImportForm id={formId} importInfo={importInfo} onSubmit={submit} />
+            <ImportForm
+              id={formId}
+              importInfo={importInfo}
+              keys={rest.map(({ key }) => key)}
+              workflowIds={workflowIds}
+              onWorkflowIds={setWorkflowIds}
+              onSubmit={submit}
+            />
           </Flex>
         </div>
         {isRunning && (
@@ -231,12 +255,15 @@ export function ImportAssetsDialog(props: BulkObjectActionDialogProps) {
           </Text>
         )}
         {status === 'finished' && (
-          <Outcome
-            imported={[...imported.values()]}
-            failed={[...failed].map(([key, message]) => ({ key, message }))}
-            skipped={rest.length - failed.size}
-            catalogStatus={catalogStatus}
-          />
+          <Flex direction="column" gap="3">
+            <Outcome
+              imported={[...imported.values()]}
+              failed={[...failed].map(([key, message]) => ({ key, message }))}
+              skipped={rest.length - failed.size}
+              catalogStatus={catalogStatus}
+            />
+            <WorkflowsStarted {...started} />
+          </Flex>
         )}
       </DialogBody>
       <DialogFooter>

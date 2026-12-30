@@ -5,7 +5,8 @@ The `MediaAsset` catalog kind, for audio, video and images, and helpers to read 
 ## Exports
 
 - **Constants** (`constants.ts`): `MEDIA_PLUGIN_ID`, `MEDIA_ASSET_API_VERSION`,
-  `MEDIA_ASSET_KIND`, `MEDIA_ASSET_TYPES`, `MEDIA_FILE_ROLES` and `MEDIA_ACCESS_ROLES`.
+  `MEDIA_ASSET_KIND`, `MEDIA_ASSET_TYPES`, `MEDIA_FILE_ROLES`,
+  `MEDIA_ACCESS_ROLES` and `MEDIA_RELATED_ANNOTATION`, which lists a bucket with those for media.
 - **Types** (`types.ts`): `MediaAssetEntity`, and the parsed `MediaAssetSpec`,
   `MediaFile` and `MediaAccess`.
 - **Permissions** (`permissions.ts`): `media.asset.update` and

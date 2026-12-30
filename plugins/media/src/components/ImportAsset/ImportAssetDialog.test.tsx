@@ -4,7 +4,7 @@ import {
   TestApiProvider,
 } from '@backstage/frontend-test-utils';
 import { catalogApiRef, entityRouteRef } from '@backstage/plugin-catalog-react';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mediaApiRef } from '../../api';
 import { ImportAssetDialog } from './ImportAssetDialog';
@@ -24,8 +24,24 @@ const RESULT = {
   entityRef: 'mediaasset:default/beach-at-dawn',
   source: 'resource:default/library: assets/beach-at-dawn/asset.yaml',
 };
-const mediaApi = { getImportInfo: jest.fn(), importAsset: jest.fn() };
-const catalogApi = { getEntities: jest.fn(), getEntityByRef: jest.fn() };
+const WORKFLOWS = [
+  { id: 'proxy', title: 'Generate proxy', types: ['image', 'video'] },
+  {
+    id: 'metadata',
+    title: 'Extract metadata',
+    types: ['image', 'video', 'audio'],
+  },
+];
+const mediaApi = {
+  getImportInfo: jest.fn(),
+  importAsset: jest.fn(),
+  startWorkflow: jest.fn(),
+};
+const catalogApi = {
+  getEntities: jest.fn(),
+  getEntityByRef: jest.fn(),
+  getEntitiesByRefs: jest.fn(),
+};
 const onClose = jest.fn();
 
 beforeEach(() => {
@@ -41,7 +57,7 @@ beforeEach(() => {
   catalogApi.getEntityByRef.mockResolvedValue(jane);
 });
 
-const render = () =>
+const render = (key = 'day 1/beach_at-dawn.mov') =>
   renderInTestApp(
     <TestApiProvider
       apis={[
@@ -61,7 +77,7 @@ const render = () =>
       <ImportAssetDialog
         entity={entity}
         object={{
-          key: 'day 1/beach_at-dawn.mov',
+          key,
           size: 5,
           updated: '2026-12-01T00:00:00Z',
         }}
@@ -94,6 +110,64 @@ describe('ImportAssetDialog', () => {
         { timeout: 4000 },
       ),
     ).toHaveAttribute('href', '/catalog/default/mediaasset/beach-at-dawn');
+  });
+
+  it('runs only the chosen workflows, once the catalog has the asset', async () => {
+    mediaApi.getImportInfo.mockResolvedValue({
+      ...{ isPublic: false, target: 'x', workflows: WORKFLOWS },
+    });
+    catalogApi.getEntitiesByRefs.mockResolvedValueOnce({ items: [undefined] });
+    catalogApi.getEntitiesByRefs.mockResolvedValue({ items: [jane] });
+    await render();
+    const proxy = await screen.findByRole('checkbox', {
+      name: /Generate proxy/,
+    });
+    expect(proxy).not.toBeChecked();
+    await userEvent.click(proxy);
+    await userEvent.click(screen.getByRole('button', { name: 'Import' }));
+    expect(
+      await screen.findByText(/^1 workflow run will start once/),
+    ).toBeVisible();
+    expect(mediaApi.startWorkflow).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText('Started 1 workflow run', {}, { timeout: 6000 }),
+    ).toBeVisible();
+    expect(mediaApi.startWorkflow.mock.calls).toEqual([
+      [expect.objectContaining({ name: 'beach-at-dawn' }), 'proxy'],
+    ]);
+  }, 15_000);
+
+  it('starts them too if the dialog is closed before', async () => {
+    mediaApi.getImportInfo.mockResolvedValue({
+      ...{ isPublic: false, target: 'x', workflows: WORKFLOWS },
+    });
+    catalogApi.getEntitiesByRefs.mockResolvedValue({ items: [jane] });
+    const { unmount } = await render();
+    await userEvent.click(
+      await screen.findByRole('checkbox', { name: /Extract metadata/ }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Import' }));
+    await screen.findByText(/^1 workflow run will start once/);
+    unmount();
+    await waitFor(() => expect(mediaApi.startWorkflow).toHaveBeenCalled(), {
+      timeout: 4000,
+    });
+  });
+
+  it.each([
+    ['song.mp3', ['Extract metadata']],
+    ['logo.svg', []],
+  ])('only offers what can work with %s', async (key, titles) => {
+    mediaApi.getImportInfo.mockResolvedValue({
+      ...{ isPublic: false, target: 'x', workflows: WORKFLOWS },
+    });
+    await render(key);
+    await screen.findByRole('textbox', { name: 'Title' });
+    expect(
+      WORKFLOWS.map(({ title }) => title).filter(title =>
+        screen.queryByRole('checkbox', { name: new RegExp(title) }),
+      ),
+    ).toEqual(titles);
   });
 
   it('warns about a public bucket, and keeps the form if it fails', async () => {

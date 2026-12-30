@@ -6213,6 +6213,7 @@ __metadata:
     "@beverts312/backstage-plugin-s3-node": "workspace:^"
     "@beverts312/backstage-plugin-storage-common": "workspace:^"
     "@beverts312/backstage-plugin-storage-node": "workspace:^"
+    "@beverts312/backstage-plugin-temporal-common": "workspace:^"
     "@beverts312/backstage-plugin-temporal-node": "workspace:^"
     "@types/express": "npm:^4.17.6"
     "@types/range-parser": "npm:^1.2.7"
@@ -6264,6 +6265,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-media@workspace:plugins/media"
   dependencies:
+    "@backstage/catalog-client": "npm:^1.16.4"
     "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/cli": "npm:^0.36.8"
     "@backstage/core-components": "npm:^0.18.16"

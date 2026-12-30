@@ -56,6 +56,9 @@ const bucket = (name: string, spec: object = {}): Entity => ({
 /** As much of Temporal as is used. */
 class FakeTemporal {
   readonly runs = new Map<string, any>();
+  /** Those that a list has, which can be behind. */
+  listed: any[] = [];
+  readonly queries: string[] = [];
   isDown = false;
 
   getClient = async () => {
@@ -73,7 +76,15 @@ class FakeTemporal {
           this.runs.set(id, {
             ...{ type, options, memo: options.memo, historyLength: 2 },
             ...{ status: { name: 'RUNNING' }, startTime: new Date(0) },
+            ...{ workflowId: id, runId: `temporal-${options.memo.run}` },
           });
+        },
+        list: ({ query }: { query: string }) => {
+          this.queries.push(query);
+          const { listed } = this;
+          return (async function* all() {
+            yield* listed;
+          })();
         },
         getHandle: (id: string) => ({
           describe: async () => {
@@ -111,16 +122,22 @@ async function start(
     namespace?: string;
     buckets?: Entity[];
     location?: string;
+    /** Names of permissions that nobody has. */
+    denied?: string[];
+    hasTemporal?: boolean;
   } = {},
 ) {
   const { canEdit = true, namespace = 'default' } = options;
+  const { denied = [], hasTemporal = true } = options;
   const data = {
     media: {
       buckets: { locations: ['/buckets/'] },
       defaults: { entityBucket: 'library' },
       ...options.media,
     },
-    temporal: { connections: [{ name: 'x', address: 'localhost:1' }] },
+    ...(hasTemporal && {
+      temporal: { connections: [{ name: 'x', address: 'localhost:1' }] },
+    }),
   };
   const config = new ConfigReader(data);
   const beach: Entity = {
@@ -170,8 +187,11 @@ async function start(
       }).factory,
       mockServices.permissions.mock({
         authorize: async (requests: any[]) =>
-          requests.map(() => ({
-            result: canEdit ? AuthorizeResult.ALLOW : AuthorizeResult.DENY,
+          requests.map(({ permission }) => ({
+            result:
+              canEdit && !denied.includes(permission.name)
+                ? AuthorizeResult.ALLOW
+                : AuthorizeResult.DENY,
           })) as any,
       }).factory,
       mockServices.auditor.mock({
@@ -223,6 +243,10 @@ async function start(
     request(backend.server).get(base).set('Authorization', user);
   const run = (id: string) =>
     request(backend.server).post(`${base}/${id}`).set('Authorization', user);
+  const get = (path: string) =>
+    request(backend.server)
+      .get(`/api/media/${path}`)
+      .set('Authorization', user);
   /** As a worker, for the last run. */
   const worker = (
     method: 'get' | 'put',
@@ -238,7 +262,7 @@ async function start(
       .send(Buffer.from(body));
   return {
     ...{ server: backend.server, audit, list, run, worker, upload },
-    ...{ temporal, text, put, user },
+    ...{ temporal, text, put, user, get, catalog },
   };
 }
 
@@ -347,6 +371,139 @@ describe('/workflows', () => {
     const { status, body } = await run('proxy');
     expect(status).toBe(400);
     expect(body.error.message).toContain('https://git.example/a.yaml');
+  });
+});
+
+describe('/workflow-runs', () => {
+  it('lists runs, with how they went', async () => {
+    const { get, run, temporal } = await start();
+    expect((await get('workflow-runs')).body).toEqual({ runs: [] });
+    expect(temporal.queries).toEqual([]);
+    await run('proxy');
+    const proxy = temporal.last;
+    await run('thumbnail');
+    const thumbnail = temporal.last;
+    Object.assign(proxy, {
+      status: { name: 'FAILED' },
+      closeTime: new Date(1000),
+      error: Object.assign(new Error('No picture'), { type: 'MediaProblem' }),
+    });
+    // The other is so new that the list doesn't have it.
+    temporal.listed = [proxy, { memo: {} }, { memo: { run: 'another' } }];
+    const { body } = await get('workflow-runs');
+    expect(body.runs).toHaveLength(2);
+    expect(body.runs).toEqual(
+      expect.arrayContaining([
+        {
+          id: proxy.runId,
+          asset: 'mediaasset:default/beach',
+          workflowTitle: 'Generate proxy',
+          startedBy: 'user:default/mock',
+          state: 'failed',
+          reason: 'No picture',
+          startedAt: new Date(0).toISOString(),
+          finishedAt: new Date(1000).toISOString(),
+          temporal: {
+            namespace: 'default',
+            workflowId: proxy.workflowId,
+            runId: proxy.runId,
+          },
+        },
+        expect.objectContaining({ id: thumbnail.runId, state: 'waiting' }),
+      ]),
+    );
+    expect(temporal.queries[0]).toMatch(
+      /^WorkflowId STARTS_WITH 'media-' AND StartTime >= '[\d-]+T[\d:.]+Z'$/,
+    );
+  });
+
+  it('never gives away the secret of a run', async () => {
+    const { get, run, temporal } = await start();
+    await run('proxy');
+    const secret = temporal.last.options.args[0].run;
+    temporal.last.runId = 'temporal-run';
+    const { text } = await get('workflow-runs');
+    expect(text).toContain('temporal-run');
+    expect(text).not.toContain(secret);
+  });
+
+  it('leaves out assets that the user may not edit or see', async () => {
+    const { catalog, get, run, temporal } = await start({
+      denied: ['temporal.workflow.read'],
+    });
+    await run('proxy');
+    const [found] = (await get('workflow-runs')).body.runs;
+    expect(found.asset).toBe('mediaasset:default/beach');
+    expect(found).not.toHaveProperty('temporal');
+    jest
+      .spyOn(catalog, 'getEntitiesByRefs')
+      .mockResolvedValue({ items: [undefined] });
+    expect((await get('workflow-runs')).body).toEqual({ runs: [] });
+    expect(temporal.runs.size).toBe(1);
+  });
+
+  it('leaves out runs for people who may only see the asset', async () => {
+    const denied: string[] = [];
+    const { get, run } = await start({ denied });
+    await run('proxy');
+    denied.push('media.asset.update');
+    expect((await get('workflow-runs')).body).toEqual({ runs: [] });
+  });
+
+  it('says so if Temporal is down, or not there', async () => {
+    const { get, run, temporal } = await start();
+    await run('proxy');
+    temporal.isDown = true;
+    expect((await get('workflow-runs')).body).toEqual({
+      runs: [],
+      isUnavailable: true,
+    });
+    const without = await start({ hasTemporal: false });
+    expect((await without.get('workflow-runs')).body).toEqual({
+      runs: [],
+      isOff: true,
+    });
+  });
+});
+
+describe('/imports', () => {
+  const info = `imports?bucket=${encodeURIComponent(RAW)}`;
+
+  it('offers the built-in workflows that the user may run', async () => {
+    const mine = { title: 'M', workflowType: 'mine', taskQueue: 'mine' };
+    const { get } = await start({
+      media: {
+        workflows: { mine, thumbnail: { allow: ['group:default/admins'] } },
+      },
+    });
+    expect((await get(info)).body.workflows).toEqual([
+      expect.objectContaining({ id: 'proxy', types: ['image', 'video'] }),
+      expect.objectContaining({
+        id: 'metadata',
+        types: ['image', 'video', 'audio'],
+      }),
+    ]);
+  });
+
+  it('offers none without Temporal', async () => {
+    const { get } = await start({ hasTemporal: false });
+    const { status, body } = await get(info);
+    expect(status).toBe(200);
+    expect(body).not.toHaveProperty('workflows');
+  });
+});
+
+describe('/storage', () => {
+  it('gives the default buckets to those who are signed in', async () => {
+    const { get, server } = await start({
+      media: { defaults: { entityBucket: 'library', proxyBucket: 'raw' } },
+    });
+    expect((await get('storage')).body).toEqual({
+      entityBucket: LIBRARY,
+      thumbnailBucket: LIBRARY,
+      proxyBucket: RAW,
+    });
+    expect((await request(server).get('/api/media/storage')).status).toBe(401);
   });
 });
 

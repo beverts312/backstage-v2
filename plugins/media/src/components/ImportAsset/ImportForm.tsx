@@ -7,6 +7,7 @@ import { mediaApiRef } from '../../api';
 import { AssetForm } from '../EditAsset/AssetForm';
 import { messageOf } from '../EditAsset/useSave';
 import { toValues } from '../EditAsset/values';
+import { WorkflowChoices } from './ImportWorkflows';
 
 export const fileNameOf = (key: string) => key.slice(key.lastIndexOf('/') + 1);
 
@@ -40,9 +41,15 @@ export function ImportForm(props: {
   title?: string;
   /** The name of the file. Without it, the form is for many and has no title. */
   shownTitle?: string;
+  /** The files to import. */
+  keys: string[];
+  /** The IDs of the workflows to run on the new assets. */
+  workflowIds: string[];
+  onWorkflowIds: (ids: string[]) => void;
   onSubmit: (change: MediaAssetChange) => void;
 }) {
   const { id, importInfo, title, shownTitle, onSubmit } = props;
+  const { keys, workflowIds, onWorkflowIds } = props;
   const { value, error } = importInfo;
   if (error) {
     return (
@@ -84,6 +91,12 @@ export function ImportForm(props: {
         shownTitle={shownTitle}
         canShare
         onSubmit={onSubmit}
+      />
+      <WorkflowChoices
+        workflows={info.workflows ?? []}
+        keys={keys}
+        value={workflowIds}
+        onChange={onWorkflowIds}
       />
       <Text
         variant="body-small"

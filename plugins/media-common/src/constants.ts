@@ -30,3 +30,11 @@ export const MEDIA_ACCESS_ROLES = ['reader', 'editor', 'admin'] as const;
 
 /** How a picture is held, as it is shown. @public */
 export const MEDIA_ORIENTATIONS = ['landscape', 'portrait', 'square'] as const;
+
+/**
+ * Set to `true` on the entity of a bucket, it lists the bucket with those that are for
+ * media. It gives nobody access, and doesn't make the bucket a media store.
+ *
+ * @public
+ */
+export const MEDIA_RELATED_ANNOTATION = 'media.beverts312.io/related';

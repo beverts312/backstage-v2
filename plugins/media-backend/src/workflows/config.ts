@@ -10,6 +10,7 @@ import {
   FilterPredicate,
   readOptionalFilterPredicateFromConfig,
 } from '@backstage/filter-predicates';
+import { MediaAssetType } from '@beverts312/backstage-plugin-media-common';
 
 /** A workflow that people can run on assets. */
 export interface MediaWorkflow {
@@ -25,6 +26,8 @@ export interface MediaWorkflow {
   filters: FilterPredicate[];
   /** Whether it is of no use if Backstage can't change the YAML of the asset. */
   needsYaml: boolean;
+  /** For those that are built in: the types of assets that they can work with. */
+  types?: MediaAssetType[];
 }
 
 const KEYS = [
@@ -39,7 +42,7 @@ const KEYS = [
 ];
 
 /** Those that the worker in `temporal/media-worker` can work with. */
-const hasSource = (...types: string[]): FilterPredicate => ({
+const hasSource = (types: MediaAssetType[]): FilterPredicate => ({
   $all: [
     { 'spec.type': { $in: types } },
     {
@@ -57,7 +60,7 @@ const hasSource = (...types: string[]): FilterPredicate => ({
 });
 
 type BuiltIn = Pick<MediaWorkflow, 'title' | 'description' | 'workflowType'> & {
-  filter: FilterPredicate;
+  types: MediaAssetType[];
 };
 
 const BUILT_IN: Record<string, BuiltIn> = {
@@ -65,19 +68,19 @@ const BUILT_IN: Record<string, BuiltIn> = {
     title: 'Generate proxy',
     description: 'Makes a smaller copy that browsers can show or play.',
     workflowType: 'generateProxyWorkflow',
-    filter: hasSource('image', 'video'),
+    types: ['image', 'video'],
   },
   thumbnail: {
     title: 'Generate thumbnail',
     description: 'Makes the small picture that lists of assets show.',
     workflowType: 'generateThumbnailWorkflow',
-    filter: hasSource('image', 'video'),
+    types: ['image', 'video'],
   },
   metadata: {
     title: 'Extract metadata',
     description: 'Reads the size, length, camera, location and so on.',
     workflowType: 'extractMetadataWorkflow',
-    filter: hasSource('image', 'video', 'audio'),
+    types: ['image', 'video', 'audio'],
   },
 };
 
@@ -154,11 +157,23 @@ export function readWorkflows(config: Config): MediaWorkflow[] {
         taskQueue: read('taskQueue', builtIn && 'media'),
         workflowType: read('workflowType', builtIn?.workflowType),
         allow: own && readAllow(own, path),
-        filters: [builtIn?.filter, filter].filter(f => f !== undefined),
+        filters: [builtIn && hasSource(builtIn.types), filter].filter(
+          f => f !== undefined,
+        ),
         needsYaml: Boolean(builtIn),
+        ...(builtIn && { types: builtIn.types }),
       },
     ];
   });
+}
+
+/** Whether someone who has these entity refs may run a workflow, if it is for the asset. */
+export function isAllowed(
+  { allow }: MediaWorkflow,
+  ownershipEntityRefs: string[],
+): boolean {
+  const claims = ownershipEntityRefs.map(ref => ref.toLowerCase());
+  return !allow || allow.some(ref => claims.includes(ref.toLowerCase()));
 }
 
 /** Whether a workflow is for this asset, and for someone who has these entity refs. */
@@ -167,10 +182,8 @@ export function isFor(
   entity: Entity,
   ownershipEntityRefs: string[],
 ): boolean {
-  const { allow, filters } = workflow;
-  const claims = ownershipEntityRefs.map(ref => ref.toLowerCase());
   return (
-    (!allow || allow.some(ref => claims.includes(ref.toLowerCase()))) &&
-    filters.every(filter => evaluateFilterPredicate(filter, entity))
+    isAllowed(workflow, ownershipEntityRefs) &&
+    workflow.filters.every(filter => evaluateFilterPredicate(filter, entity))
   );
 }

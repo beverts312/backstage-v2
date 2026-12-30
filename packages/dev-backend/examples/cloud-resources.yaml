@@ -213,6 +213,9 @@ kind: Resource
 metadata:
   name: prod-assets
   description: Static assets for the web app.
+  annotations:
+    # Lists it on the page of media assets.
+    media.beverts312.io/related: 'true'
 spec:
   type: bucket
   owner: 'group:default/platform'

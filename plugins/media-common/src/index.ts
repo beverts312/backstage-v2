@@ -12,6 +12,7 @@ export type {
   MediaImportInfo,
   MediaImportRequest,
   MediaImportResult,
+  MediaImportWorkflow,
 } from './import';
 export * from './permissions';
 export * from './types';
@@ -23,6 +24,7 @@ export type {
   MediaAssetEditInfo,
   MediaAssetSharing,
 } from './edit';
+export type { MediaStorageInfo } from './storage';
 export { MEDIA_WORKFLOW_PROBLEM } from './workflows';
 export type {
   MediaRunInfo,
@@ -31,4 +33,6 @@ export type {
   MediaWorkflowInput,
   MediaWorkflowList,
   MediaWorkflowRun,
+  MediaWorkflowRunEntry,
+  MediaWorkflowRunList,
 } from './workflows';

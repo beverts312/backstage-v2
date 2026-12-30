@@ -32,6 +32,33 @@ export interface MediaWorkflowList {
   isUnavailable?: boolean;
 }
 
+/** A run of a workflow for any asset, for a list of them. @public */
+export interface MediaWorkflowRunEntry extends MediaWorkflowRun {
+  /** Temporal's own ID of the run. */
+  id: string;
+  /** The entity ref of the asset. */
+  asset: string;
+  assetTitle?: string;
+  /** What the workflow is called, or its ID if it isn't in the config any more. */
+  workflowTitle: string;
+  /** The entity ref of the user. */
+  startedBy: string;
+  /** Where it is in Temporal, for those who may see workflow runs there. */
+  temporal?: { namespace: string; workflowId: string; runId: string };
+}
+
+/** The latest runs for assets that the user may edit. @public */
+export interface MediaWorkflowRunList {
+  /** The newest first. */
+  runs: MediaWorkflowRunEntry[];
+  /** Whether there are older ones that aren't here. */
+  hasMore?: boolean;
+  /** Whether Temporal can't be reached, so some or all are missing. */
+  isUnavailable?: boolean;
+  /** Whether Backstage has no Temporal, so there can't be any. */
+  isOff?: boolean;
+}
+
 /**
  * The only argument of each workflow. With `run`, its worker gets everything else from
  * `/api/media/runs/<run>`.

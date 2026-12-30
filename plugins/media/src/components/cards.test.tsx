@@ -65,6 +65,8 @@ const api: jest.Mocked<MediaApi> = {
   importAsset: jest.fn(),
   getWorkflows: jest.fn(),
   startWorkflow: jest.fn(),
+  getWorkflowRuns: jest.fn(),
+  getStorageInfo: jest.fn(),
 };
 
 const render = (Card: ComponentType, entity: Entity) =>

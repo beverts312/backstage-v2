@@ -210,7 +210,8 @@ out, but have to be complete otherwise. `sharing` also takes `media.asset.access
 ### Importing a file
 
 `GET /api/media/imports?bucket=<entity ref>` says whether the bucket is public and where the
-YAML would go, or why nothing can be imported. `POST /api/media/imports` makes an asset, and
+YAML would go, or why nothing can be imported. `workflows` has the built-in ones that the user can
+run on new assets. `POST /api/media/imports` makes an asset, and
 answers with its `entityRef` and the `source` of its YAML:
 
 ```json
@@ -231,6 +232,17 @@ second `beach-at-dawn` is `beach-at-dawn-2`. An asset of a file in a public buck
 `GET /api/media/workflows/<namespace>/<name>` gives those that the user may run, each with its
 last `run`. `POST /api/media/workflows/<namespace>/<name>/<id>` starts one, and gives 409 if it
 is running for the asset already.
+
+### Runs of all assets
+
+`GET /api/media/workflow-runs` gives the latest 100 runs, for the assets that the user may see
+and has `media.asset.update` for. Those that Temporal has forgotten about are left out, as are
+those from over 30 days ago. `temporal` says where a run is in Temporal, for those with
+`temporal.workflow.read`.
+
+### Default buckets
+
+`GET /api/media/storage` gives the entity refs in `media.defaults`, to everyone who is signed in.
 
 ### From a browser
 
