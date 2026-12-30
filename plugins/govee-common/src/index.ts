@@ -10,6 +10,7 @@
 export { goveeRgbToHex, hexToGoveeRgb } from './color';
 export { GOVEE_PLUGIN_ID, GOVEE_SIGNALS_CHANNEL } from './constants';
 export {
+  getGoveeBluetoothMac,
   getGoveeDeviceId,
   GOVEE_DEVICE_ID_ANNOTATION,
   GOVEE_LIGHT_TYPE,

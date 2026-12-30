@@ -115,6 +115,10 @@ brightness, white temperature and color.
 - Changes made elsewhere, such as in the Govee Home app, can take a minute or
   more to show, [because Govee does not tell about them](../govee-backend/README.md#live-updates).
 
+Below them are the light's device ID and the Bluetooth MAC address in it. That is the
+last six bytes, which Govee doesn't document, so it may not hold for every model. The
+Wi-Fi address, which your router shows, is another one that Govee doesn't tell.
+
 `GoveeControls` has the same controls without the card, for your own pages.
 
 ## More

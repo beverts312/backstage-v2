@@ -247,6 +247,13 @@ describe('GoveeControlsCard', () => {
     await waitFor(async () => expect(await power()).not.toBeChecked());
   });
 
+  it('has the MAC address and device ID, also without a state', async () => {
+    await render({ loadError: await failure(503, 'Error', 'x') });
+    expect(await screen.findByText('Bluetooth MAC')).toBeInTheDocument();
+    expect(screen.getByText('CC:DD:EE:FF:00:01')).toBeInTheDocument();
+    expect(screen.getByText(ID)).toBeInTheDocument();
+  });
+
   it('renders nothing for other entities', async () => {
     await render({ entity: entity('hue-light') });
     expect(screen.queryByText('Controls')).not.toBeInTheDocument();
