@@ -47,6 +47,16 @@ export function createRingService(options: {
     return ring;
   };
 
+  const publish = (event: RingEvent) => {
+    for (const listener of [...listeners]) {
+      try {
+        listener(event);
+      } catch (error) {
+        logger.error(`A listener for Ring events failed: ${error}`);
+      }
+    }
+  };
+
   return {
     isConfigured: () => ring !== undefined,
     getLinkStatus: async () => (ring ? ring.links.getStatus() : 'off'),
@@ -56,6 +66,8 @@ export function createRingService(options: {
       timer = setInterval(keepAlive, KEEP_ALIVE_EVERY_MS);
       timer.unref();
       keepAlive();
+      // For plugins that started earlier, and couldn't ask for anything yet.
+      publish({ type: 'link' });
     },
     receiveCode: async request => configured().linker.receiveCode(request),
     claimLink: async request => configured().linker.claimLink(request),
@@ -79,15 +91,7 @@ export function createRingService(options: {
         listeners.delete(entry);
       };
     },
-    publish(event) {
-      for (const listener of [...listeners]) {
-        try {
-          listener(event);
-        } catch (error) {
-          logger.error(`A listener for Ring events failed: ${error}`);
-        }
-      }
-    },
+    publish,
     stop() {
       clearInterval(timer);
       stopping.abort();

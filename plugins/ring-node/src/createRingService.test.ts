@@ -51,7 +51,10 @@ describe('createRingService', () => {
       expect(service.isConfigured()).toBe(true);
       expect(await service.getLinkStatus()).toBe('not-linked');
       await expect(service.listDevices()).rejects.toThrow(/ring-backend/);
+      const early = jest.fn();
+      service.subscribe(early);
       service.useLinkStore(new MemoryLinkStore());
+      expect(early).toHaveBeenCalledWith({ type: 'link' });
       await expect(service.listDevices()).rejects.toMatchObject({
         name: 'RingLinkError',
         reason: 'not-linked',

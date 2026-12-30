@@ -12,12 +12,13 @@ no pages for events and video yet.
 ```bash
 # From your root directory
 yarn --cwd packages/app add @beverts312/backstage-plugin-ring
-yarn --cwd packages/backend add @beverts312/backstage-plugin-ring-backend
+yarn --cwd packages/backend add @beverts312/backstage-plugin-ring-backend @beverts312/backstage-plugin-catalog-backend-module-ring
 ```
 
 ```ts
 // packages/backend/src/index.ts
 backend.add(import('@beverts312/backstage-plugin-ring-backend'));
+backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-ring'));
 ```
 
 Apps that use package discovery (`app.packages: all`) pick up the frontend plugin automatically. The
@@ -49,6 +50,9 @@ ring:
   # Who may do everything, also link the account.
   admins:
     - group:default/home
+  # Who owns the entities.
+  catalog:
+    owner: group:default/home
 ```
 
 `ring.readers` and `ring.admins` are read by this repository's permission policy. With another
@@ -65,7 +69,8 @@ restart the backend.
    portal only allows the account, and doesn't link it.
 3. Ring opens `/ring/link`. Choose **Link account** within 10 minutes.
 
-`/ring` then says that an account is linked. Nothing from before that can be seen, as Ring doesn't
+`/ring` then says that an account is linked, and the doorbells and cameras are in
+[the catalog](../catalog-backend-module-ring/README.md). Nothing from before that can be seen, as Ring doesn't
 give it. Backstage renews the link every day. **If it is off for about 30 days, the link expires**, and
 `/ring` says so. Then remove the app at Ring, and add it again.
 

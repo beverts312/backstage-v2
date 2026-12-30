@@ -5619,6 +5619,22 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-catalog-backend-module-ring@workspace:^, @beverts312/backstage-plugin-catalog-backend-module-ring@workspace:plugins/catalog-backend-module-ring":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-catalog-backend-module-ring@workspace:plugins/catalog-backend-module-ring"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config": "npm:^1.3.11"
+    "@backstage/errors": "npm:^1.4.0"
+    "@backstage/plugin-catalog-node": "npm:^3.0.0"
+    "@beverts312/backstage-plugin-ring-common": "workspace:^"
+    "@beverts312/backstage-plugin-ring-node": "workspace:^"
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-catalog-backend-module-ubiquiti@workspace:^, @beverts312/backstage-plugin-catalog-backend-module-ubiquiti@workspace:plugins/catalog-backend-module-ubiquiti":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-catalog-backend-module-ubiquiti@workspace:plugins/catalog-backend-module-ubiquiti"
@@ -18423,6 +18439,7 @@ __metadata:
     "@beverts312/backstage-plugin-catalog-backend-module-media": "workspace:^"
     "@beverts312/backstage-plugin-catalog-backend-module-nest": "workspace:^"
     "@beverts312/backstage-plugin-catalog-backend-module-places": "workspace:^"
+    "@beverts312/backstage-plugin-catalog-backend-module-ring": "workspace:^"
     "@beverts312/backstage-plugin-catalog-backend-module-ubiquiti": "workspace:^"
     "@beverts312/backstage-plugin-contacts-backend": "workspace:^"
     "@beverts312/backstage-plugin-gcs-backend": "workspace:^"
@@ -21174,6 +21191,7 @@ __metadata:
     "@beverts312/backstage-plugin-catalog-backend-module-media": "workspace:^"
     "@beverts312/backstage-plugin-catalog-backend-module-nest": "workspace:^"
     "@beverts312/backstage-plugin-catalog-backend-module-places": "workspace:^"
+    "@beverts312/backstage-plugin-catalog-backend-module-ring": "workspace:^"
     "@beverts312/backstage-plugin-catalog-backend-module-ubiquiti": "workspace:^"
     "@beverts312/backstage-plugin-catalog-repo-node": "workspace:^"
     "@beverts312/backstage-plugin-cloud-resources-common": "workspace:^"

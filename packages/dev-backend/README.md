@@ -305,7 +305,8 @@ curl -H 'Authorization: Bearer fake-access-token' \
 A fake of Ring's APIs runs at `/fixtures/ring`, and is the one in `app-config.yaml`. Its account
 is linked from the start, and has the doorbell, cameras and events described in
 [ring-node](../../plugins/ring-node/README.md#without-an-account). It starts over when the
-backend does. `admin` is in `ring.admins`, and `alice` in `ring.readers`.
+backend does. Its devices are in the catalog, such as
+`/catalog/default/resource/ring-doorbell-b980a7b36897`. `admin` is in `ring.admins`, and `alice` in `ring.readers`.
 
 This presses the doorbell. Its recording is there after 10 seconds, or as many as `seconds` says:
 

@@ -291,6 +291,8 @@ ring:
     - group:default/ring-readers
   admins:
     - group:default/ring-admins
+  catalog:
+    owner: group:default/ring-admins
   clientId: fake-client-id
   clientSecret: fake-client-secret
   hmacKey: fake-hmac-key

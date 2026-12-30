@@ -42,7 +42,7 @@ export function UnlinkDialog({ onClose }: { onClose: () => void }) {
           <Text as="p">
             Backstage forgets the account and its tokens, and what was seen in
             its events. If you link it again, only what is recorded after that
-            can be seen.
+            can be seen. Doorbells and cameras in the catalog stay there.
           </Text>
           <Text as="p">
             Ring doesn't let Backstage remove your private app from the account.

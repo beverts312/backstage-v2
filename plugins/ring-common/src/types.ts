@@ -47,7 +47,7 @@ export interface RingRecordedEvent {
  * - `motion` and `ding`: at a device. Its recording comes later
  * - `status`: a device went online or offline
  * - `devices`: a device was added or removed
- * - `link`: the account was linked or unlinked
+ * - `link`: the account was linked or unlinked, or can be used from now on
  *
  * @public
  */
