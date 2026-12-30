@@ -180,7 +180,7 @@ export const overlaps = (a: Box, b: Box) =>
   b.y < a.y + a.height;
 
 /** The stretches of a horizontal line that are in a polygon. */
-function stretchesAt(y: number, polygon: Point[]): [number, number][] {
+export function stretchesAt(y: number, polygon: Point[]): [number, number][] {
   const crossings = polygon
     .flatMap((a, i) => {
       const b = polygon[(i + 1) % polygon.length];

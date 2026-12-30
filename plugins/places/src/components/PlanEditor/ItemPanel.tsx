@@ -1,6 +1,7 @@
 import { Button, Flex, Grid, NumberField, Text } from '@backstage/ui';
 import { PlaceUnits } from '@beverts312/backstage-plugin-places-common';
-import { EditorItem, ItemChange, round } from './draft';
+import { EditorItem, ItemChange } from './draft';
+import { round } from './outlines';
 
 const FORMAT = { maximumFractionDigits: 2 };
 
@@ -9,7 +10,7 @@ export const toRotation = (degrees: number) =>
   round(((degrees % 360) + 360) % 360) % 360 || undefined;
 
 /** A number that can be left out. Changes once it is entered. */
-function Field(props: {
+export function Field(props: {
   label: string;
   value?: number;
   minValue?: number;

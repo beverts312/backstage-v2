@@ -1,7 +1,7 @@
 import { Point } from '@beverts312/backstage-plugin-places-common';
 import { PointerEvent as ReactPointerEvent, useEffect, useRef } from 'react';
 
-type Client = Pick<PointerEvent, 'clientX' | 'clientY'>;
+type Client = Pick<PointerEvent, 'clientX' | 'clientY' | 'shiftKey'>;
 
 /** How far a pointer has to move, in pixels, to drag rather than click. */
 const DRAG_THRESHOLD = 5;

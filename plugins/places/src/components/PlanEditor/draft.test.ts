@@ -5,9 +5,16 @@ import {
   dropIn,
   getChanges,
   getItems,
+  getProblems,
+  getWarnings,
+  measureView,
+  movePlace,
   moveTo,
   rebase,
+  removeOutline,
+  reshapePlace,
 } from './draft';
+import { moveSide, rectangleOf } from './outlines';
 
 const HOUSE = 'place:default/house';
 const OFFICE = 'place:default/office';
@@ -119,7 +126,7 @@ describe('rebase', () => {
   });
 
   it('keeps what others changed, but for what was changed here', () => {
-    const wider = square.map(({ x, y }) => ({ x: x * 2, y }));
+    const wider = square.map(({ x, y }) => ({ x: x * 2 - 10, y }));
     const latest = dataOf(
       { outline: wider, height: 3, items: [at(lamp, 7), at(desk, 7)] },
       4,
@@ -153,6 +160,115 @@ describe('rebase', () => {
     const latest = { ...before, views: [], layouts: [] };
     const draft = changeItem(before, {}, inOffice(lamp), { rotation: 5 });
     expect(rebase(before, latest, draft)).toEqual({});
+  });
+});
+
+describe('rooms', () => {
+  const door = {
+    type: 'door' as const,
+    from: { x: 10, y: 12 },
+    to: { x: 10, y: 15 },
+  };
+  const data = dataOf({
+    outline: square,
+    openings: [door],
+    items: [at(lamp, 1), { ref: desk.ref, size: { width: 1, depth: 1 } }],
+  });
+  const pullLeft = moveSide(square, 3, { x: -4, y: 0 });
+
+  it('keep things on the floor when reshaped, and take them along when moved', () => {
+    const wider = reshapePlace(data, {}, OFFICE, pullLeft)[OFFICE];
+    expect(wider).toMatchObject({
+      items: [at(lamp, 5), { ref: desk.ref }],
+      openings: [{ from: { x: 6, y: 12 }, to: { x: 6, y: 15 } }],
+    });
+    const moved = movePlace(data, {}, OFFICE, { x: 1, y: 2 })[OFFICE];
+    expect(moved).toMatchObject({
+      outline: rectangleOf({ x: 11, y: 12 }, { x: 21, y: 22 }),
+      items: [at(lamp, 1), { ref: desk.ref }],
+      openings: [{ from: { x: 11, y: 14 }, to: { x: 11, y: 17 } }],
+    });
+  });
+
+  it('go off the plan with their doors, and can be drawn again', () => {
+    const off = removeOutline(data, {}, OFFICE);
+    expect(off[OFFICE]).not.toHaveProperty('outline');
+    expect(off[OFFICE]).not.toHaveProperty('openings');
+    const view = { ...data.views[0], drawable: [OFFICE] };
+    expect(measureView(view, off).rooms[0].outline).toBeUndefined();
+    const again = reshapePlace(data, off, OFFICE, { outline: square });
+    expect(measureView(view, again).rooms[0].outline).toEqual(square);
+    expect(again[OFFICE].items?.[0]).toEqual(at(lamp, 1));
+  });
+
+  it("aren't drawn if they are on no floor", () => {
+    const [view] = data.views;
+    const undrawn = { ...view.rooms[0], outline: undefined };
+    const draft = changeItem(data, {}, inOffice(lamp), { rotation: 5 });
+    expect(
+      measureView({ ...view, rooms: [undrawn], drawable: [] }, draft).rooms[0]
+        .outline,
+    ).toBeUndefined();
+  });
+
+  it("can't be saved with an outline that isn't valid", () => {
+    const draft = reshapePlace(data, {}, OFFICE, { outline: square.slice(2) });
+    expect(getProblems(data, getChanges(data, draft))).toEqual([
+      { title: 'Office', problem: 'It needs at least three corners.' },
+    ]);
+    // One that was saved like that can still be changed otherwise.
+    const old = dataOf({ outline: square.slice(2) });
+    const turned = changeItem(old, {}, inOffice(lamp), { rotation: 5 });
+    expect(getProblems(old, getChanges(old, turned))).toEqual([]);
+  });
+
+  it('warn about what overlaps or is outside', () => {
+    const smaller = reshapePlace(
+      data,
+      {},
+      OFFICE,
+      moveSide(square, 3, { x: 4, y: 0 }),
+    );
+    const view = measureView(data.views[0], smaller);
+    const other = { ref: 'place:default/hall', title: 'Hall', outline: square };
+    const items = getItems(data, smaller, view);
+    expect(getWarnings({ rooms: [...view.rooms, other] }, items)).toEqual({
+      overlaps: [['Office', 'Hall']],
+      outside: [expect.objectContaining({ placeTitle: 'Office' })],
+    });
+    const yard = { ...other, isOutdoor: true };
+    expect(getWarnings({ rooms: [...view.rooms, yard] }, []).overlaps).toEqual(
+      [],
+    );
+  });
+
+  it('go on top of what others did, with things where they are on the floor', () => {
+    const draft = reshapePlace(data, {}, OFFICE, pullLeft);
+    const latest = dataOf(
+      {
+        outline: square,
+        openings: [door, { ...door, type: 'window' }],
+        items: [at(lamp, 3), at(desk, 2)],
+      },
+      4,
+    );
+    expect(rebase(data, latest, draft)[OFFICE]).toMatchObject({
+      outline: pullLeft.outline,
+      items: [at(lamp, 7), at(desk, 6)],
+      openings: [
+        { type: 'door', from: { x: 6 }, to: { x: 6 } },
+        { type: 'window', from: { x: 6 }, to: { x: 6 } },
+      ],
+    });
+    // And the other way round.
+    const mine = changeItem(data, {}, inOffice(lamp), {
+      position: { x: 2, y: 1 },
+    });
+    const reshaped = dataOf(draft[OFFICE], 4);
+    expect(rebase(data, reshaped, mine)[OFFICE]).toMatchObject({
+      outline: pullLeft.outline,
+      items: [at(lamp, 6), { ref: desk.ref }],
+    });
   });
 });
 

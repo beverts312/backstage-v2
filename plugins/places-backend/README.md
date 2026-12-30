@@ -66,8 +66,8 @@ how big:
 | A room or outdoor place, with its `parent` and `floor`     | Its `outline`, `openings` and `height`                      |
 | What is in a place, by its `contents` or an annotation     | The `position`, `size` and `rotation` of each thing         |
 
-- **Things in places have [an editor](../places/README.md#editing-the-plan).** Rooms, doors,
-  windows and heights don't yet: use [the API](#api), or write them in the YAML and
+- **Rooms and the things in them have [an editor](../places/README.md#editing-the-plan).**
+  Doors, windows and heights don't yet: use [the API](#api), or write them in the YAML and
   [import them](../places/README.md#importing-measurements).
 - **Measurements in the YAML of a place are only used until it has a layout here.** The two
   are never mixed.

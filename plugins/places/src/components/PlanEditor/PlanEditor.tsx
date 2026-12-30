@@ -30,17 +30,23 @@ import useAsyncFn from 'react-use/lib/useAsyncFn';
 import { placesApiRef } from '../../client';
 import { Switch } from '../PlacePlanContent/Switch';
 import {
+  Draft,
   EditorData,
   EditorItem,
   ItemChange,
   changeItem,
   getItems,
+  getProblems,
+  getWarnings,
+  measureView,
   moveTo,
-  round,
 } from './draft';
 import { EditablePlan, Handle, PlanPosition, positionOf } from './EditablePlan';
 import { ItemList } from './ItemList';
 import { ItemPanel, toRotation } from './ItemPanel';
+import { Drawing } from './OutlinePlan';
+import { round } from './outlines';
+import { RoomEditor } from './RoomEditor';
 import { useDraft } from './useDraft';
 import { usePointerDrag } from './usePointerDrag';
 import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
@@ -49,6 +55,13 @@ import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
 const WALL_REACH = 16;
 /** In degrees. The field has all others. */
 const ROTATION_STEP = 5;
+/** What there is to draw on where nothing is measured yet. */
+const EMPTY = {
+  m: { width: 12, depth: 9 },
+  ft: { width: 40, depth: 30 },
+};
+/** Around what is drawn, for more rooms, as a part of its size. */
+const SPARE = 0.2;
 
 export interface PlanEditorProps {
   /** What it is a plan of. */
@@ -77,13 +90,24 @@ interface Drag {
   refusedAt?: Point;
 }
 
-/** Puts things on the plans of a building, or of one room, all in 2D. */
+/** Draws the plans of a building and puts things on them, all in 2D. */
 export function PlanEditor(props: PlanEditorProps) {
   const { title, load, onSaved, onCancel } = props;
   const placesApi = useApi(placesApiRef);
   const hrefOf = useEntityRefLink();
   const state = useDraft(props.data, props.viewId ?? props.data.views[0].id);
-  const { data, draft, view, changes } = state;
+  const { data, draft, view: savedView, changes } = state;
+  const [mode, setMode] = useState<'things' | 'rooms'>(() =>
+    savedView.drawable?.length &&
+    !savedView.rooms.some(({ outline }) => outline)
+      ? 'rooms'
+      : 'things',
+  );
+  const isDrawingRooms = mode === 'rooms' && savedView.drawable !== undefined;
+  /** An outline that is being drawn. */
+  const [drawing, setDrawing] = useState<Drawing>();
+  /** With the outline that is being dragged. */
+  const [preview, setPreview] = useState<Draft>();
   const [selected, setSelected] = useState<string>();
   const [drag, setDrag] = useState<Drag>();
   /** What was let go of where it can't be. */
@@ -98,9 +122,9 @@ export function PlanEditor(props: PlanEditorProps) {
   const [saving, save] = useAsyncFn(async () => {
     setIsRebased(false);
     await placesApi.saveLayouts(changes);
-    onSaved(view.id);
+    onSaved(savedView.id);
     return true;
-  }, [placesApi, changes, onSaved, view]);
+  }, [placesApi, changes, onSaved, savedView]);
   const [loading, takeLatest] = useAsyncFn(async () => {
     state.rebaseOn(await load());
     setIsRebased(true);
@@ -111,20 +135,48 @@ export function PlanEditor(props: PlanEditorProps) {
   const shown =
     drag?.change && !drag.refusedAt
       ? changeItem(data, draft, drag.entry, drag.change)
-      : draft;
+      : preview ?? draft;
+  const view = measureView(savedView, shown);
   const items = getItems(data, shown, view);
   const current = items.find(({ key }) => key === selected);
 
-  // As it is saved, so that the plan stays put while things move.
-  const bounds = useMemo(
-    () =>
-      getBounds(
-        ...(view.building?.outlines ?? []),
-        ...view.rooms.map(({ outline }) => outline ?? []),
-        getItems(data, {}, view).flatMap(entry => positionOf(entry) ?? []),
-      ),
-    [data, view],
-  );
+  // Never smaller than what is saved, and not with what is in the hand, so that the
+  // plan stays put while things move.
+  const bounds = useMemo(() => {
+    const drawn = measureView(savedView, draft).rooms;
+    const units = data.units ?? 'm';
+    const saved = getBounds(
+      ...(savedView.building?.outlines ?? []),
+      ...savedView.rooms.map(({ outline }) => outline ?? []),
+      getItems(data, {}, savedView).flatMap(entry => positionOf(entry) ?? []),
+    );
+    const base =
+      saved ?? (savedView.drawable && { x: 0, y: 0, ...EMPTY[units] });
+    if (!base) {
+      return undefined;
+    }
+    const spare = isDrawingRooms
+      ? Math.max(base.width, base.depth, 1) * SPARE
+      : 0;
+    const all = getBounds(
+      [
+        { x: base.x, y: base.y },
+        { x: base.x + base.width, y: base.y + base.depth },
+      ],
+      ...drawn.map(({ outline }) => outline ?? []),
+    )!;
+    return {
+      x: all.x - spare,
+      y: all.y - spare,
+      width: all.width + 2 * spare,
+      depth: all.depth + 2 * spare,
+    };
+  }, [data, draft, savedView, isDrawingRooms]);
+  const problems = useMemo(() => getProblems(data, changes), [data, changes]);
+  const warnings = useMemo(() => {
+    const drawn = measureView(savedView, draft);
+    return getWarnings(drawn, getItems(data, draft, drawn));
+  }, [data, draft, savedView]);
 
   const change = (entry: EditorItem, next: ItemChange) => {
     setRefused(undefined);
@@ -220,7 +272,14 @@ export function PlanEditor(props: PlanEditorProps) {
   };
   const onKeyDown = (event: KeyboardEvent) => {
     const isTyping = event.target instanceof HTMLInputElement;
-    if (isTyping || isBusy || drag || !(event.ctrlKey || event.metaKey)) {
+    if (
+      isTyping ||
+      isBusy ||
+      drag ||
+      preview ||
+      drawing ||
+      !(event.ctrlKey || event.metaKey)
+    ) {
       return;
     }
     const key = event.key.toLowerCase();
@@ -232,6 +291,44 @@ export function PlanEditor(props: PlanEditorProps) {
 
   const label = data.views.length > 1 ? `${title}, ${view.title}` : title;
   const failure = saving.error;
+  /** Beside the plan, which would otherwise move when one appears. */
+  const notices = (
+    <>
+      {problems.length > 0 && (
+        <Alert
+          status="danger"
+          icon
+          role="alert"
+          title="This can't be saved yet"
+          description={problems
+            .map(({ title: room, problem }) => `${room}: ${problem}`)
+            .join(' ')}
+        />
+      )}
+      {warnings.overlaps.length > 0 && (
+        <Alert
+          status="warning"
+          icon
+          role="status"
+          title="Some rooms overlap"
+          description={warnings.overlaps
+            .map(pair => pair.join(' and '))
+            .join(', ')}
+        />
+      )}
+      {warnings.outside.length > 0 && (
+        <Alert
+          status="warning"
+          icon
+          role="status"
+          title="Some things are outside their room"
+          description={warnings.outside
+            .map(({ item, placeTitle }) => `${item.title} (${placeTitle})`)
+            .join(', ')}
+        />
+      )}
+    </>
+  );
 
   return (
     <Card>
@@ -260,19 +357,38 @@ export function PlanEditor(props: PlanEditorProps) {
                   onChange={id => {
                     setSelected(undefined);
                     setRefused(undefined);
+                    setDrawing(undefined);
                     state.show(id);
                   }}
                 />
               ) : (
                 <span />
               )}
-              <Flex gap="2" align="center">
+              <Flex gap="2" align="center" style={{ flexWrap: 'wrap' }}>
+                {view.drawable && (
+                  <Switch
+                    label="What to edit"
+                    options={[
+                      { id: 'things', title: 'Things' },
+                      {
+                        id: 'rooms',
+                        title: view.floor === undefined ? 'Places' : 'Rooms',
+                      },
+                    ]}
+                    selected={mode}
+                    onChange={id => {
+                      setRefused(undefined);
+                      setDrawing(undefined);
+                      setMode(id === 'rooms' ? 'rooms' : 'things');
+                    }}
+                  />
+                )}
                 <ButtonIcon
                   size="small"
                   variant="secondary"
                   aria-label="Undo"
                   icon={<RiArrowGoBackLine />}
-                  isDisabled={!state.canUndo || isBusy}
+                  isDisabled={!state.canUndo || isBusy || Boolean(drawing)}
                   onPress={() => step(state.undo)}
                 />
                 <ButtonIcon
@@ -280,7 +396,7 @@ export function PlanEditor(props: PlanEditorProps) {
                   variant="secondary"
                   aria-label="Redo"
                   icon={<RiArrowGoForwardLine />}
-                  isDisabled={!state.canRedo || isBusy}
+                  isDisabled={!state.canRedo || isBusy || Boolean(drawing)}
                   onPress={() => step(state.redo)}
                 />
                 <Button
@@ -293,7 +409,11 @@ export function PlanEditor(props: PlanEditorProps) {
                 </Button>
                 <Button
                   size="small"
-                  isDisabled={changes.length === 0}
+                  isDisabled={
+                    changes.length === 0 ||
+                    problems.length > 0 ||
+                    Boolean(drawing)
+                  }
                   isPending={saving.loading || saving.value === true}
                   onPress={save}
                 >
@@ -350,118 +470,137 @@ export function PlanEditor(props: PlanEditorProps) {
               />
             )}
 
-            <Grid.Root columns={{ initial: '1', md: '3' }} gap="4">
-              <Grid.Item colSpan={{ initial: '1', md: '2' }}>
-                {bounds ? (
-                  <EditablePlan
-                    // Another floor starts zoomed out.
-                    key={view.id}
-                    positionRef={plan}
-                    label={label}
-                    view={view}
-                    bounds={bounds}
-                    items={items}
-                    selected={selected}
-                    refused={
-                      drag?.refusedAt && {
-                        key: drag.entry.key,
-                        at: drag.refusedAt,
-                      }
-                    }
-                    onSelect={key => {
-                      if (!pointer.hasJustDragged.current) {
-                        setSelected(key);
-                      }
-                    }}
-                    onDrag={startDrag}
-                    onDragHandle={startHandle}
-                  />
-                ) : (
-                  <Text as="p" color="secondary">
-                    Nothing is measured here yet, so nothing can be put on it.
-                  </Text>
-                )}
-              </Grid.Item>
-              <Grid.Item>
-                <Flex direction="column" gap="4">
-                  {refused && (
-                    <Alert
-                      status="warning"
-                      icon
-                      role="alert"
-                      title={`${refused.item.title} can't go there`}
-                      description={
-                        <>
-                          It is in {refused.placeTitle}
-                          {refused.room?.outline
-                            ? ', and has to stay inside it. '
-                            : ', which is not measured yet. '}
-                          {refused.item.href && (
-                            <Link
-                              href={hrefOf(refused.item.ref)}
-                              target="_blank"
-                            >
-                              Change its place on its page
-                            </Link>
-                          )}
-                        </>
-                      }
-                    />
-                  )}
-                  {current && (
-                    <Flex
-                      direction="column"
-                      gap="2"
-                      role="group"
-                      aria-label={current.item.title}
-                    >
-                      <Text as="h3" weight="bold">
-                        {current.item.title}
-                      </Text>
-                      <ItemPanel
-                        key={current.key}
-                        entry={current}
-                        units={data.units}
-                        onChange={next => change(current, next)}
-                        onMove={position =>
-                          move(
-                            current,
-                            current.room
-                              ? roomToFloor(position, current.room.outline!)
-                              : position,
-                          )
+            {isDrawingRooms && bounds ? (
+              <RoomEditor
+                // Another floor starts zoomed out, with nothing selected.
+                key={view.id}
+                label={label}
+                data={data}
+                draft={draft}
+                view={view}
+                items={items}
+                bounds={bounds}
+                drawing={drawing}
+                notices={notices}
+                onDraw={setDrawing}
+                onPreview={setPreview}
+                onChange={state.apply}
+              />
+            ) : (
+              <Grid.Root columns={{ initial: '1', md: '3' }} gap="4">
+                <Grid.Item colSpan={{ initial: '1', md: '2' }}>
+                  {bounds ? (
+                    <EditablePlan
+                      // Another floor starts zoomed out.
+                      key={view.id}
+                      positionRef={plan}
+                      label={label}
+                      view={view}
+                      bounds={bounds}
+                      items={items}
+                      selected={selected}
+                      refused={
+                        drag?.refusedAt && {
+                          key: drag.entry.key,
+                          at: drag.refusedAt,
                         }
-                        onPlace={() => {
-                          const area = current.room
-                            ? getBounds(current.room.outline!)
-                            : bounds;
-                          if (area) {
-                            // The middle of a room with a corner missing can
-                            // be outside it.
+                      }
+                      onSelect={key => {
+                        if (!pointer.hasJustDragged.current) {
+                          setSelected(key);
+                        }
+                      }}
+                      onDrag={startDrag}
+                      onDragHandle={startHandle}
+                    />
+                  ) : (
+                    <Text as="p" color="secondary">
+                      Nothing is measured here yet, so nothing can be put on it.
+                    </Text>
+                  )}
+                </Grid.Item>
+                <Grid.Item>
+                  <Flex direction="column" gap="4">
+                    {notices}
+                    {refused && (
+                      <Alert
+                        status="warning"
+                        icon
+                        role="alert"
+                        title={`${refused.item.title} can't go there`}
+                        description={
+                          <>
+                            It is in {refused.placeTitle}
+                            {refused.room?.outline
+                              ? ', and has to stay inside it. '
+                              : ', which is not measured yet. '}
+                            {refused.item.href && (
+                              <Link
+                                href={hrefOf(refused.item.ref)}
+                                target="_blank"
+                              >
+                                Change its place on its page
+                              </Link>
+                            )}
+                          </>
+                        }
+                      />
+                    )}
+                    {current && (
+                      <Flex
+                        direction="column"
+                        gap="2"
+                        role="group"
+                        aria-label={current.item.title}
+                      >
+                        <Text as="h3" weight="bold">
+                          {current.item.title}
+                        </Text>
+                        <ItemPanel
+                          key={current.key}
+                          entry={current}
+                          units={data.units}
+                          onChange={next => change(current, next)}
+                          onMove={position =>
                             move(
                               current,
-                              {
-                                x: area.x + area.width / 2,
-                                y: area.y + area.depth / 2,
-                              },
-                              Infinity,
-                            );
+                              current.room
+                                ? roomToFloor(position, current.room.outline!)
+                                : position,
+                            )
                           }
-                        }}
-                      />
-                    </Flex>
-                  )}
-                  <ItemList
-                    label={`Everything in ${label}`}
-                    view={view}
-                    items={items}
-                    selected={selected}
-                    onSelect={setSelected}
-                    onDrag={startDrag}
-                  />
-                </Flex>
-              </Grid.Item>
-            </Grid.Root>
+                          onPlace={() => {
+                            const area = current.room
+                              ? getBounds(current.room.outline!)
+                              : bounds;
+                            if (area) {
+                              // The middle of a room with a corner missing can
+                              // be outside it.
+                              move(
+                                current,
+                                {
+                                  x: area.x + area.width / 2,
+                                  y: area.y + area.depth / 2,
+                                },
+                                Infinity,
+                              );
+                            }
+                          }}
+                        />
+                      </Flex>
+                    )}
+                    <ItemList
+                      label={`Everything in ${label}`}
+                      view={view}
+                      items={items}
+                      selected={selected}
+                      onSelect={setSelected}
+                      onDrag={startDrag}
+                    />
+                  </Flex>
+                </Grid.Item>
+              </Grid.Root>
+            )}
           </Flex>
         </div>
       </CardBody>
