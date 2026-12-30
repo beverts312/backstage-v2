@@ -244,6 +244,21 @@ test.describe('places', () => {
     await expect(page).not.toHaveURL(/layer=/);
   });
 
+  test('fills the window, in 2D and 3D', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`${HOUSE}/plan?floor=ground`);
+    const drawn = plan(page, 'Example house, Ground floor');
+    const heightOf = async () => (await drawn.boundingBox())!.height;
+    await expect(drawn).toBeVisible();
+    expect(await heightOf()).toBeGreaterThan(650);
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await expect.poll(heightOf).toBeLessThan(600);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.getByRole('radio', { name: '3D' }).click();
+    await expect(in3d(page).locator('canvas')).toBeVisible();
+    expect((await in3d(page).boundingBox())!.height).toBeGreaterThan(650);
+  });
+
   test('has more space with the list hidden', async ({ page }) => {
     await page.goto(`${HOUSE}/plan?floor=ground`);
     const drawn = plan(page, 'Example house, Ground floor');

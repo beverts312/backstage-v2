@@ -94,7 +94,7 @@ function PlanOrTiles(
           )}
         </div>
       ) : (
-        <FloorPlan {...plan} />
+        <FloorPlan {...plan} isFilling />
       )}
       {unmeasured.length > 0 && (
         <RoomTiles

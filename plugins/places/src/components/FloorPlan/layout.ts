@@ -33,6 +33,13 @@ export const LINE_HEIGHT = 16;
 
 const MIN_HEIGHT = 200;
 const MAX_HEIGHT = 560;
+/** The least for a plan that fills the window, such as on a laptop. */
+const MIN_FILL_HEIGHT = 400;
+/**
+ * How much shorter such a plan is than the window, so that it fits with its controls once
+ * the page is scrolled past the header.
+ */
+const AROUND_PLAN = 280;
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
@@ -52,6 +59,16 @@ export function heightFor(bounds: Bounds, width: number): number {
     ratio * (width - 2 * MARGIN) + 2 * MARGIN,
     MIN_HEIGHT,
     MAX_HEIGHT,
+  );
+}
+
+/** The height with which a plan fills the window, but isn't much taller than wide. */
+export function fillHeightFor(width: number, windowHeight: number): number {
+  return Math.round(
+    Math.min(
+      Math.max(windowHeight - AROUND_PLAN, MIN_FILL_HEIGHT),
+      Math.max(width * 1.25, MIN_HEIGHT),
+    ),
   );
 }
 

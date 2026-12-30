@@ -53,4 +53,6 @@ export interface FloorPlanProps {
   highlighted?: string[];
   /** Live data to show on the rooms and items. */
   layer?: PlanLayerData;
+  /** Whether it is as tall as the window allows, and not only as its shape needs. */
+  isFilling?: boolean;
 }

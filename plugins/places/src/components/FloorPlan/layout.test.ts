@@ -4,6 +4,7 @@ import {
   MARKER,
   clampView,
   doorPath,
+  fillHeightFor,
   fitText,
   heightFor,
   placeLabel,
@@ -38,6 +39,13 @@ describe('fitting', () => {
     expect(heightFor(bounds, 864)).toBe(400 + 2 * MARGIN);
     expect(heightFor({ ...bounds, depth: 1 }, 864)).toBe(200);
     expect(heightFor({ ...bounds, depth: 400 }, 864)).toBe(560);
+  });
+
+  it('can fill the window, within limits', () => {
+    expect(fillHeightFor(900, 1080)).toBe(800);
+    expect(fillHeightFor(900, 500)).toBe(400);
+    expect(fillHeightFor(320, 1080)).toBe(400);
+    expect(fillHeightFor(320, 1400)).toBe(400);
   });
 });
 

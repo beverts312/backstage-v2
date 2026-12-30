@@ -29,6 +29,7 @@ import {
 } from './layout';
 import { FloorPlanItem, FloorPlanProps, FloorPlanRoom } from './types';
 import { useElementWidth } from './useElementWidth';
+import { useFillHeight } from './useFillHeight';
 import { usePanZoom } from './usePanZoom';
 
 const ICON = 16;
@@ -135,10 +136,15 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
     building,
     highlighted = [],
     layer,
+    isFilling,
     bounds,
   } = props;
   const { ref, width } = useElementWidth(640);
-  const size = { width, height: heightFor(bounds, width) };
+  const fillHeight = useFillHeight(width);
+  const size = {
+    width,
+    height: isFilling ? fillHeight : heightFor(bounds, width),
+  };
   const plan = usePanZoom(bounds, size);
   const { scale, toPixels, view } = plan;
   // The room or item under the pointer or with focus.

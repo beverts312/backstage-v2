@@ -18,6 +18,7 @@ import { PlanLegend } from '../FloorPlan/PlanLegend';
 import { getItemIcon } from '../FloorPlan/itemIcon';
 import { COLORS } from '../FloorPlan/planColors';
 import { useElementWidth } from '../FloorPlan/useElementWidth';
+import { useFillHeight } from '../FloorPlan/useFillHeight';
 import { PlanScene } from './PlanScene';
 import { Model3D, Placed, getPlaced } from './model';
 import { Picked } from './pick';
@@ -26,9 +27,6 @@ import { DragMode, useControls } from './useControls';
 const TURN_STEP = Math.PI / 8;
 const TILT_STEP = Math.PI / 16;
 const MOVE_STEP = 80;
-
-const heightFor = (width: number) =>
-  Math.min(560, Math.max(280, Math.round(width * 0.66)));
 
 export interface Plan3DProps {
   /** What this shows, for screen readers. */
@@ -64,7 +62,7 @@ export function Plan3D(props: Plan3DProps) {
   const { label, model, rooms, highlighted, layer, onFail } = props;
   const navigate = useNavigate();
   const { ref: widthRef, width } = useElementWidth(640);
-  const height = heightFor(width);
+  const height = useFillHeight(width);
   const container = useRef<HTMLDivElement>(null);
   const iconsRef = useRef<HTMLDivElement>(null);
   const { icons, indexOf } = useIcons(model);
