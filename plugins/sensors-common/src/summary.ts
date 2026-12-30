@@ -1,4 +1,10 @@
-import { MotionReading, NumericReading, SensorState } from './types';
+import {
+  ContactReading,
+  LeakReading,
+  MotionReading,
+  NumericReading,
+  SensorState,
+} from './types';
 
 /** @public */
 export interface FreshnessOptions {
@@ -45,6 +51,22 @@ export interface MotionSummary extends SummaryCounts {
   lastDetectedAt?: string;
 }
 
+/** @public */
+export interface ContactSummary extends SummaryCounts {
+  /** Whether anything is open. Without it, every reading is stale. */
+  open?: boolean;
+  /** How many of `count` are open. Without it, every reading is stale. */
+  openCount?: number;
+}
+
+/** @public */
+export interface LeakSummary extends SummaryCounts {
+  /** Whether any sensor detects a leak. Without it, every reading is stale. */
+  detected?: boolean;
+  /** The latest time that any of them did, if known. */
+  lastDetectedAt?: string;
+}
+
 /**
  * What the sensors in a room say together. A measure that none of them has a
  * reading of is left out.
@@ -56,6 +78,8 @@ export interface RoomSummary {
   humidity?: NumericSummary;
   light?: NumericSummary;
   motion?: MotionSummary;
+  contact?: ContactSummary;
+  leak?: LeakSummary;
 }
 
 /**
@@ -96,9 +120,9 @@ export function summarizeRoom(
     const sum = fresh.reduce((total, { value }) => total + value, 0);
     return fresh.length ? { ...counts, value: sum / fresh.length } : counts;
   };
-  const summarizeMotion = (
-    readings: (MotionReading | undefined)[],
-  ): MotionSummary | undefined => {
+  const summarizeDetected = (
+    readings: (MotionReading | LeakReading | undefined)[],
+  ): MotionSummary | LeakSummary | undefined => {
     const { isKnown, fresh, counts } = split(readings);
     if (!isKnown) {
       return undefined;
@@ -115,12 +139,26 @@ export function summarizeRoom(
       ...(lastDetectedAt && { lastDetectedAt }),
     };
   };
+  const summarizeContact = (
+    readings: (ContactReading | undefined)[],
+  ): ContactSummary | undefined => {
+    const { isKnown, fresh, counts } = split(readings);
+    if (!isKnown) {
+      return undefined;
+    }
+    const openCount = fresh.filter(({ open }) => open).length;
+    return fresh.length
+      ? { ...counts, open: openCount > 0, openCount }
+      : counts;
+  };
 
   const summary: RoomSummary = {
     temperature: summarizeNumeric(sensors.map(s => s.readings.temperature)),
     humidity: summarizeNumeric(sensors.map(s => s.readings.humidity)),
     light: summarizeNumeric(sensors.map(s => s.readings.light)),
-    motion: summarizeMotion(sensors.map(s => s.readings.motion)),
+    motion: summarizeDetected(sensors.map(s => s.readings.motion)),
+    contact: summarizeContact(sensors.map(s => s.readings.contact)),
+    leak: summarizeDetected(sensors.map(s => s.readings.leak)),
   };
   return Object.fromEntries(
     Object.entries(summary).filter(([, value]) => value !== undefined),

@@ -1,13 +1,13 @@
 import { PlanScale, PlanTone } from '@beverts312/backstage-plugin-places-react';
 import {
   formatReading,
-  Measure,
   NumericMeasure,
   SensorState,
   summarizeRoom,
   TemperatureUnit,
 } from '@beverts312/backstage-plugin-sensors-common';
 import { ago } from './ago';
+import { PlanMeasure } from './labels';
 
 /** For how long there was motion recently. */
 const RECENT_MS = 15 * 60_000;
@@ -74,7 +74,9 @@ export function scaleOf(
 }
 
 /** What the tones of a description mean. */
-export const tonesOf = (measure: Measure): Partial<Record<PlanTone, string>> =>
+export const tonesOf = (
+  measure: PlanMeasure,
+): Partial<Record<PlanTone, string>> =>
   measure === 'motion'
     ? {
         warning: 'Motion now',
@@ -99,7 +101,7 @@ export interface Description {
  * `undefined` if none has a reading of it.
  */
 export function describeSensors(
-  measure: Measure,
+  measure: PlanMeasure,
   sensors: SensorState[],
   options: {
     staleAfterMs: number;

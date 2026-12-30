@@ -16,7 +16,7 @@ describe('FakeSensorProvider', () => {
 
   it('has a sensor of each sort', async () => {
     const states = await new FakeSensorProvider().getStates();
-    expect(states.size).toBe(5);
+    expect(states.size).toBe(7);
     const get = (id: string) => states.get(id)!;
     expect(measuresOf(get(FAKE_SENSOR.all))).toEqual([
       'temperature',
@@ -29,6 +29,8 @@ describe('FakeSensorProvider', () => {
       'humidity',
     ]);
     expect(measuresOf(get(FAKE_SENSOR.motion))).toEqual(['motion']);
+    expect(measuresOf(get(FAKE_SENSOR.contact))).toEqual(['contact']);
+    expect(measuresOf(get(FAKE_SENSOR.leak))).toEqual(['leak']);
     expect(
       [...states].filter(([, s]) => !s.reachable).map(([id]) => id),
     ).toEqual([FAKE_SENSOR.unreachable]);
@@ -79,6 +81,37 @@ describe('FakeSensorProvider', () => {
     fake.set(FAKE_SENSOR.all, { temperature: 10 });
     expect(onChange).toHaveBeenCalledTimes(2);
     expect(() => fake.set('nothing', {})).toThrow(/no fake sensor 'nothing'/);
+  });
+
+  it('opens and closes a door, and starts and ends a leak', async () => {
+    jest.useFakeTimers({ now: 0 });
+    const at = (minutes: number) => new Date(minutes * 60_000).toISOString();
+    const fake = new FakeSensorProvider();
+    const readings = async () => ({
+      ...(await stateOf(fake, FAKE_SENSOR.contact)).readings,
+      ...(await stateOf(fake, FAKE_SENSOR.leak)).readings,
+    });
+    const set = (minutes: number, is: boolean) => {
+      jest.setSystemTime(minutes * 60_000);
+      fake.set(FAKE_SENSOR.contact, { contact: is });
+      fake.set(FAKE_SENSOR.leak, { leak: is });
+    };
+    expect(await readings()).toEqual({
+      contact: { open: false, observedAt: at(0) },
+      leak: { detected: false, observedAt: at(0) },
+    });
+    set(1, true);
+    set(2, true);
+    expect(await readings()).toEqual({
+      contact: { open: true, lastChangedAt: at(1), observedAt: at(2) },
+      leak: { detected: true, lastDetectedAt: at(2), observedAt: at(2) },
+    });
+    set(3, false);
+    set(4, false);
+    expect(await readings()).toEqual({
+      contact: { open: false, lastChangedAt: at(3), observedAt: at(4) },
+      leak: { detected: false, lastDetectedAt: at(3), observedAt: at(4) },
+    });
   });
 
   it('shares nothing between instances', async () => {

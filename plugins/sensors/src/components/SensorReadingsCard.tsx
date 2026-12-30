@@ -41,12 +41,23 @@ function valueOf(
   readings: SensorReadings,
   temperatureUnit: TemperatureUnit,
 ) {
-  if (measure !== 'motion') {
+  if (measure === 'contact') {
+    const { open, lastChangedAt } = readings.contact!;
+    const value = open ? 'Open' : 'Closed';
+    return lastChangedAt ? (
+      <>
+        {value}, changed <Time at={lastChangedAt} />
+      </>
+    ) : (
+      value
+    );
+  }
+  if (measure !== 'motion' && measure !== 'leak') {
     return formatReading(measure, readings[measure]!.value, {
       temperatureUnit,
     });
   }
-  const { detected, lastDetectedAt } = readings.motion!;
+  const { detected, lastDetectedAt } = readings[measure]!;
   if (detected) {
     return 'Detected';
   }

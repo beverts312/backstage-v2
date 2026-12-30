@@ -80,6 +80,10 @@ export const EXAMPLE_LAYOUTS: Record<string, PlaceLayout> = {
   'example-house-hall': {
     outline: rectangle(11, 14, 6, 10),
     openings: [door([12.5, 24], [15.5, 24])],
+    items: [
+      item('front-door-sensor', [4.5, 9.5, 7]),
+      item('water-leak-sensor', [0.5, 0.5]),
+    ],
   },
   'example-house-office': {
     outline: rectangle(0, 14, 11, 10),

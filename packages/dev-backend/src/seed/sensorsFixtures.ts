@@ -25,7 +25,7 @@ function isValid(values: unknown): values is FakeSensor {
     typeof values === 'object' &&
     values !== null &&
     Object.entries(values).every(([key, value]) => {
-      if (key === 'motion' || key === 'reachable') {
+      if (['motion', 'contact', 'leak', 'reachable'].includes(key)) {
         return typeof value === 'boolean';
       }
       return MEASURES.some(m => m === key) && typeof value === 'number';

@@ -107,6 +107,63 @@ describe('summarizeRoom', () => {
     });
   });
 
+  it('is open if anything in it is, and says how many are', () => {
+    const contact = (open: boolean, minutes = 1) =>
+      sensor({ contact: { open, observedAt: ago(minutes) } });
+    const summarize = (...sensors: SensorState[]) =>
+      summarizeRoom(sensors, options).contact;
+    expect(summarize(contact(false), contact(true), contact(false))).toEqual({
+      open: true,
+      openCount: 1,
+      count: 3,
+      staleCount: 0,
+    });
+    // One that was open too long ago to know says nothing of now.
+    expect(summarize(contact(false), contact(true, 61))).toEqual({
+      open: false,
+      openCount: 0,
+      count: 1,
+      staleCount: 1,
+    });
+  });
+
+  it('has a leak if any sensor detects it', () => {
+    const dry = { detected: false, observedAt: ago(1) };
+    expect(
+      summarizeRoom(
+        [
+          sensor({ leak: { ...dry, lastDetectedAt: ago(30) } }),
+          sensor({ leak: { detected: true, observedAt: ago(0) } }),
+        ],
+        options,
+      ),
+    ).toEqual({
+      leak: {
+        detected: true,
+        lastDetectedAt: ago(30),
+        count: 2,
+        staleCount: 0,
+      },
+    });
+  });
+
+  it('is neither closed nor dry if all that says so is stale', () => {
+    expect(
+      summarizeRoom(
+        [
+          sensor({
+            contact: { open: false, observedAt: ago(61) },
+            leak: { detected: false, observedAt: ago(61) },
+          }),
+        ],
+        options,
+      ),
+    ).toEqual({
+      contact: { count: 0, staleCount: 1 },
+      leak: { count: 0, staleCount: 1 },
+    });
+  });
+
   it('leaves out what no sensor measures', () => {
     expect(
       summarizeRoom(

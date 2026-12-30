@@ -159,6 +159,26 @@ describe('sensorsPlugin', () => {
     });
   });
 
+  it('gives whether a door is open and whether there is a leak', async () => {
+    const door = sensorEntity('fake', FAKE_SENSOR.contact, ['contact']);
+    const leak = sensorEntity('fake', FAKE_SENSOR.leak, ['leak']);
+    const fake = new FakeSensorProvider();
+    const { app } = await start({ entities: [door, leak], providers: [fake] });
+    fake.set(FAKE_SENSOR.contact, { contact: true });
+    const readingsOf = async (entity: Entity) =>
+      (await app.get(urlOf(entity)).expect(200)).body.state.readings;
+    expect(await readingsOf(door)).toEqual({
+      contact: {
+        open: true,
+        lastChangedAt: expect.any(String),
+        observedAt: expect.any(String),
+      },
+    });
+    expect(await readingsOf(leak)).toEqual({
+      leak: { detected: false, observedAt: expect.any(String) },
+    });
+  });
+
   it('gives several through the client, and names those it cannot', async () => {
     const good = sensorEntity('acme', 'office');
     const unknown = sensorEntity('acme', 'gone');

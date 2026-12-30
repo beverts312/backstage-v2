@@ -7,6 +7,9 @@ export interface FakeSensor {
   /** In lux. */
   light?: number;
   motion?: boolean;
+  /** Whether it is open. */
+  contact?: boolean;
+  leak?: boolean;
   /** `true` by default. */
   reachable?: boolean;
   /**
@@ -18,12 +21,16 @@ export interface FakeSensor {
 
 /** The IDs of the sensors that a `FakeSensorProvider` has by default. @public */
 export const FAKE_SENSOR = {
-  /** Measures everything. */
+  /** Temperature, humidity, light and motion. */
   all: 'all',
   /** Only temperature and humidity. */
   climate: 'climate',
   /** Only motion. */
   motion: 'motion',
+  /** Only whether a door is open. */
+  contact: 'contact',
+  /** Only water leaks. */
+  leak: 'leak',
   /** Lost its connection 20 minutes ago. */
   unreachable: 'unreachable',
   /** Has a connection, but has measured nothing for three days. */
@@ -40,6 +47,8 @@ export const FAKE_SENSORS: Record<string, FakeSensor> = {
   },
   [FAKE_SENSOR.climate]: { temperature: 23.5, humidity: 41 },
   [FAKE_SENSOR.motion]: { motion: false },
+  [FAKE_SENSOR.contact]: { contact: false },
+  [FAKE_SENSOR.leak]: { leak: false },
   [FAKE_SENSOR.unreachable]: {
     temperature: 18.5,
     humidity: 52,

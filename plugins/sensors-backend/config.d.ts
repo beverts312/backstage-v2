@@ -1,6 +1,7 @@
 export interface Config {
   /**
-   * Sensors that measure temperature, humidity, light and motion.
+   * Sensors that measure temperature, humidity, light, motion, open doors
+   * and windows, and water leaks.
    */
   sensors?: {
     /**

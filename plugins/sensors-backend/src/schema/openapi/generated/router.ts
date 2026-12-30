@@ -232,6 +232,48 @@ export const spec = {
           },
         },
       },
+      ContactReading: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['open', 'observedAt'],
+        properties: {
+          open: {
+            type: 'boolean',
+            description: 'Whether the door, window or such is open.',
+          },
+          lastChangedAt: {
+            type: 'string',
+            description:
+              'When it was last opened or closed, if known, as an ISO 8601 time.',
+          },
+          observedAt: {
+            type: 'string',
+            description:
+              'When this was last known to be right, as an ISO 8601 time.',
+          },
+        },
+      },
+      LeakReading: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['detected', 'observedAt'],
+        properties: {
+          detected: {
+            type: 'boolean',
+            description: 'Whether there is a water leak now.',
+          },
+          lastDetectedAt: {
+            type: 'string',
+            description:
+              'When there last was a leak, if known, as an ISO 8601 time.',
+          },
+          observedAt: {
+            type: 'string',
+            description:
+              'When this was last known to be right, as an ISO 8601 time.',
+          },
+        },
+      },
       SensorReadings: {
         type: 'object',
         additionalProperties: false,
@@ -249,6 +291,12 @@ export const spec = {
           },
           motion: {
             $ref: '#/components/schemas/MotionReading',
+          },
+          contact: {
+            $ref: '#/components/schemas/ContactReading',
+          },
+          leak: {
+            $ref: '#/components/schemas/LeakReading',
           },
         },
       },

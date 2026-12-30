@@ -25,6 +25,7 @@ describe('sensors fixtures', () => {
     ['an unknown sensor', '/nothing', { temperature: 1 }, 404],
     ['an unknown field', '/porch', { ageMs: 1 }, 400],
     ['a wrong type', '/porch', { motion: 1 }, 400],
+    ['a number for a door', '/contact', { contact: 1 }, 400],
     ['text for a number', '/porch', { temperature: '1' }, 400],
   ])('refuses %s', async (_, path, values, status) => {
     expect((await app.patch(path).send(values)).status).toBe(status);

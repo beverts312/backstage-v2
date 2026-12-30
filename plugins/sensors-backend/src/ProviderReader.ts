@@ -37,6 +37,10 @@ const valuesOf = (readings: SensorReadings) =>
     readings.light?.value,
     readings.motion?.detected,
     readings.motion?.lastDetectedAt,
+    readings.contact?.open,
+    readings.contact?.lastChangedAt,
+    readings.leak?.detected,
+    readings.leak?.lastDetectedAt,
   ]);
 
 /**

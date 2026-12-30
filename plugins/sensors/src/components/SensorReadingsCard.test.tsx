@@ -118,6 +118,27 @@ describe('SensorReadingsCard', () => {
     expect(screen.queryByText(/Stale/)).not.toBeInTheDocument();
   });
 
+  it('shows whether a door is open, and whether there is a leak', async () => {
+    await render({
+      entity: entity(['contact', 'leak']),
+      readings: {
+        contact: {
+          open: true,
+          lastChangedAt: before(3 * HOUR),
+          observedAt: before(0),
+        },
+        leak: { detected: false, observedAt: before(3 * HOUR) },
+      },
+    });
+    expect(definition('Contact')).toHaveTextContent(
+      'Open, changed 3 hours ago',
+    );
+    // Nobody knows whether it is still dry.
+    expect(definition('Leak')).toHaveTextContent(
+      'NoneStale, observed 3 hours ago',
+    );
+  });
+
   it('shows only what it measures, also before there is a reading', async () => {
     await render({
       entity: entity(['temperature', 'motion']),
