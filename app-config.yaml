@@ -31,6 +31,9 @@ app:
     - page:govee: false
     - page:hue: false
 
+    # Off until floor plans have a "Devices" layer, with everything but sensors.
+    - plan-layer:kasa/devices: false
+
     # Contacts own nothing, are in no groups, and the graph doesn't know their
     # relations. The contacts plugin shows their email address, and the links of
     # users that have social profiles.
