@@ -4,7 +4,8 @@
 - **Issue:** [#327](https://github.com/beverts312/backstage-v2/issues/327), part
   of the [Nest epic](https://github.com/beverts312/backstage-v2/issues/326)
 - **Setup:** one thermostat on a personal Google account, read by hand from a Mac
-- **Status:** decided, with checks left for the real backend, see [Still to check](#still-to-check)
+- **Status:** decided and closed on 2026-12-30, with some checks
+  [accepted as open](#accepted-without-a-recorded-check)
 
 ## Decision: use the official API for thermostats
 
@@ -78,22 +79,29 @@ not a member of the home. Here it was made with a Google Workspace account.
 Making it again with the personal account solved it. The Cloud project, OAuth
 client and topic could stay with the organization.
 
-## Still to check
+## Checked later
 
-- [ ] The sign-in still works after 8 days, so on 2027-01-05 or later.
-- [ ] Device IDs stay the same after signing in again.
-- [ ] Commands for the target, mode and eco, and the smallest gap between heating
-      and cooling. Assumed to work until the backend is connected.
-- [ ] Events reach the production container, and how long they take from the
-      thermostat.
-- [ ] The backend's sign-in to Pub/Sub, with the key of a service account that has
-      the role Pub/Sub Subscriber on the subscription. An organization's policies
-      can forbid such keys.
-- [ ] A temperature right after a new mode, or after turning eco off. Google may
-      need some time in between.
-- [x] The epic's limits and errors, against
-      [Google's documentation](https://developers.google.com/nest/device-access/project/limits),
-      on 2026-12-29. The limits are the same: 5 commands a minute and 100 an hour for
-      a thermostat, 10 commands and 5 lists a minute for the account. For heating and
-      cooling, it only says that cool has to be higher than heat. Also, some models
-      refuse eco while they are off.
+- The epic's limits and errors, against
+  [Google's documentation](https://developers.google.com/nest/device-access/project/limits),
+  on 2026-12-29. The limits are the same: 5 commands a minute and 100 an hour for
+  a thermostat, 10 commands and 5 lists a minute for the account. For heating and
+  cooling, it only says that cool has to be higher than heat. Also, some models
+  refuse eco while they are off.
+
+## Accepted without a recorded check
+
+The issue and the epic were closed on 2026-12-30 without results for these being
+recorded here. No issue tracks them. If something goes wrong, start with these:
+
+- The sign-in still works after 8 days, so on 2027-01-05 or later.
+- Device IDs stay the same after signing in again. If not, the thermostats become
+  new entities.
+- Commands for the target, mode and eco, and the smallest gap between heating and
+  cooling.
+- Events reach the production container, and how long they take from the
+  thermostat.
+- The backend's sign-in to Pub/Sub, with the key of a service account that has the
+  role Pub/Sub Subscriber on the subscription. An organization's policies can
+  forbid such keys.
+- A temperature right after a new mode, or after turning eco off. Google may need
+  some time in between.
