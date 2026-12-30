@@ -19,6 +19,13 @@ git pull
 ```
 
 If the new version doesn't become ready, the script goes back to the previous image.
+That fails if the new version has already changed the database in a way that the previous one
+can't use. Then deploy a fix.
+
+The script needs 10 GB of free space in Docker, and stops before the build if there is less, as
+a full disk also stops the databases. After a deploy, it keeps the three newest images and the
+previous one, and removes older ones that it built. To free more space, remove the build cache with
+`docker builder prune`.
 
 After changing only `deploy/.env` or a file in `deploy/local`, skip the build:
 

@@ -10,7 +10,9 @@
 #
 # The image gets a unique tag, which is saved as BACKSTAGE_IMAGE in .env once
 # Backstage is ready. If it doesn't become ready, the previous image is
-# restored. The old images are kept; remove them with `docker image rm`.
+# restored. The newest images are kept, and older ones that this script built are
+# removed. It doesn't start if Docker has too little free space, as a full disk
+# also stops the databases.
 set -euo pipefail
 
 deploy_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -18,6 +20,8 @@ repo_dir="$(dirname "$deploy_dir")"
 env_file="$deploy_dir/.env"
 ready_url=http://127.0.0.1:7007/.backstage/health/v1/readiness
 ready_timeout=180
+min_free_gb=10
+keep_images=3
 
 log() { printf '\n==> %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
@@ -46,6 +50,33 @@ wait_until_ready() {
   done
 }
 
+# Docker can have a disk of its own, so this asks from within a container.
+check_free_space() {
+  local free_kb
+  free_kb="$(compose exec -T postgres df -Pk / 2>/dev/null |
+    awk 'NR == 2 { print $4 }')" || true
+  if [[ ! $free_kb =~ ^[0-9]+$ ]]; then
+    log "Postgres isn't running, so the free space of Docker isn't checked"
+    return
+  fi
+  ((free_kb >= min_free_gb * 1024 * 1024)) ||
+    die "Docker only has $((free_kb / 1024 / 1024)) GB free, and $min_free_gb GB are needed. See what uses it with \`docker system df\`; \`docker builder prune\` removes the build cache"
+}
+
+# Removes all but the newest images with a tag from this script, and never the
+# ones given. Docker itself refuses to remove one that a container uses.
+remove_old_images() {
+  local kept=0 ref
+  while read -r _ ref; do
+    kept=$((kept + 1))
+    if ((kept <= keep_images)) || [[ $ref == "$1" || $ref == "$2" ]]; then
+      continue
+    fi
+    docker image rm "$ref" >/dev/null || log "Couldn't remove $ref"
+  done < <(docker image ls backstage-v2 --format '{{.Repository}}:{{.Tag}}' |
+    sed -nE 's/^(.*-([0-9]{14}))$/\2 \1/p' | sort -r)
+}
+
 cd "$repo_dir"
 
 [[ -f $env_file ]] || die "$env_file is missing; copy .env.example"
@@ -60,6 +91,8 @@ if $recreate; then
   log "Backstage is running at http://localhost:7007"
   exit 0
 fi
+
+check_free_space
 
 command -v node >/dev/null || die "node isn't on the PATH"
 
@@ -88,11 +121,15 @@ if ! { BACKSTAGE_IMAGE="$image" compose up -d && wait_until_ready; }; then
   die "$image wasn't deployed; the previous image is running again"
 fi
 
+previous="$(sed -n 's/^BACKSTAGE_IMAGE=//p' "$env_file")"
+
 # Pin the new image, so that a later `docker compose up` keeps it.
 if grep -q '^BACKSTAGE_IMAGE=' "$env_file"; then
   sed -i '' "s|^BACKSTAGE_IMAGE=.*|BACKSTAGE_IMAGE=$image|" "$env_file"
 else
   printf '\nBACKSTAGE_IMAGE=%s\n' "$image" >>"$env_file"
 fi
+
+remove_old_images "$image" "$previous"
 
 log "$image is running at http://localhost:7007"
