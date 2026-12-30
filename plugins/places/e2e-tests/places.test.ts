@@ -141,12 +141,17 @@ test.describe('places', () => {
   );
 
   test('from a house to a room, a light in it and back', async ({ page }) => {
+    // It opens on the floor plan, with the overview a click away.
     await page.goto(HOUSE);
+    const ground = plan(page, 'Example house, Ground floor');
+    await expect(ground).toBeVisible();
+    await page.getByRole('link', { name: 'Overview' }).click();
+    await expect(page).toHaveURL(/place\/example-house\/overview$/);
     await expect(page.getByText('1 Example Street')).toBeVisible();
     await expect(page.getByText(/^1,440 ft²/)).toBeVisible();
 
     await page.getByRole('link', { name: 'Floor plan' }).click();
-    const ground = plan(page, 'Example house, Ground floor');
+    await expect(page).toHaveURL(/place\/example-house\/plan$/);
     await expect(
       ground.getByRole('link', { name: 'Kitchen', exact: true }),
     ).toBeVisible();
@@ -172,9 +177,8 @@ test.describe('places', () => {
     await expect(panel).toHaveCount(0);
     await page.goForward();
     await panel.getByRole('link', { name: 'Open room' }).click();
-    await expect(page).toHaveURL(/place\/example-house-office/);
+    await expect(page).toHaveURL(/place\/example-house-office$/);
 
-    await page.getByRole('link', { name: 'Floor plan' }).click();
     await plan(page, 'Office')
       .getByRole('link', { name: 'Desk lamp, in Office' })
       .click();

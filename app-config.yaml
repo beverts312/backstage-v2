@@ -17,6 +17,16 @@ app:
         config:
           path: /
 
+    # Places open on their floor plan, everything else on its overview. The `?`
+    # makes a path optional, so both are at the root of an entity page, where the
+    # first one that the entity has wins. Keep them in this order.
+    - entity-content:places/plan:
+        config:
+          path: /plan?
+    - entity-content:catalog/overview:
+        config:
+          path: /overview?
+
     # Their lights are on the lights plugin's page, /lights.
     - page:govee: false
     - page:hue: false

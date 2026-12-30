@@ -89,6 +89,20 @@ Its extensions are `entity-card:places/overview`,
 `entity-card:places/located-in`, `entity-card:places/set-place` and `entity-content:places/plan`, which can be configured or turned off under
 `app.extensions`.
 
+To open places on their floor plan instead of the overview, make both paths optional with
+a `?`, the floor plan first. Other entities still open on their overview:
+
+```yaml
+app:
+  extensions:
+    - entity-content:places/plan:
+        config:
+          path: /plan?
+    - entity-content:catalog/overview:
+        config:
+          path: /overview?
+```
+
 ## Putting a device in a room
 
 With [the backend](../places-backend/README.md), those who have `places.placement.write` can
