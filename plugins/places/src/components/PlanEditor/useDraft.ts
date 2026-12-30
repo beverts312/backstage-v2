@@ -35,6 +35,14 @@ export function useDraft(initial: EditorData, initialViewId: string) {
   });
   const { data, viewId, draft, done, undone } = state;
   const changes = useMemo(() => getChanges(data, draft), [data, draft]);
+  /** One step to undo. */
+  const apply = (next: (data: EditorData, draft: Draft) => Draft) =>
+    setState(current => ({
+      ...current,
+      draft: next(current.data, current.draft),
+      done: [...current.done, { draft: current.draft, viewId: current.viewId }],
+      undone: [],
+    }));
 
   return {
     data,
@@ -44,16 +52,9 @@ export function useDraft(initial: EditorData, initialViewId: string) {
     canUndo: done.length > 0,
     canRedo: undone.length > 0,
     show: (id: string) => setState(current => ({ ...current, viewId: id })),
+    apply,
     change: (item: Pick<EditorItem, 'placeRef' | 'item'>, change: ItemChange) =>
-      setState(current => ({
-        ...current,
-        draft: changeItem(current.data, current.draft, item, change),
-        done: [
-          ...current.done,
-          { draft: current.draft, viewId: current.viewId },
-        ],
-        undone: [],
-      })),
+      apply((from, before) => changeItem(from, before, item, change)),
     /** Also shows the plan on which the change was. */
     undo: () =>
       setState(current => {

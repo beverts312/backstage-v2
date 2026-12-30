@@ -308,6 +308,138 @@ it('edits a room on its own page', async () => {
   expect(itemIn(stored, LAMP)?.position).toEqual({ x: 7.5, y: 1 });
 });
 
+/** On the overlay for drawing. */
+const canvas = () => screen.getByTestId('canvas');
+const outlineOf = (stored: Map<string, VersionedLayout>, name: string) =>
+  stored.get(`place:default/${name}`)?.layout.outline;
+const inGroup = (name: string) => within(screen.getByRole('group', { name }));
+const enterIn = async (group: string, label: string, value: string) => {
+  const field = inGroup(group).getByRole('textbox', { name: label });
+  await userEvent.clear(field);
+  await userEvent.type(field, value);
+  await userEvent.tab();
+};
+
+it('draws a rectangle, with exact numbers after', async () => {
+  const { stored } = setup({ layouts: [] });
+  await startEditing();
+  // Nothing is measured, so it starts with rooms.
+  expect(screen.getByRole('radio', { name: 'Rooms' })).toBeChecked();
+  await press('Office');
+  await press('Draw a rectangle');
+  expect(button('Save')).toBeDisabled();
+  drag(canvas(), [200, 100], [120, 80]);
+  expect(screen.queryByTestId('canvas')).toBeNull();
+  await enterIn('Office', 'From the left (m)', '1');
+  await enterIn('Office', 'From the top (m)', '2');
+  await enterIn('Office', 'Width (m)', '4.25');
+  await enterIn('Office', 'Depth (m)', '3');
+  expect(inGroup('Office').getByText('Area: 12.75 m²')).toBeVisible();
+  await press('Save');
+  await screen.findByRole('button', { name: 'Edit' });
+  expect(outlineOf(stored, 'office')).toEqual([
+    { x: 1, y: 2 },
+    { x: 5.25, y: 2 },
+    { x: 5.25, y: 5 },
+    { x: 1, y: 5 },
+  ]);
+});
+
+it('draws by corners, and says why two are not enough', async () => {
+  const { stored } = setup({ layouts: [] });
+  await startEditing();
+  await press('Office');
+  await press('Draw by corners');
+  const click = (x: number, y: number) =>
+    fireEvent.click(canvas(), { clientX: x, clientY: y });
+  click(200, 100);
+  click(300, 100);
+  await press('Finish');
+  expect(await screen.findByText(/at least three corners/)).toBeVisible();
+  click(300, 200);
+  // The first one again.
+  click(201, 101);
+  await press('Save');
+  await screen.findByRole('button', { name: 'Edit' });
+  expect(outlineOf(stored, 'office')).toHaveLength(3);
+});
+
+it('stops drawing with Escape', async () => {
+  setup({ layouts: [] });
+  await startEditing();
+  await press('Office');
+  await press('Draw by corners');
+  fireEvent.click(canvas(), { clientX: 200, clientY: 100 });
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  expect(screen.queryByTestId('canvas')).toBeNull();
+  expect(button('Undo')).toBeDisabled();
+});
+
+it('reshapes a room from its left, and nothing in it moves', async () => {
+  const { stored } = setup();
+  await startEditing();
+  await userEvent.click(screen.getByRole('radio', { name: 'Rooms' }));
+  await userEvent.click(button('Office, on the plan'));
+  drag(button('Wall 4 of Office'), [200, 200], [-60, 0]);
+  await press('Save');
+  await screen.findByRole('button', { name: 'Edit' });
+  const [{ x }] = outlineOf(stored, 'office')!;
+  expect(x).toBeLessThan(0);
+  expect(outlineOf(stored, 'office')![1]).toEqual({ x: 10, y: 0 });
+  expect(itemIn(stored, LAMP)?.position).toEqual({ x: 1 - x, y: 1 });
+});
+
+it('moves a room with all that is in it, and undoes', async () => {
+  const { stored } = setup();
+  await startEditing();
+  await userEvent.click(screen.getByRole('radio', { name: 'Rooms' }));
+  drag(button('Office, on the plan'), [200, 200], [60, 0]);
+  await press('Undo');
+  expect(button('Save')).toBeDisabled();
+  await press('Redo');
+  await press('Save');
+  await screen.findByRole('button', { name: 'Edit' });
+  expect(outlineOf(stored, 'office')![0].x).toBeGreaterThan(0);
+  expect(itemIn(stored, LAMP)?.position).toEqual({ x: 1, y: 1 });
+});
+
+it('changes corners and walls, but saves nothing that crosses', async () => {
+  const { placesApi } = setup();
+  await startEditing();
+  await userEvent.click(screen.getByRole('radio', { name: 'Rooms' }));
+  await userEvent.click(button('Office, on the plan'));
+  await userEvent.click(button('Wall 1 of Office'));
+  await enterIn('Wall 1 of Office', 'Length (ft)', '14');
+  await press('Add a corner in the middle');
+  await enterIn('Corner 2 of Office', 'Down (ft)', '20');
+  expect(await screen.findByText("This can't be saved yet")).toBeVisible();
+  expect(screen.getByText(/Office: Its walls cross/)).toBeVisible();
+  expect(button('Save')).toBeDisabled();
+  await press('Remove corner');
+  expect(screen.queryByText("This can't be saved yet")).toBeNull();
+  await press('Save');
+  await screen.findByRole('button', { name: 'Edit' });
+  expect(placesApi.saveLayouts.mock.calls[0][0][0].layout.outline).toEqual([
+    { x: 0, y: 0 },
+    { x: 14, y: 0 },
+    { x: 14, y: 12 },
+    { x: 0, y: 12 },
+  ]);
+});
+
+it('takes a room off the plan, and says which can not be drawn', async () => {
+  const { stored } = setup();
+  await startEditing();
+  await userEvent.click(screen.getByRole('radio', { name: 'Rooms' }));
+  await press('Garage');
+  expect(screen.getByText(/Garage can't be drawn/)).toBeVisible();
+  await userEvent.click(button('Office, on the plan'));
+  await press('Take off the plan');
+  await press('Save');
+  await waitFor(() => expect(outlineOf(stored, 'office')).toBeUndefined());
+  expect(itemIn(stored, LAMP)?.position).toEqual({ x: 1, y: 1 });
+});
+
 it('is not there for a room without an outline', async () => {
   setup({ entity: 'garage' });
   await screen.findByRole('button', { name: 'List' });

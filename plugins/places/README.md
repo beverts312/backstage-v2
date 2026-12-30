@@ -153,8 +153,8 @@ your permission policy allows what it doesn't know, the button would only give a
 ## Importing measurements
 
 With [the backend](../places-backend/README.md#layouts), location and size are in its
-database rather than in YAML. What is in a room has [an editor](#editing-the-plan). Rooms,
-doors, windows and heights don't yet, so they start in YAML, as [below](#your-first-building).
+database rather than in YAML. Rooms, and what is in them, have [an editor](#editing-the-plan).
+Doors, windows and heights don't yet, so they start in YAML, as [below](#your-first-building).
 
 Those who have `places.layout.write` then see **Import** above the floor plan of the
 building. It copies the measurements of the building, its rooms and yards, and what is in
@@ -169,8 +169,11 @@ Without the backend, the YAML is all there is, and works as before.
 
 ## Editing the plan
 
-Those who have `places.layout.write` see **Edit** above the floor plan of a building, room or
-yard that is measured. It is for where the things in it are, in 2D:
+Those who have `places.layout.write` see **Edit** above the floor plan of a building that has
+a room or yard on a floor, and of a room or yard that is measured. It is in 2D. On a building,
+choose between **Things** and **Rooms** (**Places** outdoors).
+
+### Things
 
 - **Put something on the plan** by dragging it there from the list, or select it there and
   press **Put on the plan**.
@@ -180,6 +183,31 @@ yard that is measured. It is for where the things in it are, in 2D:
   floor. Clear the width or depth to take away the size.
 - **Undo and redo** with the buttons, or Ctrl or Cmd and Z. Add Shift to redo.
 
+### Rooms
+
+Only on the plan of the building, where the other rooms are too:
+
+- **Draw** a room that has no outline: select it in the list, and drag a rectangle or click
+  its corners. Escape stops. It needs a `floor` in its YAML, and says so if it has none.
+- **Move** a room by dragging it. What is in it, and its doors and windows, go with it.
+- **Reshape** it by dragging a wall or corner. What is in it stays where it is on the floor.
+  Doors and windows stay on their wall.
+- **Type exact numbers:** where it is and, for a rectangle, its width and depth. Select a wall
+  for its length, or a corner for its position.
+- **Add a corner** in the middle of a selected wall, or remove a selected one. Pulling out one
+  half of a straight wall makes a step, such as for an L-shaped room.
+- **Take off the plan** removes the outline, and the doors and windows. The room is a tile
+  again.
+
+Everything snaps to the corners and walls of other rooms, and else to a grid of 0.1 m or half
+a foot. Hold Shift to turn that off.
+
+You are warned about rooms that overlap and things that are outside their room, but can save
+them. An outline with walls that cross can't be saved. Outdoors, the house is drawn as it was
+saved last, so save its rooms before you draw a yard around it.
+
+### Saving
+
 **Save** stores the changes on all floors at once, as one entry in the
 [history](#history-and-files). **Cancel** drops them. Following a link or closing the tab with
 unsaved changes asks first, but the browser's back button doesn't.
@@ -188,8 +216,8 @@ If someone else saved in the meantime, nothing is lost: **Get the new layout** p
 changes on top of theirs. For something that both of you changed, yours wins.
 
 Something can only be put in the place it is in. To move it to another room, use
-[**Change** on its page](#putting-a-device-in-a-room). Rooms can't be edited yet, and layers
-are off while editing.
+[**Change** on its page](#putting-a-device-in-a-room). Rooms and floors are added in YAML.
+Doors, windows and heights can't be edited yet, and layers are off while editing.
 
 Saving a place whose measurements are still in YAML [imports](#importing-measurements) that
 place.
@@ -254,6 +282,8 @@ shows as not in the catalog, unless you have one. If nothing appears, look for a
 processing error, which names the field that is wrong.
 
 ### Measuring a room
+
+With the backend, you can leave out the `outline` and [draw the room](#rooms) instead.
 
 1. Choose a corner of the building as the zero point of all its floors, such as
    the top left one when you look at it from above. `x` is how far right of it

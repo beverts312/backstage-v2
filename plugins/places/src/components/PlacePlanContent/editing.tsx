@@ -7,11 +7,27 @@ import { BuildingContents } from '../../api';
 import type { EditorData } from '../PlanEditor/draft';
 import { BuildingView } from './views';
 
-/** Whether anything is measured there, to put something on. */
-export const canEdit = ({ isOnly3d, rooms, items = [] }: BuildingView) =>
-  !isOnly3d &&
-  (rooms.some(({ outline }) => outline) ||
-    items.some(({ position }) => position));
+/** The refs of the rooms and outdoor places that are on a floor. */
+const getDrawable = ({ floors, outdoors }: BuildingContents) =>
+  new Set([
+    ...floors.flatMap(({ rooms }) => rooms.map(({ ref }) => ref)),
+    ...(outdoors?.places ?? [])
+      .filter(({ floor }) => floor !== undefined)
+      .map(({ ref }) => ref),
+  ]);
+
+/** Whether anything is measured there, to put something on, or can be drawn. */
+export const canEdit = (
+  contents: BuildingContents,
+  { isOnly3d, rooms, items = [] }: BuildingView,
+) => {
+  const drawable = getDrawable(contents);
+  return (
+    !isOnly3d &&
+    (rooms.some(({ ref }) => drawable.has(ref)) ||
+      items.some(({ position }) => position))
+  );
+};
 
 /** All plans of a building, as changes on any of them are saved together. */
 export function toEditorData(
@@ -19,6 +35,7 @@ export function toEditorData(
   contents: BuildingContents & { views: BuildingView[] },
 ): EditorData {
   const { views, floors, elsewhere, layouts, units } = contents;
+  const drawable = getDrawable(contents);
   return {
     views: views
       .filter(({ isOnly3d }) => !isOnly3d)
@@ -28,6 +45,7 @@ export function toEditorData(
         rooms,
         building: around,
         floor: floors.find(floor => floor.id === id)?.id,
+        drawable: rooms.map(({ ref }) => ref).filter(ref => drawable.has(ref)),
       })),
     own: {
       ref: stringifyEntityRef(building),

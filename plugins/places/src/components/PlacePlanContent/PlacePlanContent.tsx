@@ -222,7 +222,7 @@ function BuildingPlan(props: {
                   version === undefined &&
                   !contents.layoutError &&
                   view &&
-                  canEdit(view) && (
+                  canEdit(contents, view) && (
                     <EditButton
                       isFocused={editing.hasStopped}
                       onPress={() => editing.start(contents, view.id)}

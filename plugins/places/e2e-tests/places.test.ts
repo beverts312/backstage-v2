@@ -668,7 +668,9 @@ test('an admin puts something on the plan, and moves it', async ({ page }) => {
   const left = editor.getByRole('textbox', { name: 'From the left (ft)' });
   await left.fill('6');
   await left.press('Tab');
-  await editor.getByRole('textbox', { name: /^Width/ }).fill('5');
+  // Another one than an earlier run saved, or there would be nothing to save.
+  const width = editor.getByRole('textbox', { name: /^Width/ });
+  await width.fill((await width.inputValue()) === '5' ? '6' : '5');
   await page.keyboard.press('Tab');
   await save.click();
   await expect(editor).toBeHidden();
@@ -678,4 +680,110 @@ test('an admin puts something on the plan, and moves it', async ({ page }) => {
   await bed.click();
   await expect(left).toHaveValue('6');
   await editor.getByRole('button', { name: 'Cancel' }).click();
+});
+
+test('an admin draws rooms, and takes them off again', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('places.view', '2d'));
+  await actAs(page, 'admin');
+  // Nothing of it is measured, which another test needs too.
+  const url = '/catalog/default/place/example-cabin/plan?floor=ground';
+  await page.goto(url);
+  const editor = page.getByRole('region', { name: 'Editing Example cabin' });
+  const edit = page.getByRole('button', { name: 'Edit' });
+  const save = editor.getByRole('button', { name: 'Save' });
+  const den = editor.getByRole('group', { name: 'Den', exact: true });
+  const field = (name: string) => den.getByRole('textbox', { name });
+  const drawing = editor.getByTestId('canvas');
+  await edit.click();
+
+  await editor.getByRole('button', { name: 'Den', exact: true }).click();
+  await editor.getByRole('button', { name: 'Draw a rectangle' }).click();
+  const box = (await drawing.boundingBox())!;
+  const at = (x: number, y: number) =>
+    [box.x + box.width * x, box.y + box.height * y] as const;
+  await page.mouse.move(...at(0.3, 0.3));
+  await page.mouse.down();
+  await page.mouse.move(...at(0.5, 0.6), { steps: 5 });
+  await page.mouse.up();
+  await expect(drawing).toBeHidden();
+  for (const [name, value] of [
+    ['From the left (m)', '2'],
+    ['From the top (m)', '2'],
+    ['Width (m)', '4.25'],
+    ['Depth (m)', '3.5'],
+  ]) {
+    await field(name).fill(value);
+    await field(name).press('Tab');
+  }
+  await expect(den.getByText('Area: 14.88 m²')).toBeVisible();
+
+  // The porch by its corners, of which two are near those of the den.
+  await editor.getByRole('button', { name: 'Porch', exact: true }).click();
+  await editor.getByRole('button', { name: 'Draw by corners' }).click();
+  const outline = await editor
+    .getByRole('group', { name: 'Example cabin, Ground floor', exact: true })
+    .evaluate(svg => {
+      const path = svg.querySelector('path')!.getBoundingClientRect();
+      return { right: path.right, top: path.top, bottom: path.bottom };
+    });
+  const { right, top, bottom } = outline;
+  await page.mouse.click(right + 4, top + 4);
+  await page.mouse.click(right + 80, top + 3);
+  await editor.getByRole('button', { name: 'Finish' }).click();
+  await expect(editor.getByText(/at least three corners/)).toBeVisible();
+  await page.mouse.click(right + 80, bottom + 3);
+  await page.mouse.click(right - 4, bottom - 3);
+  await page.mouse.click(right + 3, top + 3);
+  await expect(drawing).toBeHidden();
+  await expect(editor.getByText('Some rooms overlap')).toBeHidden();
+  await save.click();
+  await expect(editor).toBeHidden();
+
+  await page.reload();
+  const layouts = await page.request.post(
+    'http://localhost:7014/api/places/layouts/query',
+    {
+      headers: {
+        authorization: 'Bearer mock-user-token:{"sub":"user:default/admin"}',
+      },
+      data: {
+        placeRefs: [
+          'place:default/example-cabin-den',
+          'place:default/example-cabin-porch',
+        ],
+      },
+    },
+  );
+  const stored = (await layouts.json()).layouts as {
+    placeRef: string;
+    layout: { outline: { x: number; y: number }[] };
+  }[];
+  const outlineOf = (name: string) =>
+    stored.find(({ placeRef }) => placeRef.endsWith(name))!.layout.outline;
+  expect(outlineOf('den')).toEqual([
+    { x: 2, y: 2 },
+    { x: 6.25, y: 2 },
+    { x: 6.25, y: 5.5 },
+    { x: 2, y: 5.5 },
+  ]);
+  // They meet exactly.
+  expect(outlineOf('porch')).toHaveLength(4);
+  expect(outlineOf('porch')).toEqual(
+    expect.arrayContaining([
+      { x: 6.25, y: 2 },
+      { x: 6.25, y: 5.5 },
+    ]),
+  );
+
+  await edit.click();
+  await editor.getByRole('radio', { name: 'Rooms' }).click();
+  for (const name of ['Den', 'Porch']) {
+    await editor.getByRole('button', { name, exact: true }).click();
+    await editor.getByRole('button', { name: 'Take off the plan' }).click();
+  }
+  await save.click();
+  await expect(editor).toBeHidden();
+  await expect(
+    plan(page, 'Example cabin, Ground floor').getByText(/^Not measured yet/),
+  ).toBeVisible();
 });
