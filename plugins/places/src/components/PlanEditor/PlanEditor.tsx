@@ -29,14 +29,17 @@ import {
 import useAsyncFn from 'react-use/lib/useAsyncFn';
 import { placesApiRef } from '../../client';
 import { Switch } from '../PlacePlanContent/Switch';
+import { BuildingForm } from './BuildingForm';
 import {
   Draft,
   EditorData,
   EditorItem,
   ItemChange,
+  canRebase,
   changeItem,
   getItems,
   getProblems,
+  getUnits,
   getWarnings,
   measureView,
   moveTo,
@@ -44,8 +47,8 @@ import {
 import { EditablePlan, Handle, PlanPosition, positionOf } from './EditablePlan';
 import { ItemList } from './ItemList';
 import { ItemPanel, toRotation } from './ItemPanel';
-import { Drawing } from './OutlinePlan';
-import { round } from './outlines';
+import { Drawing, formatLength } from './OutlinePlan';
+import { distance, round } from './outlines';
 import { RoomEditor } from './RoomEditor';
 import { useDraft } from './useDraft';
 import { usePointerDrag } from './usePointerDrag';
@@ -82,6 +85,8 @@ const isConflict = (error: Error) =>
 const messageOf = (error: Error) =>
   ResponseError.is(error) ? error.cause.message : error.message;
 
+type Mode = 'things' | 'rooms' | 'building';
+
 /** What is in the hand, and what letting go of it would do. */
 interface Drag {
   entry: EditorItem;
@@ -97,7 +102,7 @@ export function PlanEditor(props: PlanEditorProps) {
   const hrefOf = useEntityRefLink();
   const state = useDraft(props.data, props.viewId ?? props.data.views[0].id);
   const { data, draft, view: savedView, changes } = state;
-  const [mode, setMode] = useState<'things' | 'rooms'>(() =>
+  const [mode, setMode] = useState<Mode>(() =>
     savedView.drawable?.length &&
     !savedView.rooms.some(({ outline }) => outline)
       ? 'rooms'
@@ -106,6 +111,8 @@ export function PlanEditor(props: PlanEditorProps) {
   const isDrawingRooms = mode === 'rooms' && savedView.drawable !== undefined;
   /** An outline that is being drawn. */
   const [drawing, setDrawing] = useState<Drawing>();
+  /** The doors and windows that the last change took away. */
+  const [lost, setLost] = useState<string>();
   /** With the outline that is being dragged. */
   const [preview, setPreview] = useState<Draft>();
   const [selected, setSelected] = useState<string>();
@@ -126,9 +133,15 @@ export function PlanEditor(props: PlanEditorProps) {
     return true;
   }, [placesApi, changes, onSaved, savedView]);
   const [loading, takeLatest] = useAsyncFn(async () => {
-    state.rebaseOn(await load());
+    const latest = await load();
+    if (!canRebase(data, latest, draft)) {
+      throw new Error(
+        'The units of the building changed, here or there, so your changes would be mixed up with the others. Cancel and make them again.',
+      );
+    }
+    state.rebaseOn(latest);
     setIsRebased(true);
-  }, [load, state]);
+  }, [load, state, data, draft]);
   const isBusy = saving.loading || loading.loading || saving.value === true;
 
   // With what is in the hand where it would go.
@@ -136,22 +149,27 @@ export function PlanEditor(props: PlanEditorProps) {
     drag?.change && !drag.refusedAt
       ? changeItem(data, draft, drag.entry, drag.change)
       : preview ?? draft;
-  const view = measureView(savedView, shown);
+  const view = measureView(data, savedView, shown);
+  const units = getUnits(data, draft);
   const items = getItems(data, shown, view);
   const current = items.find(({ key }) => key === selected);
 
   // Never smaller than what is saved, and not with what is in the hand, so that the
   // plan stays put while things move.
   const bounds = useMemo(() => {
-    const drawn = measureView(savedView, draft).rooms;
-    const units = data.units ?? 'm';
-    const saved = getBounds(
-      ...(savedView.building?.outlines ?? []),
-      ...savedView.rooms.map(({ outline }) => outline ?? []),
-      getItems(data, {}, savedView).flatMap(entry => positionOf(entry) ?? []),
-    );
+    const extentOf = (of: Draft) => {
+      const measured = measureView(data, savedView, of);
+      return getBounds(
+        ...(measured.building?.outlines ?? []),
+        ...measured.rooms.map(({ outline }) => outline ?? []),
+        getItems(data, of, measured).flatMap(entry => positionOf(entry) ?? []),
+      );
+    };
+    const drawn = extentOf(draft);
+    // In other units, what is saved says nothing.
+    const saved = units === data.units ? extentOf({}) : drawn;
     const base =
-      saved ?? (savedView.drawable && { x: 0, y: 0, ...EMPTY[units] });
+      saved ?? (savedView.drawable && { x: 0, y: 0, ...EMPTY[units ?? 'm'] });
     if (!base) {
       return undefined;
     }
@@ -159,11 +177,10 @@ export function PlanEditor(props: PlanEditorProps) {
       ? Math.max(base.width, base.depth, 1) * SPARE
       : 0;
     const all = getBounds(
-      [
-        { x: base.x, y: base.y },
-        { x: base.x + base.width, y: base.y + base.depth },
-      ],
-      ...drawn.map(({ outline }) => outline ?? []),
+      ...[base, drawn ?? base].map(({ x, y, width, depth }) => [
+        { x, y },
+        { x: x + width, y: y + depth },
+      ]),
     )!;
     return {
       x: all.x - spare,
@@ -171,10 +188,10 @@ export function PlanEditor(props: PlanEditorProps) {
       width: all.width + 2 * spare,
       depth: all.depth + 2 * spare,
     };
-  }, [data, draft, savedView, isDrawingRooms]);
+  }, [data, draft, savedView, isDrawingRooms, units]);
   const problems = useMemo(() => getProblems(data, changes), [data, changes]);
   const warnings = useMemo(() => {
-    const drawn = measureView(savedView, draft);
+    const drawn = measureView(data, savedView, draft);
     return getWarnings(drawn, getItems(data, draft, drawn));
   }, [data, draft, savedView]);
 
@@ -268,6 +285,7 @@ export function PlanEditor(props: PlanEditorProps) {
 
   const step = (go: () => void) => {
     setRefused(undefined);
+    setLost(undefined);
     go();
   };
   const onKeyDown = (event: KeyboardEvent) => {
@@ -294,6 +312,15 @@ export function PlanEditor(props: PlanEditorProps) {
   /** Beside the plan, which would otherwise move when one appears. */
   const notices = (
     <>
+      {lost && (
+        <Alert
+          status="warning"
+          icon
+          role="status"
+          title="Doors or windows were removed"
+          description={lost}
+        />
+      )}
       {problems.length > 0 && (
         <Alert
           status="danger"
@@ -358,6 +385,7 @@ export function PlanEditor(props: PlanEditorProps) {
                     setSelected(undefined);
                     setRefused(undefined);
                     setDrawing(undefined);
+                    setLost(undefined);
                     state.show(id);
                   }}
                 />
@@ -374,12 +402,16 @@ export function PlanEditor(props: PlanEditorProps) {
                         id: 'rooms',
                         title: view.floor === undefined ? 'Places' : 'Rooms',
                       },
+                      ...(data.floors?.length
+                        ? [{ id: 'building', title: 'Heights and units' }]
+                        : []),
                     ]}
                     selected={mode}
                     onChange={id => {
                       setRefused(undefined);
                       setDrawing(undefined);
-                      setMode(id === 'rooms' ? 'rooms' : 'things');
+                      setLost(undefined);
+                      setMode(id as Mode);
                     }}
                   />
                 )}
@@ -470,7 +502,15 @@ export function PlanEditor(props: PlanEditorProps) {
               />
             )}
 
-            {isDrawingRooms && bounds ? (
+            {mode === 'building' && (
+              <BuildingForm
+                data={data}
+                draft={draft}
+                notices={notices}
+                onChange={state.apply}
+              />
+            )}
+            {isDrawingRooms && bounds && (
               <RoomEditor
                 // Another floor starts zoomed out, with nothing selected.
                 key={view.id}
@@ -484,9 +524,28 @@ export function PlanEditor(props: PlanEditorProps) {
                 notices={notices}
                 onDraw={setDrawing}
                 onPreview={setPreview}
-                onChange={state.apply}
+                onChange={(next, gone) => {
+                  const room = view.rooms.find(({ ref }) => ref === gone?.ref);
+                  setLost(
+                    room && gone?.openings.length
+                      ? `${gone.openings
+                          .map(
+                            ({ type, from, to }) =>
+                              `A ${type} of ${formatLength(
+                                distance(from, to),
+                                units,
+                              )}`,
+                          )
+                          .join(', ')} in ${
+                          room.title
+                        }, as the wall is gone or too short. Undo brings back what was there.`
+                      : undefined,
+                  );
+                  state.apply(next);
+                }}
               />
-            ) : (
+            )}
+            {!(isDrawingRooms && bounds) && mode !== 'building' && (
               <Grid.Root columns={{ initial: '1', md: '3' }} gap="4">
                 <Grid.Item colSpan={{ initial: '1', md: '2' }}>
                   {bounds ? (
@@ -559,7 +618,7 @@ export function PlanEditor(props: PlanEditorProps) {
                         <ItemPanel
                           key={current.key}
                           entry={current}
-                          units={data.units}
+                          units={units}
                           onChange={next => change(current, next)}
                           onMove={position =>
                             move(

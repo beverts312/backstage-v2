@@ -1,10 +1,15 @@
 import { PlaceLayout } from '@beverts312/backstage-plugin-places-common';
 import {
   EditorData,
+  canRebase,
+  changeFloor,
   changeItem,
+  changePlace,
+  changeUnits,
   dropIn,
   getChanges,
   getItems,
+  getLost,
   getProblems,
   getWarnings,
   measureView,
@@ -14,7 +19,7 @@ import {
   removeOutline,
   reshapePlace,
 } from './draft';
-import { moveSide, rectangleOf } from './outlines';
+import { moveSide, rectangleOf, removeCorner } from './outlines';
 
 const HOUSE = 'place:default/house';
 const OFFICE = 'place:default/office';
@@ -195,9 +200,9 @@ describe('rooms', () => {
     expect(off[OFFICE]).not.toHaveProperty('outline');
     expect(off[OFFICE]).not.toHaveProperty('openings');
     const view = { ...data.views[0], drawable: [OFFICE] };
-    expect(measureView(view, off).rooms[0].outline).toBeUndefined();
+    expect(measureView(data, view, off).rooms[0].outline).toBeUndefined();
     const again = reshapePlace(data, off, OFFICE, { outline: square });
-    expect(measureView(view, again).rooms[0].outline).toEqual(square);
+    expect(measureView(data, view, again).rooms[0].outline).toEqual(square);
     expect(again[OFFICE].items?.[0]).toEqual(at(lamp, 1));
   });
 
@@ -206,8 +211,8 @@ describe('rooms', () => {
     const undrawn = { ...view.rooms[0], outline: undefined };
     const draft = changeItem(data, {}, inOffice(lamp), { rotation: 5 });
     expect(
-      measureView({ ...view, rooms: [undrawn], drawable: [] }, draft).rooms[0]
-        .outline,
+      measureView(data, { ...view, rooms: [undrawn], drawable: [] }, draft)
+        .rooms[0].outline,
     ).toBeUndefined();
   });
 
@@ -229,7 +234,7 @@ describe('rooms', () => {
       OFFICE,
       moveSide(square, 3, { x: 4, y: 0 }),
     );
-    const view = measureView(data.views[0], smaller);
+    const view = measureView(data, data.views[0], smaller);
     const other = { ref: 'place:default/hall', title: 'Hall', outline: square };
     const items = getItems(data, smaller, view);
     expect(getWarnings({ rooms: [...view.rooms, other] }, items)).toEqual({
@@ -270,6 +275,144 @@ describe('rooms', () => {
       items: [at(lamp, 6), { ref: desk.ref }],
     });
   });
+});
+
+describe('heights and units', () => {
+  const floors = [
+    { id: 'ground', title: 'Ground floor' },
+    { id: 'up', title: 'Upstairs' },
+  ];
+  const office: PlaceLayout = {
+    outline: rectangleOf({ x: 11.37, y: 0.5 }, { x: 20.01, y: 13.08 }),
+    openings: [
+      { type: 'window', from: { x: 12, y: 0.5 }, to: { x: 14.33, y: 0.5 } },
+    ],
+    height: 9.17,
+    items: [
+      {
+        ref: lamp.ref,
+        position: { x: 1.23, y: 4.56, z: 7.89 },
+        size: { width: 0.11, depth: 2.97 },
+        rotation: 45,
+      },
+    ],
+  };
+  const inFeet: EditorData = {
+    ...dataOf(office),
+    units: 'ft',
+    floors,
+    layouts: [
+      { placeRef: OFFICE, version: 3, layout: office },
+      {
+        placeRef: HOUSE,
+        version: 2,
+        layout: {
+          units: 'ft',
+          floors: [{ id: 'ground', height: 8.75, elevation: -1.5 }],
+          items: [{ ref: meter.ref, position: { x: 3, y: 4 }, floor: 'up' }],
+        },
+      },
+    ],
+  };
+
+  it('convert to metres, and back to the same plan', () => {
+    const metric = changeUnits(inFeet, {}, 'm', true);
+    expect(getChanges(inFeet, metric)).toHaveLength(2);
+    expect(metric[HOUSE]).toMatchObject({
+      units: 'm',
+      floors: [{ height: 2.667, elevation: -0.4572 }],
+      items: [{ position: { x: 0.9144, y: 1.2192 } }],
+    });
+    expect(metric[OFFICE].items?.[0].rotation).toBe(45);
+    // Walls that were upright still are.
+    const [a, b] = metric[OFFICE].outline!;
+    expect(a.y).toBe(b.y);
+    const back = changeUnits(inFeet, metric, 'ft', true);
+    expect(getChanges(inFeet, back)).toEqual([]);
+  });
+
+  it('convert from metres and back too', () => {
+    const inMeters: EditorData = {
+      ...dataOf(office),
+      units: 'm',
+      layouts: [{ placeRef: OFFICE, version: 3, layout: office }],
+    };
+    const there = changeUnits(inMeters, {}, 'ft', true);
+    const back = changeUnits(inMeters, there, 'm', true);
+    expect(back[OFFICE]).toEqual(office);
+  });
+
+  it('can only change the unit', () => {
+    const changes = getChanges(inFeet, changeUnits(inFeet, {}, 'm', false));
+    expect(changes).toHaveLength(1);
+    expect(changes[0].layout.floors).toEqual([
+      { id: 'ground', height: 8.75, elevation: -1.5 },
+    ]);
+  });
+
+  it('are never mixed with what others saved', () => {
+    const moved = changeItem(inFeet, {}, inOffice(lamp), { rotation: 5 });
+    expect(canRebase(inFeet, inFeet, moved)).toBe(true);
+    expect(canRebase(inFeet, { ...inFeet, units: 'm' }, moved)).toBe(false);
+    const metric = changeUnits(inFeet, {}, 'm', true);
+    expect(canRebase(inFeet, inFeet, metric)).toBe(false);
+  });
+
+  it('say why a height of zero is no good', () => {
+    const up = changeFloor(inFeet, {}, 'up', { height: 0 });
+    const draft = changePlace(inFeet, up, OFFICE, { height: -1 });
+    expect(getProblems(inFeet, getChanges(inFeet, draft))).toEqual([
+      { title: 'Upstairs', problem: 'Its height has to be more than 0.' },
+      { title: 'Office', problem: 'Its height has to be more than 0.' },
+    ]);
+  });
+
+  it('allow floors that overlap, and go away when cleared', () => {
+    const split = changeFloor(inFeet, {}, 'up', { height: 8, elevation: 2 });
+    expect(getProblems(inFeet, getChanges(inFeet, split))).toEqual([]);
+    const cleared = changeFloor(inFeet, split, 'up', {
+      height: undefined,
+      elevation: undefined,
+    });
+    expect(getChanges(inFeet, cleared)).toEqual([]);
+  });
+
+  it('keep the heights that others gave to other floors', () => {
+    const mine = changeFloor(inFeet, {}, 'up', { height: 8 });
+    const theirs = changeFloor(inFeet, {}, 'ground', { height: 10 });
+    const latest = {
+      ...inFeet,
+      layouts: [{ placeRef: HOUSE, version: 3, layout: theirs[HOUSE] }],
+    };
+    expect(rebase(inFeet, latest, mine)[HOUSE].floors).toEqual([
+      { id: 'ground', height: 10, elevation: -1.5 },
+      { id: 'up', height: 8 },
+    ]);
+  });
+
+  it('tell which windows go with their wall', () => {
+    const { outline, openings } = office;
+    expect(getLost(inFeet, {}, OFFICE, removeCorner(outline!, 0))).toEqual(
+      openings,
+    );
+    expect(getLost(inFeet, {}, OFFICE, removeCorner(outline!, 3))).toEqual([]);
+    expect(getLost(inFeet, {}, OFFICE, undefined)).toEqual(openings);
+  });
+});
+
+it('draws the house around a yard as it is in the draft', () => {
+  const data = dataOf({ outline: square });
+  const outdoors = {
+    id: 'outdoors',
+    title: 'Outdoors',
+    rooms: [],
+    building: { title: 'House', outlines: [] },
+    levels: ['ground'],
+  };
+  const moved = movePlace(data, {}, OFFICE, { x: 1, y: 0 });
+  expect(measureView(data, outdoors, moved).building?.outlines).toEqual([
+    rectangleOf({ x: 11, y: 10 }, { x: 21, y: 20 }),
+  ]);
 });
 
 describe('dropping', () => {

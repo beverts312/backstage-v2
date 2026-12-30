@@ -153,8 +153,8 @@ your permission policy allows what it doesn't know, the button would only give a
 ## Importing measurements
 
 With [the backend](../places-backend/README.md#layouts), location and size are in its
-database rather than in YAML. Rooms, and what is in them, have [an editor](#editing-the-plan).
-Doors, windows and heights don't yet, so they start in YAML, as [below](#your-first-building).
+database rather than in YAML. They have [an editor](#editing-the-plan), so they don't need to
+be in YAML at all. What is there already can be imported.
 
 Those who have `places.layout.write` then see **Import** above the floor plan of the
 building. It copies the measurements of the building, its rooms and yards, and what is in
@@ -171,7 +171,7 @@ Without the backend, the YAML is all there is, and works as before.
 
 Those who have `places.layout.write` see **Edit** above the floor plan of a building that has
 a room or yard on a floor, and of a room or yard that is measured. It is in 2D. On a building,
-choose between **Things** and **Rooms** (**Places** outdoors).
+choose between **Things**, **Rooms** (**Places** outdoors), and **Heights and units**.
 
 ### Things
 
@@ -191,7 +191,10 @@ Only on the plan of the building, where the other rooms are too:
   its corners. Escape stops. It needs a `floor` in its YAML, and says so if it has none.
 - **Move** a room by dragging it. What is in it, and its doors and windows, go with it.
 - **Reshape** it by dragging a wall or corner. What is in it stays where it is on the floor.
-  Doors and windows stay on their wall.
+  Doors and windows stay on their wall. If it goes, or gets too short for them, they are
+  removed, and it says which.
+- **Add a door or window** to a selected wall. Drag it along the wall, or select it to type
+  its place and width, or to remove it. A door between two rooms only has to be in one.
 - **Type exact numbers:** where it is and, for a rectangle, its width and depth. Select a wall
   for its length, or a corner for its position.
 - **Add a corner** in the middle of a selected wall, or remove a selected one. Pulling out one
@@ -203,8 +206,17 @@ Everything snaps to the corners and walls of other rooms, and else to a grid of 
 a foot. Hold Shift to turn that off.
 
 You are warned about rooms that overlap and things that are outside their room, but can save
-them. An outline with walls that cross can't be saved. Outdoors, the house is drawn as it was
-saved last, so save its rooms before you draw a yard around it.
+them. An outline with walls that cross can't be saved.
+
+A room can have its own height, if it isn't that of its floor.
+
+### Heights and units
+
+- **Height and elevation** of each floor, as in [Measuring heights](#measuring-heights). They
+  are what the 3D view needs.
+- **Units** of the whole building. If anything is measured, it asks whether to convert the
+  numbers, so that everything stays as big as it is, or to keep them, if only the unit was
+  wrong.
 
 ### Saving
 
@@ -213,11 +225,12 @@ saved last, so save its rooms before you draw a yard around it.
 unsaved changes asks first, but the browser's back button doesn't.
 
 If someone else saved in the meantime, nothing is lost: **Get the new layout** puts your
-changes on top of theirs. For something that both of you changed, yours wins.
+changes on top of theirs. For something that both of you changed, yours wins. Only if one of
+you changed the units, this isn't possible, and you have to start again.
 
 Something can only be put in the place it is in. To move it to another room, use
 [**Change** on its page](#putting-a-device-in-a-room). Rooms and floors are added in YAML.
-Doors, windows and heights can't be edited yet, and layers are off while editing.
+Layers are off while editing.
 
 Saving a place whose measurements are still in YAML [imports](#importing-measurements) that
 place.

@@ -2,13 +2,16 @@ import { Point } from '@beverts312/backstage-plugin-places-common';
 import {
   SnapTargets,
   addCorner,
+  addOpening,
   areOverlapping,
   checkOutline,
   fitOpenings,
   isMoved,
   isRectangle,
+  locateOpening,
   moveCorner,
   moveSide,
+  openingAt,
   rectangleOf,
   removeCorner,
   resizeRectangle,
@@ -148,9 +151,35 @@ describe('reshaping', () => {
     expect(fit(resizeRectangle(square, { depth: 4 }))).toEqual([
       { ...door, from: { x: 10, y: 1 }, to: { x: 10, y: 4 } },
     ]);
-    expect(fit(resizeRectangle(square, { depth: 2 }))).toEqual([
-      { ...door, from: { x: 10, y: 0 }, to: { x: 10, y: 2 } },
-    ]);
+    expect(fit(resizeRectangle(square, { depth: 2 }))).toEqual([]);
+    expect(fit(removeCorner(square, RIGHT))).toEqual([]);
+  });
+});
+
+describe('doors and windows', () => {
+  it('go where a wall has space, and stay on it', () => {
+    const door = { type: 'door' as const, width: 3 };
+    const first = addOpening([], square, RIGHT, door);
+    expect(first).toEqual({
+      type: 'door',
+      from: { x: 10, y: 3.5 },
+      to: { x: 10, y: 6.5 },
+    });
+    const second = addOpening([first], square, RIGHT, door);
+    expect(locateOpening(second, square)).toEqual({
+      side: RIGHT,
+      start: 0.25,
+      width: 3,
+    });
+    expect(openingAt(square, RIGHT, 9, 3)).toEqual({
+      from: { x: 10, y: 7 },
+      to: { x: 10, y: 10 },
+    });
+    // No wider than the wall.
+    expect(openingAt(square, RIGHT, -4, 30)).toEqual({
+      from: { x: 10, y: 0 },
+      to: { x: 10, y: 10 },
+    });
   });
 });
 

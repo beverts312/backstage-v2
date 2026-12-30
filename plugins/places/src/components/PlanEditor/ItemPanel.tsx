@@ -24,7 +24,12 @@ export function Field(props: {
       value={value ?? NaN}
       minValue={minValue}
       formatOptions={FORMAT}
-      onChange={next => onChange(Number.isNaN(next) ? undefined : round(next))}
+      onChange={next => {
+        // Only leaving the field would otherwise round what has more digits.
+        if (value === undefined || round(next) !== round(value)) {
+          onChange(Number.isNaN(next) ? undefined : round(next));
+        }
+      }}
     />
   );
 }

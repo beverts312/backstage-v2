@@ -18,8 +18,8 @@ const HAIR = 0.02;
 export interface Reshape {
   outline: Point[];
   /**
-   * Without it, they are the same ones if there are as many. For a side that is
-   * gone, it is the nearest one.
+   * Without it, they are the same ones if there are as many, or else the nearest.
+   * One that is gone is `undefined`.
    */
   sides?: (number | undefined)[];
 }
@@ -28,7 +28,7 @@ export interface Reshape {
 export const round = (value: number) => Math.round(value * 100) / 100 + 0;
 
 /** Without what adding fractions leaves, so that walls that meet are equal. */
-const tidy = (value: number) => Math.round(value * 1e6) / 1e6 + 0;
+export const tidy = (value: number) => Math.round(value * 1e6) / 1e6 + 0;
 
 const add = (a: Point, b: Point): Point => ({
   x: tidy(a.x + b.x),
@@ -259,17 +259,75 @@ export function reanchor<T extends Point>(
     : position;
 }
 
+/** The side that a door or window is on, and how far along it that starts. */
+export function locateOpening({ from, to }: Opening, outline: Point[]) {
+  const sides = sidesOf(outline);
+  const middle = middleOf(from, to);
+  const off = sides.map(([a, b]) =>
+    distance(middle, nearestOnSide(middle, a, b)),
+  );
+  const side = off.indexOf(Math.min(...off));
+  const [start, end] = sides[side];
+  const width = distance(from, to);
+  const along =
+    dot(subtract(middle, start), subtract(end, start)) / distance(start, end);
+  return { side, start: tidy(along - width / 2), width: tidy(width) };
+}
+
+/** The ends of a door or window on a side, which it never sticks out of. */
+export function openingAt(
+  outline: Point[],
+  side: number,
+  start: number,
+  width: number,
+): Pick<Opening, 'from' | 'to'> {
+  const [a, b] = sidesOf(outline)[side];
+  const length = distance(a, b);
+  const size = Math.min(width, length);
+  const first = Math.min(Math.max(start, 0), length - size);
+  const wall = subtract(b, a);
+  const pointAt = (at: number) =>
+    add(a, { x: (wall.x * at) / length, y: (wall.y * at) / length });
+  return { from: pointAt(first), to: pointAt(first + size) };
+}
+
+/** In the middle of where a side has most space between what is on it. */
+export function addOpening(
+  openings: Opening[],
+  outline: Point[],
+  side: number,
+  { type, width }: { type: Opening['type']; width: number },
+): Opening {
+  const length = distance(...sidesOf(outline)[side]);
+  const taken = openings
+    .map(opening => locateOpening(opening, outline))
+    .filter(other => other.side === side)
+    .sort((a, b) => a.start - b.start);
+  let gap = { start: 0, size: 0 };
+  let from = 0;
+  for (const other of [...taken, { start: length, width: 0 }]) {
+    if (other.start - from > gap.size) {
+      gap = { start: from, size: other.start - from };
+    }
+    from = Math.max(from, other.start + other.width);
+  }
+  const size = Math.min(width, gap.size || length);
+  return {
+    type,
+    ...openingAt(outline, side, round(gap.start + (gap.size - size) / 2), size),
+  };
+}
+
 /**
  * Keeps doors and windows on their walls. They stay where they are if there is
- * still a wall, and else go with it. What was on no wall is left alone.
+ * still a wall, and else go with it. Those whose wall is gone or too short for
+ * them are left out. What was on no wall is left alone.
  */
 export function fitOpenings(
   openings: Opening[],
   from: Point[],
   { outline, sides }: Reshape,
 ): Opening[] {
-  const sideNow = (old: number) =>
-    !sides && from.length === outline.length ? old : sides?.[old];
   const distanceTo = (point: Point, [a, b]: [Point, Point]) =>
     distance(point, nearestOnSide(point, a, b));
   const nearest = (point: Point, walls: [Point, Point][]) =>
@@ -291,24 +349,34 @@ export function fitOpenings(
     if (isOnWall || distanceTo(middle, before[old]) > HAIR) {
       return [opening];
     }
-    const [start, end] = after[sideNow(old) ?? nearest(middle, after)];
+    let side: number | undefined = nearest(middle, after);
+    if (sides) {
+      side = sides[old];
+    } else if (from.length === outline.length) {
+      side = old;
+    }
+    if (side === undefined) {
+      return [];
+    }
+    const [start, end] = after[side];
     const wall = subtract(end, start);
     const length = lengthOf(wall);
-    const width = Math.min(distance(opening.from, opening.to), length);
-    if (width < HAIR) {
+    const width = distance(opening.from, opening.to);
+    if (width > length + 1e-6) {
       return [];
     }
     const along = (point: Point) => dot(subtract(point, start), wall) / length;
-    const first = Math.min(
-      Math.max(along(middle) - width / 2, 0),
-      length - width,
+    const { from: first, to: last } = openingAt(
+      outline,
+      side,
+      along(middle) - width / 2,
+      width,
     );
-    const pointAt = (at: number) =>
-      add(start, { x: (wall.x * at) / length, y: (wall.y * at) / length });
-    const ends = [pointAt(first), pointAt(first + width)];
-    const [a, b] =
-      along(opening.from) <= along(opening.to) ? ends : ends.reverse();
-    return [{ ...opening, from: a, to: b }];
+    return [
+      along(opening.from) <= along(opening.to)
+        ? { ...opening, from: first, to: last }
+        : { ...opening, from: last, to: first },
+    ];
   });
 }
 
@@ -337,7 +405,7 @@ const nearestValue = (value: number, values: number[], reach: number) =>
       : best;
   }, undefined);
 
-const toGrid = (value: number, grid: number) =>
+export const toGrid = (value: number, grid: number) =>
   round(Math.round(value / grid) * grid);
 
 const snapValue = (value: number, values: number[], to: SnapTargets) =>

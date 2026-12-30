@@ -440,6 +440,99 @@ it('takes a room off the plan, and says which can not be drawn', async () => {
   expect(itemIn(stored, LAMP)?.position).toEqual({ x: 1, y: 1 });
 });
 
+const showRooms = async () => {
+  await startEditing();
+  await userEvent.click(screen.getByRole('radio', { name: 'Rooms' }));
+  await userEvent.click(button('Office, on the plan'));
+};
+const openingsOf = (stored: Map<string, VersionedLayout>) =>
+  stored.get(OFFICE)?.layout.openings;
+
+it('puts a door on a wall, moves it and sets its width', async () => {
+  const { stored } = setup();
+  await showRooms();
+  await userEvent.click(button('Wall 1 of Office'));
+  await press('Add a door');
+  await enterIn('Door 1 of Office', 'Door width (ft)', '3');
+  await enterIn('Door 1 of Office', 'From corner 1 (ft)', '1');
+  // Along the wall only.
+  drag(button('Door 1 of Office'), [200, 200], [60, 50]);
+  await userEvent.click(button('Wall 2 of Office'));
+  await press('Add a window');
+  await press('Remove window');
+  await press('Save');
+  await screen.findByRole('button', { name: 'Edit' });
+  expect(openingsOf(stored)).toHaveLength(1);
+  const [{ type, from, to }] = openingsOf(stored)!;
+  expect(type).toBe('door');
+  expect(from.x).toBeGreaterThan(1);
+  expect(to.x - from.x).toBeCloseTo(3);
+  expect([from.y, to.y]).toEqual([0, 0]);
+});
+
+it('says which doors go when their wall gets too short', async () => {
+  const { stored } = setup();
+  await showRooms();
+  await userEvent.click(button('Wall 1 of Office'));
+  await press('Add a door');
+  await enterIn('Office', 'Width (ft)', '2');
+  expect(await screen.findByText(/A door of 2.5 ft in Office/)).toBeVisible();
+  await press('Undo');
+  expect(screen.queryByText(/A door of 2.5 ft/)).toBeNull();
+  await press('Save');
+  await screen.findByRole('button', { name: 'Edit' });
+  expect(openingsOf(stored)).toHaveLength(1);
+});
+
+it('sets heights, but none of zero', async () => {
+  const { stored } = setup();
+  await startEditing();
+  await userEvent.click(
+    screen.getByRole('radio', { name: 'Heights and units' }),
+  );
+  await enterIn('Ground floor', 'Height (ft)', '0');
+  expect(
+    await screen.findByText('Ground floor: Its height has to be more than 0.'),
+  ).toBeVisible();
+  expect(button('Save')).toBeDisabled();
+  await enterIn('Ground floor', 'Height (ft)', '9');
+  expect(inGroup('up').getByText(/Its elevation is 9 ft/)).toBeVisible();
+  await press('Save');
+  // Now there is a 3D view, but not without WebGL.
+  expect(await screen.findByText(/this browser can't show 3D/)).toBeVisible();
+  expect(stored.get(HOUSE)?.layout.floors).toEqual([
+    { id: 'ground', height: 9 },
+  ]);
+});
+
+it('converts units after asking, and only leaving a field changes nothing', async () => {
+  const { stored } = setup();
+  await startEditing();
+  await userEvent.click(
+    screen.getByRole('radio', { name: 'Heights and units' }),
+  );
+  await userEvent.click(screen.getByRole('radio', { name: 'Meters' }));
+  expect(screen.getByText(/10 ft becomes 3.05 m/)).toBeVisible();
+  expect(button('Save')).toBeDisabled();
+  await press("Don't change");
+  expect(screen.getByRole('radio', { name: 'Feet' })).toBeChecked();
+  await userEvent.click(screen.getByRole('radio', { name: 'Meters' }));
+  await press('Convert the numbers');
+
+  await userEvent.click(screen.getByRole('radio', { name: 'Rooms' }));
+  await press('Office');
+  const depth = inGroup('Office').getByRole('textbox', { name: 'Depth (m)' });
+  // It is 3.6576, of which only a part is shown.
+  expect(depth).toHaveValue('3.66');
+  await userEvent.click(depth);
+  await userEvent.tab();
+  await press('Save');
+  await screen.findByRole('button', { name: 'Edit' });
+  expect(stored.get(HOUSE)?.layout.units).toBe('m');
+  expect(outlineOf(stored, 'office')![2]).toEqual({ x: 3.048, y: 3.6576 });
+  expect(itemIn(stored, LAMP)?.position).toEqual({ x: 0.3048, y: 0.3048 });
+});
+
 it('is not there for a room without an outline', async () => {
   setup({ entity: 'garage' });
   await screen.findByRole('button', { name: 'List' });

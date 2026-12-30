@@ -775,7 +775,41 @@ test('an admin draws rooms, and takes them off again', async ({ page }) => {
     ]),
   );
 
+  // A height makes it 3D, and a door goes on a wall.
+  const in3dRadio = page.getByRole('radio', { name: '3D' });
+  await expect(in3dRadio).toBeHidden();
   await edit.click();
+  await editor.getByRole('radio', { name: 'Rooms' }).click();
+  await editor.getByRole('button', { name: 'Den', exact: true }).click();
+  await editor.getByRole('button', { name: 'Wall 1 of Den' }).press('Enter');
+  await editor.getByRole('button', { name: 'Add a door' }).click();
+  const door = editor.getByRole('button', { name: 'Door 1 of Den' });
+  const doorBox = (await door.boundingBox())!;
+  // Not hover(), as a level line has no height and counts as hidden.
+  await page.mouse.move(
+    doorBox.x + doorBox.width / 2,
+    doorBox.y + doorBox.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(doorBox.x - 20, doorBox.y + 30, { steps: 5 });
+  await page.mouse.up();
+  expect((await door.boundingBox())!.x).toBeLessThan(doorBox.x);
+  expect((await door.boundingBox())!.y).toBeCloseTo(doorBox.y, 0);
+  await editor.getByRole('radio', { name: 'Heights and units' }).click();
+  const height = editor
+    .getByRole('group', { name: 'Ground floor', exact: true })
+    .getByRole('textbox', { name: 'Height (m)' });
+  await height.fill('2.4');
+  await height.press('Tab');
+  await save.click();
+  await expect(editor).toBeHidden();
+  await expect(in3dRadio).toBeVisible();
+  await expect(page.getByTestId('door')).toBeVisible();
+
+  await edit.click();
+  await editor.getByRole('radio', { name: 'Heights and units' }).click();
+  await height.fill('');
+  await height.press('Tab');
   await editor.getByRole('radio', { name: 'Rooms' }).click();
   for (const name of ['Den', 'Porch']) {
     await editor.getByRole('button', { name, exact: true }).click();

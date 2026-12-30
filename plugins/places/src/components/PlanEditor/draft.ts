@@ -1,5 +1,7 @@
 import {
+  FloorLayout,
   ItemLayout,
+  Opening,
   PlaceLayout,
   PlaceUnits,
   Point,
@@ -20,6 +22,7 @@ import {
   reanchor,
   round,
   sidesOf,
+  tidy,
   translate,
 } from './outlines';
 
@@ -37,6 +40,8 @@ export interface EditorView extends Pick<FloorPlanProps, 'rooms' | 'building'> {
    * Without it, no outline can be changed, as on the page of one room.
    */
   drawable?: string[];
+  /** Outdoors: the floors of the house that is drawn there. */
+  levels?: string[];
 }
 
 /** What there is to edit, as it is saved. */
@@ -47,7 +52,15 @@ export interface EditorData {
   /** Those of places without one are left out. */
   layouts: VersionedLayout[];
   units?: PlaceUnits;
+  /** Of the building, from bottom to top. */
+  floors?: { id: string; title: string }[];
 }
+
+/** Without the fields that are `undefined`. */
+const withoutEmpty = <T extends object>(value: T): T =>
+  Object.fromEntries(
+    Object.entries(value).filter(([, field]) => field !== undefined),
+  ) as T;
 
 /** The changed layouts, by the ref of their place. */
 export type Draft = Record<string, PlaceLayout>;
@@ -84,15 +97,41 @@ function measureItem<T extends FloorPlanItem>(
   } as unknown as T;
 }
 
+/** The units of a draft, in which all of it is. */
+export const getUnits = ({ own, units }: EditorData, draft: Draft) =>
+  (own && draft[own.ref]?.units) ?? units;
+
 /** A plan with the outlines of a draft. */
-export function measureView(view: EditorView, draft: Draft): EditorView {
+export function measureView(
+  data: EditorData,
+  view: EditorView,
+  draft: Draft,
+): EditorView {
+  const { building, levels } = view;
   return {
     ...view,
+    ...(building &&
+      levels && {
+        building: {
+          ...building,
+          outlines: data.views
+            .filter(
+              ({ floor }) => floor !== undefined && levels.includes(floor),
+            )
+            .flatMap(other => measureView(data, other, draft).rooms)
+            .flatMap(({ outline }) => (outline ? [outline] : [])),
+        },
+      }),
     rooms: view.rooms.map(room => {
       const layout = draft[room.ref];
       // One on no floor isn't drawn, whatever its layout says.
       return layout && (room.outline || view.drawable?.includes(room.ref))
-        ? { ...room, outline: layout.outline, openings: layout.openings }
+        ? {
+            ...room,
+            outline: layout.outline,
+            openings: layout.openings,
+            height: layout.height,
+          }
         : room;
     }),
   };
@@ -231,6 +270,160 @@ export function removeOutline(
   return { ...draft, [placeRef]: rest };
 }
 
+/** The doors and windows that a change took away, of which there were some. */
+export function getLost(
+  data: EditorData,
+  draft: Draft,
+  placeRef: string,
+  reshape: Reshape | undefined,
+): Opening[] {
+  const { outline, openings = [] } =
+    draft[placeRef] ?? savedLayout(data, placeRef);
+  return openings.filter(
+    opening =>
+      !reshape || (outline && !fitOpenings([opening], outline, reshape).length),
+  );
+}
+
+/** Changes the layout of a place. `undefined` takes a field out. */
+export function changePlace(
+  data: EditorData,
+  draft: Draft,
+  placeRef: string,
+  change: Pick<PlaceLayout, 'openings' | 'height'>,
+): Draft {
+  const layout = draft[placeRef] ?? savedLayout(data, placeRef);
+  return { ...draft, [placeRef]: withoutEmpty({ ...layout, ...change }) };
+}
+
+/** The floors of the building, with their heights. */
+export function getFloors(data: EditorData, draft: Draft) {
+  const { own, floors = [] } = data;
+  const measured = own && (draft[own.ref] ?? savedLayout(data, own.ref)).floors;
+  return floors.map(floor => ({
+    ...measured?.find(({ id }) => id === floor.id),
+    ...floor,
+  }));
+}
+
+/** Changes how high a floor is. `undefined` takes a field out. */
+export function changeFloor(
+  data: EditorData,
+  draft: Draft,
+  floorId: string,
+  change: Partial<Omit<FloorLayout, 'id'>>,
+): Draft {
+  const { ref } = data.own!;
+  const layout = draft[ref] ?? savedLayout(data, ref);
+  return {
+    ...draft,
+    [ref]: {
+      ...layout,
+      floors: getFloors(data, draft).flatMap(({ id, height, elevation }) => {
+        const floor = withoutEmpty({
+          id,
+          height,
+          elevation,
+          ...(id === floorId && change),
+        });
+        // One that says nothing more than its ID is no use.
+        return Object.keys(floor).length > 1 ? [floor] : [];
+      }),
+    },
+  };
+}
+
+const METERS = { m: 1, ft: 0.3048 };
+
+/** The same length in other units, with no more digits than are of use. */
+export const convertLength = (
+  length: number,
+  from: PlaceUnits,
+  to: PlaceUnits,
+) => (from === to ? length : tidy((length * METERS[from]) / METERS[to]));
+
+function convertLayout(
+  layout: PlaceLayout,
+  convert: (length: number) => number,
+): PlaceLayout {
+  const maybe = (length: number | undefined) =>
+    length === undefined ? undefined : convert(length);
+  const point = ({ x, y }: Point): Point => ({ x: convert(x), y: convert(y) });
+  return withoutEmpty({
+    ...layout,
+    height: maybe(layout.height),
+    outline: layout.outline?.map(point),
+    openings: layout.openings?.map(opening => ({
+      ...opening,
+      from: point(opening.from),
+      to: point(opening.to),
+    })),
+    floors: layout.floors?.map(floor =>
+      withoutEmpty({
+        ...floor,
+        height: maybe(floor.height),
+        elevation: maybe(floor.elevation),
+      }),
+    ),
+    items: layout.items?.map(item =>
+      withoutEmpty({
+        ...item,
+        position:
+          item.position &&
+          withoutEmpty({ ...point(item.position), z: maybe(item.position.z) }),
+        size: item.size && {
+          width: convert(item.size.width),
+          depth: convert(item.size.depth),
+        },
+      }),
+    ),
+  });
+}
+
+/**
+ * Changes the units of the building.
+ *
+ * @param isConverted - Whether everything stays as big as it is, so that all
+ *   numbers change. Otherwise the numbers stay.
+ */
+export function changeUnits(
+  data: EditorData,
+  draft: Draft,
+  units: PlaceUnits,
+  isConverted: boolean,
+): Draft {
+  const { ref } = data.own!;
+  const from = getUnits(data, draft) ?? 'm';
+  const all: Draft = {
+    ...Object.fromEntries(
+      data.layouts.map(({ placeRef, layout }) => [placeRef, layout]),
+    ),
+    ...draft,
+  };
+  const next = isConverted
+    ? Object.fromEntries(
+        Object.entries(all).map(([placeRef, layout]) => [
+          placeRef,
+          convertLayout(layout, length => convertLength(length, from, units)),
+        ]),
+      )
+    : draft;
+  return {
+    ...next,
+    [ref]: { ...(next[ref] ?? savedLayout(data, ref)), units },
+  };
+}
+
+/** Whether there is a number for which units matter. */
+export const hasMeasurements = (data: EditorData, draft: Draft) =>
+  [...data.layouts.map(({ layout }) => layout), ...Object.values(draft)].some(
+    ({ outline, height, floors, items }) =>
+      outline ||
+      height !== undefined ||
+      floors?.length ||
+      items?.some(({ position, size }) => position || size),
+  );
+
 /** The same text for what means the same. */
 function canonical(value: unknown): string {
   return (
@@ -268,25 +461,33 @@ export function getChanges(data: EditorData, draft: Draft): VersionedLayout[] {
   );
 }
 
+const NO_HEIGHT = 'Its height has to be more than 0.';
+
 /** Why the changes can't be saved, for each place that is drawn wrong. */
 export function getProblems(
   data: EditorData,
   changes: VersionedLayout[],
 ): { title: string; problem: string }[] {
   const rooms = data.views.flatMap(view => view.rooms);
-  return changes.flatMap(({ placeRef, layout: { outline } }) => {
+  return changes.flatMap(({ placeRef, layout }) => {
+    const { outline, height, floors = [] } = layout;
     // What is saved already may stay as it is.
     const isChanged =
       canonical(outline) !== canonical(savedLayout(data, placeRef).outline);
     const problem = outline && isChanged && checkOutline(outline);
-    return problem
-      ? [
-          {
-            title: rooms.find(({ ref }) => ref === placeRef)?.title ?? placeRef,
-            problem,
-          },
-        ]
-      : [];
+    const title = rooms.find(({ ref }) => ref === placeRef)?.title ?? placeRef;
+    return [
+      ...(problem ? [{ title, problem }] : []),
+      ...(height !== undefined && height <= 0
+        ? [{ title, problem: NO_HEIGHT }]
+        : []),
+      ...floors
+        .filter(floor => floor.height !== undefined && floor.height <= 0)
+        .map(({ id }) => ({
+          title: data.floors?.find(floor => floor.id === id)?.title ?? id,
+          problem: NO_HEIGHT,
+        })),
+    ];
   });
 }
 
@@ -313,6 +514,14 @@ export function getWarnings(
     ),
   };
 }
+
+/**
+ * Whether changes can go on top of what someone else saved. If the units changed,
+ * the numbers of both can't be told apart, and would be mixed.
+ */
+export const canRebase = (from: EditorData, to: EditorData, draft: Draft) =>
+  (from.units ?? 'm') === (to.units ?? 'm') &&
+  (getUnits(from, draft) ?? 'm') === (from.units ?? 'm');
 
 /**
  * Puts changes on top of what someone else saved in the meantime. Only what was
@@ -356,9 +565,21 @@ export function rebase(from: EditorData, to: EditorData, draft: Draft): Draft {
             items.map(({ ref }) => ref),
           ),
         );
+        const floorIn = (layout: PlaceLayout, id: string) =>
+          layout.floors?.find(floor => floor.id === id);
+        const known = [theirs, base, mine].flatMap(layout =>
+          (layout.floors ?? []).map(({ id }) => id),
+        );
+        const floors = [
+          ...new Set([...(to.floors ?? []).map(({ id }) => id), ...known]),
+        ].flatMap(
+          id =>
+            pick(floorIn(base, id), floorIn(mine, id), floorIn(theirs, id)) ??
+            [],
+        );
         const merged: PlaceLayout = {
           units: pick(base.units, mine.units, theirs.units),
-          floors: pick(base.floors, mine.floors, theirs.floors),
+          floors: floors.length ? floors : undefined,
           outline,
           openings: pick(openings(base), openings(mine), openings(theirs)),
           height: pick(base.height, mine.height, theirs.height),

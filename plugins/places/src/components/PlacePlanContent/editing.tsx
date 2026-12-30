@@ -34,7 +34,7 @@ export function toEditorData(
   building: Entity,
   contents: BuildingContents & { views: BuildingView[] },
 ): EditorData {
-  const { views, floors, elsewhere, layouts, units } = contents;
+  const { views, floors, elsewhere, layouts, units, outdoors } = contents;
   const drawable = getDrawable(contents);
   return {
     views: views
@@ -44,6 +44,9 @@ export function toEditorData(
         title,
         rooms,
         building: around,
+        ...(around && {
+          levels: (outdoors?.places ?? []).flatMap(({ floor }) => floor ?? []),
+        }),
         floor: floors.find(floor => floor.id === id)?.id,
         drawable: rooms.map(({ ref }) => ref).filter(ref => drawable.has(ref)),
       })),
@@ -59,6 +62,7 @@ export function toEditorData(
     },
     layouts,
     units,
+    floors: floors.map(({ id, title }) => ({ id, title })),
   };
 }
 

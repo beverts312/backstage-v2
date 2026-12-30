@@ -1,6 +1,7 @@
 import { Flex } from '@backstage/ui';
 import {
   Bounds,
+  Opening,
   PlaceUnits,
   Point,
   getArea,
@@ -34,9 +35,9 @@ const CORNER = 6;
 /** Wider than walls are drawn, so that they can be hit. */
 const WALL_HIT = 14;
 
-/** A corner of an outline, or the wall that starts there. */
+/** A corner of an outline, the wall that starts there, or a door or window. */
 export interface OutlinePart {
-  kind: 'corner' | 'wall';
+  kind: 'corner' | 'wall' | 'opening';
   index: number;
 }
 
@@ -67,6 +68,15 @@ export const getDrawnOutline = ({ kind, corners, next }: Drawing): Point[] => {
   }
   return next ? [...corners, next] : corners;
 };
+
+/** Such as `Door 2`, by their order. */
+export function openingName(openings: Opening[], index: number) {
+  const { type } = openings[index];
+  const number = openings
+    .slice(0, index + 1)
+    .filter(other => other.type === type).length;
+  return `${type === 'door' ? 'Door' : 'Window'} ${number}`;
+}
 
 /** What makes a shape work as a button, also by keyboard. */
 const buttonProps = (
@@ -270,6 +280,33 @@ export function OutlinePlan(props: {
                 }
               />
             ))}
+            {(current.openings ?? []).map(({ type, ...opening }, index) => {
+              const [from, to] = [toPixels(opening.from), toPixels(opening.to)];
+              return (
+                <line
+                  key={index}
+                  {...buttonProps(
+                    `${openingName(current.openings!, index)} of ${
+                      current.title
+                    }`,
+                    isPart('opening', index),
+                    () => onSelect(current.ref, { kind: 'opening', index }),
+                  )}
+                  x1={from.x}
+                  y1={from.y}
+                  x2={to.x}
+                  y2={to.y}
+                  stroke={COLORS.active}
+                  strokeOpacity={isPart('opening', index) ? 0.7 : 0.25}
+                  strokeWidth={WALL_HIT}
+                  pointerEvents="stroke"
+                  style={{ cursor: 'move', touchAction: 'none' }}
+                  onPointerDown={event =>
+                    startDrag(event, current.ref, { kind: 'opening', index })
+                  }
+                />
+              );
+            })}
             <Measurements
               isClosed
               outline={current.outline}

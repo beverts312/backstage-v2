@@ -1,6 +1,7 @@
 import { Alert, Button, Flex, Grid, Text } from '@backstage/ui';
 import {
   Bounds,
+  Opening,
   Point,
   getBounds,
 } from '@beverts312/backstage-plugin-places-common';
@@ -17,6 +18,9 @@ import {
   EditorData,
   EditorItem,
   EditorView,
+  changePlace,
+  getLost,
+  getUnits,
   movePlace,
   removeOutline,
   reshapePlace,
@@ -29,16 +33,20 @@ import {
   OutlinePlan,
   formatArea,
   getDrawnOutline,
+  openingName,
 } from './OutlinePlan';
 import {
   Reshape,
   SnapTargets,
   addCorner,
+  addOpening,
   checkOutline,
   distance,
   isRectangle,
+  locateOpening,
   moveCorner,
   moveSide,
+  openingAt,
   rectangleOf,
   removeCorner,
   resizeRectangle,
@@ -48,12 +56,15 @@ import {
   snapMove,
   snapPoint,
   snapSide,
+  toGrid,
 } from './outlines';
 import { usePointerDrag } from './usePointerDrag';
 
 /** How near something has to be to snap to it, in pixels. */
 const SNAP_REACH = 10;
 const GRID = { m: 0.1, ft: 0.5 };
+/** Of new doors and windows, which can be changed. */
+const WIDTHS = { m: { door: 0.8, window: 1 }, ft: { door: 2.5, window: 3 } };
 
 type Change = (data: EditorData, draft: Draft) => Draft;
 type Client = Pick<PointerEvent, 'clientX' | 'clientY' | 'shiftKey'>;
@@ -73,11 +84,15 @@ export function RoomEditor(props: {
   onDraw: (drawing: Drawing | undefined) => void;
   /** Shows a change that isn't made yet, while something is dragged. */
   onPreview: (draft: Draft | undefined) => void;
-  onChange: (change: Change) => void;
+  /** With the doors and windows that it takes away. */
+  onChange: (
+    change: Change,
+    lost?: { ref: string; openings: Opening[] },
+  ) => void;
 }) {
   const { label, data, draft, view, items, bounds, drawing } = props;
   const { notices, onDraw, onPreview, onChange } = props;
-  const { units } = data;
+  const units = getUnits(data, draft);
   const [selected, setSelected] = useState<string>();
   const [part, setPart] = useState<OutlinePart>();
   const plan = useRef<PlanPosition>(null);
@@ -101,8 +116,10 @@ export function RoomEditor(props: {
   const current = view.rooms.find(({ ref }) => ref === selected);
   const outline = current?.outline;
   // There may be fewer after an undo.
+  const partCount =
+    part?.kind === 'opening' ? current?.openings?.length : outline?.length;
   const currentPart =
-    part && outline && part.index < outline.length ? part : undefined;
+    part && outline && part.index < (partCount ?? 0) ? part : undefined;
   const select = (ref: string | undefined, next?: OutlinePart) => {
     setSelected(ref);
     setPart(next);
@@ -131,7 +148,12 @@ export function RoomEditor(props: {
       : snapPoint(point, targetsFor(ref, corners));
 
   const reshape = (ref: string, next: Reshape) =>
-    onChange((from, before) => reshapePlace(from, before, ref, next));
+    onChange((from, before) => reshapePlace(from, before, ref, next), {
+      ref,
+      openings: getLost(data, draft, ref, next),
+    });
+  const setOpenings = (ref: string, openings: Opening[]) =>
+    onChange((from, before) => changePlace(from, before, ref, { openings }));
   const moveBy = (ref: string, by: Point) =>
     onChange((from, before) => movePlace(from, before, ref, by));
 
@@ -140,11 +162,14 @@ export function RoomEditor(props: {
     ref: string,
     dragged?: OutlinePart,
   ) => {
-    const before = view.rooms.find(room => room.ref === ref)?.outline;
+    const { outline: before, openings = [] } =
+      view.rooms.find(room => room.ref === ref) ?? {};
     const from = plan.current?.toFloor(event);
     if (!before || !from) {
       return;
     }
+    /** Of the last move. */
+    let lost: Opening[] = [];
     const changeTo = (to: Point, client: Client): Change => {
       const by = { x: to.x - from.x, y: to.y - from.y };
       if (!dragged) {
@@ -154,6 +179,27 @@ export function RoomEditor(props: {
         return (base, old) => movePlace(base, old, ref, move);
       }
       const { kind, index } = dragged;
+      if (kind === 'opening') {
+        const opening = openings[index];
+        const { side, start, width } = locateOpening(opening, before);
+        const [a, b] = sidesOf(before)[side];
+        const length = distance(a, b);
+        const moved =
+          start + (by.x * (b.x - a.x) + by.y * (b.y - a.y)) / length;
+        const next = {
+          ...opening,
+          ...openingAt(
+            before,
+            side,
+            client.shiftKey ? round(moved) : toGrid(moved, GRID[units ?? 'm']),
+            width,
+          ),
+        };
+        return (base, old) =>
+          changePlace(base, old, ref, {
+            openings: openings.map((other, i) => (i === index ? next : other)),
+          });
+      }
       let next: Reshape;
       if (kind === 'corner') {
         const corner = before[index];
@@ -169,6 +215,7 @@ export function RoomEditor(props: {
         const targets = client.shiftKey ? undefined : targetsFor(ref, others);
         next = moveSide(before, index, snapSide(before, index, by, targets));
       }
+      lost = getLost(data, draft, ref, next);
       return (base, old) => reshapePlace(base, old, ref, next);
     };
     let last: Change | undefined;
@@ -185,8 +232,8 @@ export function RoomEditor(props: {
         onPreview(undefined);
         if (isDone && last) {
           // Corners may have been added or have become one.
-          setPart(undefined);
-          onChange(last);
+          setPart(dragged?.kind === 'opening' ? dragged : undefined);
+          onChange(last, { ref, openings: lost });
         }
       },
     });
@@ -331,11 +378,77 @@ export function RoomEditor(props: {
     </Flex>
   );
 
+  const renderOpening = (
+    room: EditorView['rooms'][number],
+    corners: Point[],
+    openings: Opening[],
+    index: number,
+  ) => {
+    const name = openingName(openings, index);
+    const { side, start, width } = locateOpening(openings[index], corners);
+    const put = (at: number, size: number) =>
+      setOpenings(
+        room.ref,
+        openings.map((other, i) =>
+          i === index
+            ? { ...other, ...openingAt(corners, side, at, size) }
+            : other,
+        ),
+      );
+    return (
+      <Flex
+        key={name}
+        direction="column"
+        gap="2"
+        align="start"
+        role="group"
+        aria-label={`${name} of ${room.title}`}
+      >
+        <Text as="h4" weight="bold">
+          {name}, on wall {side + 1}
+        </Text>
+        <Grid.Root columns="2" gap="3">
+          <Field
+            label={withUnits(`From corner ${side + 1}`)}
+            value={start}
+            minValue={0}
+            onChange={(at = start) => put(at, width)}
+          />
+          <Field
+            label={withUnits(
+              openings[index].type === 'door' ? 'Door width' : 'Window width',
+            )}
+            value={width}
+            minValue={0.01}
+            onChange={(size = width) => put(start, size)}
+          />
+        </Grid.Root>
+        <Button
+          size="small"
+          variant="secondary"
+          onPress={() => {
+            setPart(undefined);
+            setOpenings(
+              room.ref,
+              openings.filter((_, i) => i !== index),
+            );
+          }}
+        >
+          Remove {openings[index].type}
+        </Button>
+      </Flex>
+    );
+  };
+
   const renderPart = (
     room: EditorView['rooms'][number],
     corners: Point[],
     { kind, index }: OutlinePart,
   ) => {
+    const { openings = [] } = room;
+    if (kind === 'opening') {
+      return renderOpening(room, corners, openings, index);
+    }
     const name = `${kind === 'corner' ? 'Corner' : 'Wall'} ${index + 1}`;
     const corner = corners[index];
     const [from, to] = sidesOf(corners)[index];
@@ -400,6 +513,27 @@ export function RoomEditor(props: {
             >
               Add a corner in the middle
             </Button>
+            {!room.isOutdoor && (
+              <Flex gap="2">
+                {(['door', 'window'] as const).map(type => (
+                  <Button
+                    key={type}
+                    size="small"
+                    variant="secondary"
+                    onPress={() => {
+                      const width = WIDTHS[units ?? 'm'][type];
+                      setPart({ kind: 'opening', index: openings.length });
+                      setOpenings(room.ref, [
+                        ...openings,
+                        addOpening(openings, corners, index, { type, width }),
+                      ]);
+                    }}
+                  >
+                    Add a {type}
+                  </Button>
+                ))}
+              </Flex>
+            )}
           </>
         )}
       </Flex>
@@ -445,13 +579,30 @@ export function RoomEditor(props: {
               />
             </>
           )}
+          {!room.isOutdoor && (
+            <Field
+              label={withUnits('Height')}
+              value={room.height}
+              onChange={height =>
+                onChange((from, before) =>
+                  changePlace(from, before, room.ref, { height }),
+                )
+              }
+            />
+          )}
         </Grid.Root>
+        {!room.isOutdoor && (
+          <Text as="p" variant="body-small" color="secondary">
+            Leave the height empty if it is that of the floor.
+          </Text>
+        )}
         {currentPart ? (
           renderPart(room, corners, currentPart)
         ) : (
           <Text as="p" variant="body-small" color="secondary">
             Drag it, or its walls and corners. Select a wall or corner to type
-            exact numbers, and to add or remove corners.
+            exact numbers, and to add or remove corners
+            {room.isOutdoor ? '' : ', doors and windows'}.
           </Text>
         )}
         <Button
@@ -459,7 +610,10 @@ export function RoomEditor(props: {
           variant="secondary"
           onPress={() => {
             setPart(undefined);
-            onChange((from, before) => removeOutline(from, before, room.ref));
+            onChange((from, before) => removeOutline(from, before, room.ref), {
+              ref: room.ref,
+              openings: getLost(data, draft, room.ref, undefined),
+            });
           }}
         >
           Take off the plan
