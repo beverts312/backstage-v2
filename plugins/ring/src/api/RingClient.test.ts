@@ -33,6 +33,24 @@ describe('RingClient', () => {
     ]);
   });
 
+  it('gets devices, events and snapshots', async () => {
+    const { client, fetch } = setup(200, { items: [] });
+    expect(await client.listDevices()).toEqual([]);
+    await client.listEvents();
+    await client.listEvents({ deviceId: 'a.b', kind: 'ding', cursor: 'c' });
+    await client.getSnapshot('a.b');
+    await client.getSnapshot('a.b', { at: '2026-12-01T00:00:00Z' });
+    expect(
+      fetch.mock.calls.map(([url]) => url.replace('http://test/api/ring', '')),
+    ).toEqual([
+      '/devices',
+      '/events',
+      '/events?deviceId=a.b&kind=ding&cursor=c',
+      '/devices/a.b/snapshot',
+      '/devices/a.b/snapshot?at=2026-12-01T00%3A00%3A00Z',
+    ]);
+  });
+
   it("throws the backend's errors", async () => {
     const { client } = setup(400, {
       error: { name: 'InputError', message: 'too old' },

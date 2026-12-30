@@ -309,6 +309,120 @@ describe('ringPlugin', () => {
     ]);
   });
 
+  const READER_AUTH = mockCredentials.user.header('user:default/reader');
+  const SNAPSHOT = `/api/ring/devices/${doorbell}/snapshot`;
+
+  /** Linked days ago, so there are events. */
+  async function startWithEvents() {
+    const context = await start();
+    const page = await context.comeFromRing();
+    expect((await context.claim(page)).status).toBe(200);
+    fake.linkedAt = Date.now() - 3 * DAY_MS;
+    context.audit.length = 0;
+    const get = (path: string, auth = READER_AUTH) =>
+      request(context.server).get(path).set('Authorization', auth);
+    return { ...context, get };
+  }
+
+  it('lists devices and events for readers', async () => {
+    const { get } = await startWithEvents();
+    const devices = await get('/api/ring/devices');
+    expect(devices.body.items.map((device: any) => device.name)).toEqual([
+      'Driveway',
+      'Front door',
+      'Garden',
+      'Shed',
+    ]);
+    const all = await get('/api/ring/events');
+    expect(all.body.items).toHaveLength(12);
+    expect(all.body.nextCursor).toBeUndefined();
+    const some = await get(`/api/ring/events?deviceId=${doorbell}&kind=ding`);
+    expect(some.body.items).toHaveLength(2);
+  });
+
+  it('says what was seen', async () => {
+    const { get } = await startWithEvents();
+    await fake.trigger(doorbell, {
+      type: 'motion',
+      detection: 'person',
+      seconds: 0.001,
+    });
+    await new Promise(done => setTimeout(done, 20));
+    const { body } = await get('/api/ring/events');
+    expect(body.items[0]).toMatchObject({
+      deviceId: doorbell,
+      kind: 'motion',
+      detections: ['person'],
+    });
+  });
+
+  it('refuses unknown devices, kinds and cursors', async () => {
+    const { get } = await startWithEvents();
+    for (const [path, expected] of [
+      ['events?deviceId=..', 404],
+      ['events?kind=x', 400],
+      ['events?cursor=x', 400],
+    ] as const) {
+      const { status } = await get(`/api/ring/${path}`);
+      expect([path, status]).toEqual([path, expected]);
+    }
+  });
+
+  it('only gives snapshots to those who may see them, and audits it', async () => {
+    const { audit, get } = await startWithEvents();
+    const admin = mockCredentials.user.header();
+    const { body, headers } = await get(SNAPSHOT, admin);
+    expect(body.image).toEqual({
+      contentType: 'image/jpeg',
+      data: expect.stringMatching(/^\/9j\//),
+      takenAt: expect.any(String),
+    });
+    expect(headers['cache-control']).toBe('private, no-store');
+    expect(JSON.stringify(body)).not.toContain('security_token');
+
+    const refused = await get(SNAPSHOT);
+    expect(refused.status).toBe(403);
+    expect(refused.body.error.message).toBe(
+      'You are not allowed to see snapshots',
+    );
+    const service = await get(SNAPSHOT, mockCredentials.service.header());
+    expect(service.status).toBe(403);
+    const meta = { eventId: 'snapshot-view', deviceId: doorbell };
+    const error = 'NotAllowedError';
+    expect(audit).toEqual([
+      { ...meta, ok: true },
+      { ...meta, ok: false, error },
+      { ...meta, ok: false, error },
+    ]);
+  });
+
+  it('says that there is no snapshot, which is no error', async () => {
+    const { audit, get } = await startWithEvents();
+    const admin = mockCredentials.user.header();
+    for (const path of [
+      `/api/ring/devices/${FAKE_RING.offlineCamera}/snapshot`,
+      // From before the link.
+      `${SNAPSHOT}?at=2020-01-01T00%3A00%3A00Z`,
+    ]) {
+      const { status, body } = await get(path, admin);
+      expect([status, body]).toEqual([200, {}]);
+    }
+    expect(audit).toMatchObject([{ ok: true }, { ok: true }]);
+    for (const at of ['x', '2999-01-01T00%3A00%3A00Z']) {
+      expect((await get(`${SNAPSHOT}?at=${at}`, admin)).status).toBe(400);
+    }
+    const unknown = await get('/api/ring/devices/x/snapshot', admin);
+    expect(unknown.status).toBe(404);
+  });
+
+  it('has no devices or events without a link', async () => {
+    const { server } = await start();
+    for (const path of ['devices', 'events']) {
+      const { status, body } = await request(server).get(`/api/ring/${path}`);
+      expect([status, body.error.name]).toEqual([409, 'RingLinkError']);
+    }
+  });
+
   it('refuses a webhook that Ring did not sign', async () => {
     const { link, publish, server, status } = await start();
     await link();
@@ -334,6 +448,9 @@ describe('ringPlugin', () => {
       ['get', LINK],
       ['post', LINK],
       ['delete', LINK],
+      ['get', '/api/ring/devices'],
+      ['get', '/api/ring/events'],
+      ['get', SNAPSHOT],
       ['get', '/api/ring/'],
       ['get', '/api/ring/oauth'],
       ['get', '/api/ring/link/webhook'],

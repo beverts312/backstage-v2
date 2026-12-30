@@ -82,6 +82,25 @@ export async function createRouter(
     res.status(204).end();
   });
 
+  api.get('/devices', async (req, res) => {
+    const credentials = await httpAuth.credentials(req);
+    res.json({ items: await controller.listDevices(credentials) });
+  });
+
+  api.get('/events', async (req, res) => {
+    const credentials = await httpAuth.credentials(req);
+    res.json(await controller.listEvents(credentials, req.query));
+  });
+
+  api.get('/devices/:deviceId/snapshot', async (req, res) => {
+    const credentials = await httpAuth.credentials(req);
+    const { deviceId } = req.params;
+    const { at } = req.query;
+    // Not in the browser's cache either, as someone else may use it later.
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.json(await controller.getSnapshot(credentials, { deviceId, at }, req));
+  });
+
   const setStatus: express.ErrorRequestHandler = (error, _req, _res, next) => {
     const status = STATUSES[error?.name];
     next(status ? Object.assign(error, { status }) : error);

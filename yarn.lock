@@ -6726,6 +6726,7 @@ __metadata:
     "@backstage/plugin-permission-common": "npm:^0.9.13"
     "@backstage/plugin-signals-node": "npm:^0.2.7"
     "@backstage/repo-tools": "npm:^0.19.3"
+    "@backstage/types": "npm:^1.2.2"
     "@beverts312/backstage-plugin-ring-common": "workspace:^"
     "@beverts312/backstage-plugin-ring-node": "workspace:^"
     "@types/express": "npm:^4.17.6"
@@ -6767,6 +6768,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-ring@workspace:plugins/ring"
   dependencies:
+    "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/cli": "npm:^0.36.8"
     "@backstage/core-components": "npm:^0.18.16"
     "@backstage/errors": "npm:^1.4.0"
@@ -6775,6 +6777,7 @@ __metadata:
     "@backstage/frontend-test-utils": "npm:^1.0.0"
     "@backstage/plugin-app-react": "npm:^0.3.0"
     "@backstage/plugin-catalog": "npm:^2.1.0"
+    "@backstage/plugin-catalog-react": "npm:^4.0.0"
     "@backstage/plugin-permission-common": "npm:^0.9.13"
     "@backstage/plugin-permission-react": "npm:^0.5.7"
     "@backstage/plugin-signals": "npm:^0.0.37"
@@ -6789,6 +6792,7 @@ __metadata:
     "@testing-library/user-event": "npm:^14.0.0"
     react: "npm:^18.0.0"
     react-router-dom: "npm:^6.30.2"
+    react-use: "npm:^17.6.1"
     swr: "npm:^2.0.0"
   peerDependencies:
     react: ^18.0.0

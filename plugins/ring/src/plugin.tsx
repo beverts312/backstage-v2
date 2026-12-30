@@ -5,7 +5,14 @@ import {
   fetchApiRef,
   PageBlueprint,
 } from '@backstage/frontend-plugin-api';
-import { RING_PLUGIN_ID } from '@beverts312/backstage-plugin-ring-common';
+import {
+  EntityCardBlueprint,
+  EntityContentBlueprint,
+} from '@backstage/plugin-catalog-react/alpha';
+import {
+  isRingDevice,
+  RING_PLUGIN_ID,
+} from '@beverts312/backstage-plugin-ring-common';
 import { RiWebcamLine } from '@remixicon/react';
 import { RingClient, ringApiRef } from './api';
 import { rootRouteRef } from './routes';
@@ -21,7 +28,7 @@ export const ringApi = ApiBlueprint.make({
     }),
 });
 
-/** The account, and at `link` the page that Ring opens to link one. */
+/** The devices, events and account, and at `link` the page that Ring opens to link one. */
 export const ringPage = PageBlueprint.make({
   params: {
     path: '/ring',
@@ -29,6 +36,27 @@ export const ringPage = PageBlueprint.make({
     icon: <RiWebcamLine size={20} />,
     routeRef: rootRouteRef,
     loader: () => import('./components').then(m => <m.RingPage />),
+  },
+});
+
+/** Whether a doorbell or camera is online, its last event, and a snapshot on request. */
+export const deviceCard = EntityCardBlueprint.make({
+  name: 'device',
+  params: {
+    type: 'info',
+    filter: isRingDevice,
+    loader: () => import('./components').then(m => <m.RingDeviceCard />),
+  },
+});
+
+/** What a doorbell or camera recorded. */
+export const eventsContent = EntityContentBlueprint.make({
+  name: 'events',
+  params: {
+    path: '/events',
+    title: 'Events',
+    filter: isRingDevice,
+    loader: () => import('./components').then(m => <m.RingEventsContent />),
   },
 });
 
@@ -40,6 +68,6 @@ export const ringPage = PageBlueprint.make({
 export const ringPlugin = createFrontendPlugin({
   pluginId: RING_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [ringApi, ringPage],
+  extensions: [ringApi, ringPage, deviceCard, eventsContent],
   routes: { root: rootRouteRef },
 });

@@ -2,7 +2,7 @@
   "name": "@beverts312/backstage-plugin-ring",
   "version": "0.0.0",
   "license": "Apache-2.0",
-  "description": "Link a Ring account in Backstage",
+  "description": "See the events and snapshots of Ring doorbells and cameras in Backstage",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "exports": {
@@ -48,17 +48,21 @@
     "@backstage/core-components": "^0.18.16",
     "@backstage/errors": "^1.4.0",
     "@backstage/frontend-plugin-api": "^1.0.0",
+    "@backstage/plugin-catalog-react": "^4.0.0",
     "@backstage/plugin-permission-react": "^0.5.7",
+    "@backstage/plugin-signals-react": "^0.0.28",
     "@backstage/ui": "^0.20.0",
     "@beverts312/backstage-plugin-live-reload-react": "workspace:^",
     "@beverts312/backstage-plugin-ring-common": "workspace:^",
-    "@remixicon/react": "^4.6.0"
+    "@remixicon/react": "^4.6.0",
+    "react-use": "^17.6.1"
   },
   "peerDependencies": {
     "react": "^18.0.0",
     "react-router-dom": "^6.30.2"
   },
   "devDependencies": {
+    "@backstage/catalog-model": "^1.10.3",
     "@backstage/cli": "^0.36.8",
     "@backstage/frontend-dev-utils": "^1.0.0",
     "@backstage/frontend-test-utils": "^1.0.0",
@@ -66,7 +70,6 @@
     "@backstage/plugin-catalog": "^2.1.0",
     "@backstage/plugin-permission-common": "^0.9.13",
     "@backstage/plugin-signals": "^0.0.37",
-    "@backstage/plugin-signals-react": "^0.0.28",
     "@testing-library/dom": "^10.0.0",
     "@testing-library/jest-dom": "^6.0.0",
     "@testing-library/react": "^16.0.0",

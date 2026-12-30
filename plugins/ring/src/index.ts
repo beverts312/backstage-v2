@@ -1,5 +1,5 @@
 /**
- * Link a Ring account in Backstage.
+ * Ring doorbells and cameras in Backstage, with their events and snapshots.
  *
  * @packageDocumentation
  */

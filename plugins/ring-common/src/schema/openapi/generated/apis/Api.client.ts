@@ -9,6 +9,10 @@ import { FetchApi } from '../types/fetch';
 import crossFetch from 'cross-fetch';
 import { pluginId } from '../pluginId';
 import * as parser from 'uri-template';
+import { RingDeviceList } from '../models/RingDeviceList.model';
+import { RingEventKind } from '../models/RingEventKind.model';
+import { RingHistoryPage } from '../models/RingHistoryPage.model';
+import { RingSnapshotResult } from '../models/RingSnapshotResult.model';
 import { RingLinkClaim } from '../models/RingLinkClaim.model';
 import { RingLinkInfo } from '../models/RingLinkInfo.model';
 
@@ -29,6 +33,31 @@ export type TypedResponse<T> = Omit<Response, 'json'> & {
 export interface RequestOptions {
   token?: string;
 }
+/**
+ * @public
+ */
+export type GetSnapshot = {
+  path: {
+    deviceId: string;
+  };
+  query: {
+    at?: string;
+  };
+};
+/**
+ * @public
+ */
+export type ListDevices = {};
+/**
+ * @public
+ */
+export type ListEvents = {
+  query: {
+    deviceId?: string;
+    kind?: RingEventKind;
+    cursor?: string;
+  };
+};
 /**
  * @public
  */
@@ -57,6 +86,85 @@ export class DefaultApiClient {
   }) {
     this.discoveryApi = options.discoveryApi;
     this.fetchApi = options.fetchApi || { fetch: crossFetch };
+  }
+
+  /**
+   * Get an image that Ring has already. This is recorded in the audit log. Nothing new is taken.
+   * @param deviceId -
+   * @param at - Of this time, such as &#x60;2026-12-01T00:00:00Z&#x60;. Without it, the last one of the past day.
+   */
+  public async getSnapshot(
+    // @ts-ignore
+    request: GetSnapshot,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<RingSnapshotResult>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/devices/{deviceId}/snapshot{?at}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      deviceId: request.path.deviceId,
+      ...request.query,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * List the doorbells and cameras, with whether they are online.
+   */
+  public async listDevices(
+    // @ts-ignore
+    request: ListDevices,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<RingDeviceList>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/devices`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * List what was recorded since the account was linked, the latest first.
+   * @param deviceId - Only of this device. Without it, of all.
+   * @param kind - Only of this kind.
+   * @param cursor - The &#x60;nextCursor&#x60; of the page before, with the same filters.
+   */
+  public async listEvents(
+    // @ts-ignore
+    request: ListEvents,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<RingHistoryPage>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/events{?deviceId,kind,cursor}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      ...request.query,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
   }
 
   /**

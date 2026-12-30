@@ -14,6 +14,17 @@ export function RingError({ error, title }: { error: Error; title: string }) {
       />
     );
   }
+  if (isResponse && error.cause.name === 'RingLinkError') {
+    return (
+      <Alert
+        status="warning"
+        icon
+        role="alert"
+        title={error.cause.message}
+        description="The Ring page says how."
+      />
+    );
+  }
   return (
     <Alert
       status="danger"

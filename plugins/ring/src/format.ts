@@ -1,0 +1,44 @@
+import {
+  RingDeviceType,
+  RingEventKind,
+  RingHistoryEvent,
+} from '@beverts312/backstage-plugin-ring-common';
+
+export const KINDS: Record<RingEventKind, string> = {
+  motion: 'Motion',
+  ding: 'Doorbell press',
+  live: 'Live view',
+};
+
+export const DEVICE_TYPES: Record<RingDeviceType, string> = {
+  camera: 'Camera',
+  doorbell: 'Doorbell',
+};
+
+export const formatTime = (time: string) =>
+  new Date(time).toLocaleString(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'medium',
+  });
+
+/** Such as `Motion: person, vehicle`. */
+export function describeEvent({ kind, detections }: RingHistoryEvent): string {
+  const seen = detections.filter(detection => detection !== 'other');
+  return seen.length ? `${KINDS[kind]}: ${seen.join(', ')}` : KINDS[kind];
+}
+
+/** Such as `1 min 5 s`. */
+export function formatLength({ start, end }: RingHistoryEvent): string {
+  const seconds = Math.round(
+    (new Date(end).getTime() - new Date(start).getTime()) / 1000,
+  );
+  const minutes = Math.floor(seconds / 60);
+  return minutes ? `${minutes} min ${seconds % 60} s` : `${seconds} s`;
+}
+
+/** When there is most to see: just after it began, without what is from before. */
+export function snapshotTimeOf(event: RingHistoryEvent): string {
+  const end = new Date(event.end).getTime();
+  const begin = new Date(event.start).getTime() + (event.prerollMs ?? 0);
+  return new Date(Math.min(begin + 1000, end)).toISOString();
+}

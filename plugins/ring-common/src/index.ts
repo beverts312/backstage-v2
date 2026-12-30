@@ -9,4 +9,9 @@ export * from './entity';
 export * from './permissions';
 export * from './types';
 export { DefaultApiClient } from './schema/openapi';
-export type { RingLinkInfo } from './schema/openapi';
+export type {
+  RingHistoryEvent,
+  RingHistoryPage,
+  RingLinkInfo,
+  RingSnapshotResult,
+} from './schema/openapi';

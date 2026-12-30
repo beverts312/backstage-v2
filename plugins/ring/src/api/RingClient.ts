@@ -2,7 +2,11 @@ import { ResponseError } from '@backstage/errors';
 import { DiscoveryApi, FetchApi } from '@backstage/frontend-plugin-api';
 import {
   DefaultApiClient,
+  RingDevice,
+  RingEventKind,
+  RingHistoryPage,
   RingLinkInfo,
+  RingSnapshotResult,
 } from '@beverts312/backstage-plugin-ring-common';
 import { RingApi } from './RingApi';
 
@@ -39,5 +43,29 @@ export class RingClient implements RingApi {
 
   async unlink(): Promise<void> {
     await check(await this.client.unlink({}));
+  }
+
+  async listDevices(): Promise<RingDevice[]> {
+    const response = await check(await this.client.listDevices({}));
+    return (await response.json()).items;
+  }
+
+  async listEvents(
+    filter: { deviceId?: string; kind?: RingEventKind; cursor?: string } = {},
+  ): Promise<RingHistoryPage> {
+    return (
+      await check(await this.client.listEvents({ query: filter }))
+    ).json();
+  }
+
+  async getSnapshot(
+    deviceId: string,
+    options: { at?: string } = {},
+  ): Promise<RingSnapshotResult> {
+    return (
+      await check(
+        await this.client.getSnapshot({ path: { deviceId }, query: options }),
+      )
+    ).json();
   }
 }

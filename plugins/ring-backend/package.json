@@ -41,6 +41,7 @@
     "@backstage/errors": "^1.4.0",
     "@backstage/plugin-permission-common": "^0.9.13",
     "@backstage/plugin-signals-node": "^0.2.7",
+    "@backstage/types": "^1.2.2",
     "@beverts312/backstage-plugin-ring-common": "workspace:^",
     "@beverts312/backstage-plugin-ring-node": "workspace:^",
     "express": "^4.14.0",

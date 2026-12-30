@@ -12,7 +12,7 @@ export const spec = {
     title: 'ring',
     version: '1',
     description:
-      'The Ring plugin API: the link to a Ring account. What Ring itself calls, `POST /oauth/token` and `POST /webhook`, is not here, as it is not for clients.',
+      'The Ring plugin API: the link to a Ring account, its doorbells and cameras, and their events and snapshots. What Ring itself calls, `POST /oauth/token` and `POST /webhook`, is not here, as it is not for clients.',
     license: {
       name: 'UNLICENSED',
     },
@@ -26,8 +26,131 @@ export const spec = {
     {
       name: 'Link',
     },
+    {
+      name: 'Devices',
+    },
   ],
   paths: {
+    '/devices': {
+      get: {
+        operationId: 'ListDevices',
+        tags: ['Devices'],
+        summary:
+          'List the doorbells and cameras, with whether they are online.',
+        responses: {
+          '200': {
+            description: 'All of them, by name.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/RingDeviceList',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/devices/{deviceId}/snapshot': {
+      get: {
+        operationId: 'GetSnapshot',
+        tags: ['Devices'],
+        summary:
+          'Get an image that Ring has already. This is recorded in the audit log. Nothing new is taken.',
+        parameters: [
+          {
+            name: 'deviceId',
+            in: 'path',
+            required: true,
+            schema: {
+              type: 'string',
+            },
+          },
+          {
+            name: 'at',
+            in: 'query',
+            description:
+              'Of this time, such as `2026-12-01T00:00:00Z`. Without it, the last one of the past day.',
+            schema: {
+              type: 'string',
+            },
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'The image, if there is one.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/RingSnapshotResult',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/events': {
+      get: {
+        operationId: 'ListEvents',
+        tags: ['Devices'],
+        summary:
+          'List what was recorded since the account was linked, the latest first.',
+        parameters: [
+          {
+            name: 'deviceId',
+            in: 'query',
+            description: 'Only of this device. Without it, of all.',
+            schema: {
+              type: 'string',
+              minLength: 1,
+              maxLength: 500,
+            },
+          },
+          {
+            name: 'kind',
+            in: 'query',
+            description: 'Only of this kind.',
+            schema: {
+              $ref: '#/components/schemas/RingEventKind',
+            },
+          },
+          {
+            name: 'cursor',
+            in: 'query',
+            description:
+              'The `nextCursor` of the page before, with the same filters.',
+            schema: {
+              type: 'string',
+              minLength: 1,
+              maxLength: 8000,
+            },
+          },
+        ],
+        responses: {
+          '200': {
+            description:
+              'A page. With a filter, it can have few events or none, and still have a next one.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/RingHistoryPage',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
     '/link': {
       get: {
         operationId: 'GetLink',
@@ -150,6 +273,127 @@ export const spec = {
             properties: {
               statusCode: {
                 type: 'number',
+              },
+            },
+          },
+        },
+      },
+      RingEventKind: {
+        type: 'string',
+        enum: ['motion', 'ding', 'live'],
+      },
+      RingDeviceInfo: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['type', 'deviceId', 'name', 'online', 'hasBattery'],
+        properties: {
+          type: {
+            type: 'string',
+            enum: ['camera', 'doorbell'],
+          },
+          deviceId: {
+            type: 'string',
+          },
+          name: {
+            type: 'string',
+          },
+          online: {
+            type: 'boolean',
+          },
+          lastSeenAt: {
+            type: 'string',
+            description: 'When it last checked in, which can be hours ago.',
+          },
+          hasBattery: {
+            type: 'boolean',
+          },
+        },
+      },
+      RingDeviceList: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['items'],
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/RingDeviceInfo',
+            },
+          },
+        },
+      },
+      RingHistoryEvent: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['id', 'deviceId', 'kind', 'start', 'end', 'detections'],
+        properties: {
+          id: {
+            type: 'string',
+          },
+          deviceId: {
+            type: 'string',
+          },
+          kind: {
+            $ref: '#/components/schemas/RingEventKind',
+          },
+          start: {
+            type: 'string',
+            description: 'When the recording starts.',
+          },
+          end: {
+            type: 'string',
+          },
+          prerollMs: {
+            type: 'number',
+            description: 'How much of the recording is from before the event.',
+          },
+          detections: {
+            type: 'array',
+            description:
+              'What was seen. Empty if that is not known, such as when the backend was not running.',
+            items: {
+              type: 'string',
+              enum: ['person', 'vehicle', 'animal', 'other'],
+            },
+          },
+        },
+      },
+      RingHistoryPage: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['items'],
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/RingHistoryEvent',
+            },
+          },
+          nextCursor: {
+            type: 'string',
+            description: 'For the next page. Not there on the last one.',
+          },
+        },
+      },
+      RingSnapshotResult: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          image: {
+            type: 'object',
+            additionalProperties: false,
+            description: 'Not there if Ring has none.',
+            required: ['contentType', 'data'],
+            properties: {
+              contentType: {
+                type: 'string',
+              },
+              data: {
+                type: 'string',
+                description: 'In base64.',
+              },
+              takenAt: {
+                type: 'string',
               },
             },
           },

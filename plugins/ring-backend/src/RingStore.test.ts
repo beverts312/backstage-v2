@@ -102,6 +102,18 @@ describe('RingStore', () => {
         { device_id: 'd', detection: 'other', at: new Date(motion.at) },
         { device_id: 'd', detection: 'person', at: new Date(motion.at) },
       ]);
+      const at = new Date(motion.at);
+      const list = (deviceIds: string[], from = at, to = at) =>
+        store.listDetections({ deviceIds, from, to });
+      expect(await list(['d', 'e'])).toEqual(
+        expect.arrayContaining([
+          { deviceId: 'd', at, detection: 'person' },
+          { deviceId: 'd', at, detection: 'other' },
+        ]),
+      );
+      expect(await list(['e'])).toEqual([]);
+      const later = new Date(at.getTime() + 1);
+      expect(await list(['d'], later, later)).toEqual([]);
     });
 
     it('deletes what is old', async () => {

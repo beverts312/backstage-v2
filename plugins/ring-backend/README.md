@@ -14,23 +14,34 @@ For live updates, also install `@backstage/plugin-signals-backend`.
 
 ## Permissions
 
-`ring.event.read` is to see whether an account is linked, and `ring.account.manage` to link and
-unlink it. **Your permission policy decides who has them.** Backstage's default policy allows
+`ring.event.read` is to see the devices, whether they are online, their events, and whether an account
+is linked. `ring.media.read` is for snapshots, and `ring.account.manage` to link and unlink the account. **Your permission policy decides who has them.** Backstage's default policy allows
 everything to everyone who is signed in. In this repository, that is up to `ring.readers` and
 `ring.admins`, and nobody else may see anything.
 
-Linking and unlinking are audit events, `ring.account-link` and `ring.account-unlink`, also when
-they are refused. One with `by: ring` is for an app that was removed at Ring.
+Linking, unlinking and each snapshot are audit events, `ring.account-link`, `ring.account-unlink` and
+`ring.snapshot-view`, also when they are refused. One with `by: ring` is for an app that was removed at Ring.
 
 ## API
 
-| Method and path | Permission            | Does                                           |
-| --------------- | --------------------- | ---------------------------------------------- |
-| `GET /link`     | `ring.event.read`     | `off`, `not-linked`, `expired` or `linked`     |
-| `POST /link`    | `ring.account.manage` | Links the account that Ring sent the user for  |
-| `DELETE /link`  | `ring.account.manage` | Forgets the account, its tokens and detections |
+| Method and path                    | Permission            | Does                                                 |
+| ---------------------------------- | --------------------- | ---------------------------------------------------- |
+| `GET /link`                        | `ring.event.read`     | `off`, `not-linked`, `expired` or `linked`           |
+| `POST /link`                       | `ring.account.manage` | Links the account that Ring sent the user for        |
+| `DELETE /link`                     | `ring.account.manage` | Forgets the account, its tokens and detections       |
+| `GET /devices`                     | `ring.event.read`     | Doorbells and cameras, and whether they are online   |
+| `GET /events`                      | `ring.event.read`     | What was recorded, the latest first                  |
+| `GET /devices/{deviceId}/snapshot` | `ring.media.read`     | An image that Ring has: the last one, or `at` a time |
 
-Only users can link and unlink, not other services. The spec is in `src/schema/openapi.yaml`. After
+Only users can link, unlink and see snapshots, not other services. If no account is linked, or the link
+has expired, `GET /devices`, `/events` and the snapshot fail with a 409 and the name `RingLinkError`.
+
+`GET /events` takes `deviceId`, `kind` (`motion`, `ding` or `live`) and `cursor`. Ring only has a list for
+each device, so this merges them, which takes at least one request for each. With `kind`, a page can be
+empty and still have a `nextCursor`. What Ring answers is used again for 10 seconds.
+
+A snapshot is JSON with the image in base64, or `{}` if Ring has none. Ring's signed URL for it stays in
+the backend. The spec is in `src/schema/openapi.yaml`. After
 changing it, run `yarn generate` to update the server types here and the client in
 [ring-common](../ring-common/README.md).
 

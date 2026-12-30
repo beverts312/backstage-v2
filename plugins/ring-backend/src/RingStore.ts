@@ -2,7 +2,10 @@ import {
   DatabaseService,
   resolvePackagePath,
 } from '@backstage/backend-plugin-api';
-import { RingEvent } from '@beverts312/backstage-plugin-ring-common';
+import {
+  RingDetection,
+  RingEvent,
+} from '@beverts312/backstage-plugin-ring-common';
 import {
   RingLinkStore,
   RingUnclaimedLink,
@@ -116,6 +119,24 @@ export class RingStore implements RingLinkStore {
       }
       return added.length > 0;
     });
+  }
+
+  /** What was seen at these devices, the first one first. */
+  async listDetections(filter: {
+    deviceIds: string[];
+    from: Date;
+    to: Date;
+  }): Promise<Array<{ deviceId: string; at: Date; detection: RingDetection }>> {
+    const rows = await this.knex(DETECTIONS)
+      .whereIn('device_id', filter.deviceIds)
+      .whereBetween('at', [filter.from, filter.to])
+      .orderBy('at');
+    return rows.map(({ device_id: deviceId, at, detection }) => ({
+      deviceId,
+      // SQLite gives a number.
+      at: new Date(at),
+      detection,
+    }));
   }
 
   /** They are of no use without the link that they came with. */

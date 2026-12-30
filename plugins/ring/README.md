@@ -1,9 +1,14 @@
 # @beverts312/backstage-plugin-ring
 
 Ring doorbells and cameras in Backstage, through
-[Ring's official API](https://developer.amazon.com/docs/ring/api-documentation.html). So far, it links
-an account, and other backend plugins can use it with [ring-node](../ring-node/README.md). There are
-no pages for events and video yet.
+[Ring's official API](https://developer.amazon.com/docs/ring/api-documentation.html):
+
+- a page `/ring` with all devices, their events, and the account;
+- on the page of a doorbell or camera, a card with whether it is online, its last event and a snapshot
+  on request, and a tab **Events**.
+
+There is no video yet. Other backend plugins can use the account with
+[ring-node](../ring-node/README.md).
 
 ## Getting started
 
@@ -88,6 +93,19 @@ If something is wrong:
 **Unlink account** on `/ring` makes Backstage forget the account, its tokens and what was seen. Ring
 doesn't let Backstage remove the app from the account, so also remove it in the Ring App Store. If you
 only do it there, Ring tells Backstage, which then forgets the account too.
+
+## Events and snapshots
+
+- **Ring lists an event once it is over**, so a new one is first shown as something that just happened.
+  Open pages look for new events when Ring says that something happened, and every 30 seconds.
+- **What was seen**, such as a person, only comes with Ring's webhook. Motion from while the backend was
+  off, or that Ring didn't say more about, is just "Motion".
+- Nothing is from before the account was linked.
+- With a filter, a page can be empty while older ones aren't, as Ring can't filter. **Older** looks
+  further back.
+- **A snapshot is an image that Ring has already.** Backstage doesn't make the camera take one, so it can
+  be hours old, or there can be none. Only `ring.admins` can see them, each time is in the audit log,
+  and they are not stored in Backstage.
 
 ## Development
 
