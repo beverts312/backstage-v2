@@ -11,6 +11,7 @@ import {
   NavContentNavItem,
 } from '@backstage/plugin-app-react';
 import { CollapsibleSidebarSection } from './CollapsibleSidebarSection';
+import { CompactSidebarTheme } from './CompactSidebarTheme';
 import { SidebarLogo } from './SidebarLogo';
 import AppsIcon from '@material-ui/icons/Apps';
 import AccountTreeIcon from '@material-ui/icons/AccountTree';
@@ -64,100 +65,102 @@ export const SidebarContent = NavContentBlueprint.make({
       const media = navItems.take('page:media');
 
       return (
-        <Sidebar>
-          <SidebarLogo />
-          <SidebarGroup label="Search" icon={<SearchIcon />} to="/search">
-            <SidebarSearchModal />
-          </SidebarGroup>
-          <SidebarDivider />
-          <SidebarGroup label="Menu" icon={<MenuIcon />}>
-            <SidebarScrollWrapper>
-              <CollapsibleSidebarSection
-                id="workspace"
-                title="Workspace"
-                icon={AppsIcon}
-              >
-                {nav.take('page:home')}
-                {nav.take('page:catalog')}
-                {nav.take('page:scaffolder')}
-                {nav.take('page:techdocs')}
-                {nav.take('page:contacts')}
-                {nav.take('page:lights')}
-                {nav.take('page:places')}
-                {nav.take('page:security')}
-                {nav.take('page:temporal')}
-              </CollapsibleSidebarSection>
-              <SidebarDivider />
-              <CollapsibleSidebarSection
-                id="entities"
-                title="Entities"
-                icon={AccountTreeIcon}
-              >
-                {nav.take('page:api-docs')}
-                {nav.take('page:entities/locations')}
-                {nav.take('page:entities/accounts')}
-                {nav.take('page:entities/buckets')}
-                {nav.take('page:entities/dns')}
-                {nav.take('page:entities/networks')}
-                {nav.take('page:entities/repos')}
-              </CollapsibleSidebarSection>
-              {media && (
-                <>
-                  <SidebarDivider />
-                  <CollapsibleSidebarSection
-                    id="media"
-                    title="Media"
-                    icon={MovieIcon}
-                  >
-                    <SidebarItem
-                      icon={PhotoLibraryIcon}
-                      to={`${media.href}/assets`}
-                      text="Assets"
-                    />
-                    <SidebarItem
-                      icon={StorageIcon}
-                      to={`${media.href}/storage`}
-                      text="Storage Locations"
-                    />
-                    <SidebarItem
-                      icon={PlayCircleIcon}
-                      to={`${media.href}/workflow-runs`}
-                      text="Workflows"
-                    />
-                  </CollapsibleSidebarSection>
-                </>
-              )}
-            </SidebarScrollWrapper>
-          </SidebarGroup>
-          <SidebarSpace />
-          <SidebarDivider />
-          <SidebarGroup label="Plugin Dev" icon={<BuildIcon />}>
-            <CollapsibleSidebarSection
-              id="plugin-dev"
-              title="Plugin Dev"
-              icon={BuildIcon}
-              defaultExpanded={false}
-            >
-              {/* Scrolls too, so that what is below stays on the screen */}
+        <CompactSidebarTheme>
+          <Sidebar>
+            <SidebarLogo />
+            <SidebarGroup label="Search" icon={<SearchIcon />} to="/search">
+              <SidebarSearchModal />
+            </SidebarGroup>
+            <SidebarDivider />
+            <SidebarGroup label="Menu" icon={<MenuIcon />}>
               <SidebarScrollWrapper>
-                {/* Every page that isn't listed or skipped elsewhere here */}
-                {nav.rest({ sortBy: 'title' })}
+                <CollapsibleSidebarSection
+                  id="workspace"
+                  title="Workspace"
+                  icon={AppsIcon}
+                >
+                  {nav.take('page:home')}
+                  {nav.take('page:catalog')}
+                  {nav.take('page:scaffolder')}
+                  {nav.take('page:techdocs')}
+                  {nav.take('page:contacts')}
+                  {nav.take('page:lights')}
+                  {nav.take('page:places')}
+                  {nav.take('page:security')}
+                  {nav.take('page:temporal')}
+                </CollapsibleSidebarSection>
+                <SidebarDivider />
+                <CollapsibleSidebarSection
+                  id="entities"
+                  title="Entities"
+                  icon={AccountTreeIcon}
+                >
+                  {nav.take('page:api-docs')}
+                  {nav.take('page:entities/locations')}
+                  {nav.take('page:entities/accounts')}
+                  {nav.take('page:entities/buckets')}
+                  {nav.take('page:entities/dns')}
+                  {nav.take('page:entities/networks')}
+                  {nav.take('page:entities/repos')}
+                </CollapsibleSidebarSection>
+                {media && (
+                  <>
+                    <SidebarDivider />
+                    <CollapsibleSidebarSection
+                      id="media"
+                      title="Media"
+                      icon={MovieIcon}
+                    >
+                      <SidebarItem
+                        icon={PhotoLibraryIcon}
+                        to={`${media.href}/assets`}
+                        text="Assets"
+                      />
+                      <SidebarItem
+                        icon={StorageIcon}
+                        to={`${media.href}/storage`}
+                        text="Storage"
+                      />
+                      <SidebarItem
+                        icon={PlayCircleIcon}
+                        to={`${media.href}/workflow-runs`}
+                        text="Workflows"
+                      />
+                    </CollapsibleSidebarSection>
+                  </>
+                )}
               </SidebarScrollWrapper>
-            </CollapsibleSidebarSection>
-          </SidebarGroup>
-          <SidebarDivider />
-          <NotificationsSidebarItem />
-          <SidebarDivider />
-          <SidebarGroup
-            label="Settings"
-            icon={<UserSettingsSignInAvatar />}
-            to="/settings"
-          >
-            {nav.take('page:app-visualizer')}
-            {nav.take('page:devtools')}
-            {nav.take('page:user-settings')}
-          </SidebarGroup>
-        </Sidebar>
+            </SidebarGroup>
+            <SidebarSpace />
+            <SidebarDivider />
+            <SidebarGroup label="Plugin Dev" icon={<BuildIcon />}>
+              <CollapsibleSidebarSection
+                id="plugin-dev"
+                title="Plugin Dev"
+                icon={BuildIcon}
+                defaultExpanded={false}
+              >
+                {/* Scrolls too, so that what is below stays on the screen */}
+                <SidebarScrollWrapper>
+                  {/* Every page that isn't listed or skipped elsewhere here */}
+                  {nav.rest({ sortBy: 'title' })}
+                </SidebarScrollWrapper>
+              </CollapsibleSidebarSection>
+            </SidebarGroup>
+            <SidebarDivider />
+            <NotificationsSidebarItem />
+            <SidebarDivider />
+            <SidebarGroup
+              label="Settings"
+              icon={<UserSettingsSignInAvatar />}
+              to="/settings"
+            >
+              {nav.take('page:app-visualizer')}
+              {nav.take('page:devtools')}
+              {nav.take('page:user-settings')}
+            </SidebarGroup>
+          </Sidebar>
+        </CompactSidebarTheme>
       );
     },
   },

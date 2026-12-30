@@ -30,7 +30,11 @@ export const CollapsibleSidebarSection = (props: {
     <>
       <div ref={wrapperRef}>
         <SidebarItem icon={icon} text={title} onClick={toggle}>
-          {expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+          {expanded ? (
+            <ExpandLessIcon fontSize="small" />
+          ) : (
+            <ExpandMoreIcon fontSize="small" />
+          )}
         </SidebarItem>
       </div>
       {expanded && children}

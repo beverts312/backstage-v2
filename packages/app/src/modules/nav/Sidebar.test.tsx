@@ -33,7 +33,7 @@ const SECTIONS = {
     'Networks',
     'Repos',
   ],
-  Media: ['Assets', 'Storage Locations', 'Workflows'],
+  Media: ['Assets', 'Storage', 'Workflows'],
   'Plugin Dev': ['Calendar', 'Glossary', 'Kasa', 'Nest', 'News', 'Pages'],
 };
 
