@@ -57,6 +57,18 @@ export const siteAssociatedCard = EntityCardBlueprint.make({
   },
 });
 
+/** The devices of a site, with their live status, addresses and firmware. */
+export const siteDevicesContent = EntityContentBlueprint.make({
+  name: 'devices',
+  params: {
+    path: '/devices',
+    title: 'Devices',
+    filter: isUbiquitiSite,
+    loader: () =>
+      import('./components').then(m => <m.UbiquitiDevicesContent />),
+  },
+});
+
 /** The clients that are connected to a site, to see and import. */
 export const siteClientsContent = EntityContentBlueprint.make({
   name: 'clients',
@@ -93,6 +105,7 @@ export const ubiquitiPlugin = createFrontendPlugin({
     siteOverviewCard,
     siteDevicesCard,
     siteAssociatedCard,
+    siteDevicesContent,
     siteClientsContent,
     deviceCard,
   ],

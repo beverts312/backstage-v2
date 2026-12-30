@@ -1,3 +1,4 @@
+import { Entity } from '@backstage/catalog-model';
 import { ResponseError } from '@backstage/errors';
 import {
   Alert,
@@ -18,6 +19,10 @@ export const DEVICE_TYPES: Record<UbiquitiDeviceType, [string, string]> = {
   switch: ['Switch', 'Switches'],
   'access-point': ['Access point', 'Access points'],
 };
+
+/** The type of a device's entity. */
+export const typeOf = (entity: Entity) =>
+  String(entity.spec?.type).replace('ubiquiti-', '') as UbiquitiDeviceType;
 
 export function InfoCard(props: {
   title: string;

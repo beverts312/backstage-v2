@@ -71,6 +71,10 @@ test.describe('ubiquiti', () => {
     await expect(page.getByText('Connected', { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Garden AP' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'NAS' })).toBeVisible();
+    await page.getByRole('link', { name: 'Devices', exact: true }).click();
+    await expect(
+      page.getByRole('row', { name: 'Garden AP' }).getByText('Access point'),
+    ).toBeVisible();
     await page.getByRole('link', { name: 'Clients', exact: true }).click();
     await expect(
       page.getByRole('heading', { name: '5 connected clients' }),

@@ -24,13 +24,11 @@ import {
   loading,
   Rows,
   StatusError,
+  typeOf,
 } from './parts';
 
 const titleOf = (ref: string, entity?: Entity) =>
   entity?.metadata.title ?? entity?.metadata.name ?? ref;
-
-const typeOf = (entity: Entity) =>
-  String(entity.spec?.type).replace('ubiquiti-', '') as UbiquitiDeviceType;
 
 function consoleStatus({ devices, error }: DeviceStatuses): ReactNode {
   if (devices) {

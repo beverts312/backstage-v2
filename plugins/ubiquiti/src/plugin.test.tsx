@@ -13,6 +13,7 @@ import {
   deviceCard,
   siteAssociatedCard,
   siteDevicesCard,
+  siteDevicesContent,
   siteOverviewCard,
 } from './plugin';
 
@@ -101,6 +102,7 @@ function render(
     | typeof deviceCard
     | typeof siteAssociatedCard
     | typeof siteDevicesCard
+    | typeof siteDevicesContent
     | typeof siteOverviewCard,
   entity: Entity,
   options: { listDevices?: () => Promise<any>; catalogApi?: any } = {},
@@ -232,6 +234,60 @@ describe('site devices', () => {
     expect(
       await (await rowOf('Router')).findByText('Status not known'),
     ).toBeInTheDocument();
+  });
+});
+
+describe('devices tab', () => {
+  const rowOf = (name: RegExp) => screen.findByRole('row', { name });
+
+  it('has the status, addresses and firmware of each device', async () => {
+    render(siteDevicesContent, site);
+    expect(
+      await screen.findByRole('heading', { name: '3 devices' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Online')).toBeInTheDocument();
+    const row = await rowOf(/Garden AP/);
+    for (const text of [
+      'U6 Mesh',
+      'Access point',
+      'Offline',
+      '192.0.2.3',
+      '00:00:5e:00:53:03',
+      '7.0.1',
+    ]) {
+      expect(within(row).getByText(text)).toBeInTheDocument();
+    }
+    expect(
+      within(row).getByRole('link', { name: 'Garden AP' }),
+    ).toHaveAttribute(
+      'href',
+      '/catalog/default/resource/ubiquiti-access-point-00005e005303',
+    );
+    // Not the NAS, which is only associated with the site.
+    expect(screen.getAllByRole('row')).toHaveLength(4);
+  });
+
+  it('shows what the catalog has without a live status', async () => {
+    render(siteDevicesContent, site, {
+      listDevices: async () => {
+        throw await failure(503);
+      },
+    });
+    expect(await screen.findByText(/can't be reached/)).toBeInTheDocument();
+    const row = await rowOf(/Garden AP/);
+    expect(within(row).getByText('Status not known')).toBeInTheDocument();
+    expect(within(row).getByText('U6 Mesh')).toBeInTheDocument();
+    expect(within(row).getByText('00:00:5e:00:53:03')).toBeInTheDocument();
+  });
+
+  it('says when there are no devices', async () => {
+    render(siteDevicesContent, siteWith('nas'));
+    expect(await screen.findByText(/no routers, switches/)).toBeInTheDocument();
+  });
+
+  it('says when the catalog can not be read', async () => {
+    render(siteDevicesContent, site, { catalogApi: failingCatalog() });
+    expect(await screen.findByRole('alert')).toHaveTextContent('No catalog');
   });
 });
 

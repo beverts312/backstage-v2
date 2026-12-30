@@ -1,5 +1,6 @@
 export { UbiquitiClientsContent } from './ClientsContent';
 export { UbiquitiDeviceCard } from './DeviceCard';
+export { UbiquitiDevicesContent } from './DevicesContent';
 export {
   UbiquitiSiteAssociatedCard,
   UbiquitiSiteDevicesCard,

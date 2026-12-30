@@ -10,6 +10,7 @@ export type { UbiquitiApi } from './api';
 export {
   UbiquitiClientsContent,
   UbiquitiDeviceCard,
+  UbiquitiDevicesContent,
   UbiquitiSiteAssociatedCard,
   UbiquitiSiteDevicesCard,
   UbiquitiSiteOverviewCard,

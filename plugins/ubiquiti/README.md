@@ -150,6 +150,12 @@ which. The card changes when the pull request is merged and the catalog has read
 the files again. An entity that was put in the site in another way, such as by
 hand in another repo, can only be removed there.
 
+## Devices
+
+Sites have a **Devices** tab (`entity-content:ubiquiti/devices`) with a table of their
+routers, switches and access points: the model, live status, addresses and firmware of each.
+Without the live status, it shows what is in the catalog.
+
 ## Clients
 
 Sites have a **Clients** tab (`entity-content:ubiquiti/clients`) with everything
