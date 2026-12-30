@@ -12,6 +12,7 @@ import {
 import { calendarPolicy } from './calendarPolicy';
 import { catalogPolicy, scaffolderPolicy } from './catalogPolicy';
 import { contactsPolicy } from './contactsPolicy';
+import { devToolsPolicy } from './devToolsPolicy';
 import { glossaryPolicy } from './glossaryPolicy';
 import { goveePolicy } from './goveePolicy';
 import { huePolicy } from './huePolicy';
@@ -27,9 +28,14 @@ import { storagePolicy } from './storagePolicy';
 import { temporalPolicy } from './temporalPolicy';
 import { ubiquitiPolicy } from './ubiquitiPolicy';
 
+/** The settings with admins that aren't `<plugin>.admins`. */
+const ADMINS_KEYS: Record<string, string | undefined> = {
+  devtools: 'devTools.admins',
+  storage: 'global.storage.admin',
+};
+
 /** The setting with a plugin's admins. */
-const adminsKey = (plugin: string) =>
-  plugin === 'storage' ? 'global.storage.admin' : `${plugin}.admins`;
+const adminsKey = (plugin: string) => ADMINS_KEYS[plugin] ?? `${plugin}.admins`;
 
 /** Decides one plugin's permissions. */
 type PluginPolicy = (
@@ -45,7 +51,7 @@ export interface PolicyContext {
   ownershipEntityRefs(): Promise<string[]>;
   /**
    * Whether the user is in one of the groups in `<plugin>.admins`, or for
-   * storage, `global.storage.admin`.
+   * storage, `global.storage.admin`, and for devtools, `devTools.admins`.
    */
   isAdmin(plugin: string): Promise<boolean>;
   /** Whether the user is in one of the groups in `<plugin>.readers`. */
@@ -68,6 +74,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
     calendar: calendarPolicy,
     catalog: catalogPolicy,
     contacts: contactsPolicy,
+    devtools: devToolsPolicy,
     scaffolder: scaffolderPolicy,
     hue: huePolicy,
     govee: goveePolicy,

@@ -2,8 +2,15 @@ import { ConfigReader } from '@backstage/config';
 import { mockCredentials, mockServices } from '@backstage/backend-test-utils';
 import {
   AuthorizeResult,
+  Permission,
   createPermission,
 } from '@backstage/plugin-permission-common';
+import { unprocessedEntitiesPermissions } from '@backstage/plugin-catalog-unprocessed-entities-common';
+import { devToolsPermissions } from '@backstage/plugin-devtools-common';
+import {
+  devToolsTaskSchedulerCreatePermission,
+  devToolsTaskSchedulerReadPermission,
+} from '@backstage/plugin-devtools-common/alpha';
 import { PolicyQueryUser } from '@backstage/plugin-permission-node';
 import {
   calendarEventCreatePermission,
@@ -434,6 +441,47 @@ describe('security rules', () => {
       ).resolves.toEqual(deny);
     }
   });
+});
+
+describe('devtools rules', () => {
+  const { ALLOW, DENY } = AuthorizeResult;
+  const decide = async (permission: Permission, config: object) => {
+    const policy = createPolicy(config);
+    const decisions = await Promise.all(
+      [admin, alice, undefined].map(user =>
+        policy.handle({ permission }, user),
+      ),
+    );
+    return decisions.map(({ result }) => result);
+  };
+
+  it.each([
+    ...devToolsPermissions,
+    devToolsTaskSchedulerReadPermission,
+    devToolsTaskSchedulerCreatePermission,
+  ])('lets only admins use $name', async permission => {
+    expect(
+      await decide(permission, { devTools: { admins: [ADMINS] } }),
+    ).toEqual([ALLOW, DENY, DENY]);
+    expect(await decide(permission, {})).toEqual([DENY, DENY, DENY]);
+  });
+
+  it.each(Object.values(unprocessedEntitiesPermissions))(
+    'takes access to all contacts and media to use $name',
+    async permission => {
+      const contacts = { admins: [ADMINS] };
+      const media = { admins: [ADMINS] };
+      const devTools = { admins: [ADMINS] };
+      expect(await decide(permission, { contacts, media })).toEqual([
+        ALLOW,
+        DENY,
+        DENY,
+      ]);
+      for (const config of [{ devTools }, { contacts }, { media }]) {
+        expect(await decide(permission, config)).toEqual([DENY, DENY, DENY]);
+      }
+    },
+  );
 });
 
 describe('temporal rules', () => {

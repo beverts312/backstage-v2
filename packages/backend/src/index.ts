@@ -44,6 +44,9 @@ backend.add(import('@backstage/plugin-catalog-backend-module-github'));
 // See https://backstage.io/docs/features/software-catalog/configuration#subscribing-to-catalog-errors
 backend.add(import('@backstage/plugin-catalog-backend-module-logs'));
 
+// Lists the entities that failed to process or are pending, on a tab of DevTools
+backend.add(import('@backstage/plugin-catalog-backend-module-unprocessed'));
+
 // Validates cloud resource entities and emits their relations; see plugins/cloud-resources
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-cloud-resources'),
@@ -100,6 +103,9 @@ backend.add(import('@backstage/plugin-user-settings-backend'));
 // notifications and signals plugins
 backend.add(import('@backstage/plugin-notifications-backend'));
 backend.add(import('@backstage/plugin-signals-backend'));
+
+// devtools plugin
+backend.add(import('@backstage/plugin-devtools-backend'));
 
 // mcp actions plugin
 backend.add(import('@backstage/plugin-mcp-actions-backend'));

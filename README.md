@@ -115,6 +115,10 @@ yarn start
   from connecting a console to the first import,
   [plugins/ubiquiti-backend](plugins/ubiquiti-backend/README.md) and
   [plugins/catalog-backend-module-ubiquiti](plugins/catalog-backend-module-ubiquiti/README.md).
+- **DevTools** (`/devtools`): Backstage's own page with the backend's versions, config and
+  scheduled tasks, and the catalog entities that failed to process or are pending. Only
+  members of `devTools.admins` in `app-config.yaml` can see it. See the
+  [permission policy](plugins/permission-backend-module-app-policy/README.md#rules).
 
 The privacy policy (`/privacy`) and terms of service (`/terms`) are static HTML
 in `packages/app/public`, so that they can be read without signing in. Update

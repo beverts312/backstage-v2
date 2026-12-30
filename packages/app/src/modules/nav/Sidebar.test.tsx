@@ -5,6 +5,7 @@ import { mockApis } from '@backstage/frontend-test-utils';
 import apiDocsPlugin from '@backstage/plugin-api-docs/alpha';
 import catalogGraphPlugin from '@backstage/plugin-catalog-graph/alpha';
 import catalogImportPlugin from '@backstage/plugin-catalog-import/alpha';
+import devToolsPlugin from '@backstage/plugin-devtools/alpha';
 import notificationsPlugin from '@backstage/plugin-notifications/alpha';
 import searchPlugin from '@backstage/plugin-search/alpha';
 import techdocsPlugin from '@backstage/plugin-techdocs/alpha';
@@ -54,6 +55,7 @@ async function renderSidebar({ signIn = true } = {}) {
       catalogImportPlugin,
       calendarPlugin,
       contactsPlugin,
+      devToolsPlugin,
       glossaryPlugin,
       kasaPlugin,
       lightsPlugin,
@@ -98,6 +100,8 @@ describe('SidebarContent', () => {
       'false',
     );
     expect(screen.queryByRole('link', { name: 'News' })).toBeNull();
+    // In the settings, so it is there while Plugin Dev is collapsed
+    await screen.findByRole('link', { name: 'DevTools' });
     await userEvent.click(await findToggle('Plugin Dev'));
 
     // Contacts are allowed here, as permissions are off

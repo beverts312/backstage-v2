@@ -41,6 +41,13 @@ export interface Config {
      */
     admins?: string[];
   };
+  devTools?: {
+    /**
+     * User or group entity refs whose members may use DevTools, which shows the
+     * backend's config. Nobody may by default.
+     */
+    admins?: string[];
+  };
   hue?: {
     /**
      * User or group entity refs whose members may control Philips Hue lights.

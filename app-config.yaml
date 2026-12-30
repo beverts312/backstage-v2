@@ -322,6 +322,23 @@ contacts:
   # `contacts`, which is one of `catalog.locations`.
   catalogRepo:
     url: https://github.com/beverts312/catalog
+devTools:
+  # Users and groups who may see DevTools, which has the backend's config. Its tab with
+  # unprocessed entities also takes `media.admins`, and `contacts.readers` or
+  # `contacts.admins`.
+  admins: [group:default/admins]
+  scheduledTasks:
+    # The plugins to choose from on the Scheduled Tasks tab: those that have tasks.
+    plugins:
+      - catalog
+      - kasa
+      - media
+      - notifications
+      - pages
+      - ring
+      - scaffolder
+      - search
+      - security
 govee:
   # Users and groups who may control Govee lights.
   admins: [group:default/admins]

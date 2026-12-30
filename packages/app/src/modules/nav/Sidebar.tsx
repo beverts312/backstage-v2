@@ -24,6 +24,7 @@ import StorageIcon from '@material-ui/icons/Storage';
 import { SidebarSearchModal } from '@backstage/plugin-search';
 import { UserSettingsSignInAvatar } from '@backstage/plugin-user-settings';
 import { NotificationsSidebarItem } from '@backstage/plugin-notifications';
+import { devToolsAdministerPermission } from '@backstage/plugin-devtools-common';
 import { RequirePermission } from '@backstage/plugin-permission-react';
 import { contactsContactWritePermission } from '@beverts312/backstage-plugin-contacts-common';
 import { ringEventReadPermission } from '@beverts312/backstage-plugin-ring-common';
@@ -32,6 +33,7 @@ import { ringEventReadPermission } from '@beverts312/backstage-plugin-ring-commo
 const PERMISSIONS = {
   // For others it could be empty, or say that there are contacts.
   'page:contacts': contactsContactWritePermission,
+  'page:devtools': devToolsAdministerPermission,
   'page:ring': ringEventReadPermission,
 };
 
@@ -152,6 +154,7 @@ export const SidebarContent = NavContentBlueprint.make({
             to="/settings"
           >
             {nav.take('page:app-visualizer')}
+            {nav.take('page:devtools')}
             {nav.take('page:user-settings')}
           </SidebarGroup>
         </Sidebar>

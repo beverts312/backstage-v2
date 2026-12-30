@@ -25,6 +25,9 @@ calendar:
 contacts:
   admins:
     - group:default/admins
+devTools:
+  admins:
+    - group:default/admins
 hue:
   admins:
     - group:default/home
@@ -128,7 +131,9 @@ global:
   and `scaffolder.template.dry-run`. Each of those makes the backend read a URL that
   the caller chooses. It has access to the catalog repo, so it would read the file of
   a contact or asset for them. New permissions of the catalog need both too, until
-  they are added to `catalogPolicy`.
+  they are added to `catalogPolicy`. So do `catalog.entities.unprocessed.read` and
+  `catalog.entities.unprocessed.delete`, for the Unprocessed Entities tab of DevTools: it
+  shows entities as they are in their files, hidden ones too.
 
   What this doesn't do:
 
@@ -145,6 +150,14 @@ global:
   The catalog needs
   [catalog-backend-module-media](../catalog-backend-module-media/README.md), which has
   the rule for assets. Without it, every request to the catalog fails.
+
+- `devtools.*`: everything is only for the users and groups listed under
+  `devTools.admins`, as DevTools shows the backend's config. Without them, nobody can use
+  it. Its Unprocessed Entities tab also needs the access to the catalog above.
+
+  `devtools.scheduler.*` only hides the Scheduled Tasks tab and its buttons. Backstage's
+  routes for them, `/api/<plugin>/.backstage/scheduler/v1/tasks`, don't check permissions,
+  so any signed-in user can list, trigger and cancel tasks there.
 
 - `hue.*`, `govee.*`, `nest.*` and `kasa.*`:
 
