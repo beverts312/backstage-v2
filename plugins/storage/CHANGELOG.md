@@ -1,5 +1,21 @@
 # @beverts312/backstage-plugin-storage
 
+## 0.2.0
+
+### Minor Changes
+
+- [`6162fac`](https://github.com/beverts312/backstage-v2/commit/6162facaca6e518310c64d4621c16b6e669a48a6) Thanks [@beverts312](https://github.com/beverts312)! - Select files in the object browser for actions of other plugins that take many. They set
+  `bulkLoader` in `ObjectActionBlueprint`.
+
+- [#472](https://github.com/beverts312/backstage-v2/pull/472) [`179086c`](https://github.com/beverts312/backstage-v2/commit/179086c935647fea2489bc15e11bab3716f138e9) Thanks [@beverts312](https://github.com/beverts312)! - Show the buttons that other plugins add to files with `ObjectActionBlueprint` of
+  `storage-react`.
+
+### Patch Changes
+
+- Updated dependencies [[`6162fac`](https://github.com/beverts312/backstage-v2/commit/6162facaca6e518310c64d4621c16b6e669a48a6), [`179086c`](https://github.com/beverts312/backstage-v2/commit/179086c935647fea2489bc15e11bab3716f138e9)]:
+  - @beverts312/backstage-plugin-storage-react@0.2.0
+  - @beverts312/backstage-plugin-storage-common@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

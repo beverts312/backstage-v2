@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-ubiquiti",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "Apache-2.0",
   "description": "Shows Ubiquiti UniFi sites and devices in Backstage",
   "main": "src/index.ts",

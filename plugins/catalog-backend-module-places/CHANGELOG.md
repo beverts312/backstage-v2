@@ -1,5 +1,12 @@
 # @beverts312/backstage-plugin-catalog-backend-module-places
 
+## 0.2.0
+
+### Patch Changes
+
+- Updated dependencies [[`b9c2c05`](https://github.com/beverts312/backstage-v2/commit/b9c2c05280d010e846c2a5435637ecc5c37dd66d), [`6faf56e`](https://github.com/beverts312/backstage-v2/commit/6faf56e94840760c87c19c70c60c4fe98ff50d2c), [`cd5ac21`](https://github.com/beverts312/backstage-v2/commit/cd5ac216635bccbaad66bef2a66aa0b0a327a1dc), [`c0f0a77`](https://github.com/beverts312/backstage-v2/commit/c0f0a77fcea0ec5bf27182e842d08e392765ead8)]:
+  - @beverts312/backstage-plugin-places-common@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

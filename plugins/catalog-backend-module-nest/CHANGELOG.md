@@ -1,5 +1,14 @@
 # @beverts312/backstage-plugin-catalog-backend-module-nest
 
+## 0.2.0
+
+### Patch Changes
+
+- Updated dependencies [[`fca811f`](https://github.com/beverts312/backstage-v2/commit/fca811f23e5905b6422f66e377e9d4c0c41b0e4c)]:
+  - @beverts312/backstage-plugin-sensors-common@0.2.0
+  - @beverts312/backstage-plugin-nest-common@0.2.0
+  - @beverts312/backstage-plugin-nest-node@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

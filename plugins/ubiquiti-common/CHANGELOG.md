@@ -1,5 +1,12 @@
 # @beverts312/backstage-plugin-ubiquiti-common
 
+## 0.2.0
+
+### Minor Changes
+
+- [#475](https://github.com/beverts312/backstage-v2/pull/475) [`f4e4610`](https://github.com/beverts312/backstage-v2/commit/f4e461029f43aa6101e8a0ba2576c5713b14f402) Thanks [@beverts312](https://github.com/beverts312)! - Say which clients are TP-Link Kasa devices when importing them, so that the kasa plugin has them
+  without an edit of their files.
+
 ## 0.1.0
 
 ### Minor Changes

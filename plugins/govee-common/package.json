@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-govee-common",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "Apache-2.0",
   "description": "Types, permissions and color conversion for the Govee plugin",
   "main": "src/index.ts",

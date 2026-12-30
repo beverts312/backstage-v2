@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-places-common",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "Apache-2.0",
   "description": "The Place catalog kind for buildings, rooms and outdoor places, and geometry helpers for floor plans",
   "main": "src/index.ts",

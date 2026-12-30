@@ -1,5 +1,17 @@
 # @beverts312/backstage-plugin-sensors
 
+## 0.2.0
+
+### Minor Changes
+
+- [#489](https://github.com/beverts312/backstage-v2/pull/489) [`fca811f`](https://github.com/beverts312/backstage-v2/commit/fca811f23e5905b6422f66e377e9d4c0c41b0e4c) Thanks [@beverts312](https://github.com/beverts312)! - Add two measures: `contact`, whether a door or window is open, and `leak`, whether there is a water leak. The sensor card shows them, and `summarizeRoom` summarizes them. Floor plans don't show them yet. Code that handles every `Measure`, such as a `Record<Measure, …>`, has to add them.
+
+### Patch Changes
+
+- Updated dependencies [[`fca811f`](https://github.com/beverts312/backstage-v2/commit/fca811f23e5905b6422f66e377e9d4c0c41b0e4c)]:
+  - @beverts312/backstage-plugin-sensors-common@0.2.0
+  - @beverts312/backstage-plugin-places-react@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes
