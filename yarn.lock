@@ -6570,6 +6570,29 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-ring-common@workspace:^, @beverts312/backstage-plugin-ring-common@workspace:plugins/ring-common":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-ring-common@workspace:plugins/ring-common"
+  dependencies:
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/plugin-permission-common": "npm:^0.9.13"
+  languageName: unknown
+  linkType: soft
+
+"@beverts312/backstage-plugin-ring-node@workspace:plugins/ring-node":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-ring-node@workspace:plugins/ring-node"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config": "npm:^1.3.11"
+    "@backstage/errors": "npm:^1.4.0"
+    "@beverts312/backstage-plugin-ring-common": "workspace:^"
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-rss-backend@workspace:^, @beverts312/backstage-plugin-rss-backend@workspace:plugins/rss-backend":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-rss-backend@workspace:plugins/rss-backend"

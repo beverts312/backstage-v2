@@ -96,6 +96,10 @@
       "@beverts312/backstage-plugin-sensors-backend-module-nest"
     ],
     [
+      "@beverts312/backstage-plugin-ring-common",
+      "@beverts312/backstage-plugin-ring-node"
+    ],
+    [
       "@beverts312/backstage-plugin-kasa",
       "@beverts312/backstage-plugin-kasa-backend",
       "@beverts312/backstage-plugin-kasa-common",

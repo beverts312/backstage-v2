@@ -1,0 +1,74 @@
+# ring-node
+
+`ringServiceRef` gives backend plugins the doorbells and cameras of a Ring account, through
+[Ring's official API](https://developer.amazon.com/docs/ring/api-documentation.html): their events,
+recordings, snapshots and live video.
+
+> **The service doesn't check permissions.** What it gives shows people, and when they are home. Check
+> the permissions of [ring-common](../ring-common/README.md) before you pass anything on.
+
+An account can't be linked yet: the backend plugin that does it is still to come.
+
+## Use
+
+```ts
+import { ringServiceRef } from '@beverts312/backstage-plugin-ring-node';
+
+env.registerInit({
+  deps: { ring: ringServiceRef },
+  async init({ ring }) {
+    const [device] = await ring.listDevices();
+    const { events } = await ring.listEvents(device.deviceId, {
+      kinds: ['ding', 'motion'],
+    });
+    const { stream, isPartial } = await ring.openRecording({
+      deviceId: device.deviceId,
+      start: new Date(events[0].start),
+      end: new Date(events[0].end),
+      audio: true,
+    });
+  },
+});
+```
+
+- **Recordings are streams.** Ring gives at most 15 minutes at once. `splitRecording` makes parts of
+  more. One minute is about 16 to 25 MB.
+- **Nothing is from before the account was linked**, neither events nor recordings nor snapshots.
+- **What was seen**, such as a person or a vehicle, is only in the `motion` event of `subscribe`.
+  Ring's event history doesn't say it.
+- **`subscribe`** tells about motion and doorbell presses as they happen. Their recordings come later.
+
+| Error                     | Meaning                                                         |
+| ------------------------- | --------------------------------------------------------------- |
+| `RingLinkError`           | No account is linked, or its link has expired. See its `reason` |
+| `NotFoundError`           | Ring doesn't have it, or Ring isn't configured                  |
+| `RingNotReadyError`       | Ring isn't done with the recording. Try again in some seconds   |
+| `RingRateLimitError`      | Too many requests                                               |
+| `ServiceUnavailableError` | Ring can't be used now                                          |
+
+No error has a token, a secret, a device ID or a URL of Ring.
+
+## Configure
+
+Create a private app in Ring's developer portal, and set:
+
+```yaml
+ring:
+  clientId: ${RING_CLIENT_ID}
+  clientSecret: ${RING_CLIENT_SECRET}
+  hmacKey: ${RING_HMAC_KEY}
+  # Encrypts Ring's tokens in the database: openssl rand -base64 32
+  tokenKey: ${RING_TOKEN_KEY}
+```
+
+Without these four, Ring is off. With only some of them, the backend doesn't start.
+
+## The link
+
+Ring's refresh tokens work once and last about 30 days, and losing one means linking again. So only
+this service refreshes them, for all plugins:
+
+- They are encrypted with `ring.tokenKey`, and kept by the `RingLinkStore` that the backend of the
+  Ring plugin passes to `useLinkStore`. Its `update` has to lock, so that only one backend refreshes.
+- A new token is stored before it is used. If storing it fails, that is tried again.
+- The link is refreshed every day, also if nobody uses it.
