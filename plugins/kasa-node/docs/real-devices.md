@@ -1,7 +1,7 @@
 # Decision record: real Kasa devices
 
 - **Issue:** [#385](https://github.com/beverts312/backstage-v2/issues/385)
-- **Status:** in progress. The devices are known, but not yet how they behave.
+- **Status:** decided. All seven devices work in production.
 - **Setup:** the production deployment, in Docker on a Mac at home
 
 The plan for the Kasa plugins comes from the source of
@@ -28,7 +28,30 @@ scan. The likely reason is that Docker on a Mac can't handle that many attempts
 to connect to addresses that nothing uses. That is not confirmed. The plugins
 don't scan, as addresses come from UniFi.
 
+## In production
+
+The owner checked these on 2026-12-30, with the plugins deployed. They are what was
+seen in Backstage, and not measured with the script below.
+
+| Check                                                             | Result                                           |
+| ----------------------------------------------------------------- | ------------------------------------------------ |
+| All seven devices are online, so the container reaches them       | Yes                                              |
+| An admin switches a plug or one outlet, and dims the HS220        | Works                                            |
+| A press at the wall shows in an open page within about 10 seconds | Yes                                              |
+| A device that is unplugged shows as offline, and not as off       | Yes                                              |
+| Someone who isn't an admin can't switch anything                  | Yes                                              |
+| A protected device can't be switched                              | Relies on the automated tests; optional to check |
+
 ## Decided
+
+**One connection per device is kept open**, and opened again when the device drops
+it. Everything is sent over it one by one.
+
+**Devices are polled every 10 seconds**, which is soon enough for a press at the wall.
+`kasa.pollInterval` changes that.
+
+**Brightness and power are sent separately.** Setting the brightness isn't relied on to
+turn a dimmer on.
 
 **No power use for now.** In python-kasa's recorded responses, none of these
 models measures it. It is a follow-up in
@@ -72,26 +95,16 @@ These need the address of one device. Run them in the container too:
 the outlet of the router, the Mac that runs Backstage, a freezer or a medical
 device.
 
-## To find out
+## Not checked
 
-| Question                                                        | How                                                           | Result               |
-| --------------------------------------------------------------- | ------------------------------------------------------------- | -------------------- |
-| Which models, hardware and firmware are there?                  | `--scan`                                                      | Models: see above    |
-| Do any need a login?                                            | `--scan`: `needsLogin`                                        | No                   |
-| Does the container reach all of them, also on other networks?   | Ask each by its address, a few times                          | One of seven, so far |
-| Which units do they measure in, and how long does a strip take? | `--scan`: `power.now` and `power.readAllMs`                   |                      |
-| Which clock decides when today starts?                          | `--scan`: `power.clockAheadOfUtcSeconds`                      |                      |
-| Does a connection stay open, and how many can there be?         | `--hold`                                                      |                      |
-| Does the Kasa app keep working meanwhile?                       | `--hold`, by hand                                             |                      |
-| Do IDs stay the same after a rename and a restart?              | `--watch`: no change of `deviceId` or `outletIds`             |                      |
-| Do IDs stay the same after a factory reset?                     | Compare `ids` before and after. Only if you want to reset one |                      |
-| How soon does a press at the wall show?                         | `--watch`                                                     |                      |
-| What do two switches for one light (HS210) say?                 | `--watch` on one, while you press the other                   |                      |
-| Does switching one outlet leave the others alone?               | `--switch`: `othersUnchanged`                                 |                      |
-| Does setting the brightness turn a dimmer on?                   | `--dim`: `afterBrightness.on`                                 |                      |
+Nothing depends on these so far. Look here first if a device misbehaves.
 
-## To decide
-
-1. **One connection kept open, or a new one for each poll.**
-2. **The poll interval.** The plan is 10 seconds.
-3. **What a dimmer needs to be turned on** at a given brightness.
+| Question                                                 | How                                                           |
+| -------------------------------------------------------- | ------------------------------------------------------------- |
+| How many connections does a device accept?               | `--hold`                                                      |
+| Does the Kasa app keep working meanwhile?                | `--hold`, by hand                                             |
+| Do IDs stay the same after a rename and a restart?       | `--watch`: no change of `deviceId` or `outletIds`             |
+| Do IDs stay the same after a factory reset?              | Compare `ids` before and after. Only if you want to reset one |
+| What do two switches for one light (HS210) say?          | `--watch` on one, while you press the other                   |
+| Does setting the brightness turn a dimmer on?            | `--dim`: `afterBrightness.on`                                 |
+| Which units and clock do devices use that measure power? | `--scan`: `power`. We have none                               |

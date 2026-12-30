@@ -87,6 +87,6 @@ await fake.close();
 ## With real devices
 
 The protocol is not documented by TP-Link. This follows
-[python-kasa](https://github.com/python-kasa/python-kasa), and **has not been
-tried with real devices yet**. The [decision record](docs/real-devices.md) has
-what is known of them so far.
+[python-kasa](https://github.com/python-kasa/python-kasa), and works with the
+HS200, HS210, HS220, KP200 and KP400. The [decision record](docs/real-devices.md) has
+what was checked, and what wasn't.
