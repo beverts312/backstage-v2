@@ -1,5 +1,18 @@
 # @beverts312/backstage-plugin-lights
 
+## 0.2.0
+
+### Minor Changes
+
+- [`e115159`](https://github.com/beverts312/backstage-v2/commit/e11515992292bfc85ad7dcf7790542be1cf39988) Thanks [@beverts312](https://github.com/beverts312)! - The page is now for all smart home devices, not only lights: it is called Devices, and moved
+  from `/lights` to `/devices`. To keep the old one, set `path` and `title` in the config of
+  `page:lights`.
+
+### Patch Changes
+
+- Updated dependencies [[`e115159`](https://github.com/beverts312/backstage-v2/commit/e11515992292bfc85ad7dcf7790542be1cf39988)]:
+  - @beverts312/backstage-plugin-lights-react@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

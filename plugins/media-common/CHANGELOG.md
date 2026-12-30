@@ -1,5 +1,15 @@
 # @beverts312/backstage-plugin-media-common
 
+## 0.2.0
+
+### Minor Changes
+
+- [#472](https://github.com/beverts312/backstage-v2/pull/472) [`179086c`](https://github.com/beverts312/backstage-v2/commit/179086c935647fea2489bc15e11bab3716f138e9) Thanks [@beverts312](https://github.com/beverts312)! - Add the permission `media.asset.import` and `getMediaFormat`. The `store` of a file can be the
+  entity ref of a bucket, such as `resource:default/raw-footage`.
+
+- [#476](https://github.com/beverts312/backstage-v2/pull/476) [`6907710`](https://github.com/beverts312/backstage-v2/commit/6907710ef8f21fc3d0bb95892f104cce652a99c0) Thanks [@beverts312](https://github.com/beverts312)! - Add `spec.metadata` to media assets, for the camera, location, frame rate and so on, and the
+  types for workflows. Older versions refuse assets that have it.
+
 ## 0.1.0
 
 ### Minor Changes

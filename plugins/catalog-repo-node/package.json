@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-catalog-repo-node",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "Apache-2.0",
   "description": "Node library to change the entity YAML in a catalog repo by pull request",
   "main": "src/index.ts",

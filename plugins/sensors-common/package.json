@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-sensors-common",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "Apache-2.0",
   "description": "Sensor readings, entities, permission and room summaries for the sensors plugin",
   "main": "src/index.ts",
