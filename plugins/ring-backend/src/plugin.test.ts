@@ -545,7 +545,7 @@ describe('ringPlugin', () => {
     const refused = await get(SNAPSHOT);
     expect(refused.status).toBe(403);
     expect(refused.body.error.message).toBe(
-      'You are not allowed to see snapshots',
+      'You are not allowed to see snapshots and live video',
     );
     const service = await get(SNAPSHOT, mockCredentials.service.header());
     expect(service.status).toBe(403);
@@ -556,6 +556,92 @@ describe('ringPlugin', () => {
       { ...meta, ok: false, error },
       { ...meta, ok: false, error },
     ]);
+  });
+
+  describe('live video', () => {
+    const OFFER = 'v=0\r\na=recvonly\r\n';
+    const OTHER = 'user:default/other';
+
+    async function startWithLive() {
+      const context = await startWithEvents();
+      const watch = (
+        {
+          device = doorbell,
+          ...body
+        }: { device?: string; follows?: string } = {},
+        user?: string,
+      ) =>
+        request(context.server)
+          .post(`/api/ring/devices/${device}/live`)
+          .set('Authorization', mockCredentials.user.header(user))
+          .send({ offer: OFFER, ...body });
+      const end = (id: string, user?: string) =>
+        request(context.server)
+          .delete(`/api/ring/live/${id}`)
+          .set('Authorization', mockCredentials.user.header(user));
+      return { ...context, end, watch };
+    }
+    const audited = (ok: boolean, deviceId: string = doorbell) =>
+      expect.objectContaining({ eventId: 'live-view', deviceId, ok });
+
+    it('starts it, and keeps what is of Ring in the backend', async () => {
+      const { audit, end, watch } = await startWithLive();
+      const { body, status } = await watch();
+      expect(status).toBe(201);
+      expect(body).toEqual({
+        id: expect.any(String),
+        answer: 'v=0\r\na=sendonly\r\n',
+        durationMs: 60_000,
+      });
+      expect(audit).toEqual([audited(true)]);
+      expect(fake.liveCount).toBe(1);
+      const battery = await watch({ device: FAKE_RING.batteryCamera });
+      expect(battery.body.durationMs).toBe(30_000);
+      // Only their own.
+      expect((await end(body.id, OTHER)).status).toBe(204);
+      expect(fake.liveCount).toBe(2);
+      expect((await end(body.id)).status).toBe(204);
+      expect((await end(body.id)).status).toBe(204);
+      expect(fake.liveCount).toBe(1);
+    });
+
+    it('audits who watches on only once', async () => {
+      const { audit, end, watch } = await startWithLive();
+      const { body: first } = await watch();
+      const { body: second } = await watch({ follows: first.id });
+      await end(first.id);
+      expect((await watch({ follows: second.id })).status).toBe(201);
+      expect((await watch({ follows: first.id })).status).toBe(201);
+      expect(audit).toEqual([audited(true)]);
+      // These follow nothing of theirs.
+      await watch({ follows: 'x' });
+      await watch({ follows: first.id }, OTHER);
+      await watch({ follows: first.id, device: FAKE_RING.wiredCamera });
+      expect(audit).toEqual([
+        audited(true),
+        audited(true),
+        audited(true),
+        audited(true, FAKE_RING.wiredCamera),
+      ]);
+    });
+
+    it('refuses readers, services, and what can not be watched', async () => {
+      const { audit, server, watch } = await startWithLive();
+      const refused = await watch({}, 'user:default/reader');
+      expect(refused.status).toBe(403);
+      const service = await request(server)
+        .post(`/api/ring/devices/${doorbell}/live`)
+        .set('Authorization', mockCredentials.service.header())
+        .send({ offer: OFFER });
+      expect(service.status).toBe(403);
+      expect((await watch({ device: 'x' })).status).toBe(404);
+      const offline = await watch({ device: FAKE_RING.offlineCamera });
+      expect(offline.status).toBe(503);
+      expect(offline.body.error.message).toBe('The device is offline');
+      expect(audit).toHaveLength(4);
+      expect(audit).not.toContainEqual(expect.objectContaining({ ok: true }));
+      expect(fake.liveCount).toBe(0);
+    });
   });
 
   it('says that there is no snapshot, which is no error', async () => {
@@ -910,6 +996,8 @@ describe('ringPlugin', () => {
       ['get', '/api/ring/devices'],
       ['get', '/api/ring/events'],
       ['get', SNAPSHOT],
+      ['post', `/api/ring/devices/${doorbell}/live`],
+      ['delete', '/api/ring/live/x'],
       ['get', '/api/ring/buckets'],
       ['get', '/api/ring/exports'],
       ['post', '/api/ring/exports'],

@@ -20,5 +20,7 @@ export * from '../models/RingHistoryEvent.model';
 export * from '../models/RingHistoryPage.model';
 export * from '../models/RingLinkClaim.model';
 export * from '../models/RingLinkInfo.model';
+export * from '../models/RingLiveRequest.model';
+export * from '../models/RingLiveVideo.model';
 export * from '../models/RingSnapshotResult.model';
 export * from '../models/RingSnapshotResultImage.model';

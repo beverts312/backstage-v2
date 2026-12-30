@@ -51,6 +51,22 @@ describe('RingClient', () => {
     ]);
   });
 
+  it('starts live video, and ends it also if the page is closed', async () => {
+    const { client, fetch } = setup(200, { id: 'x' });
+    await client.startLive('a.b', { offer: 'o' });
+    await client.endLive('x');
+    expect(
+      fetch.mock.calls.map(([url, init]) => [
+        init?.method,
+        url.replace('http://test/api/ring', ''),
+        init?.keepalive,
+      ]),
+    ).toEqual([
+      ['POST', '/devices/a.b/live', undefined],
+      ['DELETE', '/live/x', true],
+    ]);
+  });
+
   it('lists, adds and retries exports', async () => {
     const { client, fetch } = setup(200, { items: [] });
     const body = { bucketRef: 'b', folder: '', audio: true, events: [] };

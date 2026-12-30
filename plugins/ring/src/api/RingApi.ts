@@ -8,6 +8,8 @@ import {
   RingExportResult,
   RingHistoryPage,
   RingLinkInfo,
+  RingLiveRequest,
+  RingLiveVideo,
   RingSnapshotResult,
 } from '@beverts312/backstage-plugin-ring-common';
 
@@ -50,6 +52,16 @@ export interface RingApi {
     deviceId: string,
     options?: { at?: string },
   ): Promise<RingSnapshotResult>;
+
+  /**
+   * Starts live video, for the WebRTC offer of this browser. It ends by itself in a minute
+   * or less; to watch on, start another that `follows` it. Only the first is recorded in the
+   * audit log. Needs `ring.media.read`.
+   */
+  startLive(deviceId: string, request: RingLiveRequest): Promise<RingLiveVideo>;
+
+  /** Ends live video. It is fine if it is over, or if the page is being closed. */
+  endLive(id: string): Promise<void>;
 
   /**
    * The buckets in the catalog that recordings can be copied to. This and all of the

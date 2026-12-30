@@ -121,6 +121,28 @@ export async function createRouter(
     res.json(await controller.getSnapshot(credentials, { deviceId, at }, req));
   });
 
+  api.post('/devices/:deviceId/live', async (req, res) => {
+    const credentials = await httpAuth.credentials(req);
+    const { deviceId } = req.params;
+    const video = await controller.startLive(
+      credentials,
+      { ...req.body, deviceId },
+      req,
+    );
+    if (res.destroyed) {
+      // The page was closed meanwhile, so it can't end this.
+      await controller.endLive(credentials, video.id);
+      return;
+    }
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.status(201).json(video);
+  });
+
+  api.delete('/live/:id', async (req, res) => {
+    await controller.endLive(await httpAuth.credentials(req), req.params.id);
+    res.status(204).end();
+  });
+
   const setStatus: express.ErrorRequestHandler = (error, _req, _res, next) => {
     const status = STATUSES[error?.name];
     next(status ? Object.assign(error, { status }) : error);

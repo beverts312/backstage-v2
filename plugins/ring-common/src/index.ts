@@ -17,5 +17,7 @@ export type {
   RingHistoryEvent,
   RingHistoryPage,
   RingLinkInfo,
+  RingLiveRequest,
+  RingLiveVideo,
   RingSnapshotResult,
 } from './schema/openapi';

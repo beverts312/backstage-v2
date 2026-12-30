@@ -16,13 +16,13 @@ For live updates, also install `@backstage/plugin-signals-backend`. Exports use 
 ## Permissions
 
 `ring.event.read` is to see the devices, whether they are online, their events, and whether an account
-is linked. `ring.media.read` is for snapshots, `ring.recording.export` to copy recordings to buckets,
+is linked. `ring.media.read` is for snapshots and live video, `ring.recording.export` to copy recordings to buckets,
 which also needs `storage.object.write`, and `ring.account.manage` to link and unlink the account. **Your permission policy decides who has them.** Backstage's default policy allows
 everything to everyone who is signed in. In this repository, that is up to `ring.readers` and
 `ring.admins`, and nobody else may see anything.
 
-Linking, unlinking, each snapshot and each request to export are audit events, `ring.account-link`,
-`ring.account-unlink`, `ring.snapshot-view` and `ring.recording-export`, also when they are refused. One with `by: ring` is for an app that was removed at Ring.
+Linking, unlinking, each snapshot, each start of live video and each request to export are audit events, `ring.account-link`,
+`ring.account-unlink`, `ring.snapshot-view`, `ring.live-view` and `ring.recording-export`, also when they are refused. One with `by: ring` is for an app that was removed at Ring.
 
 ## API
 
@@ -34,6 +34,8 @@ Linking, unlinking, each snapshot and each request to export are audit events, `
 | `GET /devices`                     | `ring.event.read`       | Doorbells and cameras, and whether they are online   |
 | `GET /events`                      | `ring.event.read`       | What was recorded, the latest first                  |
 | `GET /devices/{deviceId}/snapshot` | `ring.media.read`       | An image that Ring has: the last one, or `at` a time |
+| `POST /devices/{deviceId}/live`    | `ring.media.read`       | Starts live video for a WebRTC offer                 |
+| `DELETE /live/{id}`                |                         | Ends live video that you started                     |
 | `GET /buckets`                     | `ring.recording.export` | The buckets in the catalog to export to              |
 | `GET /exports`                     | `ring.recording.export` | The last 20 exports                                  |
 | `POST /exports`                    | `ring.recording.export` | Exports up to 100 recordings, each only once         |
@@ -42,12 +44,16 @@ Linking, unlinking, each snapshot and each request to export are audit events, `
 `GET /buckets`, `GET /exports`, `POST /exports` and `POST /exports/{id}/retry` need `ring.recording.export`, and all
 but `GET /exports` also need `storage.object.write`.
 
-Only users can link, unlink, see snapshots and export, not other services. If no account is linked, or the link
+Only users can link, unlink, see snapshots, watch live and export, not other services. If no account is linked, or the link
 has expired, `GET /devices`, `/events` and the snapshot fail with a 409 and the name `RingLinkError`.
 
 `GET /events` takes `deviceId`, `kind` (`motion`, `ding` or `live`) and `cursor`. Ring only has a list for
 each device, so this merges them, which takes at least one request for each. With `kind`, a page can be
 empty and still have a `nextCursor`. What Ring answers is used again for 10 seconds.
+
+Live video is a session at Ring of a minute or less. To watch on, start another that `follows` it; that isn't audited
+again. Sessions are kept in memory, and the backend ends those that a browser left open. With several backends,
+another one may get the next request. Then it is audited again, and what the browser ends goes on until its limit.
 
 A snapshot is JSON with the image in base64, or `{}` if Ring has none. Ring's signed URL for it stays in
 the backend. The spec is in `src/schema/openapi.yaml`. After

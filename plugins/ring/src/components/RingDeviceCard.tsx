@@ -19,6 +19,7 @@ import { useCallback, useState } from 'react';
 import { ringApiRef } from '../api';
 import { DEVICE_TYPES, describeEvent, formatTime } from '../format';
 import { useRingData } from '../useRingData';
+import { LiveDialog } from './LiveDialog';
 import { OnlineStatus } from './OnlineStatus';
 import { RingError } from './RingError';
 import { Snapshot } from './Snapshot';
@@ -30,6 +31,7 @@ function Device({ deviceId }: { deviceId: string }) {
   });
   /** How often a snapshot was asked for. */
   const [snapshots, setSnapshots] = useState(0);
+  const [isWatching, setIsWatching] = useState(false);
   const load = useCallback(async () => {
     const [devices, events] = await Promise.all([
       api.listDevices(),
@@ -68,14 +70,20 @@ function Device({ deviceId }: { deviceId: string }) {
         <Snapshot key={snapshots} deviceId={deviceId} />
       )}
       {canSeeMedia && (
-        <div>
+        <Flex gap="2" style={{ flexWrap: 'wrap' }}>
+          <Button variant="secondary" onPress={() => setIsWatching(true)}>
+            Watch live
+          </Button>
           <Button
             variant="secondary"
             onPress={() => setSnapshots(snapshots + 1)}
           >
             {snapshots ? 'Look for a newer snapshot' : 'Show last snapshot'}
           </Button>
-        </div>
+        </Flex>
+      )}
+      {isWatching && (
+        <LiveDialog device={device} onClose={() => setIsWatching(false)} />
       )}
     </Flex>
   );

@@ -25,11 +25,18 @@ import {
   RingSignal,
   RingSnapshotResult,
 } from '@beverts312/backstage-plugin-ring-common';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ReactNode } from 'react';
 import { SWRConfig } from 'swr';
 import { mediaApiRef } from '@beverts312/backstage-plugin-media';
+import { installFakeWebRtc } from '../__testUtils__/webRtc';
 import { ringApiRef } from '../api';
 import { rootRouteRef } from '../routes';
 import { HomePage } from './HomePage';
@@ -129,6 +136,12 @@ async function render(
     getLink: jest.fn(async (): Promise<RingLinkInfo> => ({ status })),
     claimLink: jest.fn(),
     unlink: jest.fn(),
+    startLive: jest.fn(async (_id: string, _request: object) => ({
+      id: 'live-1',
+      answer: 'answer',
+      durationMs: 60_000,
+    })),
+    endLive: jest.fn(async (_id: string) => {}),
     listDevices: jest.fn(async () => [DOOR, SHED]),
     listEvents: jest.fn(
       options.listEvents ??
@@ -704,5 +717,95 @@ describe('HomePage', () => {
     const { api } = await render(<HomePage />, { status });
     expect(await screen.findByText(text)).toBeInTheDocument();
     expect(api.listDevices).not.toHaveBeenCalled();
+  });
+});
+
+describe('live video', () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = installFakeWebRtc();
+  });
+  afterEach(() => restore());
+
+  async function watch(of = entity, options: object = {}) {
+    const context = await render(
+      <EntityProvider entity={of}>
+        <RingDeviceCard />
+      </EntityProvider>,
+      options,
+    );
+    const start = async () =>
+      userEvent.click(
+        await screen.findByRole('button', { name: 'Watch live' }),
+      );
+    return { ...context, start };
+  }
+
+  it('is only started on request, and ends when it is closed', async () => {
+    const { api, start } = await watch();
+    await screen.findByRole('button', { name: 'Watch live' });
+    expect(api.startLive).not.toHaveBeenCalled();
+    await start();
+    expect(
+      screen.getByRole('dialog', { name: /Front door, live/ }),
+    ).toBeVisible();
+    expect(screen.getByText('Connecting to the device…')).toBeInTheDocument();
+    expect(screen.queryByText(/uses the battery/)).toBeNull();
+    const video = await screen.findByLabelText<HTMLVideoElement>('Live video');
+    await waitFor(() => expect(api.startLive).toHaveBeenCalledTimes(1));
+    fireEvent.playing(video);
+    expect(screen.queryByText('Connecting to the device…')).toBeNull();
+    expect(video.muted).toBe(true);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Turn sound on' }),
+    );
+    expect(video.muted).toBe(false);
+    await userEvent.click(
+      screen.getAllByRole('button', { name: 'Close' }).at(-1)!,
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(api.endLive.mock.calls).toEqual([['live-1']]);
+  });
+
+  it('stops while the page is hidden', async () => {
+    const { api, start } = await watch();
+    await start();
+    fireEvent.playing(await screen.findByLabelText('Live video'));
+    await waitFor(() => expect(api.startLive).toHaveBeenCalled());
+    const hidden = jest.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    fireEvent(document, new Event('visibilitychange'));
+    hidden.mockRestore();
+    expect(
+      await screen.findByText(/because the page was hidden/),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Live video')).toBeNull();
+    expect(api.endLive).toHaveBeenCalledWith('live-1');
+    await userEvent.click(screen.getByRole('button', { name: 'Watch again' }));
+    await waitFor(() => expect(api.startLive).toHaveBeenCalledTimes(2));
+  });
+
+  it('says that a device is offline, and that watching uses its battery', async () => {
+    const { api, start } = await watch(shed);
+    api.startLive.mockRejectedValue(
+      await failure(503, 'ServiceUnavailableError', 'The device is offline'),
+    );
+    await start();
+    expect(
+      await screen.findByText('The device is offline'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/uses the battery/)).toBeInTheDocument();
+  });
+
+  it('says that the network can be the reason', async () => {
+    restore();
+    const { start } = await watch();
+    await start();
+    expect(await screen.findByText(/A firewall, a VPN/)).toBeInTheDocument();
+  });
+
+  it('is not there for those who may not see it', async () => {
+    await watch(entity, { canSeeMedia: false });
+    await screen.findByText(/person/);
+    expect(screen.queryByRole('button', { name: 'Watch live' })).toBeNull();
   });
 });

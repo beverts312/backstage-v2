@@ -1,3 +1,4 @@
+import { ServiceUnavailableError } from '@backstage/errors';
 import { RingConfig } from './config';
 import {
   notFound,
@@ -238,6 +239,16 @@ export class RingClient {
     if (code === 'TIME_RANGE_NOT_AUTHORIZED') {
       return notFound(
         'Ring only gives what is from after the account was linked',
+      );
+    }
+    if (code === 'LIVE_VIEW_DISABLED') {
+      return new ServiceUnavailableError(
+        'Live view is off at Ring for this device',
+      );
+    }
+    if (code === 'DEVICE_ENCRYPTED') {
+      return new ServiceUnavailableError(
+        'The device has end-to-end encryption, so only the Ring app can show it',
       );
     }
     switch (status) {

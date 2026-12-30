@@ -5,9 +5,9 @@ Ring doorbells and cameras in Backstage, through
 
 - a page `/ring` with all devices, their events, and the account;
 - on the page of a doorbell or camera, a card with whether it is online, its last event and a snapshot
-  on request, and a tab **Events**.
+  on request, [live video](#live-video), and a tab **Events**.
 
-Recordings can be [exported to a bucket](#export-recordings). There is no live view yet. Other backend plugins can use the account with
+Recordings can be [exported to a bucket](#export-recordings). Other backend plugins can use the account with
 [ring-node](../ring-node/README.md).
 
 ## Getting started
@@ -154,6 +154,20 @@ camera, and starts the workflows `metadata` and `thumbnail`, if the user may run
 - To import later, or to choose viewers and more yourself, select exported events and choose **Import**.
 - An event that was imported links to its asset, for those who can view it. The page of the camera shows it in
   the card **Media**.
+
+## Live video
+
+Choose **Watch live** on the page of a doorbell or camera. Only `ring.admins` can, and each time is in the audit
+log, once for as long as you watch.
+
+- **Watching uses the battery** of a device that has one, more than anything else it does.
+- **It stops when you close it or leave the tab**, and after 5 minutes unless you choose **Watch on**.
+- Ring ends a session after about 30 seconds on battery, and 60 on mains power. Backstage starts the next one
+  before that, so there is no gap, or a short one if Ring refuses it until then.
+- **Video goes straight from Ring to your browser**, over WebRTC. The backend only starts it, so that Ring's token
+  and the address of the session stay there. If the video can't connect, a firewall, a VPN or your network
+  can be the reason.
+- There is sound if you turn it on. You can't talk back.
 
 ## On the floor plan
 

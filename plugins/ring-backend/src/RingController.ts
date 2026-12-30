@@ -20,6 +20,8 @@ import {
   ringEventReadPermission,
   RingHistoryPage,
   RingLinkInfo,
+  RingLiveRequest,
+  RingLiveVideo,
   RingBucketList,
   RingExport,
   RingExportRequest,
@@ -32,6 +34,7 @@ import { RingService } from '@beverts312/backstage-plugin-ring-node';
 import { storageObjectWritePermission } from '@beverts312/backstage-plugin-storage-common';
 import { JsonObject } from '@backstage/types';
 import { ExportController, toPublicExport } from './exports/ExportController';
+import { durationOf, LiveSessions } from './LiveSessions';
 import { RingHistory } from './RingHistory';
 import { RingStore, WEBHOOK_MS } from './RingStore';
 
@@ -40,7 +43,10 @@ const REFUSALS = new Map<BasicPermission, string>([
     ringAccountManagePermission,
     'You are not allowed to manage the Ring account',
   ],
-  [ringMediaReadPermission, 'You are not allowed to see snapshots'],
+  [
+    ringMediaReadPermission,
+    'You are not allowed to see snapshots and live video',
+  ],
   [ringRecordingExportPermission, 'You are not allowed to export recordings'],
   [storageObjectWritePermission, 'You are not allowed to write to buckets'],
 ]);
@@ -58,6 +64,7 @@ export class RingController {
       auditor: AuditorService;
       auth: AuthService;
       exports: ExportController;
+      live: LiveSessions;
       logger: LoggerService;
       permissions: PermissionsService;
       ring: RingService;
@@ -202,13 +209,61 @@ export class RingController {
     );
   }
 
+  /**
+   * Starts live video. Only the first session of someone who watches on is audited, and not
+   * those that follow it.
+   */
+  async startLive(
+    credentials: BackstageCredentials,
+    { deviceId, offer, follows }: RingLiveRequest & { deviceId: string },
+    request?: AuditorRequest,
+  ): Promise<RingLiveVideo> {
+    const { live } = this.options;
+    const user = this.options.auth.isPrincipal(credentials, 'user')
+      ? credentials.principal.userEntityRef
+      : undefined;
+    const previous = user && live.find(follows, user, deviceId);
+    if (previous) {
+      await this.authorize(credentials, ringMediaReadPermission);
+      const { durationMs } = previous;
+      return live.start({ user, deviceId, offer, durationMs });
+    }
+    return this.audited(
+      credentials,
+      {
+        eventId: RING_AUDIT_EVENTS.live,
+        permission: ringMediaReadPermission,
+        request,
+        meta: { deviceId },
+      },
+      async ({ principal }) =>
+        live.start({
+          user: principal.userEntityRef,
+          deviceId,
+          offer,
+          durationMs: durationOf(await this.findDevice(deviceId)),
+        }),
+    );
+  }
+
+  /** Ends live video that the user started. It is fine if it is over. */
+  async endLive(credentials: BackstageCredentials, id: string): Promise<void> {
+    const { principal } = this.checkUser(credentials);
+    await this.options.live.end(id, principal.userEntityRef);
+  }
+
   /** IDs are part of the URLs at Ring, so only those that Ring gave are used. */
   private async checkDevice(deviceId: string): Promise<string> {
+    return (await this.findDevice(deviceId)).deviceId;
+  }
+
+  private async findDevice(deviceId: string): Promise<RingDevice> {
     const devices = await this.options.ring.listDevices();
-    if (!devices.some(device => device.deviceId === deviceId)) {
+    const found = devices.find(device => device.deviceId === deviceId);
+    if (!found) {
       throw new NotFoundError('The Ring account does not have this device');
     }
-    return deviceId;
+    return found;
   }
 
   async getLink(credentials: BackstageCredentials): Promise<RingLinkInfo> {

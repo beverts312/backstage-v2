@@ -12,6 +12,8 @@ import * as parser from 'uri-template';
 import { RingDeviceList } from '../models/RingDeviceList.model';
 import { RingEventKind } from '../models/RingEventKind.model';
 import { RingHistoryPage } from '../models/RingHistoryPage.model';
+import { RingLiveRequest } from '../models/RingLiveRequest.model';
+import { RingLiveVideo } from '../models/RingLiveVideo.model';
 import { RingSnapshotResult } from '../models/RingSnapshotResult.model';
 import { RingBucketList } from '../models/RingBucketList.model';
 import { RingExport } from '../models/RingExport.model';
@@ -41,6 +43,14 @@ export interface RequestOptions {
 /**
  * @public
  */
+export type EndLive = {
+  path: {
+    id: string;
+  };
+};
+/**
+ * @public
+ */
 export type GetSnapshot = {
   path: {
     deviceId: string;
@@ -62,6 +72,15 @@ export type ListEvents = {
     kind?: RingEventKind;
     cursor?: string;
   };
+};
+/**
+ * @public
+ */
+export type StartLive = {
+  path: {
+    deviceId: string;
+  };
+  body: RingLiveRequest;
 };
 /**
  * @public
@@ -113,6 +132,32 @@ export class DefaultApiClient {
   }) {
     this.discoveryApi = options.discoveryApi;
     this.fetchApi = options.fetchApi || { fetch: crossFetch };
+  }
+
+  /**
+   * End live video that you started. It is fine if it is over.
+   * @param id -
+   */
+  public async endLive(
+    // @ts-ignore
+    request: EndLive,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<void>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/live/{id}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      id: request.path.id,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'DELETE',
+    });
   }
 
   /**
@@ -191,6 +236,34 @@ export class DefaultApiClient {
         ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
       },
       method: 'GET',
+    });
+  }
+
+  /**
+   * Start live video, over WebRTC. It is recorded in the audit log, but not again for one that `follows` another.
+   * @param deviceId -
+   * @param ringLiveRequest -
+   */
+  public async startLive(
+    // @ts-ignore
+    request: StartLive,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<RingLiveVideo>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/devices/{deviceId}/live`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      deviceId: request.path.deviceId,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
     });
   }
 

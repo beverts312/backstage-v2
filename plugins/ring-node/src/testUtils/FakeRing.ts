@@ -271,6 +271,11 @@ export class FakeRing {
         }));
   }
 
+  /** How many live sessions were started and not ended. They don't end by themselves. */
+  get liveCount(): number {
+    return this.sessions.size;
+  }
+
   /** Gives a device a connection, or takes it away. */
   async setOnline(deviceId: string, online: boolean) {
     this.find(deviceId).online = online;
@@ -671,8 +676,11 @@ export class FakeRing {
         'content-type': 'application/sdp',
         location: `${baseUrl}/v1/devices/${id}/media/streaming/whep/sessions/${session}?location=fake`,
       },
-      // There is no video behind it.
-      body: text.replaceAll('a=recvonly', 'a=sendonly'),
+      // A browser accepts it, but there is no video behind it, so it can't connect.
+      body: text
+        .replaceAll('a=recvonly', 'a=sendonly')
+        .replaceAll('a=setup:actpass', 'a=setup:passive')
+        .replaceAll(/a=candidate:.*\r\n/g, ''),
     };
   }
 

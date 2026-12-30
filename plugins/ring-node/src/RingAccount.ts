@@ -1,4 +1,4 @@
-import { InputError } from '@backstage/errors';
+import { InputError, ServiceUnavailableError } from '@backstage/errors';
 import {
   RingDevice,
   RingEventKind,
@@ -177,8 +177,12 @@ export class RingAccount {
   async startLive(deviceId: string, offer: string): Promise<RingLiveSession> {
     const response = await this.client.call(
       `${devicePath(deviceId)}/media/streaming/whep/sessions`,
-      { method: 'POST', sdp: offer },
+      { method: 'POST', sdp: offer, allow: [503] },
     );
+    if (response.status === 503) {
+      await response.body?.cancel();
+      throw new ServiceUnavailableError('The device is offline');
+    }
     return {
       sessionUrl: this.client.apiUrl(response.headers.get('location')),
       answer: (await readBody(response)).toString('utf8'),
