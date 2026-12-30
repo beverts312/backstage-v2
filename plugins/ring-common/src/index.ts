@@ -3,6 +3,7 @@
  *
  * @packageDocumentation
  */
+export * from './audit';
 export * from './constants';
 export * from './entity';
 export * from './permissions';

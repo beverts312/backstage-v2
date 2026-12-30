@@ -1,13 +1,13 @@
-import { MemoryStore } from './__testUtils__/StubRing';
+import { MemoryLinkStore } from './testUtils/MemoryLinkStore';
 import { RingLinkError, unavailable } from './errors';
 import { RingLink, RingLinks } from './RingLinks';
 
 const HOUR = 3600_000;
 const KEY = 'k'.repeat(32);
 
-function setup(options: { store?: MemoryStore; tokenKey?: string } = {}) {
+function setup(options: { store?: MemoryLinkStore; tokenKey?: string } = {}) {
   const clock = { now: 1_000 * HOUR };
-  const store = options.store ?? new MemoryStore();
+  const store = options.store ?? new MemoryLinkStore();
   let count = 1;
   const refresh = jest.fn(async (link: RingLink) => {
     if (link.refreshToken !== `refresh-${count}`) {

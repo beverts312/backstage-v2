@@ -133,7 +133,7 @@ export class RingClient {
       if (pause > 0) {
         throw tooMany(pause);
       }
-      const response = await this.follow(new URL(path, this.urls.api), {
+      const response = await this.follow(new URL(this.apiUrl(path)), {
         link,
         request,
       });
@@ -151,7 +151,10 @@ export class RingClient {
 
   /** The URL of something in the API, or an error if it is anywhere else. */
   apiUrl(value: string | null): string {
-    const url = value && URL.parse(value, this.urls.api);
+    // A fake one can have a path of its own, which a path of Ring comes after.
+    const url =
+      value &&
+      URL.parse(value.startsWith('/') ? `${this.urls.api}${value}` : value);
     if (!url || url.origin !== new URL(this.urls.api).origin) {
       throw unavailable(NOT_RING);
     }

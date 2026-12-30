@@ -365,6 +365,13 @@ places:
   # `places`, which is one of `catalog.locations`.
   catalogRepo:
     url: https://github.com/beverts312/catalog
+ring:
+  # Users and groups who may see the events of Ring doorbells and cameras, which show
+  # when someone is home.
+  readers: []
+  # Users and groups who may also see snapshots and live video, export recordings, and
+  # link the Ring account.
+  admins: [group:default/admins]
 security:
   # Users and groups who may see the findings and CVEs of every entity. Owners may
   # always see those of their own.

@@ -20,6 +20,7 @@ import { mediaPolicy } from './mediaPolicy';
 import { nestPolicy } from './nestPolicy';
 import { pagesPolicy } from './pagesPolicy';
 import { placesPolicy } from './placesPolicy';
+import { ringPolicy } from './ringPolicy';
 import { securityPolicy } from './securityPolicy';
 import { sensorsPolicy } from './sensorsPolicy';
 import { storagePolicy } from './storagePolicy';
@@ -73,6 +74,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
     kasa: kasaPolicy,
     media: mediaPolicy,
     nest: nestPolicy,
+    ring: ringPolicy,
     security: securityPolicy,
     sensors: sensorsPolicy,
     storage: storagePolicy,
@@ -85,6 +87,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
       [
         ...Object.keys(this.plugins).map(adminsKey),
         'contacts.readers',
+        'ring.readers',
         'security.readers',
         'sensors.readers',
         'temporal.readers',

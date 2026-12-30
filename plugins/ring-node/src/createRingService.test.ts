@@ -3,7 +3,7 @@ import {
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
 import { mockServices, startTestBackend } from '@backstage/backend-test-utils';
-import { MemoryStore } from './__testUtils__/StubRing';
+import { MemoryLinkStore } from './testUtils/MemoryLinkStore';
 import { createRingService } from './createRingService';
 import { ringServiceRef } from './serviceRef';
 import { RingService } from './types';
@@ -51,7 +51,7 @@ describe('createRingService', () => {
       expect(service.isConfigured()).toBe(true);
       expect(await service.getLinkStatus()).toBe('not-linked');
       await expect(service.listDevices()).rejects.toThrow(/ring-backend/);
-      service.useLinkStore(new MemoryStore());
+      service.useLinkStore(new MemoryLinkStore());
       await expect(service.listDevices()).rejects.toMatchObject({
         name: 'RingLinkError',
         reason: 'not-linked',

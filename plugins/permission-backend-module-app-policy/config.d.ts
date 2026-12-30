@@ -84,6 +84,18 @@ export interface Config {
      */
     admins?: string[];
   };
+  ring?: {
+    /**
+     * User or group entity refs whose members may see the events of Ring doorbells
+     * and cameras, and whether those are online. Events show when someone is home.
+     */
+    readers?: string[];
+    /**
+     * User or group entity refs whose members may also see snapshots and live
+     * video, export recordings, and link the Ring account.
+     */
+    admins?: string[];
+  };
   security?: {
     /**
      * User or group entity refs whose members may see the findings, CVEs and

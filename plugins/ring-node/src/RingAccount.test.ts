@@ -1,5 +1,6 @@
 import { text } from 'node:stream/consumers';
-import { json, MemoryStore, StubRing } from './__testUtils__/StubRing';
+import { json, StubRing } from './__testUtils__/StubRing';
+import { MemoryLinkStore } from './testUtils/MemoryLinkStore';
 import { RingConfig } from './config';
 import { RingAccount } from './RingAccount';
 import { RingClient } from './RingClient';
@@ -33,7 +34,7 @@ describe('RingAccount', () => {
     };
     const client = new RingClient(config, stopping.signal);
     const { links } = client;
-    links.useStore(new MemoryStore());
+    links.useStore(new MemoryLinkStore());
     await links.set({
       accessToken: 'access-1',
       refreshToken: 'refresh-1',

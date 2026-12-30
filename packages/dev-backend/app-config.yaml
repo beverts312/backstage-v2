@@ -284,6 +284,19 @@ nest:
     subscription: projects/fake/subscriptions/nest
   apiUrl: http://localhost:7007/fixtures/nest
 
+# A fake Ring with a linked account, served by packages/dev-backend itself
+# (src/seed/ringFixtures.ts).
+ring:
+  readers:
+    - group:default/ring-readers
+  admins:
+    - group:default/ring-admins
+  clientId: fake-client-id
+  clientSecret: fake-client-secret
+  hmacKey: fake-hmac-key
+  tokenKey: fake-token-key-for-development-only
+  apiUrl: http://localhost:7007/fixtures/ring
+
 security:
   catalog:
     # Often, to see changes to owners soon.

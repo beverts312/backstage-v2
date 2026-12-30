@@ -6580,7 +6580,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@beverts312/backstage-plugin-ring-node@workspace:plugins/ring-node":
+"@beverts312/backstage-plugin-ring-node@workspace:^, @beverts312/backstage-plugin-ring-node@workspace:plugins/ring-node":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-ring-node@workspace:plugins/ring-node"
   dependencies:
@@ -8666,6 +8666,7 @@ __metadata:
     "@beverts312/backstage-plugin-pages-backend": "workspace:^"
     "@beverts312/backstage-plugin-pages-common": "workspace:^"
     "@beverts312/backstage-plugin-places-common": "workspace:^"
+    "@beverts312/backstage-plugin-ring-common": "workspace:^"
     "@beverts312/backstage-plugin-security-backend": "workspace:^"
     "@beverts312/backstage-plugin-security-common": "workspace:^"
     "@beverts312/backstage-plugin-sensors-common": "workspace:^"
@@ -20991,6 +20992,7 @@ __metadata:
     "@beverts312/backstage-plugin-pages-common": "workspace:^"
     "@beverts312/backstage-plugin-places-backend": "workspace:^"
     "@beverts312/backstage-plugin-places-common": "workspace:^"
+    "@beverts312/backstage-plugin-ring-node": "workspace:^"
     "@beverts312/backstage-plugin-rss-backend": "workspace:^"
     "@beverts312/backstage-plugin-s3-node": "workspace:^"
     "@beverts312/backstage-plugin-scaffolder-backend-module-temporal": "workspace:^"

@@ -17,11 +17,11 @@ Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`
 
 `examples/org.yaml` is loaded into the catalog:
 
-| User                 | Groups                                                                                                                                                                                                                                                            | In the glossary                                 | In the calendar                                    | In pages                                                             | With Hue and Govee lights, Nest and Kasa                                                | With UniFi networks                                            | With sensors                                   | With contacts                                         |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------- |
-| `user:default/admin` | `glossary-admins`, `calendar-admins`, `contacts-admins`, `pages-admins`, `places-admins`, `hue-admins`, `govee-admins`, `kasa-admins`, `media-admins`, `nest-admins`, `security-admins`, `sensors-admins`, `storage-admins`, `temporal-admins`, `ubiquiti-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             | an admin (`hue.admins`, `govee.admins`, `nest.admins`, `kasa.admins`), may control them | an admin (`ubiquiti.admins`), may also import and associate    | an admin (`sensors.admins`), may see readings  | an admin (`contacts.admins`), may see and change them |
-| `user:default/alice` | `sre`, `contacts-readers`, `sensors-readers`, `temporal-readers`, `ubiquiti-readers`                                                                                                                                                                              | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | may only see them                                                                       | a reader (`ubiquiti.readers`), may see live status and clients | a reader (`sensors.readers`), may see readings | a reader (`contacts.readers`), may see them           |
-| `user:default/bob`   | none                                                                                                                                                                                                                                                              | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                                                                       | may only see what is in the catalog                            | may only see what is in the catalog            | can't see that there are any                          |
+| User                 | Groups                                                                                                                                                                                                                                                                           | In the glossary                                 | In the calendar                                    | In pages                                                             | With Hue and Govee lights, Nest and Kasa                                                | With UniFi networks                                            | With sensors                                   | With contacts                                         |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------- |
+| `user:default/admin` | `glossary-admins`, `calendar-admins`, `contacts-admins`, `pages-admins`, `places-admins`, `ring-admins`, `hue-admins`, `govee-admins`, `kasa-admins`, `media-admins`, `nest-admins`, `security-admins`, `sensors-admins`, `storage-admins`, `temporal-admins`, `ubiquiti-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             | an admin (`hue.admins`, `govee.admins`, `nest.admins`, `kasa.admins`), may control them | an admin (`ubiquiti.admins`), may also import and associate    | an admin (`sensors.admins`), may see readings  | an admin (`contacts.admins`), may see and change them |
+| `user:default/alice` | `sre`, `contacts-readers`, `ring-readers`, `sensors-readers`, `temporal-readers`, `ubiquiti-readers`                                                                                                                                                                             | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | may only see them                                                                       | a reader (`ubiquiti.readers`), may see live status and clients | a reader (`sensors.readers`), may see readings | a reader (`contacts.readers`), may see them           |
+| `user:default/bob`   | none                                                                                                                                                                                                                                                                             | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                                                                       | may only see what is in the catalog                            | may only see what is in the catalog            | can't see that there are any                          |
 
 `examples/catalog.yaml` adds the `developer-portal`, `payments` and `storefront`
 systems and their components, and the `status-page` component. Some example
@@ -298,6 +298,30 @@ This lists its devices, as Google would:
 ```sh
 curl -H 'Authorization: Bearer fake-access-token' \
   http://localhost:7007/fixtures/nest/v1/enterprises/fake-project/devices
+```
+
+## Fake Ring
+
+A fake of Ring's APIs runs at `/fixtures/ring`, and is the one in `app-config.yaml`. Its account
+is linked from the start, and has the doorbell, cameras and events described in
+[ring-node](../../plugins/ring-node/README.md#without-an-account). It starts over when the
+backend does. No plugin shows it yet. `admin` is in `ring.admins`, and `alice` in `ring.readers`.
+
+This presses the doorbell. Its recording is there after 10 seconds, or as many as `seconds` says:
+
+```sh
+curl -H 'Content-Type: application/json' -d '{"type":"ding"}' \
+  http://localhost:7007/fixtures/ring/trigger/ava1.ring.device.FAKE-Doorbell
+```
+
+`{"type":"motion","detection":"person"}` is motion, which every device but the one that is
+offline can have. `detection` can also be `vehicle`, `animal` or `other`.
+
+This lists the events of the doorbell, as Ring would:
+
+```sh
+curl -H 'Authorization: Bearer fake-access-token-1' -H 'Hardware_Id: test' \
+  http://localhost:7007/fixtures/ring/v1/history/devices/ava1.ring.device.FAKE-Doorbell/events
 ```
 
 ## Fake sensors

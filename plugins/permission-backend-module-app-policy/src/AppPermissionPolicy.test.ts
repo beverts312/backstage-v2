@@ -77,6 +77,7 @@ import {
   ubiquitiEntityAssociatePermission,
   ubiquitiPermissions,
 } from '@beverts312/backstage-plugin-ubiquiti-common';
+import { ringPermissions } from '@beverts312/backstage-plugin-ring-common';
 import { sensorsPermissions } from '@beverts312/backstage-plugin-sensors-common';
 import { AppPermissionPolicy } from './AppPermissionPolicy';
 
@@ -573,6 +574,65 @@ describe('sensors rules', () => {
     ['only other plugins have admins', { hue: { admins: [ADMINS, READERS] } }],
   ])('denies everyone when %s', async (_, config) => {
     expect(await decide(config)).toEqual([DENY, DENY, DENY, DENY]);
+  });
+});
+
+describe('ring rules', () => {
+  const READERS = 'group:default/team-a';
+  const { ALLOW, DENY } = AuthorizeResult;
+  const later = createPermission({ name: 'ring.siren.sound', attributes: {} });
+  /** For each user, what they may do. */
+  const decide = async (config: object) => {
+    const allowed = async (user?: PolicyQueryUser) => {
+      const names = [];
+      for (const permission of [...ringPermissions, later]) {
+        const policy = createPolicy(config);
+        const { result } = await policy.handle({ permission }, user);
+        expect([ALLOW, DENY]).toContain(result);
+        if (result === ALLOW) {
+          names.push(permission.name);
+        }
+      }
+      return names;
+    };
+    return {
+      admin: await allowed(admin),
+      reader: await allowed(teamMember),
+      other: await allowed(alice),
+      nobody: await allowed(),
+    };
+  };
+
+  it('lets admins do all, and readers see events', async () => {
+    expect(
+      await decide({ ring: { readers: [READERS], admins: [ADMINS] } }),
+    ).toEqual({
+      admin: [
+        'ring.event.read',
+        'ring.media.read',
+        'ring.recording.export',
+        'ring.account.manage',
+      ],
+      reader: ['ring.event.read'],
+      other: [],
+      nobody: [],
+    });
+  });
+
+  it.each([
+    ['nothing is configured', {}],
+    ['both lists are empty', { ring: { readers: [], admins: [] } }],
+    [
+      'only other plugins have admins and readers',
+      { sensors: { admins: [ADMINS], readers: [READERS] } },
+    ],
+  ])('denies everyone when %s', async (_, config) => {
+    expect(await decide(config)).toEqual({
+      admin: [],
+      reader: [],
+      other: [],
+      nobody: [],
+    });
   });
 });
 

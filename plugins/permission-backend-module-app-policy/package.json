@@ -50,6 +50,7 @@
     "@beverts312/backstage-plugin-nest-common": "workspace:^",
     "@beverts312/backstage-plugin-pages-backend": "workspace:^",
     "@beverts312/backstage-plugin-pages-common": "workspace:^",
+    "@beverts312/backstage-plugin-ring-common": "workspace:^",
     "@beverts312/backstage-plugin-security-backend": "workspace:^",
     "@beverts312/backstage-plugin-security-common": "workspace:^",
     "@beverts312/backstage-plugin-sensors-common": "workspace:^",

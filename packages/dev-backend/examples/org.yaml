@@ -114,6 +114,26 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
+  name: ring-admins
+  title: Ring admins
+  description: Listed under `ring.admins`, so they may see and export recordings.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: ring-readers
+  title: Ring readers
+  description: Listed under `ring.readers`, so they may see events.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
   name: security-admins
   title: Security admins
   description: Listed under `security.admins`, so they may manage policies and approve exemptions.
@@ -228,6 +248,7 @@ spec:
       media-admins,
       nest-admins,
       places-admins,
+      ring-admins,
       security-admins,
       sensors-admins,
       storage-admins,
@@ -243,7 +264,14 @@ spec:
   profile:
     displayName: Alice Owner
   memberOf:
-    [sre, contacts-readers, sensors-readers, temporal-readers, ubiquiti-readers]
+    [
+      sre,
+      contacts-readers,
+      ring-readers,
+      sensors-readers,
+      temporal-readers,
+      ubiquiti-readers,
+    ]
   # Of the contacts plugin. Everyone can see these.
   details:
     location: Springfield
