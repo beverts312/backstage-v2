@@ -11,6 +11,7 @@ import {
   Grid,
   Link,
   Text,
+  VisuallyHidden,
 } from '@backstage/ui';
 import {
   Point,
@@ -47,6 +48,7 @@ import {
 import { EditablePlan, Handle, PlanPosition, positionOf } from './EditablePlan';
 import { ItemList } from './ItemList';
 import { ItemPanel, toRotation } from './ItemPanel';
+import { panelProps, readKey, useFocusAfter } from './keys';
 import { Drawing, formatLength } from './OutlinePlan';
 import { distance, round } from './outlines';
 import { RoomEditor } from './RoomEditor';
@@ -122,8 +124,11 @@ export function PlanEditor(props: PlanEditorProps) {
   const [isRebased, setIsRebased] = useState(false);
   const plan = useRef<PlanPosition>(null);
   const pointer = usePointerDrag();
-  const container = useRef<HTMLDivElement>(null);
-  useEffect(() => container.current?.focus(), []);
+  const { root: container, focusPanel } = useFocusAfter();
+  const [announcement, setAnnouncement] = useState('');
+  /** Said before what is there after an undo. */
+  const prefix = useRef('');
+  useEffect(() => container.current?.focus(), [container]);
   useUnsavedChangesGuard(changes.length > 0);
 
   const [saving, save] = useAsyncFn(async () => {
@@ -195,14 +200,45 @@ export function PlanEditor(props: PlanEditorProps) {
     return getWarnings(drawn, getItems(data, draft, drawn));
   }, [data, draft, savedView]);
 
-  const change = (entry: EditorItem, next: ItemChange) => {
-    setRefused(undefined);
-    state.change(entry, next);
+  const announce = (text: string) => {
+    setAnnouncement(`${prefix.current}${text}`);
+    prefix.current = '';
   };
-  const move = (entry: EditorItem, to: Point, tolerance = 0) => {
+  const announced = useRef(draft);
+  useEffect(() => {
+    // The rooms say it themselves.
+    if (announced.current !== draft && !isDrawingRooms) {
+      const at = current?.item.position;
+      const where = at
+        ? `${formatLength(at.x, units)} from the left, ${formatLength(
+            at.y,
+            units,
+          )} from the top`
+        : 'not on the plan';
+      announce(
+        current && mode === 'things' ? `${current.item.title}: ${where}` : '',
+      );
+    }
+    announced.current = draft;
+  });
+
+  const change = (entry: EditorItem, next: ItemChange, groupId?: string) => {
+    setRefused(undefined);
+    if ('position' in next && !next.position !== !entry.item.position) {
+      // The panel has other fields then.
+      focusPanel();
+    }
+    state.change(entry, next, groupId);
+  };
+  const move = (
+    entry: EditorItem,
+    to: Point,
+    tolerance = 0,
+    groupId?: string,
+  ) => {
     const next = moveTo(entry, view, to, tolerance);
     if (next) {
-      change(entry, next);
+      change(entry, next, groupId);
     } else {
       setRefused(entry);
     }
@@ -288,7 +324,47 @@ export function PlanEditor(props: PlanEditorProps) {
     setLost(undefined);
     go();
   };
+  const undo = () => {
+    if (state.canUndo) {
+      prefix.current = 'Undone. ';
+      step(state.undo);
+    }
+  };
+  const redo = () => {
+    if (state.canRedo) {
+      prefix.current = 'Redone. ';
+      step(state.redo);
+    }
+  };
+  /** For what is selected, unless that is a room. */
+  const onEditKey = (event: KeyboardEvent) => {
+    const key =
+      current && mode === 'things' && !drag && !isBusy
+        ? readKey(event, units)
+        : undefined;
+    if (!key || !current) {
+      return;
+    }
+    event.preventDefault();
+    // Or the plan would move with it.
+    event.stopPropagation();
+    const at = positionOf(current);
+    if (key.kind === 'cancel') {
+      setSelected(undefined);
+      setRefused(undefined);
+    } else if (at && key.kind === 'delete') {
+      change(current, { position: undefined, floor: undefined });
+    } else if (at && key.kind === 'move') {
+      move(
+        current,
+        { x: at.x + key.by.x, y: at.y + key.by.y },
+        0,
+        `move ${current.key}`,
+      );
+    }
+  };
   const onKeyDown = (event: KeyboardEvent) => {
+    onEditKey(event);
     const isTyping = event.target instanceof HTMLInputElement;
     if (
       isTyping ||
@@ -303,7 +379,11 @@ export function PlanEditor(props: PlanEditorProps) {
     const key = event.key.toLowerCase();
     if (key === 'z' || key === 'y') {
       event.preventDefault();
-      step(key === 'y' || event.shiftKey ? state.redo : state.undo);
+      if (key === 'y' || event.shiftKey) {
+        redo();
+      } else {
+        undo();
+      }
     }
   };
 
@@ -368,12 +448,14 @@ export function PlanEditor(props: PlanEditorProps) {
           aria-label={`Editing ${title}`}
           aria-busy={isBusy}
           tabIndex={-1}
-          onKeyDown={onKeyDown}
+          // Before the buttons in it, which keep keys to themselves.
+          onKeyDownCapture={onKeyDown}
           style={{
             outline: 'none',
             pointerEvents: isBusy ? 'none' : undefined,
           }}
         >
+          <VisuallyHidden role="status">{announcement}</VisuallyHidden>
           <Flex direction="column" gap="4">
             <Flex justify="between" gap="4" style={{ flexWrap: 'wrap' }}>
               {data.views.length > 1 ? (
@@ -421,7 +503,7 @@ export function PlanEditor(props: PlanEditorProps) {
                   aria-label="Undo"
                   icon={<RiArrowGoBackLine />}
                   isDisabled={!state.canUndo || isBusy || Boolean(drawing)}
-                  onPress={() => step(state.undo)}
+                  onPress={undo}
                 />
                 <ButtonIcon
                   size="small"
@@ -429,7 +511,7 @@ export function PlanEditor(props: PlanEditorProps) {
                   aria-label="Redo"
                   icon={<RiArrowGoForwardLine />}
                   isDisabled={!state.canRedo || isBusy || Boolean(drawing)}
-                  onPress={() => step(state.redo)}
+                  onPress={redo}
                 />
                 <Button
                   size="small"
@@ -524,24 +606,29 @@ export function PlanEditor(props: PlanEditorProps) {
                 notices={notices}
                 onDraw={setDrawing}
                 onPreview={setPreview}
-                onChange={(next, gone) => {
+                onAnnounce={announce}
+                onChange={(next, gone, groupId) => {
                   const room = view.rooms.find(({ ref }) => ref === gone?.ref);
-                  setLost(
-                    room && gone?.openings.length
-                      ? `${gone.openings
-                          .map(
-                            ({ type, from, to }) =>
-                              `A ${type} of ${formatLength(
-                                distance(from, to),
-                                units,
-                              )}`,
-                          )
-                          .join(', ')} in ${
-                          room.title
-                        }, as the wall is gone or too short. Undo brings back what was there.`
-                      : undefined,
-                  );
-                  state.apply(next);
+                  const isLost = room && gone?.openings.length;
+                  // While a key is held, what the first steps took stays there.
+                  if (isLost || !groupId) {
+                    setLost(
+                      isLost
+                        ? `${gone.openings
+                            .map(
+                              ({ type, from, to }) =>
+                                `A ${type} of ${formatLength(
+                                  distance(from, to),
+                                  units,
+                                )}`,
+                            )
+                            .join(', ')} in ${
+                            room.title
+                          }, as the wall is gone or too short. Undo brings back what was there.`
+                        : undefined,
+                    );
+                  }
+                  state.apply(next, groupId);
                 }}
               />
             )}
@@ -611,6 +698,7 @@ export function PlanEditor(props: PlanEditorProps) {
                         gap="2"
                         role="group"
                         aria-label={current.item.title}
+                        {...panelProps}
                       >
                         <Text as="h3" weight="bold">
                           {current.item.title}

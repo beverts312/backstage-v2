@@ -533,6 +533,137 @@ it('converts units after asking, and only leaving a field changes nothing', asyn
   expect(itemIn(stored, LAMP)?.position).toEqual({ x: 0.3048, y: 0.3048 });
 });
 
+const key = (target: Element, name: string, options = {}) =>
+  fireEvent.keyDown(target, { key: name, ...options });
+
+it('moves a thing by keys as one step, and says where it is', async () => {
+  const { stored } = setup();
+  await startEditing();
+  const lamp = () => button('Lamp, in Office');
+  // Nothing happens before it is selected.
+  key(lamp(), 'ArrowRight');
+  expect(button('Undo')).toBeDisabled();
+  key(lamp(), 'Enter');
+  key(lamp(), 'ArrowRight');
+  key(lamp(), 'ArrowRight');
+  key(lamp(), 'ArrowDown', { shiftKey: true });
+  expect(
+    screen.getByText('Lamp: 2 ft from the left, 6 ft from the top'),
+  ).toBeInTheDocument();
+  key(lamp(), 'z', { ctrlKey: true });
+  expect(screen.getByText(/^Undone. Lamp: 1 ft/)).toBeInTheDocument();
+  expect(button('Undo')).toBeDisabled();
+  key(lamp(), 'y', { ctrlKey: true });
+
+  key(lamp(), 'ArrowLeft', { shiftKey: true });
+  expect(await screen.findByText("Lamp can't go there")).toBeVisible();
+  await press('Save');
+  await screen.findByRole('button', { name: 'Edit' });
+  expect(itemIn(stored, LAMP)?.position).toEqual({ x: 2, y: 6 });
+});
+
+it('takes a thing off with Delete, and keeps the focus in the editor', async () => {
+  setup();
+  const editor = await startEditing();
+  await userEvent.click(button('Lamp, in Office'));
+  key(button('Lamp, in Office'), 'Delete');
+  expect(screen.queryByRole('button', { name: 'Lamp, in Office' })).toBeNull();
+  expect(screen.getByRole('group', { name: 'Lamp' })).toHaveFocus();
+  expect(screen.getByText('Lamp: not on the plan')).toBeInTheDocument();
+  await press('Put on the plan');
+  expect(editor).toContainElement(document.activeElement as HTMLElement);
+  key(button('Lamp, in Office'), 'Escape');
+  expect(screen.queryByRole('group', { name: 'Lamp' })).toBeNull();
+});
+
+it('draws a room and changes it with keys only', async () => {
+  const { stored } = setup({ layouts: [] });
+  await startEditing();
+  await press('Office');
+  await press('Draw a rectangle');
+  expect(screen.getByRole('group', { name: 'Drawing Office' })).toHaveFocus();
+  await enterIn('Drawing Office', 'Width (m)', '4');
+  await press('Draw it');
+  expect(screen.getByRole('group', { name: 'Office' })).toHaveFocus();
+  // Out by a tenth, and then a door along it.
+  key(button('Wall 2 of Office'), 'Enter');
+  key(button('Wall 2 of Office'), 'ArrowRight');
+  key(button('Wall 2 of Office'), 'ArrowUp');
+  await press('Add a door');
+  key(button('Door 1 of Office'), 'ArrowDown');
+  expect(
+    screen.getByText('Door 1: 1.2 m from corner 2, 0.8 m wide'),
+  ).toBeInTheDocument();
+  key(button('Corner 4 of Office'), 'Enter');
+  key(button('Corner 4 of Office'), 'ArrowDown', { shiftKey: true });
+  await press('Save');
+  await screen.findByRole('button', { name: 'Edit' });
+  expect(outlineOf(stored, 'office')).toEqual([
+    { x: 0, y: 0 },
+    { x: 4.1, y: 0 },
+    { x: 4.1, y: 3 },
+    { x: 0, y: 4 },
+  ]);
+  expect(openingsOf(stored)).toEqual([
+    { type: 'door', from: { x: 4.1, y: 1.2 }, to: { x: 4.1, y: 2 } },
+  ]);
+});
+
+it('draws by typed corners, and removes parts with Delete', async () => {
+  setup({ layouts: [] });
+  await startEditing();
+  await press('Office');
+  await press('Draw by corners');
+  await press('Add corner');
+  for (const [across, down] of [
+    ['3', '0'],
+    ['3', '3'],
+    ['0', '3'],
+  ]) {
+    await enterIn('Drawing Office', 'Across (m)', across);
+    await enterIn('Drawing Office', 'Down (m)', down);
+    await press('Add corner');
+  }
+  await press('Finish');
+  expect(inGroup('Office').getByText('Area: 9 m²')).toBeVisible();
+  key(button('Corner 1 of Office'), 'Enter');
+  key(button('Corner 1 of Office'), 'Delete');
+  expect(inGroup('Office').getByText('Area: 4.5 m²')).toBeVisible();
+  key(button('Office, on the plan'), 'Delete');
+  expect(screen.getByText('Office is not on the plan')).toBeInTheDocument();
+  await press('Undo');
+  expect(button('Office, on the plan')).toBeVisible();
+});
+
+it('keeps half a wall selected when it gets a step', async () => {
+  setup();
+  await showRooms();
+  await userEvent.click(button('Wall 1 of Office'));
+  await press('Add a corner in the middle');
+  key(button('Wall 2 of Office'), 'Enter');
+  key(button('Wall 2 of Office'), 'ArrowUp');
+  // There is a new wall before it.
+  expect(button('Wall 3 of Office')).toHaveFocus();
+  key(button('Wall 3 of Office'), 'ArrowUp');
+  expect(
+    screen.getByText('Wall 3: from 5 ft across, -1 ft down, 5 ft long'),
+  ).toBeInTheDocument();
+});
+
+it('cancels a drag with Escape', async () => {
+  setup();
+  await startEditing();
+  const lamp = button('Lamp, in Office');
+  const from = middleOf(lamp);
+  pointer(lamp, 'pointerdown', ...from);
+  pointer(window, 'pointermove', from[0] + 30, from[1]);
+  expect(middleOf(button('Lamp, in Office'))).not.toEqual(from);
+  key(button('Lamp, in Office'), 'Escape');
+  pointer(window, 'pointerup', from[0] + 30, from[1]);
+  expect(middleOf(button('Lamp, in Office'))).toEqual(from);
+  expect(button('Undo')).toBeDisabled();
+});
+
 it('is not there for a room without an outline', async () => {
   setup({ entity: 'garage' });
   await screen.findByRole('button', { name: 'List' });

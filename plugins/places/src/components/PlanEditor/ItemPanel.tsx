@@ -1,7 +1,9 @@
 import { Button, Flex, Grid, NumberField, Text } from '@backstage/ui';
 import { PlaceUnits } from '@beverts312/backstage-plugin-places-common';
+import { CSSProperties } from 'react';
 import { EditorItem, ItemChange } from './draft';
 import { round } from './outlines';
+import { useIsCoarse } from './useIsCoarse';
 
 const FORMAT = { maximumFractionDigits: 2 };
 
@@ -18,8 +20,15 @@ export function Field(props: {
   onChange: (value: number | undefined) => void;
 }) {
   const { label, value, minValue, onChange } = props;
+  const isCoarse = useIsCoarse();
   return (
     <NumberField
+      // Phones zoom in on a field with smaller text.
+      style={
+        isCoarse
+          ? ({ '--bui-font-size-3': '1rem' } as CSSProperties)
+          : undefined
+      }
       label={label}
       value={value ?? NaN}
       minValue={minValue}
@@ -122,6 +131,9 @@ export function ItemPanel(props: {
       >
         Take off the plan
       </Button>
+      <Text as="p" variant="body-small" color="secondary">
+        On the plan, arrow keys move it, and further with Shift.
+      </Text>
     </Flex>
   );
 }

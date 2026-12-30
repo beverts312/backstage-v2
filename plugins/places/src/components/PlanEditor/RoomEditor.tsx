@@ -6,6 +6,7 @@ import {
   getBounds,
 } from '@beverts312/backstage-plugin-places-common';
 import {
+  KeyboardEvent as ReactKeyboardEvent,
   MouseEvent,
   PointerEvent,
   ReactNode,
@@ -32,6 +33,7 @@ import {
   OutlinePart,
   OutlinePlan,
   formatArea,
+  formatLength,
   getDrawnOutline,
   openingName,
 } from './OutlinePlan';
@@ -53,16 +55,19 @@ import {
   round,
   setLength,
   sidesOf,
+  slideOpening,
   snapMove,
   snapPoint,
   snapSide,
+  tidy,
   toGrid,
 } from './outlines';
+import { GRID, panelProps, readKey, useFocusAfter } from './keys';
+import { CornerForm, RectangleForm } from './DrawForm';
 import { usePointerDrag } from './usePointerDrag';
 
 /** How near something has to be to snap to it, in pixels. */
 const SNAP_REACH = 10;
-const GRID = { m: 0.1, ft: 0.5 };
 /** Of new doors and windows, which can be changed. */
 const WIDTHS = { m: { door: 0.8, window: 1 }, ft: { door: 2.5, window: 3 } };
 
@@ -88,15 +93,20 @@ export function RoomEditor(props: {
   onChange: (
     change: Change,
     lost?: { ref: string; openings: Opening[] },
+    /** Of changes that are undone together. */
+    groupId?: string,
   ) => void;
+  /** Says what changed to screen readers. */
+  onAnnounce: (text: string) => void;
 }) {
   const { label, data, draft, view, items, bounds, drawing } = props;
-  const { notices, onDraw, onPreview, onChange } = props;
+  const { notices, onDraw, onPreview, onChange, onAnnounce } = props;
   const units = getUnits(data, draft);
   const [selected, setSelected] = useState<string>();
   const [part, setPart] = useState<OutlinePart>();
   const plan = useRef<PlanPosition>(null);
   const pointer = usePointerDrag();
+  const { root, focusPanel, focusPart } = useFocusAfter();
   const withUnits = (text: string) => (units ? `${text} (${units})` : text);
 
   useEffect(() => {
@@ -111,6 +121,16 @@ export function RoomEditor(props: {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [drawing, onDraw]);
+
+  const isDrawing = drawing !== undefined;
+  const wasDrawing = useRef(isDrawing);
+  useEffect(() => {
+    // The button that started or ended it is gone.
+    if (wasDrawing.current !== isDrawing) {
+      wasDrawing.current = isDrawing;
+      focusPanel();
+    }
+  }, [isDrawing, focusPanel]);
 
   const canDraw = (ref: string) => view.drawable?.includes(ref) ?? false;
   const current = view.rooms.find(({ ref }) => ref === selected);
@@ -147,15 +167,168 @@ export function RoomEditor(props: {
       ? { x: round(point.x), y: round(point.y) }
       : snapPoint(point, targetsFor(ref, corners));
 
-  const reshape = (ref: string, next: Reshape) =>
-    onChange((from, before) => reshapePlace(from, before, ref, next), {
+  const reshape = (ref: string, next: Reshape, groupId?: string) =>
+    onChange(
+      (from, before) => reshapePlace(from, before, ref, next),
+      { ref, openings: getLost(data, draft, ref, next) },
+      groupId,
+    );
+  const setOpenings = (ref: string, openings: Opening[], groupId?: string) =>
+    onChange(
+      (from, before) => changePlace(from, before, ref, { openings }),
+      undefined,
+      groupId,
+    );
+  const moveBy = (ref: string, by: Point, groupId?: string) =>
+    onChange(
+      (from, before) => movePlace(from, before, ref, by),
+      undefined,
+      groupId,
+    );
+  const takeOff = (ref: string) => {
+    setPart(undefined);
+    focusPanel();
+    onChange((from, before) => removeOutline(from, before, ref), {
       ref,
-      openings: getLost(data, draft, ref, next),
+      openings: getLost(data, draft, ref, undefined),
     });
-  const setOpenings = (ref: string, openings: Opening[]) =>
-    onChange((from, before) => changePlace(from, before, ref, { openings }));
-  const moveBy = (ref: string, by: Point) =>
-    onChange((from, before) => movePlace(from, before, ref, by));
+  };
+  const takeAwayOpening = (ref: string, openings: Opening[], index: number) => {
+    setPart(undefined);
+    focusPanel();
+    setOpenings(
+      ref,
+      openings.filter((_, i) => i !== index),
+    );
+  };
+  const takeAwayCorner = (ref: string, corners: Point[], index: number) => {
+    setPart(undefined);
+    focusPanel();
+    reshape(ref, removeCorner(corners, index));
+  };
+
+  /** What is selected, once it has another shape. */
+  const partAfter = (
+    { kind, index }: OutlinePart,
+    count: number,
+    next: Reshape,
+  ): OutlinePart | undefined => {
+    if (kind === 'wall') {
+      const side = next.sides?.[index];
+      return side === undefined ? undefined : { kind, index: side };
+    }
+    // With one less, it became one with the corner beside it.
+    return next.outline.length === count ? { kind, index } : undefined;
+  };
+
+  const nudge = (by: Point) => {
+    if (!current || !outline) {
+      return;
+    }
+    const groupId = `move ${current.ref} ${currentPart?.kind}`;
+    if (!currentPart) {
+      moveBy(current.ref, by, groupId);
+      return;
+    }
+    const { kind, index } = currentPart;
+    if (kind === 'opening') {
+      const { openings = [] } = current;
+      const next = slideOpening(openings[index], outline, by, tidy);
+      // It only goes along its wall.
+      if (distance(next.from, openings[index].from) > 0) {
+        setOpenings(
+          current.ref,
+          openings.map((other, i) => (i === index ? next : other)),
+          groupId,
+        );
+      }
+      return;
+    }
+    const corner = outline[index];
+    const out = kind === 'wall' ? snapSide(outline, index, by) : by;
+    if (!out.x && !out.y) {
+      return;
+    }
+    const next =
+      kind === 'wall'
+        ? moveSide(outline, index, out)
+        : moveCorner(outline, index, {
+            x: tidy(corner.x + by.x),
+            y: tidy(corner.y + by.y),
+          });
+    const after = partAfter(currentPart, outline.length, next);
+    setPart(after);
+    if (!after) {
+      focusPanel();
+    } else if (after.index !== index) {
+      focusPart();
+    }
+    reshape(current.ref, next, groupId);
+  };
+
+  const onKeyDown = (event: ReactKeyboardEvent) => {
+    const key = drawing ? undefined : readKey(event, units);
+    if (!key || !current) {
+      return;
+    }
+    event.preventDefault();
+    // Or the plan would move with it.
+    event.stopPropagation();
+    if (key.kind === 'move') {
+      nudge(key.by);
+    } else if (key.kind === 'cancel') {
+      // First the part, and then the room.
+      select(currentPart ? current.ref : undefined);
+      if (currentPart) {
+        focusPanel();
+      }
+    } else if (!outline) {
+      // There is nothing to take away.
+    } else if (!currentPart) {
+      takeOff(current.ref);
+    } else if (currentPart.kind === 'opening') {
+      takeAwayOpening(current.ref, current.openings ?? [], currentPart.index);
+    } else if (currentPart.kind === 'corner' && outline.length > 3) {
+      takeAwayCorner(current.ref, outline, currentPart.index);
+    }
+  };
+
+  /** What is selected, in words. */
+  const describe = (): string | undefined => {
+    if (!current) {
+      return undefined;
+    }
+    if (!outline) {
+      return `${current.title} is not on the plan`;
+    }
+    const length = (value: number) => formatLength(value, units);
+    if (!currentPart) {
+      const { x, y } = getBounds(outline)!;
+      return `${current.title}: ${length(x)} from the left, ${length(
+        y,
+      )} from the top, ${formatArea(outline, units)}`;
+    }
+    const { kind, index } = currentPart;
+    if (kind === 'opening') {
+      const { openings = [] } = current;
+      const { side, start, width } = locateOpening(openings[index], outline);
+      return `${openingName(openings, index)}: ${length(start)} from corner ${
+        side + 1
+      }, ${length(width)} wide`;
+    }
+    const [from, to] = sidesOf(outline)[index];
+    const at = `${length(from.x)} across, ${length(from.y)} down`;
+    return kind === 'corner'
+      ? `Corner ${index + 1}: ${at}`
+      : `Wall ${index + 1}: from ${at}, ${length(distance(from, to))} long`;
+  };
+  const announced = useRef(draft);
+  useEffect(() => {
+    if (announced.current !== draft) {
+      announced.current = draft;
+      onAnnounce(describe() ?? '');
+    }
+  });
 
   const startDrag = (
     event: PointerEvent,
@@ -170,6 +343,7 @@ export function RoomEditor(props: {
     }
     /** Of the last move. */
     let lost: Opening[] = [];
+    let after = dragged;
     const changeTo = (to: Point, client: Client): Change => {
       const by = { x: to.x - from.x, y: to.y - from.y };
       if (!dragged) {
@@ -180,21 +354,9 @@ export function RoomEditor(props: {
       }
       const { kind, index } = dragged;
       if (kind === 'opening') {
-        const opening = openings[index];
-        const { side, start, width } = locateOpening(opening, before);
-        const [a, b] = sidesOf(before)[side];
-        const length = distance(a, b);
-        const moved =
-          start + (by.x * (b.x - a.x) + by.y * (b.y - a.y)) / length;
-        const next = {
-          ...opening,
-          ...openingAt(
-            before,
-            side,
-            client.shiftKey ? round(moved) : toGrid(moved, GRID[units ?? 'm']),
-            width,
-          ),
-        };
+        const next = slideOpening(openings[index], before, by, at =>
+          client.shiftKey ? round(at) : toGrid(at, GRID[units ?? 'm']),
+        );
         return (base, old) =>
           changePlace(base, old, ref, {
             openings: openings.map((other, i) => (i === index ? next : other)),
@@ -216,6 +378,7 @@ export function RoomEditor(props: {
         next = moveSide(before, index, snapSide(before, index, by, targets));
       }
       lost = getLost(data, draft, ref, next);
+      after = partAfter(dragged, before.length, next);
       return (base, old) => reshapePlace(base, old, ref, next);
     };
     let last: Change | undefined;
@@ -232,7 +395,7 @@ export function RoomEditor(props: {
         onPreview(undefined);
         if (isDone && last) {
           // Corners may have been added or have become one.
-          setPart(dragged?.kind === 'opening' ? dragged : undefined);
+          setPart(after);
           onChange(last, { ref, openings: lost });
         }
       },
@@ -257,6 +420,23 @@ export function RoomEditor(props: {
   const pointAt = (client: Client, shape: Drawing) => {
     const at = plan.current?.toFloor(client);
     return at && snap(at, client, shape.ref, shape.corners);
+  };
+  const addPoint = (shape: Drawing, at: Point) => {
+    const last = shape.corners.at(-1);
+    if (!last || last.x !== at.x || last.y !== at.y) {
+      onDraw({
+        ...shape,
+        corners: [...shape.corners, at],
+        next: undefined,
+        problem: undefined,
+      });
+      onAnnounce(
+        `Corner ${shape.corners.length + 1}: ${formatLength(
+          at.x,
+          units,
+        )} across, ${formatLength(at.y, units)} down`,
+      );
+    }
   };
   const draw = {
     down: (event: PointerEvent) => {
@@ -296,21 +476,23 @@ export function RoomEditor(props: {
       }
       const { corners } = drawing;
       const [first] = corners;
-      const last = corners.at(-1);
       const floor = plan.current!.toFloor(event)!;
       const isOnFirst =
         first && distance(floor, first) <= SNAP_REACH / plan.current!.scale;
       if (isOnFirst && corners.length > 1) {
         finish(drawing, corners);
-      } else if (!last || last.x !== at.x || last.y !== at.y) {
-        onDraw({
-          ...drawing,
-          corners: [...corners, at],
-          next: undefined,
-          problem: undefined,
-        });
+      } else {
+        addPoint(drawing, at);
       }
     },
+  };
+
+  /** To the right of all that is drawn. */
+  const getFreeCorner = (): Point => {
+    const taken = getBounds(...view.rooms.map(room => room.outline ?? []));
+    return taken
+      ? { x: tidy(taken.x + taken.width), y: taken.y }
+      : { x: 0, y: 0 };
   };
 
   const drawnTitle = view.rooms.find(({ ref }) => ref === drawing?.ref)?.title;
@@ -323,6 +505,7 @@ export function RoomEditor(props: {
       align="start"
       role="group"
       aria-label={`Drawing ${drawnTitle}`}
+      {...panelProps}
     >
       <Text as="h3" weight="bold">
         Drawing {drawnTitle}
@@ -331,9 +514,27 @@ export function RoomEditor(props: {
         {shape.kind === 'rectangle'
           ? 'Drag from one corner to the opposite one.'
           : 'Click each corner, going round the room, and then the first one again.'}{' '}
-        It snaps to other rooms and a grid, unless you hold Shift. You can type
-        exact sizes after.
+        It snaps to other rooms and a grid, unless you hold Shift. Or type the
+        numbers here.
       </Text>
+      {shape.kind === 'rectangle' ? (
+        <RectangleForm
+          units={units}
+          free={getFreeCorner()}
+          onDraw={(from, to) => finish(shape, rectangleOf(from, to))}
+        />
+      ) : (
+        <CornerForm
+          key={shape.corners.length}
+          units={units}
+          from={shape.corners.at(-1) ?? getFreeCorner()}
+          onAdd={corner => {
+            // The fields for the next one are new.
+            focusPanel();
+            addPoint(shape, corner);
+          }}
+        />
+      )}
       {drawn.length > 2 && <Text as="p">Area: {formatArea(drawn, units)}</Text>}
       {shape.problem && (
         <Alert
@@ -403,6 +604,7 @@ export function RoomEditor(props: {
         align="start"
         role="group"
         aria-label={`${name} of ${room.title}`}
+        {...panelProps}
       >
         <Text as="h4" weight="bold">
           {name}, on wall {side + 1}
@@ -426,13 +628,7 @@ export function RoomEditor(props: {
         <Button
           size="small"
           variant="secondary"
-          onPress={() => {
-            setPart(undefined);
-            setOpenings(
-              room.ref,
-              openings.filter((_, i) => i !== index),
-            );
-          }}
+          onPress={() => takeAwayOpening(room.ref, openings, index)}
         >
           Remove {openings[index].type}
         </Button>
@@ -460,6 +656,7 @@ export function RoomEditor(props: {
         align="start"
         role="group"
         aria-label={`${name} of ${room.title}`}
+        {...panelProps}
       >
         <Text as="h4" weight="bold">
           {name}
@@ -485,10 +682,7 @@ export function RoomEditor(props: {
               size="small"
               variant="secondary"
               isDisabled={corners.length <= 3}
-              onPress={() => {
-                setPart(undefined);
-                reshape(room.ref, removeCorner(corners, index));
-              }}
+              onPress={() => takeAwayCorner(room.ref, corners, index)}
             >
               Remove corner
             </Button>
@@ -503,11 +697,32 @@ export function RoomEditor(props: {
                 reshape(room.ref, setLength(corners, index, length))
               }
             />
+            {/* How far out it is. One that is slanted has its corners for that. */}
+            {(['x', 'y'] as const)
+              .filter(axis => from[axis] === to[axis])
+              .map(axis => (
+                <Field
+                  key={axis}
+                  label={withUnits(axis === 'x' ? 'Across' : 'Down')}
+                  value={from[axis]}
+                  onChange={(value = from[axis]) =>
+                    reshape(
+                      room.ref,
+                      moveSide(corners, index, {
+                        x: 0,
+                        y: 0,
+                        [axis]: value - from[axis],
+                      }),
+                    )
+                  }
+                />
+              ))}
             <Button
               size="small"
               variant="secondary"
               onPress={() => {
                 setPart({ kind: 'corner', index: index + 1 });
+                focusPanel();
                 reshape(room.ref, addCorner(corners, index));
               }}
             >
@@ -523,6 +738,7 @@ export function RoomEditor(props: {
                     onPress={() => {
                       const width = WIDTHS[units ?? 'm'][type];
                       setPart({ kind: 'opening', index: openings.length });
+                      focusPanel();
                       setOpenings(room.ref, [
                         ...openings,
                         addOpening(openings, corners, index, { type, width }),
@@ -608,16 +824,14 @@ export function RoomEditor(props: {
         <Button
           size="small"
           variant="secondary"
-          onPress={() => {
-            setPart(undefined);
-            onChange((from, before) => removeOutline(from, before, room.ref), {
-              ref: room.ref,
-              openings: getLost(data, draft, room.ref, undefined),
-            });
-          }}
+          onPress={() => takeOff(room.ref)}
         >
           Take off the plan
         </Button>
+        <Text as="p" variant="body-small" color="secondary">
+          On the plan, arrow keys move what is selected, and further with Shift.
+          Delete removes it.
+        </Text>
       </>
     );
   };
@@ -646,76 +860,83 @@ export function RoomEditor(props: {
   };
 
   return (
-    <Grid.Root columns={{ initial: '1', md: '3' }} gap="4">
-      <Grid.Item colSpan={{ initial: '1', md: '2' }}>
-        <OutlinePlan
-          positionRef={plan}
-          label={label}
-          view={view}
-          bounds={bounds}
-          units={units}
-          items={items}
-          selected={selected}
-          part={currentPart}
-          drawing={drawing}
-          onSelect={(ref, next) => {
-            if (!pointer.hasJustDragged.current) {
-              select(ref, next);
-            }
-          }}
-          onDrag={startDrag}
-          onDraw={draw}
-        />
-      </Grid.Item>
-      <Grid.Item>
-        <Flex direction="column" gap="4">
-          {notices}
-          {drawing && renderDrawing(drawing)}
-          {!drawing && current && (
-            <Flex
-              key={current.ref}
-              direction="column"
-              gap="3"
-              align="start"
-              role="group"
-              aria-label={current.title}
-            >
-              <Text as="h3" weight="bold">
-                {current.title}
-              </Text>
-              {outline
-                ? renderOutline(current, outline)
-                : renderUndrawn(current)}
-            </Flex>
-          )}
-          {!drawing && (
-            <ul
-              aria-label={`Places in ${label}`}
-              style={{ listStyle: 'none', margin: 0, padding: 0 }}
-            >
-              {view.rooms.map(room => (
-                <li key={room.ref}>
-                  <Flex align="center" gap="2">
-                    <Button
-                      size="small"
-                      variant={room.ref === selected ? 'secondary' : 'tertiary'}
-                      aria-pressed={room.ref === selected}
-                      onPress={() => select(room.ref)}
-                    >
-                      {room.title}
-                    </Button>
-                    <Text variant="body-small" color="secondary">
-                      {room.outline
-                        ? formatArea(room.outline, units)
-                        : 'Not drawn'}
-                    </Text>
-                  </Flex>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Flex>
-      </Grid.Item>
-    </Grid.Root>
+    // It only listens for the keys of the buttons in it.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+    <div ref={root} onKeyDownCapture={onKeyDown}>
+      <Grid.Root columns={{ initial: '1', md: '3' }} gap="4">
+        <Grid.Item colSpan={{ initial: '1', md: '2' }}>
+          <OutlinePlan
+            positionRef={plan}
+            label={label}
+            view={view}
+            bounds={bounds}
+            units={units}
+            items={items}
+            selected={selected}
+            part={currentPart}
+            drawing={drawing}
+            onSelect={(ref, next) => {
+              if (!pointer.hasJustDragged.current) {
+                select(ref, next);
+              }
+            }}
+            onDrag={startDrag}
+            onDraw={draw}
+          />
+        </Grid.Item>
+        <Grid.Item>
+          <Flex direction="column" gap="4">
+            {notices}
+            {drawing && renderDrawing(drawing)}
+            {!drawing && current && (
+              <Flex
+                key={current.ref}
+                direction="column"
+                gap="3"
+                align="start"
+                role="group"
+                aria-label={current.title}
+                {...panelProps}
+              >
+                <Text as="h3" weight="bold">
+                  {current.title}
+                </Text>
+                {outline
+                  ? renderOutline(current, outline)
+                  : renderUndrawn(current)}
+              </Flex>
+            )}
+            {!drawing && (
+              <ul
+                aria-label={`Places in ${label}`}
+                style={{ listStyle: 'none', margin: 0, padding: 0 }}
+              >
+                {view.rooms.map(room => (
+                  <li key={room.ref}>
+                    <Flex align="center" gap="2">
+                      <Button
+                        size="small"
+                        variant={
+                          room.ref === selected ? 'secondary' : 'tertiary'
+                        }
+                        aria-pressed={room.ref === selected}
+                        onPress={() => select(room.ref)}
+                      >
+                        {room.title}
+                      </Button>
+                      <Text variant="body-small" color="secondary">
+                        {room.outline
+                          ? formatArea(room.outline, units)
+                          : 'Not drawn'}
+                      </Text>
+                    </Flex>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Flex>
+        </Grid.Item>
+      </Grid.Root>
+    </div>
   );
 }

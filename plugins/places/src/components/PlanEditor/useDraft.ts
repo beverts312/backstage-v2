@@ -15,7 +15,12 @@ interface Step {
   viewId: string;
 }
 
+/** How long after a change the next one can still be a part of it, in ms. */
+const GROUP_TIME = 1000;
+
 interface State {
+  /** What the last change was a part of, such as moving something by keys. */
+  group?: { id: string; at: number };
   data: EditorData;
   viewId: string;
   draft: Draft;
@@ -35,14 +40,32 @@ export function useDraft(initial: EditorData, initialViewId: string) {
   });
   const { data, viewId, draft, done, undone } = state;
   const changes = useMemo(() => getChanges(data, draft), [data, draft]);
-  /** One step to undo. */
-  const apply = (next: (data: EditorData, draft: Draft) => Draft) =>
-    setState(current => ({
-      ...current,
-      draft: next(current.data, current.draft),
-      done: [...current.done, { draft: current.draft, viewId: current.viewId }],
-      undone: [],
-    }));
+  /**
+   * One step to undo, with those right before it that have the same `groupId`,
+   * such as for a key that is held.
+   */
+  const apply = (
+    next: (data: EditorData, draft: Draft) => Draft,
+    groupId?: string,
+  ) => {
+    const at = Date.now();
+    setState(current => {
+      const { group } = current;
+      const isMore =
+        groupId !== undefined &&
+        group?.id === groupId &&
+        at - group.at < GROUP_TIME;
+      return {
+        ...current,
+        draft: next(current.data, current.draft),
+        done: isMore
+          ? current.done
+          : [...current.done, { draft: current.draft, viewId: current.viewId }],
+        undone: [],
+        group: groupId === undefined ? undefined : { id: groupId, at },
+      };
+    });
+  };
 
   return {
     data,
@@ -53,8 +76,12 @@ export function useDraft(initial: EditorData, initialViewId: string) {
     canRedo: undone.length > 0,
     show: (id: string) => setState(current => ({ ...current, viewId: id })),
     apply,
-    change: (item: Pick<EditorItem, 'placeRef' | 'item'>, change: ItemChange) =>
-      apply((from, before) => changeItem(from, before, item, change)),
+    change: (
+      item: Pick<EditorItem, 'placeRef' | 'item'>,
+      change: ItemChange,
+      groupId?: string,
+    ) =>
+      apply((from, before) => changeItem(from, before, item, change), groupId),
     /** Also shows the plan on which the change was. */
     undo: () =>
       setState(current => {
@@ -63,6 +90,7 @@ export function useDraft(initial: EditorData, initialViewId: string) {
           ? {
               ...current,
               ...step,
+              group: undefined,
               done: current.done.slice(0, -1),
               undone: [
                 ...current.undone,
@@ -78,6 +106,7 @@ export function useDraft(initial: EditorData, initialViewId: string) {
           ? {
               ...current,
               ...step,
+              group: undefined,
               undone: current.undone.slice(0, -1),
               done: [
                 ...current.done,

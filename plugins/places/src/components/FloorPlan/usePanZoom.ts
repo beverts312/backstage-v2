@@ -87,8 +87,20 @@ export function usePanZoom(bounds: Bounds, size: PixelSize) {
   useEffect(() => {
     const svg = svgRef.current;
     const listener = (event: WheelEvent) => onWheel.current?.(event);
+    // Browsers ignore `touch-action` on some parts of an SVG, and would scroll the
+    // page instead of letting something be dragged.
+    const onTouchMove = (event: TouchEvent) => {
+      const isDragged = (event.target as Element).closest('[data-draggable]');
+      if (isDragged && event.cancelable) {
+        event.preventDefault();
+      }
+    };
     svg?.addEventListener('wheel', listener, { passive: false });
-    return () => svg?.removeEventListener('wheel', listener);
+    svg?.addEventListener('touchmove', onTouchMove, { passive: false });
+    return () => {
+      svg?.removeEventListener('wheel', listener);
+      svg?.removeEventListener('touchmove', onTouchMove);
+    };
   }, []);
 
   const release = (event: PointerEvent) =>

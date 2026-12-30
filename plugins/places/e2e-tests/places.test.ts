@@ -821,3 +821,185 @@ test('an admin draws rooms, and takes them off again', async ({ page }) => {
     plan(page, 'Example cabin, Ground floor').getByText(/^Not measured yet/),
   ).toBeVisible();
 });
+
+test('an admin draws a room and puts something in it by keyboard', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.addInitScript(() => localStorage.setItem('places.view', '2d'));
+  await actAs(page, 'admin');
+  await page.goto('/catalog/default/place/example-cabin/plan?floor=ground');
+  await page.getByRole('button', { name: 'Edit' }).focus();
+  await page.keyboard.press('Enter');
+  const editor = page.getByRole('region', { name: 'Editing Example cabin' });
+  await expect(editor).toBeFocused();
+
+  /** Only by Tab, so that it fails for what can't be reached. */
+  const tabTo = async (role: 'button' | 'textbox' | 'radio', name: string) => {
+    const target = editor.getByRole(role, { name, exact: true });
+    await expect(target).toBeEnabled();
+    const isFocused = () =>
+      target.evaluate(element => element === document.activeElement);
+    for (const key of ['Tab', 'Shift+Tab']) {
+      for (let i = 0; i < 60; i++) {
+        if (await isFocused()) {
+          return;
+        }
+        await page.keyboard.press(key);
+      }
+    }
+    throw new Error(`Can't get to ${name} with Tab`);
+  };
+  const press = async (name: string) => {
+    await tabTo('button', name);
+    await page.keyboard.press('Enter');
+  };
+  const type = async (name: string, value: string) => {
+    await tabTo('textbox', name);
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type(value);
+    await page.keyboard.press('Tab');
+  };
+
+  await press('Den');
+  await press('Draw a rectangle');
+  await type('Width (m)', '4');
+  await press('Draw it');
+  await press('Wall 2 of Den');
+  await press('Add a door');
+  await press('Door 1 of Den');
+  await page.keyboard.press('ArrowDown');
+  await expect(
+    editor.getByText('Door 1: 1.2 m from corner 2, 0.8 m wide'),
+  ).toBeAttached();
+
+  // The switch is one stop, at its start, with arrow keys for the others.
+  await tabTo('radio', 'Things');
+  await page.keyboard.press('Enter');
+  await press('Radio');
+  await press('Put on the plan');
+  await press('Radio, in Den');
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(
+    editor.getByText('Radio: 3.1 m from the left, 1.5 m from the top'),
+  ).toBeAttached();
+  await press('Save');
+  await expect(editor).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Edit' })).toBeFocused();
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Radio, in Den' })).toBeVisible();
+  await expect(page.getByTestId('door')).toBeVisible();
+
+  // As it was, for the other tests.
+  await page.getByRole('button', { name: 'Edit' }).focus();
+  await page.keyboard.press('Enter');
+  await press('Radio, in Den');
+  await page.keyboard.press('Delete');
+  await tabTo('radio', 'Things');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await press('Den, on the plan');
+  await page.keyboard.press('Delete');
+  await press('Save');
+  await expect(editor).toBeHidden();
+});
+
+test('an admin edits on a phone', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 375, height: 700 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await page.addInitScript(() => localStorage.setItem('places.view', '2d'));
+  await actAs(page, 'admin');
+  const session = await context.newCDPSession(page);
+  /** With one finger. */
+  const swipe = async (
+    from: { x: number; y: number },
+    by: { x: number; y: number },
+  ) => {
+    const touch = (type: 'touchStart' | 'touchMove', part: number) =>
+      session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: [{ x: from.x + by.x * part, y: from.y + by.y * part }],
+      });
+    await touch('touchStart', 0);
+    for (let i = 1; i <= 8; i++) {
+      await touch('touchMove', i / 8);
+    }
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+  };
+  const middleOf = async (name: string) => {
+    const box = (await page
+      .getByRole('button', { name, exact: true })
+      .boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  /** That of what scrolls, which is not always the page itself. */
+  const getScroll = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('*')].reduce(
+        (sum, { scrollTop }) => sum + scrollTop,
+        0,
+      ),
+    );
+  const getZoom = () => page.evaluate(() => window.visualViewport!.scale);
+
+  await page.goto(`${HOUSE}/plan?floor=ground`);
+  await page.getByRole('button', { name: 'Edit' }).tap();
+  const undo = page.getByRole('button', { name: 'Undo' });
+  const sofa = page.getByRole('button', { name: 'Sofa, in Living room' });
+  await sofa.scrollIntoViewIfNeeded();
+  // A finger on what isn't selected scrolls.
+  const start = await getScroll();
+  await swipe(await middleOf('Sofa, in Living room'), { x: 0, y: -60 });
+  await expect.poll(getScroll).not.toBe(start);
+  await expect(undo).toBeDisabled();
+  await expect(sofa).toHaveAttribute('aria-pressed', 'false');
+
+  // Once it is selected, it moves, and the page stays.
+  await page.waitForTimeout(500);
+  await sofa.tap();
+  await expect(sofa).toHaveAttribute('aria-pressed', 'true');
+  const scroll = await getScroll();
+  const before = await middleOf('Sofa, in Living room');
+  await swipe(before, { x: -15, y: -25 });
+  await expect(undo).toBeEnabled();
+  const after = await middleOf('Sofa, in Living room');
+  expect(after.y).toBeLessThan(before.y - 10);
+  expect(await getScroll()).toBe(scroll);
+
+  // A field with small text would make a phone zoom in.
+  const size = await page
+    .getByRole('textbox', { name: /^Width/ })
+    .evaluate(element => parseFloat(getComputedStyle(element).fontSize));
+  expect(size).toBeGreaterThanOrEqual(16);
+
+  await page.goto('/catalog/default/place/example-cabin/plan?floor=ground');
+  await page.getByRole('button', { name: 'Edit' }).tap();
+  await page.getByRole('button', { name: 'Den', exact: true }).tap();
+  await page.getByRole('button', { name: 'Draw a rectangle' }).tap();
+  const canvas = page.getByTestId('canvas');
+  await canvas.scrollIntoViewIfNeeded();
+  const box = (await canvas.boundingBox())!;
+  const scrolled = await getScroll();
+  await swipe(
+    { x: box.x + box.width * 0.3, y: box.y + box.height * 0.35 },
+    { x: 130, y: 100 },
+  );
+  await expect(canvas).toBeHidden();
+  expect(await getScroll()).toBe(scrolled);
+  const wall = await middleOf('Wall 1 of Den');
+  await page.touchscreen.tap(wall.x, wall.y);
+  await page.getByRole('button', { name: 'Add a door' }).tap();
+  await expect(
+    page.getByRole('button', { name: 'Door 1 of Den' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  expect(await getZoom()).toBe(1);
+  await context.close();
+});

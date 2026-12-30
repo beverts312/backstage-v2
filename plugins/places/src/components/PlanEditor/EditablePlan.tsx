@@ -25,11 +25,14 @@ import { useElementWidth } from '../FloorPlan/useElementWidth';
 import { useFillHeight } from '../FloorPlan/useFillHeight';
 import { usePanZoom } from '../FloorPlan/usePanZoom';
 import { EditorItem, EditorView } from './draft';
+import { useIsCoarse } from './useIsCoarse';
 
 /** Smaller than on the plan, as they don't make way for each other here. */
 const MARKER = 24;
 const ICON = 14;
 const HANDLE = 6;
+/** How far around something a finger can hit it. */
+export const FINGER = 22;
 const REFUSED = 'var(--bui-fg-negative)';
 
 export type Handle = 'size' | 'rotation';
@@ -68,6 +71,7 @@ export function EditablePlan(props: {
   /** The key of what is dragged to where it can't be, and where that is. */
   refused?: { key: string; at: Point };
   onSelect: (key: string | undefined) => void;
+  /** Not for a finger on what isn't selected, which moves the plan or the page. */
   onDrag: (event: ReactPointerEvent, item: EditorItem, at: Point) => void;
   onDragHandle: (
     event: ReactPointerEvent,
@@ -87,6 +91,7 @@ export function EditablePlan(props: {
     onDrag,
     onDragHandle,
   } = props;
+  const isCoarse = useIsCoarse();
   const { ref, width } = useElementWidth(640);
   const size = { width, height: useFillHeight(width) };
   const plan = usePanZoom(bounds, size);
@@ -152,10 +157,11 @@ export function EditablePlan(props: {
     current && !current.isRefused
       ? (() => {
           const { size: itemSize, rotation = 0 } = current.entry.item;
-          // Never under the marker.
+          // Never under the marker, or under the same finger.
+          const nearest = isCoarse ? FINGER * 1.5 : MARKER * 0.7;
           const half = {
-            x: Math.max(((itemSize?.width ?? 0) * scale) / 2, MARKER * 0.7),
-            y: Math.max(((itemSize?.depth ?? 0) * scale) / 2, MARKER * 0.7),
+            x: Math.max(((itemSize?.width ?? 0) * scale) / 2, nearest),
+            y: Math.max(((itemSize?.depth ?? 0) * scale) / 2, nearest),
           };
           const put = (point: Point) => {
             const turned = turn(point, rotation);
@@ -164,7 +170,8 @@ export function EditablePlan(props: {
           return {
             size: put(half),
             // Without a size, there is nothing to see of it.
-            rotation: itemSize && put({ x: 0, y: -half.y - 22 }),
+            rotation:
+              itemSize && put({ x: 0, y: -half.y - (isCoarse ? 40 : 22) }),
           };
         })()
       : undefined;
@@ -245,9 +252,16 @@ export function EditablePlan(props: {
               role="button"
               tabIndex={0}
               aria-pressed={isSelected}
+              data-draggable={isSelected || undefined}
               aria-label={`${item.title}, in ${entry.placeTitle}`}
-              style={{ cursor: 'move', touchAction: 'none' }}
+              style={{
+                cursor: 'move',
+                touchAction: isSelected ? 'none' : undefined,
+              }}
               onPointerDown={event => {
+                if (event.pointerType === 'touch' && !isSelected) {
+                  return;
+                }
                 // Or the plan would move with it.
                 event.stopPropagation();
                 onSelect(key);
@@ -272,6 +286,9 @@ export function EditablePlan(props: {
                 stroke={isRefused ? REFUSED : ring}
                 strokeWidth={isSelected ? 2.5 : 1}
               />
+              {isCoarse && (
+                <circle cx={at.x} cy={at.y} r={FINGER} fill="transparent" />
+              )}
               <Icon
                 x={at.x - ICON / 2}
                 y={at.y - ICON / 2}
@@ -310,15 +327,10 @@ export function EditablePlan(props: {
             {(['size', 'rotation'] as const).map(handle => {
               const at = handles[handle];
               return at ? (
-                <circle
+                <g
                   key={handle}
                   data-testid={`${handle}-handle`}
-                  cx={at.x}
-                  cy={at.y}
-                  r={HANDLE}
-                  fill={COLORS.active}
-                  stroke={COLORS.background}
-                  strokeWidth={2}
+                  data-draggable
                   style={{
                     cursor: handle === 'size' ? 'nwse-resize' : 'grab',
                     touchAction: 'none',
@@ -327,7 +339,19 @@ export function EditablePlan(props: {
                     event.stopPropagation();
                     onDragHandle(event, current.entry, handle);
                   }}
-                />
+                >
+                  {isCoarse && (
+                    <circle cx={at.x} cy={at.y} r={FINGER} fill="transparent" />
+                  )}
+                  <circle
+                    cx={at.x}
+                    cy={at.y}
+                    r={isCoarse ? HANDLE + 3 : HANDLE}
+                    fill={COLORS.active}
+                    stroke={COLORS.background}
+                    strokeWidth={2}
+                  />
+                </g>
               ) : null;
             })}
           </g>

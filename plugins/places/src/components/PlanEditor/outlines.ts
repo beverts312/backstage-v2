@@ -291,6 +291,23 @@ export function openingAt(
   return { from: pointAt(first), to: pointAt(first + size) };
 }
 
+/** Moves a door or window along its wall. */
+export function slideOpening(
+  opening: Opening,
+  outline: Point[],
+  by: Point,
+  /** Such as to a grid, for how far along the wall it starts. */
+  adjust: (start: number) => number,
+): Opening {
+  const { side, start, width } = locateOpening(opening, outline);
+  const [a, b] = sidesOf(outline)[side];
+  const along = dot(by, subtract(b, a)) / distance(a, b);
+  return {
+    ...opening,
+    ...openingAt(outline, side, adjust(start + along), width),
+  };
+}
+
 /** In the middle of where a side has most space between what is on it. */
 export function addOpening(
   openings: Opening[],

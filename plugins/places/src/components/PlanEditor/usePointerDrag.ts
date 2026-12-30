@@ -20,7 +20,7 @@ export function usePointerDrag() {
     event: ReactPointerEvent,
     on: {
       move: (client: Client) => void;
-      /** With `isDone` unless the browser took over, such as to scroll. */
+      /** With `isDone` unless it was cancelled, such as by Escape or to scroll. */
       end: (isDone: boolean) => void;
     },
   ) => {
@@ -56,15 +56,25 @@ export function usePointerDrag() {
         on.end(isDone);
       }
     };
+    const onKeyDown = (pressed: KeyboardEvent) => {
+      if (pressed.key === 'Escape' && isDragging) {
+        // It only takes back the drag, and not also the selection.
+        pressed.stopPropagation();
+        stop.current?.();
+        on.end(false);
+      }
+    };
     const onUp = finish(true);
     const onCancel = finish(false);
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('keydown', onKeyDown, true);
     stop.current = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('keydown', onKeyDown, true);
       stop.current = undefined;
     };
   };

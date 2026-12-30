@@ -28,8 +28,9 @@ import { useElementWidth } from '../FloorPlan/useElementWidth';
 import { useFillHeight } from '../FloorPlan/useFillHeight';
 import { usePanZoom } from '../FloorPlan/usePanZoom';
 import { EditorItem, EditorView } from './draft';
-import { PlanPosition, positionOf } from './EditablePlan';
+import { FINGER, PlanPosition, positionOf } from './EditablePlan';
 import { distance, middleOf, rectangleOf, sidesOf } from './outlines';
+import { useIsCoarse } from './useIsCoarse';
 
 const CORNER = 6;
 /** Wider than walls are drawn, so that they can be hit. */
@@ -149,6 +150,7 @@ export function OutlinePlan(props: {
 }) {
   const { positionRef, label, view, bounds, units, items } = props;
   const { selected, part, drawing, onSelect, onDrag, onDraw } = props;
+  const isCoarse = useIsCoarse();
   const { ref, width } = useElementWidth(640);
   const size = { width, height: useFillHeight(width) };
   const plan = usePanZoom(bounds, size);
@@ -172,11 +174,27 @@ export function OutlinePlan(props: {
   const drawn = drawing && getDrawnOutline(drawing);
   const isPart = (kind: OutlinePart['kind'], index: number) =>
     part?.kind === kind && part.index === index;
+  /**
+   * How far around a corner a finger can hit it. Less in a small room, or there
+   * would be nothing left of its walls and floor. It can be zoomed in.
+   */
+  const finger = current
+    ? Math.min(
+        FINGER,
+        ...sidesOf(current.pixels).map(([a, b]) => distance(a, b) / 4),
+      )
+    : FINGER;
+  const cornerHit = isCoarse ? Math.max(finger, CORNER) : CORNER;
+  const wallHit = isCoarse ? Math.max(finger * 1.5, WALL_HIT) : WALL_HIT;
   const startDrag = (
     event: ReactPointerEvent,
     roomRef: string,
     dragged?: OutlinePart,
   ) => {
+    // A finger selects first, and otherwise moves the plan or the page.
+    if (event.pointerType === 'touch' && roomRef !== selected) {
+      return;
+    }
     // Or the plan would move with it.
     event.stopPropagation();
     onDrag(event, roomRef, dragged);
@@ -209,9 +227,13 @@ export function OutlinePlan(props: {
                 room.ref === selected,
                 () => onSelect(room.ref),
               )}
+              data-draggable={room.ref === selected || undefined}
               d={pathOf(room.pixels)}
               fill={room.ref === selected ? COLORS.activeRoom : COLORS.room}
-              style={{ cursor: 'move', touchAction: 'none' }}
+              style={{
+                cursor: 'move',
+                touchAction: room.ref === selected ? 'none' : undefined,
+              }}
               onPointerDown={event => startDrag(event, room.ref)}
             />
           ) : (
@@ -266,13 +288,15 @@ export function OutlinePlan(props: {
                   isPart('wall', index),
                   () => onSelect(current.ref, { kind: 'wall', index }),
                 )}
+                data-part={isPart('wall', index)}
+                data-draggable
                 x1={from.x}
                 y1={from.y}
                 x2={to.x}
                 y2={to.y}
                 stroke={COLORS.active}
                 strokeOpacity={isPart('wall', index) ? 0.5 : 0}
-                strokeWidth={WALL_HIT}
+                strokeWidth={wallHit}
                 pointerEvents="stroke"
                 style={{ cursor: 'move', touchAction: 'none' }}
                 onPointerDown={event =>
@@ -292,13 +316,15 @@ export function OutlinePlan(props: {
                     isPart('opening', index),
                     () => onSelect(current.ref, { kind: 'opening', index }),
                   )}
+                  data-part={isPart('opening', index)}
+                  data-draggable
                   x1={from.x}
                   y1={from.y}
                   x2={to.x}
                   y2={to.y}
                   stroke={COLORS.active}
                   strokeOpacity={isPart('opening', index) ? 0.7 : 0.25}
-                  strokeWidth={WALL_HIT}
+                  strokeWidth={wallHit}
                   pointerEvents="stroke"
                   style={{ cursor: 'move', touchAction: 'none' }}
                   onPointerDown={event =>
@@ -314,24 +340,37 @@ export function OutlinePlan(props: {
               toPixels={toPixels}
             />
             {current.pixels.map((at, index) => (
-              <circle
+              <g
                 key={index}
                 {...buttonProps(
                   `Corner ${index + 1} of ${current.title}`,
                   isPart('corner', index),
                   () => onSelect(current.ref, { kind: 'corner', index }),
                 )}
-                cx={at.x}
-                cy={at.y}
-                r={isPart('corner', index) ? CORNER + 2 : CORNER}
-                fill={COLORS.active}
-                stroke={COLORS.background}
-                strokeWidth={2}
+                data-part={isPart('corner', index)}
+                data-draggable
                 style={{ cursor: 'move', touchAction: 'none' }}
                 onPointerDown={event =>
                   startDrag(event, current.ref, { kind: 'corner', index })
                 }
-              />
+              >
+                {cornerHit > CORNER && (
+                  <circle
+                    cx={at.x}
+                    cy={at.y}
+                    r={cornerHit}
+                    fill="transparent"
+                  />
+                )}
+                <circle
+                  cx={at.x}
+                  cy={at.y}
+                  r={isPart('corner', index) ? CORNER + 2 : CORNER}
+                  fill={COLORS.active}
+                  stroke={COLORS.background}
+                  strokeWidth={2}
+                />
+              </g>
             ))}
           </g>
         )}
@@ -362,13 +401,17 @@ export function OutlinePlan(props: {
             {/* On top of the rooms, which can't be selected meanwhile. */}
             <rect
               data-testid="canvas"
+              data-draggable
               width={size.width}
               height={size.height}
               fill="transparent"
               style={{ cursor: 'crosshair', touchAction: 'none' }}
               onPointerDown={event => {
-                event.stopPropagation();
-                onDraw.down(event);
+                // Between clicks, the plan can still be moved and zoomed.
+                if (drawing.kind === 'rectangle') {
+                  event.stopPropagation();
+                  onDraw.down(event);
+                }
               }}
               onPointerMove={onDraw.move}
               onClick={event => {

@@ -181,7 +181,7 @@ choose between **Things**, **Rooms** (**Places** outdoors), and **Heights and un
 - **Resize and turn** it by the two dots beside it. The size changes on all sides at once.
 - **Type exact numbers** in the fields for what is selected, such as its height above the
   floor. Clear the width or depth to take away the size.
-- **Undo and redo** with the buttons, or Ctrl or Cmd and Z. Add Shift to redo.
+- **Undo and redo** with the buttons, or [by keyboard](#by-keyboard-and-touch).
 
 ### Rooms
 
@@ -217,6 +217,24 @@ A room can have its own height, if it isn't that of its floor.
 - **Units** of the whole building. If anything is measured, it asks whether to convert the
   numbers, so that everything stays as big as it is, or to keep them, if only the unit was
   wrong.
+
+### By keyboard and touch
+
+Everything can be done without a mouse. Tab goes through the plan and the panel beside it, and
+Enter selects. Then, on the plan or in the list:
+
+| Key                 | Does                                                                        |
+| ------------------- | --------------------------------------------------------------------------- |
+| Arrow keys          | Move what is selected by 0.1 m or half a foot, or ten times that with Shift |
+| Delete or Backspace | Take it off the plan, or remove the corner, door or window                  |
+| Escape              | Cancel dragging or drawing, or select nothing                               |
+| Ctrl or Cmd and Z   | Undo, or redo with Shift                                                    |
+
+To draw without a pointer, type the numbers while drawing: a rectangle's position and size, or
+one corner after another. Screen readers hear where things are after each change.
+
+On a phone, tap something to select it, and then drag it. One finger on anything else moves the
+plan or scrolls the page. Zoom in with two fingers or the buttons for small rooms.
 
 ### Saving
 
