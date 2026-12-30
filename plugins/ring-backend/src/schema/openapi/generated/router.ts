@@ -12,7 +12,7 @@ export const spec = {
     title: 'ring',
     version: '1',
     description:
-      'The Ring plugin API: the link to a Ring account, its doorbells and cameras, and their events and snapshots. What Ring itself calls, `POST /oauth/token` and `POST /webhook`, is not here, as it is not for clients.',
+      'The Ring plugin API: the link to a Ring account, its doorbells and cameras, their events and snapshots, and copies of recordings. What Ring itself calls, `POST /oauth/token` and `POST /webhook`, is not here, as it is not for clients.',
     license: {
       name: 'UNLICENSED',
     },
@@ -29,8 +29,118 @@ export const spec = {
     {
       name: 'Devices',
     },
+    {
+      name: 'Exports',
+    },
   ],
   paths: {
+    '/buckets': {
+      get: {
+        operationId: 'ListBuckets',
+        tags: ['Exports'],
+        summary:
+          'List the buckets in the catalog that recordings can be copied to.',
+        responses: {
+          '200': {
+            description: 'Those that the user can see.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/RingBucketList',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/exports': {
+      get: {
+        operationId: 'ListExports',
+        tags: ['Exports'],
+        summary: 'List the last recordings that someone chose to copy.',
+        responses: {
+          '200': {
+            description: 'The latest first.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/RingExportList',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+      post: {
+        operationId: 'AddExports',
+        tags: ['Exports'],
+        summary: 'Copy recordings to a bucket. Each is copied once.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                $ref: '#/components/schemas/RingExportRequest',
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'What will be copied, and what was already.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/RingExportResult',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/exports/{id}/retry': {
+      post: {
+        operationId: 'RetryExport',
+        tags: ['Exports'],
+        summary: 'Try one again that failed.',
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: {
+              type: 'string',
+            },
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'Its new state.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/RingExport',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
     '/devices': {
       get: {
         operationId: 'ListDevices',
@@ -354,6 +464,192 @@ export const spec = {
             items: {
               type: 'string',
               enum: ['person', 'vehicle', 'animal', 'other'],
+            },
+          },
+          export: {
+            $ref: '#/components/schemas/RingExport',
+          },
+        },
+      },
+      RingBucketList: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['items'],
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['ref', 'title', 'isPublic'],
+              properties: {
+                ref: {
+                  type: 'string',
+                },
+                title: {
+                  type: 'string',
+                },
+                isPublic: {
+                  type: 'boolean',
+                  description:
+                    'Whether its entity says that everyone can read it.',
+                },
+              },
+            },
+          },
+          defaultRef: {
+            type: 'string',
+            description: 'The one in the config.',
+          },
+        },
+      },
+      RingExport: {
+        type: 'object',
+        additionalProperties: false,
+        required: [
+          'id',
+          'eventId',
+          'deviceId',
+          'kind',
+          'start',
+          'end',
+          'bucketRef',
+          'status',
+          'files',
+        ],
+        properties: {
+          id: {
+            type: 'string',
+          },
+          eventId: {
+            type: 'string',
+          },
+          deviceId: {
+            type: 'string',
+          },
+          kind: {
+            $ref: '#/components/schemas/RingEventKind',
+          },
+          start: {
+            type: 'string',
+          },
+          end: {
+            type: 'string',
+          },
+          bucketRef: {
+            type: 'string',
+          },
+          status: {
+            type: 'string',
+            enum: ['queued', 'running', 'done', 'failed'],
+          },
+          error: {
+            type: 'string',
+            description: 'Why it failed, or has to wait.',
+          },
+          files: {
+            type: 'array',
+            description: 'Those that are done. A long recording has several.',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['key', 'size', 'isPartial'],
+              properties: {
+                key: {
+                  type: 'string',
+                },
+                size: {
+                  type: 'number',
+                },
+                isPartial: {
+                  type: 'boolean',
+                  description: 'Whether Ring only had some of this part.',
+                },
+              },
+            },
+          },
+        },
+      },
+      RingExportList: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['items'],
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/RingExport',
+            },
+          },
+        },
+      },
+      RingExportRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['bucketRef', 'folder', 'audio', 'events'],
+        properties: {
+          bucketRef: {
+            type: 'string',
+            minLength: 1,
+            maxLength: 255,
+          },
+          folder: {
+            type: 'string',
+            maxLength: 500,
+            description: 'Each device gets a folder in it.',
+          },
+          audio: {
+            type: 'boolean',
+          },
+          events: {
+            type: 'array',
+            minItems: 1,
+            maxItems: 100,
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['id', 'deviceId', 'kind', 'start', 'end'],
+              properties: {
+                id: {
+                  type: 'string',
+                  minLength: 1,
+                  maxLength: 500,
+                },
+                deviceId: {
+                  type: 'string',
+                  maxLength: 255,
+                },
+                kind: {
+                  $ref: '#/components/schemas/RingEventKind',
+                },
+                start: {
+                  type: 'string',
+                },
+                end: {
+                  type: 'string',
+                },
+              },
+            },
+          },
+        },
+      },
+      RingExportResult: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['items', 'existing'],
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/RingExport',
+            },
+          },
+          existing: {
+            type: 'array',
+            description:
+              'The IDs of events that were exported before, or are now.',
+            items: {
+              type: 'string',
             },
           },
         },

@@ -10,6 +10,10 @@ export * from './permissions';
 export * from './types';
 export { DefaultApiClient } from './schema/openapi';
 export type {
+  RingBucketList,
+  RingExport,
+  RingExportRequest,
+  RingExportResult,
   RingHistoryEvent,
   RingHistoryPage,
   RingLinkInfo,

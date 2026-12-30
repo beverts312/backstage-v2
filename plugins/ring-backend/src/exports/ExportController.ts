@@ -1,0 +1,256 @@
+import {
+  BackstageCredentials,
+  BackstageUserPrincipal,
+  LoggerService,
+} from '@backstage/backend-plugin-api';
+import {
+  Entity,
+  parseEntityRef,
+  stringifyEntityRef,
+} from '@backstage/catalog-model';
+import { Config } from '@backstage/config';
+import { ConflictError, InputError, NotFoundError } from '@backstage/errors';
+import { CatalogService } from '@backstage/plugin-catalog-node';
+import {
+  RingBucketList,
+  RingExport,
+  RingExportRequest,
+} from '@beverts312/backstage-plugin-ring-common';
+import { RingService } from '@beverts312/backstage-plugin-ring-node';
+import { getCloudResourceSpec } from '@beverts312/backstage-plugin-cloud-resources-common';
+import {
+  getBucketLocation,
+  isUsableKey,
+} from '@beverts312/backstage-plugin-storage-common';
+import {
+  StorageBucketTarget,
+  StorageService,
+} from '@beverts312/backstage-plugin-storage-node';
+import {
+  ExportDestination,
+  ExportStore,
+  NewExport,
+  StoredExport,
+} from './ExportStore';
+import { toFolderName } from './names';
+import { RingExporter } from './RingExporter';
+
+type UserCredentials = BackstageCredentials<BackstageUserPrincipal>;
+
+const LATEST = 20;
+const MAX_LENGTH_MS = 24 * 3600_000;
+
+/** Without what is only for the backend. */
+export const toPublicExport = (item: StoredExport): RingExport => ({
+  id: item.id,
+  eventId: item.eventId,
+  deviceId: item.deviceId,
+  kind: item.kind,
+  start: item.start.toISOString(),
+  end: item.end.toISOString(),
+  bucketRef: item.bucketRef,
+  status: item.status,
+  ...(item.error && { error: item.error }),
+  files: item.files.map(({ key, size, isPartial }) => ({
+    key,
+    size,
+    isPartial,
+  })),
+});
+
+/** What people can do with exports. It doesn't check permissions. */
+export class ExportController {
+  private readonly defaultBucket?: string;
+
+  constructor(
+    private readonly options: {
+      catalog: CatalogService;
+      config: Config;
+      exporter: RingExporter;
+      exports: ExportStore;
+      logger: LoggerService;
+      ring: RingService;
+      storage: StorageService;
+    },
+  ) {
+    const bucket = options.config.getOptionalString('ring.export.bucket');
+    try {
+      this.defaultBucket =
+        bucket &&
+        stringifyEntityRef(parseEntityRef(bucket, { defaultKind: 'Resource' }));
+    } catch {
+      throw new InputError(
+        `Invalid config at ring.export.bucket: '${bucket}' is not an entity ref`,
+      );
+    }
+  }
+
+  /** Those in the catalog that the user can see. */
+  async listBuckets(credentials: UserCredentials): Promise<RingBucketList> {
+    const { items } = await this.options.catalog.getEntities(
+      { filter: { kind: 'Resource', 'spec.type': 'bucket' } },
+      { credentials },
+    );
+    const buckets = items
+      .filter(entity => getBucketLocation(entity))
+      .map(entity => ({
+        ref: stringifyEntityRef(entity),
+        title: entity.metadata.title ?? entity.metadata.name,
+        isPublic: entity.spec?.publicAccess === true,
+      }))
+      .sort((a, b) => a.title.localeCompare(b.title));
+    const hasDefault = buckets.some(({ ref }) => ref === this.defaultBucket);
+    return {
+      items: buckets,
+      ...(hasDefault && { defaultRef: this.defaultBucket }),
+    };
+  }
+
+  async listLatest(): Promise<RingExport[]> {
+    return (await this.options.exports.listLatest(LATEST)).map(toPublicExport);
+  }
+
+  /** Copies each only once, unless its files are gone. */
+  async add(
+    credentials: UserCredentials,
+    request: RingExportRequest,
+  ): Promise<{ items: RingExport[]; existing: string[] }> {
+    const { exporter, exports, ring } = this.options;
+    const { bucketRef, audio, events } = request;
+    const folder = request.folder.replace(/^\/+|\/+$/g, '');
+    if (folder && !isUsableKey(folder)) {
+      throw new InputError('This folder has a name that can not be used');
+    }
+    const target = await this.findBucket(bucketRef, credentials);
+    const names = new Map(
+      (await ring.listDevices()).map(({ deviceId, name }) => [deviceId, name]),
+    );
+    const wanted = events.map((event): NewExport => {
+      const start = new Date(event.start);
+      const end = new Date(event.end);
+      const length = end.getTime() - start.getTime();
+      if (!(length > 0 && length < MAX_LENGTH_MS && end <= new Date())) {
+        throw new InputError('Invalid times of an event');
+      }
+      const name = names.get(event.deviceId);
+      if (name === undefined) {
+        throw new NotFoundError('The Ring account does not have this device');
+      }
+      return {
+        eventId: event.id,
+        deviceId: event.deviceId,
+        kind: event.kind,
+        start,
+        end,
+        audio,
+        bucketRef: stringifyEntityRef(
+          parseEntityRef(bucketRef, { defaultKind: 'Resource' }),
+        ),
+        target,
+        folder: [folder, toFolderName(name)].filter(Boolean).join('/'),
+        createdBy: credentials.principal.userEntityRef,
+      };
+    });
+
+    const ids = wanted.map(({ eventId }) => eventId);
+    const existing: string[] = [];
+    for (const item of await exports.listByEvents(ids)) {
+      const to = wanted.find(({ eventId }) => eventId === item.eventId)!;
+      if (!(await this.runAgain(item, to))) {
+        existing.push(item.eventId);
+      }
+    }
+    await exports.add(wanted);
+    exporter.look();
+    const items = await exports.listByEvents(ids);
+    return {
+      items: items
+        .sort((a, b) => b.start.getTime() - a.start.getTime())
+        .map(toPublicExport),
+      existing,
+    };
+  }
+
+  async retry(credentials: UserCredentials, id: string): Promise<RingExport> {
+    const { exporter, exports } = this.options;
+    const item = await exports.get(id);
+    if (!item) {
+      throw new NotFoundError('There is no such export');
+    }
+    // It may have moved, or be out of sight.
+    await this.findBucket(item.bucketRef, credentials);
+    if (item.status !== 'failed' || !(await exports.restart(item))) {
+      throw new ConflictError('This export did not fail');
+    }
+    exporter.look();
+    return toPublicExport((await exports.get(id))!);
+  }
+
+  /** Whether it was started again: it failed, or someone deleted a file. */
+  private async runAgain(
+    item: StoredExport,
+    to: ExportDestination,
+  ): Promise<boolean> {
+    const { exports, logger, storage } = this.options;
+    if (item.status === 'queued' || item.status === 'running') {
+      return false;
+    }
+    if (item.status === 'done') {
+      try {
+        const bucket = await storage.connect(item.target);
+        const files = await Promise.all(
+          item.files.map(({ key }) => bucket.head(key)),
+        );
+        if (files.every(Boolean)) {
+          return false;
+        }
+      } catch (error) {
+        logger.warn(`Could not look for exported recordings: ${error}`);
+        return false;
+      }
+    }
+    return exports.restart(item, to);
+  }
+
+  private async findBucket(
+    ref: string,
+    credentials: UserCredentials,
+  ): Promise<StorageBucketTarget> {
+    const { catalog } = this.options;
+    let entity: Entity | undefined;
+    try {
+      entity = await catalog.getEntityByRef(
+        parseEntityRef(ref, { defaultKind: 'Resource' }),
+        { credentials },
+      );
+    } catch (error) {
+      if (error instanceof TypeError) {
+        throw new InputError('The bucket has to be an entity ref');
+      }
+      throw error;
+    }
+    const location = entity && getBucketLocation(entity);
+    if (!location) {
+      throw new NotFoundError(
+        'There is no S3 or Cloud Storage bucket with this name in the catalog',
+      );
+    }
+    const { vendor, bucket, region, accountRef } = location;
+    if (vendor !== 'aws') {
+      return { vendor, bucket };
+    }
+    const account =
+      accountRef && (await catalog.getEntityByRef(accountRef, { credentials }));
+    const spec = account ? getCloudResourceSpec(account) : undefined;
+    const accountId =
+      spec?.success && 'accountId' in spec.data
+        ? spec.data.accountId
+        : undefined;
+    if (typeof accountId !== 'string') {
+      throw new InputError(
+        "The bucket's entity needs an account with an accountId",
+      );
+    }
+    return { vendor, bucket, accountId, ...(region && { region }) };
+  }
+}

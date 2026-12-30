@@ -9,12 +9,18 @@ import {
   AuthorizePermissionRequest,
   AuthorizeResult,
 } from '@backstage/plugin-permission-common';
+import { Entity } from '@backstage/catalog-model';
+import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import { signalsServiceRef } from '@backstage/plugin-signals-node';
 import {
   FAKE_RING,
   FakeRing,
   RunningFakeRing,
 } from '@beverts312/backstage-plugin-ring-node/testUtils';
+import {
+  createInMemoryStorageService,
+  storageServiceRef,
+} from '@beverts312/backstage-plugin-storage-node';
 import { Knex } from 'knex';
 import request from 'supertest';
 import { ringPlugin } from './plugin';
@@ -25,6 +31,27 @@ const LINK = '/api/ring/link';
 const READER = mockCredentials.user('user:default/reader');
 const { clientId, clientSecret, doorbell, hmacKey } = FAKE_RING;
 const DAY_MS = 24 * 3600_000;
+
+const BUCKET = 'resource:default/recordings';
+const bucketEntity = (
+  name: string,
+  spec: { [key: string]: string | boolean },
+): Entity => ({
+  apiVersion: 'backstage.io/v1alpha1',
+  kind: 'Resource',
+  metadata: { name },
+  spec: { type: 'bucket', owner: 'me', ...spec },
+});
+const BUCKETS = [
+  bucketEntity('recordings', { vendor: 'google', externalId: 'recordings-1' }),
+  bucketEntity('website', {
+    vendor: 'google',
+    externalId: 'website-1',
+    publicAccess: true,
+  }),
+  // Can't be used.
+  bucketEntity('elsewhere', { vendor: 'azure', externalId: 'x' }),
+];
 
 describe('ringPlugin', () => {
   const databases = TestDatabases.create({ ids: ['SQLITE_3'] });
@@ -43,7 +70,10 @@ describe('ringPlugin', () => {
     await ringApi.close();
   });
 
-  async function start(options: { config?: object } = {}) {
+  async function start(options: { config?: object; denied?: string } = {}) {
+    const storage = createInMemoryStorageService({
+      maxUploadBytes: 100_000_000,
+    });
     const audit: object[] = [];
     const publish = jest.fn(async (_: { message: object }) => {});
     const backend = await startTestBackend({
@@ -60,6 +90,7 @@ describe('ringPlugin', () => {
               apiUrl: ringApi.url,
               admins: ['group:default/Admins'],
               readers: ['user:default/reader'],
+              export: { bucket: 'recordings' },
             },
           },
         }),
@@ -80,8 +111,10 @@ describe('ringPlugin', () => {
           ) =>
             requests.map(({ permission }) => ({
               result:
-                credentials.principal.userEntityRef !== 'user:default/reader' ||
-                permission.name === 'ring.event.read'
+                permission.name !== options.denied &&
+                (credentials.principal.userEntityRef !==
+                  'user:default/reader' ||
+                  permission.name === 'ring.event.read')
                   ? AuthorizeResult.ALLOW
                   : AuthorizeResult.DENY,
             })) as any,
@@ -91,6 +124,12 @@ describe('ringPlugin', () => {
           deps: {},
           factory: () => ({ publish }),
         }),
+        createServiceFactory({
+          service: storageServiceRef,
+          deps: {},
+          factory: () => storage,
+        }),
+        catalogServiceMock.factory({ entities: BUCKETS }),
       ],
     });
     stops.push(() => backend.stop());
@@ -123,7 +162,16 @@ describe('ringPlugin', () => {
       publish.mockClear();
       audit.length = 0;
     };
-    return { audit, claim, comeFromRing, link, publish, server, status };
+    return {
+      audit,
+      claim,
+      comeFromRing,
+      link,
+      publish,
+      server,
+      status,
+      storage,
+    };
   }
 
   const tokens = async () => [
@@ -313,8 +361,8 @@ describe('ringPlugin', () => {
   const SNAPSHOT = `/api/ring/devices/${doorbell}/snapshot`;
 
   /** Linked days ago, so there are events. */
-  async function startWithEvents() {
-    const context = await start();
+  async function startWithEvents(options: { denied?: string } = {}) {
+    const context = await start(options);
     const page = await context.comeFromRing();
     expect((await context.claim(page)).status).toBe(200);
     fake.linkedAt = Date.now() - 3 * DAY_MS;
@@ -415,6 +463,178 @@ describe('ringPlugin', () => {
     expect(unknown.status).toBe(404);
   });
 
+  const EXPORTS = '/api/ring/exports';
+
+  async function startWithExports(options: { denied?: string } = {}) {
+    const context = await startWithEvents(options);
+    const { body } = await context.get(
+      `/api/ring/events?deviceId=${doorbell}`,
+      mockCredentials.user.header(),
+    );
+    const events = body.items
+      .slice(0, 2)
+      .map(({ id, deviceId, kind, start: from, end }: any) => ({
+        id,
+        deviceId,
+        kind,
+        start: from,
+        end,
+      }));
+    const post = (body_: object = {}, auth = mockCredentials.user.header()) =>
+      request(context.server)
+        .post(EXPORTS)
+        .set('Authorization', auth)
+        .send({
+          bucketRef: BUCKET,
+          folder: 'ring',
+          audio: true,
+          events,
+          ...body_,
+        });
+    const until = async (status: string) => {
+      for (let i = 0; i < 200; i++) {
+        const { items } = (
+          await context.get(EXPORTS, mockCredentials.user.header())
+        ).body;
+        if (
+          items.length &&
+          items.every((item: any) => item.status === status)
+        ) {
+          return items;
+        }
+        await new Promise(done => setTimeout(done, 20));
+      }
+      throw new Error(`Not ${status}`);
+    };
+    return { ...context, events, post, until };
+  }
+
+  it('exports recordings once, and says so next to the events', async () => {
+    const { audit, get, post, publish, storage, until } =
+      await startWithExports();
+    const { status, body } = await post();
+    expect(status).toBe(200);
+    expect(body.items).toHaveLength(2);
+    expect(body.existing).toEqual([]);
+    const [item] = await until('done');
+    expect(item).toMatchObject({
+      bucketRef: BUCKET,
+      files: [
+        {
+          key: expect.stringMatching(/^ring\/front-door\/20\d\d\/.+\.mp4$/),
+          isPartial: false,
+        },
+      ],
+    });
+    expect(item).not.toHaveProperty('target');
+    expect(publish).toHaveBeenCalledWith(
+      expect.objectContaining({ message: { type: 'export' } }),
+    );
+    expect(audit).toEqual([
+      {
+        eventId: 'recording-export',
+        ok: true,
+        bucketRef: BUCKET,
+        recordings: [
+          { deviceId: doorbell, start: expect.any(String) },
+          { deviceId: doorbell, start: expect.any(String) },
+        ],
+      },
+    ]);
+    const path = `/api/ring/events?deviceId=${doorbell}`;
+    const seen = (await get(path, mockCredentials.user.header())).body.items;
+    expect(seen[0].export.status).toBe('done');
+    expect(seen[2]).not.toHaveProperty('export');
+    // Readers don't see it.
+    expect((await get(path)).body.items[0]).not.toHaveProperty('export');
+
+    const bucket = await storage.connect({
+      vendor: 'google',
+      bucket: 'recordings-1',
+    });
+    const count = async () =>
+      (await bucket.list({ prefix: '', recursive: true })).objects.length;
+    expect(await count()).toBe(2);
+    // Also to somewhere else.
+    const again = await post({ folder: 'other' });
+    expect(again.body.existing).toHaveLength(2);
+    expect(
+      again.body.items.find(({ id }: any) => id === item.id).files,
+    ).toEqual(item.files);
+    // Unless someone deleted the file.
+    await bucket.delete(item.files[0].key);
+    expect((await post()).body.existing).toHaveLength(1);
+    await until('done');
+    expect(await count()).toBe(2);
+  });
+
+  it('tries one again that failed', async () => {
+    const { get, post, server, until } = await startWithExports();
+    fake.answerRecordings('missing', 'missing');
+    await post();
+    const [item] = await until('failed');
+    expect(item.error).toBe('Ring has no recording or image of this time');
+    const retry = (id: string, auth = mockCredentials.user.header()) =>
+      request(server).post(`${EXPORTS}/${id}/retry`).set('Authorization', auth);
+    expect((await retry(item.id, READER_AUTH)).status).toBe(403);
+    expect((await retry('nothing')).status).toBe(404);
+    expect((await retry(item.id)).status).toBe(200);
+    for (let i = 0; i < 100; i++) {
+      const { items } = (await get(EXPORTS, mockCredentials.user.header()))
+        .body;
+      if (items.some((other: any) => other.status === 'done')) {
+        break;
+      }
+      await new Promise(done => setTimeout(done, 20));
+    }
+    expect((await retry(item.id)).status).toBe(409);
+  });
+
+  it.each(['ring.recording.export', 'storage.object.write'])(
+    'needs %s to export',
+    async denied => {
+      const { audit, get, post } = await startWithExports({ denied });
+      expect((await post()).status).toBe(403);
+      expect(
+        (await get('/api/ring/buckets', mockCredentials.user.header())).status,
+      ).toBe(403);
+      expect(audit).toMatchObject([
+        { eventId: 'recording-export', ok: false, error: 'NotAllowedError' },
+      ]);
+      expect(await knex('ring_exports')).toEqual([]);
+    },
+  );
+
+  it('only exports to buckets in the catalog, and what Ring can have', async () => {
+    const { events, get, post } = await startWithExports();
+    const buckets = await get(
+      '/api/ring/buckets',
+      mockCredentials.user.header(),
+    );
+    expect(buckets.body).toEqual({
+      items: [
+        { ref: BUCKET, title: 'recordings', isPublic: false },
+        { ref: 'resource:default/website', title: 'website', isPublic: true },
+      ],
+      defaultRef: BUCKET,
+    });
+    for (const [body, expected] of [
+      [{ bucketRef: 'resource:default/elsewhere' }, 404],
+      [{ bucketRef: 'resource:default/nothing' }, 404],
+      [{ bucketRef: ':::' }, 400],
+      [{ folder: '../up' }, 400],
+      [{ events: [] }, 400],
+      [{ events: [{ ...events[0], deviceId: 'x' }] }, 404],
+      [{ events: [{ ...events[0], end: events[0].start }] }, 400],
+      [{ events: [{ ...events[0], start: 'x' }] }, 400],
+    ] as const) {
+      expect([body, (await post(body)).status]).toEqual([body, expected]);
+    }
+    const service = await post({}, mockCredentials.service.header());
+    expect(service.status).toBe(403);
+    expect(await knex('ring_exports')).toEqual([]);
+  });
+
   it('has no devices or events without a link', async () => {
     const { server } = await start();
     for (const path of ['devices', 'events']) {
@@ -451,6 +671,10 @@ describe('ringPlugin', () => {
       ['get', '/api/ring/devices'],
       ['get', '/api/ring/events'],
       ['get', SNAPSHOT],
+      ['get', '/api/ring/buckets'],
+      ['get', '/api/ring/exports'],
+      ['post', '/api/ring/exports'],
+      ['post', '/api/ring/exports/x/retry'],
       ['get', '/api/ring/'],
       ['get', '/api/ring/oauth'],
       ['get', '/api/ring/link/webhook'],

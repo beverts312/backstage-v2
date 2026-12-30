@@ -1,7 +1,11 @@
 import { createApiRef } from '@backstage/frontend-plugin-api';
 import {
+  RingBucketList,
   RingDevice,
   RingEventKind,
+  RingExport,
+  RingExportRequest,
+  RingExportResult,
   RingHistoryPage,
   RingLinkInfo,
   RingSnapshotResult,
@@ -46,6 +50,25 @@ export interface RingApi {
     deviceId: string,
     options?: { at?: string },
   ): Promise<RingSnapshotResult>;
+
+  /**
+   * The buckets in the catalog that recordings can be copied to. This and all of the
+   * following need `ring.recording.export`, and all but `listExports` also need
+   * `storage.object.write`.
+   */
+  listBuckets(): Promise<RingBucketList>;
+
+  /** The last recordings that someone chose to copy, the latest first. */
+  listExports(): Promise<RingExport[]>;
+
+  /**
+   * Copies recordings to a bucket. The backend does that later. One that was copied
+   * before isn't again.
+   */
+  addExports(request: RingExportRequest): Promise<RingExportResult>;
+
+  /** Tries one again that failed. */
+  retryExport(id: string): Promise<RingExport>;
 }
 
 /**

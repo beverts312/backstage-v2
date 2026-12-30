@@ -13,6 +13,11 @@ import { RingDeviceList } from '../models/RingDeviceList.model';
 import { RingEventKind } from '../models/RingEventKind.model';
 import { RingHistoryPage } from '../models/RingHistoryPage.model';
 import { RingSnapshotResult } from '../models/RingSnapshotResult.model';
+import { RingBucketList } from '../models/RingBucketList.model';
+import { RingExport } from '../models/RingExport.model';
+import { RingExportList } from '../models/RingExportList.model';
+import { RingExportRequest } from '../models/RingExportRequest.model';
+import { RingExportResult } from '../models/RingExportResult.model';
 import { RingLinkClaim } from '../models/RingLinkClaim.model';
 import { RingLinkInfo } from '../models/RingLinkInfo.model';
 
@@ -56,6 +61,28 @@ export type ListEvents = {
     deviceId?: string;
     kind?: RingEventKind;
     cursor?: string;
+  };
+};
+/**
+ * @public
+ */
+export type AddExports = {
+  body: RingExportRequest;
+};
+/**
+ * @public
+ */
+export type ListBuckets = {};
+/**
+ * @public
+ */
+export type ListExports = {};
+/**
+ * @public
+ */
+export type RetryExport = {
+  path: {
+    id: string;
   };
 };
 /**
@@ -164,6 +191,103 @@ export class DefaultApiClient {
         ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
       },
       method: 'GET',
+    });
+  }
+
+  /**
+   * Copy recordings to a bucket. Each is copied once.
+   * @param ringExportRequest -
+   */
+  public async addExports(
+    // @ts-ignore
+    request: AddExports,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<RingExportResult>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/exports`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
+    });
+  }
+
+  /**
+   * List the buckets in the catalog that recordings can be copied to.
+   */
+  public async listBuckets(
+    // @ts-ignore
+    request: ListBuckets,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<RingBucketList>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/buckets`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * List the last recordings that someone chose to copy.
+   */
+  public async listExports(
+    // @ts-ignore
+    request: ListExports,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<RingExportList>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/exports`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Try one again that failed.
+   * @param id -
+   */
+  public async retryExport(
+    // @ts-ignore
+    request: RetryExport,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<RingExport>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/exports/{id}/retry`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      id: request.path.id,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
     });
   }
 

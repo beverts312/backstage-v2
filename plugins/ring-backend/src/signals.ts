@@ -11,12 +11,12 @@ import { RingService } from '@beverts312/backstage-plugin-ring-node';
  * Tells open pages that something happened, so they can ask for it. Only those of readers
  * and admins, and never everyone: this alone shows when someone is home.
  */
-export function publishRingSignals(options: {
+export function createRingSignals(options: {
   config: Config;
   logger: LoggerService;
   ring: RingService;
   signals: SignalsService;
-}): () => void {
+}): { publish: (signal: RingSignal) => void; stop: () => void } {
   const { config, logger, ring, signals } = options;
   const refs = ['ring.admins', 'ring.readers'].flatMap(
     key => config.getOptionalStringArray(key) ?? [],
@@ -26,13 +26,9 @@ export function publishRingSignals(options: {
     ...new Set(refs.map(ref => ref.toLocaleLowerCase('en-US'))),
   ];
   if (!audience.length) {
-    return () => {};
+    return { publish: () => {}, stop: () => {} };
   }
-  return ring.subscribe(event => {
-    const message: RingSignal = {
-      type: event.type,
-      ...('deviceId' in event && { deviceId: event.deviceId }),
-    };
+  const publish = (message: RingSignal) => {
     signals
       .publish({
         recipients: { type: 'user', entityRef: audience },
@@ -40,5 +36,12 @@ export function publishRingSignals(options: {
         message: { ...message },
       })
       .catch(error => logger.warn('Could not publish a Ring signal', error));
-  });
+  };
+  const stop = ring.subscribe(event =>
+    publish({
+      type: event.type,
+      ...('deviceId' in event && { deviceId: event.deviceId }),
+    }),
+  );
+  return { publish, stop };
 }

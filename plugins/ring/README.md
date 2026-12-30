@@ -7,7 +7,7 @@ Ring doorbells and cameras in Backstage, through
 - on the page of a doorbell or camera, a card with whether it is online, its last event and a snapshot
   on request, and a tab **Events**.
 
-There is no video yet. Other backend plugins can use the account with
+Recordings can be [exported to a bucket](#export-recordings). There is no live view yet. Other backend plugins can use the account with
 [ring-node](../ring-node/README.md).
 
 ## Getting started
@@ -111,6 +111,32 @@ in none, **Set location** opens its page, which has the button **Set** under **L
 - **A snapshot is an image that Ring has already.** Backstage doesn't make the camera take one, so it can
   be hours old, or there can be none. Only `ring.admins` can see them, each time is in the audit log,
   and they are not stored in Backstage.
+
+## Export recordings
+
+Ring deletes recordings after a while. To keep some, select their events on `/ring` or the **Events** tab
+and choose **Export**. Then choose a bucket, a folder, and whether to include sound. Nothing is ever
+copied unless someone chooses it.
+
+- **Who can:** `ring.admins` who may also write to buckets, which is up to `storage.object.write`. In this
+  repository, those are the admins of the [storage browser](../../docs/storage-browser.md).
+- **Where to:** any S3 or Cloud Storage bucket [in the catalog](../../docs/storage-browser.md) that the user can
+  see. `ring.export.bucket` is the one that is chosen at first. **Anyone who can read the bucket can watch the
+  recordings**, and the dialog warns if its entity has `publicAccess: true`.
+- **Names:** `ring/front-door/2026/12/30/170801Z-motion-3f9a1c22.mp4`. The time is in UTC.
+- **Long recordings** become several files, of at most 15 minutes, or shorter to fit in `storage.maxUploadBytes`.
+  A minute can be 25 MB, so with its default of 100 MB, a file has about 4 minutes.
+- **It takes a while.** The backend copies two at a time, also when the page is closed, and goes on after
+  a restart. If Ring or the bucket can't be used for a moment, it tries again, up to 10 times.
+- **Each recording is exported once.** If you do so again, you see where it is. If its file was deleted, it
+  is copied again. A file of someone else is never replaced.
+- **Unlinking the account keeps the copies.** Delete them in the bucket.
+
+```yaml
+ring:
+  export:
+    bucket: resource:default/recordings
+```
 
 ## Development
 

@@ -92,6 +92,26 @@ export async function createRouter(
     res.json(await controller.listEvents(credentials, req.query));
   });
 
+  api.get('/buckets', async (req, res) => {
+    const credentials = await httpAuth.credentials(req);
+    res.json(await controller.listBuckets(credentials));
+  });
+
+  api.get('/exports', async (req, res) => {
+    const credentials = await httpAuth.credentials(req);
+    res.json({ items: await controller.listExports(credentials) });
+  });
+
+  api.post('/exports', async (req, res) => {
+    const credentials = await httpAuth.credentials(req);
+    res.json(await controller.addExports(credentials, req.body, req));
+  });
+
+  api.post('/exports/:id/retry', async (req, res) => {
+    const credentials = await httpAuth.credentials(req);
+    res.json(await controller.retryExport(credentials, req.params.id, req));
+  });
+
   api.get('/devices/:deviceId/snapshot', async (req, res) => {
     const credentials = await httpAuth.credentials(req);
     const { deviceId } = req.params;

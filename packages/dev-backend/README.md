@@ -308,6 +308,9 @@ is linked from the start, and has the doorbell, cameras and events described in
 backend does. Its devices are in the catalog, such as
 `/catalog/default/resource/ring-doorbell-b980a7b36897`. `admin` is in `ring.admins`, and `alice` in `ring.readers`.
 
+`admin` can also export recordings, by default to `resource:default/analytics-exports`. Buckets are in
+memory.
+
 This presses the doorbell. Its recording is there after 10 seconds, or as many as `seconds` says:
 
 ```sh

@@ -55,6 +55,7 @@
     "@backstage/ui": "^0.20.0",
     "@beverts312/backstage-plugin-live-reload-react": "workspace:^",
     "@beverts312/backstage-plugin-ring-common": "workspace:^",
+    "@beverts312/backstage-plugin-storage-common": "workspace:^",
     "@remixicon/react": "^4.6.0",
     "react-use": "^17.6.1"
   },

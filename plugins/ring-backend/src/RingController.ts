@@ -2,6 +2,7 @@ import {
   AuditorService,
   AuthService,
   BackstageCredentials,
+  BackstageUserPrincipal,
   LoggerService,
   PermissionsService,
 } from '@backstage/backend-plugin-api';
@@ -19,11 +20,18 @@ import {
   ringEventReadPermission,
   RingHistoryPage,
   RingLinkInfo,
+  RingBucketList,
+  RingExport,
+  RingExportRequest,
+  RingExportResult,
   ringMediaReadPermission,
+  ringRecordingExportPermission,
   RingSnapshotResult,
 } from '@beverts312/backstage-plugin-ring-common';
 import { RingService } from '@beverts312/backstage-plugin-ring-node';
+import { storageObjectWritePermission } from '@beverts312/backstage-plugin-storage-common';
 import { JsonObject } from '@backstage/types';
+import { ExportController, toPublicExport } from './exports/ExportController';
 import { RingHistory } from './RingHistory';
 import { RingStore, WEBHOOK_MS } from './RingStore';
 
@@ -33,6 +41,8 @@ const REFUSALS = new Map<BasicPermission, string>([
     'You are not allowed to manage the Ring account',
   ],
   [ringMediaReadPermission, 'You are not allowed to see snapshots'],
+  [ringRecordingExportPermission, 'You are not allowed to export recordings'],
+  [storageObjectWritePermission, 'You are not allowed to write to buckets'],
 ]);
 
 type AuditorRequest = Parameters<AuditorService['createEvent']>[0]['request'];
@@ -47,6 +57,7 @@ export class RingController {
     private readonly options: {
       auditor: AuditorService;
       auth: AuthService;
+      exports: ExportController;
       logger: LoggerService;
       permissions: PermissionsService;
       ring: RingService;
@@ -71,7 +82,84 @@ export class RingController {
     const ids = deviceId
       ? [await this.checkDevice(deviceId)]
       : (await this.options.ring.listDevices()).map(device => device.deviceId);
-    return this.history.list(ids, rest);
+    const page = await this.history.list(ids, rest);
+    if (!(await this.isAllowed(credentials, ringRecordingExportPermission))) {
+      return page;
+    }
+    const found = new Map(
+      (
+        await this.options.store.exports.listByEvents(
+          page.items.map(({ id }) => id),
+        )
+      ).map(item => [item.eventId, toPublicExport(item)]),
+    );
+    return {
+      ...page,
+      items: page.items.map(event => ({
+        ...event,
+        ...(found.has(event.id) && { export: found.get(event.id) }),
+      })),
+    };
+  }
+
+  /** The buckets that recordings can be copied to. */
+  async listBuckets(
+    credentials: BackstageCredentials,
+  ): Promise<RingBucketList> {
+    const user = this.checkUser(credentials);
+    await this.authorizeExport(user);
+    return this.options.exports.listBuckets(user);
+  }
+
+  async listExports(credentials: BackstageCredentials): Promise<RingExport[]> {
+    await this.authorize(credentials, ringRecordingExportPermission);
+    return this.options.exports.listLatest();
+  }
+
+  async addExports(
+    credentials: BackstageCredentials,
+    body: RingExportRequest,
+    request?: AuditorRequest,
+  ): Promise<RingExportResult> {
+    return this.audited(
+      credentials,
+      {
+        eventId: RING_AUDIT_EVENTS.export,
+        permission: ringRecordingExportPermission,
+        request,
+        meta: {
+          bucketRef: body.bucketRef,
+          recordings: body.events.map(({ deviceId, start }) => ({
+            deviceId,
+            start,
+          })),
+        },
+      },
+      async user => {
+        await this.authorize(user, storageObjectWritePermission);
+        return this.options.exports.add(user, body);
+      },
+    );
+  }
+
+  async retryExport(
+    credentials: BackstageCredentials,
+    id: string,
+    request?: AuditorRequest,
+  ): Promise<RingExport> {
+    return this.audited(
+      credentials,
+      {
+        eventId: RING_AUDIT_EVENTS.export,
+        permission: ringRecordingExportPermission,
+        request,
+        meta: { exportId: id },
+      },
+      async user => {
+        await this.authorize(user, storageObjectWritePermission);
+        return this.options.exports.retry(user, id);
+      },
+    );
   }
 
   /** Has no image if Ring has none, as with a new camera. */
@@ -235,9 +323,9 @@ export class RingController {
       request?: AuditorRequest;
       meta?: JsonObject;
     },
-    action: () => Promise<T>,
+    action: (user: BackstageCredentials<BackstageUserPrincipal>) => Promise<T>,
   ): Promise<T> {
-    const { auditor, auth } = this.options;
+    const { auditor } = this.options;
     const { eventId, permission, request, meta } = what;
     const event = await auditor.createEvent({
       eventId,
@@ -247,11 +335,9 @@ export class RingController {
     });
     let result: T;
     try {
-      if (!auth.isPrincipal(credentials, 'user')) {
-        throw new NotAllowedError('Only users can do this');
-      }
-      await this.authorize(credentials, permission);
-      result = await action();
+      const user = this.checkUser(credentials);
+      await this.authorize(user, permission);
+      result = await action(user);
     } catch (error) {
       await event.fail({ error: error as Error });
       throw error;
@@ -260,15 +346,36 @@ export class RingController {
     return result;
   }
 
-  private async authorize(
+  private checkUser(
+    credentials: BackstageCredentials,
+  ): BackstageCredentials<BackstageUserPrincipal> {
+    if (!this.options.auth.isPrincipal(credentials, 'user')) {
+      throw new NotAllowedError('Only users can do this');
+    }
+    return credentials;
+  }
+
+  private async authorizeExport(credentials: BackstageCredentials) {
+    await this.authorize(credentials, ringRecordingExportPermission);
+    await this.authorize(credentials, storageObjectWritePermission);
+  }
+
+  private async isAllowed(
     credentials: BackstageCredentials,
     permission: BasicPermission,
-  ) {
+  ): Promise<boolean> {
     const [decision] = await this.options.permissions.authorize(
       [{ permission }],
       { credentials },
     );
-    if (decision.result !== AuthorizeResult.ALLOW) {
+    return decision.result === AuthorizeResult.ALLOW;
+  }
+
+  private async authorize(
+    credentials: BackstageCredentials,
+    permission: BasicPermission,
+  ) {
+    if (!(await this.isAllowed(credentials, permission))) {
       throw new NotAllowedError(
         REFUSALS.get(permission) ?? 'You are not allowed to see Ring',
       );

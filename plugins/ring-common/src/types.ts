@@ -76,6 +76,7 @@ export type RingLinkStatus = 'off' | 'not-linked' | 'expired' | 'linked';
  * @public
  */
 export interface RingSignal {
-  type: RingEvent['type'];
+  /** `export` is for a recording that is copied to a bucket. */
+  type: RingEvent['type'] | 'export';
   deviceId?: string;
 }

@@ -7,6 +7,8 @@ import {
 } from '@beverts312/backstage-plugin-ring-common';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+/** Exports change often while they run, and nothing else does because of them. */
+const isNoExport = ({ type }: RingSignal) => type !== 'export';
 const anything = () => true;
 const COALESCE_MS = 500;
 /** Ring has the recording once the event is over, so it takes a while to be listed. */
@@ -15,9 +17,12 @@ const HAPPENED_MS = 2 * 60_000;
 /**
  * What `load` gives, kept up to date. Loads again when it changes, so it must be stable.
  * Meanwhile, `value` is what there was before. If only an update fails, it stays, next to
- * the error.
+ * the error. Only `withExports` also does so when an export changes.
  */
-export function useRingData<T>(load: () => Promise<T>) {
+export function useRingData<T>(
+  load: () => Promise<T>,
+  { withExports = false } = {},
+) {
   const [state, setState] = useState<{
     load?: () => Promise<T>;
     value?: T;
@@ -51,7 +56,7 @@ export function useRingData<T>(load: () => Promise<T>) {
   }, [reload, ignorePending]);
   useLiveReload({
     channel: RING_SIGNALS_CHANNEL,
-    concerns: anything,
+    concerns: withExports ? anything : isNoExport,
     reload,
     coalesceMs: COALESCE_MS,
   });
@@ -59,6 +64,7 @@ export function useRingData<T>(load: () => Promise<T>) {
     value: state.value,
     error: state.load === load ? state.error : undefined,
     isLoading: state.load !== load,
+    reload,
   };
 }
 

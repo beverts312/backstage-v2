@@ -2,20 +2,24 @@ import {
   coreServices,
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
+import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { signalsServiceRef } from '@backstage/plugin-signals-node';
 import {
   RING_PLUGIN_ID,
   ringPermissions,
 } from '@beverts312/backstage-plugin-ring-common';
 import { ringServiceRef } from '@beverts312/backstage-plugin-ring-node';
+import { storageServiceRef } from '@beverts312/backstage-plugin-storage-node';
+import { ExportController } from './exports/ExportController';
+import { RingExporter } from './exports/RingExporter';
 import { RingController } from './RingController';
 import { RingStore } from './RingStore';
 import { createRouter, PUBLIC_PATHS } from './router';
-import { publishRingSignals } from './signals';
+import { createRingSignals } from './signals';
 
 /**
- * Backend plugin that links the Ring account of the app in `ring`, keeps its tokens, and
- * hears from Ring what happens.
+ * Backend plugin that links the Ring account of the app in `ring`, keeps its tokens, hears
+ * from Ring what happens, and copies recordings to buckets.
  *
  * @public
  */
@@ -26,6 +30,7 @@ export const ringPlugin = createBackendPlugin({
       deps: {
         auditor: coreServices.auditor,
         auth: coreServices.auth,
+        catalog: catalogServiceRef,
         config: coreServices.rootConfig,
         database: coreServices.database,
         httpAuth: coreServices.httpAuth,
@@ -37,6 +42,7 @@ export const ringPlugin = createBackendPlugin({
         ring: ringServiceRef,
         scheduler: coreServices.scheduler,
         signals: signalsServiceRef,
+        storage: storageServiceRef,
       },
       async init(deps) {
         const { database, httpRouter, lifecycle, ring, scheduler } = deps;
@@ -52,13 +58,30 @@ export const ringPlugin = createBackendPlugin({
             fn: () => store.deleteOld(),
           });
         }
-        const controller = new RingController({ ...deps, store });
+        const signals = createRingSignals(deps);
+        const exporter = new RingExporter({
+          ...deps,
+          exports: store.exports,
+          onChange: () => signals.publish({ type: 'export' }),
+        });
+        const exports = new ExportController({
+          ...deps,
+          exporter,
+          exports: store.exports,
+        });
+        const controller = new RingController({ ...deps, exports, store });
         httpRouter.use(await createRouter({ ...deps, controller }));
         for (const path of Object.values(PUBLIC_PATHS)) {
           httpRouter.addAuthPolicy({ path, allow: 'unauthenticated' });
         }
 
-        lifecycle.addShutdownHook(publishRingSignals(deps));
+        lifecycle.addShutdownHook(async () => {
+          signals.stop();
+          await exporter.stop();
+        });
+        if (ring.isConfigured()) {
+          lifecycle.addStartupHook(() => exporter.start());
+        }
       },
     });
   },

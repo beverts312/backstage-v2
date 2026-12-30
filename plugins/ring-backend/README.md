@@ -1,7 +1,7 @@
 # ring-backend
 
 The backend of the Ring plugin. It links a Ring account, keeps its tokens, and hears from Ring when
-someone moves or presses the doorbell. [ring](../ring/README.md) has how to set all of it up.
+someone moves or presses the doorbell. It also copies recordings to buckets. [ring](../ring/README.md) has how to set all of it up.
 
 ## Installation
 
@@ -10,30 +10,39 @@ someone moves or presses the doorbell. [ring](../ring/README.md) has how to set 
 backend.add(import('@beverts312/backstage-plugin-ring-backend'));
 ```
 
-For live updates, also install `@backstage/plugin-signals-backend`.
+For live updates, also install `@backstage/plugin-signals-backend`. Exports use the credentials in
+`storage`, which are those of the [storage browser](../../docs/storage-browser.md).
 
 ## Permissions
 
 `ring.event.read` is to see the devices, whether they are online, their events, and whether an account
-is linked. `ring.media.read` is for snapshots, and `ring.account.manage` to link and unlink the account. **Your permission policy decides who has them.** Backstage's default policy allows
+is linked. `ring.media.read` is for snapshots, `ring.recording.export` to copy recordings to buckets,
+which also needs `storage.object.write`, and `ring.account.manage` to link and unlink the account. **Your permission policy decides who has them.** Backstage's default policy allows
 everything to everyone who is signed in. In this repository, that is up to `ring.readers` and
 `ring.admins`, and nobody else may see anything.
 
-Linking, unlinking and each snapshot are audit events, `ring.account-link`, `ring.account-unlink` and
-`ring.snapshot-view`, also when they are refused. One with `by: ring` is for an app that was removed at Ring.
+Linking, unlinking, each snapshot and each request to export are audit events, `ring.account-link`,
+`ring.account-unlink`, `ring.snapshot-view` and `ring.recording-export`, also when they are refused. One with `by: ring` is for an app that was removed at Ring.
 
 ## API
 
-| Method and path                    | Permission            | Does                                                 |
-| ---------------------------------- | --------------------- | ---------------------------------------------------- |
-| `GET /link`                        | `ring.event.read`     | `off`, `not-linked`, `expired` or `linked`           |
-| `POST /link`                       | `ring.account.manage` | Links the account that Ring sent the user for        |
-| `DELETE /link`                     | `ring.account.manage` | Forgets the account, its tokens and detections       |
-| `GET /devices`                     | `ring.event.read`     | Doorbells and cameras, and whether they are online   |
-| `GET /events`                      | `ring.event.read`     | What was recorded, the latest first                  |
-| `GET /devices/{deviceId}/snapshot` | `ring.media.read`     | An image that Ring has: the last one, or `at` a time |
+| Method and path                    | Permission              | Does                                                 |
+| ---------------------------------- | ----------------------- | ---------------------------------------------------- |
+| `GET /link`                        | `ring.event.read`       | `off`, `not-linked`, `expired` or `linked`           |
+| `POST /link`                       | `ring.account.manage`   | Links the account that Ring sent the user for        |
+| `DELETE /link`                     | `ring.account.manage`   | Forgets the account, its tokens and detections       |
+| `GET /devices`                     | `ring.event.read`       | Doorbells and cameras, and whether they are online   |
+| `GET /events`                      | `ring.event.read`       | What was recorded, the latest first                  |
+| `GET /devices/{deviceId}/snapshot` | `ring.media.read`       | An image that Ring has: the last one, or `at` a time |
+| `GET /buckets`                     | `ring.recording.export` | The buckets in the catalog to export to              |
+| `GET /exports`                     | `ring.recording.export` | The last 20 exports                                  |
+| `POST /exports`                    | `ring.recording.export` | Exports up to 100 recordings, each only once         |
+| `POST /exports/{id}/retry`         | `ring.recording.export` | Tries one again that failed                          |
 
-Only users can link, unlink and see snapshots, not other services. If no account is linked, or the link
+`GET /buckets`, `GET /exports`, `POST /exports` and `POST /exports/{id}/retry` need `ring.recording.export`, and all
+but `GET /exports` also need `storage.object.write`.
+
+Only users can link, unlink, see snapshots and export, not other services. If no account is linked, or the link
 has expired, `GET /devices`, `/events` and the snapshot fail with a 409 and the name `RingLinkError`.
 
 `GET /events` takes `deviceId`, `kind` (`motion`, `ding` or `live`) and `cursor`. Ring only has a list for
@@ -68,9 +77,21 @@ changing it, run `yarn generate` to update the server types here and the client 
 Other backend plugins hear of it with `subscribe` in [ring-node](../ring-node/README.md). Open pages
 of `ring.readers` and `ring.admins` get a `RingSignal`, which has the type and the device only.
 
+## Exports
+
+`POST /exports` only stores what to copy, in the table `ring_exports`, and the backend does it then:
+
+- **A file is only in the bucket once all of it is there**, and only if there is none with its name.
+  Its metadata says which event it is of, so after a crash, a file that was finished is used.
+- After each file, how far it is is stored. A restart goes on with the next one.
+- Several backends can share the work. One that is gone for a minute loses what it was copying to another.
+- A recording that isn't ready, or a bucket that can't be reached, is tried again, 10 seconds later at first and
+  10 minutes at last. One that Ring doesn't have fails, but not within 3 minutes of the event.
+
 ## The database
 
-It has the tokens, encrypted with `ring.tokenKey`, the IDs of Ring's webhooks, and what was seen. It
+It has the tokens, encrypted with `ring.tokenKey`, the IDs of Ring's webhooks, what was seen, and which
+recordings were exported, where to and by whom. Unlinking keeps the latter. It
 has no recordings, images or email addresses. Events themselves are only at Ring.
 
 Several backends can share it: only one refreshes the tokens at a time. But after unlinking, the

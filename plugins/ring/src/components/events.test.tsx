@@ -14,7 +14,11 @@ import { catalogApiMock } from '@backstage/plugin-catalog-react/testUtils';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { signalApiRef } from '@backstage/plugin-signals-react';
 import {
+  RingBucketList,
   RingDevice,
+  RingExport,
+  RingExportRequest,
+  RingExportResult,
   RingHistoryEvent,
   RingHistoryPage,
   RingLinkInfo,
@@ -81,6 +85,18 @@ const hall: Entity = {
   kind: 'Place',
   metadata: { name: 'hall', title: 'Hall' },
 };
+const exported = (change: Partial<RingExport> = {}): RingExport => ({
+  id: 'export-1',
+  eventId: '1',
+  deviceId: 'door',
+  kind: 'motion',
+  start: '2026-12-30T10:00:00.000Z',
+  end: '2026-12-30T10:01:05.000Z',
+  bucketRef: 'resource:default/recordings',
+  status: 'done',
+  files: [{ key: 'ring/door/1.mp4', size: 1, isPartial: false }],
+  ...change,
+});
 const failure = (status: number, name: string, message: string) =>
   ResponseError.fromResponse(
     new Response(
@@ -99,6 +115,9 @@ async function render(
     status?: RingLinkInfo['status'];
     path?: string;
     entities?: Entity[];
+    denied?: string;
+    exports?: RingExport[];
+    existing?: string[];
     listEvents?: (filter?: any) => Promise<RingHistoryPage>;
   } = {},
 ) {
@@ -127,6 +146,33 @@ async function render(
         },
       }),
     ),
+    listBuckets: jest.fn(
+      async (): Promise<RingBucketList> => ({
+        items: [
+          {
+            ref: 'resource:default/recordings',
+            title: 'Recordings',
+            isPublic: false,
+          },
+          {
+            ref: 'resource:default/website',
+            title: 'Website',
+            isPublic: true,
+          },
+        ],
+        defaultRef: 'resource:default/recordings',
+      }),
+    ),
+    listExports: jest.fn(async () => options.exports ?? []),
+    addExports: jest.fn(
+      async (request: RingExportRequest): Promise<RingExportResult> => ({
+        items: request.events.map(({ id }) =>
+          exported({ id: `export-${id}`, eventId: id }),
+        ),
+        existing: options.existing ?? [],
+      }),
+    ),
+    retryExport: jest.fn(async () => exported({ status: 'queued' })),
   };
   const listeners = new Set<(signal: RingSignal) => void>();
   const signals = {
@@ -148,7 +194,8 @@ async function render(
         ],
         mockApis.permission({
           authorize: ({ permission }) =>
-            permission.name === 'ring.event.read' || canSeeMedia
+            permission.name !== options.denied &&
+            (permission.name === 'ring.event.read' || canSeeMedia)
               ? AuthorizeResult.ALLOW
               : AuthorizeResult.DENY,
         }),
@@ -179,6 +226,145 @@ const rows = async () => {
   return screen.getAllByRole('row').slice(1);
 };
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
+
+describe('exports', () => {
+  it('exports what is selected to a bucket', async () => {
+    const { api } = await render(<RingEventsContent />, { existing: ['2'] });
+    const [first, second] = await rows();
+    expect(await button('Export')).toBeDisabled();
+    await userEvent.click(within(first).getByRole('checkbox'));
+    await userEvent.click(within(second).getByRole('checkbox'));
+    expect(screen.getByText('2 selected')).toBeInTheDocument();
+    await userEvent.click(await button('Export'));
+
+    const dialog = await screen.findByRole('dialog');
+    const inDialog = within(dialog);
+    expect(inDialog.getByText('Export 2 recordings')).toBeInTheDocument();
+    const folder = await inDialog.findByRole('textbox', { name: 'Folder' });
+    await userEvent.clear(folder);
+    await userEvent.type(folder, '../x');
+    expect(inDialog.getByRole('button', { name: 'Export' })).toBeDisabled();
+    await userEvent.clear(folder);
+    await userEvent.type(folder, '/home/');
+    await userEvent.click(inDialog.getByRole('checkbox'));
+    await userEvent.click(inDialog.getByRole('button', { name: 'Export' }));
+    expect(
+      await screen.findByText('1 recording will be exported'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/ring\/door\/1\.mp4 in recordings/),
+    ).toBeInTheDocument();
+    expect(api.addExports.mock.calls).toEqual([
+      [
+        {
+          bucketRef: 'resource:default/recordings',
+          folder: 'home',
+          audio: true,
+          events: [
+            {
+              id: '1',
+              deviceId: 'door',
+              kind: 'motion',
+              start: '2026-12-30T10:00:00.000Z',
+              end: '2026-12-30T10:01:05.000Z',
+            },
+            expect.objectContaining({ id: '2', kind: 'ding' }),
+          ],
+        },
+      ],
+    ]);
+    await userEvent.click(
+      (
+        await screen.findAllByRole('button', { name: 'Close' })
+      )[0],
+    );
+    expect(await screen.findByText('0 selected')).toBeInTheDocument();
+  });
+
+  it('warns of a public bucket, and shows why it did not work', async () => {
+    const { api } = await render(<RingEventsContent />);
+    api.listBuckets.mockResolvedValue({
+      items: [{ ref: 'resource:default/w', title: 'Website', isPublic: true }],
+      defaultRef: 'resource:default/w',
+    });
+    api.addExports.mockRejectedValue(
+      await failure(400, 'InputError', 'it needs an account'),
+    );
+    await userEvent.click(within((await rows())[0]).getByRole('checkbox'));
+    await userEvent.click(await button('Export'));
+    expect(await screen.findByText('This bucket is public')).toBeVisible();
+    const dialog = within(screen.getByRole('dialog'));
+    await userEvent.click(dialog.getByRole('button', { name: 'Export' }));
+    expect(await screen.findByText('it needs an account')).toBeVisible();
+  });
+
+  it('shows how far they are, and tries one again', async () => {
+    const all = [
+      exported(),
+      exported({
+        files: [
+          { key: 'a.mp4', size: 1, isPartial: true },
+          { key: 'b.mp4', size: 1, isPartial: false },
+        ],
+      }),
+      exported({ status: 'running', files: [] }),
+      exported({ status: 'queued', files: [], error: 'Not ready yet' }),
+      exported({ status: 'failed', files: [], error: 'Too old' }),
+    ];
+    const { api, signal } = await render(<RingEventsContent />, {
+      listEvents: async () => ({
+        items: all.map((item, i) => event(String(i), { export: item })),
+      }),
+    });
+    const texts = (await rows()).map(row => row.textContent);
+    expect(texts[0]).toContain('Exportedrecordings');
+    expect(texts[1]).toContain('Exported, but Ring only had a partrecordings');
+    expect(texts[2]).toContain('Exporting');
+    expect(texts[3]).toContain('Tried again soonNot ready yet');
+    expect(texts[4]).toContain('Not exported. Too old');
+    expect(screen.getByRole('link', { name: 'Exported' })).toHaveAttribute(
+      'href',
+      '/catalog/default/resource/recordings',
+    );
+    await userEvent.click(await button(/^Try to export the recording/));
+    expect(api.retryExport).toHaveBeenCalledWith('export-1');
+    await waitFor(() => expect(api.listEvents).toHaveBeenCalledTimes(2));
+    await signal({ type: 'export' });
+    await waitFor(() => expect(api.listEvents).toHaveBeenCalledTimes(3));
+  });
+
+  it.each(['ring.recording.export', 'storage.object.write'])(
+    'is not there without %s',
+    async denied => {
+      const { api } = await render(<HomePage />, { denied });
+      await screen.findByText('Motion: person');
+      expect(screen.queryByRole('checkbox')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Export' })).toBeNull();
+      expect(api.listExports).not.toHaveBeenCalled();
+    },
+  );
+
+  it('lists the latest ones, and only gets those again for an export', async () => {
+    const { api, signal } = await render(<HomePage />, {
+      exports: [
+        exported(),
+        exported({
+          id: 'export-2',
+          files: [
+            { key: 'a.mp4', size: 1, isPartial: false },
+            { key: 'b.mp4', size: 1, isPartial: false },
+          ],
+        }),
+      ],
+    });
+    expect(await screen.findByText('Latest exports')).toBeInTheDocument();
+    expect(await screen.findByText('ring/door/1.mp4')).toBeInTheDocument();
+    expect(screen.getByText('a.mp4 and 1 more')).toBeInTheDocument();
+    await signal({ type: 'export' });
+    await waitFor(() => expect(api.listExports).toHaveBeenCalledTimes(2));
+    expect(api.listDevices).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('RingEventsContent', () => {
   it('shows what happened, and a snapshot only on request', async () => {
@@ -271,7 +457,9 @@ describe('RingDeviceCard', () => {
     expect(screen.getByText(/^Motion: person, /)).toBeInTheDocument();
     expect(api.getSnapshot).not.toHaveBeenCalled();
     await userEvent.click(await button('Show last snapshot'));
-    expect(await screen.findByRole('img')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('img', { name: /^Snapshot from/ }),
+    ).toBeInTheDocument();
     api.getSnapshot.mockResolvedValueOnce({});
     await userEvent.click(await button('Look for a newer snapshot'));
     expect(
@@ -318,15 +506,6 @@ describe('HomePage', () => {
     expect(await screen.findByText('Motion: person')).toBeInTheDocument();
   });
 
-  it.each([
-    ['not-linked', 'No Ring account is linked'],
-    ['expired', 'The link to Ring has expired'],
-  ] as const)('only says what to do if it is %s', async (status, text) => {
-    const { api } = await render(<HomePage />, { status });
-    expect(await screen.findByText(text)).toBeInTheDocument();
-    expect(api.listDevices).not.toHaveBeenCalled();
-  });
-
   it('says where devices are, and links to where to set it', async () => {
     await render(<HomePage />);
     expect(await screen.findByRole('link', { name: 'Hall' })).toHaveAttribute(
@@ -343,5 +522,14 @@ describe('HomePage', () => {
     await render(<HomePage />, { entities: [entity, shed] });
     await screen.findByRole('link', { name: 'Shed' });
     expect(screen.queryByText('Location')).toBeNull();
+  });
+
+  it.each([
+    ['not-linked', 'No Ring account is linked'],
+    ['expired', 'The link to Ring has expired'],
+  ] as const)('only says what to do if it is %s', async (status, text) => {
+    const { api } = await render(<HomePage />, { status });
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(api.listDevices).not.toHaveBeenCalled();
   });
 });

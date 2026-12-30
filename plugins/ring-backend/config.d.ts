@@ -12,5 +12,17 @@ export interface Config {
      * User or group entity refs whose members are told when something happens.
      */
     admins?: string[];
+
+    /**
+     * How recordings are copied to buckets.
+     */
+    export?: {
+      /**
+       * The entity ref of the bucket that is chosen at first, such as
+       * `resource:default/recordings`. People can choose any other that is in the
+       * catalog.
+       */
+      bucket?: string;
+    };
   };
 }

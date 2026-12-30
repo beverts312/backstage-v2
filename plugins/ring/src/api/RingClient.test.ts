@@ -51,6 +51,27 @@ describe('RingClient', () => {
     ]);
   });
 
+  it('lists, adds and retries exports', async () => {
+    const { client, fetch } = setup(200, { items: [] });
+    const body = { bucketRef: 'b', folder: '', audio: true, events: [] };
+    expect(await client.listExports()).toEqual([]);
+    await client.listBuckets();
+    await client.addExports(body);
+    await client.retryExport('a/b');
+    expect(
+      fetch.mock.calls.map(([url, init]) => [
+        init?.method,
+        url.replace('http://test/api/ring', ''),
+        init?.body,
+      ]),
+    ).toEqual([
+      ['GET', '/exports', undefined],
+      ['GET', '/buckets', undefined],
+      ['POST', '/exports', JSON.stringify(body)],
+      ['POST', '/exports/a%2Fb/retry', undefined],
+    ]);
+  });
+
   it("throws the backend's errors", async () => {
     const { client } = setup(400, {
       error: { name: 'InputError', message: 'too old' },

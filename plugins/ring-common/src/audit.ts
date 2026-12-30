@@ -10,6 +10,6 @@ export const RING_AUDIT_EVENTS = {
   snapshot: 'snapshot-view',
   /** Once for all sessions of someone who watches on. */
   live: 'live-view',
-  /** Once for each recording. */
+  /** Once for all recordings that are chosen together. They are in its `meta`. */
   export: 'recording-export',
 } as const;

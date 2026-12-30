@@ -20,7 +20,10 @@ import {
 import { useCallback, useState } from 'react';
 import { ringApiRef } from '../api';
 import { describeEvent, formatLength, formatTime, KINDS } from '../format';
+import { useCanExport } from '../useCanExport';
 import { useJustHappened, useRingData } from '../useRingData';
+import { ExportDialog } from './ExportDialog';
+import { ExportStatus } from './ExportStatus';
 import { RingError } from './RingError';
 import { SnapshotDialog } from './Snapshot';
 
@@ -56,6 +59,9 @@ function Events(props: {
   const { allowed: canSeeMedia } = usePermission({
     permission: ringMediaReadPermission,
   });
+  const canExport = useCanExport();
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [toExport, setToExport] = useState<RingHistoryEvent[]>();
   /** Those of the pages up to this one, without the first. */
   const [cursors, setCursors] = useState<string[]>([]);
   const [opened, setOpened] = useState<RingHistoryEvent>();
@@ -69,7 +75,15 @@ function Events(props: {
       }),
     [api, deviceId, kind, cursor],
   );
-  const { value, error, isLoading } = useRingData(load);
+  const { value, error, isLoading, reload } = useRingData(load, {
+    withExports: true,
+  });
+  // What can't be seen shouldn't be selected.
+  const chosen = value?.items.filter(({ id }) => selected.has(id)) ?? [];
+  const goTo = (next: string[]) => {
+    setSelected(new Set());
+    setCursors(next);
+  };
 
   const columns: ColumnConfig<RingHistoryEvent>[] = [
     {
@@ -82,7 +96,7 @@ function Events(props: {
     {
       id: 'event',
       label: 'Event',
-      minWidth: 180,
+      minWidth: 150,
       cell: event => <CellText title={describeEvent(event)} />,
     },
     ...(names
@@ -90,7 +104,7 @@ function Events(props: {
           {
             id: 'device',
             label: 'Device',
-            minWidth: 150,
+            minWidth: 120,
             cell: (event: RingHistoryEvent) => (
               <CellText title={names.get(event.deviceId) ?? 'Ring device'} />
             ),
@@ -100,7 +114,7 @@ function Events(props: {
     {
       id: 'length',
       label: 'Length',
-      minWidth: 110,
+      minWidth: 100,
       cell: event => <CellText title={formatLength(event)} />,
     },
     ...(canSeeMedia
@@ -108,7 +122,7 @@ function Events(props: {
           {
             id: 'snapshot',
             label: 'Snapshot',
-            minWidth: 120,
+            minWidth: 100,
             cell: (event: RingHistoryEvent) => (
               <Cell>
                 <Button
@@ -122,6 +136,18 @@ function Events(props: {
                   Show
                 </Button>
               </Cell>
+            ),
+          },
+        ]
+      : []),
+    ...(canExport
+      ? [
+          {
+            id: 'export',
+            label: 'Recording',
+            minWidth: 180,
+            cell: (event: RingHistoryEvent) => (
+              <ExportStatus item={event.export} onChange={reload} />
             ),
           },
         ]
@@ -142,6 +168,21 @@ function Events(props: {
   return (
     <Flex direction="column" gap="4">
       {error && <RingError error={error} title="Could not get the events" />}
+      {canExport && !!value?.items.length && (
+        <Flex align="center" gap="3">
+          <Text color="secondary" role="status">
+            {chosen.length} selected
+          </Text>
+          <Button
+            size="small"
+            variant="secondary"
+            isDisabled={!chosen.length}
+            onPress={() => setToExport(chosen)}
+          >
+            Export
+          </Button>
+        </Flex>
+      )}
       {(value || !error) && (
         <Table
           columnConfig={columns}
@@ -149,6 +190,22 @@ function Events(props: {
           isPending={isLoading && !value}
           isStale={isLoading && !!value}
           pagination={{ type: 'none' }}
+          selection={
+            canExport
+              ? {
+                  mode: 'multiple',
+                  selected: chosen.map(({ id }) => id),
+                  onSelectionChange: keys =>
+                    setSelected(
+                      new Set(
+                        keys === 'all'
+                          ? value?.items.map(({ id }) => id)
+                          : [...keys].map(String),
+                      ),
+                    ),
+                }
+              : undefined
+          }
           emptyState={
             <Text color="secondary" role="status">
               {empty}
@@ -161,7 +218,7 @@ function Events(props: {
           <Button
             variant="secondary"
             isDisabled={!cursor}
-            onPress={() => setCursors(cursors.slice(0, -1))}
+            onPress={() => goTo(cursors.slice(0, -1))}
           >
             Newer
           </Button>
@@ -169,7 +226,7 @@ function Events(props: {
             variant="secondary"
             // Until then, it is the next page of what was there before.
             isDisabled={isLoading || !value?.nextCursor}
-            onPress={() => setCursors([...cursors, value!.nextCursor!])}
+            onPress={() => goTo([...cursors, value!.nextCursor!])}
           >
             Older
           </Button>
@@ -179,6 +236,16 @@ function Events(props: {
         Ring lists an event once it is over, and has none from before the
         account was linked.
       </Text>
+      {toExport && (
+        <ExportDialog
+          events={toExport}
+          onClose={() => setToExport(undefined)}
+          onAdded={() => {
+            setSelected(new Set());
+            reload();
+          }}
+        />
+      )}
       {opened && (
         <SnapshotDialog event={opened} onClose={() => setOpened(undefined)} />
       )}

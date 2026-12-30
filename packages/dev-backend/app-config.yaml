@@ -297,6 +297,9 @@ ring:
   clientSecret: fake-client-secret
   hmacKey: fake-hmac-key
   tokenKey: fake-token-key-for-development-only
+  # In memory (src/seed/storageFixtures.ts).
+  export:
+    bucket: resource:default/analytics-exports
   apiUrl: http://localhost:7007/fixtures/ring
 
 security:

@@ -11,6 +11,7 @@ import {
   RingUnclaimedLink,
 } from '@beverts312/backstage-plugin-ring-node';
 import { Knex } from 'knex';
+import { ExportStore } from './exports/ExportStore';
 
 export const MIGRATIONS_DIRECTORY = resolvePackagePath(
   '@beverts312/backstage-plugin-ring-backend',
@@ -39,7 +40,11 @@ const ago = (ms: number) => new Date(Date.now() - ms);
 
 /** Keeps the link to Ring, and what Ring sent. The tokens in it are encrypted already. */
 export class RingStore implements RingLinkStore {
-  private constructor(private readonly knex: Knex) {}
+  readonly exports: ExportStore;
+
+  private constructor(private readonly knex: Knex) {
+    this.exports = new ExportStore(knex);
+  }
 
   static async create(database: DatabaseService): Promise<RingStore> {
     const knex = await database.getClient();

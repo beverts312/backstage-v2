@@ -38,6 +38,40 @@ export type ListEvents = {
   };
   response: RingHistoryPage | Error;
 };
+import { RingBucketList } from '../models/RingBucketList.model';
+import { RingExport } from '../models/RingExport.model';
+import { RingExportList } from '../models/RingExportList.model';
+import { RingExportRequest } from '../models/RingExportRequest.model';
+import { RingExportResult } from '../models/RingExportResult.model';
+
+/**
+ * @public
+ */
+export type AddExports = {
+  body: RingExportRequest;
+  response: RingExportResult | Error;
+};
+/**
+ * @public
+ */
+export type ListBuckets = {
+  response: RingBucketList | Error;
+};
+/**
+ * @public
+ */
+export type ListExports = {
+  response: RingExportList | Error;
+};
+/**
+ * @public
+ */
+export type RetryExport = {
+  path: {
+    id: string;
+  };
+  response: RingExport | Error;
+};
 import { RingLinkClaim } from '../models/RingLinkClaim.model';
 import { RingLinkInfo } from '../models/RingLinkInfo.model';
 
@@ -67,6 +101,14 @@ export type EndpointMap = {
   '#get|/devices': ListDevices;
 
   '#get|/events': ListEvents;
+
+  '#post|/exports': AddExports;
+
+  '#get|/buckets': ListBuckets;
+
+  '#get|/exports': ListExports;
+
+  '#post|/exports/{id}/retry': RetryExport;
 
   '#post|/link': ClaimLink;
 

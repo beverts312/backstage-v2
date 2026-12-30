@@ -7,10 +7,13 @@ import { useRingLink } from '../useRingLink';
 import { AccountPage } from './AccountPage';
 import { DevicesList } from './DevicesList';
 import { EventsList } from './EventsList';
+import { ExportsList } from './ExportsList';
+import { useCanExport } from '../useCanExport';
 import { RingError } from './RingError';
 
 function DevicesAndEvents() {
   const api = useApi(ringApiRef);
+  const canExport = useCanExport();
   const load = useCallback(() => api.listDevices(), [api]);
   const { value: devices, error } = useRingData(load);
   if (!devices) {
@@ -39,6 +42,7 @@ function DevicesAndEvents() {
           <EventsList devices={devices} />
         </Flex>
       )}
+      {canExport && <ExportsList devices={devices} />}
     </>
   );
 }

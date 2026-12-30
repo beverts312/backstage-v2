@@ -1,6 +1,8 @@
+import { ResponseError } from '@backstage/errors';
 import {
   RingDeviceType,
   RingEventKind,
+  RingExport,
   RingHistoryEvent,
 } from '@beverts312/backstage-plugin-ring-common';
 
@@ -28,7 +30,10 @@ export function describeEvent({ kind, detections }: RingHistoryEvent): string {
 }
 
 /** Such as `1 min 5 s`. */
-export function formatLength({ start, end }: RingHistoryEvent): string {
+export function formatLength({
+  start,
+  end,
+}: Pick<RingHistoryEvent, 'start' | 'end'>): string {
   const seconds = Math.round(
     (new Date(end).getTime() - new Date(start).getTime()) / 1000,
   );
@@ -42,3 +47,13 @@ export function snapshotTimeOf(event: RingHistoryEvent): string {
   const begin = new Date(event.start).getTime() + (event.prerollMs ?? 0);
   return new Date(Math.min(begin + 1000, end)).toISOString();
 }
+
+/** The file, or the first of several. */
+export function describeFiles({ files }: Pick<RingExport, 'files'>): string {
+  const more = files.length - 1;
+  return `${files[0]?.key ?? ''}${more > 0 ? ` and ${more} more` : ''}`;
+}
+
+/** In the backend's own words, if it is from there. */
+export const messageOf = (error: Error) =>
+  ResponseError.is(error) ? error.cause.message : error.message;

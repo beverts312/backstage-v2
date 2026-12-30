@@ -2,8 +2,12 @@ import { ResponseError } from '@backstage/errors';
 import { DiscoveryApi, FetchApi } from '@backstage/frontend-plugin-api';
 import {
   DefaultApiClient,
+  RingBucketList,
   RingDevice,
   RingEventKind,
+  RingExport,
+  RingExportRequest,
+  RingExportResult,
   RingHistoryPage,
   RingLinkInfo,
   RingSnapshotResult,
@@ -66,6 +70,27 @@ export class RingClient implements RingApi {
       await check(
         await this.client.getSnapshot({ path: { deviceId }, query: options }),
       )
+    ).json();
+  }
+
+  async listBuckets(): Promise<RingBucketList> {
+    return (await check(await this.client.listBuckets({}))).json();
+  }
+
+  async listExports(): Promise<RingExport[]> {
+    const response = await check(await this.client.listExports({}));
+    return (await response.json()).items;
+  }
+
+  async addExports(request: RingExportRequest): Promise<RingExportResult> {
+    return (
+      await check(await this.client.addExports({ body: request }))
+    ).json();
+  }
+
+  async retryExport(id: string): Promise<RingExport> {
+    return (
+      await check(await this.client.retryExport({ path: { id } }))
     ).json();
   }
 }
