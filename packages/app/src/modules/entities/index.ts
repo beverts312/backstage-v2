@@ -1,0 +1,1 @@
+export { entitiesPlugin } from './plugin';
