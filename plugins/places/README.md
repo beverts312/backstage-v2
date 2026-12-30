@@ -272,8 +272,11 @@ is in the catalog.
 
 ## Your first building
 
-Put this in a file that your catalog reads, such as `places/home.yaml`, with an
-owner that you have:
+This needs [the backend](../places-backend/README.md) and the permission `places.layout.write`,
+to draw rooms in Backstage. Without the backend, see [Without the editor](#without-the-editor).
+
+YAML says which buildings, floors and rooms there are, and what is in them. Put this in a
+file that your catalog reads, such as `places/home.yaml`, with an owner that you have:
 
 ```yaml
 apiVersion: places.beverts312.io/v1alpha1
@@ -284,7 +287,6 @@ metadata:
 spec:
   type: building
   owner: group:default/home
-  units: ft # or m
   floors:
     - id: ground
       title: Ground floor
@@ -299,68 +301,56 @@ spec:
   owner: group:default/home
   parent: home
   floor: ground
-  outline: { x: 0, y: 0, width: 11, depth: 10 }
-  openings:
-    - { type: door, from: [11, 3], to: [11, 6] }
-    - { type: window, from: [3, 0], to: [8, 0] }
   contents:
     - ref: resource:default/desk-lamp
-      position: { x: 1.5, y: 3.5 }
 ```
 
-Once the catalog has read it, open **Home** and its **Floor plan** tab. The lamp
-shows as not in the catalog, unless you have one. If nothing appears, look for a
-processing error, which names the field that is wrong.
+Once the catalog has read it, open **Home** and its **Floor plan** tab. The office is a tile, as
+nobody has measured it. The lamp shows as not in the catalog, unless you have one. If nothing
+appears, look for a processing error, which names the field that is wrong.
+
+Then draw it:
+
+1. Press **Edit**. If you measure in feet, choose them under **Heights and units**.
+2. Under **Rooms**, select **Office** and press **Draw a rectangle**. Drag it on the plan, or
+   type its width and depth and press **Draw it**.
+3. Select a wall, and press **Add a door** or **Add a window**. Drag it to where it is.
+4. Under **Things**, select the lamp and press **Put on the plan**. Drag it to where it is.
+5. Press **Save**.
+
+[Editing the plan](#editing-the-plan) has everything else that you can do there.
 
 ### Measuring a room
 
-With the backend, you can leave out the `outline` and [draw the room](#rooms) instead.
-
-1. Choose a corner of the building as the zero point of all its floors, such as
-   the top left one when you look at it from above. `x` is how far right of it
-   something is, and `y` how far down.
-2. For a rectangular room, measure from there to its top left corner for `x` and
-   `y`, and then its `width` (left to right) and `depth` (top to bottom).
-3. For any other shape, give each corner in order, going round the room:
-   `outline: { points: [[0, 0], [11, 0], [11, 6], [7, 6], [7, 10], [0, 10]] }`.
-4. Doors and windows go from one end to the other, along a wall, also from the
-   zero point.
-5. Things in the room are measured from the room's own top left corner, to their
-   middle.
+1. Start with a room in a corner of the building, and draw the others from there. They snap to
+   the rooms that are there already.
+2. For a rectangular room, measure its width (left to right) and depth (top to bottom), and type
+   them in the fields of the room.
+3. For any other shape, draw it roughly by its corners. Then select each wall and type its
+   length.
+4. For a door or window, measure how wide it is and how far it is from a corner.
+5. For things in the room, measure from its left and top walls to their middle.
 
 Rooms that share a wall can share its line, so the thickness of walls can be left
-out. A room without an outline is fine: it shows as a tile, and not on
-the plan.
+out. A room that isn't drawn is fine: it shows as a tile, and not on the plan.
 
 ### Measuring heights
 
-A floor with a `height` and at least one outline can be shown in 3D. Heights don't change
-the 2D plan, and everything else works without them.
+A floor with a height and at least one drawn room can be shown in 3D. Heights don't change
+the 2D plan, and everything else works without them. Those of floors are under **Heights and
+units**.
 
-```yaml
-# In the building
-floors:
-  - { id: ground, title: Ground floor, height: 9 }
-  - { id: upstairs, title: Upstairs, height: 8, elevation: 10 }
----
-# In a room
-height: 12 # if it isn't as high as the rest of the floor
-contents:
-  - ref: resource:default/desk-lamp
-    position: { x: 1.5, y: 3.5, z: 2.5 }
-```
-
-1. For a floor's `height`, measure from the floor to the ceiling in most of its
+1. For the height of a floor, measure from the floor to the ceiling in most of its
    rooms. A room with another ceiling, such as one that is open to the roof, has its
-   own `height`. For a sloped ceiling, use its highest point.
-2. For the `elevation` of the floor above, measure from floor to floor, such as by
-   adding up the steps of the stairs. It is the `height` below it and what is between
+   own height. For a sloped ceiling, use its highest point.
+2. For the elevation of the floor above, measure from floor to floor, such as by
+   adding up the steps of the stairs. It is the height below it and what is between
    the floors, which is often about 1 ft or 0.3 m. Without it, the floor is drawn right
    on top of the one below.
-3. If there is a basement, give the ground floor `elevation: 0`, and the basement how
-   far its floor is below that, such as `elevation: -8`.
+3. If there is a basement, give the ground floor the elevation 0, and the basement how
+   far its floor is below that, such as -8.
 4. For something that isn't on the floor, such as a thermostat or a ceiling light,
-   measure from the floor to it for its `z`.
+   measure from the floor to it, and type that when it is selected.
 
 ### Adding a yard
 
@@ -375,26 +365,57 @@ spec:
   owner: group:default/home
   parent: home
   floor: ground # that it is level with
-  outline: { x: -10, y: 24, width: 50, depth: 30 }
 ```
 
-Measure it from the same zero point as the rooms. What is left of that point, or
-above it on the plan, is negative. A yard can go all the way around the building,
-which is drawn on top. The outline is optional, as for a room.
+Then draw it as a room, under **Outdoors** and **Places**. A yard can go all the way around the
+building, which is drawn on top.
 
 If the building lists something that is outdoors, such as a light, move its line
-to the `contents` of the yard. If it has a position, leave out its `floor` and
-measure it from the top left corner of the yard instead.
+to the `contents` of the yard, without its `floor`. Then put it on the plan there.
 
 ### Putting things in it
 
 There are two ways, for entities of any kind:
 
-- **List it in the place's `contents`**, as above. Use this to put it on the plan,
-  or if you can't edit the entity, such as a generated one.
+- **List it in the place's `contents`**, as above. Use this if you can't edit the entity,
+  such as a generated one. [**Set** and **Change**](#putting-a-device-in-a-room) on its page do
+  this for you.
 - **Annotate the entity** with
-  `places.beverts312.io/located-in: home-office`. It is then in the list beside
-  the plan, and not on it.
+  `places.beverts312.io/located-in: home-office`.
+
+It is then in the list beside the plan, and you can put it on the plan in the editor.
+
+### Without the editor
+
+Without the backend, measurements can only be in YAML, in the fields that
+[importing](#importing-measurements) lists. With the backend, they are only read until a place
+has a layout, and don't belong in new files. They will be removed in a later breaking release.
+
+```yaml
+# In the building
+units: ft # or m
+floors:
+  - { id: ground, title: Ground floor, height: 9 }
+  - { id: upstairs, title: Upstairs, height: 8, elevation: 10 }
+---
+# In a room
+floor: ground
+outline: { x: 0, y: 0, width: 11, depth: 10 }
+openings:
+  - { type: door, from: [11, 3], to: [11, 6] }
+  - { type: window, from: [3, 0], to: [8, 0] }
+height: 12 # if it isn't as high as the rest of the floor
+contents:
+  - ref: resource:default/desk-lamp
+    position: { x: 1.5, y: 3.5, z: 2.5 }
+```
+
+- One corner of the building is the zero point of all its floors and yards. `x` is how far right
+  of it something is, and `y` how far down, when you look at it from above.
+- Another shape gives each corner in order, going round the room:
+  `outline: { points: [[0, 0], [11, 0], [11, 6], [7, 6], [7, 10], [0, 10]] }`.
+- Doors and windows go from one end to the other, along a wall, also from the zero point.
+- Things in a room or yard are measured from its own top left corner, to their middle.
 
 Every field is in the [field reference](../places-common/README.md#fields), and
 [the example house](../../packages/dev-backend/examples/places.yaml) uses most of

@@ -1003,3 +1003,81 @@ test('an admin edits on a phone', async ({ browser }) => {
   expect(await getZoom()).toBe(1);
   await context.close();
 });
+
+test('an admin draws a room, and restores the version before', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('places.view', '2d'));
+  await actAs(page, 'admin');
+  const getDen = async () => {
+    const response = await page.request.post(
+      'http://localhost:7014/api/places/layouts/query',
+      {
+        headers: {
+          authorization: 'Bearer mock-user-token:{"sub":"user:default/admin"}',
+        },
+        data: { placeRefs: ['place:default/example-cabin-den'] },
+      },
+    );
+    return (await response.json()).layouts[0]?.layout ?? {};
+  };
+  await page.goto('/catalog/default/place/example-cabin/plan?floor=ground');
+  const cabin = plan(page, 'Example cabin, Ground floor');
+  const radio = page.getByRole('link', { name: 'Radio, in Den' });
+  const door = page.getByTestId('door');
+  const edit = page.getByRole('button', { name: 'Edit' });
+  const editor = page.getByRole('region', { name: 'Editing Example cabin' });
+  const save = editor.getByRole('button', { name: 'Save' });
+
+  // As it is with nothing drawn.
+  await expect(cabin.getByText(/^Not measured yet/)).toBeVisible();
+  await edit.click();
+  await editor.getByRole('radio', { name: 'Rooms' }).click();
+  await editor.getByRole('button', { name: 'Den', exact: true }).click();
+  await editor.getByRole('button', { name: 'Draw a rectangle' }).click();
+  await editor.getByRole('button', { name: 'Draw it' }).click();
+  await save.click();
+  await expect(editor).toBeHidden();
+  const drawn = await getDen();
+  expect(drawn.outline).toHaveLength(4);
+  expect(drawn.openings ?? []).toEqual([]);
+
+  await edit.click();
+  await editor.getByRole('radio', { name: 'Rooms' }).click();
+  await editor.getByRole('button', { name: 'Den', exact: true }).click();
+  await editor.getByRole('button', { name: 'Wall 1 of Den' }).press('Enter');
+  await editor.getByRole('button', { name: 'Add a door' }).click();
+  await editor.getByRole('radio', { name: 'Things' }).click();
+  await editor.getByRole('button', { name: 'Radio', exact: true }).click();
+  await editor.getByRole('button', { name: 'Put on the plan' }).click();
+  await save.click();
+  await expect(editor).toBeHidden();
+  await expect(radio).toBeVisible();
+  await expect(door).toBeVisible();
+
+  // The version before has the room, without the door and the radio.
+  await page.getByRole('button', { name: 'History' }).click();
+  await page
+    .getByRole('dialog', { name: 'Layout history' })
+    .getByRole('link')
+    .first()
+    .click();
+  await expect(page.getByText(/^This is the layout of/)).toBeVisible();
+  await page.getByRole('button', { name: 'Restore' }).click();
+  await expect(page.getByText(/^This is the layout of/)).toBeHidden();
+  await expect(door).toBeHidden();
+  await expect(radio).toBeHidden();
+  await expect(
+    cabin.getByRole('link', { name: 'Den', exact: true }),
+  ).toBeVisible();
+  expect((await getDen()).outline).toEqual(drawn.outline);
+
+  // As it was, for the other tests.
+  await edit.click();
+  await editor.getByRole('radio', { name: 'Rooms' }).click();
+  await editor.getByRole('button', { name: 'Den', exact: true }).click();
+  await editor.getByRole('button', { name: 'Take off the plan' }).click();
+  await save.click();
+  await expect(editor).toBeHidden();
+  await expect(cabin.getByText(/^Not measured yet/)).toBeVisible();
+});
