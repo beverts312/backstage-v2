@@ -166,6 +166,14 @@ describe('/imports', () => {
     expect((await send({ relatedTo: ['house'] })).status).toBe(400);
   });
 
+  it('keeps when it was made', async () => {
+    const { send, read } = await start();
+    const capturedAt = '2026-07-04T06:12:00Z';
+    expect((await send({ capturedAt })).status).toBe(201);
+    const { spec } = await read('assets/beach-at-dawn/asset.yaml');
+    expect(spec.capturedAt).toBe(capturedAt);
+  });
+
   it('writes the YAML of a file to its own folder in the entity bucket', async () => {
     const { info, send, read, events, audit, open } = await start();
     expect((await info(RAW)).body).toEqual({
@@ -263,6 +271,7 @@ describe('/imports', () => {
       400,
       'Nobody could manage',
     ],
+    ['a wrong date', { capturedAt: 'today' }, 400, 'capturedAt: Must be'],
     [
       'an unknown field',
       { details: { tags: [], name: 'x' } },

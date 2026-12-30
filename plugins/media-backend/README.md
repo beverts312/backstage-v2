@@ -224,7 +224,7 @@ answers with its `entityRef` and the `source` of its YAML:
 }
 ```
 
-It can have `relatedTo` too. The name comes from the title, or without one, from the file. It never replaces an asset: a
+It can have `relatedTo` and `capturedAt` too. The name comes from the title, or without one, from the file. It never replaces an asset: a
 second `beach-at-dawn` is `beach-at-dawn-2`. An asset of a file in a public bucket can't have
 `access.readers`.
 

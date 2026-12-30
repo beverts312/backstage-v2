@@ -32,6 +32,8 @@ export interface MediaImportRequest {
   details: MediaAssetDetails;
   /** Entity refs of what it shows or is about. */
   relatedTo?: string[];
+  /** When it was made: a date, or a date and time with an offset. */
+  capturedAt?: string;
   sharing: MediaAssetSharing;
 }
 

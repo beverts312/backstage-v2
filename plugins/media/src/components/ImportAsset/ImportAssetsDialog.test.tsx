@@ -7,7 +7,7 @@ import { catalogApiRef, entityRouteRef } from '@backstage/plugin-catalog-react';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mediaApiRef } from '../../api';
-import { ImportAssetsDialog } from './ImportAssetsDialog';
+import { ImportAssetsDialog, MediaImportFile } from './ImportAssetsDialog';
 
 const entity = {
   apiVersion: 'backstage.io/v1alpha1',
@@ -41,7 +41,7 @@ beforeEach(() => {
   }));
 });
 
-const render = () =>
+const render = (files: MediaImportFile[] = objects) =>
   renderInTestApp(
     <TestApiProvider
       apis={[
@@ -60,7 +60,7 @@ const render = () =>
     >
       <ImportAssetsDialog
         entity={entity}
-        objects={objects}
+        objects={files}
         onDone={onDone}
         onClose={onClose}
       />
@@ -98,6 +98,40 @@ describe('ImportAssetsDialog', () => {
     expect(
       await screen.findByRole('link', { name: 'a-one' }, { timeout: 4000 }),
     ).toHaveAttribute('href', '/catalog/default/mediaasset/a-one');
+  });
+
+  it('takes the title, time and relations that a file comes with', async () => {
+    const camera = 'resource:default/front-door';
+    await render([
+      {
+        key: 'ring/1.mp4',
+        title: 'Front door: person',
+        capturedAt: '2026-12-29T14:05:00Z',
+        relatedTo: [camera],
+      },
+      { key: 'ring/b_two.mp4' },
+    ]);
+    const list = within(await screen.findByRole('list', { name: 'Files' }));
+    expect(list.getByText('Front door: person')).toBeVisible();
+    expect(list.getByText(/1\.mp4.*2026/)).toBeVisible();
+    expect(await list.findByText('front-door')).toBeVisible();
+    await submit();
+    expect(await screen.findByText('Imported 2 files')).toBeVisible();
+    expect(mediaApi.importAsset.mock.calls.map(([request]) => request)).toEqual(
+      [
+        expect.objectContaining({
+          details: expect.objectContaining({ title: 'Front door: person' }),
+          capturedAt: '2026-12-29T14:05:00Z',
+          relatedTo: [camera],
+        }),
+        {
+          bucket: 'resource:default/raw',
+          path: 'ring/b_two.mp4',
+          details: { title: 'b two', tags: [] },
+          sharing: { owner: 'user:default/jane' },
+        },
+      ],
+    );
   });
 
   it('goes on after a failure, and tries only the rest again', async () => {

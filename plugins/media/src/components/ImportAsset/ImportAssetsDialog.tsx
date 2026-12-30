@@ -1,6 +1,10 @@
-import { parseEntityRef } from '@backstage/catalog-model';
+import { Entity, parseEntityRef } from '@backstage/catalog-model';
 import { useApi } from '@backstage/frontend-plugin-api';
-import { catalogApiRef, EntityRefLink } from '@backstage/plugin-catalog-react';
+import {
+  catalogApiRef,
+  EntityDisplayName,
+  EntityRefLink,
+} from '@backstage/plugin-catalog-react';
 import {
   Alert,
   Button,
@@ -12,9 +16,9 @@ import {
   Text,
 } from '@backstage/ui';
 import { MediaAssetChange } from '@beverts312/backstage-plugin-media-common';
-import { BulkObjectActionDialogProps } from '@beverts312/backstage-plugin-storage-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { mediaApiRef } from '../../api';
+import { formatCapturedAt } from '../../format';
 import { messageOf, waitUntil } from '../EditAsset/useSave';
 import { fileNameOf, ImportForm, titleOf, useImportInfo } from './ImportForm';
 import {
@@ -104,11 +108,62 @@ function Outcome(props: {
   );
 }
 
+/** A file to import, and what is known about it already. @public */
+export interface MediaImportFile {
+  /** Where it is in the bucket. */
+  key: string;
+  /** The title of its asset. Defaults to one from the file name. */
+  title?: string;
+  /** When it was made: a date, or a date and time with an offset. */
+  capturedAt?: string;
+  /** Entity refs of what it shows, besides those that people choose for all files. */
+  relatedTo?: string[];
+}
+
+/** @public */
+export interface MediaImportDialogProps<
+  T extends MediaImportFile = MediaImportFile,
+> {
+  /** The bucket. */
+  entity: Entity;
+  /** At least one. */
+  objects: T[];
+  /** Called after each try, with those that are assets now. */
+  onDone: (objects: T[]) => void;
+  onClose: () => void;
+}
+
+const titleFor = ({ key, title }: MediaImportFile) =>
+  (title?.trim() || titleOf(key)).slice(0, MAX_TITLE);
+
+/** What a file has of its own, for people to check. */
+function KnownFields({ file }: { file: MediaImportFile }) {
+  const { key, title, capturedAt, relatedTo = [] } = file;
+  if (!title && !capturedAt && !relatedTo.length) {
+    return null;
+  }
+  return (
+    <Text as="p" variant="body-small" color="secondary">
+      {title && fileNameOf(key)}
+      {title && capturedAt && ' · '}
+      {capturedAt && formatCapturedAt(capturedAt)}
+      {relatedTo.map((ref, i) => (
+        <span key={ref}>
+          {(i > 0 || title || capturedAt) && ' · '}
+          <EntityDisplayName entityRef={ref} hideIcon disableTooltip />
+        </span>
+      ))}
+    </Text>
+  );
+}
+
 /**
- * Makes a media asset of each of many objects in a bucket. They get titles from their
- * file names, and the rest is the same for all.
+ * Makes a media asset of each of many files in a bucket. They get titles from their file
+ * names unless they have one, and what people choose is the same for all.
  */
-export function ImportAssetsDialog(props: BulkObjectActionDialogProps) {
+export function ImportAssetsDialog<T extends MediaImportFile>(
+  props: MediaImportDialogProps<T>,
+) {
   const { entity, objects, onDone, onClose } = props;
   const mediaApi = useApi(mediaApiRef);
   const catalogApi = useApi(catalogApiRef);
@@ -154,7 +209,11 @@ export function ImportAssetsDialog(props: BulkObjectActionDialogProps) {
     const added: NewAsset[] = [];
     setFailed(problems);
     // One by one, so that many files are no burden for the backend.
-    for (const { key } of rest) {
+    for (const file of rest) {
+      const { key, capturedAt } = file;
+      const related = [
+        ...new Set([...(file.relatedTo ?? []), ...(relatedTo ?? [])]),
+      ];
       if (shouldStop.current || isGone.current) {
         break;
       }
@@ -162,8 +221,9 @@ export function ImportAssetsDialog(props: BulkObjectActionDialogProps) {
         const { entityRef } = await mediaApi.importAsset({
           bucket: importInfo.bucket,
           path: key,
-          details: { ...details!, title: titleOf(key).slice(0, MAX_TITLE) },
-          ...(relatedTo?.length && { relatedTo }),
+          details: { ...details!, title: titleFor(file) },
+          ...(related.length && { relatedTo: related }),
+          ...(capturedAt && { capturedAt }),
           sharing: sharing!,
         });
         done.set(key, entityRef);
@@ -221,16 +281,21 @@ export function ImportAssetsDialog(props: BulkObjectActionDialogProps) {
             {importInfo.value && (
               <>
                 <Text>
-                  Each file becomes an asset with a title from its name. What
-                  you choose here is for all of them.
+                  {objects.some(({ title }) => title)
+                    ? 'Each file becomes an asset with the title below.'
+                    : 'Each file becomes an asset with a title from its name.'}{' '}
+                  What you choose here is for all of them.
                 </Text>
                 <ul
                   aria-label="Files"
                   style={{ ...LIST_STYLE, maxHeight: 160, overflowY: 'auto' }}
                 >
-                  {rest.map(({ key }) => (
-                    <li key={key}>
-                      <Text>{fileNameOf(key)}</Text>
+                  {rest.map(file => (
+                    <li key={file.key}>
+                      <Text>
+                        {file.title ? titleFor(file) : fileNameOf(file.key)}
+                      </Text>
+                      <KnownFields file={file} />
                     </li>
                   ))}
                 </ul>
