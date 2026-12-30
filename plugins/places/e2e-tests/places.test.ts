@@ -270,6 +270,43 @@ test.describe('places', () => {
     expect((await in3d(page).boundingBox())!.height).toBeGreaterThan(650);
   });
 
+  test('fills the screen, also on another floor and in 3D', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${HOUSE}/plan?floor=ground`);
+    const ground = plan(page, 'Example house, Ground floor');
+    await expect(ground).toBeVisible();
+    const before = (await ground.boundingBox())!;
+    await page.getByRole('button', { name: 'Full screen' }).click();
+    const exit = page.getByRole('button', { name: 'Exit full screen' });
+    await expect(exit).toBeVisible();
+    const isFullScreen = () =>
+      page.evaluate(() => document.fullscreenElement !== null);
+    await expect.poll(isFullScreen).toBe(true);
+    await expect
+      .poll(async () => (await ground.boundingBox())!.width)
+      .toBeGreaterThan(before.width);
+    // The header of the page is out of the way.
+    await expect(page.getByRole('link', { name: 'Overview' })).toBeHidden();
+    // All of the plan and its buttons are on the screen.
+    const zoom = page.getByRole('group', { name: 'Zoom' });
+    const { y, height } = (await zoom.boundingBox())!;
+    const windowHeight = await page.evaluate(() => window.innerHeight);
+    expect(y + height).toBeLessThanOrEqual(windowHeight);
+    expect(y + height).toBeGreaterThan(windowHeight - 100);
+
+    await page.getByRole('radio', { name: 'Upstairs' }).click();
+    await expect(plan(page, 'Example house, Upstairs')).toBeVisible();
+    await expect(exit).toBeVisible();
+    await page.getByRole('radio', { name: '3D' }).click();
+    await expect(in3d(page).locator('canvas')).toBeVisible();
+
+    await exit.click();
+    await expect.poll(isFullScreen).toBe(false);
+    await expect(page.getByRole('link', { name: 'Overview' })).toBeVisible();
+  });
+
   test('has more space with the list hidden', async ({ page }) => {
     await page.goto(`${HOUSE}/plan?floor=ground`);
     const drawn = plan(page, 'Example house, Ground floor');

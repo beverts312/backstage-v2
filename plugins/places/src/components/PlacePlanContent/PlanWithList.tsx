@@ -11,6 +11,7 @@ import {
   FloorPlanProps,
   RoomTiles,
 } from '../FloorPlan';
+import { FullScreenButton } from '../FullScreen';
 import { LazyPlan3D } from '../Plan3D/LazyPlan3D';
 import { Model3D } from '../Plan3D/model';
 import { RoomPanel } from './RoomPanel';
@@ -172,7 +173,7 @@ export function PlanWithList(
           style={{ flexWrap: 'wrap' }}
         >
           {controls ?? <span />}
-          <Flex gap="4" align="center" mb="4">
+          <Flex gap="4" align="center" mb="4" style={{ flexWrap: 'wrap' }}>
             {model && !isOnly3d && choice.problem !== 'unsupported' && (
               <Switch
                 label="View"
@@ -193,6 +194,7 @@ export function PlanWithList(
                 List
               </Button>
             )}
+            <FullScreenButton />
           </Flex>
         </Flex>
         {choice.problem === 'failed' && (

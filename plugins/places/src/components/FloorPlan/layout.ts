@@ -40,6 +40,8 @@ const MIN_FILL_HEIGHT = 400;
  * the page is scrolled past the header.
  */
 const AROUND_PLAN = 280;
+/** The same in full screen, where there is no header. */
+const AROUND_PLAN_FULL_SCREEN = 240;
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
@@ -70,6 +72,11 @@ export function fillHeightFor(width: number, windowHeight: number): number {
       Math.max(width * 1.25, MIN_HEIGHT),
     ),
   );
+}
+
+/** The height with which a plan fills the screen, whatever its width. */
+export function fullScreenHeightFor(windowHeight: number): number {
+  return Math.max(windowHeight - AROUND_PLAN_FULL_SCREEN, MIN_FILL_HEIGHT);
 }
 
 /** Pixels per unit. */

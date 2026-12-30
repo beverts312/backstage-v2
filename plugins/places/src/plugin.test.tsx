@@ -450,6 +450,62 @@ describe('list beside the plan', () => {
   });
 });
 
+describe('full screen', () => {
+  const enter = async () =>
+    userEvent.click(await screen.findByRole('button', { name: 'Full screen' }));
+  const exit = () => screen.queryByRole('button', { name: 'Exit full screen' });
+
+  afterEach(() => {
+    delete (document.documentElement as any).requestFullscreen;
+    delete (document as any).exitFullscreen;
+    delete (document as any).fullscreenElement;
+  });
+
+  it('works without support in the browser, and closes a room first', async () => {
+    render(planContent, building, { route: '/?room=office' });
+    await enter();
+    expect(exit()).toHaveFocus();
+    await userEvent.click(screen.getByRole('radio', { name: 'up' }));
+    await screen.findByRole('group', { name: 'My house, up' });
+    expect(exit()).toBeVisible();
+
+    await userEvent.click(screen.getAllByRole('link', { name: 'Bedroom' })[0]);
+    expect(
+      await screen.findByRole('region', { name: 'Bedroom' }),
+    ).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: 'Bedroom' })).toBeNull();
+    expect(exit()).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    expect(exit()).toBeNull();
+  });
+
+  it('follows the browser, and leaves it with the page', async () => {
+    let element: Element | null = null;
+    const change = (next: Element | null) => {
+      element = next;
+      document.dispatchEvent(new Event('fullscreenchange'));
+    };
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      get: () => element,
+    });
+    const root = document.documentElement;
+    root.requestFullscreen = jest.fn(async () => change(root));
+    document.exitFullscreen = jest.fn(async () => change(null));
+
+    const { unmount } = render(planContent, building);
+    await enter();
+    expect(element).toBe(root);
+    act(() => change(null));
+    expect(exit()).toBeNull();
+    await enter();
+    expect(element).toBe(root);
+    unmount();
+    expect(element).toBeNull();
+  });
+});
+
 describe('room panel', () => {
   const panel = (name: string) => screen.findByRole('region', { name });
   const roomLink = async (name: string) =>

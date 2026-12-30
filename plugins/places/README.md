@@ -50,6 +50,10 @@ room panel.
 **List**, above the plan, hides the list to give the plan the full width, and shows it
 again. The browser remembers it.
 
+**Full screen**, beside it, fills the screen with the plan, its list and the switches
+for the floor, layer and view. Escape leaves it. Where the browser can't be full screen, such as
+on an iPhone, it fills the window.
+
 The list beside a plan also has what isn't on the plan. Something a place lists that isn't in
 the catalog shows as such, and so does a room on a floor that its building
 doesn't have.

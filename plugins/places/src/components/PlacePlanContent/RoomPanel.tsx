@@ -32,6 +32,8 @@ export const RoomPanel = forwardRef<
       style={{ outline: 'none' }}
       onKeyDown={event => {
         if (event.key === 'Escape' && !event.defaultPrevented) {
+          // It closes only this, and doesn't also leave full screen.
+          event.preventDefault();
           onClose();
         }
       }}

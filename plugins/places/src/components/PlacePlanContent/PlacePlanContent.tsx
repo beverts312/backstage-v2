@@ -28,6 +28,7 @@ import {
   getRoomWithBuilding,
 } from '../../api';
 import { placesApiRef } from '../../client';
+import { FullScreenArea } from '../FullScreen';
 import { InvalidPlace } from '../InvalidPlace';
 import { LayoutError } from '../LayoutError';
 import type { EditorData } from '../PlanEditor/draft';
@@ -71,7 +72,7 @@ function Loaded<T>(props: {
     );
   }
   return value ? (
-    <>{props.children(value)}</>
+    <FullScreenArea>{props.children(value)}</FullScreenArea>
   ) : (
     <Skeleton
       width="100%"
