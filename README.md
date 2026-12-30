@@ -53,7 +53,8 @@ yarn start
   in them, in 2D and 3D, and where each thing is on its own page. See
   [plugins/places](plugins/places/README.md), which has a guide to adding your
   first building,
-  [plugins/places-backend](plugins/places-backend/README.md) for choosing the room of a device on its page,
+  [plugins/places-backend](plugins/places-backend/README.md) for choosing the room of a device on its page
+  and keeping location and size in a database,
   [plugins/catalog-backend-module-places](plugins/catalog-backend-module-places/README.md),
   [plugins/places-react](plugins/places-react/README.md) for showing live data on
   the plans, and the [field reference](plugins/places-common/README.md#fields).

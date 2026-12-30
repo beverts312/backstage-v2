@@ -8,6 +8,7 @@ import {
   PLACES_PLUGIN_ID,
   placesPermissions,
 } from '@beverts312/backstage-plugin-places-common';
+import { LayoutStore } from './LayoutStore';
 import { CatalogRefresher } from './CatalogRefresher';
 import { readPlacesRepo } from './config';
 import { PlacementEditor } from './PlacementEditor';
@@ -15,7 +16,7 @@ import { createRouter } from './router';
 
 /**
  * Backend plugin to put anything in a place, with commits to the repo in
- * `places.catalogRepo`.
+ * `places.catalogRepo`, and to keep the layouts of places in its database.
  *
  * @public
  */
@@ -28,6 +29,7 @@ export const placesPlugin = createBackendPlugin({
         auth: coreServices.auth,
         catalog: catalogServiceRef,
         config: coreServices.rootConfig,
+        database: coreServices.database,
         httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
         logger: coreServices.logger,
@@ -35,7 +37,8 @@ export const placesPlugin = createBackendPlugin({
         permissionsRegistry: coreServices.permissionsRegistry,
       },
       async init(deps) {
-        const { config, httpRouter, logger, permissionsRegistry } = deps;
+        const { config, database, httpRouter, logger, permissionsRegistry } =
+          deps;
         const editor = new PlacementEditor({
           integrations: ScmIntegrations.fromConfig(config),
           logger,
@@ -46,6 +49,7 @@ export const placesPlugin = createBackendPlugin({
           await createRouter({
             ...deps,
             editor,
+            layouts: await LayoutStore.create(database),
             refresher: new CatalogRefresher(deps),
           }),
         );

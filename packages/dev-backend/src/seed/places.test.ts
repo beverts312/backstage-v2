@@ -5,6 +5,7 @@ import {
   OutdoorSpec,
   Point,
   RoomSpec,
+  applyLayout,
   getArea,
   getFloorElevations,
   getFloorViews,
@@ -13,6 +14,7 @@ import {
   isOutdoor,
   isPointInPolygon,
   isRoom,
+  parsePlaceLayout,
   roomToFloor,
 } from '@beverts312/backstage-plugin-places-common';
 import { FAKE_GOVEE } from '@beverts312/backstage-plugin-govee-node/testUtils';
@@ -27,6 +29,7 @@ import { FakeSensorProvider } from '@beverts312/backstage-plugin-sensors-node/te
 import { createHash } from 'crypto';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import { EXAMPLE_LAYOUTS } from './placesData';
 import { EXAMPLE_SENSORS } from './sensorsFixtures';
 
 function readExamples(file: string): Entity[] {
@@ -51,10 +54,24 @@ function specOf(entity: Entity) {
   if (!result?.success) {
     throw new Error(`${entity.metadata.name}: ${result?.errors.join('; ')}`);
   }
-  return result.data;
+  return applyLayout(result.data, EXAMPLE_LAYOUTS[entity.metadata.name]);
 }
 
 describe('places seed data', () => {
+  it('has valid layouts, only of places and things that are there', () => {
+    for (const [name, layout] of Object.entries(EXAMPLE_LAYOUTS)) {
+      const place = entities.find(({ metadata }) => metadata.name === name)!;
+      expect([name, parsePlaceLayout(place, layout)]).toEqual([
+        name,
+        expect.objectContaining({ success: true }),
+      ]);
+      const refs = specOf(place).contents.map(({ ref }) => ref);
+      expect(refs).toEqual(
+        expect.arrayContaining((layout.items ?? []).map(({ ref }) => ref)),
+      );
+    }
+  });
+
   const building = (name: string) =>
     specOf(
       entities.find(

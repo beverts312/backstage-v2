@@ -96,7 +96,7 @@ kind: Group
 metadata:
   name: places-admins
   title: Places admins
-  description: Listed under `places.admins`, so they may say in which place something is.
+  description: Listed under `places.admins`, so they may change where things are.
 spec:
   type: team
   children: []

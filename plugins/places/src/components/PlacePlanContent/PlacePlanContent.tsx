@@ -19,8 +19,16 @@ import {
 } from '@beverts312/backstage-plugin-places-common';
 import { ReactNode } from 'react';
 import useAsync from 'react-use/lib/useAsync';
-import { getBuildingContents, getBuildingOf, getRoomContents } from '../../api';
+import useAsyncRetry from 'react-use/lib/useAsyncRetry';
+import {
+  getBuildingContents,
+  getRoomContents,
+  getRoomWithBuilding,
+} from '../../api';
+import { placesApiRef } from '../../client';
 import { InvalidPlace } from '../InvalidPlace';
+import { LayoutError } from '../LayoutError';
+import { ImportLayouts } from './ImportLayouts';
 import { PlanExtensions, PlanWithList } from './PlanWithList';
 import { Switch } from './Switch';
 import { useAllowedLayers } from './useAllowedLayers';
@@ -76,18 +84,19 @@ function BuildingPlan(props: {
   const { entity, spec, extensions } = props;
   const catalogApi = useApi(catalogApiRef);
   const hrefOf = useEntityRefLink();
+  const placesApi = useApi(placesApiRef);
   const url = useUrlState();
   const title = entityPresentationSnapshot(entity).primaryTitle;
-  const state = useAsync(async () => {
+  const state = useAsyncRetry(async () => {
     const contents = await getBuildingContents(
-      catalogApi,
+      { catalogApi, placesApi },
       entity,
       spec,
       hrefOf,
     );
     // Once, as the 3D view is made again for another model.
     return { ...contents, views: getViews(contents, title) };
-  }, [catalogApi, entity, hrefOf]);
+  }, [catalogApi, placesApi, entity, hrefOf]);
   const choice = use3d(
     Boolean(state.value?.views.some(({ model }) => model !== undefined)),
   );
@@ -114,6 +123,8 @@ function BuildingPlan(props: {
         const rooms = view?.rooms ?? elsewhere.rooms;
         return (
           <Flex direction="column" gap="4">
+            <LayoutError error={contents.layoutError} />
+            <ImportLayouts layouts={contents.toImport} onDone={state.retry} />
             {misplaced.length > 0 && (
               <Alert
                 status="warning"
@@ -170,31 +181,38 @@ function RoomPlan(props: {
   const { entity, spec, extensions } = props;
   const catalogApi = useApi(catalogApiRef);
   const hrefOf = useEntityRefLink();
+  const placesApi = useApi(placesApiRef);
   const state = useAsync(async () => {
-    const [room, building] = await Promise.all([
-      getRoomContents(catalogApi, entity, spec, hrefOf),
-      // For its height and units. The plan works without them.
-      spec.type === 'room' && spec.outline
-        ? getBuildingOf(catalogApi, spec).catch(() => undefined)
-        : undefined,
-    ]);
+    // The building is for its height and units. The plan works without them.
+    const {
+      spec: measured,
+      building,
+      layoutError,
+    } = await getRoomWithBuilding({ catalogApi, placesApi }, entity, spec);
+    const room = await getRoomContents(catalogApi, entity, measured, hrefOf);
     return {
       room,
       model:
-        spec.type === 'room' ? getRoomModel(room, spec, building) : undefined,
+        measured.type === 'room'
+          ? getRoomModel(room, measured, building)
+          : undefined,
+      layoutError,
     };
-  }, [catalogApi, entity, hrefOf]);
+  }, [catalogApi, placesApi, entity, hrefOf]);
   const choice = use3d(state.value?.model !== undefined);
   return (
     <Loaded state={state}>
-      {({ room, model }) => (
-        <PlanWithList
-          label={room.title}
-          rooms={[room]}
-          model={model}
-          choice={choice}
-          {...extensions}
-        />
+      {({ room, model, layoutError }) => (
+        <Flex direction="column" gap="4">
+          <LayoutError error={layoutError} />
+          <PlanWithList
+            label={room.title}
+            rooms={[room]}
+            model={model}
+            choice={choice}
+            {...extensions}
+          />
+        </Flex>
       )}
     </Loaded>
   );

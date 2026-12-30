@@ -12,6 +12,24 @@ import { GetHealth200Response } from '../models/GetHealth200Response.model';
 export type GetHealth = {
   response: GetHealth200Response;
 };
+import { LayoutsQuery } from '../models/LayoutsQuery.model';
+import { SavedLayouts } from '../models/SavedLayouts.model';
+import { StoredLayouts } from '../models/StoredLayouts.model';
+
+/**
+ * @public
+ */
+export type GetLayouts = {
+  body: LayoutsQuery;
+  response: StoredLayouts | Error;
+};
+/**
+ * @public
+ */
+export type SaveLayouts = {
+  body: StoredLayouts;
+  response: SavedLayouts | Error;
+};
 import { Placement } from '../models/Placement.model';
 import { PlacementChange } from '../models/PlacementChange.model';
 
@@ -25,6 +43,10 @@ export type SetPlacement = {
 
 export type EndpointMap = {
   '#get|/health': GetHealth;
+
+  '#post|/layouts/query': GetLayouts;
+
+  '#put|/layouts': SaveLayouts;
 
   '#put|/placement': SetPlacement;
 };

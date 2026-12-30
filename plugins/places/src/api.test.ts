@@ -4,16 +4,23 @@ import {
   BuildingSpec,
   getPlaceSpec,
 } from '@beverts312/backstage-plugin-places-common';
-import { house, place, relate, resource } from './__testUtils__/house';
+import {
+  house,
+  layoutsOf,
+  place,
+  relate,
+  resource,
+  split,
+} from './__testUtils__/house';
 import { getBuildingContents } from './api';
 
-const load = (catalogApi: any, building: Entity) => {
+const load = (catalogApi: any, building: Entity, placesApi = layoutsOf()) => {
   const parsed = getPlaceSpec(building);
   if (!parsed?.success) {
     throw new Error('Invalid building');
   }
   return getBuildingContents(
-    catalogApi,
+    { catalogApi, placesApi },
     building,
     parsed.data as BuildingSpec,
     ref => `/${ref}`,
@@ -126,7 +133,7 @@ describe('getBuildingContents', () => {
     expect(await titles([], [{ ref: 'lamp' }])).toEqual([[], ['lamp']]);
   });
 
-  it('makes two requests for 50 rooms and 500 items', async () => {
+  it('makes three requests for 50 rooms and 500 items', async () => {
     const rooms = Array.from({ length: 50 }, (_, room) =>
       place(`room-${room}`, {
         type: 'room',
@@ -155,10 +162,73 @@ describe('getBuildingContents', () => {
       getEntitiesByRefs: request => catalog.getEntitiesByRefs(request),
     });
 
-    const { floors } = await load(catalogApi, entities[0]);
+    const placesApi = layoutsOf();
+    const { floors } = await load(catalogApi, entities[0], placesApi);
     expect(floors[0].rooms).toHaveLength(50);
     expect(floors[0].rooms.flatMap(room => room.items)).toHaveLength(500);
     expect(catalogApi.getEntities).toHaveBeenCalledTimes(1);
     expect(catalogApi.getEntitiesByRefs).toHaveBeenCalledTimes(1);
+    expect(placesApi.getLayouts).toHaveBeenCalledTimes(1);
+  });
+
+  it('is the same with the layouts in the backend', async () => {
+    const written = house();
+    const { toImport, ...before } = await load(
+      catalogApiMock({ entities: written }),
+      written[0],
+    );
+    const { entities, layouts } = split(written);
+    expect(toImport).toHaveLength(layouts.length);
+    expect(toImport).toEqual(
+      expect.arrayContaining(
+        layouts.map(layout => ({ ...layout, version: 0 })),
+      ),
+    );
+    expect(toImport.map(({ placeRef }) => placeRef)).toContain(
+      'place:default/house',
+    );
+    const after = await load(
+      catalogApiMock({ entities }),
+      entities[0],
+      layoutsOf(layouts),
+    );
+    expect(after).toEqual({ ...before, toImport: [] });
+  });
+
+  it('has a position for what is only there by its annotation', async () => {
+    const entities = house();
+    const position = { x: 3, y: 4 };
+    const { floors } = await load(
+      catalogApiMock({ entities }),
+      entities[0],
+      layoutsOf([
+        {
+          placeRef: 'place:default/office',
+          version: 1,
+          layout: { items: [{ ref: 'resource:default/printer', position }] },
+        },
+      ]),
+    );
+    const { items, outline } = floors[0].rooms[0];
+    expect(outline).toBeUndefined();
+    expect(items!.map(item => [item.title, item.position])).toEqual([
+      ['gone', undefined],
+      ['Lamp', undefined],
+      ['Printer', position],
+    ]);
+  });
+
+  it('has what the catalog has if the layouts cannot be loaded', async () => {
+    const { entities } = split(house());
+    const placesApi = layoutsOf();
+    placesApi.getLayouts.mockRejectedValue(new Error('No database'));
+    const { floors, layoutError, toImport } = await load(
+      catalogApiMock({ entities: entities }),
+      entities[0],
+      placesApi,
+    );
+    expect(layoutError?.message).toBe('No database');
+    expect(floors[0].rooms[0].items).toHaveLength(3);
+    expect(toImport).toEqual([]);
   });
 });

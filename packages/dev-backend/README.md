@@ -43,7 +43,8 @@ the backend restarts. It adds a two-floor house with eight rooms, and things in
 them, including lights on the fake Hue bridge and of the fake Govee account below, and
 thermostats of the fake Nest account, and the [fake sensors](#fake-sensors). It also adds
 a cabin that nobody has measured, and a workshop with a height for only one of its
-floors. A test
+floors. Location and size are in the database, from `src/seed/placesData.ts`. Only the
+workshop's are in the YAML, so `admin` can try the import on its floor plan. A test
 (`src/seed/places.test.ts`) checks that everything is where it can be.
 
 `examples/contacts.yaml` adds a few made-up contacts, whom only `admin` and `alice`

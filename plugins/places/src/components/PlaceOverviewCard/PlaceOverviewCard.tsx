@@ -23,8 +23,10 @@ import {
 } from '@beverts312/backstage-plugin-places-common';
 import { ReactNode } from 'react';
 import useAsync from 'react-use/lib/useAsync';
-import { getParts } from '../../api';
+import { getParts, getRoomWithBuilding, measure } from '../../api';
+import { placesApiRef } from '../../client';
 import { InvalidPlace } from '../InvalidPlace';
+import { LayoutError } from '../LayoutError';
 import { addressLines, formatArea, mapUrl } from './format';
 
 /** Label and value. Those without a value are left out. */
@@ -76,9 +78,10 @@ function LoadError(props: { error?: Error; title: string }) {
 function BuildingOverview(props: { entity: Entity; spec: BuildingSpec }) {
   const { entity, spec } = props;
   const catalogApi = useApi(catalogApiRef);
+  const placesApi = useApi(placesApiRef);
   const { value: parts, error } = useAsync(
-    () => getParts(catalogApi, stringifyEntityRef(entity)),
-    [catalogApi, entity],
+    () => getParts({ catalogApi, placesApi }, stringifyEntityRef(entity)),
+    [catalogApi, placesApi, entity],
   );
 
   const rooms = parts?.rooms;
@@ -89,9 +92,10 @@ function BuildingOverview(props: { entity: Entity; spec: BuildingSpec }) {
   const unmeasured = (rooms ?? []).length - outlines.length;
   const pending = error ? undefined : loading;
   let area: ReactNode = pending;
-  if (rooms) {
+  if (parts && rooms) {
+    const { units } = measure(entity, spec, parts.layouts);
     area = outlines.length
-      ? `${formatArea(outlines, spec.units)}${
+      ? `${formatArea(outlines, units)}${
           unmeasured
             ? ` (${unmeasured} of ${rooms.length} rooms not measured)`
             : ''
@@ -102,6 +106,7 @@ function BuildingOverview(props: { entity: Entity; spec: BuildingSpec }) {
   return (
     <>
       <LoadError error={error} title="Could not load the rooms" />
+      <LayoutError error={parts?.layouts.error} />
       <Rows
         rows={[
           [
@@ -140,20 +145,16 @@ function BuildingOverview(props: { entity: Entity; spec: BuildingSpec }) {
   );
 }
 
-function RoomOverview(props: { spec: RoomSpec | OutdoorSpec }) {
-  const { spec } = props;
+function RoomOverview(props: { entity: Entity; spec: RoomSpec | OutdoorSpec }) {
+  const { entity, spec } = props;
   const catalogApi = useApi(catalogApiRef);
-  const {
-    value: building,
-    error,
-    loading: isLoading,
-  } = useAsync(async () => {
-    const entity = await catalogApi.getEntityByRef(spec.parent);
-    const parsed = entity && getPlaceSpec(entity);
-    return parsed?.success && parsed.data.type === 'building'
-      ? parsed.data
-      : undefined;
-  }, [catalogApi, spec.parent]);
+  const placesApi = useApi(placesApiRef);
+  const { value, loading: isLoading } = useAsync(
+    () => getRoomWithBuilding({ catalogApi, placesApi }, entity, spec),
+    [catalogApi, placesApi, entity],
+  );
+  const building = value?.building;
+  const error = value?.buildingError;
 
   const floor = building?.floors.find(({ id }) => id === spec.floor);
   let floorTitle = floor?.title ?? spec.floor;
@@ -161,18 +162,17 @@ function RoomOverview(props: { spec: RoomSpec | OutdoorSpec }) {
     floorTitle = `${spec.floor} (not in the building)`;
   }
 
-  let area: ReactNode;
-  if (spec.outline) {
+  const outline = value?.spec.outline;
+  let area: ReactNode = isLoading ? loading : undefined;
+  if (outline && building) {
     // Its units are the building's.
-    area = building ? formatArea([spec.outline], building.units) : undefined;
-    if (isLoading) {
-      area = loading;
-    }
+    area = formatArea([outline], building.units);
   }
 
   return (
     <>
       <LoadError error={error} title="Could not load the building" />
+      <LayoutError error={value?.layoutError} />
       <Rows
         rows={[
           [
@@ -213,7 +213,7 @@ export function PlaceOverviewCard() {
   } else if (parsed.data.type === 'building') {
     body = <BuildingOverview entity={entity} spec={parsed.data} />;
   } else {
-    body = <RoomOverview spec={parsed.data} />;
+    body = <RoomOverview entity={entity} spec={parsed.data} />;
   }
   return (
     <Card>

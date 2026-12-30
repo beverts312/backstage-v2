@@ -18,7 +18,9 @@ import {
 import { Fragment } from 'react';
 import useAsync from 'react-use/lib/useAsync';
 import { EntityLocation, getLocations } from '../../api';
+import { placesApiRef } from '../../client';
 import { FloorPlan } from '../FloorPlan';
+import { LayoutError } from '../LayoutError';
 import { SetPlaceButton } from '../SetPlace';
 
 function Location(props: { location: EntityLocation; entityRef: string }) {
@@ -64,10 +66,11 @@ function Location(props: { location: EntityLocation; entityRef: string }) {
 export function LocatedInCard() {
   const { entity } = useEntity();
   const catalogApi = useApi(catalogApiRef);
+  const placesApi = useApi(placesApiRef);
   const hrefOf = useEntityRefLink();
   const { value: locations, error } = useAsync(
-    () => getLocations(catalogApi, entity, hrefOf),
-    [catalogApi, entity, hrefOf],
+    () => getLocations({ catalogApi, placesApi }, entity, hrefOf),
+    [catalogApi, placesApi, entity, hrefOf],
   );
   return (
     <Card>
@@ -98,6 +101,11 @@ export function LocatedInCard() {
           />
         )}
         <Flex direction="column" gap="6">
+          <LayoutError
+            error={
+              locations?.find(({ layoutError }) => layoutError)?.layoutError
+            }
+          />
           {locations?.map(location => (
             <Location
               key={location.ref}

@@ -352,7 +352,8 @@ nest:
   # Users and groups who may control Nest thermostats.
   admins: [group:default/admins]
 places:
-  # Users and groups who may say in which place something is.
+  # Users and groups who may say in which place something is, and change where
+  # places and things are and how big they are.
   admins: [group:default/admins]
   # Where that is changed, with commits to its main branch. Places are in the folder
   # `places`, which is one of `catalog.locations`.

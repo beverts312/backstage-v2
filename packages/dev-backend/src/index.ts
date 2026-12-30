@@ -25,6 +25,7 @@ import { rssFixturesPlugin } from './seed/rssFixtures';
 import { sensorsFixturesModule } from './seed/sensorsFixtures';
 import { glossarySeedModule } from './seed/seedGlossary';
 import { pagesSeedModule } from './seed/seedPages';
+import { placesSeedModule } from './seed/seedPlaces';
 import { securitySeedModule } from './seed/seedSecurity';
 import { storageFixturesServiceFactory } from './seed/storageFixtures';
 import { unifiFixturesPlugin } from './seed/unifiFixtures';
@@ -51,6 +52,7 @@ backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-places'),
 );
 backend.add(import('@beverts312/backstage-plugin-places-backend'));
+backend.add(placesSeedModule);
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-contacts'),
 );

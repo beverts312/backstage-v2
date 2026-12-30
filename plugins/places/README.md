@@ -112,11 +112,27 @@ choose the room of something on its page:
   **Located in** with the button **Set**.
 - Anything that is in a place has the button **Change** there. That also takes it out.
 
-The room is changed in the repo of your catalog, and shows after a few seconds. The position
-on the floor plan can only be set in the file.
+The room is changed in the repo of your catalog, and shows after a few seconds.
 
 Without the backend, turn the first card off with `entity-card:places/set-place: false`. If
 your permission policy allows what it doesn't know, the button would only give an error.
+
+## Importing measurements
+
+With [the backend](../places-backend/README.md#layouts), location and size are in its
+database rather than in YAML. There is no editor for them yet, so they start in YAML, as
+[below](#your-first-building).
+
+Those who have `places.layout.write` then see **Import** above the floor plan of the
+building. It copies the measurements of the building, its rooms and yards, and what is in
+them, for each place that has none in the database.
+
+After that, the YAML no longer changes them, and you can take these fields out of it:
+`units`, `outline`, `openings`, `height`, `elevation`, `position`, `size` and `rotation`,
+and the `floor` of what is in the building's own `contents`. Rooms and yards still need
+their `floor`.
+
+Without the backend, the YAML is all there is, and works as before.
 
 ## Your first building
 

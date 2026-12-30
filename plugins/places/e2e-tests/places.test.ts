@@ -344,20 +344,20 @@ test.describe('places', () => {
   });
 });
 
+/** The dev app has no sign-in, so this says who makes the requests. */
+const actAs = (page: Page, user: string) =>
+  page.route(/:7014\/api\//, route =>
+    route.continue({
+      headers: {
+        ...route.request().headers(),
+        authorization: `Bearer mock-user-token:{"sub":"user:default/${user}"}`,
+      },
+    }),
+  );
+
 test.describe('setting the place', () => {
   // In the fake Nest account, and in no place.
   const THERMOSTAT = '/catalog/default/resource/nest-thermostat-1e5f34887de0';
-
-  /** The dev app has no sign-in, so this says who makes the requests. */
-  const actAs = (page: Page, user: string) =>
-    page.route(/:7014\/api\//, route =>
-      route.continue({
-        headers: {
-          ...route.request().headers(),
-          authorization: `Bearer mock-user-token:{"sub":"user:default/${user}"}`,
-        },
-      }),
-    );
 
   test('an admin puts a thermostat in a room, and takes it out', async ({
     page,
@@ -399,4 +399,34 @@ test.describe('setting the place', () => {
       page.getByRole('button', { name: 'Change place' }),
     ).toBeHidden();
   });
+});
+
+test('an admin imports measurements from YAML', async ({ page, request }) => {
+  const room = 'place:default/example-workshop-floor';
+  const getStored = async () => {
+    const response = await request.post(
+      'http://localhost:7014/api/places/layouts/query',
+      {
+        data: { placeRefs: [room] },
+        headers: {
+          authorization: 'Bearer mock-user-token:{"sub":"user:default/admin"}',
+        },
+      },
+    );
+    return (await response.json()).layouts;
+  };
+  await page.addInitScript(() => localStorage.setItem('places.view', '2d'));
+  await actAs(page, 'admin');
+  await page.goto('/catalog/default/place/example-workshop/plan?floor=ground');
+  const link = plan(page, 'Example workshop, Ground floor').getByRole('link', {
+    name: 'Workshop floor',
+  });
+  await expect(link).toBeVisible();
+  // It is still there if the backend was running already.
+  if (!(await getStored()).length) {
+    await page.getByRole('button', { name: 'Import' }).click();
+    await expect.poll(getStored).toHaveLength(1);
+  }
+  await page.reload();
+  await expect(link).toBeVisible();
 });
