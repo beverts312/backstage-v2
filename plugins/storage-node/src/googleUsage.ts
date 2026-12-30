@@ -10,7 +10,7 @@ const SCOPE = 'https://www.googleapis.com/auth/monitoring.read';
 const WINDOW_MS = 48 * 60 * 60 * 1000;
 
 /** Older names of Standard, with the same price in the same location. */
-const STANDARD_CLASSES = ['REGIONAL', 'MULTI_REGIONAL'];
+export const STANDARD_CLASSES = ['REGIONAL', 'MULTI_REGIONAL'];
 
 interface TimeSeriesPage {
   timeSeries?: Array<{

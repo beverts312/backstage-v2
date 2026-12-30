@@ -5,6 +5,8 @@
  */
 export { mediaStoresServiceRef } from './serviceRef';
 export { createMediaStoresService } from './createMediaStoresService';
+export { readMediaStoreLocations } from './storeTargets';
+export type { MediaStoreLocation } from './storeTargets';
 export {
   createMediaEntityLocation,
   getMediaEntityPath,

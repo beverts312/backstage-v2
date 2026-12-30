@@ -29,6 +29,7 @@ import {
 import useAsyncRetry from 'react-use/esm/useAsyncRetry';
 import { mediaApiRef } from '../api';
 import { messageOf } from './EditAsset/useSave';
+import { StorageUsage } from './StorageUsage';
 
 const BUCKET = { kind: 'Resource', 'spec.type': 'bucket' };
 
@@ -273,7 +274,7 @@ function Filesystems({ fileSystems }: { fileSystems: MediaFilesystem[] }) {
   );
 }
 
-/** Where Backstage puts files of assets, and other buckets and file systems for media. */
+/** How much media there is where, where Backstage puts files of assets, and other buckets and file systems for media. */
 export function StorageTab() {
   const { value, error, loading, retry } = useMediaBuckets();
   return (
@@ -298,6 +299,7 @@ export function StorageTab() {
       )}
       {value && !error && (
         <Flex direction="column" gap="8">
+          <StorageUsage />
           <Buckets
             title="Default buckets"
             description="Where Backstage puts imported assets, and what workflows make."

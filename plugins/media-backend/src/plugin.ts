@@ -12,7 +12,9 @@ import { eventsServiceRef } from '@backstage/plugin-events-node';
 import {
   mediaStoresServiceRef,
   readMediaDefaults,
+  readMediaStoreLocations,
 } from '@beverts312/backstage-plugin-media-node';
+import { createStorageCostEstimator } from '@beverts312/backstage-plugin-storage-node';
 import {
   readTemporalConfig,
   temporalClientServiceRef,
@@ -136,7 +138,11 @@ export const mediaPlugin = createBackendPlugin({
           }),
         );
         httpRouter.use(
-          createStorageRouter({ defaults, httpAuth, logger, stores }),
+          createStorageRouter({
+            ...{ catalog, defaults, httpAuth, logger, permissions, stores },
+            configured: readMediaStoreLocations(config),
+            estimateCost: createStorageCostEstimator({ config }),
+          }),
         );
         if (runner) {
           // Temporal forgets a run some time after it ended, at the earliest after a day.

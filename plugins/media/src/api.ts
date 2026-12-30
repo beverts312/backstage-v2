@@ -17,6 +17,7 @@ import {
   MediaImportRequest,
   MediaImportResult,
   MediaStorageInfo,
+  MediaStorageUsage,
   MediaWorkflowInfo,
   MediaWorkflowList,
   MediaWorkflowRunList,
@@ -79,6 +80,8 @@ export interface MediaApi {
   ): Promise<MediaWorkflowRunList>;
   /** The buckets that Backstage puts files of assets in. */
   getStorageInfo(): Promise<MediaStorageInfo>;
+  /** How much the assets that the user may see have in each storage location. */
+  getStorageUsage(): Promise<MediaStorageUsage>;
 }
 
 /** @public */
@@ -191,6 +194,10 @@ export class MediaClient implements MediaApi {
 
   getStorageInfo() {
     return this.fetchJson<MediaStorageInfo>('storage');
+  }
+
+  getStorageUsage() {
+    return this.fetchJson<MediaStorageUsage>('storage/usage');
   }
 
   private fetchAsset<T>(

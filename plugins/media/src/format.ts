@@ -104,3 +104,19 @@ export function formatFocalLength(
     ? `${length} mm (${equivalent} mm equivalent)`
     : `${length} mm`;
 }
+
+/** In USD, such as `$1.50`. */
+export function formatCost(usd: number): string {
+  return usd > 0 && usd < 0.01
+    ? 'less than $0.01'
+    : usd.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+}
+
+/** A part of a whole, such as `12%` for 0.12. */
+export function formatShare(share: number): string {
+  if (share > 0 && share < 0.01) {
+    return '<1%';
+  }
+  // Not all of it, if there is something else.
+  return share < 1 && share > 0.99 ? '>99%' : `${Math.round(share * 100)}%`;
+}

@@ -5,11 +5,12 @@ import { getMediaAssetSpec } from '@beverts312/backstage-plugin-media-common';
 import { describeFile, nameFile } from '../format';
 import { Duplicates } from './Duplicates';
 import { TitledCard } from './Fields';
+import { StoreName, useStoreRefs } from './StoreName';
 import { useFileUrls, useMediaCookie } from './useMedia';
 
 /**
- * Entity page card with every file of a media asset, to download, and other assets with
- * the same original.
+ * Entity page card with every file of a media asset, to download, with links to where they
+ * are stored and to other assets with the same original.
  *
  * @public
  */
@@ -19,6 +20,7 @@ export function MediaFilesCard() {
   const files = spec?.success ? spec.data.files : [];
   const urls = useFileUrls(entity, files.length);
   const cookie = useMediaCookie();
+  const storeRefs = useStoreRefs(files.map(({ store }) => store));
   const checksum = files.find(({ role }) => role === 'original')?.sha256;
   if (!files.length) {
     return null;
@@ -49,7 +51,11 @@ export function MediaFilesCard() {
                   color="secondary"
                   style={{ overflowWrap: 'anywhere' }}
                 >
-                  {file.store}: {file.path}
+                  <StoreName
+                    store={file.store}
+                    entityRef={storeRefs.get(file.store)}
+                  />
+                  : {file.path}
                 </Text>
                 {file.sha256 && (
                   <Flex align="center" gap="1">

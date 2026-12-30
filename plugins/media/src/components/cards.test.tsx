@@ -69,9 +69,10 @@ const api: jest.Mocked<MediaApi> = {
   getWorkflowRuns: jest.fn(),
   getAssetWorkflowRuns: jest.fn(),
   getStorageInfo: jest.fn(),
+  getStorageUsage: jest.fn(),
 };
 
-const catalog = { queryEntities: jest.fn() };
+const catalog = { queryEntities: jest.fn(), getEntities: jest.fn() };
 
 const render = (Card: ComponentType, entity: Entity) =>
   renderInTestApp(
@@ -118,6 +119,7 @@ describe('cards', () => {
         ['video/mp4', 'audio/mpeg'].includes(type) ? 'maybe' : '',
       );
     cookie.mockReturnValue({ status: 'success', data: { expiresAt: '' } });
+    catalog.getEntities.mockResolvedValue({ items: [] });
     api.getFileUrls.mockImplementation(async (_entity, count) =>
       Array.from({ length: count }, (_, i) => ({
         url: `/files/${i}`,
@@ -339,6 +341,60 @@ describe('cards', () => {
     expect(screen.getByText('video/quicktime · 8.1 GB')).toBeInTheDocument();
     expect(screen.getByText('archive: film.mov')).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  describe('storage locations', () => {
+    const bucket = (name: string, store: string) => ({
+      apiVersion: 'backstage.io/v1alpha1',
+      kind: 'Resource',
+      metadata: { name, namespace: 'default' },
+      spec: { type: 'bucket', media: { store } },
+    });
+
+    it('links to a bucket or file system by its entity ref', async () => {
+      const store = 'resource:default/raw-footage';
+      await render(MediaFilesCard, asset('video', [{ ...original, store }]));
+      expect(
+        await screen.findByRole('link', { name: /raw-footage/ }),
+      ).toHaveAttribute('href', '/catalog/default/resource/raw-footage');
+      expect(catalog.getEntities).not.toHaveBeenCalled();
+    });
+
+    it('links to the bucket that has the name of the store', async () => {
+      catalog.getEntities.mockResolvedValue({
+        items: [bucket('acme-archive', 'archive')],
+      });
+      await render(MediaFilesCard, asset('video', [original, proxy]));
+      expect(
+        await screen.findByRole('link', { name: 'archive' }),
+      ).toHaveAttribute('href', '/catalog/default/resource/acme-archive');
+      // This one is only in the app config.
+      expect(screen.getByText('nas: film.mp4')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'nas' })).toBeNull();
+      expect(catalog.getEntities).toHaveBeenCalledWith(
+        expect.objectContaining({
+          filter: expect.objectContaining({
+            'spec.media.store': ['archive', 'nas'],
+          }),
+        }),
+      );
+    });
+
+    it.each([
+      [
+        'two buckets have the name',
+        async () => ({
+          items: [bucket('one', 'archive'), bucket('two', 'archive')],
+        }),
+      ],
+      ['the catalog is down', () => Promise.reject(new Error('Down'))],
+    ])('only shows the name if %s', async (_, answer) => {
+      catalog.getEntities.mockImplementation(answer);
+      await render(MediaFilesCard, asset('video', [original]));
+      await screen.findByRole('link', { name: /^Download/ });
+      expect(screen.getByText('archive: film.mov')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'archive' })).toBeNull();
+    });
   });
 
   describe('checksums', () => {

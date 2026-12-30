@@ -241,6 +241,56 @@ describe('a file system', () => {
   });
 });
 
+describe('/storage/usage', () => {
+  const clip: Entity = {
+    ...asset('clip'),
+    spec: {
+      ...{ type: 'video', owner: 'user:default/jane' },
+      files: [
+        {
+          ...{ role: 'original', store: RAW, path: 'clip.mp4' },
+          ...{ mimeType: 'video/mp4', size: 1024 ** 3 },
+        },
+      ],
+    },
+  };
+  const priced = bucket('raw', { region: 'us-central1' });
+
+  it('gives the size and cost of the files of assets', async () => {
+    const { agent } = await start({ entities: [clip, priced] });
+    const { status, body } = await agent.get('/api/media/storage/usage');
+    expect(status).toBe(200);
+    expect(body).toEqual({
+      hasCosts: true,
+      locations: [
+        {
+          ...{ id: 'google/acme-raw', name: 'raw', ref: RAW, type: 'gcs' },
+          ...{ files: 1, unsizedFiles: 0, bytes: 1024 ** 3 },
+          monthlyCost: 0.02,
+        },
+      ],
+    });
+  });
+
+  it('leaves out the cost for those who may not see it', async () => {
+    const { agent } = await start({
+      ...{ entities: [clip, priced], denied: 'storage.usage.read' },
+    });
+    const { body } = await agent.get('/api/media/storage/usage');
+    expect(body.hasCosts).toBe(false);
+    expect(body.locations[0].bytes).toBe(1024 ** 3);
+    expect(body.locations[0]).not.toHaveProperty('monthlyCost');
+  });
+
+  it('is only for those who are signed in', async () => {
+    const { agent } = await start();
+    const { status } = await agent
+      .get('/api/media/storage/usage')
+      .set('Authorization', mockCredentials.none.header?.() ?? '');
+    expect(status).toBe(401);
+  });
+});
+
 describe('/imports', () => {
   it('relates the asset to entities', async () => {
     const { send, read } = await start();

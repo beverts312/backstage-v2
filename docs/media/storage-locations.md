@@ -39,7 +39,8 @@ metadata:
 ```
 
 The tab also lists the [default buckets](#default-buckets), buckets with `spec.media` and mounted file
-systems, without the annotation. It doesn't list stores in the app config.
+systems, without the annotation. Stores in the app config are only in its overview of **Media files**, with
+how much the assets have in each location and about what that costs.
 
 ## A bucket in the catalog
 

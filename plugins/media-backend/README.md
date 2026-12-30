@@ -256,6 +256,13 @@ that isn't known, and after 30 days Backstage stops asking.
 `GET /api/media/storage` gives the entity refs in `media.defaults`, and those of the mounted
 file systems with whether they can be read, to everyone who is signed in.
 
+### Storage usage
+
+`GET /api/media/storage/usage` gives how many files the assets have in each storage location, and
+their size and estimated cost. It only counts the assets that the user may see. The sizes are those in
+`spec.files`, so it doesn't ask the buckets. Costs need the permission `storage.usage.read`, and go by
+the default storage class of the bucket and [`storage.prices`](../storage-node/README.md#configuration).
+
 ### From a browser
 
 `<video>`, `<audio>` and `<img>` can't send a token, so they use the user cookie. Get it

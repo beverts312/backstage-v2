@@ -19,6 +19,9 @@ const { objects, prefixes } = await bucket.list({ prefix: 'docs/' });
 `storage.getUsage(target)` gives the size of a bucket by storage class, from CloudWatch or
 Cloud Monitoring, and about what that costs a month.
 
+`createStorageCostEstimator({ config })` makes a function that says about what it costs a month to
+store some bytes, with the same prices.
+
 `storage.openFilesystem(getFilesystemMounts(entity))` opens a file system that is mounted to
 the backend, as a `MountedFolder`. It gives undefined for any that isn't in `storage.mounts`.
 While nothing is mounted there, everything it does fails, and never looks empty.

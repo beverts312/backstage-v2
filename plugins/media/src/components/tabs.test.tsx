@@ -26,7 +26,11 @@ const bucket = (
 });
 const related = { annotations: { 'media.beverts312.io/related': 'true' } };
 
-const api = { getStorageInfo: jest.fn(), getWorkflowRuns: jest.fn() };
+const api = {
+  getStorageInfo: jest.fn(),
+  getStorageUsage: jest.fn(),
+  getWorkflowRuns: jest.fn(),
+};
 
 const render = (Tab: ComponentType, entities: Entity[] = []) =>
   renderInTestApp(
@@ -48,7 +52,10 @@ const rowsOf = async (name: string) =>
     .slice(1)
     .map(row => row.textContent);
 
-beforeEach(() => jest.resetAllMocks());
+beforeEach(() => {
+  jest.resetAllMocks();
+  api.getStorageUsage.mockResolvedValue({ locations: [], hasCosts: true });
+});
 
 describe('StorageTab', () => {
   it('shows the default buckets, and others for media', async () => {
@@ -103,6 +110,80 @@ describe('StorageTab', () => {
       expect.stringMatching(/^films.*nas.*SMB.*\/films.*Mounted$/),
       expect.stringMatching(/^music.*nas.*SMB.*\/music.*Not available$/),
     ]);
+  });
+
+  describe('media files', () => {
+    const location = (name: string, bytes: number, more: object = {}) => ({
+      ...{ id: name, name, type: 'file', files: 1, unsizedFiles: 0, bytes },
+      ...more,
+    });
+    const show = async (locations: object[], hasCosts = true) => {
+      api.getStorageInfo.mockResolvedValue({});
+      api.getStorageUsage.mockResolvedValue({ locations, hasCosts });
+      await render(StorageTab);
+      return rowsOf('Media files');
+    };
+    const pie = () => screen.getByRole('img', { name: /^Share of each/ });
+
+    it('shows the size, share and cost of each location', async () => {
+      const raw = { type: 'gcs', ref: 'resource:default/raw' };
+      expect(
+        await show([
+          location('raw', 6e12, { ...raw, files: 1200, monthlyCost: 145.3 }),
+          location('far', 3e12, { type: 's3', files: 3, unsizedFiles: 2 }),
+          location('nas', 1e12),
+          location('new', 0, { type: 's3', unsizedFiles: 1 }),
+        ]),
+      ).toEqual([
+        'rawGoogle Cloud Storage1,2006.0 TB60%$145.30',
+        'farS333.0 TB30%No known price',
+        'nasFile system11.0 TB10%—',
+        'newS31Unknown—Unknown',
+      ]);
+      expect(pie()).toHaveAccessibleName(/raw 60%, far 30%, nas 10%$/);
+      expect(pie().querySelectorAll('path')).toHaveLength(3);
+      expect(screen.getByText('$145.30 a month')).toBeInTheDocument();
+      expect(
+        screen.getByText(/^Without 3 files whose.*leaves out 1 bucket /),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'raw' })).toHaveAttribute(
+        'href',
+        '/catalog/default/resource/raw',
+      );
+    });
+
+    it('puts the smallest of many together in the pie', async () => {
+      const rows = await show(
+        [30, 20, 15, 12, 10, 8, 5].map((size, i) => location(`n${i}`, size)),
+      );
+      expect(rows).toHaveLength(7);
+      expect(pie()).toHaveAccessibleName(/n4 10%, Other locations 13%$/);
+    });
+
+    it('is a full circle for one location, and has no costs without access', async () => {
+      expect(await show([location('nas', 5)], false)).toEqual([
+        'nasFile system15 B100%',
+      ]);
+      expect(pie().querySelector('circle')).toBeInTheDocument();
+      expect(screen.queryByText(/cost/i)).not.toBeInTheDocument();
+    });
+
+    it('has no pie if no size is known', async () => {
+      expect(await show([location('nas', 0, { unsizedFiles: 1 })])).toEqual([
+        'nasFile system1Unknown——',
+      ]);
+      expect(screen.queryByRole('img', { name: /^Share/ })).toBeNull();
+    });
+
+    it('leaves the rest of the page if it fails', async () => {
+      api.getStorageInfo.mockResolvedValue({});
+      api.getStorageUsage.mockRejectedValue(new Error('down'));
+      await render(StorageTab);
+      expect(await screen.findByRole('alert')).toHaveTextContent(/sizes.*down/);
+      expect(
+        screen.getByText(/^No default buckets are set/),
+      ).toBeInTheDocument();
+    });
   });
 
   it('says that there are none', async () => {

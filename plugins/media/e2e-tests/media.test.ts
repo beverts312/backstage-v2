@@ -145,6 +145,18 @@ test.describe('media', () => {
 
     await page.getByRole('tab', { name: 'Storage locations' }).click();
     await expect(page).toHaveURL(/\/media\/storage$/);
+    // Only buckets have a cost, if the size of a file in it is known.
+    const usage = page.getByRole('grid', { name: 'Media files' });
+    await expect(
+      usage.getByRole('row', { name: /storefront-media/ }),
+    ).toContainText('Unknown');
+    await expect(
+      usage.getByRole('row').filter({ hasText: /^example-media.*S3/ }),
+    ).toContainText('$0.01');
+    await expect(usage.getByRole('row', { name: /^nas/ })).toContainText('—');
+    await expect(
+      page.getByRole('img', { name: /^Share of each storage location/ }),
+    ).toBeVisible();
     const defaults = page.getByRole('grid', { name: 'Default buckets' });
     await expect(
       defaults.getByRole('row', { name: /storefront-media/ }),

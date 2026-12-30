@@ -54,6 +54,11 @@ them and choose **Relate to**.
 
 ### Storage locations
 
+First, it shows how much the files of the assets that you may see take up in each location, as a pie
+chart and a table. Other files there don't count, and a file that several assets have counts once. S3 and
+Google Cloud Storage buckets have an estimated cost per month, if there is a
+[price](../../docs/storage-browser.md#size-and-cost) for their region and storage class.
+
 Besides the default buckets, it lists the buckets in the catalog that are a
 [media store](../media-node/README.md#buckets-in-the-catalog) or have this annotation, if you may
 see them:
@@ -73,13 +78,13 @@ Each run has its asset, how it went and who started it. With the
 
 ## Cards on the asset's page
 
-| Extension                     | Shows                                                                                                                                              |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entity-card:media/player`    | A player for audio and video, with captions, or the image. Audio has its thumbnail as cover.                                                       |
-| `entity-card:media/files`     | Every file, with its role, format, size, store and SHA-256, to download. Links to other assets with the same original.                             |
-| `entity-card:media/details`   | When it was made, how long it is, and who can view, edit and manage it. Editors can change that.                                                   |
-| `entity-card:media/metadata`  | The camera, dimensions, exposure, color, tags, credits, location and so on, once the workflow for it has run. The location links to OpenStreetMap. |
-| `entity-card:media/workflows` | The [workflows](../media-backend/README.md#workflows) that you can run on the asset, and how the last run of each went.                            |
+| Extension                     | Shows                                                                                                                                                                            |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entity-card:media/player`    | A player for audio and video, with captions, or the image. Audio has its thumbnail as cover.                                                                                     |
+| `entity-card:media/files`     | Every file, with its role, format, size, store and SHA-256, to download. Links to the bucket or file system if it is in the catalog, and to other assets with the same original. |
+| `entity-card:media/details`   | When it was made, how long it is, and who can view, edit and manage it. Editors can change that.                                                                                 |
+| `entity-card:media/metadata`  | The camera, dimensions, exposure, color, tags, credits, location and so on, once the workflow for it has run. The location links to OpenStreetMap.                               |
+| `entity-card:media/workflows` | The [workflows](../media-backend/README.md#workflows) that you can run on the asset, and how the last run of each went.                                                          |
 
 The tab **Workflow history**, `entity-content:media/workflow-history`, has every run of a workflow on
 the asset, with how it went and who started it. Only editors see the runs, and others see a note.
