@@ -316,17 +316,25 @@ describe('/imports', () => {
     const { send, put, read } = await start({
       entities: [asset('beach-at-dawn')],
     });
-    await put('library', 'assets/beach-at-dawn-2/thumb.jpg');
+    await put('library', 'assets/sunset/thumb.jpg');
     const names = await Promise.all([send(), send()]);
-    expect(names.map(({ body }) => body.entityRef).sort()).toEqual([
-      'mediaasset:default/beach-at-dawn-3',
-      'mediaasset:default/beach-at-dawn-4',
+    const refs = names.map(({ body }) => body.entityRef);
+    const taken = /^mediaasset:default\/beach-at-dawn-[0-9a-f]{8}$/;
+    expect(refs).toEqual([
+      expect.stringMatching(taken),
+      expect.stringMatching(taken),
     ]);
+    expect(new Set(refs).size).toBe(2);
+    const sunset = await send({ details: { title: 'Sunset', tags: [] } });
+    expect(sunset.body.entityRef).toMatch(
+      /^mediaasset:default\/sunset-[0-9a-f]{8}$/,
+    );
     // Without a title, it is named after the file.
     const { body } = await send({ details: { tags: [] } });
-    expect(body.entityRef).toBe('mediaasset:default/beach-at-dawn-5');
-    const { metadata } = await read('assets/beach-at-dawn-5/asset.yaml');
-    expect(metadata).toEqual({ name: 'beach-at-dawn-5' });
+    expect(body.entityRef).toMatch(taken);
+    const name = body.entityRef.split('/')[1];
+    const { metadata } = await read(`assets/${name}/asset.yaml`);
+    expect(metadata).toEqual({ name });
   });
 
   it('only lets everyone view a file of a public bucket', async () => {
@@ -447,11 +455,11 @@ spec:
 
 describe('toEntityName', () => {
   it.each([
-    ['Beach at dawn!', 1, 'beach-at-dawn'],
-    ['Été', 2, 'ete-2'],
-    ['x'.repeat(80), 12, `${'x'.repeat(60)}-12`],
-  ])('makes a name of %j', (title, attempt, name) => {
-    expect(toEntityName(title, attempt)).toBe(name);
+    ['Beach at dawn!', undefined, 'beach-at-dawn'],
+    ['Été', '3f9a1c07', 'ete-3f9a1c07'],
+    ['x'.repeat(80), '3f9a1c07', `${'x'.repeat(54)}-3f9a1c07`],
+  ])('makes a name of %j', (title, suffix, name) => {
+    expect(toEntityName(title, suffix)).toBe(name);
   });
 
   it('has one for a title in another script', () => {

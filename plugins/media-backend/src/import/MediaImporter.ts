@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import { AuthService, LoggerService } from '@backstage/backend-plugin-api';
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import {
@@ -24,8 +25,8 @@ import { EntityBucket } from '../EntityBucket';
 import { guard } from '../guard';
 import { toEntityName } from './names';
 
-/** How many names to try, such as `beach`, `beach-2` and `beach-3`. */
-const ATTEMPTS = 50;
+/** How many names to try: `beach`, and then ones such as `beach-3f9a1c07`. */
+const ATTEMPTS = 5;
 
 const refOf = (name: string) =>
   stringifyEntityRef({ kind: MEDIA_ASSET_KIND, name });
@@ -84,7 +85,10 @@ export class MediaImporter {
     const wanted =
       title ?? path.slice(path.lastIndexOf('/') + 1).replace(/\.[^.]+$/, '');
     for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
-      const name = toEntityName(wanted, attempt);
+      const name = toEntityName(
+        wanted,
+        attempt > 1 ? randomBytes(4).toString('hex') : undefined,
+      );
       if (await this.isTaken(name, entities)) {
         continue;
       }
@@ -125,7 +129,9 @@ export class MediaImporter {
       }
       return { entityRef: refOf(name), source: entities.describe(name) };
     }
-    throw new ConflictError('There are many assets with this title. Change it');
+    throw new ConflictError(
+      'Could not find a free name for the asset. Try again',
+    );
   }
 
   private getEntities(): EntityBucket {
