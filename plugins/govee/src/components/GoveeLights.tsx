@@ -13,11 +13,14 @@ import {
   GoveeLightWithState,
   goveeStateControlPermission,
 } from '@beverts312/backstage-plugin-govee-common';
-import { LightLoadError } from '@beverts312/backstage-plugin-lights-react';
 import { CSSProperties, ReactNode, useMemo } from 'react';
 import { useGoveeLights } from '../useGoveeLights';
 import { GoveeControls } from './GoveeControls';
-import { GOVEE_TEXTS } from './texts';
+import {
+  DELAY_NOTE,
+  GoveeLoadError,
+  GoveeNotConfigured,
+} from './GoveeProblems';
 
 const GRID: CSSProperties = {
   display: 'grid',
@@ -30,13 +33,12 @@ const GRID: CSSProperties = {
 function Tile(props: {
   light: GoveeLightWithState;
   entityRef?: CompoundEntityRef;
-  headingLevel: 2 | 3;
 }) {
   const { light, entityRef } = props;
   return (
     <Card role="group" aria-label={light.name}>
       <CardHeader>
-        <Text as={`h${props.headingLevel}`} variant="body-medium" weight="bold">
+        <Text as="h2" variant="body-medium" weight="bold">
           {entityRef ? (
             <EntityRefLink entityRef={entityRef} title={light.name} hideIcon />
           ) : (
@@ -62,10 +64,8 @@ export function GoveeLights(props: {
   filter: string;
   /** Shown above the lights, if there are any. */
   search?: ReactNode;
-  /** Of the lights. */
-  headingLevel: 2 | 3;
 }) {
-  const { filter, search, headingLevel } = props;
+  const { filter, search } = props;
   const { list, error, entities } = useGoveeLights();
   const permission = usePermission({ permission: goveeStateControlPermission });
   const shown = useMemo(() => {
@@ -79,7 +79,7 @@ export function GoveeLights(props: {
 
   if (!list) {
     return error ? (
-      <LightLoadError error={error} texts={GOVEE_TEXTS} />
+      <GoveeLoadError error={error} />
     ) : (
       <div role="status" aria-label="Loading">
         <Skeleton height={160} />
@@ -87,18 +87,13 @@ export function GoveeLights(props: {
     );
   }
   if (!list.configured) {
-    return (
-      <Text color="secondary">
-        No Govee account is set up. Add its key as <code>govee.apiKey</code> in
-        the app config.
-      </Text>
-    );
+    return <GoveeNotConfigured />;
   }
 
   const hasLights = list.items.length > 0;
   return (
     <Flex direction="column" gap="6">
-      {error && <LightLoadError error={error} texts={GOVEE_TEXTS} />}
+      {error && <GoveeLoadError error={error} />}
       {!permission.loading && !permission.allowed && (
         <Text color="secondary">
           You can see the lights, but not control them.
@@ -112,7 +107,6 @@ export function GoveeLights(props: {
               key={light.deviceId}
               light={light}
               entityRef={entities.get(light.deviceId)}
-              headingLevel={headingLevel}
             />
           ))}
         </div>
@@ -126,8 +120,7 @@ export function GoveeLights(props: {
       )}
       {hasLights && (
         <Text variant="body-small" color="secondary">
-          Changes made elsewhere, such as in the Govee Home app, can take a
-          minute or more to show here.
+          {DELAY_NOTE}
         </Text>
       )}
     </Flex>

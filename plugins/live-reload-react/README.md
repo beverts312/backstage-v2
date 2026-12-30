@@ -17,3 +17,6 @@ It calls `reload` after each message on the channel that `concerns` accepts, and
 30 seconds while the page is visible. The latter is for apps without the signals
 plugin, and for messages that were missed. It doesn't call it at first, so do that
 yourself. Both functions must be stable.
+
+For a list where many things can change at once, set `coalesceMs`. `reload` is then
+called that long after a message, once for all messages that came meanwhile.

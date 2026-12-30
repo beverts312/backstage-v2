@@ -11,7 +11,7 @@ import {
   KASA_PLUGIN_ID,
   kasaStateReadPermission,
 } from '@beverts312/backstage-plugin-kasa-common';
-import { LightsSectionBlueprint } from '@beverts312/backstage-plugin-lights-react';
+import { DevicesBlueprint } from '@beverts312/backstage-plugin-lights-react';
 import { PlanLayerBlueprint } from '@beverts312/backstage-plugin-places-react';
 import { RiPlugLine } from '@remixicon/react';
 import { KasaClient, kasaApiRef } from './api';
@@ -40,11 +40,10 @@ export const kasaPage = PageBlueprint.make({
 });
 
 /** All devices on the page of the lights plugin, in apps that have it. */
-export const devicesSection = LightsSectionBlueprint.make({
+export const devices = DevicesBlueprint.make({
   params: {
-    title: 'Kasa',
-    loader: () =>
-      import('./components/KasaDevicesSection').then(m => m.KasaDevicesSection),
+    brand: 'Kasa',
+    loader: () => import('./useKasaListing').then(m => m.useKasaListing),
   },
 });
 
@@ -76,6 +75,6 @@ export const planLayer = PlanLayerBlueprint.make({
 export const kasaPlugin = createFrontendPlugin({
   pluginId: KASA_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [kasaApi, kasaPage, devicesSection, controlsCard, planLayer],
+  extensions: [kasaApi, kasaPage, devices, controlsCard, planLayer],
   routes: { root: rootRouteRef },
 });

@@ -5,7 +5,7 @@ describe('nestPlugin', () => {
     expect(nestPlugin.pluginId).toBe('nest');
     expect(() => nestPlugin.getExtension('api:nest')).not.toThrow();
     expect(() => nestPlugin.getExtension('page:nest')).not.toThrow();
-    expect(() => nestPlugin.getExtension('lights-section:nest')).not.toThrow();
+    expect(() => nestPlugin.getExtension('devices:nest')).not.toThrow();
     expect(nestPlugin.routes.root).toBeDefined();
     expect(() =>
       nestPlugin.getExtension('entity-card:nest/controls'),

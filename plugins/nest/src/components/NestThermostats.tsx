@@ -17,6 +17,7 @@ import {
 import { CSSProperties, ReactNode, useMemo } from 'react';
 import { useNestThermostats } from '../useNestThermostats';
 import { NestControls } from './NestControls';
+import { NestNotConfigured } from './NestNotConfigured';
 import { NEST_TEXTS } from './texts';
 
 const GRID: CSSProperties = {
@@ -30,14 +31,13 @@ const GRID: CSSProperties = {
 function Tile(props: {
   thermostat: NestThermostatWithState;
   entityRef?: CompoundEntityRef;
-  headingLevel: 2 | 3;
 }) {
-  const { thermostat, entityRef, headingLevel } = props;
+  const { thermostat, entityRef } = props;
   const { deviceId, name, room } = thermostat;
   return (
     <Card role="group" aria-label={name}>
       <CardHeader>
-        <Text as={`h${headingLevel}`} variant="body-medium" weight="bold">
+        <Text as="h2" variant="body-medium" weight="bold">
           {entityRef ? (
             <EntityRefLink entityRef={entityRef} title={name} hideIcon />
           ) : (
@@ -67,10 +67,8 @@ export function NestThermostats(props: {
   filter: string;
   /** Shown above the thermostats, if there are any. */
   search?: ReactNode;
-  /** Of the thermostats. */
-  headingLevel: 2 | 3;
 }) {
-  const { filter, search, headingLevel } = props;
+  const { filter, search } = props;
   const { list, error, entities } = useNestThermostats();
   const permission = usePermission({ permission: nestStateControlPermission });
   const shown = useMemo(() => {
@@ -94,12 +92,7 @@ export function NestThermostats(props: {
     );
   }
   if (!list.configured) {
-    return (
-      <Text color="secondary">
-        No Nest account is set up. Add it as <code>nest</code> in the app
-        config.
-      </Text>
-    );
+    return <NestNotConfigured />;
   }
 
   const hasThermostats = list.items.length > 0;
@@ -119,7 +112,6 @@ export function NestThermostats(props: {
               key={thermostat.deviceId}
               thermostat={thermostat}
               entityRef={entities.get(thermostat.deviceId)}
-              headingLevel={headingLevel}
             />
           ))}
         </div>

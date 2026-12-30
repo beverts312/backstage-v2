@@ -94,8 +94,8 @@ entities.
 
 Leaving it open does not use up Govee's daily limit: every page shares
 [what the backend knows](../govee-node/README.md#request-limits). With the
-[lights](../lights/README.md) plugin, the same lights are also a section
-(`lights-section:govee`) of its page. To leave this page out, or change its path
+[lights](../lights/README.md) plugin, the same lights are also on its page
+(`devices:govee`), `/devices`. To leave this page out, or change its path
 or title:
 
 ```yaml

@@ -2,7 +2,6 @@ import { CompoundEntityRef } from '@backstage/catalog-model';
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
 import { usePermission } from '@backstage/plugin-permission-react';
 import {
-  Alert,
   Card,
   CardBody,
   CardHeader,
@@ -14,11 +13,10 @@ import {
   HueResourceWithState,
   hueStateControlPermission,
 } from '@beverts312/backstage-plugin-hue-common';
-import { LightLoadError } from '@beverts312/backstage-plugin-lights-react';
 import { CSSProperties, ReactNode, useId, useMemo } from 'react';
 import { keyOf, useHueResources } from '../useHueResources';
 import { HueControls } from './HueControls';
-import { HUE_TEXTS } from './texts';
+import { hasHueProblems, HueProblems } from './HueProblems';
 import { HueSection, toSections } from './sections';
 
 const GRID: CSSProperties = {
@@ -33,12 +31,11 @@ function Tile(props: {
   resource: HueResourceWithState;
   label: string;
   title: ReactNode;
-  headingLevel: 3 | 4;
 }) {
   return (
     <Card role="group" aria-label={props.label}>
       <CardHeader>
-        <Text as={`h${props.headingLevel}`} variant="body-medium" weight="bold">
+        <Text as="h3" variant="body-medium" weight="bold">
           {props.title}
         </Text>
       </CardHeader>
@@ -56,11 +53,9 @@ function Tile(props: {
 function Section(props: {
   section: HueSection;
   entities: Map<string, CompoundEntityRef>;
-  headingLevel: 2 | 3;
 }) {
   const { title, room, items } = props.section;
   const id = useId();
-  const tileLevel = props.headingLevel === 2 ? 3 : 4;
   const linkTo = (resource: HueResourceWithState, text: string) => {
     const entityRef = props.entities.get(keyOf(resource));
     return entityRef ? (
@@ -72,7 +67,7 @@ function Section(props: {
   return (
     <section aria-labelledby={id}>
       <Flex direction="column" gap="3">
-        <Text as={`h${props.headingLevel}`} variant="title-x-small" id={id}>
+        <Text as="h2" variant="title-x-small" id={id}>
           {title}
         </Text>
         <div style={GRID}>
@@ -81,7 +76,6 @@ function Section(props: {
               resource={room}
               label={`All of ${title}`}
               title={linkTo(room, 'Whole room')}
-              headingLevel={tileLevel}
             />
           )}
           {items.map(item => (
@@ -90,7 +84,6 @@ function Section(props: {
               resource={item}
               label={item.name}
               title={linkTo(item, item.name)}
-              headingLevel={tileLevel}
             />
           ))}
         </div>
@@ -105,10 +98,8 @@ export function HueLights(props: {
   filter: string;
   /** Shown above the lights, if there are any. */
   search?: ReactNode;
-  /** Of the rooms. The lights are one below. */
-  headingLevel: 2 | 3;
 }) {
-  const { filter, search, headingLevel } = props;
+  const { filter, search } = props;
   const { list, error, entities } = useHueResources();
   const permission = usePermission({ permission: hueStateControlPermission });
   const sections = useMemo(
@@ -116,39 +107,27 @@ export function HueLights(props: {
     [list, filter],
   );
 
+  const problems = hasHueProblems({ list, error }) && (
+    <HueProblems list={list} error={error} />
+  );
   if (!list) {
-    return error ? (
-      <LightLoadError error={error} texts={HUE_TEXTS} />
-    ) : (
-      <div role="status" aria-label="Loading">
-        <Skeleton height={160} />
-      </div>
+    return (
+      problems || (
+        <div role="status" aria-label="Loading">
+          <Skeleton height={160} />
+        </div>
+      )
     );
   }
   if (!list.bridges.length) {
-    return (
-      <Text color="secondary">
-        No Hue bridge is set up. Add one under <code>hue.bridges</code> in the
-        app config.
-      </Text>
-    );
+    return <>{problems}</>;
   }
 
-  const offline = list.bridges.filter(b => b.connection !== 'connected');
+  const isOffline = list.bridges.some(b => b.connection !== 'connected');
   const hasLights = list.items.some(({ type }) => type === 'light');
   return (
     <Flex direction="column" gap="6">
-      {error && <LightLoadError error={error} texts={HUE_TEXTS} />}
-      {offline.map(({ name }) => (
-        <Alert
-          key={name}
-          status="warning"
-          icon
-          role="status"
-          title={`The Hue bridge '${name}' is offline`}
-          description="Its lights come back when it does."
-        />
-      ))}
+      {problems}
       {!permission.loading && !permission.allowed && (
         <Text color="secondary">
           You can see the lights, but not control them.
@@ -156,14 +135,9 @@ export function HueLights(props: {
       )}
       {hasLights && search}
       {sections.map(section => (
-        <Section
-          key={section.key}
-          section={section}
-          entities={entities}
-          headingLevel={headingLevel}
-        />
+        <Section key={section.key} section={section} entities={entities} />
       ))}
-      {!sections.length && (hasLights || !offline.length) && (
+      {!sections.length && (hasLights || !isOffline) && (
         <Text color="secondary" role="status">
           {hasLights
             ? 'Nothing has that in its name.'

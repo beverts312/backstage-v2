@@ -125,8 +125,8 @@ finds the names of devices and of outlets. There are filters for what is on, wha
 offline, and what has a weak Wi-Fi signal. An offline device is never in the first, as
 it isn't known whether it is on.
 
-With the [lights](../lights/README.md) plugin, the same devices are also a section
-(`lights-section:kasa`) of its page, `/devices`.
+With the [lights](../lights/README.md) plugin, the same devices are also on its page
+(`devices:kasa`), `/devices`.
 
 To leave the page out, add `page:kasa: false` to `app.extensions` in the app config.
 

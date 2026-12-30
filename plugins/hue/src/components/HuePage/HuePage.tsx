@@ -14,7 +14,6 @@ export function HuePage() {
     <Content>
       <HueLights
         filter={filter}
-        headingLevel={2}
         search={
           <SearchField
             aria-label="Filter by name"

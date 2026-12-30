@@ -71,7 +71,7 @@ yarn start
   [docs/media.md](docs/media.md) to set it up, [plugins/media](plugins/media/README.md),
   and the [field reference](plugins/media-common/README.md#fields).
 - **Devices** (`/devices`): the Philips Hue, Govee, Kasa and Nest devices on one
-  page, with one filter. See [plugins/lights](plugins/lights/README.md), and
+  page, to group by room, type or brand, and to filter. See [plugins/lights](plugins/lights/README.md), and
   [plugins/hue](plugins/hue/README.md) to set up Hue.
 - **Govee**: see and control Govee lights from Backstage, software
   templates and AI agents, through Govee's cloud. Add users or groups to

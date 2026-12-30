@@ -14,7 +14,6 @@ export function KasaPage() {
     <Content>
       <KasaDevices
         filter={filter}
-        headingLevel={2}
         search={
           <SearchField
             aria-label="Search by name"
