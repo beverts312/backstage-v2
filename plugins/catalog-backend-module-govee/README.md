@@ -50,7 +50,8 @@ spec:
 Renaming a light in the app changes the title, and never the entity ref.
 Entities don't say whether a light is on, so using lights does not change them.
 
-To put a light in a room of the [places](../places/README.md) plugin, list it in
+To put a light in a room of the [places](../places/README.md) plugin, choose the room
+[on the page of the light](../places/README.md#putting-a-device-in-a-room), or list it in
 the `contents` of the room. The annotation for that can't be used, as the
 entities are generated.
 

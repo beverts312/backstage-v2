@@ -118,6 +118,15 @@ choose the room of something on its page:
 
 The room is changed in the repo of your catalog, and shows after a few seconds.
 
+To have both cards at the top of the page, list them before any other cards:
+
+```yaml
+app:
+  extensions:
+    - entity-card:places/set-place
+    - entity-card:places/located-in
+```
+
 Without the backend, turn the first card off with `entity-card:places/set-place: false`. If
 your permission policy allows what it doesn't know, the button would only give an error.
 
