@@ -15,7 +15,7 @@ import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import {
   mediaAssetImportPermission,
   MediaImportInfo,
-  parseMediaAssetChange,
+  parseMediaImportFields,
 } from '@beverts312/backstage-plugin-media-common';
 import {
   isUsableKey,
@@ -112,6 +112,7 @@ export function createImportRouter(options: {
       details,
       relatedTo,
       sharing,
+      capturedAt,
     } = req.body ?? {};
     const event = await auditor.createEvent({
       eventId: 'asset-import',
@@ -128,7 +129,12 @@ export function createImportRouter(options: {
       if (!details || !sharing) {
         throw new InputError('Must have details and sharing');
       }
-      const parsed = parseMediaAssetChange({ details, relatedTo, sharing });
+      const parsed = parseMediaImportFields({
+        details,
+        relatedTo,
+        sharing,
+        capturedAt,
+      });
       if (!parsed.success) {
         throw new InputError(
           parsed.problems
@@ -143,6 +149,7 @@ export function createImportRouter(options: {
         details: parsed.data.details!,
         relatedTo: parsed.data.relatedTo,
         sharing: parsed.data.sharing!,
+        capturedAt: parsed.data.capturedAt,
       });
       await event.success({ meta: { asset: result.entityRef } });
       res.status(201).json(result);

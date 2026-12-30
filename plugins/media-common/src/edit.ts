@@ -30,6 +30,12 @@ export interface MediaAssetChange {
   sharing?: MediaAssetSharing;
 }
 
+/** What a new asset gets when a file is imported. @public */
+export interface MediaImportFields extends MediaAssetChange {
+  /** A date, or a date and time with an offset. */
+  capturedAt?: string;
+}
+
 /** An asset as its YAML has it, to change, and what the user may do. @public */
 export type MediaAssetEditInfo =
   | {
@@ -97,6 +103,22 @@ export interface MediaAssetChangeProblem {
   message: string;
 }
 
+function toResult<T>(
+  result: z.ZodSafeParseResult<T>,
+):
+  | { success: true; data: T }
+  | { success: false; problems: MediaAssetChangeProblem[] } {
+  return result.success
+    ? { success: true, data: result.data }
+    : {
+        success: false,
+        problems: result.error.issues.map(({ path, message }) => ({
+          path: path.join('.'),
+          message,
+        })),
+      };
+}
+
 /**
  * Validates a change. Entity refs become `kind:namespace/name` in lower case.
  *
@@ -109,16 +131,26 @@ export function parseMediaAssetChange(
 ):
   | { success: true; data: MediaAssetChange }
   | { success: false; problems: MediaAssetChangeProblem[] } {
-  const result = createChangeSchema(namespace).safeParse(input);
-  return result.success
-    ? { success: true, data: result.data }
-    : {
-        success: false,
-        problems: result.error.issues.map(({ path, message }) => ({
-          path: path.join('.'),
-          message,
-        })),
-      };
+  return toResult(createChangeSchema(namespace).safeParse(input));
+}
+
+/**
+ * Validates what a new asset gets when a file is imported, as {@link parseMediaAssetChange}
+ * does for a change.
+ *
+ * @public
+ */
+export function parseMediaImportFields(
+  input: unknown,
+):
+  | { success: true; data: MediaImportFields }
+  | { success: false; problems: MediaAssetChangeProblem[] } {
+  const { capturedAt } = createMediaAssetSchema(DEFAULT_NAMESPACE).shape;
+  return toResult(
+    createChangeSchema(DEFAULT_NAMESPACE)
+      .extend({ capturedAt })
+      .safeParse(input),
+  );
 }
 
 /**

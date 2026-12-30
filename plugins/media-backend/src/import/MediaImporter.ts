@@ -53,7 +53,14 @@ export class MediaImporter {
 
   /** The details and sharing have to be valid. */
   async import(request: MediaImportRequest): Promise<MediaImportResult> {
-    const { bucket, path, details, relatedTo = [], sharing } = request;
+    const {
+      bucket,
+      path,
+      details,
+      relatedTo = [],
+      sharing,
+      capturedAt,
+    } = request;
     const { logger } = this.options;
     const entities = this.getEntities();
     const format = getMediaFormat(path);
@@ -95,6 +102,7 @@ export class MediaImporter {
           owner: sharing.owner,
           ...(system && { system }),
           ...(relatedTo.length && { relatedTo: [...new Set(relatedTo)] }),
+          ...(capturedAt && { capturedAt }),
           files: [
             {
               role: 'original',

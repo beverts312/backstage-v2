@@ -1,4 +1,8 @@
-import { getMediaAssetAdmins, parseMediaAssetChange } from './edit';
+import {
+  getMediaAssetAdmins,
+  parseMediaAssetChange,
+  parseMediaImportFields,
+} from './edit';
 
 describe('parseMediaAssetChange', () => {
   it('cleans up texts, tags and refs', () => {
@@ -70,4 +74,18 @@ it('counts the owner as an admin, once', () => {
       access: { admins: [owner, 'group:default/studio'], editors: ['x'] },
     }),
   ).toEqual([owner, 'group:default/studio']);
+});
+
+describe('parseMediaImportFields', () => {
+  it('checks when it was made, which a change to an asset cannot have', () => {
+    const input = { capturedAt: '2026-07-04', relatedTo: ['Place:House'] };
+    expect(parseMediaImportFields(input)).toEqual({
+      success: true,
+      data: { capturedAt: '2026-07-04', relatedTo: ['place:default/house'] },
+    });
+    expect(parseMediaImportFields({ capturedAt: '4 July' })).toMatchObject({
+      problems: [{ path: 'capturedAt' }],
+    });
+    expect(parseMediaAssetChange(input).success).toBe(false);
+  });
 });

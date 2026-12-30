@@ -16,13 +16,18 @@ export type {
 } from './import';
 export * from './permissions';
 export * from './types';
-export { getMediaAssetAdmins, parseMediaAssetChange } from './edit';
+export {
+  getMediaAssetAdmins,
+  parseMediaAssetChange,
+  parseMediaImportFields,
+} from './edit';
 export type {
   MediaAssetChange,
   MediaAssetChangeProblem,
   MediaAssetDetails,
   MediaAssetEditInfo,
   MediaAssetSharing,
+  MediaImportFields,
 } from './edit';
 export type { MediaStorageInfo } from './storage';
 export { MEDIA_WORKFLOW_PROBLEM } from './workflows';

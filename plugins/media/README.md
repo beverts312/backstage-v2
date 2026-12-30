@@ -142,6 +142,38 @@ from the browser once the catalog has the asset, also if the dialog is closed. T
 the permission `media.asset.import`. The backend needs
 [`media.defaults.entityBucket`](../media-backend/README.md#importing-files).
 
+### From another plugin
+
+A plugin that puts media files in a bucket can offer to import them. `useMediaImportDialog` gives
+the dialog, or `undefined` if the app doesn't have this plugin or the user may not import files:
+
+```tsx
+import { useMediaImportDialog } from '@beverts312/backstage-plugin-media';
+
+const ImportDialog = useMediaImportDialog();
+// …
+{
+  ImportDialog && isOpen && (
+    <ImportDialog
+      entity={bucket} // the entity of the bucket
+      objects={[
+        {
+          key: 'doorbell/1405.mp4',
+          title: 'Front door',
+          capturedAt: '2026-12-29T14:05:00Z',
+          relatedTo: ['resource:default/front-door'],
+        },
+      ]}
+      onDone={imported => {}}
+      onClose={() => setIsOpen(false)}
+    />
+  );
+}
+```
+
+All but `key` is optional. The dialog shows what each file comes with, and what people choose to
+relate the assets to is added to its `relatedTo`.
+
 ## Development
 
 Run `yarn start` here and in [packages/dev-backend](../../packages/dev-backend/README.md),
