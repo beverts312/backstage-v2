@@ -13,8 +13,10 @@ plugins it is built from. The code is in
   Google Cloud Storage.
 - [Browsing buckets](storage-browser.md): who may browse and change the files of S3
   and Cloud Storage buckets, and how to set it up.
-- [Media assets](media.md): how to add audio, video and images whose files are in a bucket or
-  folder.
+- [Media assets](media/index.md): how to show audio, video and images whose files are in a bucket,
+  on a NAS or in a folder. With pages for [storage locations](media/storage-locations.md),
+  [workflows](media/workflows.md), [permissions](media/permissions.md) and
+  [troubleshooting](media/troubleshooting.md).
 
 The sections after those are the READMEs of the repo, one for each plugin and
 package. They are added when the docs are published, so they aren't there when

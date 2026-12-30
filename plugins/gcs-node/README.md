@@ -107,3 +107,26 @@ gcs:
 
 A bad config stops the backend from starting. The key is a secret: keep its file
 out of Git.
+
+### Permissions for a bucket
+
+To make an account that can only read one bucket, and a key for it:
+
+```sh
+project=acme-project
+bucket=acme-media
+account=backstage-media
+
+gcloud iam service-accounts create "$account" --project="$project"
+gcloud storage buckets add-iam-policy-binding "gs://$bucket" \
+  --member="serviceAccount:$account@$project.iam.gserviceaccount.com" \
+  --role=roles/storage.objectViewer
+
+# This is a secret: don't commit or share it.
+gcloud iam service-accounts keys create media-gcs.json \
+  --project="$project" --iam-account="$account@$project.iam.gserviceaccount.com"
+```
+
+If the second command says that the account doesn't exist, wait a minute and run it again. Put the
+key where the backend can read it, and name it in `gcs.credentials`. To write too, use
+`roles/storage.objectUser`. All buckets in `gcs.buckets` use the same account.

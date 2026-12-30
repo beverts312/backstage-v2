@@ -107,6 +107,35 @@ s3:
 
 A bad config stops the backend from starting.
 
+### Permissions for a bucket
+
+Give the key only what it needs, with a policy like this one to read a bucket. It is the same for
+Amazon S3 and Wasabi, also with `arn:aws`:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::acme-media"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::acme-media/*"
+    }
+  ]
+}
+```
+
+1. Make a user that has only this policy, and an access key for it.
+2. Put the key in the environment of the backend, and name the variables in `credentials` of the
+   bucket, as [below](#buckets-in-different-stores).
+
+To write too, add `s3:PutObject`, `s3:DeleteObject` and `s3:AbortMultipartUpload` on the objects.
+
 ### Buckets in different stores
 
 This uses AWS and Wasabi at the same time:

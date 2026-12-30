@@ -1,0 +1,97 @@
+# Permissions
+
+There are two kinds of access. This page is about **what people can do** in Backstage. What Backstage
+itself can read is under [Authentication](storage-locations.md#authentication).
+
+The rules here are those of
+[permission-backend-module-app-policy](../../plugins/permission-backend-module-app-policy/README.md#rules).
+**Without a permission policy, `spec.access` does nothing**, and everyone who is signed in can see every
+asset.
+
+## Who can do what with an asset
+
+Each row can also do what is in the rows above it:
+
+| Who                                                | Can                                                 |
+| -------------------------------------------------- | --------------------------------------------------- |
+| Everyone who can sign in                           | View it, unless it has `spec.access.readers`        |
+| `spec.access.readers`                              | View it                                             |
+| `spec.access.editors`                              | Change its title, tags and so on, and run workflows |
+| The owner, `spec.access.admins` and `media.admins` | Change its owner and who has access                 |
+
+**Whoever can view an asset can also download all of its files**, also the original.
+
+Set it when you import or edit an asset, or in its YAML:
+
+```yaml
+spec:
+  owner: group:default/studio
+  access:
+    readers: [group:default/family]
+    editors: [user:default/jane]
+```
+
+- Without `readers`, everyone can view it. An empty list is an error, so leave out what you don't need.
+- An asset of a file in a public bucket can't have `readers`, as people can read the file anyway.
+
+[media-common](../../plugins/media-common/README.md#access) has the details.
+
+## Who can import
+
+Importing takes the permissions `media.asset.import` and `storage.object.read`. In effect, that is
+everyone in `global.storage.admin`:
+
+```yaml
+global:
+  storage:
+    admin: [group:default/admins]
+```
+
+Nobody is by default. **Storage admins can read, change and delete the files of every bucket in the
+catalog**, so keep the list short; see [Who may](../storage-browser.md#who-may).
+
+Being in `media.admins` isn't enough to import.
+
+## Admins of all media
+
+Users and groups in `media.admins` can view and manage every asset, whatever its `spec.access` says:
+
+```yaml
+media:
+  admins: [group:default/admins]
+```
+
+## Who can run workflows
+
+Editors of the asset. [`allow`](workflows.md#limit-them-or-turn-one-off) can limit a workflow to some of
+them. Links from a run to Temporal are for those in `temporal.readers` and `temporal.admins`.
+
+## Permission names
+
+For your own policy:
+
+| Permission                  | For                                            |
+| --------------------------- | ---------------------------------------------- |
+| `catalog.entity.read`       | Viewing an asset and its files                 |
+| `media.asset.update`        | Changing its details, and running workflows    |
+| `media.asset.access.update` | Changing its owner and access                  |
+| `catalog.entity.delete`     | Removing it from the catalog                   |
+| `media.asset.import`        | Importing, together with the next one          |
+| `storage.object.read`       | Browsing the files of buckets and file systems |
+
+[catalog-backend-module-media](../../plugins/catalog-backend-module-media/README.md#permissions) has an
+example policy, and what else it has to deny.
+
+## What this doesn't protect
+
+- **Links to files:** the link to a file in a bucket works for an hour, for anyone who has it, also after
+  they lose access to the asset. [`media.signedUrls.ttl`](../../plugins/media-backend/README.md#configuration)
+  changes how long.
+- **The YAML:** whoever can read the catalog repo or the default entity bucket sees restricted assets
+  there.
+- **Related entities:** everyone who can view an asset sees the refs of what it is related to, such as
+  `user:contacts/jane-example`, also if they can't see that contact.
+- **The default entity bucket:** whoever can write to it can add assets with any file, and decide who sees
+  them.
+- **The entities of buckets:** whoever can change `aws/` and `google/` in the catalog repo decides which
+  buckets are media stores, and Backstage can often open all of them.

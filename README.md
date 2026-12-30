@@ -68,7 +68,7 @@ yarn start
   thumbnail, and play them on their pages. Each asset can say who may see it. Assets are
   YAML in the catalog, and can be edited on their pages. Storage admins can import files
   from the pages of buckets. See
-  [docs/media.md](docs/media.md) to set it up, [plugins/media](plugins/media/README.md),
+  [docs/media](docs/media/index.md) to set it up, [plugins/media](plugins/media/README.md),
   and the [field reference](plugins/media-common/README.md#fields).
 - **Devices** (`/devices`): the Philips Hue, Govee, Kasa and Nest devices on one
   page, to group by room, type or brand, and to filter. See [plugins/lights](plugins/lights/README.md), and

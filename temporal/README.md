@@ -150,7 +150,7 @@ give them access to an asset.
 
 ## Media worker
 
-Makes proxies and thumbnails of [media assets](../docs/media.md#workflows) with ffmpeg, and
+Makes proxies and thumbnails of [media assets](../docs/media/workflows.md) with ffmpeg, and
 reads their metadata with exiftool. It has no keys of buckets: it reads and writes files
 through Backstage, and only those of an asset while a workflow is running for it.
 

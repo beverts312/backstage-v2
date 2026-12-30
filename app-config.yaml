@@ -333,18 +333,20 @@ media:
   # itself says. To import entities or dry-run templates takes this and access to
   # contacts, as those can read any file in the catalog repo.
   admins: [group:default/admins]
-  # A bucket there with `spec.media` is a store for media files; see docs/media.md.
+  # A bucket there with `spec.media` is a store for media files; see
+  # docs/media/storage-locations.md.
   # Whoever can change these folders decides which buckets Backstage opens.
   buckets:
     locations:
       - https://github.com/beverts312/catalog/tree/main/aws/
       - https://github.com/beverts312/catalog/tree/main/google/
   # To import files from the object browser of a bucket, name a bucket in the catalog for
-  # their YAML. Whoever can write to it can add assets; see docs/media.md.
+  # their YAML. Whoever can write to it can add assets; see
+  # docs/media/storage-locations.md.
   # defaults:
   #   entityBucket: acme-media
   # Temporal workflows that editors can run on assets. Without this, there are proxy,
-  # thumbnail and metadata; see "Workflows" in docs/media.md for limits and your own.
+  # thumbnail and metadata; see docs/media/workflows.md for limits and your own.
   # workflows:
   #   proxy:
   #     allow: [group:default/admins]

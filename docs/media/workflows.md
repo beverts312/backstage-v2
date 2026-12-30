@@ -1,0 +1,92 @@
+# Workflows
+
+A workflow makes something from the files of an asset, such as a smaller copy that browsers can play.
+Workflows run in [Temporal](../../temporal/README.md), and only when someone starts them.
+
+| Workflow           | ID          | For                     | Does                                                                                                   |
+| ------------------ | ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| Generate proxy     | `proxy`     | Images and video        | Makes `proxy.jpg` (at most 2048 pixels) or `proxy.mp4` (H.264, at most 1280 pixels)                    |
+| Generate thumbnail | `thumbnail` | Images and video        | Makes `thumbnail.jpg` (at most 640 pixels)                                                             |
+| Extract metadata   | `metadata`  | Images, video and audio | Adds the size, length, codec, camera, location and so on to the YAML, for the page and to search by it |
+
+> **Extract metadata adds where a photo or video was taken**, if the file says so. Everyone who can see the
+> asset sees that. The copies don't have it, but the original does.
+
+HEIC and AVIF work. Of DNG there is only metadata, and SVG has no workflows.
+
+## Run them
+
+[Editors of an asset](permissions.md#who-can-do-what-with-an-asset) can start one:
+
+- **On its page**, in the card **Workflows**.
+- **For several assets at once:** tick them at `/media`, and choose **Run workflow**. Each asset gets a
+  run of its own.
+- **When you [import files](index.md#import-files)**. They start once the catalog has the new asset.
+
+The files go to `assets/<name>/` in the [default buckets](storage-locations.md#default-buckets) for
+proxies and thumbnails, and into the YAML of the asset. To run one again replaces only what it made
+before. An asset has at most one run of each workflow at a time.
+
+The asset has to be in the namespace `default`, and its YAML where Backstage can change it: the
+default entity bucket, or the catalog repo.
+
+## See how they went
+
+| Where                                     | Shows                                                                       |
+| ----------------------------------------- | --------------------------------------------------------------------------- |
+| The card **Workflows** on the asset       | The last run of each workflow                                               |
+| The tab **Workflow history** on the asset | Every run on it                                                             |
+| The tab **Workflow runs** of `/media`     | The latest runs for all assets that you may edit, also those others started |
+
+Backstage saves how each run ended, so the history stays when Temporal forgets a run. If an asset is
+deleted and a new one gets its name, the new one also shows the old runs.
+
+## Set them up
+
+1. Set up [Temporal](../../temporal/README.md) and its
+   [media worker](../../temporal/README.md#media-worker). The worker needs no access to your buckets,
+   as it reads and writes files through Backstage.
+2. Set the [default buckets](storage-locations.md#default-buckets).
+3. Files over 100 MB, such as proxies of long videos, need a higher limit. This is also the limit for
+   uploads in the storage browser:
+
+   ```yaml
+   storage:
+     maxUploadBytes: 5000000000 # 5 GB
+   ```
+
+The three workflows above are then there, without any other settings.
+
+## Limit them, or turn one off
+
+In `media.workflows`, by ID:
+
+```yaml
+media:
+  workflows:
+    proxy:
+      allow: [group:default/admins] # users and groups
+    thumbnail:
+      enabled: false
+```
+
+`allow` only takes away: someone in it still has to be an editor of the asset.
+
+## Add your own
+
+Add another ID, with the workflow and task queue of your own Temporal worker:
+
+```yaml
+media:
+  workflows:
+    transcribe:
+      title: Transcribe
+      description: Writes down what is said.
+      workflowType: transcribeWorkflow
+      taskQueue: my-queue
+      filter: # which assets it is for
+        spec.type: { $in: [video, audio] }
+```
+
+media-backend has [all settings](../../plugins/media-backend/README.md#workflows), and
+[what your worker gets and can send back](../../plugins/media-backend/README.md#your-own-workers).

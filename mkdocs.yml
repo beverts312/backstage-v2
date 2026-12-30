@@ -12,4 +12,9 @@ nav:
   - TechDocs: techdocs.md
   - Entities from a bucket: bucket-catalog.md
   - Browsing buckets: storage-browser.md
-  - Media assets: media.md
+  - Media:
+      - Overview and setup: media/index.md
+      - Storage locations: media/storage-locations.md
+      - Workflows: media/workflows.md
+      - Permissions: media/permissions.md
+      - Troubleshooting: media/troubleshooting.md

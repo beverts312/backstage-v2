@@ -14,7 +14,7 @@ look the same as a `catalog-info.yaml`. The settings are in
 [app-config.gcs-catalog.yaml](../app-config.gcs-catalog.yaml).
 
 This is only for YAML files. Backstage never looks for audio, video or images in a bucket.
-To make an asset of one, see [Media assets](media.md#import-a-file-from-a-bucket), which also
+To make an asset of one, see [Media assets](media/index.md#import-files), which also
 has a bucket of its own for YAML.
 
 ## Setting up Google Cloud

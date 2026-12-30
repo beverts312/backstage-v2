@@ -68,7 +68,7 @@ media:
       root: /media/nas # an absolute path
 ```
 
-[Media assets](../../docs/media.md#1-give-access-to-the-files) has the permissions that a
+[Storage locations](../../docs/media/storage-locations.md#authentication) has the permissions that a
 bucket needs. Region, endpoint, keys and `prefix` of a bucket are in
 [`s3.buckets`](../s3-node/README.md#configuration) or
 [`gcs.buckets`](../gcs-node/README.md#configuration). `maxBytes` and

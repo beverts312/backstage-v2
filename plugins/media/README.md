@@ -17,7 +17,7 @@ It needs [media-backend](../media-backend/README.md), which serves the files. Fo
 in buckets, also add the bucket's host to the
 [content security policy](../media-backend/README.md#content-security-policy), or they don't load.
 
-[Media assets](../../docs/media.md) goes through all of it for one deployment, from a bucket
+[Media assets](../../docs/media/index.md) goes through all of it for one deployment, from a bucket
 or folder to an asset that plays, with the permissions that a bucket needs.
 
 ## Browse

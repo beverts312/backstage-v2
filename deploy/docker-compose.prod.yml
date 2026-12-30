@@ -33,7 +33,7 @@ services:
     volumes:
       - ./local:/app/local:ro
       # Media files on this machine, for a store with the root /media. Without
-      # MEDIA_FOLDER it is an empty folder that nothing uses. See docs/media.md.
+      # MEDIA_FOLDER it is an empty folder that nothing uses. See docs/media/storage-locations.md.
       - ${MEDIA_FOLDER:-./local/no-media}:/media
     command: node packages/backend --config app-config.yaml --config app-config.production.yaml ${BACKSTAGE_EXTRA_ARGS:-}
     environment:
