@@ -79,10 +79,13 @@ of `ring.readers` and `ring.admins` get a `RingSignal`, which has the type and t
 
 ## Exports
 
+They go to buckets, or to file systems in [`storage.mounts`](../storage-node/README.md#configuration).
+
 `POST /exports` only stores what to copy, in the table `ring_exports`, and the backend does it then:
 
 - **A file is only in the bucket once all of it is there**, and only if there is none with its name.
-  Its metadata says which event it is of, so after a crash, a file that was finished is used.
+  Its metadata says which event it is of, so after a crash, a file that was finished is used. A file system
+  has no metadata, so there the database says which file is being written.
 - After each file, how far it is is stored. A restart goes on with the next one.
 - Several backends can share the work. One that is gone for a minute loses what it was copying to another.
 - A recording that isn't ready, or a bucket that can't be reached, is tried again, 10 seconds later at first and

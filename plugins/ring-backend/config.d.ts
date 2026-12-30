@@ -14,18 +14,17 @@ export interface Config {
     admins?: string[];
 
     /**
-     * How recordings are copied to buckets.
+     * What the export of recordings starts with. People can choose something else.
      */
     export?: {
       /**
-       * The entity ref of the bucket that is chosen at first, such as
-       * `resource:default/recordings`. People can choose any other that is in the
-       * catalog.
+       * The entity ref of a bucket on S3 or Cloud Storage, or of a file system in
+       * `storage.mounts`, such as `resource:default/recordings`.
        */
       bucket?: string;
       /**
-       * The folder in the bucket that is filled in at first, such as `home/cameras`, or `/`
-       * for the top of the bucket. Each device gets a folder in it. Defaults to `ring`.
+       * The folder in it, such as `home/cameras`, or `/` for the top. For a file system,
+       * that is without the path where it is mounted. Each device gets a folder in it. Defaults to `ring`.
        */
       folder?: string;
     };

@@ -20,13 +20,17 @@ import { RingService } from '@beverts312/backstage-plugin-ring-node';
 import { getCloudResourceSpec } from '@beverts312/backstage-plugin-cloud-resources-common';
 import {
   getBucketLocation,
+  getFilesystemMounts,
   isUsableKey,
 } from '@beverts312/backstage-plugin-storage-common';
+import { StorageService } from '@beverts312/backstage-plugin-storage-node';
+import { ExportTarget, openDestination } from './destination';
 import {
-  StorageBucketTarget,
-  StorageService,
-} from '@beverts312/backstage-plugin-storage-node';
-import { ExportStore, NewExport, StoredExport } from './ExportStore';
+  ExportedFile,
+  ExportStore,
+  NewExport,
+  StoredExport,
+} from './ExportStore';
 import { toFolderName } from './names';
 import { RingExporter } from './RingExporter';
 
@@ -36,6 +40,8 @@ type UserCredentials = BackstageCredentials<BackstageUserPrincipal>;
 const LATEST = 100;
 const withoutSlashes = (folder: string) => folder.replace(/^\/+|\/+$/g, '');
 const MAX_LENGTH_MS = 24 * 3600_000;
+
+const isWritten = ({ isPending }: ExportedFile) => !isPending;
 
 /** Without what is only for the backend. */
 export const toPublicExport = (item: StoredExport): RingExport => ({
@@ -48,7 +54,7 @@ export const toPublicExport = (item: StoredExport): RingExport => ({
   bucketRef: item.bucketRef,
   status: item.status,
   ...(item.error && { error: item.error }),
-  files: item.files.map(({ key, size, isPartial }, i) => ({
+  files: item.files.filter(isWritten).map(({ key, size, isPartial }, i) => ({
     key,
     size,
     isPartial,
@@ -92,14 +98,20 @@ export class ExportController {
     }
   }
 
-  /** Those in the catalog that the user can see. */
+  /** Those in the catalog that the user can see, and the file systems that Backstage mounts. */
   async listBuckets(credentials: UserCredentials): Promise<RingBucketList> {
     const { items } = await this.options.catalog.getEntities(
-      { filter: { kind: 'Resource', 'spec.type': 'bucket' } },
+      {
+        filter: { kind: 'Resource', 'spec.type': ['bucket', 'filesystem'] },
+      },
       { credentials },
     );
     const buckets = items
-      .filter(entity => getBucketLocation(entity))
+      .filter(
+        entity =>
+          getBucketLocation(entity) ||
+          this.options.storage.openFilesystem(getFilesystemMounts(entity)),
+      )
       .map(entity => ({
         ref: stringifyEntityRef(entity),
         title: entity.metadata.title ?? entity.metadata.name,
@@ -202,9 +214,9 @@ export class ExportController {
     }
     if (item.status === 'done') {
       try {
-        const bucket = await storage.connect(item.target);
+        const destination = await openDestination(storage, item.target);
         const files = await Promise.all(
-          item.files.map(({ key }) => bucket.head(key)),
+          item.files.map(({ key }) => destination.head(key)),
         );
         if (files.every(Boolean)) {
           return false;
@@ -220,8 +232,8 @@ export class ExportController {
   private async findBucket(
     ref: string,
     credentials: UserCredentials,
-  ): Promise<StorageBucketTarget> {
-    const { catalog } = this.options;
+  ): Promise<ExportTarget> {
+    const { catalog, storage } = this.options;
     let entity: Entity | undefined;
     try {
       entity = await catalog.getEntityByRef(
@@ -234,10 +246,14 @@ export class ExportController {
       }
       throw error;
     }
+    const mounts = entity ? getFilesystemMounts(entity) : [];
+    if (storage.openFilesystem(mounts)) {
+      return { filesystem: mounts };
+    }
     const location = entity && getBucketLocation(entity);
     if (!location) {
       throw new NotFoundError(
-        'There is no S3 or Cloud Storage bucket with this name in the catalog',
+        'The catalog has no S3 or Cloud Storage bucket, or file system that Backstage mounts, with this name',
       );
     }
     const { vendor, bucket, region, accountRef } = location;

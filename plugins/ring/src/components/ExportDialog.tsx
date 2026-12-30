@@ -52,7 +52,7 @@ function Result({ result }: { result: RingExportResult }) {
           icon
           role="status"
           title={`${recordings(old.length)} had been exported before`}
-          description="These aren't copied again, also not to another bucket or folder."
+          description="These aren't copied again, also not to another place."
         />
       )}
       {old.map(item => (
@@ -67,7 +67,7 @@ function Result({ result }: { result: RingExportResult }) {
   );
 }
 
-/** Waits until the recordings are in the bucket, or can't be, and gives those that are. */
+/** Waits until the recordings are exported, or can't be, and gives those that are. */
 function WaitForExports(props: {
   result: RingExportResult;
   events: RingHistoryEvent[];
@@ -185,7 +185,10 @@ export function ExportDialog(props: {
     );
   } else if (buckets.error) {
     body = (
-      <RingError error={buckets.error} title="Could not get the buckets" />
+      <RingError
+        error={buckets.error}
+        title="Could not get where to export to"
+      />
     );
   } else if (!buckets.value) {
     body = (
@@ -199,21 +202,21 @@ export function ExportDialog(props: {
         status="info"
         icon
         role="status"
-        title="There is no bucket to export to"
-        description="It has to be an S3 or Cloud Storage bucket in the catalog."
+        title="There is nowhere to export to"
+        description="It has to be an S3 or Cloud Storage bucket in the catalog, or a file system that Backstage mounts."
       />
     );
   } else {
     body = (
       <Flex direction="column" gap="4">
         <Select
-          label="Bucket"
-          placeholder="Choose a bucket"
+          label="Bucket or file system"
+          placeholder="Choose one"
           options={items.map(({ ref, title }) => ({ id: ref, label: title }))}
           value={bucket ? bucketRef : null}
           onChange={key => setChosen(String(key))}
           isDisabled={isBusy}
-          search={{ placeholder: 'Search buckets' }}
+          search={{ placeholder: 'Search' }}
         />
         {bucket?.isPublic && (
           <Alert
@@ -245,7 +248,7 @@ export function ExportDialog(props: {
           </Checkbox>
         )}
         <Text variant="body-small" color="secondary">
-          Everyone who can read the bucket can watch them. They stay there until
+          Everyone who can read the files there can watch them. They stay until
           someone deletes them, also if Ring deletes its own.
         </Text>
         {error && <RingError error={error} title="Could not export this" />}

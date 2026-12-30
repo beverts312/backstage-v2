@@ -121,11 +121,11 @@ copied unless someone chooses it.
 - **Who can:** `ring.admins` who may also write to buckets, which is up to `storage.object.write`. In this
   repository, those are the admins of the [storage browser](../../docs/storage-browser.md).
 - **Where to:** any S3 or Cloud Storage bucket [in the catalog](../../docs/storage-browser.md) that the user can
-  see. The config below says what is filled in at first. **Anyone who can read the bucket can watch the
+  see, or a [file system](../../docs/media/storage-locations.md) that Backstage mounts, such as a share of a NAS. The config below says what is filled in at first. **Anyone who can read the bucket can watch the
   recordings**, and the dialog warns if its entity has `publicAccess: true`.
 - **Names:** `ring/front-door/2026/12/30/170801Z-motion-3f9a1c22.mp4`. The time is in UTC.
 - **Long recordings** become several files, of at most 15 minutes, or shorter to fit in `storage.maxUploadBytes`.
-  A minute can be 25 MB, so with its default of 100 MB, a file has about 4 minutes.
+  That limit is not for file systems. A minute can be 25 MB, so with its default of 100 MB, a file has about 4 minutes.
 - **It takes a while.** The backend copies two at a time, also when the page is closed, and goes on after
   a restart. If Ring or the bucket can't be used for a moment, it tries again, up to 10 times.
 - **Each recording is exported once.** If you do so again, you see where it is. If its file was deleted, it
@@ -135,8 +135,9 @@ copied unless someone chooses it.
 ```yaml
 ring:
   export:
+    # A bucket, or a file system in storage.mounts.
     bucket: resource:default/recordings
-    # In the bucket; / is the top. The default is ring. Each device gets a folder in it.
+    # In the bucket or file system; / is the top. The default is ring. Each device gets a folder in it.
     folder: home/cameras
 ```
 

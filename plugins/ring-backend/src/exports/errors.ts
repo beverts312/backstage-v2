@@ -8,6 +8,9 @@ const PASSING = [
   'ServiceUnavailableError',
 ];
 
+/** Those of a file system that Backstage may not write to. */
+const READ_ONLY = ['EACCES', 'EPERM', 'EROFS'];
+
 /** Those of AWS and Google when the backend's credentials aren't there, or no good. */
 const NO_ACCESS = [
   'AccessDenied',
@@ -41,6 +44,20 @@ export function toProblem(error: unknown): Problem {
   if (PASSING.includes(e.name)) {
     return { message: e.message, canPass: true };
   }
+  if (READ_ONLY.includes(String(e.code))) {
+    return {
+      message: 'Backstage may not write to this file system',
+      canPass: false,
+      isUnknown: true,
+    };
+  }
+  if (['ENOSPC', 'EDQUOT'].includes(String(e.code))) {
+    return {
+      message: 'The file system is full',
+      canPass: true,
+      isUnknown: true,
+    };
+  }
   const status = e.$metadata?.httpStatusCode ?? Number(e.code);
   if (e.name === 'NoSuchBucket' || status === 404) {
     return {
@@ -62,7 +79,7 @@ export function toProblem(error: unknown): Problem {
     };
   }
   return {
-    message: 'The bucket cannot be used right now',
+    message: 'The storage cannot be used right now',
     canPass: true,
     isUnknown: true,
   };

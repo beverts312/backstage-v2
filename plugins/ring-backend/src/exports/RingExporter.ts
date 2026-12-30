@@ -1,9 +1,7 @@
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { RingService } from '@beverts312/backstage-plugin-ring-node';
-import {
-  StorageBucket,
-  StorageService,
-} from '@beverts312/backstage-plugin-storage-node';
+import { StorageService } from '@beverts312/backstage-plugin-storage-node';
+import { Destination, openDestination } from './destination';
 import { ExportFailure, toProblem } from './errors';
 import {
   ExportedFile,
@@ -38,7 +36,7 @@ const PARTIAL = 'ring-partial';
 class Interrupted extends Error {}
 
 /**
- * Copies recordings from Ring to buckets, a few at a time. A file only shows in a bucket
+ * Copies recordings from Ring to buckets and file systems, a few at a time. A file only shows there
  * once all of it is there, and what is done is stored after each, so that a restart goes on
  * from there.
  */
@@ -165,10 +163,11 @@ export class RingExporter {
 
   private async copy(item: StoredExport, signal: AbortSignal) {
     const { exports, onChange, storage } = this.options;
-    const bucket = await storage.connect(item.target);
+    const destination = await openDestination(storage, item.target);
+    await this.settlePending(item, destination);
     let partMs = Math.min(
       MAX_PART_MS,
-      Math.max(TRIED_PART_MS, storage.maxUploadBytes / BYTES_PER_MS),
+      Math.max(TRIED_PART_MS, destination.maxBytes / BYTES_PER_MS),
     );
     for (;;) {
       const at = new Date(item.files.at(-1)?.end ?? item.start);
@@ -180,7 +179,7 @@ export class RingExporter {
       const length = Math.ceil(left / Math.ceil(left / partMs));
       let file: ExportedFile;
       try {
-        file = await this.copyPart(item, bucket, signal, {
+        file = await this.copyPart(item, destination, signal, {
           start: at,
           end: new Date(at.getTime() + length),
         });
@@ -205,9 +204,30 @@ export class RingExporter {
     }
   }
 
+  /** Finds out whether the file was written that an earlier try was about to write. */
+  private async settlePending(item: StoredExport, destination: Destination) {
+    const last = item.files.at(-1);
+    if (!last?.isPending) {
+      return;
+    }
+    item.files.pop();
+    const info = await destination.head(last.key);
+    if (info) {
+      const { key, isPartial, end } = last;
+      item.files.push({ key, size: info.size, isPartial, end });
+    }
+    await this.save(item, item.files);
+  }
+
+  private async save(item: StoredExport, files: ExportedFile[]) {
+    if (!(await this.options.exports.update(item, { files }))) {
+      throw new Interrupted();
+    }
+  }
+
   private async copyPart(
     item: StoredExport,
-    bucket: StorageBucket,
+    destination: Destination,
     signal: AbortSignal,
     { start, end }: { start: Date; end: Date },
   ): Promise<ExportedFile> {
@@ -215,11 +235,11 @@ export class RingExporter {
     const key = toKey({ ...item, start });
     /** The file, if an earlier try wrote it. */
     const find = async (): Promise<ExportedFile | undefined> => {
-      const info = await bucket.head(key);
+      const info = await destination.head(key);
       if (!info) {
         return undefined;
       }
-      const { metadata } = info;
+      const { metadata = {} } = info;
       const writtenEnd = new Date(metadata[END]);
       if (metadata[EVENT] !== hashOf(item.eventId) || !(writtenEnd > start)) {
         throw new ExportFailure(
@@ -254,14 +274,16 @@ export class RingExporter {
       onAbort();
     }
     try {
-      const { size } = await bucket.put(key, stream, {
-        contentType: 'video/mp4',
-        metadata: {
-          [EVENT]: hashOf(item.eventId),
-          [END]: end.toISOString(),
-          [PARTIAL]: String(isPartial),
-        },
-        ifMatch: null,
+      if (!destination.hasMetadata) {
+        await this.save(item, [
+          ...item.files,
+          { key, size: 0, isPartial, end: end.toISOString(), isPending: true },
+        ]);
+      }
+      const { size } = await destination.add(key, stream, {
+        [EVENT]: hashOf(item.eventId),
+        [END]: end.toISOString(),
+        [PARTIAL]: String(isPartial),
       });
       return { key, size, isPartial, end: end.toISOString() };
     } catch (error) {
@@ -269,10 +291,15 @@ export class RingExporter {
         throw error;
       }
       // Another try wrote it just now.
-      const other =
-        (error as Error).name === 'ConflictError' ? await find() : undefined;
-      if (other) {
-        return other;
+      if ((error as Error).name === 'ConflictError') {
+        if (!destination.hasMetadata) {
+          // So that a next try doesn't take the file for its own.
+          await this.save(item, item.files);
+        }
+        const other = await find();
+        if (other) {
+          return other;
+        }
       }
       throw streamError ?? error;
     } finally {

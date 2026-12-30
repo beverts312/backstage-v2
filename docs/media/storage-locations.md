@@ -97,7 +97,8 @@ Once that is on `main` and the catalog has read it, the log says `Media stores f
 
 - `by` and `path` have to match [`storage.mounts`](../../plugins/storage-node/README.md#configuration),
   which is in `app-config.production.yaml`. **The catalog can't make Backstage open any other folder.**
-- Backstage doesn't change or delete files there.
+- Backstage doesn't change or delete files there. It only adds some if someone
+  [exports Ring recordings](../../plugins/ring/README.md#export-recordings) to it.
 - Hidden files, `@eaDir` and `#recycle` aren't shown.
 
 ## In the app config

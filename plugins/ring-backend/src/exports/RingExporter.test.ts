@@ -16,7 +16,12 @@ import {
   StorageBucketTarget,
   StorageService,
 } from '@beverts312/backstage-plugin-storage-node';
+import { ConfigReader } from '@backstage/config';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Readable } from 'node:stream';
+import { ExportTarget } from './destination';
 import { RingStore } from '../RingStore';
 import { NewExport } from './ExportStore';
 import { RingExporter } from './RingExporter';
@@ -29,6 +34,8 @@ const AWS: StorageBucketTarget = {
   accountId: '123456789012',
 };
 const GOOGLE: StorageBucketTarget = { vendor: 'google', bucket: 'recordings' };
+const MOUNTS = [{ by: 'component:default/backstage', path: '/media' }];
+const NAS: ExportTarget = { filesystem: MOUNTS };
 const MINUTE = 60_000;
 const START = new Date('2026-12-01T17:08:01.500Z');
 const KEY = 'ring/door/2026/12/01/170801Z-motion-';
@@ -62,6 +69,8 @@ describe('RingExporter', () => {
   async function setup(
     options: {
       databaseId?: TestDatabaseId;
+      /** What is at `/media`. */
+      folder?: string;
       maxUploadBytes?: number;
       bytesPerSecond?: number;
     } = {},
@@ -75,7 +84,19 @@ describe('RingExporter', () => {
     const { exports } = await RingStore.create(
       mockServices.database.mock({ getClient: async () => knex }),
     );
-    const storage = createInMemoryStorageService({ maxUploadBytes });
+    const storage = createInMemoryStorageService({
+      maxUploadBytes,
+      ...(options.folder && {
+        config: new ConfigReader({
+          storage: {
+            mounts: {
+              entity: MOUNTS[0].by,
+              paths: [{ path: '/media', folder: options.folder }],
+            },
+          },
+        }),
+      }),
+    });
     const openRecording = jest.fn(
       async ({ start, end }: RingRecordingRequest) => {
         const seconds = (end.getTime() - start.getTime()) / 1000;
@@ -279,6 +300,148 @@ describe('RingExporter', () => {
     expect((await bucket.download(key)).toString()).toBe('mine');
   });
 
+  describe('to a file system', () => {
+    let folder: string;
+    beforeEach(async () => {
+      folder = await mkdtemp(join(tmpdir(), 'ring-export-'));
+      await writeFile(join(folder, '.keep'), 'x');
+    });
+    afterEach(() => rm(folder, { recursive: true, force: true }));
+    const filesThere = async () =>
+      (await readdir(folder, { recursive: true, withFileTypes: true }))
+        .filter(entry => entry.isFile() && entry.name !== '.keep')
+        .map(({ name }) => name)
+        .sort();
+
+    it('copies them, also longer than maxUploadBytes allows', async () => {
+      const { exports, startExporter, until } = await setup({
+        folder,
+        maxUploadBytes: 10,
+      });
+      await exports.add([item({ target: NAS, minutes: 31 })]);
+      startExporter();
+      const { files } = await until('done');
+      expect(files).toHaveLength(3);
+      expect(files[0]).toEqual({
+        key: expect.stringMatching(new RegExp(`^${KEY}[0-9a-f]{8}\\.mp4$`)),
+        size: 6200,
+        isPartial: false,
+        end: '2026-12-01T17:18:21.500Z',
+      });
+      expect(await filesThere()).toEqual(
+        files.map(({ key }) => key.split('/').pop()),
+      );
+    });
+
+    it('goes on after a stop during a file, or just after it', async () => {
+      const { exports, knex, openRecording, startExporter, until } =
+        await setup({ folder });
+      await exports.add([item({ target: NAS })]);
+      const normal = openRecording.getMockImplementation()!;
+      const half = new Readable({ read() {} });
+      half.push('half of it');
+      openRecording.mockResolvedValueOnce({ stream: half, isPartial: false });
+      const first = startExporter();
+      for (let i = 0; i < 200; i++) {
+        const [now] = await exports.listByEvents(['event-1']);
+        if (now.files.length) {
+          break;
+        }
+        await new Promise(done => setTimeout(done, 5));
+      }
+      const [during] = await exports.listByEvents(['event-1']);
+      expect(during.files).toEqual([
+        expect.objectContaining({ isPending: true }),
+      ]);
+      await first.stop();
+      expect(await filesThere()).toEqual([]);
+
+      openRecording.mockImplementation(normal);
+      const second = startExporter();
+      const done = await until('done');
+      expect(done.files).toEqual([expect.objectContaining({ size: 300 })]);
+      expect(done.files[0]).not.toHaveProperty('isPending');
+      await second.stop();
+
+      // As if it was gone after writing the file, and before saying so.
+      await knex('ring_exports').update({
+        status: 'running',
+        files: JSON.stringify([{ ...done.files[0], size: 0, isPending: true }]),
+        next_at: new Date(Date.now() - 1000),
+      });
+      openRecording.mockClear();
+      startExporter();
+      expect((await until('done')).files).toEqual(done.files);
+      expect(openRecording).not.toHaveBeenCalled();
+      expect(await filesThere()).toHaveLength(1);
+    });
+
+    it('never replaces a file that it did not write', async () => {
+      const { exports, startExporter, storage, until } = await setup({
+        folder,
+      });
+      const nas = storage.openFilesystem(MOUNTS)!;
+      const put = (key: string) =>
+        nas.put(key, Buffer.from('mine'), { contentType: 'text/plain' });
+      await exports.add([item({ target: NAS })]);
+      const exporter = startExporter();
+      const [{ key }] = (await until('done')).files;
+      const again = async () => {
+        const [old] = await exports.listByEvents(['event-1']);
+        await exports.restart(old, item({ target: NAS }));
+        exporter.look();
+        expect((await until('failed')).error).toMatch(
+          /already is another file/,
+        );
+        expect((await nas.head(key))!.size).toBe(4);
+      };
+      await rm(join(folder, key));
+      await put(key);
+      await again();
+      await again();
+
+      // One that comes just before the export writes its own.
+      await rm(join(folder, key));
+      const realPut = nas.put.bind(nas);
+      jest.spyOn(nas, 'put').mockImplementationOnce(async (...args) => {
+        await realPut(key, Buffer.from('mine'), { contentType: 'text/plain' });
+        return realPut(...args);
+      });
+      await again();
+      await again();
+    });
+
+    it('waits while it is not mounted, and fails if it never is', async () => {
+      const { exports, startExporter, until } = await setup({ folder });
+      await rm(join(folder, '.keep'));
+      await exports.add([item({ target: NAS })]);
+      const exporter = startExporter();
+      const waiting = await (async () => {
+        for (;;) {
+          const [now] = await exports.listByEvents(['event-1']);
+          if (now.error) {
+            return now;
+          }
+          await new Promise(done => setTimeout(done, 1));
+        }
+      })();
+      expect(waiting.error).toMatch(/may not be mounted/);
+      await writeFile(join(folder, '.keep'), 'x');
+      await until('done', exporter);
+
+      await exports.add([
+        item({
+          eventId: 'elsewhere',
+          target: { filesystem: [{ ...MOUNTS[0], path: '/etc' }] },
+        }),
+      ]);
+      exporter.look();
+      expect((await until('failed', exporter, 'elsewhere')).error).toBe(
+        'Backstage does not mount this file system',
+      );
+    });
+  });
+
   it('waits until Ring has the recording', async () => {
     const { exports, openRecording, startExporter, until } = await setup();
     openRecording
@@ -371,7 +534,7 @@ describe('RingExporter', () => {
     const failed = await until('failed', down, 'b');
     expect(failed).toMatchObject({
       attempts: 10,
-      error: 'The bucket cannot be used right now',
+      error: 'The storage cannot be used right now',
     });
   });
 });

@@ -3,25 +3,30 @@ import {
   RingEventKind,
   RingExport,
 } from '@beverts312/backstage-plugin-ring-common';
-import { StorageBucketTarget } from '@beverts312/backstage-plugin-storage-node';
 import { Knex } from 'knex';
+import { ExportTarget } from './destination';
 
 const TABLE = 'ring_exports';
 /** A backend that runs an export says so more often than this, or it is gone. */
 export const LEASE_MS = 60_000;
 
-/** A file in the bucket, with the part of the recording that it has. */
+/** A file in the bucket or file system, with the part of the recording that it has. */
 export interface ExportedFile {
   key: string;
   size: number;
   isPartial: boolean;
   end: string;
+  /**
+   * It was about to be written, to where there was no file with its name. So if there is
+   * one now, it is this. Only for what can't have that in the file's metadata.
+   */
+  isPending?: boolean;
 }
 
 /** Where to copy recordings to. */
 export interface ExportDestination {
   bucketRef: string;
-  target: StorageBucketTarget;
+  target: ExportTarget;
   /** With that of the camera. */
   folder: string;
   audio: boolean;

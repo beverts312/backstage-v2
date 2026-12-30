@@ -10,6 +10,7 @@ import {
   AuthorizeResult,
 } from '@backstage/plugin-permission-common';
 import { Entity } from '@backstage/catalog-model';
+import { ConfigReader } from '@backstage/config';
 import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import { signalsServiceRef } from '@backstage/plugin-signals-node';
 import {
@@ -49,7 +50,15 @@ const BUCKETS = [
     externalId: 'website-1',
     publicAccess: true,
   }),
+  bucketEntity('nas', {
+    type: 'filesystem',
+    mounts: [{ by: 'component:default/backstage', path: '/media' }],
+  } as object as { [key: string]: string }),
   // Can't be used.
+  bucketEntity('other-nas', {
+    type: 'filesystem',
+    mounts: [{ by: 'component:default/backstage', path: '/etc' }],
+  } as object as { [key: string]: string }),
   bucketEntity('elsewhere', { vendor: 'azure', externalId: 'x' }),
 ];
 
@@ -73,6 +82,14 @@ describe('ringPlugin', () => {
   async function start(options: { config?: object; denied?: string } = {}) {
     const storage = createInMemoryStorageService({
       maxUploadBytes: 100_000_000,
+      config: new ConfigReader({
+        storage: {
+          mounts: {
+            entity: 'component:default/backstage',
+            paths: [{ path: '/media' }],
+          },
+        },
+      }),
     });
     const audit: object[] = [];
     const publish = jest.fn(async (_: { message: object }) => {});
@@ -614,6 +631,7 @@ describe('ringPlugin', () => {
     );
     expect(buckets.body).toEqual({
       items: [
+        { ref: 'resource:default/nas', title: 'nas', isPublic: false },
         { ref: BUCKET, title: 'recordings', isPublic: false },
         { ref: 'resource:default/website', title: 'website', isPublic: true },
       ],
@@ -622,6 +640,7 @@ describe('ringPlugin', () => {
     });
     for (const [body, expected] of [
       [{ bucketRef: 'resource:default/elsewhere' }, 404],
+      [{ bucketRef: 'resource:default/other-nas' }, 404],
       [{ bucketRef: 'resource:default/nothing' }, 404],
       [{ bucketRef: ':::' }, 400],
       [{ folder: '../up' }, 400],
