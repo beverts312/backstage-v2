@@ -6,7 +6,10 @@ import {
   discoveryApiRef,
   fetchApiRef,
 } from '@backstage/frontend-plugin-api';
-import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
+import {
+  EntityCardBlueprint,
+  EntityContentBlueprint,
+} from '@backstage/plugin-catalog-react/alpha';
 import {
   MEDIA_PLUGIN_ID,
   getMediaFormat,
@@ -124,6 +127,33 @@ export const workflowsCard = EntityCardBlueprint.make({
   },
 });
 
+/** All runs of workflows for the asset, for those who may edit it. */
+export const workflowHistoryContent = EntityContentBlueprint.make({
+  name: 'workflow-history',
+  params: {
+    path: '/workflow-history',
+    title: 'Workflow history',
+    filter: isMediaAsset,
+    loader: () =>
+      import('./components/WorkflowHistoryContent').then(m => (
+        <m.WorkflowHistoryContent />
+      )),
+  },
+});
+
+/**
+ * The assets that a place or person is in, and a button to add some. Its `filter` in the
+ * app config can have it on other kinds too.
+ */
+export const relatedCard = EntityCardBlueprint.make({
+  name: 'related',
+  params: {
+    type: 'content',
+    filter: { kind: { $in: ['place', 'user'] } },
+    loader: () => import('./components').then(m => <m.RelatedMediaCard />),
+  },
+});
+
 /** Makes assets of files in a bucket, one or many at a time, in the object browser of the storage plugin. */
 export const importAction = ObjectActionBlueprint.make({
   name: 'import',
@@ -162,6 +192,8 @@ export const mediaPlugin = createFrontendPlugin({
     metadataCard,
     filesCard,
     workflowsCard,
+    relatedCard,
+    workflowHistoryContent,
     importAction,
   ],
   routes: { root: rootRouteRef, workflowRuns: workflowRunsRouteRef },

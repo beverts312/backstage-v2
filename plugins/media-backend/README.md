@@ -191,14 +191,15 @@ under its own name, instead of showing it.
 with `media.asset.update` for it. If Backstage can't write there, `isEditable` is false,
 and `source` says where it is.
 
-`PUT` changes it. `version` is the one from `GET`. `details` and `sharing` can each be left
-out, but have to be complete otherwise. `sharing` also takes `media.asset.access.update`.
+`PUT` changes it. `version` is the one from `GET`. `details`, `relatedTo` and `sharing` can each
+be left out, and then stay as they are, but have to be complete otherwise. `sharing` also takes `media.asset.access.update`.
 
 ```json
 {
   "version": "…",
   "change": {
     "details": { "title": "Beach at dawn", "tags": ["drone"] },
+    "relatedTo": ["place:default/beach-house"],
     "sharing": {
       "owner": "group:default/studio",
       "access": { "editors": ["user:default/jane"] }
@@ -223,7 +224,7 @@ answers with its `entityRef` and the `source` of its YAML:
 }
 ```
 
-The name comes from the title, or without one, from the file. It never replaces an asset: a
+It can have `relatedTo` too. The name comes from the title, or without one, from the file. It never replaces an asset: a
 second `beach-at-dawn` is `beach-at-dawn-2`. An asset of a file in a public bucket can't have
 `access.readers`.
 
@@ -236,9 +237,16 @@ is running for the asset already.
 ### Runs of all assets
 
 `GET /api/media/workflow-runs` gives the latest 100 runs, for the assets that the user may see
-and has `media.asset.update` for. Those that Temporal has forgotten about are left out, as are
-those from over 30 days ago. `temporal` says where a run is in Temporal, for those with
+and has `media.asset.update` for. `temporal` says where a run is in Temporal, for those with
 `temporal.workflow.read`.
+
+`GET /api/media/workflow-runs/<namespace>/<name>` gives those of one asset, to those with
+`media.asset.update` for it. `limit` is 50 by default and at most 1000, and `hasMore` says whether
+there are older ones.
+
+The database keeps every run, and how it ended. A task asks Temporal for that every 10 minutes,
+as Temporal forgets runs when its retention period is over. A run is left out for as long as
+that isn't known, and after 30 days Backstage stops asking.
 
 ### Default buckets
 

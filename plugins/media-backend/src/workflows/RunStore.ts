@@ -2,11 +2,18 @@ import {
   DatabaseService,
   resolvePackagePath,
 } from '@backstage/backend-plugin-api';
+import { MediaWorkflowRun } from '@beverts312/backstage-plugin-media-common';
 import { Knex } from 'knex';
 
 const TABLE = 'media_runs';
-/** Longer than any run. */
-const KEEP_MS = 30 * 24 * 60 * 60 * 1000;
+
+export const MIGRATIONS_DIRECTORY = resolvePackagePath(
+  '@beverts312/backstage-plugin-media-backend',
+  'migrations',
+);
+
+/** How a run went, and Temporal's own ID of it. */
+export type RunOutcome = MediaWorkflowRun & { runId: string };
 
 /** A run of a workflow for an asset. */
 export interface Run {
@@ -22,9 +29,14 @@ export interface Run {
   /** The entity ref of the user. */
   startedBy: string;
   startedAt: Date;
+  /** How it ended, once that is saved. */
+  outcome?: RunOutcome;
 }
 
-/** Remembers what each run is for, so that Temporal isn't trusted to say so. */
+/**
+ * Remembers what each run is for, so that Temporal isn't trusted to say so, and how it
+ * ended, as Temporal forgets that.
+ */
 export class RunStore {
   private constructor(private readonly knex: Knex) {}
 
@@ -32,20 +44,13 @@ export class RunStore {
     const knex = await database.getClient();
     if (!database.migrations?.skip) {
       await knex.migrate.latest({
-        directory: resolvePackagePath(
-          '@beverts312/backstage-plugin-media-backend',
-          'migrations',
-        ),
+        directory: MIGRATIONS_DIRECTORY,
       });
     }
     return new RunStore(knex);
   }
 
-  /** Also forgets old ones. */
   async add(run: Run): Promise<void> {
-    await this.knex(TABLE)
-      .where('started_at', '<', new Date(Date.now() - KEEP_MS))
-      .delete();
     await this.knex(TABLE).insert({
       id: run.id,
       asset_ref: run.assetRef,
@@ -66,9 +71,36 @@ export class RunStore {
     return row && toRun(row);
   }
 
-  /** The newest first. */
-  async list(limit: number): Promise<Run[]> {
+  /** Saves how a run ended, if it has and that isn't saved yet. */
+  async saveOutcome(id: string, outcome: RunOutcome): Promise<void> {
+    const { state, runId, finishedAt, reason } = outcome;
+    if (state !== 'done' && state !== 'failed') {
+      return;
+    }
+    await this.knex(TABLE)
+      .where({ id })
+      .whereNull('state')
+      .update({
+        state,
+        temporal_run_id: runId,
+        finished_at: finishedAt ? new Date(finishedAt) : null,
+        reason: reason ?? null,
+      });
+  }
+
+  /** Those since a time for which it isn't saved how they ended. */
+  async listUnsettled(since: Date): Promise<Run[]> {
     const rows = await this.knex(TABLE)
+      .whereNull('state')
+      .where('started_at', '>=', since);
+    return rows.map(toRun);
+  }
+
+  /** The newest first, for one asset or for all. */
+  async list(options: { limit: number; assetRef?: string }): Promise<Run[]> {
+    const { limit, assetRef } = options;
+    const rows = await this.knex(TABLE)
+      .where(assetRef === undefined ? {} : { asset_ref: assetRef })
       .orderBy([
         { column: 'started_at', order: 'desc' },
         { column: 'id', order: 'asc' },
@@ -79,6 +111,7 @@ export class RunStore {
 }
 
 function toRun(row: any): Run {
+  const startedAt = new Date(row.started_at);
   return {
     id: row.id,
     assetRef: row.asset_ref,
@@ -86,6 +119,17 @@ function toRun(row: any): Run {
     namespace: row.namespace,
     temporalId: row.temporal_id,
     startedBy: row.started_by,
-    startedAt: new Date(row.started_at),
+    startedAt,
+    ...(row.state && {
+      outcome: {
+        state: row.state,
+        runId: row.temporal_run_id,
+        startedAt: startedAt.toISOString(),
+        ...(row.finished_at && {
+          finishedAt: new Date(row.finished_at).toISOString(),
+        }),
+        ...(row.reason && { reason: row.reason }),
+      },
+    }),
   };
 }

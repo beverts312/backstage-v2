@@ -140,7 +140,7 @@ export function ImportAssetsDialog(props: BulkObjectActionDialogProps) {
 
   const rest = objects.filter(({ key }) => !imported.has(key));
 
-  async function submit({ details, sharing }: MediaAssetChange) {
+  async function submit({ details, relatedTo, sharing }: MediaAssetChange) {
     const run = ++latest.current;
     shouldStop.current = false;
     setIsStopping(false);
@@ -163,6 +163,7 @@ export function ImportAssetsDialog(props: BulkObjectActionDialogProps) {
           bucket: importInfo.bucket,
           path: key,
           details: { ...details!, title: titleOf(key).slice(0, MAX_TITLE) },
+          ...(relatedTo?.length && { relatedTo }),
           sharing: sharing!,
         });
         done.set(key, entityRef);

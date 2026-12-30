@@ -21,10 +21,12 @@ import {
   Text,
 } from '@backstage/ui';
 import { MEDIA_ASSET_KIND } from '@beverts312/backstage-plugin-media-common';
-import { CSSProperties, ReactNode, useEffect, useState } from 'react';
+import { CSSProperties, useEffect, useState } from 'react';
 import { FIELD_FILTERS, FieldFilterName, MediaFilters } from '../filters';
+import { AssetGrid } from './AssetGrid';
 import { MediaAssetCard } from './MediaAssetCard';
 import { MediaSearch, MetadataPickers } from './MediaFilters';
+import { RelateAssetsDialog } from './RelatedMedia';
 import { RunWorkflowDialog } from './RunWorkflowDialog';
 import { useMediaCookie } from './useMedia';
 
@@ -89,27 +91,6 @@ const CHECKBOX_STYLE: CSSProperties = {
   background: 'var(--bui-bg-app)',
 };
 
-/** As many columns as fit, and one on a phone. */
-function Grid(props: { busy?: boolean; children: ReactNode }) {
-  return (
-    <ul
-      aria-label="Media assets"
-      aria-busy={props.busy}
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 220px), 1fr))',
-        gap: 'var(--bui-space-4)',
-        listStyle: 'none',
-        margin: 0,
-        padding: 0,
-        opacity: props.busy ? 0.6 : undefined,
-      }}
-    >
-      {props.children}
-    </ul>
-  );
-}
-
 /** The chosen assets by their entity ref, also those on other pages of the list. */
 type Selection = ReadonlyMap<string, Entity>;
 
@@ -135,9 +116,10 @@ function SelectionBar(props: {
   selection: Selection;
   onSelect: (assets: Entity[], isSelected: boolean) => void;
   onClear: () => void;
+  onRelate: () => void;
   onRun: () => void;
 }) {
-  const { selection, onSelect, onClear, onRun } = props;
+  const { selection, onSelect, onClear, onRelate, onRun } = props;
   const { entities } = useEntityList<MediaFilters>();
   const here = entities.filter(entity =>
     selection.has(stringifyEntityRef(entity)),
@@ -173,6 +155,14 @@ function SelectionBar(props: {
           size="small"
           variant="secondary"
           isDisabled={!selection.size}
+          onPress={onRelate}
+        >
+          Relate to
+        </Button>
+        <Button
+          size="small"
+          variant="secondary"
+          isDisabled={!selection.size}
           onPress={onRun}
         >
           Run workflow
@@ -185,8 +175,9 @@ function SelectionBar(props: {
 /** The list, and what can be done with several assets at once. */
 function Assets() {
   const [selection, setSelection] = useState<Selection>(new Map());
-  /** Those in the dialog, which stay when the selection changes. */
+  /** Those in each dialog, which stay when the selection changes. */
   const [toRun, setToRun] = useState<Entity[]>();
+  const [toRelate, setToRelate] = useState<Entity[]>();
   const select = (assets: Entity[], isSelected: boolean) =>
     setSelection(now => withAssets(now, assets, isSelected));
   return (
@@ -195,9 +186,17 @@ function Assets() {
         selection={selection}
         onSelect={select}
         onClear={() => setSelection(new Map())}
+        onRelate={() => setToRelate([...selection.values()])}
         onRun={() => setToRun([...selection.values()])}
       />
       <AssetList selection={selection} onSelect={select} />
+      {toRelate && (
+        <RelateAssetsDialog
+          assets={toRelate}
+          onLinked={linked => select(linked, false)}
+          onClose={() => setToRelate(undefined)}
+        />
+      )}
       {toRun && (
         <RunWorkflowDialog
           assets={toRun}
@@ -243,13 +242,13 @@ function AssetList(props: {
   }
   if (loading && !entities.length) {
     return (
-      <Grid busy>
+      <AssetGrid label="Media assets" busy>
         {Array.from({ length: 6 }, (_, index) => (
           <li key={index}>
             <Skeleton style={{ width: '100%', height: 190 }} />
           </li>
         ))}
-      </Grid>
+      </AssetGrid>
     );
   }
   const filtered = Boolean(
@@ -284,7 +283,7 @@ function AssetList(props: {
           )}
       </div>
       {entities.length > 0 && (
-        <Grid busy={loading}>
+        <AssetGrid label="Media assets" busy={loading}>
           {entities.map(entity => (
             <li
               key={stringifyEntityRef(entity)}
@@ -306,7 +305,7 @@ function AssetList(props: {
               </div>
             </li>
           ))}
-        </Grid>
+        </AssetGrid>
       )}
       {(pageInfo?.prev || pageInfo?.next) && (
         <nav aria-label="Pages of media assets">

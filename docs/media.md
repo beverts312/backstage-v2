@@ -149,6 +149,26 @@ shows in the catalog after some seconds. If there is a `beach-sunrise` already, 
 - People can read the files of a public bucket without Backstage, so an asset of one can only
   be for everyone.
 
+## Media of a place or person
+
+The pages of places, contacts and other people have a card **Media**, with the photos, videos and
+audio that are related to them. There are three ways to add some:
+
+- On that page, choose **Add** in the card, and tick assets.
+- At `/media`, tick assets and choose **Relate to**.
+- Choose what an asset is **Related to** when you edit or import it. In YAML, that is:
+
+  ```yaml
+  spec:
+    relatedTo: [place:default/house, user:contacts/jane-example]
+  ```
+
+You have to be able to edit an asset for that. To undo it, **Edit** the asset.
+
+> [!IMPORTANT]
+> Everyone who can see an asset sees the refs of what it is related to, such as
+> `user:contacts/jane-example`, also if they can't see that contact.
+
 ## Workflows
 
 The page of an asset has a card **Workflows** for those who may edit it:
@@ -170,8 +190,12 @@ again replaces only what it made before.
 > can see the asset sees that. The copies don't have it, but the original does.
 
 The tab **Workflow runs** of `/media` has the latest runs for all assets that you may edit, also
-those that others started. A run is gone from there once Temporal forgets about it, or after
-30 days.
+those that others started. An asset's own page has a tab **Workflow history** with every run on it,
+for those who may edit it.
+
+Backstage saves how each run ended, so the history stays when Temporal forgets a run. It can't
+have runs that Temporal forgot before Backstage saved that. If an asset is deleted and a new
+one gets its name, the new one also shows the old runs.
 
 - HEIC and AVIF work. Of DNG there is only metadata, and SVG has no workflows.
 - An asset has to be in the namespace `default`, and its YAML where Backstage can change it.

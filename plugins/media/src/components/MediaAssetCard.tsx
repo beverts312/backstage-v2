@@ -34,10 +34,34 @@ const pictureStyle: CSSProperties = {
   color: 'var(--bui-fg-secondary)',
 };
 
-/**
- * A card that links to the page of a media asset, with its thumbnail, or else an icon
- * for its type.
- */
+const readSpec = (entity: Entity) => {
+  const parsed = getMediaAssetSpec(entity);
+  return parsed?.success ? parsed.data : undefined;
+};
+
+/** The thumbnail of a media asset, or else an icon for its type. */
+export function AssetPicture(props: {
+  entity: Entity;
+  /** Whether the browser has the cookie to load files with. */
+  canLoad: boolean;
+  iconSize?: number;
+}) {
+  const { entity, canLoad, iconSize = 48 } = props;
+  const spec = readSpec(entity);
+  const Icon = spec ? TYPES[spec.type].Icon : RiFileUnknowLine;
+  const icon = <Icon size={iconSize} aria-hidden />;
+  return (
+    <div style={pictureStyle}>
+      {spec && canLoad ? (
+        <Thumbnail entity={entity} spec={spec} fallback={icon} />
+      ) : (
+        icon
+      )}
+    </div>
+  );
+}
+
+/** A card that links to the page of a media asset, with its picture. */
 export function MediaAssetCard(props: {
   entity: Entity;
   /** Whether the browser has the cookie to load files with. */
@@ -46,23 +70,10 @@ export function MediaAssetCard(props: {
   const { entity, canLoad } = props;
   const link = useEntityRefLink();
   const { name, title = name } = entity.metadata;
-  const parsed = getMediaAssetSpec(entity);
-  const spec = parsed?.success ? parsed.data : undefined;
-  const type = spec && TYPES[spec.type];
-  const Icon = type?.Icon ?? RiFileUnknowLine;
+  const spec = readSpec(entity);
   return (
     <Card href={link(entity)} label={title} style={{ height: '100%' }}>
-      <div style={pictureStyle}>
-        {spec && canLoad ? (
-          <Thumbnail
-            entity={entity}
-            spec={spec}
-            fallback={<Icon size={48} aria-hidden />}
-          />
-        ) : (
-          <Icon size={48} aria-hidden />
-        )}
-      </div>
+      <AssetPicture entity={entity} canLoad={canLoad} />
       <CardBody>
         <Flex direction="column" gap="0.5">
           <Text weight="bold" style={{ overflowWrap: 'anywhere' }}>
@@ -70,7 +81,7 @@ export function MediaAssetCard(props: {
           </Text>
           <Text variant="body-small" color="secondary">
             {[
-              type?.name ?? 'Unknown type',
+              spec ? TYPES[spec.type].name : 'Unknown type',
               spec?.duration !== undefined && formatDuration(spec.duration),
             ]
               .filter(Boolean)

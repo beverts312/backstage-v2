@@ -12,6 +12,7 @@ export type Fields = Record<string, any>;
 
 export interface EditableFields {
   details: MediaAssetDetails;
+  relatedTo: string[];
   sharing: MediaAssetSharing;
 }
 
@@ -41,10 +42,18 @@ export function readFields(content: Fields, namespace: string): EditableFields {
   if (!isFields(metadata) || !isFields(spec)) {
     throw new InputError('Its metadata and spec must have fields');
   }
-  const { owner, system, access } = spec;
+  const { owner, system, relatedTo: related, access } = spec;
   // Texts and tags are as they are, as the catalog allows more than the form does.
-  const { details, sharing } = check(
-    { details: { tags: [], system }, sharing: { owner, access } },
+  const {
+    details,
+    relatedTo = [],
+    sharing,
+  } = check(
+    {
+      details: { tags: [], system },
+      relatedTo: related,
+      sharing: { owner, access },
+    },
     namespace,
   );
   const title = textOf(metadata.title);
@@ -56,6 +65,7 @@ export function readFields(content: Fields, namespace: string): EditableFields {
       tags: Array.isArray(metadata.tags) ? metadata.tags.map(String) : [],
       ...(details!.system && { system: details!.system }),
     },
+    relatedTo,
     sharing: {
       owner: sharing!.owner,
       ...(sharing!.access && { access: sharing!.access }),
@@ -105,7 +115,7 @@ export function changeFields(
   input: MediaAssetChange,
 ): { content: Fields; changed: string[] } {
   const now = readFields(content, namespace);
-  const { details, sharing } = check(input, namespace);
+  const { details, relatedTo, sharing } = check(input, namespace);
   const changed: string[] = [];
   let metadata: Fields = content.metadata ?? {};
   let spec: Fields = content.spec ?? {};
@@ -129,6 +139,19 @@ export function changeFields(
     }
     if (differs('system', now.details.system, details.system)) {
       spec = withField(spec, 'system', details.system);
+    }
+  }
+  if (relatedTo) {
+    const next = [...new Set(relatedTo)];
+    if (differs('relatedTo', now.relatedTo, next)) {
+      // Those that stay are written as they were.
+      const asWritten = (ref: string) =>
+        spec.relatedTo?.[now.relatedTo.indexOf(ref)] ?? ref;
+      spec = withField(
+        spec,
+        'relatedTo',
+        next.length ? next.map(asWritten) : undefined,
+      );
     }
   }
   if (sharing) {

@@ -212,6 +212,7 @@ describe('/details', () => {
       source: 'me/catalog: media/clip.yaml',
       url: `${REPO}/blob/main/media/clip.yaml`,
       details: { title: 'Clip', tags: [] },
+      relatedTo: [],
       sharing: {
         owner: 'group:default/studio',
         access: { editors: ['user:default/jane', 'user:default/sam'] },
@@ -266,6 +267,31 @@ describe('/details', () => {
         commitUrl: body.commitUrl,
       },
     ]);
+  });
+
+  it('lets editors relate it to other entities, and leaves out the rest', async () => {
+    const { get, save, put, text, audit } = await start({ role: 'editor' });
+    put(CLIP_PATH, `${CLIP}  relatedTo: ['Place:house', user:jane]\n`);
+    expect((await get('clip')).body.relatedTo).toEqual([
+      'place:default/house',
+      'user:default/jane',
+    ]);
+    const cabin = 'place:default/cabin';
+    const { body } = await save('clip', {
+      relatedTo: ['place:default/house', cabin, cabin],
+    });
+    expect(body.changed).toEqual(['relatedTo']);
+    expect(audit).toMatchObject([{ changed: ['relatedTo'] }]);
+    const { metadata, spec } = parse(text(CLIP_PATH));
+    // The one that stays is written as it was.
+    expect(spec.relatedTo).toEqual(['Place:house', cabin]);
+    expect(metadata.title).toBe('Clip');
+
+    // Without it, it stays.
+    await save('clip', { details: { title: 'New', tags: [] } });
+    expect(parse(text(CLIP_PATH)).spec.relatedTo).toHaveLength(2);
+    await save('clip', { relatedTo: [] });
+    expect(parse(text(CLIP_PATH)).spec).not.toHaveProperty('relatedTo');
   });
 
   it('writes nothing if nothing is different', async () => {

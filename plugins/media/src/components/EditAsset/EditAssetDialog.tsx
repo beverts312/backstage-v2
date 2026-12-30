@@ -137,7 +137,7 @@ export function EditAssetDialog(props: {
         <AssetForm
           key={load}
           id={formId}
-          initial={toValues(info.details, info.sharing)}
+          initial={toValues(info.details, info.relatedTo, info.sharing)}
           shownTitle={title}
           canShare={info.canShare}
           onSubmit={change =>

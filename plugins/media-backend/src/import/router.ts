@@ -106,7 +106,13 @@ export function createImportRouter(options: {
   });
 
   router.post('/imports', express.json(), async (req, res) => {
-    const { bucket: wanted, path, details, sharing } = req.body ?? {};
+    const {
+      bucket: wanted,
+      path,
+      details,
+      relatedTo,
+      sharing,
+    } = req.body ?? {};
     const event = await auditor.createEvent({
       eventId: 'asset-import',
       severityLevel: 'medium',
@@ -122,7 +128,7 @@ export function createImportRouter(options: {
       if (!details || !sharing) {
         throw new InputError('Must have details and sharing');
       }
-      const parsed = parseMediaAssetChange({ details, sharing });
+      const parsed = parseMediaAssetChange({ details, relatedTo, sharing });
       if (!parsed.success) {
         throw new InputError(
           parsed.problems
@@ -135,6 +141,7 @@ export function createImportRouter(options: {
         bucket,
         path,
         details: parsed.data.details!,
+        relatedTo: parsed.data.relatedTo,
         sharing: parsed.data.sharing!,
       });
       await event.success({ meta: { asset: result.entityRef } });

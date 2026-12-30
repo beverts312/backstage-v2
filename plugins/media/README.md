@@ -48,6 +48,9 @@ To run a [workflow](../media-backend/README.md#workflows) on several assets, tic
 is, and leaves out the others and those that it is running for already. The selection stays when
 you go to another page or change the filters.
 
+To [relate](#media-of-places-and-people) several assets to a place, person or anything else, tick
+them and choose **Relate to**.
+
 ### Storage locations
 
 Besides the default buckets, it lists the buckets in the catalog that are a
@@ -77,6 +80,9 @@ Each run has its asset, how it went and who started it. With the
 | `entity-card:media/metadata`  | The camera, dimensions, location and so on, once the workflow for it has run. The location links to OpenStreetMap.      |
 | `entity-card:media/workflows` | The [workflows](../media-backend/README.md#workflows) that you can run on the asset, and how the last run of each went. |
 
+The tab **Workflow history**, `entity-content:media/workflow-history`, has every run of a workflow on
+the asset, with how it went and who started it. Only editors see the runs, and others see a note.
+
 The player takes the first file that the browser says it can play: the proxy, then the
 mezzanine, then the original. People can choose another, and it goes on at the same time.
 Only metadata is loaded until someone presses play.
@@ -84,16 +90,42 @@ Only metadata is loaded until someone presses play.
 The URLs of files in buckets stop working after a while. The player then gets a new one,
 and goes on where it was. If a file is missing or can't be played, it says which.
 
+## Media of places and people
+
+An asset can be related to any entities in the catalog, with `spec.relatedTo`. There are three
+ways to do that in Backstage, for those who may edit the asset:
+
+- **Related to** in the form to edit or import it.
+- **Relate to** at `/media`, for several assets at once.
+- **Add** in the card **Media** on the page of a place or person, to choose from all assets.
+
+That card, `entity-card:media/related`, shows the assets that you may see, the newest first. It is
+on every `Place` and `User`, so also on contacts. To have it on other kinds, or fewer, set its
+filter:
+
+```yaml
+# app-config.yaml
+app:
+  extensions:
+    - entity-card:media/related:
+        config:
+          filter:
+            kind: { $in: [place, user, component] }
+```
+
+To take an asset off a page, **Edit** the asset. Everyone who may view an asset sees the refs of
+what it is related to, also of contacts that they may not see.
+
 ## Editing an asset
 
 Those who may edit an asset have **Edit** in the details card. It changes the asset's YAML,
 in [`media.catalogRepo`](../media-backend/README.md#editing-assets) with a commit, or in the
 default entity bucket. If the YAML is somewhere else, it says where.
 
-| Who                  | Can change                                           |
-| -------------------- | ---------------------------------------------------- |
-| Editors              | The title, description, tags and system              |
-| Admins and the owner | Also the owner, and who can view, edit and manage it |
+| Who                  | Can change                                                     |
+| -------------------- | -------------------------------------------------------------- |
+| Editors              | The title, description, tags, system and what it is related to |
+| Admins and the owner | Also the owner, and who can view, edit and manage it           |
 
 If someone else changed the same asset in the meantime, nothing is saved, and what you
 typed stays in the form. The page shows a change as soon as the catalog has it, normally

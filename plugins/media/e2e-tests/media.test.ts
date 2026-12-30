@@ -226,6 +226,67 @@ test.describe('media', () => {
     await expect(heading(page, 'Autumn banner')).toBeVisible();
   });
 
+  test('shows media on the page of a place, and adds some there', async ({
+    page,
+    browser,
+  }) => {
+    const house = '/catalog/default/place/example-house';
+    const media = (on: Page) => on.getByRole('list', { name: 'Related media' });
+    const other = await (await browser.newContext()).newPage();
+    await signInTo(other, 'Bob Reader', house);
+    await expect(
+      media(other).getByRole('link', { name: 'Sunset' }),
+    ).toBeVisible();
+    // Bob may not see this one.
+    await expect(media(other).getByText('Planning session')).toHaveCount(0);
+
+    await signInTo(page, 'Alice Owner', house);
+    await expect(media(page).getByText('Planning session')).toBeVisible();
+    await page.getByRole('button', { name: 'Add media' }).click();
+    const dialog = page.getByRole('dialog');
+    // Alice may see this one, but not edit it.
+    await expect(
+      dialog.getByRole('checkbox', { name: /Launch poster/ }),
+    ).toBeDisabled();
+    // The box itself is hidden, and its label takes the click.
+    await dialog.locator('label').filter({ hasText: 'Fractal zoom' }).click();
+    await dialog.getByRole('button', { name: 'Add 1 asset' }).click();
+    await expect(dialog.getByText('Saved 1 asset')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Close' }).last().click();
+    await media(page)
+      .getByRole('listitem')
+      .filter({ hasText: 'Fractal zoom' })
+      .click();
+    await expect(heading(page, 'Fractal zoom')).toBeVisible();
+    await expect(page.getByText('Related to', { exact: true })).toBeVisible();
+  });
+
+  test('has a tab with the workflow history, for editors', async ({
+    page,
+    browser,
+  }) => {
+    await signInTo(page, 'Alice Owner', assetPath('fractal-zoom'));
+    await page.getByRole('link', { name: 'Workflow history' }).click();
+    await expect(page).toHaveURL(/fractal-zoom\/workflow-history$/);
+    // There may be no Temporal, or runs from trying it out on the same backend.
+    await expect(
+      page
+        .getByText(/^No workflows have been run|^Temporal can't be reached/)
+        .or(page.getByRole('grid', { name: 'Workflow runs' }))
+        .first(),
+    ).toBeVisible();
+
+    const other = await (await browser.newContext()).newPage();
+    await signInTo(
+      other,
+      'Bob Reader',
+      `${assetPath('fractal-zoom')}/workflow-history`,
+    );
+    await expect(
+      other.getByText(/^Only people who can edit this asset/),
+    ).toBeVisible();
+  });
+
   test('imports a file from a bucket that is no media store', async ({
     page,
     browser,

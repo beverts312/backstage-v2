@@ -6,7 +6,8 @@ The `MediaAsset` catalog kind, for audio, video and images, and helpers to read 
 
 - **Constants** (`constants.ts`): `MEDIA_PLUGIN_ID`, `MEDIA_ASSET_API_VERSION`,
   `MEDIA_ASSET_KIND`, `MEDIA_ASSET_TYPES`, `MEDIA_FILE_ROLES`,
-  `MEDIA_ACCESS_ROLES` and `MEDIA_RELATED_ANNOTATION`, which lists a bucket with those for media.
+  `MEDIA_ACCESS_ROLES`, the relations `RELATION_RELATED_TO` and `RELATION_HAS_MEDIA`, and
+  `MEDIA_RELATED_ANNOTATION`, which lists a bucket with those for media.
 - **Types** (`types.ts`): `MediaAssetEntity`, and the parsed `MediaAssetSpec`,
   `MediaFile` and `MediaAccess`.
 - **Permissions** (`permissions.ts`): `media.asset.update` and
@@ -24,18 +25,22 @@ A media asset has `apiVersion: media.beverts312.io/v1alpha1`, `kind: MediaAsset`
 this spec. Any other field is an error. Entity refs without a namespace use the
 asset's own.
 
-| Field        |                                                                                  |
-| ------------ | -------------------------------------------------------------------------------- |
-| `type`       | Required. `audio`, `video` or `image`.                                           |
-| `owner`      | Required. A `Group` by default.                                                  |
-| `system`     | The `System` that it is part of.                                                 |
-| `capturedAt` | A date, `2026-07-04`, or a date and time with an offset, `2026-07-04T06:12:00Z`. |
-| `duration`   | In seconds.                                                                      |
-| `files`      | Required, with at least one file. See below.                                     |
-| `metadata`   | What the original says about itself. See below.                                  |
-| `access`     | Who may do what with it. See below.                                              |
+| Field        |                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------- |
+| `type`       | Required. `audio`, `video` or `image`.                                                       |
+| `owner`      | Required. A `Group` by default.                                                              |
+| `system`     | The `System` that it is part of.                                                             |
+| `relatedTo`  | What it shows or is about. A list of entity refs of any kind, such as `place:default/house`. |
+| `capturedAt` | A date, `2026-07-04`, or a date and time with an offset, `2026-07-04T06:12:00Z`.             |
+| `duration`   | In seconds.                                                                                  |
+| `files`      | Required, with at least one file. See below.                                                 |
+| `metadata`   | What the original says about itself. See below.                                              |
+| `access`     | Who may do what with it. See below.                                                          |
 
 The title, description and tags are in `metadata`, as for any entity.
+
+Everyone who may view an asset sees the refs in `relatedTo`, also of entities that they may not
+see, such as contacts.
 
 ### Files
 

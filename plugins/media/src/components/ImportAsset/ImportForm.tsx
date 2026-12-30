@@ -87,7 +87,7 @@ export function ImportForm(props: {
       )}
       <AssetForm
         id={id}
-        initial={toValues({ title, tags: [] }, { owner: userEntityRef })}
+        initial={toValues({ title, tags: [] }, [], { owner: userEntityRef })}
         shownTitle={shownTitle}
         canShare
         onSubmit={onSubmit}

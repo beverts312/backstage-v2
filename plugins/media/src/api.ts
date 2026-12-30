@@ -69,6 +69,14 @@ export interface MediaApi {
   startWorkflow(asset: MediaAssetName, id: string): Promise<MediaWorkflowInfo>;
   /** The latest runs of workflows, for all assets that the user may edit. */
   getWorkflowRuns(): Promise<MediaWorkflowRunList>;
+  /**
+   * The runs of workflows for one asset, the newest first. Fails with status 403 for those
+   * who may not edit it.
+   */
+  getAssetWorkflowRuns(
+    asset: MediaAssetName,
+    limit?: number,
+  ): Promise<MediaWorkflowRunList>;
   /** The buckets that Backstage puts files of assets in. */
   getStorageInfo(): Promise<MediaStorageInfo>;
 }
@@ -172,12 +180,21 @@ export class MediaClient implements MediaApi {
     return this.fetchJson<MediaWorkflowRunList>('workflow-runs');
   }
 
+  getAssetWorkflowRuns(asset: MediaAssetName, limit?: number) {
+    return this.fetchAsset<MediaWorkflowRunList>(
+      'workflow-runs',
+      asset,
+      undefined,
+      limit === undefined ? '' : `?limit=${limit}`,
+    );
+  }
+
   getStorageInfo() {
     return this.fetchJson<MediaStorageInfo>('storage');
   }
 
   private fetchAsset<T>(
-    what: 'details' | 'workflows',
+    what: 'details' | 'workflows' | 'workflow-runs',
     { namespace = DEFAULT_NAMESPACE, name }: MediaAssetName,
     init?: RequestInit,
     rest: string = '',

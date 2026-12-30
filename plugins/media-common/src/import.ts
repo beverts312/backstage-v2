@@ -30,6 +30,8 @@ export interface MediaImportRequest {
   /** The file in the bucket. */
   path: string;
   details: MediaAssetDetails;
+  /** Entity refs of what it shows or is about. */
+  relatedTo?: string[];
   sharing: MediaAssetSharing;
 }
 

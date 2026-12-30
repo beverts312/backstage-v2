@@ -402,6 +402,9 @@ open `/catalog/default/resource/prod-assets/objects?folder=images/` as Ada.
 
 Everyone may see the others. Ada, a media admin, may see and manage them all.
 
+`sunset` and `planning-session` are related to the place `example-house`, and `sunset` to Alice
+too, so they are on the pages of those.
+
 The fake GitHub has a file for each in the folder `media`, so that they can be edited on
 their pages. They start over when the backend does.
 

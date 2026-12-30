@@ -57,6 +57,8 @@ app:
     # Where a device is, and the button to set that, are above the relations.
     - entity-card:places/set-place
     - entity-card:places/located-in
+    # The media assets that a place or person is in.
+    - entity-card:media/related
     - entity-card:catalog-graph/relations:
         config:
           filter:

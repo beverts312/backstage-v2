@@ -12,6 +12,7 @@ import { identityApiRef, useApi } from '@backstage/frontend-plugin-api';
 import { MediaAssetChange } from '@beverts312/backstage-plugin-media-common';
 import { ReactNode, useEffect, useId, useRef, useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
+import { RelatedPicker } from './RelatedPicker';
 import { useChoices, withChosen } from './useChoices';
 import { AssetFormValues, check } from './values';
 
@@ -159,6 +160,10 @@ export function AssetForm(props: {
           onChange={key =>
             set({ system: key === NO_SYSTEM || !key ? '' : String(key) })
           }
+        />
+        <RelatedPicker
+          value={values.relatedTo}
+          onChange={relatedTo => set({ relatedTo })}
         />
         {canShare && (
           <>

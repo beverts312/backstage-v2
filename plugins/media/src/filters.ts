@@ -5,7 +5,7 @@ import {
 } from '@backstage/plugin-catalog-react';
 
 /** What the search at `/media` looks in. */
-const TEXT_FIELDS = [
+export const TEXT_FIELDS = [
   'metadata.name',
   'metadata.title',
   'metadata.description',

@@ -17,6 +17,8 @@ import {
 import {
   getMediaAssetSpec,
   isRestricted,
+  RELATION_HAS_MEDIA,
+  RELATION_RELATED_TO,
 } from '@beverts312/backstage-plugin-media-common';
 
 /**
@@ -25,6 +27,7 @@ import {
  *
  * - `spec.owner` → `ownedBy` / `ownerOf`
  * - `spec.system` → `partOf` / `hasPart`
+ * - `spec.relatedTo` → `relatedTo` / `hasMedia`
  *
  * If only some people may view the asset, the relations are only on the asset
  * itself. The other end, such as its owner, would show its name to everyone.
@@ -83,6 +86,9 @@ export class MediaProcessor implements CatalogProcessor {
     relate(RELATION_OWNED_BY, RELATION_OWNER_OF, asset.owner);
     if (asset.system) {
       relate(RELATION_PART_OF, RELATION_HAS_PART, asset.system);
+    }
+    for (const ref of new Set(asset.relatedTo)) {
+      relate(RELATION_RELATED_TO, RELATION_HAS_MEDIA, ref);
     }
     return entity;
   }

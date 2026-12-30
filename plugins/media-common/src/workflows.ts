@@ -47,13 +47,13 @@ export interface MediaWorkflowRunEntry extends MediaWorkflowRun {
   temporal?: { namespace: string; workflowId: string; runId: string };
 }
 
-/** The latest runs for assets that the user may edit. @public */
+/** Runs for one asset, or the latest for all that the user may edit. @public */
 export interface MediaWorkflowRunList {
   /** The newest first. */
   runs: MediaWorkflowRunEntry[];
   /** Whether there are older ones that aren't here. */
   hasMore?: boolean;
-  /** Whether Temporal can't be reached, so some or all are missing. */
+  /** Whether Temporal can't be reached, so some can be missing. */
   isUnavailable?: boolean;
   /** Whether Backstage has no Temporal, so there can't be any. */
   isOff?: boolean;

@@ -90,7 +90,7 @@ export function ImportAssetDialog(props: ObjectActionDialogProps) {
   const { bucket } = importInfo;
   const fileName = fileNameOf(object.key);
 
-  async function submit({ details, sharing }: MediaAssetChange) {
+  async function submit({ details, relatedTo, sharing }: MediaAssetChange) {
     setState({ status: 'saving' });
     let result: MediaImportResult;
     try {
@@ -98,6 +98,7 @@ export function ImportAssetDialog(props: ObjectActionDialogProps) {
         bucket,
         path: object.key,
         details: details!,
+        ...(relatedTo?.length && { relatedTo }),
         sharing: sharing!,
       });
     } catch (e) {

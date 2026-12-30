@@ -40,6 +40,7 @@ const INFO = {
   canShare: true,
   source: 'acme/catalog: media/film.yaml',
   details: { title: 'Film', tags: ['drone'], system: 'system:default/summer' },
+  relatedTo: [] as string[],
   sharing: {
     owner: 'group:default/studio',
     access: { editors: ['user:default/sam'], admins: ['user:default/gone'] },
@@ -47,7 +48,12 @@ const INFO = {
 };
 
 const mediaApi = { getEditInfo: jest.fn(), updateAsset: jest.fn() };
-const catalogApi = { getEntities: jest.fn(), getEntityByRef: jest.fn() };
+const catalogApi = {
+  getEntities: jest.fn(),
+  getEntityByRef: jest.fn(),
+  getEntitiesByRefs: jest.fn(),
+  queryEntities: jest.fn(),
+};
 const refresh = jest.fn();
 
 beforeEach(() => {
@@ -153,6 +159,7 @@ describe('EditAssetButton', () => {
       'v1',
       {
         details: { title: 'New title', tags: ['drone', 'sea'] },
+        relatedTo: [],
         sharing: {
           owner: 'group:default/studio',
           access: {
@@ -165,6 +172,45 @@ describe('EditAssetButton', () => {
     expect(await screen.findByText('Saved')).toBeVisible();
     await waitFor(() => expect(refresh).toHaveBeenCalled(), { timeout: 4000 });
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('relates it to entities that it finds in the catalog', async () => {
+    mediaApi.getEditInfo.mockResolvedValue({
+      ...INFO,
+      relatedTo: ['place:default/house', 'user:contacts/hidden'],
+    });
+    catalogApi.getEntitiesByRefs.mockResolvedValue({
+      items: [other('Place', 'house', 'Our house'), undefined],
+    });
+    catalogApi.queryEntities.mockResolvedValue({
+      items: [other('Place', 'cabin', 'Cabin')],
+    });
+    await render();
+    await openForm();
+    const chosen = screen.getByRole('grid', {
+      name: 'Chosen related entities',
+    });
+    const house = await within(chosen).findByRole('row', {
+      name: 'Our house (place)',
+    });
+    expect(within(chosen).getByRole('row', { name: 'hidden' })).toBeVisible();
+
+    await userEvent.type(
+      screen.getByRole('combobox', { name: /Related to/ }),
+      'cab',
+    );
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'Cabin (place)' }),
+    );
+    expect(
+      await within(chosen).findByRole('row', { name: 'Cabin (place)' }),
+    ).toBeVisible();
+    await userEvent.click(within(house).getByRole('button'));
+    await click('Save');
+    expect(mediaApi.updateAsset.mock.calls[0][2].relatedTo).toEqual([
+      'user:contacts/hidden',
+      'place:default/cabin',
+    ]);
   });
 
   it('closes at once if nothing is different', async () => {

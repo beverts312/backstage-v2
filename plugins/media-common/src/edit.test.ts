@@ -11,6 +11,7 @@ describe('parseMediaAssetChange', () => {
             tags: [' drone', 'drone', 'c++'],
             system: 'Summer',
           },
+          relatedTo: ['Place:House', 'user:contacts/jane'],
           sharing: { owner: 'Studio', access: { admins: ['user:jane'] } },
         },
         'films',
@@ -24,6 +25,7 @@ describe('parseMediaAssetChange', () => {
           tags: ['drone', 'c++'],
           system: 'system:films/summer',
         },
+        relatedTo: ['place:films/house', 'user:contacts/jane'],
         sharing: {
           owner: 'group:films/studio',
           access: { admins: ['user:films/jane'] },
@@ -47,6 +49,8 @@ describe('parseMediaAssetChange', () => {
       { sharing: { owner: 'x', access: { admins: ['jane'] } } },
       'sharing.access.admins.0',
     ],
+    [{ relatedTo: ['house'] }, 'relatedTo.0'],
+    [{ relatedTo: 'place:house' }, 'relatedTo'],
     [{ files: [] }, ''],
     [undefined, ''],
   ])('refuses %j', (input, path) => {

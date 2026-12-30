@@ -13,6 +13,8 @@ export interface AssetFormValues {
   tags: string;
   /** Empty for none. */
   system: string;
+  /** Entity refs. */
+  relatedTo: string[];
   owner: string;
   /** Whether everyone who is signed in can view it. */
   isPublic: boolean;
@@ -23,6 +25,7 @@ export interface AssetFormValues {
 
 export function toValues(
   details: MediaAssetDetails,
+  relatedTo: string[],
   { owner, access = {} }: MediaAssetSharing,
 ): AssetFormValues {
   return {
@@ -30,6 +33,7 @@ export function toValues(
     description: details.description ?? '',
     tags: details.tags.join(', '),
     system: details.system ?? '',
+    relatedTo,
     owner,
     isPublic: !access.readers,
     readers: access.readers ?? [],
@@ -55,6 +59,7 @@ function toChange(values: AssetFormValues, canShare: boolean): object {
         .filter(Boolean),
       ...(system && { system }),
     },
+    relatedTo: values.relatedTo,
     ...(canShare && {
       sharing: { owner, ...(Object.keys(access).length && { access }) },
     }),

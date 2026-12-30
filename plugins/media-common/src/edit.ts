@@ -25,6 +25,8 @@ export interface MediaAssetSharing {
 /** A change to an asset. What is left out stays as it is. @public */
 export interface MediaAssetChange {
   details?: MediaAssetDetails;
+  /** Editors can change it. All that it is related to, as `kind:namespace/name`. */
+  relatedTo?: string[];
   sharing?: MediaAssetSharing;
 }
 
@@ -35,6 +37,8 @@ export type MediaAssetEditInfo =
       /** Changes with what is here, and not with the files. */
       version: string;
       details: MediaAssetDetails;
+      /** Entity refs, as `kind:namespace/name`. */
+      relatedTo: string[];
       sharing: MediaAssetSharing;
       /** Whether they may also change `sharing`. */
       canShare: boolean;
@@ -61,7 +65,8 @@ const optionalText = (max: number) =>
     .optional();
 
 const createChangeSchema = (namespace: string) => {
-  const { owner, system, access } = createMediaAssetSchema(namespace).shape;
+  const { owner, system, relatedTo, access } =
+    createMediaAssetSchema(namespace).shape;
   return z.strictObject({
     details: z
       .strictObject({
@@ -81,6 +86,7 @@ const createChangeSchema = (namespace: string) => {
         system,
       })
       .optional(),
+    relatedTo,
     sharing: z.strictObject({ owner, access }).optional(),
   });
 };

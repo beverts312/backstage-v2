@@ -66,6 +66,7 @@ const api: jest.Mocked<MediaApi> = {
   getWorkflows: jest.fn(),
   startWorkflow: jest.fn(),
   getWorkflowRuns: jest.fn(),
+  getAssetWorkflowRuns: jest.fn(),
   getStorageInfo: jest.fn(),
 };
 

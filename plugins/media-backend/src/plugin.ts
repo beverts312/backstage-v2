@@ -57,6 +57,7 @@ export const mediaPlugin = createBackendPlugin({
         logger: coreServices.logger,
         permissions: coreServices.permissions,
         permissionsRegistry: coreServices.permissionsRegistry,
+        scheduler: coreServices.scheduler,
         stores: mediaStoresServiceRef,
         temporal: temporalClientServiceRef,
         userInfo: coreServices.userInfo,
@@ -73,6 +74,7 @@ export const mediaPlugin = createBackendPlugin({
         logger,
         permissions,
         permissionsRegistry,
+        scheduler,
         stores,
         temporal,
         userInfo,
@@ -94,6 +96,7 @@ export const mediaPlugin = createBackendPlugin({
         const runner =
           workflows.length && readTemporalConfig(config).connections.length
             ? new MediaWorkflows({
+                logger,
                 runs: await RunStore.create(database),
                 temporal,
               })
@@ -127,7 +130,6 @@ export const mediaPlugin = createBackendPlugin({
           createRunListRouter({
             catalog,
             httpAuth,
-            logger,
             permissions,
             runner,
             workflows,
@@ -135,6 +137,15 @@ export const mediaPlugin = createBackendPlugin({
         );
         httpRouter.use(createStorageRouter({ defaults, httpAuth }));
         if (runner) {
+          // Temporal forgets a run some time after it ended, at the earliest after a day.
+          await scheduler.scheduleTask({
+            id: 'media-save-run-outcomes',
+            frequency: { minutes: 10 },
+            timeout: { minutes: 5 },
+            initialDelay: { minutes: 1 },
+            scope: 'global',
+            fn: () => runner.saveOutcomes(),
+          });
           httpRouter.use(
             createRunRouter({
               ...{ auditor, auth, catalog, httpAuth, logger, runner, stores },

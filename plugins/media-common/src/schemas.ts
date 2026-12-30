@@ -180,6 +180,12 @@ export function createMediaAssetSchema(namespace: string) {
       defaultNamespace: namespace,
       kinds: ['system'],
     }).optional(),
+    // No default kind, as it can be anything.
+    relatedTo: z
+      .array(refSchema({ defaultNamespace: namespace }), {
+        error: 'Must be a list of entities',
+      })
+      .optional(),
     capturedAt: dateSchema.optional(),
     duration: z.number().positive().optional(),
     files: z

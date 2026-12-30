@@ -17,7 +17,7 @@ export function MediaDetailsCard() {
   if (!spec?.success) {
     return null;
   }
-  const { access = {}, capturedAt, duration, owner } = spec.data;
+  const { access = {}, capturedAt, duration, owner, relatedTo } = spec.data;
   const { readers, editors, admins = [] } = access;
   return (
     <TitledCard title="Details" action={<EditAssetButton />}>
@@ -30,6 +30,11 @@ export function MediaDetailsCard() {
         {duration !== undefined && (
           <Field label="Duration">
             <Text>{formatDuration(duration)}</Text>
+          </Field>
+        )}
+        {relatedTo && relatedTo.length > 0 && (
+          <Field label="Related to">
+            <EntityRefLinks entityRefs={relatedTo} />
           </Field>
         )}
         <Field label="Can view">

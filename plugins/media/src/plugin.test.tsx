@@ -13,6 +13,12 @@ describe('mediaPlugin', () => {
     }
   });
 
+  it('has a tab for the page of an asset', () => {
+    expect(() =>
+      mediaPlugin.getExtension('entity-content:media/workflow-history'),
+    ).not.toThrow();
+  });
+
   it('has a card for each part', () => {
     expect(mediaPlugin.pluginId).toBe('media');
     for (const name of [
@@ -21,6 +27,7 @@ describe('mediaPlugin', () => {
       'details',
       'metadata',
       'workflows',
+      'related',
     ] as const) {
       expect(() =>
         mediaPlugin.getExtension(`entity-card:media/${name}`),

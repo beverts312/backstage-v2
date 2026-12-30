@@ -115,6 +115,10 @@ metadata:
 spec:
   type: image
   owner: group:default/sre
+  # Shown on the pages of these.
+  relatedTo:
+    - place:default/example-house
+    - user:default/alice
   capturedAt: '2026-07-04'
   files:
     - role: original
@@ -143,6 +147,8 @@ metadata:
 spec:
   type: video
   owner: group:default/sre
+  # On its page, only for those who may see this.
+  relatedTo: [place:default/example-house]
   capturedAt: '2026-09-01'
   duration: 5
   access:

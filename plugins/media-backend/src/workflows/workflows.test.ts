@@ -1,4 +1,7 @@
-import { createServiceFactory } from '@backstage/backend-plugin-api';
+import {
+  coreServices,
+  createServiceFactory,
+} from '@backstage/backend-plugin-api';
 import {
   mockCredentials,
   mockServices,
@@ -172,9 +175,16 @@ async function start(
   await put('library', 'assets/beach/asset.yaml', YAML);
   const temporal = new FakeTemporal();
   const audit: any[] = [];
+  const scheduler = mockServices.scheduler();
   const backend = await startTestBackend({
     features: [
       mediaPlugin,
+      // Only runs tasks when told to.
+      createServiceFactory({
+        service: coreServices.scheduler,
+        deps: {},
+        factory: () => scheduler,
+      }),
       mockServices.rootConfig.factory({ data }),
       mockServices.httpAuth.factory({
         defaultCredentials: mockCredentials.none(),
@@ -262,7 +272,7 @@ async function start(
       .send(Buffer.from(body));
   return {
     ...{ server: backend.server, audit, list, run, worker, upload },
-    ...{ temporal, text, put, user, get, catalog },
+    ...{ temporal, text, put, user, get, catalog, scheduler },
   };
 }
 
@@ -463,6 +473,104 @@ describe('/workflow-runs', () => {
       runs: [],
       isOff: true,
     });
+  });
+});
+
+describe('/workflow-runs of an asset', () => {
+  const PATH = 'workflow-runs/default/beach';
+  const fail = (run: any, reason: string) =>
+    Object.assign(run, {
+      status: { name: 'FAILED' },
+      closeTime: new Date(1000),
+      error: Object.assign(new Error(reason), { type: 'MediaProblem' }),
+    });
+  const forget = (temporal: FakeTemporal) => {
+    temporal.runs.clear();
+    temporal.listed = [];
+  };
+
+  it('has every run, the newest first, also of the same workflow', async () => {
+    const { get, run, temporal } = await start();
+    const secrets: string[] = [];
+    for (const reason of ['First', 'Second', 'Third']) {
+      await run('proxy');
+      secrets.push(temporal.last.options.args[0].run);
+      temporal.last.runId = reason;
+      fail(temporal.last, reason);
+      await get(PATH);
+      await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    forget(temporal);
+    const { body, text } = await get(PATH);
+    expect(body.runs.map(({ reason }: any) => reason)).toEqual([
+      'Third',
+      'Second',
+      'First',
+    ]);
+    expect(body).not.toHaveProperty('hasMore');
+    for (const secret of secrets) {
+      expect(text).not.toContain(secret);
+    }
+    const { body: part } = await get(`${PATH}?limit=2`);
+    expect(part).toMatchObject({ hasMore: true });
+    expect(part.runs).toHaveLength(2);
+    for (const limit of ['0', '1.5', 'x', '1001']) {
+      expect((await get(`${PATH}?limit=${limit}`)).status).toBe(400);
+    }
+    // The list of all has them too.
+    expect((await get('workflow-runs')).body.runs).toHaveLength(3);
+  });
+
+  it('saves how a run ended without anyone looking', async () => {
+    const { get, run, scheduler, temporal } = await start();
+    await run('proxy');
+    fail(temporal.last, 'No picture');
+    await scheduler.triggerTask('media-save-run-outcomes');
+    temporal.isDown = true;
+    const { body } = await get(PATH);
+    // It doesn't have to ask Temporal, so it doesn't matter that it is down.
+    expect(body).toEqual({
+      runs: [
+        expect.objectContaining({ state: 'failed', reason: 'No picture' }),
+      ],
+    });
+  });
+
+  it('does not save a wrong reason if Temporal fails while it is asked', async () => {
+    const { get, run, temporal } = await start();
+    await run('proxy');
+    fail(temporal.last, 'No picture');
+    const { error } = temporal.last;
+    temporal.last.error = Object.assign(new Error('x'), {
+      name: 'ServiceError',
+    });
+    expect((await get(PATH)).body).toEqual({ runs: [], isUnavailable: true });
+    temporal.last.error = error;
+    expect((await get(PATH)).body.runs[0].reason).toBe('No picture');
+  });
+
+  it('has only those of the asset', async () => {
+    const { catalog, get, run } = await start();
+    await run('proxy');
+    const found = await catalog.getEntityByRef('mediaasset:default/beach');
+    jest.spyOn(catalog, 'getEntityByRef').mockResolvedValue({
+      ...found!,
+      metadata: { name: 'other' },
+    });
+    expect((await get('workflow-runs/default/other')).body).toEqual({
+      runs: [],
+    });
+  });
+
+  it('refuses those who may not edit or see the asset', async () => {
+    const { get } = await start({ denied: ['media.asset.update'] });
+    expect((await get(PATH)).status).toBe(403);
+    expect((await get('workflow-runs/default/none')).status).toBe(404);
+  });
+
+  it('says so if there is no Temporal', async () => {
+    const { get } = await start({ hasTemporal: false });
+    expect((await get(PATH)).body).toEqual({ runs: [], isOff: true });
   });
 });
 

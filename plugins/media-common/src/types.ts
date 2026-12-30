@@ -96,6 +96,11 @@ export interface MediaAssetSpec {
   owner: string;
   /** Entity ref, as `kind:namespace/name`. */
   system?: string;
+  /**
+   * What it shows or is about, such as places and people. Entity refs of any kind, as
+   * `kind:namespace/name`.
+   */
+  relatedTo?: string[];
   /** A date, or a date and time with an offset, in ISO 8601. */
   capturedAt?: string;
   /** In seconds. */

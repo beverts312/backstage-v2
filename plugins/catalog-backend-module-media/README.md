@@ -51,6 +51,7 @@ spec:
   type: video
   owner: group:default/studio
   system: summer-film
+  relatedTo: [place:default/beach-house, user:default/jane]
   capturedAt: '2026-07-04'
   files:
     - role: original
@@ -89,13 +90,14 @@ that bucket, for each `<name>`, and nothing else there.
 
 ## Relations
 
-| From     | Relation              | To         |
-| -------- | --------------------- | ---------- |
-| an asset | `ownedBy` / `ownerOf` | its owner  |
-| an asset | `partOf` / `hasPart`  | its system |
+| From     | Relation                 | To                         |
+| -------- | ------------------------ | -------------------------- |
+| an asset | `ownedBy` / `ownerOf`    | its owner                  |
+| an asset | `partOf` / `hasPart`     | its system                 |
+| an asset | `relatedTo` / `hasMedia` | each entity in `relatedTo` |
 
-If an asset has `access.readers`, the relations are only on the asset. On its owner or
-system, they would show its name to everyone.
+If an asset has `access.readers`, the relations are only on the asset. On its owner, system
+and so on, they would show its name to everyone.
 
 ## Permissions
 

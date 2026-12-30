@@ -1,3 +1,4 @@
+import { LoggerService } from '@backstage/backend-plugin-api';
 import {
   MEDIA_WORKFLOW_PROBLEM,
   MediaWorkflowInput,
@@ -6,7 +7,7 @@ import {
 import { TemporalClientService } from '@beverts312/backstage-plugin-temporal-node';
 import { createHash, randomUUID } from 'crypto';
 import { MediaWorkflow } from './config';
-import { Run, RunStore } from './RunStore';
+import { Run, RunOutcome, RunStore } from './RunStore';
 
 /** How long to wait for Temporal. */
 const DEADLINE_MS = 10_000;
@@ -17,6 +18,10 @@ const ACTIVE_CACHE_MS = 10_000;
 
 /** How long it can take until Temporal lists a run. */
 const RECENT_MS = 60_000;
+/**
+ * For how long to ask Temporal how a run went. Some never started, and so never end.
+ */
+const ASK_MS = 30 * 24 * 60 * 60 * 1000;
 
 type Client = Awaited<ReturnType<TemporalClientService['getClient']>>;
 type Handle = ReturnType<Client['workflow']['getHandle']>;
@@ -35,9 +40,6 @@ const temporalIdOf = (workflow: MediaWorkflow, assetRef: string) =>
     .update(assetRef)
     .digest('hex')
     .slice(0, 32)}`;
-
-/** How a run went, and Temporal's own ID of it. */
-export type RunOutcome = MediaWorkflowRun & { runId: string };
 
 /** Says how a run went, in words for users. */
 async function describeRun(
@@ -63,6 +65,9 @@ async function describeRun(
     try {
       await handle.result();
     } catch (error) {
+      if (isNamed(error, 'ServiceError')) {
+        throw error; // It isn't about the run, but Temporal can't be reached.
+      }
       // Only what a worker wrote for users. Others can say where the file is.
       for (let e = error as any; e; e = e.cause) {
         if (e.type === MEDIA_WORKFLOW_PROBLEM) {
@@ -80,6 +85,7 @@ export class MediaWorkflows {
 
   constructor(
     private readonly options: {
+      logger: LoggerService;
       runs: RunStore;
       temporal: TemporalClientService;
     },
@@ -108,23 +114,72 @@ export class MediaWorkflows {
     });
   }
 
-  /** The newest runs that Backstage started, whether Temporal still has them or not. */
-  listStarted(limit: number): Promise<Run[]> {
-    return this.options.runs.list(limit);
+  /**
+   * The newest runs that Backstage started, for one asset or for all, whether it is known
+   * how they went or not.
+   */
+  listStarted(options: { limit: number; assetRef?: string }): Promise<Run[]> {
+    return this.options.runs.list(options);
   }
 
   /**
-   * How runs in one namespace went, by the ID of each. Those that Temporal has forgotten
-   * about are left out.
+   * How runs went, by the ID of each. Asks Temporal about those for which that isn't saved,
+   * and saves it for those that have ended. Leaves out those that nobody knows about.
    */
-  async getOutcomes(
+  async getOutcomes(runs: Run[]): Promise<{
+    outcomes: Map<string, RunOutcome>;
+    /** Whether Temporal can't be reached, so some can be missing. */
+    isUnavailable: boolean;
+  }> {
+    const { logger, runs: store } = this.options;
+    const outcomes = new Map<string, RunOutcome>();
+    const unsettled = new Map<string, Run[]>();
+    for (const run of runs) {
+      if (run.outcome) {
+        outcomes.set(run.id, run.outcome);
+      } else if (run.startedAt.getTime() >= Date.now() - ASK_MS) {
+        const { namespace } = run;
+        unsettled.set(namespace, [...(unsettled.get(namespace) ?? []), run]);
+      }
+    }
+    let isUnavailable = false;
+    await Promise.all(
+      [...unsettled].map(async ([namespace, asked]) => {
+        const found = new Map<string, RunOutcome>();
+        try {
+          await this.askTemporal(namespace, asked, found);
+        } catch (error) {
+          logger.warn(
+            `Failed to ask Temporal about media runs in ${namespace}: ${error}`,
+          );
+          isUnavailable = true;
+        }
+        for (const [id, outcome] of found) {
+          outcomes.set(id, outcome);
+          try {
+            await store.saveOutcome(id, outcome);
+          } catch (error) {
+            // Temporal still has it, so the next time may do.
+            logger.warn(`Failed to save how a media run went: ${error}`);
+          }
+        }
+      }),
+    );
+    return { outcomes, isUnavailable };
+  }
+
+  /** Saves how runs ended, before Temporal forgets it. */
+  async saveOutcomes(): Promise<void> {
+    const since = new Date(Date.now() - ASK_MS);
+    await this.getOutcomes(await this.options.runs.listUnsettled(since));
+  }
+
+  /** Adds how runs in one namespace went. */
+  private async askTemporal(
     namespace: string,
     runs: Run[],
-  ): Promise<Map<string, RunOutcome>> {
-    const outcomes = new Map<string, RunOutcome>();
-    if (!runs.length) {
-      return outcomes;
-    }
+    outcomes: Map<string, RunOutcome>,
+  ): Promise<void> {
     const client = await this.options.temporal.getClient(namespace);
     const wanted = new Map(runs.map(run => [run.id, run]));
     const oldest = Math.min(...runs.map(run => run.startedAt.getTime()));
@@ -180,7 +235,6 @@ export class MediaWorkflows {
           }),
       ]);
     });
-    return outcomes;
   }
 
   /** Gives undefined if it is running for that asset already. */

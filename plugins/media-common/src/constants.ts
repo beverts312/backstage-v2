@@ -28,6 +28,21 @@ export const MEDIA_FILE_ROLES = [
  */
 export const MEDIA_ACCESS_ROLES = ['reader', 'editor', 'admin'] as const;
 
+/**
+ * The relation from an asset to each entity in its `spec.relatedTo`.
+ *
+ * @public
+ */
+export const RELATION_RELATED_TO = 'relatedTo';
+
+/**
+ * The other end of {@link RELATION_RELATED_TO}. Entities don't have it for assets that only
+ * some people may view, so to find all of them, look for `spec.relatedTo` in the catalog.
+ *
+ * @public
+ */
+export const RELATION_HAS_MEDIA = 'hasMedia';
+
 /** How a picture is held, as it is shown. @public */
 export const MEDIA_ORIENTATIONS = ['landscape', 'portrait', 'square'] as const;
 

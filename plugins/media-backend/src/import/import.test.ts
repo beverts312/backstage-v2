@@ -157,6 +157,15 @@ async function start(
 }
 
 describe('/imports', () => {
+  it('relates the asset to entities', async () => {
+    const { send, read } = await start();
+    const { status } = await send({ relatedTo: ['Place:House'] });
+    expect(status).toBe(201);
+    const { spec } = await read('assets/beach-at-dawn/asset.yaml');
+    expect(spec.relatedTo).toEqual(['place:default/house']);
+    expect((await send({ relatedTo: ['house'] })).status).toBe(400);
+  });
+
   it('writes the YAML of a file to its own folder in the entity bucket', async () => {
     const { info, send, read, events, audit, open } = await start();
     expect((await info(RAW)).body).toEqual({

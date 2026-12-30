@@ -90,14 +90,29 @@ describe('postProcessEntity', () => {
     ]);
   });
 
+  it('relates an asset to what it is about, once', async () => {
+    const relatedTo = ['place:house', 'user:contacts/jane', 'Place:House'];
+    expect((await relationsOf(asset({ relatedTo }))).slice(2)).toEqual([
+      'mediaasset:default/beach relatedTo place:default/house',
+      'place:default/house hasMedia mediaasset:default/beach',
+      'mediaasset:default/beach relatedTo user:contacts/jane',
+      'user:contacts/jane hasMedia mediaasset:default/beach',
+    ]);
+  });
+
   it('puts nothing about a restricted asset on other entities', async () => {
     expect(
       await relationsOf(
-        asset({ system: 'film', access: { readers: ['user:jane'] } }),
+        asset({
+          system: 'film',
+          relatedTo: ['place:house'],
+          access: { readers: ['user:jane'] },
+        }),
       ),
     ).toEqual([
       'mediaasset:default/beach ownedBy group:default/studio',
       'mediaasset:default/beach partOf system:default/film',
+      'mediaasset:default/beach relatedTo place:default/house',
     ]);
   });
 
