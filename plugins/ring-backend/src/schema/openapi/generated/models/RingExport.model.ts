@@ -5,6 +5,7 @@
 // ******************************************************************
 import { RingEventKind } from '../models/RingEventKind.model';
 import { RingExportFilesInner } from '../models/RingExportFilesInner.model';
+import { RingExportImport } from '../models/RingExportImport.model';
 
 /**
  * @public
@@ -22,6 +23,7 @@ export interface RingExport {
    * Why it failed, or has to wait.
    */
   error?: string;
+  import?: RingExportImport;
   /**
    * Those that are done. A long recording has several.
    */

@@ -465,55 +465,63 @@ describe('import', () => {
     expect(await button('Import')).toBeDisabled();
   });
 
-  it('opens once the export is done, if that was chosen', async () => {
-    const waiting = exported({ status: 'running', files: [] });
-    const { api, signal } = await render(<RingEventsContent />, {
-      hasMedia: true,
-      entities: [bucket, door],
-      exports: [waiting],
-      listEvents: listOf(),
-    });
-    api.addExports.mockResolvedValue({ items: [waiting], existing: [] });
-    await select();
-    await userEvent.click(await button('Export'));
-    await userEvent.click(
-      await screen.findByRole('checkbox', { name: 'Import as media assets' }),
-    );
-    await userEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', {
-        name: 'Export',
-      }),
-    );
-    expect(await screen.findByText(/^0 of 1 done/)).toBeInTheDocument();
-    expect(screen.queryByText('Import 1 file')).toBeNull();
-    api.listExports.mockResolvedValue([exported()]);
-    await signal({ type: 'export' });
-    expect(await screen.findByText('Import 1 file')).toBeInTheDocument();
-  });
-
-  it('says so if nothing could be exported', async () => {
+  it('leaves it to the backend if that was chosen for the export', async () => {
     const { api } = await render(<RingEventsContent />, {
       hasMedia: true,
-      exports: [exported({ status: 'failed', files: [] })],
+      entities: [bucket, door],
       listEvents: listOf(),
     });
     await select();
     await userEvent.click(await button('Export'));
-    await userEvent.click(
-      await screen.findByRole('checkbox', { name: 'Import as media assets' }),
-    );
-    api.addExports.mockResolvedValue({
-      items: [exported({ status: 'queued', files: [] })],
-      existing: [],
+    const checkbox = await screen.findByRole('checkbox', {
+      name: 'Import as media assets',
     });
+    expect(screen.queryByText(/^Only you can view/)).toBeNull();
+    await userEvent.click(checkbox);
+    expect(screen.getByText(/^Only you can view/)).toBeInTheDocument();
     await userEvent.click(
       within(screen.getByRole('dialog')).getByRole('button', {
         name: 'Export',
       }),
     );
     expect(
-      await screen.findByText('None of them could be exported'),
+      await screen.findByText('1 recording will be exported and imported'),
     ).toBeInTheDocument();
+    expect(api.addExports.mock.calls[0][0]).toMatchObject({
+      importAssets: true,
+      events: [{ id: '1', title: expect.stringMatching(/^person, .*2026/) }],
+    });
+  });
+
+  it('shows how far the import is', async () => {
+    const states: RingExport['import'][] = [
+      { status: 'waiting' },
+      { status: 'failed', error: 'Not you' },
+      { status: 'done', error: 'Thumbnail did not start: down' },
+      { status: 'done' },
+    ];
+    await render(<RingEventsContent />, {
+      hasMedia: true,
+      entities: [bucket, door],
+      listEvents: async () => ({
+        items: states.map((state, i) =>
+          event(String(i), { export: exported({ import: state }) }),
+        ),
+      }),
+    });
+    const all = await rows();
+    const texts = all.map(row => row.textContent);
+    expect(texts[0]).toContain('Importing it as a media asset');
+    expect(texts[1]).toContain(
+      'Not imported. Not you. Select it and choose Import',
+    );
+    expect(texts[2]).toContain('Thumbnail did not start: down');
+    expect(texts[3]).toContain('Exportedrecordings');
+    // Not twice at once.
+    await userEvent.click(within(all[0]).getByRole('checkbox'));
+    expect(await button('Import')).toBeDisabled();
+    await userEvent.click(within(all[1]).getByRole('checkbox'));
+    expect(await button('Import')).toBeEnabled();
   });
 
   it.each([{ hasMedia: false }, { denied: 'media.asset.import' }])(

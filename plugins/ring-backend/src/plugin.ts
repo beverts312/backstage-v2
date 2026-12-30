@@ -10,7 +10,9 @@ import {
 } from '@beverts312/backstage-plugin-ring-common';
 import { ringServiceRef } from '@beverts312/backstage-plugin-ring-node';
 import { storageServiceRef } from '@beverts312/backstage-plugin-storage-node';
+import { AssetImporter } from './exports/AssetImporter';
 import { ExportController } from './exports/ExportController';
+import { MediaApi } from './exports/MediaApi';
 import { RingExporter } from './exports/RingExporter';
 import { RingController } from './RingController';
 import { RingStore } from './RingStore';
@@ -33,6 +35,7 @@ export const ringPlugin = createBackendPlugin({
         catalog: catalogServiceRef,
         config: coreServices.rootConfig,
         database: coreServices.database,
+        discovery: coreServices.discovery,
         httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
         lifecycle: coreServices.lifecycle,
@@ -59,14 +62,22 @@ export const ringPlugin = createBackendPlugin({
           });
         }
         const signals = createRingSignals(deps);
+        const onChange = () => signals.publish({ type: 'export' });
         const exporter = new RingExporter({
           ...deps,
           exports: store.exports,
-          onChange: () => signals.publish({ type: 'export' }),
+          onChange,
+        });
+        const importer = new AssetImporter({
+          ...deps,
+          exports: store.exports,
+          media: new MediaApi(deps),
+          onChange,
         });
         const exports = new ExportController({
           ...deps,
           exporter,
+          importer,
           exports: store.exports,
         });
         const controller = new RingController({ ...deps, exports, store });
@@ -77,6 +88,7 @@ export const ringPlugin = createBackendPlugin({
 
         lifecycle.addShutdownHook(async () => {
           signals.stop();
+          importer.stop();
           await exporter.stop();
         });
         if (ring.isConfigured()) {

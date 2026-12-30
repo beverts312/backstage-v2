@@ -41,7 +41,8 @@ export function useAssets(exports: RingExport[]) {
     }
     return assets;
   }, [catalogApi, keys]);
-  const { value, reload } = useRingData(load);
+  // An export also changes when it is imported.
+  const { value, reload } = useRingData(load, { withExports: true });
   return {
     /** The entity ref of the asset of a file. */
     find: (bucketRef: string, key: string) => value?.get(idOf(bucketRef, key)),

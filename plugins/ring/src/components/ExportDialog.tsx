@@ -20,19 +20,17 @@ import {
   RingHistoryEvent,
 } from '@beverts312/backstage-plugin-ring-common';
 import { isUsableKey } from '@beverts312/backstage-plugin-storage-common';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import { ringApiRef } from '../api';
-import { describeFiles, formatTime } from '../format';
-import { useRingData } from '../useRingData';
-import { ExportedEvent, isExported } from './ImportRecordings';
+import { describeFiles, formatTime, titleOfEvent } from '../format';
 import { RingError } from './RingError';
 
 const recordings = (count: number) =>
   count === 1 ? '1 recording' : `${count} recordings`;
 
-function Result({ result }: { result: RingExportResult }) {
-  const { items, existing } = result;
+function Result(props: { result: RingExportResult; isImporting: boolean }) {
+  const { items, existing } = props.result;
   const old = items.filter(({ eventId }) => existing.includes(eventId));
   const added = items.length - old.length;
   return (
@@ -42,7 +40,9 @@ function Result({ result }: { result: RingExportResult }) {
           status="success"
           icon
           role="status"
-          title={`${recordings(added)} will be exported`}
+          title={`${recordings(added)} will be exported${
+            props.isImporting ? ' and imported' : ''
+          }`}
           description="You can leave this page. The list of events shows when they are done."
         />
       )}
@@ -52,7 +52,11 @@ function Result({ result }: { result: RingExportResult }) {
           icon
           role="status"
           title={`${recordings(old.length)} had been exported before`}
-          description="These aren't copied again, also not to another place."
+          description={`These aren't copied again, also not to another place.${
+            props.isImporting
+              ? " If they aren't media assets yet, they will be."
+              : ''
+          }`}
         />
       )}
       {old.map(item => (
@@ -67,65 +71,14 @@ function Result({ result }: { result: RingExportResult }) {
   );
 }
 
-/** Waits until the recordings are exported, or can't be, and gives those that are. */
-function WaitForExports(props: {
-  result: RingExportResult;
-  events: RingHistoryEvent[];
-  onExported: (events: ExportedEvent[]) => void;
-}) {
-  const { result, events, onExported } = props;
-  const api = useApi(ringApiRef);
-  const load = useCallback(() => api.listExports(), [api]);
-  const { value } = useRingData(load, { withExports: true });
-  const items = result.items.map(
-    item => value?.find(({ id }) => id === item.id) ?? item,
-  );
-  const over = items.filter(({ status }) =>
-    ['done', 'failed'].includes(status),
-  );
-  const isOver = over.length === items.length;
-  const done = events
-    .map(event => ({
-      ...event,
-      export: items.find(({ eventId }) => eventId === event.id),
-    }))
-    .filter(isExported);
-  useEffect(() => {
-    if (isOver && done.length) {
-      onExported(done);
-    }
-    // It is called once, as this is gone then.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOver]);
-  if (isOver && !done.length) {
-    return (
-      <Alert
-        status="danger"
-        icon
-        role="alert"
-        title="None of them could be exported"
-        description="The list of events shows why."
-      />
-    );
-  }
-  return (
-    <Text role="status">
-      {over.length} of {items.length} done. Then you can import them. If you
-      close this, select them later and choose Import.
-    </Text>
-  );
-}
-
 /** Asks where to copy the recordings of events to. */
 export function ExportDialog(props: {
   events: RingHistoryEvent[];
   onClose: () => void;
   /** When the backend has them. */
   onAdded: () => void;
-  /** When they are there, if the user wants to import them. */
-  onExported: (events: ExportedEvent[]) => void;
 }) {
-  const { events, onClose, onAdded, onExported } = props;
+  const { events, onClose, onAdded } = props;
   const api = useApi(ringApiRef);
   const buckets = useAsync(() => api.listBuckets(), [api]);
   const [chosen, setChosen] = useState<string>();
@@ -153,13 +106,14 @@ export function ExportDialog(props: {
           bucketRef: bucketRef!,
           folder: path,
           audio,
-          events: events.map(({ id, deviceId, kind, start, end }) => ({
-            id,
-            deviceId,
-            kind,
-            start,
-            end,
-          })),
+          ...(wantsImport && { importAssets: true }),
+          events: events.map(event => {
+            const { id, deviceId, kind, start, end } = event;
+            return {
+              ...{ id, deviceId, kind, start, end },
+              ...(wantsImport && { title: titleOfEvent(event) }),
+            };
+          }),
         }),
       );
       onAdded();
@@ -171,18 +125,7 @@ export function ExportDialog(props: {
 
   let body;
   if (result) {
-    body = (
-      <Flex direction="column" gap="4">
-        <Result result={result} />
-        {wantsImport && (
-          <WaitForExports
-            result={result}
-            events={events}
-            onExported={onExported}
-          />
-        )}
-      </Flex>
-    );
+    body = <Result result={result} isImporting={wantsImport} />;
   } else if (buckets.error) {
     body = (
       <RingError
@@ -246,6 +189,15 @@ export function ExportDialog(props: {
           >
             Import as media assets
           </Checkbox>
+        )}
+        {wantsImport && (
+          <Text variant="body-small" color="secondary">
+            {bucket?.isPublic
+              ? 'Everyone who is signed in can view the assets, as the bucket is public.'
+              : 'Only you can view the assets, until you change that on their pages.'}{' '}
+            Their metadata is read and thumbnails are made, if you may run these
+            workflows.
+          </Text>
         )}
         <Text variant="body-small" color="secondary">
           Everyone who can read the files there can watch them. They stay until

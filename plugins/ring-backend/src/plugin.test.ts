@@ -1,4 +1,8 @@
-import { createServiceFactory } from '@backstage/backend-plugin-api';
+import {
+  coreServices,
+  createBackendPlugin,
+  createServiceFactory,
+} from '@backstage/backend-plugin-api';
 import {
   mockCredentials,
   mockServices,
@@ -22,6 +26,7 @@ import {
   createInMemoryStorageService,
   storageServiceRef,
 } from '@beverts312/backstage-plugin-storage-node';
+import express from 'express';
 import { Knex } from 'knex';
 import request from 'supertest';
 import { ringPlugin } from './plugin';
@@ -62,6 +67,95 @@ const BUCKETS = [
   bucketEntity('elsewhere', { vendor: 'azure', externalId: 'x' }),
 ];
 
+const NEW_ASSET = 'mediaasset:default/new';
+const OTHERS: Entity[] = [
+  {
+    apiVersion: 'backstage.io/v1alpha1',
+    kind: 'Resource',
+    metadata: {
+      name: 'ring-doorbell-1',
+      title: 'Front door',
+      annotations: { 'ring.beverts312.io/device-id': doorbell },
+    },
+    spec: { type: 'ring-doorbell' },
+  },
+  // In the catalog already, so that workflows start.
+  {
+    apiVersion: 'media.beverts312.io/v1alpha1',
+    kind: 'MediaAsset',
+    metadata: { name: 'new' },
+    spec: { files: [] },
+  },
+];
+
+/** What the media backend was asked, by whom. */
+function createFakeMedia() {
+  const calls: Array<{ user: string; path: string; body?: any }> = [];
+  const answer = {
+    isPublic: false,
+    importStatus: 201,
+    workflowStatus: 200,
+  };
+  const fail = (res: express.Response, status: number) =>
+    res.status(status).json({
+      error: { name: 'NotAllowedError', message: 'Not you' },
+      response: { statusCode: status },
+    });
+  const plugin = createBackendPlugin({
+    pluginId: 'media',
+    register(env) {
+      env.registerInit({
+        deps: {
+          httpAuth: coreServices.httpAuth,
+          httpRouter: coreServices.httpRouter,
+        },
+        async init({ httpAuth, httpRouter }) {
+          const router = express.Router();
+          router.use(express.json());
+          router.use(async (req, _res, next) => {
+            const { principal } = await httpAuth.credentials(req, {
+              allow: ['user'],
+            });
+            calls.push({
+              user: principal.userEntityRef,
+              path: `${req.method} ${req.url}`,
+              ...(req.method === 'POST' && { body: req.body }),
+            });
+            next();
+          });
+          router.get('/imports', (_req, res) => {
+            res.json({
+              isPublic: answer.isPublic,
+              target: 'x',
+              workflows: ['proxy', 'thumbnail', 'metadata'].map(id => ({
+                id,
+                title: `Make ${id}`,
+                types: ['video'],
+              })),
+            });
+          });
+          router.post('/imports', (_req, res) => {
+            if (answer.importStatus !== 201) {
+              fail(res, answer.importStatus);
+              return;
+            }
+            res.status(201).json({ entityRef: NEW_ASSET, source: 'x' });
+          });
+          router.post('/workflows/:namespace/:name/:id', (_req, res) => {
+            if (answer.workflowStatus !== 200) {
+              fail(res, answer.workflowStatus);
+              return;
+            }
+            res.json({});
+          });
+          httpRouter.use(router);
+        },
+      });
+    },
+  });
+  return { answer, calls, plugin };
+}
+
 describe('ringPlugin', () => {
   const databases = TestDatabases.create({ ids: ['SQLITE_3'] });
   let fake: FakeRing;
@@ -92,10 +186,12 @@ describe('ringPlugin', () => {
       }),
     });
     const audit: object[] = [];
+    const media = createFakeMedia();
     const publish = jest.fn(async (_: { message: object }) => {});
     const backend = await startTestBackend({
       features: [
         ringPlugin,
+        media.plugin,
         mockServices.database.mock({ getClient: async () => knex }).factory,
         mockServices.rootConfig.factory({
           data: {
@@ -146,7 +242,7 @@ describe('ringPlugin', () => {
           deps: {},
           factory: () => storage,
         }),
-        catalogServiceMock.factory({ entities: BUCKETS }),
+        catalogServiceMock.factory({ entities: [...BUCKETS, ...OTHERS] }),
       ],
     });
     stops.push(() => backend.stop());
@@ -184,6 +280,7 @@ describe('ringPlugin', () => {
       claim,
       comeFromRing,
       link,
+      media,
       publish,
       server,
       status,
@@ -584,6 +681,127 @@ describe('ringPlugin', () => {
     expect((await post()).body.existing).toHaveLength(1);
     await until('done');
     expect(await count()).toBe(2);
+  });
+
+  describe('import', () => {
+    async function startWithImport() {
+      const context = await startWithExports();
+      const [first] = context.events;
+      const add = (body: object = {}) =>
+        context.post({
+          importAssets: true,
+          events: [{ ...first, title: 'motion, 1 May' }],
+          ...body,
+        });
+      const untilImport = async (status: string) => {
+        for (let i = 0; i < 300; i++) {
+          const { items } = (
+            await context.get(EXPORTS, mockCredentials.user.header())
+          ).body;
+          if (items[0]?.import?.status === status) {
+            return items[0];
+          }
+          await new Promise(done => setTimeout(done, 20));
+        }
+        throw new Error(`Not ${status}`);
+      };
+      return { ...context, add, first, untilImport };
+    }
+
+    it('makes assets as the user, and starts workflows on them', async () => {
+      const { add, first, media, untilImport } = await startWithImport();
+      const { body } = await add();
+      expect(body.items[0].import).toEqual({ status: 'waiting' });
+      const item = await untilImport('done');
+      expect(item.import).toEqual({ status: 'done' });
+      const user = 'user:default/mock';
+      expect(media.calls).toEqual([
+        {
+          user,
+          path: 'GET /imports?bucket=resource%3Adefault%2Frecordings',
+        },
+        {
+          user,
+          path: 'POST /imports',
+          body: {
+            bucket: BUCKET,
+            path: item.files[0].key,
+            details: { title: 'Front door: motion, 1 May', tags: [] },
+            relatedTo: ['resource:default/ring-doorbell-1'],
+            capturedAt: first.start,
+            sharing: { owner: user, access: { readers: [user] } },
+          },
+        },
+        { user, path: 'POST /workflows/default/new/metadata', body: {} },
+        { user, path: 'POST /workflows/default/new/thumbnail', body: {} },
+      ]);
+    });
+
+    it('also imports what was exported before', async () => {
+      const { add, media, until, untilImport } = await startWithImport();
+      await add({ importAssets: false });
+      const [item] = await until('done');
+      expect(item).not.toHaveProperty('import');
+      expect(media.calls).toEqual([]);
+      expect((await add()).body.existing).toHaveLength(1);
+      await untilImport('done');
+      expect(media.calls).toHaveLength(4);
+    });
+
+    it('is for everyone in a public bucket', async () => {
+      const { add, media, untilImport } = await startWithImport();
+      media.answer.isPublic = true;
+      await add();
+      await untilImport('done');
+      expect(media.calls[1].body.sharing).toEqual({
+        owner: 'user:default/mock',
+      });
+    });
+
+    it('says why it failed, and that a workflow did not start', async () => {
+      const { add, media, untilImport } = await startWithImport();
+      media.answer.importStatus = 403;
+      await add();
+      const failed = await untilImport('failed');
+      expect(failed).toMatchObject({
+        status: 'done',
+        import: { status: 'failed', error: 'Not you' },
+      });
+      media.answer.importStatus = 201;
+      media.answer.workflowStatus = 403;
+      await add();
+      expect((await untilImport('done')).import.error).toBe(
+        'Make metadata did not start: Not you. Make thumbnail did not start: Not you',
+      );
+    });
+
+    it('waits for an export that is tried again', async () => {
+      const { add, media, server, until, untilImport } =
+        await startWithImport();
+      fake.answerRecordings('missing');
+      await add();
+      const [{ id }] = await until('failed');
+      await new Promise(done => setTimeout(done, 2_500));
+      expect(media.calls).toEqual([]);
+      await request(server)
+        .post(`${EXPORTS}/${id}/retry`)
+        .set('Authorization', mockCredentials.user.header());
+      await untilImport('done');
+      expect(media.calls).toHaveLength(4);
+    });
+
+    it('says so if the backend that would do it is gone', async () => {
+      const { add, untilImport } = await startWithImport();
+      await add();
+      await untilImport('done');
+      await knex('ring_exports').update({
+        import_status: 'waiting',
+        import_until: new Date(Date.now() - 1000),
+      });
+      expect((await untilImport('failed')).import.error).toBe(
+        'Backstage was restarted',
+      );
+    });
   });
 
   it('tries one again that failed', async () => {

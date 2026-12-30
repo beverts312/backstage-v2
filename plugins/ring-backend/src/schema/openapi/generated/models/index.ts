@@ -11,6 +11,7 @@ export * from '../models/RingDeviceList.model';
 export * from '../models/RingEventKind.model';
 export * from '../models/RingExport.model';
 export * from '../models/RingExportFilesInner.model';
+export * from '../models/RingExportImport.model';
 export * from '../models/RingExportList.model';
 export * from '../models/RingExportRequest.model';
 export * from '../models/RingExportRequestEventsInner.model';

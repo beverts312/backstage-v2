@@ -45,6 +45,17 @@ function FailedExport(props: { item: RingExport; onChange: () => void }) {
   );
 }
 
+/** How far the import as a media asset is, if someone asked for that. */
+function describeImport(item: RingExport, asset?: string) {
+  if (item.import?.status === 'waiting') {
+    return 'Importing it as a media asset';
+  }
+  if (item.import?.status === 'failed' && !asset) {
+    return `Not imported. ${item.import.error}. Select it and choose Import`;
+  }
+  return item.import?.status === 'done' ? item.import.error : undefined;
+}
+
 /**
  * A table cell with how far the export of a recording is, and which bucket has it, or with
  * `showFiles`, which file. With an `asset`, it links to that.
@@ -70,9 +81,10 @@ export function ExportStatus(props: {
               : ''
           }`}
           description={
-            showFiles
+            describeImport(item, asset) ??
+            (showFiles
               ? describeFiles(item)
-              : parseEntityRef(item.bucketRef).name
+              : parseEntityRef(item.bucketRef).name)
           }
           href={entityLink?.(parseEntityRef(asset ?? item.bucketRef))}
         />

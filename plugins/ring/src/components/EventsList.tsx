@@ -98,7 +98,10 @@ function Events(props: {
     item.files.every(({ key }) => assets.find(item.bucketRef, key));
   const importable = chosen
     .filter(isExported)
-    .filter(event => !isImported(event.export));
+    .filter(
+      event =>
+        !isImported(event.export) && event.export.import?.status !== 'waiting',
+    );
   const goTo = (next: string[]) => {
     setSelected(new Set());
     setCursors(next);
@@ -282,11 +285,6 @@ function Events(props: {
           onClose={() => setToExport(undefined)}
           onAdded={() => {
             setSelected(new Set());
-            reload();
-          }}
-          onExported={events => {
-            setToExport(undefined);
-            setToImport(events);
             reload();
           }}
         />

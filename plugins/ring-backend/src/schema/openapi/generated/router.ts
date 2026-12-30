@@ -552,6 +552,23 @@ export const spec = {
             type: 'string',
             description: 'Why it failed, or has to wait.',
           },
+          import: {
+            type: 'object',
+            additionalProperties: false,
+            description:
+              'How far its import as a media asset is, if someone asked for that.',
+            required: ['status'],
+            properties: {
+              status: {
+                type: 'string',
+                enum: ['waiting', 'done', 'failed'],
+              },
+              error: {
+                type: 'string',
+                description: 'Why it failed, or what else did not work.',
+              },
+            },
+          },
           files: {
             type: 'array',
             description: 'Those that are done. A long recording has several.',
@@ -610,6 +627,11 @@ export const spec = {
           audio: {
             type: 'boolean',
           },
+          importAssets: {
+            type: 'boolean',
+            description:
+              'Also make media assets of them, which only the user can view at first.',
+          },
           events: {
             type: 'array',
             minItems: 1,
@@ -636,6 +658,12 @@ export const spec = {
                 },
                 end: {
                   type: 'string',
+                },
+                title: {
+                  type: 'string',
+                  maxLength: 200,
+                  description:
+                    'What happened and when, for the title of the asset.',
                 },
               },
             },

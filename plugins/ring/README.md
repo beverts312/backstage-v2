@@ -144,13 +144,16 @@ ring:
 ### As media assets
 
 With the [media](../media/README.md) plugin, those who may import files can tick **Import as media assets** when
-they export. Once the files are in the bucket, its import opens, with the title, the date and the camera
-filled in. **At first, only you can view the assets**; choose others there. For a public bucket, they have to
-be for everyone.
+they export. Once a recording is exported, the backend makes an asset of it, with the title, the date and the
+camera, and starts the workflows `metadata` and `thumbnail`, if the user may run them. The page can be closed.
 
-If you close the page before that, or want to do it later, select the events and choose **Import**. An event that
-was imported links to its asset, for those who can view it. The page of the camera shows it in the card
-**Media**.
+- **Only you can view the assets** until you change that on their pages. Those in a public bucket have to be
+  for everyone.
+- The backend does it with your permissions. It only keeps those in memory, so **if it restarts first, or the
+  export takes about an hour**, the event says that it was not imported.
+- To import later, or to choose viewers and more yourself, select exported events and choose **Import**.
+- An event that was imported links to its asset, for those who can view it. The page of the camera shows it in
+  the card **Media**.
 
 ## Development
 

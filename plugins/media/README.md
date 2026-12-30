@@ -172,7 +172,7 @@ const ImportDialog = useMediaImportDialog();
 ```
 
 All but `key` is optional. With `isRestricted`, the form starts with the user as the only viewer, and not
-with everyone. Use it for private files. The dialog shows what each file comes with, and what people choose to
+with everyone. Use it for private files. `workflowIds` are the workflows that are ticked at first. The dialog shows what each file comes with, and what people choose to
 relate the assets to is added to its `relatedTo`.
 
 ## Development

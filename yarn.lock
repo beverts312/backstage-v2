@@ -6730,6 +6730,7 @@ __metadata:
     "@backstage/repo-tools": "npm:^0.19.3"
     "@backstage/types": "npm:^1.2.2"
     "@beverts312/backstage-plugin-cloud-resources-common": "workspace:^"
+    "@beverts312/backstage-plugin-media-common": "workspace:^"
     "@beverts312/backstage-plugin-ring-common": "workspace:^"
     "@beverts312/backstage-plugin-ring-node": "workspace:^"
     "@beverts312/backstage-plugin-storage-common": "workspace:^"

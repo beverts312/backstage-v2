@@ -15,5 +15,9 @@ export interface RingExportRequest {
    */
   folder: string;
   audio: boolean;
+  /**
+   * Also make media assets of them, which only the user can view at first.
+   */
+  importAssets?: boolean;
   events: Array<RingExportRequestEventsInner>;
 }

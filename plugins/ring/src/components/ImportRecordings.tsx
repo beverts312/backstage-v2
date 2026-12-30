@@ -21,7 +21,7 @@ import {
 } from '@beverts312/backstage-plugin-ring-common';
 import { useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
-import { titleOfAsset } from '../format';
+import { titleOfEvent } from '../format';
 
 /** An event whose recording is in a bucket. */
 export type ExportedEvent = RingHistoryEvent & { export: RingExport };
@@ -116,10 +116,8 @@ export function ImportRecordings(props: {
     .filter(event => event.export.bucketRef === refs[index])
     .flatMap(event => {
       const device = value.devices.get(event.deviceId);
-      const title = titleOfAsset(
-        device?.metadata.title ?? device?.metadata.name ?? 'Ring',
-        event,
-      );
+      const name = device?.metadata.title ?? device?.metadata.name ?? 'Ring';
+      const title = `${name}: ${titleOfEvent(event)}`;
       const count = event.export.files.length;
       return event.files.map(({ key, part, start }) => ({
         key,
@@ -134,6 +132,7 @@ export function ImportRecordings(props: {
       entity={bucket}
       objects={objects}
       isRestricted
+      workflowIds={['metadata', 'thumbnail']}
       onDone={onDone}
       onClose={next}
     />

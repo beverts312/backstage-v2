@@ -14,4 +14,8 @@ export interface RingExportRequestEventsInner {
   kind: RingEventKind;
   start: string;
   end: string;
+  /**
+   * What happened and when, for the title of the asset.
+   */
+  title?: string;
 }

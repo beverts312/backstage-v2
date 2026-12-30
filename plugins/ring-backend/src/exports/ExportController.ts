@@ -32,6 +32,7 @@ import {
   StoredExport,
 } from './ExportStore';
 import { toFolderName } from './names';
+import { AssetImporter } from './AssetImporter';
 import { RingExporter } from './RingExporter';
 
 type UserCredentials = BackstageCredentials<BackstageUserPrincipal>;
@@ -54,6 +55,7 @@ export const toPublicExport = (item: StoredExport): RingExport => ({
   bucketRef: item.bucketRef,
   status: item.status,
   ...(item.error && { error: item.error }),
+  ...(item.import && { import: item.import }),
   files: item.files.filter(isWritten).map(({ key, size, isPartial }, i) => ({
     key,
     size,
@@ -72,6 +74,7 @@ export class ExportController {
       catalog: CatalogService;
       config: Config;
       exporter: RingExporter;
+      importer: AssetImporter;
       exports: ExportStore;
       logger: LoggerService;
       ring: RingService;
@@ -135,8 +138,8 @@ export class ExportController {
     credentials: UserCredentials,
     request: RingExportRequest,
   ): Promise<{ items: RingExport[]; existing: string[] }> {
-    const { exporter, exports, ring } = this.options;
-    const { bucketRef, audio, events } = request;
+    const { exporter, exports, importer, ring } = this.options;
+    const { bucketRef, audio, events, importAssets } = request;
     const folder = withoutSlashes(request.folder);
     if (folder && !isUsableKey(folder)) {
       throw new InputError('This folder has a name that can not be used');
@@ -181,6 +184,12 @@ export class ExportController {
       }
     }
     await exports.add(wanted);
+    if (importAssets) {
+      for (const { id, eventId } of await exports.listByEvents(ids)) {
+        const { title } = events.find(event => event.id === eventId)!;
+        await importer.add({ exportId: id, credentials, title: title ?? '' });
+      }
+    }
     exporter.look();
     const items = await exports.listByEvents(ids);
     return {

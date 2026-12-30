@@ -51,6 +51,14 @@ export interface StoredExport extends NewExport {
   /** Changes when another backend takes over. */
   claim: string;
   createdAt: Date;
+  /** Undefined if nobody asked to make a media asset of it. */
+  import?: ImportState;
+}
+
+export interface ImportState {
+  status: 'waiting' | 'done' | 'failed';
+  /** Why it failed, or what else did not work. */
+  error?: string;
 }
 
 type Change = Partial<
@@ -59,6 +67,22 @@ type Change = Partial<
     nextAt: Date;
   }
 >;
+
+function toImportState(row: any): ImportState | undefined {
+  if (!row.import_status) {
+    return undefined;
+  }
+  if (
+    row.import_status === 'waiting' &&
+    new Date(row.import_until).getTime() < Date.now()
+  ) {
+    return { status: 'failed', error: 'Backstage was restarted' };
+  }
+  return {
+    status: row.import_status,
+    ...(row.import_error && { error: row.import_error }),
+  };
+}
 
 const toExport = (row: any): StoredExport => ({
   id: row.id,
@@ -79,6 +103,7 @@ const toExport = (row: any): StoredExport => ({
   claim: row.claim,
   createdBy: row.created_by,
   createdAt: new Date(row.created_at),
+  import: toImportState(row),
 });
 
 const destinationColumns = (to: ExportDestination) => ({
@@ -161,6 +186,17 @@ export class ExportStore {
         }),
       });
     return count > 0;
+  }
+
+  /** While it waits, call this more often than once a minute. */
+  async setImport(id: string, { status, error }: ImportState): Promise<void> {
+    await this.knex(TABLE)
+      .where({ id })
+      .update({
+        import_status: status,
+        import_error: error ?? null,
+        import_until: status === 'waiting' ? this.lease() : null,
+      });
   }
 
   /** Takes the next one that is due, or that a backend which is gone was running. */

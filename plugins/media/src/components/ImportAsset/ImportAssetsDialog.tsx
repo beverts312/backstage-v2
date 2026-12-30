@@ -133,6 +133,8 @@ export interface MediaImportDialogProps<
    * It does nothing for a public bucket, whose assets have to be for everyone.
    */
   isRestricted?: boolean;
+  /** The IDs of workflows, such as `thumbnail`, that are ticked at first if they are there. */
+  workflowIds?: string[];
   /** Called after each try, with those that are assets now. */
   onDone: (objects: T[]) => void;
   onClose: () => void;
@@ -175,7 +177,7 @@ export function ImportAssetsDialog<T extends MediaImportFile>(
   const formId = useId();
   const importInfo = useImportInfo(entity);
   const [status, setStatus] = useState<'form' | 'running' | 'finished'>('form');
-  const [workflowIds, setWorkflowIds] = useState<string[]>([]);
+  const [workflowIds, setWorkflowIds] = useState(props.workflowIds ?? []);
   const { start, ...started } = useNewAssetWorkflows();
   const [isStopping, setIsStopping] = useState(false);
   /** Entity refs of the new assets, by the key of their file. */

@@ -45,6 +45,7 @@
     "@backstage/plugin-signals-node": "^0.2.7",
     "@backstage/types": "^1.2.2",
     "@beverts312/backstage-plugin-cloud-resources-common": "workspace:^",
+    "@beverts312/backstage-plugin-media-common": "workspace:^",
     "@beverts312/backstage-plugin-ring-common": "workspace:^",
     "@beverts312/backstage-plugin-ring-node": "workspace:^",
     "@beverts312/backstage-plugin-storage-common": "workspace:^",
