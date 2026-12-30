@@ -9,14 +9,18 @@ import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { screen, waitFor } from '@testing-library/react';
 import { house, layoutsOf } from '../../__testUtils__/house';
 import { placesApiRef } from '../../client';
-import { planContent } from '../../plugin';
+import { planContent, planExtensionsApi } from '../../plugin';
 
 // In a file of its own, as answers about permissions are cached between tests.
 it('offers neither the import nor the editor to those who may not', async () => {
   const entities = house();
   const authorize = jest.fn(async () => ({ result: AuthorizeResult.DENY }));
   renderTestApp({
-    extensions: [createTestEntityPage({ entity: entities[0] }), planContent],
+    extensions: [
+      createTestEntityPage({ entity: entities[0] }),
+      planContent,
+      planExtensionsApi,
+    ],
     apis: [
       [catalogApiRef, catalogApiMock({ entities })],
       [placesApiRef, layoutsOf()],

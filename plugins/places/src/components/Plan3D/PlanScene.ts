@@ -159,6 +159,7 @@ export interface SceneContents {
 
 export interface SceneEvents {
   onSelect: (picked: Picked) => void;
+  onOpenRoom: (ref: string) => void;
   /** Whether something can be selected, for the pointer. */
   canSelect: (picked: Picked) => boolean;
   /** The browser took the graphics away. */
@@ -178,6 +179,8 @@ export class PlanScene {
 
   private readonly surfaces: Surface[];
   private readonly placed: Placed[];
+  /** Without what is hidden. */
+  private shown: Placed[];
   private readonly labels: Label[];
   private readonly corners: Point3D[];
   private readonly home: Pick<Orbit, 'turn' | 'tilt'>;
@@ -185,6 +188,10 @@ export class PlanScene {
   private readonly markers: Markers;
   /** The corners of each surface in the geometry of all of them. */
   private readonly ranges: { start: number; count: number }[] = [];
+  /** Of the items: the boxes, their edges and what holds them up. */
+  private readonly boxes: Mesh<BufferGeometry, MeshBasicMaterial>;
+  private readonly edges: LineSegments;
+  private readonly stems: LineSegments;
   private readonly ground: Mesh<BufferGeometry, MeshBasicMaterial>;
   private readonly outline: Mesh<BufferGeometry, MeshBasicMaterial>;
   private readonly painted: {
@@ -202,6 +209,8 @@ export class PlanScene {
   /** By how they are written, until the theme changes. */
   private readonly layerColors = new Map<string, Rgb>();
   private active?: Picked;
+  /** What the last click was on, if it can be selected. */
+  private selected?: Picked;
   /** How many items are in rooms that have no space for them. */
   private counts = new Map<string, number>();
   private frame?: number;
@@ -220,6 +229,7 @@ export class PlanScene {
 
     this.surfaces = getSurfaces(model);
     this.placed = getPlaced(model);
+    this.shown = this.placed;
     this.labels = getLabels(model);
     this.corners = getCorners(model);
     this.home = model.floors.length > 1 ? STACKED_DIRECTION : DIRECTION;
@@ -229,7 +239,15 @@ export class PlanScene {
     this.scene.add(this.contents);
     this.ground = this.addGround();
     this.addWalls(model);
-    this.addItems();
+    this.boxes = this.addMesh(new Corners(), 'background');
+    this.boxes.material.setValues({
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+    });
+    this.edges = this.addLines(new Corners(), 'detail');
+    this.stems = this.addLines(new Corners(), 'detail');
+    this.updateItems();
     this.outline = this.addMesh(new Corners(), 'active', { renderOrder: 2 });
     this.markers = new Markers(this.placed, icons);
     this.contents.add(this.markers.mesh);
@@ -269,6 +287,22 @@ export class PlanScene {
   /** The refs of the rooms to point out. */
   setHighlighted(refs: string[]) {
     this.highlighted = refs;
+    this.paint();
+  }
+
+  /** The refs of the items to leave out. The camera stays where it is. */
+  setHidden(refs: string[]) {
+    const hidden = new Set(refs);
+    this.shown = this.placed.filter(({ item }) => !hidden.has(item.ref));
+    if (
+      this.active?.type === 'item' &&
+      hidden.has(this.active.placed.item.ref)
+    ) {
+      this.active = undefined;
+    }
+    this.updateItems();
+    this.updateCounts();
+    this.updateMarkers();
     this.paint();
   }
 
@@ -329,8 +363,20 @@ export class PlanScene {
 
   select(at: Point) {
     const picked = this.pick(at);
-    if (picked && this.events.canSelect(picked)) {
-      this.events.onSelect(picked);
+    this.selected =
+      picked && this.events.canSelect(picked) ? picked : undefined;
+    if (this.selected) {
+      this.events.onSelect(this.selected);
+    }
+  }
+
+  /**
+   * Opens the room that was just selected. Not the one at the pointer, as the view
+   * may have another size since. An item is opened by selecting it.
+   */
+  openSelected() {
+    if (this.selected?.type === 'room') {
+      this.events.onOpenRoom(this.selected.ref);
     }
   }
 
@@ -365,7 +411,7 @@ export class PlanScene {
   private pick(at: Point) {
     return pick(at, this.orbit, this.size, {
       surfaces: this.surfaces,
-      placed: this.placed.filter(entry => this.hasSpace(entry)),
+      placed: this.shown.filter(entry => this.hasSpace(entry)),
       diameter: MARKER,
     });
   }
@@ -440,7 +486,7 @@ export class PlanScene {
       scaleAt(this.orbit, this.size) ** 2 * Math.sin(this.orbit.tilt);
     const rooms = this.surfaces.filter(({ room }) => room);
     const inRoom = new Map<string, number>();
-    for (const { room } of this.placed) {
+    for (const { room } of this.shown) {
       inRoom.set(room ?? '', (inRoom.get(room ?? '') ?? 0) + 1);
     }
     const counts = new Map(
@@ -452,15 +498,22 @@ export class PlanScene {
           : [];
       }),
     );
-    if ([...counts.keys()].join() !== [...this.counts.keys()].join()) {
+    if ([...counts].join() !== [...this.counts].join()) {
       this.counts = counts;
-      this.markers.setShown(i => this.hasSpace(this.placed[i]));
+      this.updateMarkers();
     }
+  }
+
+  private updateMarkers() {
+    const shown = new Set(this.shown);
+    this.markers.setShown(
+      i => shown.has(this.placed[i]) && this.hasSpace(this.placed[i]),
+    );
   }
 
   private showLabels() {
     const { orbit, size } = this;
-    const placed = this.placed.filter(entry => this.hasSpace(entry));
+    const placed = this.shown.filter(entry => this.hasSpace(entry));
     const markers = placed.map(({ position }) => {
       const { x, y } = markerAt(position, orbit, size, MARKER);
       return {
@@ -581,6 +634,7 @@ export class PlanScene {
     lines.visible = corners.count > 0;
     this.painted.push({ material, color });
     this.contents.add(lines);
+    return lines;
   }
 
   private addGround() {
@@ -675,12 +729,12 @@ export class PlanScene {
     this.addLines(feet, 'detail');
   }
 
-  private addItems() {
+  private updateItems() {
     const boxes = new Corners();
     const edges = new Corners();
     const stems = new Corners();
     const height = BOX_HEIGHT * this.meter;
-    for (const entry of this.placed) {
+    for (const entry of this.shown) {
       const { item, position, floor } = entry;
       const low = position.z - (item.size ? height : 0);
       if (item.size) {
@@ -698,12 +752,14 @@ export class PlanScene {
         stems.add({ ...position, z: floor }, { ...position, z: low });
       }
     }
-    this.addMesh(boxes, 'background').material.setValues({
-      polygonOffset: true,
-      polygonOffsetFactor: 1,
-      polygonOffsetUnits: 1,
-    });
-    this.addLines(edges, 'detail');
-    this.addLines(stems, 'detail');
+    for (const [object, corners] of [
+      [this.boxes, boxes],
+      [this.edges, edges],
+      [this.stems, stems],
+    ] as const) {
+      object.geometry.dispose();
+      object.geometry = corners.toGeometry();
+      object.visible = corners.count > 0;
+    }
   }
 }

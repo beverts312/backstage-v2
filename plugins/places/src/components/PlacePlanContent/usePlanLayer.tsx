@@ -6,23 +6,11 @@ import {
 import { useState } from 'react';
 import { FloorPlanItem, FloorPlanProps } from '../FloorPlan';
 import { Switch } from './Switch';
+import { useSameList } from './useSameList';
 import { useUrlState } from './useUrlState';
 
 const NONE = 'none';
 const NO_ITEMS: FloorPlanItem[] = [];
-
-/** The same array for as long as it has the same things in it. */
-function useSameList<T>(list: T[]): T[] {
-  const [kept, setKept] = useState(list);
-  if (
-    kept === list ||
-    (kept.length === list.length && kept.every((entry, i) => entry === list[i]))
-  ) {
-    return kept;
-  }
-  setKept(list);
-  return list;
-}
 
 /**
  * The data of the layer in the URL, and the switch for it. The layer runs in

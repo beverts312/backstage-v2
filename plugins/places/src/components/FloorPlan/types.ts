@@ -51,6 +51,8 @@ export interface FloorPlanProps {
   building?: { title: string; outlines: Point[][] };
   /** Refs of the rooms and items to point out. */
   highlighted?: string[];
+  /** Refs of the items to leave out. The plan keeps its size without them. */
+  hidden?: string[];
   /** Live data to show on the rooms and items. */
   layer?: PlanLayerData;
   /** Whether it is as tall as the window allows, and not only as its shape needs. */

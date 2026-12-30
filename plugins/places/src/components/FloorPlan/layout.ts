@@ -39,9 +39,9 @@ const MIN_FILL_HEIGHT = 400;
  * How much shorter such a plan is than the window, so that it fits with its controls once
  * the page is scrolled past the header.
  */
-const AROUND_PLAN = 280;
+const AROUND_PLAN = 328;
 /** The same in full screen, where there is no header. */
-const AROUND_PLAN_FULL_SCREEN = 240;
+const AROUND_PLAN_FULL_SCREEN = 288;
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));

@@ -116,7 +116,7 @@ test.describe('sensors on floor plans', () => {
       .getByRole('link', { name: 'Example house', exact: true })
       .click();
     await expect(page).toHaveURL(/place\/example-house/);
-    await page.getByRole('link', { name: 'Floor plan' }).click();
+    await page.getByRole('link', { name: 'Floor plan', exact: true }).click();
     await expect(radio(page, 'Temperature')).toBeVisible();
   });
 

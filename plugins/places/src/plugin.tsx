@@ -1,5 +1,6 @@
 import {
   ApiBlueprint,
+  PageBlueprint,
   createExtensionInput,
   createFrontendPlugin,
   discoveryApiRef,
@@ -18,8 +19,11 @@ import {
   planLayerDataRef,
   roomSectionDataRef,
 } from '@beverts312/backstage-plugin-places-react';
+import { RiMap2Line } from '@remixicon/react';
 import { isInPlace, isUnplacedDevice } from './api';
 import { PlacesClient, placesApiRef } from './client';
+import { planExtensionsApiRef } from './planExtensions';
+import { rootRouteRef } from './routes';
 
 /** The places API, backed by the places backend. */
 export const placesApi = ApiBlueprint.make({
@@ -71,35 +75,62 @@ export const setPlaceCard = EntityCardBlueprint.make({
 });
 
 /**
- * The floor plans of a building, room or outdoor place, and what is in it, with the layers
- * and room sections that other plugins add to them.
+ * The layers and room sections that other plugins add. In an API, as an extension
+ * can only be attached to one place, and both the page and the tab have them.
  */
-export const planContent = EntityContentBlueprint.makeWithOverrides({
-  name: 'plan',
+export const planExtensionsApi = ApiBlueprint.makeWithOverrides({
+  name: 'plan-extensions',
   inputs: {
-    layers: createExtensionInput([planLayerDataRef]),
-    sections: createExtensionInput([roomSectionDataRef]),
+    // The blueprints attach them to the tab, which had them before.
+    layers: createExtensionInput([planLayerDataRef], {
+      replaces: [{ id: 'entity-content:places/plan', input: 'layers' }],
+    }),
+    sections: createExtensionInput([roomSectionDataRef], {
+      replaces: [{ id: 'entity-content:places/plan', input: 'sections' }],
+    }),
   },
   factory: (originalFactory, { inputs }) =>
-    originalFactory({
-      path: '/plan',
-      title: 'Floor plan',
-      filter: isPlace,
-      loader: () =>
-        import('./components/PlacePlanContent').then(m => (
-          <m.PlacePlanContent
-            layers={inputs.layers.map(layer => layer.get(planLayerDataRef))}
-            sections={inputs.sections.map(section =>
-              section.get(roomSectionDataRef),
-            )}
-          />
-        )),
-    }),
+    originalFactory(defineParams =>
+      defineParams({
+        api: planExtensionsApiRef,
+        deps: {},
+        factory: () => ({
+          layers: inputs.layers.map(layer => layer.get(planLayerDataRef)),
+          sections: inputs.sections.map(section =>
+            section.get(roomSectionDataRef),
+          ),
+        }),
+      }),
+    ),
+});
+
+/** The floor plans of a building, room or outdoor place, and what is in it. */
+export const planContent = EntityContentBlueprint.make({
+  name: 'plan',
+  params: {
+    path: '/plan',
+    title: 'Floor plan',
+    filter: isPlace,
+    loader: () =>
+      import('./components/PlacePlanContent').then(m => <m.PlacePlanContent />),
+  },
+});
+
+/** The floor plans of all buildings, without looking for them in the catalog. */
+export const floorPlanPage = PageBlueprint.make({
+  params: {
+    path: '/floor-plan',
+    title: 'Floor plans',
+    icon: <RiMap2Line size={20} />,
+    routeRef: rootRouteRef,
+    loader: () =>
+      import('./components/FloorPlanPage').then(m => <m.FloorPlanPage />),
+  },
 });
 
 /**
- * Frontend plugin that shows buildings and rooms on their entity pages, and
- * where things are on theirs.
+ * Frontend plugin that shows floor plans on a page of their own and on the entity
+ * pages of buildings and rooms, and where things are on theirs.
  *
  * @public
  */
@@ -108,9 +139,12 @@ export const placesPlugin = createFrontendPlugin({
   info: { packageJson: () => import('../package.json') },
   extensions: [
     placesApi,
+    planExtensionsApi,
+    floorPlanPage,
     overviewCard,
     locatedInCard,
     setPlaceCard,
     planContent,
   ],
+  routes: { root: rootRouteRef },
 });

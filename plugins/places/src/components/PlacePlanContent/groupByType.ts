@@ -1,15 +1,10 @@
 import { parseEntityRef } from '@backstage/catalog-model';
 import { FloorPlanItem } from '../FloorPlan';
+import { toTitle, UNKNOWN } from './itemFilter';
 
 export interface ItemGroup {
   title: string;
   items: FloorPlanItem[];
-}
-
-/** `hue-light` as `Hue light`. */
-function toTitle(type: string): string {
-  const words = type.replace(/[-_]+/g, ' ').trim();
-  return words.charAt(0).toLocaleUpperCase() + words.slice(1);
 }
 
 /**
@@ -27,6 +22,6 @@ export function groupByType(items: FloorPlanItem[]): ItemGroup[] {
     ...[...groups]
       .map(([title, grouped]) => ({ title, items: grouped }))
       .sort((a, b) => a.title.localeCompare(b.title)),
-    ...(missing.length ? [{ title: 'Unknown', items: missing }] : []),
+    ...(missing.length ? [{ title: UNKNOWN, items: missing }] : []),
   ];
 }

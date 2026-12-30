@@ -15,12 +15,15 @@ export const RoomPanel = forwardRef<
   {
     /** With a link to its page. */
     room: FloorPlanRoom;
+    /** Refs of the items to leave out. */
+    hidden: string[];
     layer?: PlanLayerData;
     sections: RoomSection[];
     onClose: () => void;
   }
->(({ room, layer, sections, onClose }, ref) => {
+>(({ room, hidden, layer, sections, onClose }, ref) => {
   const { items = [], outline, isOutdoor } = room;
+  const shown = items.filter(({ ref: item }) => !hidden.includes(item));
   return (
     // Escape is a shortcut for its close button.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
@@ -69,7 +72,7 @@ export const RoomPanel = forwardRef<
         {sections.map(({ id, Section }) => (
           <Section key={id} room={room} />
         ))}
-        {groupByType(items).map(group => (
+        {groupByType(shown).map(group => (
           <div key={group.title}>
             <Text as="h4" weight="bold">
               {group.title}
@@ -82,6 +85,11 @@ export const RoomPanel = forwardRef<
             />
           </div>
         ))}
+        {items.length > shown.length && (
+          <Text as="p" color="secondary">
+            {items.length - shown.length} hidden by the filter
+          </Text>
+        )}
         {items.length === 0 && (
           <Text as="p" color="secondary">
             {isOutdoor

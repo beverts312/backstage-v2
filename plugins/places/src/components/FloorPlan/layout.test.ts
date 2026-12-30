@@ -43,14 +43,14 @@ describe('fitting', () => {
   });
 
   it('can fill the window, within limits', () => {
-    expect(fillHeightFor(900, 1080)).toBe(800);
+    expect(fillHeightFor(900, 1080)).toBe(752);
     expect(fillHeightFor(900, 500)).toBe(400);
     expect(fillHeightFor(320, 1080)).toBe(400);
     expect(fillHeightFor(320, 1400)).toBe(400);
   });
 
   it('fills the screen whatever the width, but is never tiny', () => {
-    expect(fullScreenHeightFor(1080)).toBe(840);
+    expect(fullScreenHeightFor(1080)).toBe(792);
     expect(fullScreenHeightFor(500)).toBe(400);
   });
 });

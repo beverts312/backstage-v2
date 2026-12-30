@@ -133,11 +133,13 @@ export function RoomTiles(
   const {
     label,
     rooms,
-    items = [],
     highlighted = [],
+    hidden = [],
     layer,
     showLegend = true,
   } = props;
+  const isShown = ({ ref }: FloorPlanItem) => !hidden.includes(ref);
+  const items = (props.items ?? []).filter(isShown);
   const toItems = (contents: FloorPlanItem[], room?: string) =>
     contents.map(item => (
       <Item
@@ -175,7 +177,7 @@ export function RoomTiles(
             mark={layer?.rooms?.[room.ref]}
             layer={layer}
           >
-            {toItems(room.items ?? [], room.title)}
+            {toItems((room.items ?? []).filter(isShown), room.title)}
           </Tile>
         ))}
         {items.length > 0 && (

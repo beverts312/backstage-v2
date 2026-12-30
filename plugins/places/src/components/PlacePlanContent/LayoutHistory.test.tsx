@@ -13,7 +13,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { house, layoutsOf, split } from '../../__testUtils__/house';
 import { placesApiRef } from '../../client';
-import { planContent } from '../../plugin';
+import { planContent, planExtensionsApi } from '../../plugin';
 
 const HOUSE = 'place:default/house';
 const OFFICE = 'place:default/office';
@@ -42,7 +42,11 @@ function setup() {
   }));
   const building = entities.find(e => stringifyEntityRef(e) === HOUSE)!;
   renderTestApp({
-    extensions: [createTestEntityPage({ entity: building }), planContent],
+    extensions: [
+      createTestEntityPage({ entity: building }),
+      planContent,
+      planExtensionsApi,
+    ],
     apis: [
       [catalogApiRef, catalogApiMock({ entities })],
       [placesApiRef, placesApi],

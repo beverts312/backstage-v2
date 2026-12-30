@@ -104,7 +104,12 @@ export function useControls(
       },
       // The end of a drag isn't a click on what is under it.
       click: event => {
-        if (!isDragged) {
+        if (isDragged) {
+          return;
+        }
+        if (event.detail === 2) {
+          scene.openSelected();
+        } else {
           scene.select(pointOf(event));
         }
       },

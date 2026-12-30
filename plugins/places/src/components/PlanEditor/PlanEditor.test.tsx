@@ -10,7 +10,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { house, layoutsOf, split } from '../../__testUtils__/house';
 import { VersionedLayout, placesApiRef } from '../../client';
-import { planContent } from '../../plugin';
+import { planContent, planExtensionsApi } from '../../plugin';
 import { LEAVE_MESSAGE } from './useUnsavedChangesGuard';
 
 const HOUSE = 'place:default/house';
@@ -55,7 +55,11 @@ function setup(options: { entity?: string; layouts?: VersionedLayout[] } = {}) {
     ({ metadata }) => metadata.name === (options.entity ?? 'house'),
   ) as Entity;
   renderTestApp({
-    extensions: [createTestEntityPage({ entity }), planContent],
+    extensions: [
+      createTestEntityPage({ entity }),
+      planContent,
+      planExtensionsApi,
+    ],
     apis: [
       [catalogApiRef, catalogApiMock({ entities })],
       [placesApiRef, placesApi],

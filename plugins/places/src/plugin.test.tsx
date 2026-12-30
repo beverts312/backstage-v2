@@ -1,4 +1,5 @@
 import { Entity } from '@backstage/catalog-model';
+import { createFrontendPlugin } from '@backstage/frontend-plugin-api';
 import { renderTestApp } from '@backstage/frontend-test-utils';
 import {
   AuthorizeResult,
@@ -35,18 +36,28 @@ import { hasWebGL } from './components/Plan3D/webgl';
 import type { Plan3DProps } from './components/Plan3D/Plan3D';
 import { placesApiRef } from './client';
 import {
+  floorPlanPage,
   locatedInCard,
   overviewCard,
   planContent,
+  planExtensionsApi,
   setPlaceCard,
 } from './plugin';
 
 // There is no WebGL here. The e2e tests have the real one.
 jest.mock('./components/Plan3D/webgl', () => ({ hasWebGL: jest.fn() }));
 jest.mock('./components/Plan3D/Plan3D', () => ({
-  Plan3D: ({ label, highlighted, rooms, layer, onFail }: Plan3DProps) => (
+  Plan3D: ({
+    label,
+    highlighted,
+    hidden,
+    rooms,
+    layer,
+    onFail,
+  }: Plan3DProps) => (
     <div role="img" aria-label={`${label}, in 3D`}>
       <button onClick={onFail}>Break</button>
+      <span data-testid="hidden">{hidden?.join()}</span>
       {rooms.map(({ ref, href }) => (
         <span key={ref} data-testid={ref}>
           {href}
@@ -85,6 +96,7 @@ function render(
     extensions: [
       createTestEntityPage({ entity }),
       extension,
+      planExtensionsApi,
       ...(options.layers ?? []),
       ...(options.sections ?? []),
     ],
@@ -119,7 +131,7 @@ const layer = (
   PlanLayerBlueprint.make({
     name,
     // The test app has every extension in a plugin with the ID `test`.
-    attachTo: { id: 'entity-content:test/plan', input: 'layers' },
+    attachTo: { id: 'api:test/plan-extensions', input: 'layers' },
     params: { title, permission, loader: async () => useLayer },
   });
 
@@ -129,7 +141,7 @@ const section = (
 ) =>
   RoomSectionBlueprint.make({
     name,
-    attachTo: { id: 'entity-content:test/plan', input: 'sections' },
+    attachTo: { id: 'api:test/plan-extensions', input: 'sections' },
     params: { loader: async () => Section },
   });
 
@@ -341,6 +353,16 @@ describe('3D', () => {
     expect(screen.getByRole('link', { name: 'Bedroom' })).toBeVisible();
   });
 
+  it('leaves out what is filtered', async () => {
+    open('/?items=none');
+    await in3d('Ground floor');
+    expect(screen.getByTestId('hidden')).toHaveTextContent(
+      'resource:default/lamp',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(screen.getByTestId('hidden')).toBeEmptyDOMElement();
+  });
+
   it('is 2D if it stops working, and can be tried again', async () => {
     open('/?floor=all');
     await in3d('All floors');
@@ -450,6 +472,151 @@ describe('list beside the plan', () => {
   });
 });
 
+describe('floor plan page', () => {
+  const cabin = place(
+    'cabin',
+    { type: 'building', floors: [{ id: 'ground', title: 'Ground floor' }] },
+    'Cabin',
+  );
+  const open = (entities: Entity[], route = '/floor-plan') =>
+    renderTestApp({
+      features: [
+        // Without the card that needs a permission, which the test app can't wait for.
+        createFrontendPlugin({
+          pluginId: 'places',
+          extensions: [floorPlanPage, planExtensionsApi],
+        }),
+        createFrontendPlugin({
+          pluginId: 'heating',
+          extensions: [
+            // Where the blueprint attaches it, unlike in the other tests.
+            PlanLayerBlueprint.make({
+              params: { title: 'Heat', loader: async () => () => ({}) },
+            }),
+          ],
+        }),
+      ],
+      apis: [
+        [catalogApiRef, catalogApiMock({ entities })],
+        [placesApiRef, layoutsOf()],
+      ],
+      mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef },
+      initialRouteEntries: [route],
+    } as Parameters<typeof renderTestApp>[0]);
+  const plan = (name: string) => screen.findByRole('group', { name });
+
+  it('shows the only building, with the layers of other plugins', async () => {
+    open(house());
+    await plan('My house, Ground floor');
+    expect(screen.getByRole('radio', { name: 'Heat' })).toBeVisible();
+    expect(screen.queryByRole('radiogroup', { name: 'Building' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open My house' })).toHaveAttribute(
+      'href',
+      '/catalog/default/place/house',
+    );
+  });
+
+  it('switches buildings, and leaves the floor and room behind', async () => {
+    open([...house(), cabin], '/floor-plan?building=house&room=bedroom');
+    await plan('My house, up');
+    expect(screen.getByRole('region', { name: 'Bedroom' })).toBeVisible();
+    await userEvent.click(screen.getByRole('radio', { name: 'Cabin' }));
+    expect(
+      await screen.findByRole('link', { name: 'Open Cabin' }),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole('radio', { name: 'My house' }));
+    await plan('My house, Ground floor');
+    expect(screen.queryByRole('region', { name: 'Bedroom' })).toBeNull();
+  });
+
+  it('says that there are no buildings', async () => {
+    open([]);
+    expect(
+      await screen.findByText(/no buildings in the catalog/),
+    ).toBeVisible();
+  });
+});
+
+describe('filter', () => {
+  const entities = house().map(
+    (entity): Entity =>
+      entity.metadata.name === 'printer'
+        ? {
+            ...entity,
+            metadata: {
+              ...entity.metadata,
+              annotations: { 'places.beverts312.io/vendor': 'Brother' },
+            },
+            spec: { ...entity.spec, type: 'printer' },
+          }
+        : entity,
+  );
+  const open = (route = '/') =>
+    render(planContent, building, { entities, route });
+  const list = async () =>
+    within(await screen.findByRole('group', { name: /^Everything in/ }));
+  const button = (name: string) => screen.getByRole('button', { name });
+  async function choose(facet: string, value: string) {
+    await userEvent.click(
+      screen.getByRole('button', { name: new RegExp(`${facet}$`) }),
+    );
+    await userEvent.click(await screen.findByRole('option', { name: value }));
+    await userEvent.keyboard('{Escape}');
+  }
+
+  it('hides all, shows only a type, and shows all again', async () => {
+    open();
+    const inList = await list();
+    const plan = within(
+      screen.getByRole('group', { name: 'My house, Ground floor' }),
+    );
+    const lamp = () => plan.queryByRole('link', { name: 'Lamp, in Office' });
+    expect(lamp()).toBeVisible();
+    expect(button('Show all')).toBeDisabled();
+
+    await userEvent.click(button('Hide all'));
+    expect(lamp()).toBeNull();
+    expect(inList.queryByText('Lamp')).toBeNull();
+    expect(inList.queryByText('Meter')).toBeNull();
+    // The rooms stay.
+    expect(plan.getByRole('link', { name: 'Office' })).toBeVisible();
+    expect(inList.getByRole('link', { name: 'Office' })).toBeVisible();
+
+    await choose('Type', 'Printer');
+    expect(inList.getByRole('link', { name: 'Printer' })).toBeVisible();
+    expect(lamp()).toBeNull();
+
+    await userEvent.click(button('Show all'));
+    expect(lamp()).toBeVisible();
+    expect(screen.queryByText(/^Showing/)).toBeNull();
+  });
+
+  it('is by vendor, and stays on another floor and in a room', async () => {
+    open();
+    const inList = await list();
+    await choose('Vendor', 'Philips Hue');
+    expect(inList.getByRole('link', { name: 'Lamp' })).toBeVisible();
+    expect(inList.queryByText('Printer')).toBeNull();
+    expect(inList.queryByText('gone')).toBeNull();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'up' }));
+    await screen.findByRole('group', { name: 'My house, up' });
+    await userEvent.click(screen.getByRole('radio', { name: 'Ground floor' }));
+    await userEvent.click((await list()).getByRole('link', { name: 'Office' }));
+    const panel = within(await screen.findByRole('region', { name: 'Office' }));
+    expect(panel.getByRole('link', { name: 'Lamp' })).toBeVisible();
+    expect(panel.queryByText('Printer')).toBeNull();
+    expect(panel.getByText('2 hidden by the filter')).toBeVisible();
+  });
+
+  it('comes from the URL', async () => {
+    open('/?type=Printer&type=Light&vendor=Brother');
+    const inList = await list();
+    expect(inList.getByRole('link', { name: 'Printer' })).toBeVisible();
+    expect(inList.queryByText('Lamp')).toBeNull();
+  });
+});
+
 describe('full screen', () => {
   const enter = async () =>
     userEvent.click(await screen.findByRole('button', { name: 'Full screen' }));
@@ -546,6 +713,18 @@ describe('room panel', () => {
     ).toBeInTheDocument();
     expect(office_.queryByText('Meter')).toBeNull();
     expect(count()).toBe(before);
+  });
+
+  it('is skipped by a double click, which goes to the page', async () => {
+    render(planContent, building);
+    await userEvent.dblClick(await roomLink('Office'));
+    // The test app has no other page than the one of the building.
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Office' })).toBeNull(),
+    );
+    expect(
+      screen.queryByRole('group', { name: 'My house, Ground floor' }),
+    ).toBeNull();
   });
 
   it('gets focus, and gives it back when closed', async () => {

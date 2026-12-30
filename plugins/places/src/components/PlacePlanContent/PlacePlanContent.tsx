@@ -28,6 +28,7 @@ import {
   getRoomWithBuilding,
 } from '../../api';
 import { placesApiRef } from '../../client';
+import { PlanExtensions, planExtensionsApiRef } from '../../planExtensions';
 import { FullScreenArea } from '../FullScreen';
 import { InvalidPlace } from '../InvalidPlace';
 import { LayoutError } from '../LayoutError';
@@ -36,7 +37,7 @@ import { LazyPlanEditor } from '../PlanEditor/LazyPlanEditor';
 import { EditButton, canEdit, toEditorData, useEditing } from './editing';
 import { LayoutHistoryButton, VersionBanner } from './LayoutHistory';
 import { ImportLayouts } from './ImportLayouts';
-import { PlanExtensions, PlanWithList } from './PlanWithList';
+import { PlanWithList } from './PlanWithList';
 import { Switch } from './Switch';
 import { useAllowedLayers } from './useAllowedLayers';
 import { use3d } from './use3d';
@@ -375,10 +376,11 @@ function RoomPlan(props: {
  * The floor plans of a building, or of a room or outdoor place, and all that is
  * in it.
  */
-export function PlacePlanContent(props: PlanExtensions) {
+export function PlacePlanContent() {
   const { entity } = useEntity();
-  const layers = useAllowedLayers(props.layers);
-  const extensions = { ...props, layers };
+  const { layers: installed, sections } = useApi(planExtensionsApiRef);
+  const layers = useAllowedLayers(installed);
+  const extensions = { layers, sections };
   // The same for as long as the entity is, as plans are loaded for it.
   const parsed = useMemo(() => getPlaceSpec(entity), [entity]);
   if (!parsed) {

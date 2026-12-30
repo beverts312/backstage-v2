@@ -109,6 +109,7 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
     items = [],
     building,
     highlighted = [],
+    hidden,
     layer,
     isFilling,
     bounds,
@@ -153,7 +154,7 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
       position: Point | undefined,
       room?: FloorPlanRoom,
     ): PlacedItem[] =>
-      position
+      position && !hidden?.includes(item.ref)
         ? [
             {
               key: `${room?.ref ?? ''} ${item.ref}`,
@@ -182,7 +183,7 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
       ),
       ...items.flatMap(item => place(item, item.position)),
     ];
-  }, [rooms, items]);
+  }, [rooms, items, hidden]);
 
   // How many items are in each room that has no space for them at this zoom.
   // A room on its own shows them anyway, as there is nowhere else to go.

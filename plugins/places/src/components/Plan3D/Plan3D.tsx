@@ -36,8 +36,12 @@ export interface Plan3DProps {
   /** With links that may differ from those in the model. */
   rooms: FloorPlanRoom[];
   highlighted: string[];
+  /** Refs of the items to leave out. The same array until it changes. */
+  hidden?: string[];
   /** Live data to show on the rooms and items. */
   layer?: PlanLayerData;
+  /** A room was double-clicked. The first click selects it. */
+  onOpenRoom?: (ref: string) => void;
   /** It can't be shown, or no longer. */
   onFail: () => void;
 }
@@ -59,7 +63,16 @@ function useIcons(model: Model3D) {
  * beside it. This file and what only it uses is loaded when it is first shown.
  */
 export function Plan3D(props: Plan3DProps) {
-  const { label, model, rooms, highlighted, layer, onFail } = props;
+  const {
+    label,
+    model,
+    rooms,
+    highlighted,
+    hidden,
+    layer,
+    onOpenRoom,
+    onFail,
+  } = props;
   const navigate = useNavigate();
   const { ref: widthRef, width } = useElementWidth(640);
   const height = useFillHeight(width);
@@ -76,8 +89,8 @@ export function Plan3D(props: Plan3DProps) {
       ? picked.placed.item.href
       : rooms.find(({ ref }) => ref === picked.ref)?.href;
   // The scene outlives renders, so it asks for the latest of these.
-  const latest = useRef({ hrefOf, navigate, onFail });
-  latest.current = { hrefOf, navigate, onFail };
+  const latest = useRef({ hrefOf, navigate, onOpenRoom, onFail });
+  latest.current = { hrefOf, navigate, onOpenRoom, onFail };
 
   useEffect(() => {
     const paths = [...iconsRef.current!.querySelectorAll('svg')].map(svg =>
@@ -94,6 +107,7 @@ export function Plan3D(props: Plan3DProps) {
           canSelect: picked => Boolean(latest.current.hrefOf(picked)),
           onSelect: picked =>
             latest.current.navigate(latest.current.hrefOf(picked)!),
+          onOpenRoom: ref => latest.current.onOpenRoom?.(ref),
           onLost: () => latest.current.onFail(),
         },
       );
@@ -124,6 +138,9 @@ export function Plan3D(props: Plan3DProps) {
   useEffect(() => {
     scene?.setHighlighted(highlighted);
   }, [scene, highlighted]);
+  useEffect(() => {
+    scene?.setHidden(hidden ?? []);
+  }, [scene, hidden]);
   useEffect(() => {
     scene?.setLayer(layer);
   }, [scene, layer]);

@@ -4,7 +4,12 @@ Floor plans for buildings, rooms and yards in the Backstage catalog.
 
 ![The floor plan of a house, with a list of its rooms and what is in them](https://raw.githubusercontent.com/beverts312/backstage-v2/main/plugins/places/docs/floor-plan.png)
 
-It adds these to the entity pages of buildings, rooms and outdoor places, which
+**The Floor plans page**, at `/floor-plan` and in the sidebar, has the plans of your buildings.
+With more than one, a switch above the plan chooses, and `?building=<name>` in the URL opens
+one, or `?building=<namespace>/<name>` if it isn't in the default namespace. It does all that
+the Floor plan tab does.
+
+It also adds these to the entity pages of buildings, rooms and outdoor places, which
 come from
 [catalog-backend-module-places](../catalog-backend-module-places/README.md):
 
@@ -39,6 +44,9 @@ everything in the room by type and a link to its page. `?room=<name>` in the URL
 opens it. A room in another namespace than its building is
 `?room=<namespace>/<name>`.
 
+**Double-click** a room on the plan to go to its page. A click on anything in it goes to the
+page of that.
+
 Other plugins can add **layers** to the Floor plan tab: live data that shows on
 its rooms and items, and in the list. With any installed, a switch above the plan
 turns one on, and `?layer=<id>` in the URL opens it. The
@@ -46,6 +54,18 @@ turns one on, and `?layer=<id>` in the URL opens it. The
 light and motion, and the [kasa plugin](../kasa/README.md#on-floor-plans) has one for what is switched on.
 See [places-react](../places-react/README.md) for how to add one, or a section to the
 room panel.
+
+**Type** and **Vendor**, above the plan, choose which things show, in 2D, in 3D and in the
+list. **Hide all** leaves only the rooms, and choosing a type or vendor then shows just that.
+**Show all** brings everything back. The choice is in the URL, so it can be bookmarked, and
+stays on another floor. The vendor is known for Philips Hue, Govee, Nest, Kasa and Ubiquiti
+devices. For anything else, put it on the entity:
+
+```yaml
+metadata:
+  annotations:
+    places.beverts312.io/vendor: Samsung
+```
 
 **List**, above the plan, hides the list to give the plan the full width, and shows it
 again. The browser remembers it.
@@ -89,7 +109,7 @@ export default createApp({ features: [placesPlugin] });
 > know. Everything but the names, owners and which room is in which building is
 > optional.
 
-Its extensions are `entity-card:places/overview`,
+Its extensions are `page:places`, `entity-card:places/overview`,
 `entity-card:places/located-in`, `entity-card:places/set-place` and `entity-content:places/plan`, which can be configured or turned off under
 `app.extensions`.
 

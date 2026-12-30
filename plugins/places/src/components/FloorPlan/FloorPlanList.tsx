@@ -66,32 +66,37 @@ export function Items(props: {
  * @public
  */
 export function FloorPlanList(props: FloorPlanProps) {
-  const { label, rooms, items = [], layer } = props;
+  const { label, rooms, layer, hidden = [] } = props;
+  const isShown = ({ ref }: FloorPlanItem) => !hidden.includes(ref);
+  const items = (props.items ?? []).filter(isShown);
   return (
     <Flex direction="column" gap="4" role="group" aria-label={label}>
-      {rooms.map(room => (
-        <div key={room.ref} data-room={room.ref}>
-          <Flex align="baseline" gap="2">
-            <Text as="h3">
-              <Name title={room.title} href={room.href} weight="bold" />
-            </Text>
-            <Description mark={layer?.rooms?.[room.ref]} />
-            {!room.outline && (
-              <Text variant="body-small" color="secondary">
-                Not on the plan
+      {rooms.map(room => {
+        const inRoom = (room.items ?? []).filter(isShown);
+        return (
+          <div key={room.ref} data-room={room.ref}>
+            <Flex align="baseline" gap="2">
+              <Text as="h3">
+                <Name title={room.title} href={room.href} weight="bold" />
               </Text>
+              <Description mark={layer?.rooms?.[room.ref]} />
+              {!room.outline && (
+                <Text variant="body-small" color="secondary">
+                  Not on the plan
+                </Text>
+              )}
+            </Flex>
+            {inRoom.length > 0 && (
+              <Items
+                label={`In ${room.title}`}
+                items={inRoom}
+                isDrawn={Boolean(room.outline)}
+                marks={layer?.items}
+              />
             )}
-          </Flex>
-          {room.items && room.items.length > 0 && (
-            <Items
-              label={`In ${room.title}`}
-              items={room.items}
-              isDrawn={Boolean(room.outline)}
-              marks={layer?.items}
-            />
-          )}
-        </div>
-      ))}
+          </div>
+        );
+      })}
       {items.length > 0 && (
         <div>
           <Text as="h3" weight="bold">

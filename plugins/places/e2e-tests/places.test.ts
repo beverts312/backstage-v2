@@ -112,6 +112,94 @@ test.describe('places in 3D', () => {
     await expect(in3d(page).getByText('off').first()).toBeVisible();
   });
 
+  test('filters what is shown, which leaves the view as it is', async ({
+    page,
+  }) => {
+    await page.goto(`${HOUSE}/plan?floor=ground`);
+    const canvas = in3d(page).locator('canvas');
+    const kitchen = in3d(page).getByText('Kitchen', { exact: true });
+    await expect(kitchen).toBeVisible();
+    await page.getByRole('button', { name: 'Turn left' }).click();
+    // It has stopped when it is twice in the same place.
+    let turned = (await kitchen.boundingBox())!;
+    await expect
+      .poll(async () => {
+        const last = turned;
+        turned = (await kitchen.boundingBox())!;
+        return turned.x === last.x;
+      })
+      .toBe(true);
+    const element = await canvas.elementHandle();
+    const before = await canvas.screenshot();
+
+    await page.getByRole('button', { name: 'Hide all' }).click();
+    await expect(page).toHaveURL(/items=none/);
+    const list = page.getByRole('group', { name: /^Everything in/ });
+    await expect(list.getByRole('listitem')).toHaveCount(0);
+    await expect
+      .poll(async () => (await canvas.screenshot()).equals(before))
+      .toBe(false);
+    expect(await element!.evaluate(({ isConnected }) => isConnected)).toBe(
+      true,
+    );
+
+    await page.getByRole('button', { name: /Vendor$/ }).click();
+    await page.getByRole('option', { name: 'Philips Hue' }).click();
+    await page.keyboard.press('Escape');
+    await expect(list.getByRole('listitem')).not.toHaveCount(0);
+    await expect(page).toHaveURL(/vendor=Philips/);
+    await expect(page).not.toHaveURL(/items=/);
+    await page.getByRole('button', { name: 'Show all' }).click();
+    await expect(page).not.toHaveURL(/vendor=/);
+  });
+
+  test('has a page for the plans of all buildings', async ({ page }) => {
+    await page.goto('/floor-plan?building=example-house');
+    await expect(in3d(page).getByText('Kitchen')).toBeVisible();
+    // Also has what other plugins add.
+    await page.getByRole('radio', { name: 'Contents' }).click();
+    await expect(page).toHaveURL(/layer=places-examples/);
+    await page.getByRole('button', { name: 'Full screen' }).click();
+    await page.getByRole('button', { name: 'Exit full screen' }).click();
+    await page.getByRole('radio', { name: 'Example cabin' }).click();
+    await expect(page).toHaveURL(/building=example-cabin/);
+    await expect(
+      page.getByRole('link', { name: 'Open Example cabin' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('group', { name: /^Everything in Example cabin/ }),
+    ).toBeVisible();
+  });
+
+  for (const view of ['2d', '3d']) {
+    test(`goes to the page of a room on a double click, in ${view}`, async ({
+      page,
+    }) => {
+      await page.goto(`${HOUSE}/plan?floor=ground&view=${view}`);
+      // The first click then opens the panel, which makes the plan smaller.
+      await page.getByRole('button', { name: 'List' }).click();
+      const drawn =
+        view === '3d' ? in3d(page) : plan(page, 'Example house, Ground floor');
+      const name = drawn.getByText('Kitchen', { exact: true });
+      await expect(name).toBeVisible();
+      await name.scrollIntoViewIfNeeded();
+      const { x, y, width } = (await name.boundingBox())!;
+      // Slow enough for the panel to be there before the second click.
+      await page.mouse.dblclick(x + width / 2, y + 30, { delay: 60 });
+      await expect(page).toHaveURL(/place\/example-house-kitchen$/);
+      await page.goBack();
+      await expect(page.getByRole('region', { name: 'Kitchen' })).toBeVisible();
+    });
+  }
+
+  test('goes to the page of a thing on a double click', async ({ page }) => {
+    await page.goto(`${HOUSE}/plan?floor=ground&view=2d`);
+    await plan(page, 'Example house, Ground floor')
+      .getByRole('link', { name: 'Fridge, in Kitchen' })
+      .dblclick();
+    await expect(page).toHaveURL(/resource\/fridge$/);
+  });
+
   test('is 2D without WebGL, and only downloads 3D to show it', async ({
     page,
   }) => {
@@ -161,7 +249,7 @@ test.describe('places', () => {
     await expect(page.getByText('1 Example Street')).toBeVisible();
     await expect(page.getByText(/^1,440 ft²/)).toBeVisible();
 
-    await page.getByRole('link', { name: 'Floor plan' }).click();
+    await page.getByRole('link', { name: 'Floor plan', exact: true }).click();
     await expect(page).toHaveURL(/place\/example-house\/plan$/);
     await expect(
       ground.getByRole('link', { name: 'Kitchen', exact: true }),

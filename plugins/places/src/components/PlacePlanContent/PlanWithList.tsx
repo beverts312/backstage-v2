@@ -1,30 +1,23 @@
 import { Alert, Button, Card, CardBody, Flex, Grid, Text } from '@backstage/ui';
-import {
-  PlanLayer,
-  RoomSection,
-} from '@beverts312/backstage-plugin-places-react';
 import { RiLayoutRightLine } from '@remixicon/react';
-import { useEffect, useMemo, useRef } from 'react';
+import { MouseEvent, useEffect, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   FloorPlan,
   FloorPlanList,
   FloorPlanProps,
   RoomTiles,
 } from '../FloorPlan';
+import { PlanExtensions } from '../../planExtensions';
 import { FullScreenButton } from '../FullScreen';
 import { LazyPlan3D } from '../Plan3D/LazyPlan3D';
 import { Model3D } from '../Plan3D/model';
 import { RoomPanel } from './RoomPanel';
 import { Switch } from './Switch';
 import { ViewChoice, ViewMode } from './use3d';
+import { useItemFilter } from './useItemFilter';
 import { useListChoice } from './useListChoice';
 import { usePlanLayer } from './usePlanLayer';
-
-/** What other plugins add to the plan. */
-export interface PlanExtensions {
-  layers: PlanLayer[];
-  sections: RoomSection[];
-}
 
 /** For plans where selecting a room opens a panel, and not its page. */
 export interface RoomSelection {
@@ -64,11 +57,16 @@ const MODES: { id: ViewMode; title: string }[] = [
 function PlanOrTiles(
   props: FloorPlanProps & {
     /** To show in place of the 2D plan. */
-    in3d?: { model: Model3D; leftOut: string[]; onFail: () => void };
+    in3d?: {
+      model: Model3D;
+      leftOut: string[];
+      onOpenRoom: (ref: string) => void;
+      onFail: () => void;
+    };
   },
 ) {
   const { in3d, ...plan } = props;
-  const { label, rooms, items = [], highlighted = [], layer } = plan;
+  const { label, rooms, items = [], highlighted = [], hidden, layer } = plan;
   const unmeasured = rooms.filter(({ outline }) => !outline);
   const isDrawn =
     unmeasured.length < rooms.length || items.some(({ position }) => position);
@@ -84,7 +82,9 @@ function PlanOrTiles(
             model={in3d.model}
             rooms={rooms}
             highlighted={highlighted}
+            hidden={hidden}
             layer={layer}
+            onOpenRoom={in3d.onOpenRoom}
             onFail={in3d.onFail}
           />
           {in3d.leftOut.length > 0 && (
@@ -116,7 +116,7 @@ function PlanOrTiles(
  * about one room.
  */
 export function PlanWithList(
-  props: Omit<FloorPlanProps, 'layer' | 'highlighted'> &
+  props: Omit<FloorPlanProps, 'layer' | 'highlighted' | 'hidden'> &
     PlanExtensions &
     PlanIn3D & { selection?: RoomSelection },
 ) {
@@ -132,6 +132,7 @@ export function PlanWithList(
   } = props;
   const is3d = !choice.problem && (isOnly3d || choice.mode === '3d');
   const { layer, controls } = usePlanLayer(layers, plan);
+  const filter = useItemFilter(plan);
   const room = plan.rooms.find(({ ref }) => ref === selection?.selected);
   const rooms = selection
     ? plan.rooms.map(other => ({ ...other, href: selection.hrefOf(other.ref) }))
@@ -162,6 +163,43 @@ export function PlanWithList(
       )?.focus();
     }
   }, [current]);
+
+  const navigate = useNavigate();
+  /** Goes to the page of a room, as its link only opens the panel. */
+  const openRoom = (ref: string) => {
+    const page = plan.rooms.find(other => other.ref === ref)?.href;
+    if (selection && page) {
+      navigate(page);
+    }
+  };
+  // The first click can open the panel and so make the plan smaller, which puts
+  // something else under the second.
+  const clicked = useRef<string>();
+  const isSecondClick = (event: MouseEvent) =>
+    event.detail === 2 && clicked.current !== undefined;
+  const doubleClick = {
+    onClickCapture: (event: MouseEvent) => {
+      if (isSecondClick(event)) {
+        // Not to where the link under it goes.
+        event.preventDefault();
+      }
+    },
+    // The end of a drag doesn't get here.
+    onClick: (event: MouseEvent) => {
+      if (isSecondClick(event)) {
+        openRoom(clicked.current!);
+        return;
+      }
+      const isNewTab = event.metaKey || event.ctrlKey || event.shiftKey;
+      clicked.current =
+        (!isNewTab &&
+          selection &&
+          (event.target as Element)
+            .closest('[data-room]')
+            ?.getAttribute('data-room')) ||
+        undefined;
+    },
+  };
 
   return (
     <Card>
@@ -197,6 +235,7 @@ export function PlanWithList(
             <FullScreenButton />
           </Flex>
         </Flex>
+        {filter.controls}
         {choice.problem === 'failed' && (
           <Alert
             status="warning"
@@ -209,17 +248,27 @@ export function PlanWithList(
         <div ref={container}>
           <Grid.Root columns={{ initial: '1', md: '3' }} gap="4">
             <Grid.Item colSpan={{ initial: '1', md: hasSide ? '2' : '3' }}>
-              <PlanOrTiles
-                {...plan}
-                rooms={rooms}
-                layer={layer}
-                highlighted={highlighted}
-                in3d={
-                  model && is3d
-                    ? { model, leftOut, onFail: choice.onFail }
-                    : undefined
-                }
-              />
+              {/* The keyboard has the link to the page in the panel. */}
+              {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
+              <div {...doubleClick}>
+                <PlanOrTiles
+                  {...plan}
+                  rooms={rooms}
+                  layer={layer}
+                  highlighted={highlighted}
+                  hidden={filter.hidden}
+                  in3d={
+                    model && is3d
+                      ? {
+                          model,
+                          leftOut,
+                          onOpenRoom: openRoom,
+                          onFail: choice.onFail,
+                        }
+                      : undefined
+                  }
+                />
+              </div>
               {model && choice.problem === 'unsupported' && (
                 <Text as="p" variant="body-small" color="secondary">
                   This is in 2D, as this browser can't show 3D.
@@ -232,6 +281,7 @@ export function PlanWithList(
                   <RoomPanel
                     ref={panel}
                     room={room}
+                    hidden={filter.hidden}
                     layer={layer}
                     sections={sections}
                     onClose={selection.onClose}
@@ -240,6 +290,7 @@ export function PlanWithList(
                   <FloorPlanList
                     {...plan}
                     rooms={rooms}
+                    hidden={filter.hidden}
                     layer={layer}
                     label={`Everything in ${plan.label}`}
                   />

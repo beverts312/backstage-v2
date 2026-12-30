@@ -13,3 +13,11 @@ export const PLACE_KIND = 'Place';
  * @public
  */
 export const LOCATED_IN_ANNOTATION = 'places.beverts312.io/located-in';
+
+/**
+ * Says who makes something, such as `Samsung`, to filter floor plans by. It works on
+ * any kind of entity, and comes before what its other annotations say.
+ *
+ * @public
+ */
+export const VENDOR_ANNOTATION = 'places.beverts312.io/vendor';

@@ -49,7 +49,7 @@ yarn start
   the home page has the next birthdays. Only members of `contacts.readers` and `contacts.admins` can see them, and admins add and
   change them with a form. See [plugins/contacts](plugins/contacts/README.md),
   [plugins/contacts-backend](plugins/contacts-backend/README.md) and the [field reference](plugins/contacts-common/README.md#fields).
-- **Places**: buildings, rooms and yards in the catalog, with floor plans of what is
+- **Places** (`/floor-plan`): buildings, rooms and yards in the catalog, with floor plans of what is
   in them, in 2D and 3D, and where each thing is on its own page. See
   [plugins/places](plugins/places/README.md), which has a guide to adding your
   first building,
