@@ -1,0 +1,470 @@
+import { ResponseError } from '@backstage/errors';
+import { useApi } from '@backstage/frontend-plugin-api';
+import { useEntityRefLink } from '@backstage/plugin-catalog-react';
+import {
+  Alert,
+  Button,
+  ButtonIcon,
+  Card,
+  CardBody,
+  Flex,
+  Grid,
+  Link,
+  Text,
+} from '@backstage/ui';
+import {
+  Point,
+  getBounds,
+  roomToFloor,
+} from '@beverts312/backstage-plugin-places-common';
+import { RiArrowGoBackLine, RiArrowGoForwardLine } from '@remixicon/react';
+import {
+  KeyboardEvent,
+  PointerEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import useAsyncFn from 'react-use/lib/useAsyncFn';
+import { placesApiRef } from '../../client';
+import { Switch } from '../PlacePlanContent/Switch';
+import {
+  EditorData,
+  EditorItem,
+  ItemChange,
+  changeItem,
+  getItems,
+  moveTo,
+  round,
+} from './draft';
+import { EditablePlan, Handle, PlanPosition, positionOf } from './EditablePlan';
+import { ItemList } from './ItemList';
+import { ItemPanel, toRotation } from './ItemPanel';
+import { useDraft } from './useDraft';
+import { usePointerDrag } from './usePointerDrag';
+import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
+
+/** How far from a wall something can be dropped to be put on it, in pixels. */
+const WALL_REACH = 16;
+/** In degrees. The field has all others. */
+const ROTATION_STEP = 5;
+
+export interface PlanEditorProps {
+  /** What it is a plan of. */
+  title: string;
+  data: EditorData;
+  /** The plan to start with. */
+  viewId?: string;
+  /** Gets what is saved now. */
+  load: () => Promise<EditorData>;
+  /** Both with the plan that was shown last. */
+  onSaved: (viewId: string) => void;
+  onCancel: (viewId: string) => void;
+}
+
+const isConflict = (error: Error) =>
+  ResponseError.is(error) && error.statusCode === 409;
+
+const messageOf = (error: Error) =>
+  ResponseError.is(error) ? error.cause.message : error.message;
+
+/** What is in the hand, and what letting go of it would do. */
+interface Drag {
+  entry: EditorItem;
+  change?: ItemChange;
+  /** Where it is, if it can't be put there. */
+  refusedAt?: Point;
+}
+
+/** Puts things on the plans of a building, or of one room, all in 2D. */
+export function PlanEditor(props: PlanEditorProps) {
+  const { title, load, onSaved, onCancel } = props;
+  const placesApi = useApi(placesApiRef);
+  const hrefOf = useEntityRefLink();
+  const state = useDraft(props.data, props.viewId ?? props.data.views[0].id);
+  const { data, draft, view, changes } = state;
+  const [selected, setSelected] = useState<string>();
+  const [drag, setDrag] = useState<Drag>();
+  /** What was let go of where it can't be. */
+  const [refused, setRefused] = useState<EditorItem>();
+  const [isRebased, setIsRebased] = useState(false);
+  const plan = useRef<PlanPosition>(null);
+  const pointer = usePointerDrag();
+  const container = useRef<HTMLDivElement>(null);
+  useEffect(() => container.current?.focus(), []);
+  useUnsavedChangesGuard(changes.length > 0);
+
+  const [saving, save] = useAsyncFn(async () => {
+    setIsRebased(false);
+    await placesApi.saveLayouts(changes);
+    onSaved(view.id);
+    return true;
+  }, [placesApi, changes, onSaved, view]);
+  const [loading, takeLatest] = useAsyncFn(async () => {
+    state.rebaseOn(await load());
+    setIsRebased(true);
+  }, [load, state]);
+  const isBusy = saving.loading || loading.loading || saving.value === true;
+
+  // With what is in the hand where it would go.
+  const shown =
+    drag?.change && !drag.refusedAt
+      ? changeItem(data, draft, drag.entry, drag.change)
+      : draft;
+  const items = getItems(data, shown, view);
+  const current = items.find(({ key }) => key === selected);
+
+  // As it is saved, so that the plan stays put while things move.
+  const bounds = useMemo(
+    () =>
+      getBounds(
+        ...(view.building?.outlines ?? []),
+        ...view.rooms.map(({ outline }) => outline ?? []),
+        getItems(data, {}, view).flatMap(entry => positionOf(entry) ?? []),
+      ),
+    [data, view],
+  );
+
+  const change = (entry: EditorItem, next: ItemChange) => {
+    setRefused(undefined);
+    state.change(entry, next);
+  };
+  const move = (entry: EditorItem, to: Point, tolerance = 0) => {
+    const next = moveTo(entry, view, to, tolerance);
+    if (next) {
+      change(entry, next);
+    } else {
+      setRefused(entry);
+    }
+  };
+
+  /** From the plan, with where it was, or from the list. */
+  const startDrag = (event: PointerEvent, entry: EditorItem, at?: Point) => {
+    const from = at && plan.current?.toFloor(event);
+    const grip =
+      at && from ? { x: at.x - from.x, y: at.y - from.y } : { x: 0, y: 0 };
+    let last: Drag | undefined;
+    pointer.start(event, {
+      move: client => {
+        const over = plan.current?.toFloor(client);
+        const to = over && { x: over.x + grip.x, y: over.y + grip.y };
+        const next =
+          to && moveTo(entry, view, to, WALL_REACH / plan.current!.scale);
+        last = to && { entry, change: next, refusedAt: next ? undefined : to };
+        setSelected(entry.key);
+        setRefused(undefined);
+        setDrag(last);
+      },
+      end: isDone => {
+        setDrag(undefined);
+        if (isDone && last?.change) {
+          change(entry, last.change);
+        } else if (isDone && last) {
+          setRefused(entry);
+        }
+      },
+    });
+  };
+
+  const startHandle = (
+    event: PointerEvent,
+    entry: EditorItem,
+    handle: Handle,
+  ) => {
+    const middle = positionOf(entry)!;
+    const { size, rotation = 0 } = entry.item;
+    let last: ItemChange | undefined;
+    pointer.start(event, {
+      move: client => {
+        const to = plan.current?.toFloor(client);
+        if (!to) {
+          return;
+        }
+        const [dx, dy] = [to.x - middle.x, to.y - middle.y];
+        if (handle === 'rotation') {
+          // It is above the middle of what isn't turned.
+          const degrees = (Math.atan2(dx, -dy) * 180) / Math.PI;
+          last = {
+            rotation: toRotation(
+              Math.round(degrees / ROTATION_STEP) * ROTATION_STEP,
+            ),
+          };
+        } else {
+          const angle = (-rotation * Math.PI) / 180;
+          const half = {
+            x: Math.abs(dx * Math.cos(angle) - dy * Math.sin(angle)),
+            y: Math.abs(dx * Math.sin(angle) + dy * Math.cos(angle)),
+          };
+          last = {
+            size: {
+              width: Math.max(round(half.x * 2), 0.01),
+              depth: Math.max(round(half.y * 2), 0.01),
+            },
+          };
+        }
+        setDrag({ entry, change: last });
+      },
+      end: isDone => {
+        setDrag(undefined);
+        if (isDone && last) {
+          change(entry, { size, ...last });
+        }
+      },
+    });
+  };
+
+  const step = (go: () => void) => {
+    setRefused(undefined);
+    go();
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    const isTyping = event.target instanceof HTMLInputElement;
+    if (isTyping || isBusy || drag || !(event.ctrlKey || event.metaKey)) {
+      return;
+    }
+    const key = event.key.toLowerCase();
+    if (key === 'z' || key === 'y') {
+      event.preventDefault();
+      step(key === 'y' || event.shiftKey ? state.redo : state.undo);
+    }
+  };
+
+  const label = data.views.length > 1 ? `${title}, ${view.title}` : title;
+  const failure = saving.error;
+
+  return (
+    <Card>
+      <CardBody>
+        {/* It only listens for the shortcuts of the buttons in it. */}
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+        <div
+          ref={container}
+          role="region"
+          aria-label={`Editing ${title}`}
+          aria-busy={isBusy}
+          tabIndex={-1}
+          onKeyDown={onKeyDown}
+          style={{
+            outline: 'none',
+            pointerEvents: isBusy ? 'none' : undefined,
+          }}
+        >
+          <Flex direction="column" gap="4">
+            <Flex justify="between" gap="4" style={{ flexWrap: 'wrap' }}>
+              {data.views.length > 1 ? (
+                <Switch
+                  label="Floor"
+                  options={data.views}
+                  selected={view.id}
+                  onChange={id => {
+                    setSelected(undefined);
+                    setRefused(undefined);
+                    state.show(id);
+                  }}
+                />
+              ) : (
+                <span />
+              )}
+              <Flex gap="2" align="center">
+                <ButtonIcon
+                  size="small"
+                  variant="secondary"
+                  aria-label="Undo"
+                  icon={<RiArrowGoBackLine />}
+                  isDisabled={!state.canUndo || isBusy}
+                  onPress={() => step(state.undo)}
+                />
+                <ButtonIcon
+                  size="small"
+                  variant="secondary"
+                  aria-label="Redo"
+                  icon={<RiArrowGoForwardLine />}
+                  isDisabled={!state.canRedo || isBusy}
+                  onPress={() => step(state.redo)}
+                />
+                <Button
+                  size="small"
+                  variant="secondary"
+                  isDisabled={isBusy}
+                  onPress={() => onCancel(view.id)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  size="small"
+                  isDisabled={changes.length === 0}
+                  isPending={saving.loading || saving.value === true}
+                  onPress={save}
+                >
+                  Save
+                </Button>
+              </Flex>
+            </Flex>
+
+            {failure && !isRebased && !saving.loading && (
+              <Alert
+                status="danger"
+                icon
+                role="alert"
+                title={
+                  isConflict(failure)
+                    ? 'Someone else saved this in the meantime'
+                    : 'Could not save'
+                }
+                description={
+                  isConflict(failure)
+                    ? 'Your changes are still here. Get the new layout to put them on top of it.'
+                    : `Your changes are still here. ${messageOf(failure)}`
+                }
+                customActions={
+                  isConflict(failure) ? (
+                    <Button
+                      size="small"
+                      variant="secondary"
+                      isPending={loading.loading}
+                      onPress={takeLatest}
+                    >
+                      Get the new layout
+                    </Button>
+                  ) : undefined
+                }
+              />
+            )}
+            {loading.error && !isRebased && (
+              <Alert
+                status="danger"
+                icon
+                role="alert"
+                title="Could not get the new layout"
+                description={messageOf(loading.error)}
+              />
+            )}
+            {isRebased && (
+              <Alert
+                status="info"
+                icon
+                role="status"
+                title="This is the new layout, with your changes on top"
+                description="Nothing of yours is saved yet."
+              />
+            )}
+
+            <Grid.Root columns={{ initial: '1', md: '3' }} gap="4">
+              <Grid.Item colSpan={{ initial: '1', md: '2' }}>
+                {bounds ? (
+                  <EditablePlan
+                    // Another floor starts zoomed out.
+                    key={view.id}
+                    positionRef={plan}
+                    label={label}
+                    view={view}
+                    bounds={bounds}
+                    items={items}
+                    selected={selected}
+                    refused={
+                      drag?.refusedAt && {
+                        key: drag.entry.key,
+                        at: drag.refusedAt,
+                      }
+                    }
+                    onSelect={key => {
+                      if (!pointer.hasJustDragged.current) {
+                        setSelected(key);
+                      }
+                    }}
+                    onDrag={startDrag}
+                    onDragHandle={startHandle}
+                  />
+                ) : (
+                  <Text as="p" color="secondary">
+                    Nothing is measured here yet, so nothing can be put on it.
+                  </Text>
+                )}
+              </Grid.Item>
+              <Grid.Item>
+                <Flex direction="column" gap="4">
+                  {refused && (
+                    <Alert
+                      status="warning"
+                      icon
+                      role="alert"
+                      title={`${refused.item.title} can't go there`}
+                      description={
+                        <>
+                          It is in {refused.placeTitle}
+                          {refused.room?.outline
+                            ? ', and has to stay inside it. '
+                            : ', which is not measured yet. '}
+                          {refused.item.href && (
+                            <Link
+                              href={hrefOf(refused.item.ref)}
+                              target="_blank"
+                            >
+                              Change its place on its page
+                            </Link>
+                          )}
+                        </>
+                      }
+                    />
+                  )}
+                  {current && (
+                    <Flex
+                      direction="column"
+                      gap="2"
+                      role="group"
+                      aria-label={current.item.title}
+                    >
+                      <Text as="h3" weight="bold">
+                        {current.item.title}
+                      </Text>
+                      <ItemPanel
+                        key={current.key}
+                        entry={current}
+                        units={data.units}
+                        onChange={next => change(current, next)}
+                        onMove={position =>
+                          move(
+                            current,
+                            current.room
+                              ? roomToFloor(position, current.room.outline!)
+                              : position,
+                          )
+                        }
+                        onPlace={() => {
+                          const area = current.room
+                            ? getBounds(current.room.outline!)
+                            : bounds;
+                          if (area) {
+                            // The middle of a room with a corner missing can
+                            // be outside it.
+                            move(
+                              current,
+                              {
+                                x: area.x + area.width / 2,
+                                y: area.y + area.depth / 2,
+                              },
+                              Infinity,
+                            );
+                          }
+                        }}
+                      />
+                    </Flex>
+                  )}
+                  <ItemList
+                    label={`Everything in ${label}`}
+                    view={view}
+                    items={items}
+                    selected={selected}
+                    onSelect={setSelected}
+                    onDrag={startDrag}
+                  />
+                </Flex>
+              </Grid.Item>
+            </Grid.Root>
+          </Flex>
+        </div>
+      </CardBody>
+    </Card>
+  );
+}

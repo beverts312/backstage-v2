@@ -20,8 +20,7 @@ import {
   getPlaceSpec,
   placesLayoutWritePermission,
 } from '@beverts312/backstage-plugin-places-common';
-import { ReactNode } from 'react';
-import useAsync from 'react-use/lib/useAsync';
+import { ReactNode, useCallback, useMemo } from 'react';
 import useAsyncRetry from 'react-use/lib/useAsyncRetry';
 import {
   getBuildingContents,
@@ -31,6 +30,9 @@ import {
 import { placesApiRef } from '../../client';
 import { InvalidPlace } from '../InvalidPlace';
 import { LayoutError } from '../LayoutError';
+import type { EditorData } from '../PlanEditor/draft';
+import { LazyPlanEditor } from '../PlanEditor/LazyPlanEditor';
+import { EditButton, canEdit, toEditorData, useEditing } from './editing';
 import { LayoutHistoryButton, VersionBanner } from './LayoutHistory';
 import { ImportLayouts } from './ImportLayouts';
 import { PlanExtensions, PlanWithList } from './PlanWithList';
@@ -98,7 +100,7 @@ function BuildingPlan(props: {
   /** The save whose layout is shown, if not that of now. */
   const version = Number(url.get('version')) || undefined;
   const showCurrent = () => url.replace({ version: undefined });
-  const state = useAsyncRetry(async () => {
+  const load = useCallback(async () => {
     const earlier =
       version === undefined
         ? undefined
@@ -120,11 +122,47 @@ function BuildingPlan(props: {
       views: getViews(contents, title),
       save: earlier?.save,
     };
-  }, [catalogApi, placesApi, entity, hrefOf, version]);
+  }, [
+    catalogApi,
+    placesApi,
+    entity,
+    hrefOf,
+    spec,
+    title,
+    version,
+    buildingRef,
+  ]);
+  const state = useAsyncRetry(load, [load]);
+  const editing = useEditing(state);
   const choice = use3d(
     Boolean(state.value?.views.some(({ model }) => model !== undefined)),
   );
 
+  if (editing.contents) {
+    const close = (id: string) => url.replace({ floor: id, room: undefined });
+    return (
+      <LazyPlanEditor
+        title={title}
+        data={toEditorData(entity, editing.contents)}
+        viewId={editing.viewId}
+        load={async () => {
+          const latest = await load();
+          if (latest.layoutError) {
+            throw latest.layoutError;
+          }
+          return toEditorData(entity, latest);
+        }}
+        onSaved={id => {
+          close(id);
+          editing.finish();
+        }}
+        onCancel={id => {
+          close(id);
+          editing.stop();
+        }}
+      />
+    );
+  }
   const plan = (
     <Loaded state={state}>
       {contents => {
@@ -172,16 +210,30 @@ function BuildingPlan(props: {
               ) : (
                 <span />
               )}
-              {(canChange || contents.layouts.length > 0) && (
-                <LayoutHistoryButton
-                  building={entity}
-                  layouts={contents.layouts}
-                  places={contents.places}
-                  canChange={canChange}
-                  hrefOf={id => url.hrefWith({ version: `${id}` })}
-                  onChanged={version === undefined ? state.retry : showCurrent}
-                />
-              )}
+              <Flex gap="2">
+                {canChange &&
+                  version === undefined &&
+                  !contents.layoutError &&
+                  view &&
+                  canEdit(view) && (
+                    <EditButton
+                      isFocused={editing.hasStopped}
+                      onPress={() => editing.start(contents, view.id)}
+                    />
+                  )}
+                {(canChange || contents.layouts.length > 0) && (
+                  <LayoutHistoryButton
+                    building={entity}
+                    layouts={contents.layouts}
+                    places={contents.places}
+                    canChange={canChange}
+                    hrefOf={id => url.hrefWith({ version: `${id}` })}
+                    onChanged={
+                      version === undefined ? state.retry : showCurrent
+                    }
+                  />
+                )}
+              </Flex>
             </Flex>
             <PlanWithList
               // Another floor starts zoomed out.
@@ -238,12 +290,16 @@ function RoomPlan(props: {
   const catalogApi = useApi(catalogApiRef);
   const hrefOf = useEntityRefLink();
   const placesApi = useApi(placesApiRef);
-  const state = useAsync(async () => {
+  const { allowed: canChange } = usePermission({
+    permission: placesLayoutWritePermission,
+  });
+  const load = useCallback(async () => {
     // The building is for its height and units. The plan works without them.
     const {
       spec: measured,
       building,
       layoutError,
+      layout,
     } = await getRoomWithBuilding({ catalogApi, placesApi }, entity, spec);
     const room = await getRoomContents(catalogApi, entity, measured, hrefOf);
     return {
@@ -253,23 +309,58 @@ function RoomPlan(props: {
           ? getRoomModel(room, measured, building)
           : undefined,
       layoutError,
+      editor: {
+        views: [{ id: 'room', title: room.title, rooms: [room] }],
+        layouts: layout ? [layout] : [],
+        units: building?.units,
+      } satisfies EditorData,
     };
-  }, [catalogApi, placesApi, entity, hrefOf]);
+  }, [catalogApi, placesApi, entity, hrefOf, spec]);
+  const state = useAsyncRetry(load, [load]);
+  const editing = useEditing(state);
   const choice = use3d(state.value?.model !== undefined);
+  if (editing.contents) {
+    return (
+      <LazyPlanEditor
+        title={editing.contents.room.title}
+        data={editing.contents.editor}
+        load={async () => {
+          const latest = await load();
+          if (latest.layoutError) {
+            throw latest.layoutError;
+          }
+          return latest.editor;
+        }}
+        onSaved={editing.finish}
+        onCancel={editing.stop}
+      />
+    );
+  }
   return (
     <Loaded state={state}>
-      {({ room, model, layoutError }) => (
-        <Flex direction="column" gap="4">
-          <LayoutError error={layoutError} />
-          <PlanWithList
-            label={room.title}
-            rooms={[room]}
-            model={model}
-            choice={choice}
-            {...extensions}
-          />
-        </Flex>
-      )}
+      {contents => {
+        const { room, model, layoutError } = contents;
+        return (
+          <Flex direction="column" gap="4">
+            <LayoutError error={layoutError} />
+            {canChange && !layoutError && room.outline && (
+              <Flex justify="end">
+                <EditButton
+                  isFocused={editing.hasStopped}
+                  onPress={() => editing.start(contents)}
+                />
+              </Flex>
+            )}
+            <PlanWithList
+              label={room.title}
+              rooms={[room]}
+              model={model}
+              choice={choice}
+              {...extensions}
+            />
+          </Flex>
+        );
+      }}
     </Loaded>
   );
 }
@@ -282,7 +373,8 @@ export function PlacePlanContent(props: PlanExtensions) {
   const { entity } = useEntity();
   const layers = useAllowedLayers(props.layers);
   const extensions = { ...props, layers };
-  const parsed = getPlaceSpec(entity);
+  // The same for as long as the entity is, as plans are loaded for it.
+  const parsed = useMemo(() => getPlaceSpec(entity), [entity]);
   if (!parsed) {
     return null;
   }

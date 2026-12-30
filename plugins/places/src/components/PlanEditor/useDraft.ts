@@ -1,0 +1,106 @@
+import { useMemo, useState } from 'react';
+import {
+  Draft,
+  EditorData,
+  EditorItem,
+  ItemChange,
+  changeItem,
+  getChanges,
+  rebase,
+} from './draft';
+
+/** A draft, and the plan on which it was changed. */
+interface Step {
+  draft: Draft;
+  viewId: string;
+}
+
+interface State {
+  data: EditorData;
+  viewId: string;
+  draft: Draft;
+  /** The last one is the one before the current. */
+  undone: Step[];
+  done: Step[];
+}
+
+/** The changes that aren't saved yet, with undo and redo. */
+export function useDraft(initial: EditorData, initialViewId: string) {
+  const [state, setState] = useState<State>({
+    data: initial,
+    viewId: initialViewId,
+    draft: {},
+    undone: [],
+    done: [],
+  });
+  const { data, viewId, draft, done, undone } = state;
+  const changes = useMemo(() => getChanges(data, draft), [data, draft]);
+
+  return {
+    data,
+    changes,
+    draft,
+    view: data.views.find(({ id }) => id === viewId) ?? data.views[0],
+    canUndo: done.length > 0,
+    canRedo: undone.length > 0,
+    show: (id: string) => setState(current => ({ ...current, viewId: id })),
+    change: (item: Pick<EditorItem, 'placeRef' | 'item'>, change: ItemChange) =>
+      setState(current => ({
+        ...current,
+        draft: changeItem(current.data, current.draft, item, change),
+        done: [
+          ...current.done,
+          { draft: current.draft, viewId: current.viewId },
+        ],
+        undone: [],
+      })),
+    /** Also shows the plan on which the change was. */
+    undo: () =>
+      setState(current => {
+        const step = current.done[current.done.length - 1];
+        return step
+          ? {
+              ...current,
+              ...step,
+              done: current.done.slice(0, -1),
+              undone: [
+                ...current.undone,
+                { draft: current.draft, viewId: step.viewId },
+              ],
+            }
+          : current;
+      }),
+    redo: () =>
+      setState(current => {
+        const step = current.undone[current.undone.length - 1];
+        return step
+          ? {
+              ...current,
+              ...step,
+              undone: current.undone.slice(0, -1),
+              done: [
+                ...current.done,
+                { draft: current.draft, viewId: step.viewId },
+              ],
+            }
+          : current;
+      }),
+    /** Goes on from what is saved now, with the changes on top. */
+    rebaseOn: (latest: EditorData) =>
+      setState(current => {
+        const move = (step: Step) => ({
+          ...step,
+          draft: rebase(current.data, latest, step.draft),
+        });
+        return {
+          data: latest,
+          viewId: current.viewId,
+          draft: rebase(current.data, latest, current.draft),
+          done: current.done.map(move),
+          undone: current.undone.map(move),
+        };
+      }),
+  };
+}
+
+export type DraftState = ReturnType<typeof useDraft>;

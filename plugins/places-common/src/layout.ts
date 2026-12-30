@@ -115,6 +115,28 @@ export function getSpecLayout(spec: PlaceSpec): PlaceLayout | undefined {
 }
 
 /**
+ * The layout of a building without floors that it doesn't have, or no longer, and
+ * what is on them. It can't be saved with them.
+ *
+ * @public
+ */
+export function dropOtherFloors(
+  layout: PlaceLayout,
+  floorIds: ReadonlySet<string>,
+): PlaceLayout {
+  const { floors, items, ...rest } = layout;
+  return {
+    ...rest,
+    ...(floors && { floors: floors.filter(({ id }) => floorIds.has(id)) }),
+    ...(items && {
+      items: items.filter(
+        ({ floor }) => floor === undefined || floorIds.has(floor),
+      ),
+    }),
+  };
+}
+
+/**
  * The `spec` of a place with the measurements of its layout, and none of its own.
  * Without a layout, it is returned as it is.
  *
