@@ -52,7 +52,7 @@ export const playerCard = EntityCardBlueprint.make({
 export const filesCard = EntityCardBlueprint.make({
   name: 'files',
   params: {
-    type: 'content',
+    type: 'info',
     filter: isMediaAsset,
     loader: () => import('./components').then(m => <m.MediaFilesCard />),
   },
@@ -115,9 +115,9 @@ export const mediaPlugin = createFrontendPlugin({
     mediaApi,
     mediaPage,
     playerCard,
-    filesCard,
     detailsCard,
     metadataCard,
+    filesCard,
     workflowsCard,
     importAction,
   ],

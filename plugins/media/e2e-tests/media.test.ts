@@ -124,6 +124,10 @@ test.describe('media', () => {
     await signInTo(page, 'Bob Reader', assetPath('fractal-zoom'));
     const video = player(page, 'video');
     await expectPlaysAndSeeks(video, 8);
+    // The files are in the column beside it.
+    const files = (await heading(page, 'Files').boundingBox())!;
+    const { x, width } = (await video.boundingBox())!;
+    expect(files.x).toBeGreaterThan(x + width);
     // The proxy in the folder, which Backstage streams.
     expect(
       await video.evaluate((element: Media) => element.currentSrc),

@@ -46,6 +46,10 @@ app:
             $all:
               - kind: { $in: [group, user] }
               - $not: { metadata.namespace: contacts }
+    # Cards that are listed here come before the others, in this order. These two
+    # are only on media assets, and are listed so that the relations are below them.
+    - entity-card:media/player
+    - entity-card:media/workflows
     - entity-card:catalog-graph/relations:
         config:
           filter:
