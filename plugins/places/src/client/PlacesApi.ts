@@ -1,5 +1,7 @@
 import { createApiRef } from '@backstage/frontend-plugin-api';
 import {
+  LayoutHistory,
+  LayoutSave,
   PlaceLayout,
   PlacementChange,
 } from '@beverts312/backstage-plugin-places-common';
@@ -37,6 +39,32 @@ export interface PlacesApi {
    * `places.layout.write`.
    */
   saveLayouts(layouts: VersionedLayout[]): Promise<void>;
+
+  /**
+   * The saves that changed the layout of a building, or of a room or outdoor
+   * place of it, the newest first.
+   *
+   * @param before - The ID of the last one of the page before.
+   */
+  getLayoutHistory(
+    buildingRef: string,
+    before?: number,
+  ): Promise<LayoutHistory>;
+
+  /**
+   * The layouts of a building, and of its rooms and outdoor places, as they were
+   * right after a save.
+   */
+  getLayoutsAt(
+    buildingRef: string,
+    saveId: number,
+  ): Promise<{ save: LayoutSave; layouts: VersionedLayout[] }>;
+
+  /**
+   * Makes the layouts what they were right after a save, as a new save. Needs
+   * `places.layout.write`.
+   */
+  restoreLayouts(buildingRef: string, saveId: number): Promise<void>;
 }
 
 /**

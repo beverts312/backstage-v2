@@ -29,6 +29,37 @@ After changing only `deploy/.env` or a file in `deploy/local`, skip the build:
 The root `app-config*.yaml` files are part of the image, so changes to them need a
 build.
 
+## Backups
+
+Most of what Backstage shows comes from git and other systems, and is read again. What is
+only in Postgres are things that are made in Backstage, such as the
+[layouts of places](../plugins/places-backend/README.md#layouts), pages and the glossary.
+
+[backup.sh](../deploy/backup.sh) saves all databases of the stack to one file, while it runs:
+
+```sh
+./deploy/backup.sh ~/backups
+```
+
+It prints the name of the file. Copy it to another machine, or it is lost with this one. It
+has everything in it, including sessions and personal data, so keep it private. It doesn't
+have `deploy/.env`, `deploy/local` or the media files, which need a backup of their own.
+
+### Restoring
+
+This **replaces all databases** with those in the file, so make a new backup first. Backstage
+is stopped while it runs:
+
+```sh
+./deploy/restore.sh ~/backups/backstage-20261231-080000.sql.gz
+```
+
+It works on a new machine too, once the stack has run there. Use the same version of
+Backstage as at the time of the backup, or a newer one.
+
+If only the layout of a building is wrong, use its
+[history](../plugins/places/README.md#history-and-files) instead.
+
 ## Configuration
 
 Later files win over earlier ones:

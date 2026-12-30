@@ -2,6 +2,7 @@ import {
   DEFAULT_NAMESPACE,
   Entity,
   parseEntityRef,
+  stringifyEntityRef,
 } from '@backstage/catalog-model';
 import { useApi } from '@backstage/frontend-plugin-api';
 import {
@@ -10,12 +11,14 @@ import {
   useEntity,
   useEntityRefLink,
 } from '@backstage/plugin-catalog-react';
+import { usePermission } from '@backstage/plugin-permission-react';
 import { Alert, Flex, Skeleton } from '@backstage/ui';
 import {
   BuildingSpec,
   OutdoorSpec,
   RoomSpec,
   getPlaceSpec,
+  placesLayoutWritePermission,
 } from '@beverts312/backstage-plugin-places-common';
 import { ReactNode } from 'react';
 import useAsync from 'react-use/lib/useAsync';
@@ -28,6 +31,7 @@ import {
 import { placesApiRef } from '../../client';
 import { InvalidPlace } from '../InvalidPlace';
 import { LayoutError } from '../LayoutError';
+import { LayoutHistoryButton, VersionBanner } from './LayoutHistory';
 import { ImportLayouts } from './ImportLayouts';
 import { PlanExtensions, PlanWithList } from './PlanWithList';
 import { Switch } from './Switch';
@@ -87,21 +91,41 @@ function BuildingPlan(props: {
   const placesApi = useApi(placesApiRef);
   const url = useUrlState();
   const title = entityPresentationSnapshot(entity).primaryTitle;
+  const buildingRef = stringifyEntityRef(entity);
+  const { allowed: canChange } = usePermission({
+    permission: placesLayoutWritePermission,
+  });
+  /** The save whose layout is shown, if not that of now. */
+  const version = Number(url.get('version')) || undefined;
+  const showCurrent = () => url.replace({ version: undefined });
   const state = useAsyncRetry(async () => {
+    const earlier =
+      version === undefined
+        ? undefined
+        : await placesApi.getLayoutsAt(buildingRef, version);
     const contents = await getBuildingContents(
-      { catalogApi, placesApi },
+      {
+        catalogApi,
+        placesApi: earlier
+          ? { getLayouts: async () => earlier.layouts }
+          : placesApi,
+      },
       entity,
       spec,
       hrefOf,
     );
     // Once, as the 3D view is made again for another model.
-    return { ...contents, views: getViews(contents, title) };
-  }, [catalogApi, placesApi, entity, hrefOf]);
+    return {
+      ...contents,
+      views: getViews(contents, title),
+      save: earlier?.save,
+    };
+  }, [catalogApi, placesApi, entity, hrefOf, version]);
   const choice = use3d(
     Boolean(state.value?.views.some(({ model }) => model !== undefined)),
   );
 
-  return (
+  const plan = (
     <Loaded state={state}>
       {contents => {
         const { elsewhere, misplaced } = contents;
@@ -124,7 +148,9 @@ function BuildingPlan(props: {
         return (
           <Flex direction="column" gap="4">
             <LayoutError error={contents.layoutError} />
-            <ImportLayouts layouts={contents.toImport} onDone={state.retry} />
+            {version === undefined && (
+              <ImportLayouts layouts={contents.toImport} onDone={state.retry} />
+            )}
             {misplaced.length > 0 && (
               <Alert
                 status="warning"
@@ -135,14 +161,28 @@ function BuildingPlan(props: {
                   .join(', ')}
               />
             )}
-            {views.length > 1 && (
-              <Switch
-                label="Floor"
-                options={views}
-                selected={view.id}
-                onChange={id => url.replace({ floor: id, room: undefined })}
-              />
-            )}
+            <Flex align="center" justify="between" gap="2">
+              {views.length > 1 ? (
+                <Switch
+                  label="Floor"
+                  options={views}
+                  selected={view.id}
+                  onChange={id => url.replace({ floor: id, room: undefined })}
+                />
+              ) : (
+                <span />
+              )}
+              {(canChange || contents.layouts.length > 0) && (
+                <LayoutHistoryButton
+                  building={entity}
+                  layouts={contents.layouts}
+                  places={contents.places}
+                  canChange={canChange}
+                  hrefOf={id => url.hrefWith({ version: `${id}` })}
+                  onChanged={version === undefined ? state.retry : showCurrent}
+                />
+              )}
+            </Flex>
             <PlanWithList
               // Another floor starts zoomed out.
               key={view?.id}
@@ -170,6 +210,22 @@ function BuildingPlan(props: {
         );
       }}
     </Loaded>
+  );
+  return version === undefined ? (
+    plan
+  ) : (
+    <Flex direction="column" gap="4">
+      <VersionBanner
+        buildingRef={buildingRef}
+        id={version}
+        // Another one is still there while this one loads.
+        save={state.value?.save?.id === version ? state.value.save : undefined}
+        places={state.value?.places ?? []}
+        canChange={canChange}
+        onLeave={showCurrent}
+      />
+      {plan}
+    </Flex>
   );
 }
 

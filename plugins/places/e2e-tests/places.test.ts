@@ -401,16 +401,20 @@ test.describe('setting the place', () => {
   });
 });
 
-test('an admin imports measurements from YAML', async ({ page, request }) => {
+test('an admin imports, restores and exports a layout', async ({
+  page,
+  request,
+}) => {
   const room = 'place:default/example-workshop-floor';
+  const headers = {
+    authorization: 'Bearer mock-user-token:{"sub":"user:default/admin"}',
+  };
   const getStored = async () => {
     const response = await request.post(
       'http://localhost:7014/api/places/layouts/query',
       {
         data: { placeRefs: [room] },
-        headers: {
-          authorization: 'Bearer mock-user-token:{"sub":"user:default/admin"}',
-        },
+        headers,
       },
     );
     return (await response.json()).layouts;
@@ -429,4 +433,49 @@ test('an admin imports measurements from YAML', async ({ page, request }) => {
   }
   await page.reload();
   await expect(link).toBeVisible();
+
+  // Its history and file, here as the tests of the house need its layout.
+  const history = page.getByRole('dialog', { name: 'Layout history' });
+  await page.getByRole('button', { name: 'History' }).click();
+  await expect(history.getByText(/, now$/)).toBeVisible();
+  const downloading = page.waitForEvent('download');
+  await history.getByRole('button', { name: 'Export file' }).click();
+  const file = await (await downloading).path();
+  await history.getByRole('button', { name: 'Close' }).click();
+
+  // A wrong save, which takes the room off the plan.
+  const [{ version, layout }] = await getStored();
+  const wrong = await request.put('http://localhost:7014/api/places/layouts', {
+    data: { layouts: [{ placeRef: room, version, layout: {} }] },
+    headers,
+  });
+  expect(wrong.ok()).toBe(true);
+  await page.reload();
+  const notMeasured = page.getByText('Not measured yet');
+  await expect(notMeasured).toBeVisible();
+  await page.getByRole('button', { name: 'History' }).click();
+  await history.getByRole('link').first().click();
+  await expect(page.getByText(/^This is the layout of/)).toBeVisible();
+  await expect(notMeasured).toBeHidden();
+  await expect(link).toBeVisible();
+  expect((await getStored())[0].layout.outline).toBeUndefined();
+  await page.getByRole('button', { name: 'Restore' }).click();
+  await expect(page.getByText(/^This is the layout of/)).toBeHidden();
+  await expect(notMeasured).toBeHidden();
+  await expect(link).toBeVisible();
+  expect((await getStored())[0].layout).toEqual(layout);
+
+  await page.getByRole('button', { name: 'History' }).click();
+  await history.getByLabel('Layout file').setInputFiles({
+    name: 'wrong.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{}'),
+  });
+  await expect(history.getByText('Could not import the file')).toBeVisible();
+  await history.getByLabel('Layout file').setInputFiles(file);
+  await expect(history.getByText('Imported the file')).toBeVisible();
+  expect((await getStored())[0]).toMatchObject({
+    version: version + 3,
+    layout,
+  });
 });

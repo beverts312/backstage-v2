@@ -74,8 +74,22 @@ how big:
 - The layout of a place that is no longer in the catalog is kept, and used again if the
   place comes back under the same name.
 
+### History
+
+Every version of each layout is kept, with who saved it and when. What was saved together is
+one change of the building. [**History**](../places/README.md#history-and-files) on its floor
+plan shows and restores them.
+
+- **Restoring is a new save** of the building and all its rooms and outdoor places, so it can
+  be undone too. Those that had no layout then have none again, and those that are no longer
+  in the catalog stay as they are.
+- History that is from before an upgrade to this version is not there: it starts with the
+  layouts that are in the database then.
+- Nothing is ever removed from it.
+
 > [!WARNING]
-> The database is the only copy of what is changed here, and has no history. Back it up.
+> The history is in the same database, so it is no backup.
+> [Back up the database](../../docs/deployment.md#backups).
 
 ## What changing the place does
 
@@ -97,12 +111,15 @@ is in a place that is not in the repo, as it would still be there as well.
 [openapi.yaml](src/schema/openapi.yaml) has the details. `places-common` has a client that is
 generated from it: run `yarn generate` after a change.
 
-| Method and path       | Does                                                                                                                                                                                                                                 |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PUT /placement`      | Puts `entityRef` in `placeRef`, or in no place without `placeRef`                                                                                                                                                                    |
-| `POST /layouts/query` | The layouts of the places in `placeRefs`, with their versions. Leaves out those that have none or that the caller can't read                                                                                                         |
-| `PUT /layouts`        | Saves the layouts of one or more places, all or none. Each has the `version` that it is a change of, or 0 for the first. 409 if there is a newer one. An audit event `layouts-update` says for which places, without what is in them |
-| `GET /health`         | Whether the plugin runs, without signing in                                                                                                                                                                                          |
+| Method and path                              | Does                                                                                                                                                                                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PUT /placement`                             | Puts `entityRef` in `placeRef`, or in no place without `placeRef`                                                                                                                                                                    |
+| `POST /layouts/query`                        | The layouts of the places in `placeRefs`, with their versions. Leaves out those that have none or that the caller can't read                                                                                                         |
+| `PUT /layouts`                               | Saves the layouts of one or more places, all or none. Each has the `version` that it is a change of, or 0 for the first. 409 if there is a newer one. An audit event `layouts-update` says for which places, without what is in them |
+| `GET /layouts/history?buildingRef=`          | The saves that changed a building or its rooms and outdoor places, the newest first, 50 at a time. `before` is the ID of the last one, for the next page                                                                             |
+| `GET /layouts/history/{saveId}?buildingRef=` | The layouts as they were right after a save                                                                                                                                                                                          |
+| `POST /layouts/restore`                      | Makes the layouts of `buildingRef` what they were after `saveId`. An audit event `layouts-restore` says of which                                                                                                                     |
+| `GET /health`                                | Whether the plugin runs, without signing in                                                                                                                                                                                          |
 
 ## Development
 

@@ -1,5 +1,5 @@
 import { mockServices, startTestBackend } from '@backstage/backend-test-utils';
-import { Entity } from '@backstage/catalog-model';
+import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import {
@@ -94,7 +94,15 @@ describe('placesPlugin', () => {
       resource('elsewhere', {
         relations: [{ type: 'partOf', targetRef: 'place:default/cabin' }],
       }),
-      ...parseAllDocuments(HOME).map(doc => doc.toJS() as Entity),
+      ...parseAllDocuments(HOME).map(doc => {
+        const entity = doc.toJS() as Entity;
+        return entity.spec?.parent
+          ? {
+              ...entity,
+              relations: [{ type: 'partOf', targetRef: 'place:default/home' }],
+            }
+          : entity;
+      }),
     ];
     const catalog = catalogServiceMock({ entities });
     const backend = await startTestBackend({
@@ -127,6 +135,14 @@ describe('placesPlugin', () => {
         }),
         catalogServiceMock.mock({
           getEntityByRef: (ref: any, o: any) => catalog.getEntityByRef(ref, o),
+          getEntities: async (query: any, o: any) => {
+            const { items } = await catalog.getEntities(query, o);
+            return {
+              items: items.filter(
+                item => stringifyEntityRef(item) !== options.hidden,
+              ),
+            };
+          },
           getEntitiesByRefs: async (query: any, o: any) => {
             const { items } = await catalog.getEntitiesByRefs(query, o);
             return {
@@ -420,6 +436,105 @@ describe('placesPlugin', () => {
       expect(await itemsIn(HALL)).toMatchObject({
         version: 1,
         layout: { items: [at(THERMOSTAT), lamp] },
+      });
+    });
+
+    describe('history', () => {
+      const change = (placeRef: string, version: number, layout: object) => ({
+        placeRef,
+        version,
+        layout,
+      });
+      const api = (url: any) => {
+        const buildingRef = HOUSE;
+        const get = (path = '', query = {}) =>
+          request(url)
+            .get(`/api/places/layouts/history${path}`)
+            .query({ buildingRef, ...query });
+        const restore = (saveId: number) =>
+          request(url)
+            .post('/api/places/layouts/restore')
+            .send({ buildingRef, saveId });
+        return { get, restore };
+      };
+
+      it('lists, shows and restores what was saved', async () => {
+        const { save, query, put, audit, server: url } = await start();
+        const { get, restore } = api(url);
+        expect((await get()).body).toEqual({ saves: [], hasMore: false });
+
+        await save(change(OFFICE, 0, { items: [at(THERMOSTAT)] }));
+        await save(
+          change(OFFICE, 1, { height: 9, items: [at(THERMOSTAT)] }),
+          change(HALL, 0, { height: 5 }),
+        );
+        await put(THERMOSTAT, HALL);
+        const { body } = await get();
+        expect(body.hasMore).toBe(false);
+        expect(body.saves).toMatchObject([
+          { id: 3, kind: 'move', placeRefs: [OFFICE] },
+          { id: 2, kind: 'save', placeRefs: [HALL, OFFICE] },
+          { id: 1, kind: 'save', savedBy: 'user:default/mock' },
+        ]);
+        expect(Date.parse(body.saves[0].savedAt)).not.toBeNaN();
+        expect((await get('', { before: 2 })).body.saves).toHaveLength(1);
+
+        const first = (await get('/1')).body;
+        expect(first.save).toEqual(body.saves[2]);
+        expect(first.layouts).toMatchObject([
+          { placeRef: OFFICE, version: 1, layout: { items: [at(THERMOSTAT)] } },
+        ]);
+
+        expect((await restore(1)).body).toEqual({
+          layouts: [
+            { placeRef: OFFICE, version: 4 },
+            { placeRef: HALL, version: 2 },
+          ],
+        });
+        // The hall has none again, so the next one is a first one.
+        expect(await query(OFFICE, HALL)).toEqual([
+          { ...first.layouts[0], version: 4 },
+        ]);
+        expect((await get()).body.saves[0]).toMatchObject({
+          id: 4,
+          kind: 'restore',
+          restoredFrom: 1,
+        });
+        expect(audit).toContainEqual({
+          id: 'layouts-restore',
+          buildingRef: HOUSE,
+          saveId: 1,
+        });
+        expect((await save(change(HALL, 0, { height: 6 }))).body).toEqual({
+          layouts: [{ placeRef: HALL, version: 3 }],
+        });
+        // That can be undone too. There is nothing to do the second time.
+        expect((await restore(3)).body.layouts).toHaveLength(2);
+        expect(await query(HALL)).toMatchObject([{ layout: { height: 5 } }]);
+        expect((await restore(3)).body).toEqual({ layouts: [] });
+      });
+
+      it('needs the building, one of its versions and the permission', async () => {
+        const { save, server: url } = await start();
+        const { get, restore } = api(url);
+        await save(change(HALL, 0, {}));
+        for (const buildingRef of [HALL, 'place:default/none', THERMOSTAT]) {
+          expect((await get('', { buildingRef })).status).toBe(404);
+        }
+        expect((await get('/7')).status).toBe(404);
+        expect((await restore(7)).status).toBe(404);
+        expect((await get('/x')).status).toBe(400);
+        const denied = await start({ allow: false });
+        expect((await api(denied.server).restore(1)).status).toBe(403);
+      });
+
+      it('leaves out places that the caller cannot read', async () => {
+        const { save, server: url } = await start({ hidden: OFFICE });
+        await save(change(HALL, 0, {}));
+        const { saves } = (await api(url).get()).body;
+        expect(saves).toMatchObject([{ placeRefs: [HALL] }]);
+        const all = await start({ hidden: HOUSE });
+        expect((await api(all.server).get()).status).toBe(404);
       });
     });
   });

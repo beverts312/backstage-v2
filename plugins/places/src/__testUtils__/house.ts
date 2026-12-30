@@ -131,6 +131,17 @@ export const layoutsOf = (layouts: VersionedLayout[] = []) => ({
   saveLayouts: jest.fn(async (saved: VersionedLayout[]) => {
     layouts.push(...saved);
   }),
+  getLayoutHistory: jest.fn<
+    ReturnType<PlacesApi['getLayoutHistory']>,
+    [string, number?]
+  >(async () => ({ saves: [], hasMore: false })),
+  getLayoutsAt: jest.fn<
+    ReturnType<PlacesApi['getLayoutsAt']>,
+    [string, number]
+  >(async () => {
+    throw new Error('No such version');
+  }),
+  restoreLayouts: jest.fn(async (_buildingRef: string, _saveId: number) => {}),
 });
 
 /** Takes the measurements out of places, as they are once they are imported. */

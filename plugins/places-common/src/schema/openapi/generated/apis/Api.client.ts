@@ -10,6 +10,9 @@ import crossFetch from 'cross-fetch';
 import { pluginId } from '../pluginId';
 import * as parser from 'uri-template';
 import { GetHealth200Response } from '../models/GetHealth200Response.model';
+import { LayoutHistory } from '../models/LayoutHistory.model';
+import { LayoutRestore } from '../models/LayoutRestore.model';
+import { LayoutsAtSave } from '../models/LayoutsAtSave.model';
 import { LayoutsQuery } from '../models/LayoutsQuery.model';
 import { SavedLayouts } from '../models/SavedLayouts.model';
 import { StoredLayouts } from '../models/StoredLayouts.model';
@@ -40,8 +43,34 @@ export type GetHealth = {};
 /**
  * @public
  */
+export type GetLayoutHistory = {
+  query: {
+    buildingRef: string;
+    before?: number;
+  };
+};
+/**
+ * @public
+ */
 export type GetLayouts = {
   body: LayoutsQuery;
+};
+/**
+ * @public
+ */
+export type GetLayoutsAtSave = {
+  path: {
+    saveId: number;
+  };
+  query: {
+    buildingRef: string;
+  };
+};
+/**
+ * @public
+ */
+export type RestoreLayouts = {
+  body: LayoutRestore;
 };
 /**
  * @public
@@ -95,6 +124,33 @@ export class DefaultApiClient {
   }
 
   /**
+   * List the saves that changed the layout of a building, or of a room or outdoor place of it, the newest first.
+   * @param buildingRef - The full ref of the building.
+   * @param before - Only saves before the one with this ID.
+   */
+  public async getLayoutHistory(
+    // @ts-ignore
+    request: GetLayoutHistory,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<LayoutHistory>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/layouts/history{?buildingRef,before}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      ...request.query,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
    * Get the layouts of places. Those that have none, or that you can\'t read in the catalog, are left out.
    * @param layoutsQuery -
    */
@@ -106,6 +162,59 @@ export class DefaultApiClient {
     const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
 
     const uriTemplate = `/layouts/query`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
+    });
+  }
+
+  /**
+   * Get the layouts of a building, and of its rooms and outdoor places, as they were right after a save.
+   * @param saveId -
+   * @param buildingRef - The full ref of the building.
+   */
+  public async getLayoutsAtSave(
+    // @ts-ignore
+    request: GetLayoutsAtSave,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<LayoutsAtSave>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/layouts/history/{saveId}{?buildingRef}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      saveId: request.path.saveId,
+      ...request.query,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Make the layouts of a building, and of its rooms and outdoor places, what they were right after a save. This is a new save.
+   * @param layoutRestore -
+   */
+  public async restoreLayouts(
+    // @ts-ignore
+    request: RestoreLayouts,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<SavedLayouts>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/layouts/restore`;
 
     const uri = parser.parse(uriTemplate).expand({});
 

@@ -10,6 +10,7 @@ import {
 } from '@backstage/plugin-catalog-react';
 import {
   BuildingSpec,
+  LayoutInFile,
   OutdoorSpec,
   PLACE_KIND,
   PlaceItem,
@@ -23,6 +24,7 @@ import {
   getPlaceSpec,
   getSpecLayout,
   isPlace,
+  parseLayoutFile,
 } from '@beverts312/backstage-plugin-places-common';
 import { PlacesApi, VersionedLayout } from './client';
 import {
@@ -34,7 +36,8 @@ import {
 /** What places are read from. */
 export interface PlaceApis {
   catalogApi: CatalogApi;
-  placesApi: PlacesApi;
+  /** Or one with the layouts of another time. */
+  placesApi: Pick<PlacesApi, 'getLayouts'>;
 }
 
 /** Where an entity's page is. */
@@ -75,6 +78,10 @@ export interface BuildingContents {
   layoutError?: Error;
   /** Measurements that are only in the catalog, to save in the backend. */
   toImport: VersionedLayout[];
+  /** All that is shown, wherever it is kept. */
+  layouts: LayoutInFile[];
+  /** The building, and its rooms and outdoor places. */
+  places: { ref: string; title: string }[];
 }
 
 /** The layouts of places by ref, or why there are none. */
@@ -102,7 +109,7 @@ export interface BuildingParts {
 
 /** Never throws, as there is still a lot to show without them. */
 export async function loadLayouts(
-  placesApi: PlacesApi,
+  placesApi: PlaceApis['placesApi'],
   refs: string[],
 ): Promise<Layouts> {
   try {
@@ -344,6 +351,17 @@ export async function getBuildingContents(
   });
 
   const elevations = getFloorElevations(spec.floors);
+  const toImport = [
+    ...toImportOf(buildingRef, written, layouts),
+    ...parts.toImport,
+  ];
+  const places = [
+    {
+      ref: buildingRef,
+      title: entityPresentationSnapshot(building).primaryTitle,
+    },
+    ...[...rooms, ...outdoors].map(({ ref, title }) => ({ ref, title })),
+  ];
   return {
     units: spec.units,
     floors: spec.floors.map(({ id, title, height }) => ({
@@ -375,7 +393,14 @@ export async function getBuildingContents(
           : [{ ref, title, floor }],
     ),
     layoutError: layouts.error,
-    toImport: [...toImportOf(buildingRef, written, layouts), ...parts.toImport],
+    toImport,
+    layouts: places.flatMap(({ ref: placeRef }) => {
+      const layout =
+        layouts.get(placeRef) ??
+        toImport.find(other => other.placeRef === placeRef)?.layout;
+      return layout ? [{ placeRef, layout }] : [];
+    }),
+    places,
   };
 }
 
@@ -664,4 +689,42 @@ export async function getLocations(
   return locations.filter(
     ({ ref, isPlaced }) => isPlaced || !buildingsOfRooms.has(ref),
   );
+}
+
+/**
+ * Saves the layouts in a file, all or none. Places that are not in the file stay as
+ * they are.
+ *
+ * @returns The refs in the file of what is not in the building.
+ */
+export async function importLayoutFile(
+  placesApi: PlacesApi,
+  options: { text: string; buildingRef: string; placeRefs: string[] },
+): Promise<{ leftOut: string[] }> {
+  const { text, buildingRef, placeRefs } = options;
+  const parsed = parseLayoutFile(text, buildingRef);
+  if (!parsed.success) {
+    throw new Error(parsed.errors.join('; '));
+  }
+  const isThere = ({ placeRef }: LayoutInFile) => placeRefs.includes(placeRef);
+  const versions = new Map(
+    (await placesApi.getLayouts(placeRefs)).map(({ placeRef, version }) => [
+      placeRef,
+      version,
+    ]),
+  );
+  const layouts = parsed.data.filter(isThere).map(({ placeRef, layout }) => ({
+    placeRef,
+    version: versions.get(placeRef) ?? 0,
+    layout,
+  }));
+  if (!layouts.length) {
+    throw new Error('No place in the file is in the building');
+  }
+  await placesApi.saveLayouts(layouts);
+  return {
+    leftOut: parsed.data
+      .filter(other => !isThere(other))
+      .map(({ placeRef }) => placeRef),
+  };
 }

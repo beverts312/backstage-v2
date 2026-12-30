@@ -159,8 +159,129 @@ export const spec = {
         },
       },
     },
+    '/layouts/history': {
+      get: {
+        operationId: 'GetLayoutHistory',
+        tags: ['Layouts'],
+        summary:
+          'List the saves that changed the layout of a building, or of a room or outdoor place of it, the newest first.',
+        parameters: [
+          {
+            $ref: '#/components/parameters/buildingRef',
+          },
+          {
+            name: 'before',
+            in: 'query',
+            description: 'Only saves before the one with this ID.',
+            schema: {
+              type: 'integer',
+            },
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'Up to 50 of them.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/LayoutHistory',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/layouts/history/{saveId}': {
+      get: {
+        operationId: 'GetLayoutsAtSave',
+        tags: ['Layouts'],
+        summary:
+          'Get the layouts of a building, and of its rooms and outdoor places, as they were right after a save.',
+        parameters: [
+          {
+            name: 'saveId',
+            in: 'path',
+            required: true,
+            schema: {
+              type: 'integer',
+              minimum: 1,
+              maximum: 2147483647,
+            },
+          },
+          {
+            $ref: '#/components/parameters/buildingRef',
+          },
+        ],
+        responses: {
+          '200': {
+            description:
+              'Without places that had none, or that are no longer in the catalog.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/LayoutsAtSave',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/layouts/restore': {
+      post: {
+        operationId: 'RestoreLayouts',
+        tags: ['Layouts'],
+        summary:
+          'Make the layouts of a building, and of its rooms and outdoor places, what they were right after a save. This is a new save.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                $ref: '#/components/schemas/LayoutRestore',
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description:
+              'Those that changed. Places that are no longer in the catalog stay as they are.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/SavedLayouts',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
   },
   components: {
+    parameters: {
+      buildingRef: {
+        name: 'buildingRef',
+        in: 'query',
+        required: true,
+        description: 'The full ref of the building.',
+        schema: {
+          type: 'string',
+          maxLength: 300,
+        },
+      },
+    },
     responses: {
       ErrorResponse: {
         description: 'An error response from the backend.',
@@ -325,6 +446,90 @@ export const spec = {
           version: {
             type: 'integer',
             description: 'The new one.',
+          },
+        },
+      },
+      LayoutSave: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['id', 'kind', 'savedBy', 'savedAt', 'placeRefs'],
+        properties: {
+          id: {
+            type: 'integer',
+          },
+          kind: {
+            type: 'string',
+            enum: ['first', 'save', 'move', 'restore'],
+            description:
+              '`first` is what was there before there was a history, and `move` is that something went to another place.',
+          },
+          restoredFrom: {
+            type: 'integer',
+            description: 'The ID of the save whose layouts were restored.',
+          },
+          savedBy: {
+            type: 'string',
+            description: 'The entity ref of the user.',
+          },
+          savedAt: {
+            type: 'string',
+            description: 'As an ISO 8601 date and time.',
+          },
+          placeRefs: {
+            type: 'array',
+            items: {
+              type: 'string',
+            },
+            description: 'The places of the building that it changed.',
+          },
+        },
+      },
+      LayoutHistory: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['saves', 'hasMore'],
+        properties: {
+          saves: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/LayoutSave',
+            },
+          },
+          hasMore: {
+            type: 'boolean',
+            description: 'Whether there are older ones, for `before`.',
+          },
+        },
+      },
+      LayoutsAtSave: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['save', 'layouts'],
+        properties: {
+          save: {
+            $ref: '#/components/schemas/LayoutSave',
+          },
+          layouts: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/StoredLayout',
+            },
+          },
+        },
+      },
+      LayoutRestore: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['buildingRef', 'saveId'],
+        properties: {
+          buildingRef: {
+            type: 'string',
+            maxLength: 300,
+          },
+          saveId: {
+            type: 'integer',
+            minimum: 1,
+            maximum: 2147483647,
           },
         },
       },
