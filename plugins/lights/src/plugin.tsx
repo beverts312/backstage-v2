@@ -5,11 +5,11 @@ import {
   PageBlueprint,
 } from '@backstage/frontend-plugin-api';
 import { LightsSectionBlueprint } from '@beverts312/backstage-plugin-lights-react';
-import { RiLightbulbLine } from '@remixicon/react';
+import { RiHomeGearLine } from '@remixicon/react';
 import { rootRouteRef } from './routes';
 
-/** All lights, in a section for each plugin that adds one. */
-export const lightsPage = PageBlueprint.makeWithOverrides({
+/** All devices, in a section for each plugin that adds one. */
+export const devicesPage = PageBlueprint.makeWithOverrides({
   inputs: {
     sections: createExtensionInput([
       coreExtensionData.title,
@@ -23,26 +23,27 @@ export const lightsPage = PageBlueprint.makeWithOverrides({
       Component: section.get(LightsSectionBlueprint.dataRefs.component),
     }));
     return originalFactory({
-      path: '/lights',
-      title: 'Lights',
-      icon: <RiLightbulbLine size={20} />,
+      path: '/devices',
+      title: 'Devices',
+      icon: <RiHomeGearLine size={20} />,
       routeRef: rootRouteRef,
       loader: () =>
-        import('./components/LightsPage').then(m => (
-          <m.LightsPage sections={sections} />
+        import('./components/DevicesPage').then(m => (
+          <m.DevicesPage sections={sections} />
         )),
     });
   },
 });
 
 /**
- * Frontend plugin with one page for the lights of all light plugins.
+ * Frontend plugin with one page for the lights, plugs, thermostats and other
+ * devices of all plugins that add theirs.
  *
  * @public
  */
 export const lightsPlugin = createFrontendPlugin({
   pluginId: 'lights',
   info: { packageJson: () => import('../package.json') },
-  extensions: [lightsPage],
+  extensions: [devicesPage],
   routes: { root: rootRouteRef },
 });

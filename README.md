@@ -69,8 +69,8 @@ yarn start
   from the pages of buckets. See
   [docs/media.md](docs/media.md) to set it up, [plugins/media](plugins/media/README.md),
   and the [field reference](plugins/media-common/README.md#fields).
-- **Lights** (`/lights`): the Philips Hue and Govee lights on one page, with
-  one filter. See [plugins/lights](plugins/lights/README.md), and
+- **Devices** (`/devices`): the Philips Hue, Govee, Kasa and Nest devices on one
+  page, with one filter. See [plugins/lights](plugins/lights/README.md), and
   [plugins/hue](plugins/hue/README.md) to set up Hue.
 - **Govee**: see and control Govee lights from Backstage, software
   templates and AI agents, through Govee's cloud. Add users or groups to

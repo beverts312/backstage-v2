@@ -3,13 +3,13 @@ import { Flex, SearchField, Text } from '@backstage/ui';
 import { LightsSectionProps } from '@beverts312/backstage-plugin-lights-react';
 import { ComponentType, useId, useState } from 'react';
 
-export interface LightsPageSection {
+export interface DevicesPageSection {
   id: string;
   title: string;
   Component: ComponentType<LightsSectionProps>;
 }
 
-function Section(props: { section: LightsPageSection; filter: string }) {
+function Section(props: { section: DevicesPageSection; filter: string }) {
   const { title, Component } = props.section;
   const id = useId();
   return (
@@ -24,15 +24,15 @@ function Section(props: { section: LightsPageSection; filter: string }) {
   );
 }
 
-/** The sections that light plugins add, with one filter for all of them. */
-export function LightsPage(props: { sections: LightsPageSection[] }) {
+/** The sections that plugins add, with one filter for all of them. */
+export function DevicesPage(props: { sections: DevicesPageSection[] }) {
   const { sections } = props;
   const [filter, setFilter] = useState('');
   if (!sections.length) {
     return (
       <Content>
         <Text color="secondary">
-          No installed plugin adds lights to this page.
+          No installed plugin adds devices to this page.
         </Text>
       </Content>
     );

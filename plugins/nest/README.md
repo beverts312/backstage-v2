@@ -180,6 +180,9 @@ the step fails with `403 Forbidden`, and so does the template.
 room, and links to their entities. To leave it out, add `page:nest: false` to
 `app.extensions` in the app config.
 
+With the [lights](../lights/README.md) plugin, the same thermostats are also a section
+(`lights-section:nest`) of its page, `/devices`.
+
 Leaving it open costs nothing at Google when `nest.events` is set up: open pages share
 what the backend knows. Without events, the backend reads the thermostats again at most
 every 30 seconds while a page is open, however many there are.

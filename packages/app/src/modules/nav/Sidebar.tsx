@@ -47,6 +47,8 @@ export const SidebarContent = NavContentBlueprint.make({
               <CollapsibleSidebarSection title="Workspace" icon={AppsIcon}>
                 {nav.take('page:calendar')}
                 {nav.take('page:glossary')}
+                {nav.take('page:kasa')}
+                {nav.take('page:nest')}
                 {nav.take('page:rss')}
                 {nav.take('page:pages')}
               </CollapsibleSidebarSection>

@@ -10,7 +10,9 @@ import userSettingsPlugin from '@backstage/plugin-user-settings/alpha';
 import calendarPlugin from '@beverts312/backstage-plugin-calendar';
 import contactsPlugin from '@beverts312/backstage-plugin-contacts';
 import glossaryPlugin from '@beverts312/backstage-plugin-glossary';
+import kasaPlugin from '@beverts312/backstage-plugin-kasa';
 import lightsPlugin from '@beverts312/backstage-plugin-lights';
+import nestPlugin from '@beverts312/backstage-plugin-nest';
 import pagesPlugin from '@beverts312/backstage-plugin-pages';
 import rssPlugin from '@beverts312/backstage-plugin-rss';
 import { navModule } from '.';
@@ -29,7 +31,9 @@ describe('SidebarContent', () => {
         calendarPlugin,
         contactsPlugin,
         glossaryPlugin,
+        kasaPlugin,
         lightsPlugin,
+        nestPlugin,
         pagesPlugin,
         rssPlugin,
       ],
@@ -56,10 +60,10 @@ describe('SidebarContent', () => {
       { name: 'Workspace' },
       { timeout: 10000 },
     );
-    const grouped = ['Calendar', 'Glossary', 'News', 'Pages'];
+    const grouped = ['Calendar', 'Glossary', 'Kasa', 'Nest', 'News', 'Pages'];
 
     // Pages outside the section are still listed
-    expect(screen.getByRole('link', { name: 'Lights' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Devices' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /catalog graph/i })).toBeNull();
     expect(screen.queryByRole('link', { name: /register/i })).toBeNull();
 

@@ -45,7 +45,7 @@ function MyControls({ id }: { id: string }) {
   or when the light is not reachable.
 - **`LightLoadError`** explains a failed request, using your `LightTexts` for a
   503 and a 404. For a 429 it shows the backend's message.
-- **`LightsSectionBlueprint`** adds a section with your lights to the page of the
-  [lights](../lights/README.md#adding-a-section) plugin.
+- **`LightsSectionBlueprint`** adds a section with your lights or other devices to
+  the page of the [lights](../lights/README.md#adding-a-section) plugin.
 
 The types are in [lights-common](../lights-common/README.md).

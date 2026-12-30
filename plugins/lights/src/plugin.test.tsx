@@ -25,7 +25,7 @@ const withSection = (
 const render = (...plugins: FrontendPlugin[]) =>
   renderTestApp({
     features: [lightsPlugin, ...plugins],
-    initialRouteEntries: ['/lights'],
+    initialRouteEntries: ['/devices'],
   });
 
 describe('lightsPlugin', () => {
@@ -61,7 +61,7 @@ describe('lightsPlugin', () => {
   it('says that there are no sections', async () => {
     render();
     expect(
-      await screen.findByText('No installed plugin adds lights to this page.'),
+      await screen.findByText('No installed plugin adds devices to this page.'),
     ).toBeInTheDocument();
   });
 });

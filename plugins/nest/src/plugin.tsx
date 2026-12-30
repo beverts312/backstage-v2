@@ -10,6 +10,7 @@ import {
   isNestThermostat,
   NEST_PLUGIN_ID,
 } from '@beverts312/backstage-plugin-nest-common';
+import { LightsSectionBlueprint } from '@beverts312/backstage-plugin-lights-react';
 import { RiTempColdLine } from '@remixicon/react';
 import { NestClient, nestApiRef } from './api';
 import { rootRouteRef } from './routes';
@@ -36,6 +37,17 @@ export const nestPage = PageBlueprint.make({
   },
 });
 
+/** All thermostats on the page of the lights plugin, in apps that have it. */
+export const devicesSection = LightsSectionBlueprint.make({
+  params: {
+    title: 'Nest',
+    loader: () =>
+      import('./components/NestThermostatsSection').then(
+        m => m.NestThermostatsSection,
+      ),
+  },
+});
+
 /** Readings and controls on the entity page of Nest thermostats. */
 export const controlsCard = EntityCardBlueprint.make({
   name: 'controls',
@@ -54,6 +66,6 @@ export const controlsCard = EntityCardBlueprint.make({
 export const nestPlugin = createFrontendPlugin({
   pluginId: NEST_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [nestApi, nestPage, controlsCard],
+  extensions: [nestApi, nestPage, devicesSection, controlsCard],
   routes: { root: rootRouteRef },
 });

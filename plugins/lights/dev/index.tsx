@@ -12,6 +12,8 @@ import signalsPlugin from '@backstage/plugin-signals/alpha';
 import { signalApiRef } from '@backstage/plugin-signals-react';
 import goveePlugin from '@beverts312/backstage-plugin-govee';
 import huePlugin from '@beverts312/backstage-plugin-hue';
+import kasaPlugin from '@beverts312/backstage-plugin-kasa';
+import nestPlugin from '@beverts312/backstage-plugin-nest';
 
 import plugin from '../src';
 
@@ -33,7 +35,7 @@ const devSignIn = createFrontendModule({
 /**
  * Signals send the user's token as a WebSocket subprotocol, and browsers refuse
  * the characters in the users' mock tokens there. So this connects as the
- * default mock user, which gets the same light signals: they go to everyone.
+ * default mock user, which gets the same signals: they go to everyone.
  */
 const devSignals = createFrontendModule({
   pluginId: 'signals',
@@ -55,14 +57,17 @@ const devSignals = createFrontendModule({
   ],
 });
 
-// Run `yarn start` in packages/dev-backend alongside: it has a fake Hue bridge
-// and Govee account, entities for their lights, and mock users. Open /lights.
+// Run `yarn start` in packages/dev-backend alongside: it has a fake Hue
+// bridge, Govee and Nest accounts and Kasa devices, entities for them, and mock
+// users. Open /devices.
 createDevApp({
   features: [
     plugin,
     catalogPlugin,
     goveePlugin,
     huePlugin,
+    kasaPlugin,
+    nestPlugin,
     signalsPlugin,
     devSignals,
     devSignIn,

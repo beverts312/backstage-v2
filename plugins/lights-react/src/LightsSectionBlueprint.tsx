@@ -6,7 +6,7 @@ import {
 } from '@backstage/frontend-plugin-api';
 
 /**
- * What the lights page gives each section.
+ * What the devices page gives each section.
  *
  * @public
  */
@@ -20,7 +20,8 @@ const componentDataRef = createExtensionDataRef<
 >().with({ id: 'lights.section.component' });
 
 /**
- * A section on the page of the lights plugin, with the lights of one system.
+ * A section on the page of the lights plugin, with the lights or other
+ * devices of one system.
  * It shows its own loading state and errors. The page has the title as an `h2`,
  * so headings in the section start at `h3`. Without the lights plugin, a
  * section is not used.

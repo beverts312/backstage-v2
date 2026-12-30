@@ -6,6 +6,8 @@ app:
     - page:catalog:
         config:
           path: /catalog
-    # The same lights are on /lights.
+    # The same devices are on /devices.
     - page:govee: false
     - page:hue: false
+    - page:kasa: false
+    - page:nest: false

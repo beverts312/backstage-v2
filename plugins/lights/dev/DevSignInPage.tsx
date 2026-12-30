@@ -16,20 +16,25 @@ const users = [
   {
     ref: 'user:default/admin',
     name: 'Ada Admin',
-    groups: ['group:default/hue-admins', 'group:default/govee-admins'],
-    role: 'Hue and Govee admin: may control lights.',
+    groups: [
+      'group:default/hue-admins',
+      'group:default/govee-admins',
+      'group:default/kasa-admins',
+      'group:default/nest-admins',
+    ],
+    role: 'Hue, Govee, Kasa and Nest admin: may control devices.',
   },
   {
     ref: 'user:default/alice',
     name: 'Alice Owner',
     groups: ['group:default/sre'],
-    role: 'In SRE: may see lights, but not control them.',
+    role: 'In SRE: may see devices, but not control them.',
   },
   {
     ref: 'user:default/bob',
     name: 'Bob Reader',
     groups: [],
-    role: 'In no group: may see lights, but not control them.',
+    role: 'In no group: may see devices, but not control them.',
   },
 ];
 

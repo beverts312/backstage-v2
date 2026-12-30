@@ -1,5 +1,5 @@
 /**
- * One page with the lights of all light plugins in Backstage.
+ * One page with the smart home devices of all plugins in Backstage.
  *
  * @packageDocumentation
  */

@@ -27,7 +27,7 @@ app:
         config:
           path: /overview?
 
-    # Their lights are on the lights plugin's page, /lights.
+    # Their lights are on the lights plugin's page, /devices.
     - page:govee: false
     - page:hue: false
 
