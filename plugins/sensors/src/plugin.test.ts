@@ -12,6 +12,12 @@ describe('sensorsPlugin', () => {
         sensorsPlugin.getExtension(`plan-layer:sensors/${measure}` as any),
       ).not.toThrow();
     }
+    // Not yet on floor plans.
+    for (const measure of ['contact', 'leak']) {
+      expect(() =>
+        sensorsPlugin.getExtension(`plan-layer:sensors/${measure}` as any),
+      ).toThrow();
+    }
     expect(() =>
       sensorsPlugin.getExtension('room-section:sensors/readings'),
     ).not.toThrow();

@@ -85,6 +85,10 @@ spec:
   owner: group:default/platform
   parent: example-house
   floor: ground
+  contents:
+    # Floor plans don't show what these two measure yet.
+    - ref: front-door-sensor
+    - ref: water-leak-sensor
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -479,6 +483,30 @@ spec:
   type: sensor
   owner: group:default/platform
   measures: [motion]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: front-door-sensor
+  title: Front door sensor
+  annotations:
+    sensors.beverts312.io/id: fake/contact
+spec:
+  type: sensor
+  owner: group:default/platform
+  measures: [contact]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: water-leak-sensor
+  title: Water leak sensor
+  annotations:
+    sensors.beverts312.io/id: fake/leak
+spec:
+  type: sensor
+  owner: group:default/platform
+  measures: [leak]
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource

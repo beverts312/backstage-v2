@@ -1,14 +1,10 @@
 import { ResponseError } from '@backstage/errors';
 import { Alert, Flex, Skeleton, Text } from '@backstage/ui';
 import { RoomSectionProps } from '@beverts312/backstage-plugin-places-react';
-import {
-  Measure,
-  MEASURES,
-  SensorState,
-} from '@beverts312/backstage-plugin-sensors-common';
+import { SensorState } from '@beverts312/backstage-plugin-sensors-common';
 import { useMemo } from 'react';
 import { describeSensors } from '../describe';
-import { LABELS } from '../labels';
+import { LABELS, PLAN_MEASURES, PlanMeasure } from '../labels';
 import { isSensorItem, SensorsSnapshot, useSensors } from '../useSensors';
 import { useTemperatureUnit } from '../useTemperatureUnit';
 
@@ -16,7 +12,7 @@ const capitalize = (text: string) =>
   text.charAt(0).toLocaleUpperCase('en-US') + text.slice(1);
 
 function MeasureRow(props: {
-  measure: Measure;
+  measure: PlanMeasure;
   /** Those in the room that have a state. */
   sensors: { title: string; state: SensorState }[];
   staleAfterMs: number;
@@ -98,7 +94,7 @@ function Content(props: {
             margin: 0,
           }}
         >
-          {MEASURES.map(measure => (
+          {PLAN_MEASURES.map(measure => (
             <MeasureRow
               key={measure}
               measure={measure}

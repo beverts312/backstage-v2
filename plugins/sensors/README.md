@@ -1,6 +1,6 @@
 # @beverts312/backstage-plugin-sensors
 
-Live readings of temperature, humidity, light and motion in Backstage. Built on the
+Live readings of temperature, humidity, light, motion, doors and water leaks in Backstage. Built on the
 new frontend system.
 
 ![The card with the readings of a sensor on its entity page](https://raw.githubusercontent.com/beverts312/backstage-v2/main/plugins/sensors/docs/card.png)
@@ -87,6 +87,8 @@ also a thermostat or a camera, and shows what is in its `spec.measures`:
 - **"Stale"** means that a reading is older than the backend's `sensors.staleAfter`, so
   no longer says how the room is now.
 - **If the sensor can't be reached**, it says so and shows the last readings.
+- **Doors and windows** are open or closed, and since when. **This isn't an alarm:** don't
+  rely on it to notice a water leak.
 - **Without permission**, it says that you are not allowed to see readings.
 
 The room that a sensor is in is on the "Located in" card of the
@@ -97,6 +99,7 @@ The room that a sensor is in is on the "Located in" card of the
 With the [places](../places/README.md) plugin, the Floor plan tab of a building or room
 has a layer each for temperature, humidity, light and motion, for users who may see
 readings. Its colors and values are live, also for rooms that nobody measured.
+Doors and leaks are only on the card for now.
 
 ![The temperature layer on a floor plan, with the readings of a room](https://raw.githubusercontent.com/beverts312/backstage-v2/main/plugins/sensors/docs/plan.png)
 

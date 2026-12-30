@@ -62,6 +62,22 @@ describe('ProviderReader', () => {
     expect(getStates).toHaveBeenCalledTimes(2);
   });
 
+  it.each<[string, (is: boolean) => SensorState['readings']]>([
+    ['a door', open => ({ contact: { open, observedAt: now() } })],
+    ['a leak', detected => ({ leak: { detected, observedAt: now() } })],
+  ])('tells when %s changes, not when it is confirmed', async (_, readings) => {
+    const set = (is: boolean) =>
+      push(new Map([['a', { reachable: true, readings: readings(is) }]]));
+    await start({ subscribe });
+    set(false);
+    onChange.mockClear();
+    jest.setSystemTime(Date.now() + MINUTE);
+    set(false);
+    expect(onChange).not.toHaveBeenCalled();
+    set(true);
+    expect(onChange.mock.calls).toEqual([[['a']]]);
+  });
+
   it('polls every minute by default, until it is stopped', async () => {
     await start({ subscribe });
     await jest.advanceTimersByTimeAsync(MINUTE);

@@ -1,6 +1,6 @@
 import {
-  MotionReading,
   NumericReading,
+  SensorReadings,
   SensorState,
 } from '@beverts312/backstage-plugin-sensors-common';
 import { SensorProvider, SensorStates } from '../types';
@@ -16,8 +16,9 @@ export interface FakeSensorProviderOptions {
   /** By the provider's own ID of each. `FAKE_SENSORS` by default. */
   sensors?: Record<string, FakeSensor>;
   /**
-   * Makes the readings drift this often, so that there is something to see. Not
-   * those of a sensor that can't be reached, is stale, or was set by hand.
+   * Makes the readings drift this often, so that there is something to see. Doors
+   * and leaks stay as they are, and so does a sensor that can't be reached, is
+   * stale, or was set by hand.
    */
   driftEveryMs?: number;
 }
@@ -27,7 +28,10 @@ interface Sensor {
   values: FakeSensorValues;
   /** What it measures now. */
   current: FakeSensorValues;
-  lastDetectedAt?: string;
+  motionAt?: string;
+  leakAt?: string;
+  /** When it was last opened or closed. */
+  contactAt?: string;
   /** When it last measured something, if it stopped doing so. */
   stoppedAt?: string;
   drifts: boolean;
@@ -36,6 +40,7 @@ interface Sensor {
 /** How far each reading drifts, to either side. */
 const DRIFT = { temperature: 1.5, humidity: 4, light: 120 };
 const NUMERIC = ['temperature', 'humidity', 'light'] as const;
+const DRIFTING = [...NUMERIC, 'motion'] as const;
 
 /**
  * Sensors without a vendor. It pushes every change, and is polled as well. Each
@@ -67,8 +72,12 @@ export class FakeSensorProvider implements SensorProvider {
           {
             values,
             current: values,
-            drifts: ageMs === undefined && values.reachable !== false,
-            ...(values.motion && { lastDetectedAt: at }),
+            drifts:
+              ageMs === undefined &&
+              values.reachable !== false &&
+              DRIFTING.some(measure => values[measure] !== undefined),
+            ...(values.motion && { motionAt: at }),
+            ...(values.leak && { leakAt: at }),
             ...((ageMs !== undefined || values.reachable === false) && {
               stoppedAt: at,
             }),
@@ -110,7 +119,16 @@ export class FakeSensorProvider implements SensorProvider {
     const now = new Date().toISOString();
     if (sensor.current.motion || values.motion) {
       // Also at its end, as there was motion until now.
-      sensor.lastDetectedAt = now;
+      sensor.motionAt = now;
+    }
+    if (sensor.current.leak || values.leak) {
+      sensor.leakAt = now;
+    }
+    if (
+      values.contact !== undefined &&
+      values.contact !== sensor.current.contact
+    ) {
+      sensor.contactAt = now;
     }
     sensor.current = { ...sensor.current, ...values };
     sensor.values = sensor.current;
@@ -144,7 +162,7 @@ export class FakeSensorProvider implements SensorProvider {
       if (values.motion !== undefined) {
         current.motion = (this.steps + 2 * i) % 6 < 2;
         if (current.motion || sensor.current.motion) {
-          sensor.lastDetectedAt = new Date().toISOString();
+          sensor.motionAt = new Date().toISOString();
         }
       }
       sensor.current = current;
@@ -162,23 +180,33 @@ export class FakeSensorProvider implements SensorProvider {
   }
 }
 
-function toState({ current, lastDetectedAt, stoppedAt }: Sensor): SensorState {
+function toState(sensor: Sensor): SensorState {
+  const { current, motionAt, leakAt, contactAt, stoppedAt } = sensor;
   const observedAt = stoppedAt ?? new Date().toISOString();
   const numeric = (value?: number): NumericReading | undefined =>
     value === undefined ? undefined : { value, observedAt };
-  const motion: MotionReading | undefined =
-    current.motion === undefined
+  const detection = (detected?: boolean, lastDetectedAt?: string) =>
+    detected === undefined
       ? undefined
       : {
-          detected: current.motion,
+          detected,
           ...(lastDetectedAt && { lastDetectedAt }),
           observedAt,
         };
-  const readings = {
+  const readings: SensorReadings = {
     temperature: numeric(current.temperature),
     humidity: numeric(current.humidity),
     light: numeric(current.light),
-    motion,
+    motion: detection(current.motion, motionAt),
+    contact:
+      current.contact === undefined
+        ? undefined
+        : {
+            open: current.contact,
+            ...(contactAt && { lastChangedAt: contactAt }),
+            observedAt,
+          },
+    leak: detection(current.leak, leakAt),
   };
   return {
     reachable: current.reachable ?? true,

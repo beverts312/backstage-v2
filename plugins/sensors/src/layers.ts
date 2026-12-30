@@ -4,14 +4,14 @@ import {
   PlanMark,
   UsePlanLayer,
 } from '@beverts312/backstage-plugin-places-react';
-import { Measure } from '@beverts312/backstage-plugin-sensors-common';
 import { useMemo } from 'react';
 import { describeSensors, scaleOf, tonesOf } from './describe';
+import { PlanMeasure } from './labels';
 import { useSensors } from './useSensors';
 import { useTemperatureUnit } from './useTemperatureUnit';
 
 const createLayer =
-  (measure: Measure): UsePlanLayer =>
+  (measure: PlanMeasure): UsePlanLayer =>
   ({ rooms, items }) => {
     const all = useMemo(
       () => [...rooms.flatMap(room => room.items ?? []), ...items],
@@ -52,7 +52,7 @@ const createLayer =
   };
 
 /** The layer of each measure. */
-export const layers: Record<Measure, UsePlanLayer> = {
+export const layers: Record<PlanMeasure, UsePlanLayer> = {
   temperature: createLayer('temperature'),
   humidity: createLayer('humidity'),
   light: createLayer('light'),

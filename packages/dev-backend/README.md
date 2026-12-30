@@ -305,16 +305,18 @@ curl -H 'Authorization: Bearer fake-access-token' \
 The sensors plugin has fake sensors, whose readings change every five seconds. They
 are in the places of `examples/places.yaml`:
 
-| Sensor                       | ID            | Where             | Measures                                               |
-| ---------------------------- | ------------- | ----------------- | ------------------------------------------------------ |
-| `living-room-sensor`         | `all`         | Living room       | everything                                             |
-| `living-room-climate-sensor` | `climate`     | Living room       | temperature and humidity                               |
-| `kitchen-motion-sensor`      | `motion`      | Kitchen           | motion                                                 |
-| `office-sensor`              | `stale`       | Office            | temperature and humidity, 3 days ago                   |
-| `bedroom-sensor`             | `unreachable` | Bedroom           | temperature and humidity, until it lost its connection |
-| `back-yard-sensor`           | `back-yard`   | Back yard         | everything                                             |
-| `front-yard-sensor`          | `front-yard`  | Front yard        | motion                                                 |
-| `porch-sensor`               | `porch`       | The cabin's porch | temperature and light                                  |
+| Sensor                       | ID            | Where             | Measures                                                   |
+| ---------------------------- | ------------- | ----------------- | ---------------------------------------------------------- |
+| `living-room-sensor`         | `all`         | Living room       | temperature, humidity, light and motion                    |
+| `living-room-climate-sensor` | `climate`     | Living room       | temperature and humidity                                   |
+| `kitchen-motion-sensor`      | `motion`      | Kitchen           | motion                                                     |
+| `front-door-sensor`          | `contact`     | Hall              | whether the door is open, which only changes if you set it |
+| `water-leak-sensor`          | `leak`        | Hall              | water leaks, also only if you set them                     |
+| `office-sensor`              | `stale`       | Office            | temperature and humidity, 3 days ago                       |
+| `bedroom-sensor`             | `unreachable` | Bedroom           | temperature and humidity, until it lost its connection     |
+| `back-yard-sensor`           | `back-yard`   | Back yard         | temperature, humidity, light and motion                    |
+| `front-yard-sensor`          | `front-yard`  | Front yard        | motion                                                     |
+| `porch-sensor`               | `porch`       | The cabin's porch | temperature and light                                      |
 
 The thermostats of the [fake Nest account](#fake-nest-account) are sensors too, in the
 living room and the bedroom. The other rooms have none. The admin and Alice may see readings, and Bob may not.

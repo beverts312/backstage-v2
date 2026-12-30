@@ -11,11 +11,10 @@ import {
 } from '@beverts312/backstage-plugin-places-react';
 import {
   isSensor,
-  MEASURES,
   sensorsReadingReadPermission,
 } from '@beverts312/backstage-plugin-sensors-common';
 import { SensorsClient, sensorsApiRef } from './api';
-import { LABELS } from './labels';
+import { LABELS, PLAN_MEASURES } from './labels';
 
 /** The sensors API, backed by the sensors backend. */
 export const sensorsApi = ApiBlueprint.make({
@@ -38,8 +37,8 @@ export const readingsCard = EntityCardBlueprint.make({
   },
 });
 
-/** A layer on floor plans for each measure. */
-export const planLayers = MEASURES.map(measure =>
+/** A layer on floor plans for each measure that they can show. */
+export const planLayers = PLAN_MEASURES.map(measure =>
   PlanLayerBlueprint.make({
     name: measure,
     params: {

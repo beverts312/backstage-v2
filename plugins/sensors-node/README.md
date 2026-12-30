@@ -118,12 +118,17 @@ export const sensorsModuleAcme = createBackendModule({
   has the current value, use the time of the request while the sensor is
   reachable, and keep the last reading and its time while it isn't. The example leaves
   the reading out instead, which is simpler.
-- **Leave out a measure** that has no value. Don't use 0 for it.
+- **Leave out a measure** that has no value. Don't use 0 for it, and don't say that a
+  door is closed or a floor is dry unless the vendor does.
 - **Units** are °C, % and lux. For a vendor that has °F, there is
   `fahrenheitToCelsius` in [sensors-common](../sensors-common/README.md#readings).
 - **Motion that has a start but no end** is `detected` for as long as the vendor
   suggests, and then only has `lastDetectedAt`. The provider keeps that time, and
   calls `onChange` for the end too.
+- **A leak that has a start but no end** stays `detected` until the vendor says that it
+  is over, as water doesn't go away by itself. Don't end it after a time, as for motion.
+- **`contact`** is only for what opens and closes. If a sensor can be mounted on
+  something else, leave it out of `measures` there.
 
 ### 3. Provide the entities
 
@@ -229,8 +234,8 @@ the backend says why.
 ## Without a vendor
 
 `FakeSensorProvider` has sensors for tests and local development: one that measures
-everything, one for temperature and humidity, one for motion, one that can't be
-reached and one whose readings are stale. Their IDs are in `FAKE_SENSOR`.
+temperature, humidity, light and motion, one for temperature and humidity, one for motion,
+one on a door, one for leaks, one that can't be reached and one whose readings are stale. Their IDs are in `FAKE_SENSOR`.
 
 ```ts
 import {
@@ -256,12 +261,14 @@ does.
 The contract was checked against the documented APIs of three vendors in December
 2026, without trying them on devices.
 
-| Measure     | UniFi Protect                 | Ring                                                 | Nest               |
-| ----------- | ----------------------------- | ---------------------------------------------------- | ------------------ |
-| Temperature | Sensors, °C                   | Temperature/humidity sensor, air quality monitor, °C | Thermostats, °C    |
-| Humidity    | Sensors, %                    | The same, %                                          | Thermostats, %     |
-| Light       | Sensors, lux                  | No                                                   | No                 |
-| Motion      | Sensors, floodlights, cameras | Motion sensors, cameras, doorbells                   | Cameras, doorbells |
+| Measure     | UniFi Protect                            | Ring                                                 | Nest               |
+| ----------- | ---------------------------------------- | ---------------------------------------------------- | ------------------ |
+| Temperature | Sensors, °C                              | Temperature/humidity sensor, air quality monitor, °C | Thermostats, °C    |
+| Humidity    | Sensors, %                               | The same, %                                          | Thermostats, %     |
+| Light       | Sensors, lux                             | No                                                   | No                 |
+| Motion      | Sensors, floodlights, cameras            | Motion sensors, cameras, doorbells                   | Cameras, doorbells |
+| Contact     | Sensors on a door, window or garage door | Not checked                                          | No                 |
+| Leak        | Sensors that can detect water            | Not checked                                          | No                 |
 
 |                | UniFi Protect     | Ring                                 | Nest                                        |
 | -------------- | ----------------- | ------------------------------------ | ------------------------------------------- |
@@ -283,6 +290,11 @@ console on the local network, with an API key.
   measure, for `spec.measures`.
 - `/v1/subscribe/devices` pushes changes of devices, and `/v1/subscribe/events`
   motion.
+- `isOpened` and `openStatusChangedAt` are for `contact`, if `mountType` is `door`,
+  `window` or `garage`. `isOpened` may be `null`.
+- A leak has `leakDetectedAt` and `externalLeakDetectedAt`, and a `sensorWaterLeak` event
+  with a start and an end, but no field that says whether there is one now. When the
+  times are cleared isn't documented.
 - A floodlight has its motion in `GET /v1/lights`. A camera's is only in events, so
   the provider has to remember it.
 

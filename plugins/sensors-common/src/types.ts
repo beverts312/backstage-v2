@@ -1,11 +1,18 @@
 /** Everything that a sensor can measure, in the order to show it. @public */
-export const MEASURES = ['temperature', 'humidity', 'light', 'motion'] as const;
+export const MEASURES = [
+  'temperature',
+  'humidity',
+  'light',
+  'motion',
+  'contact',
+  'leak',
+] as const;
 
 /** @public */
 export type Measure = (typeof MEASURES)[number];
 
 /** A measure whose value is an amount. @public */
-export type NumericMeasure = Exclude<Measure, 'motion'>;
+export type NumericMeasure = Exclude<Measure, 'motion' | 'contact' | 'leak'>;
 
 /** The latest value of something that is measured as an amount. @public */
 export interface NumericReading {
@@ -31,6 +38,28 @@ export interface MotionReading {
   observedAt: string;
 }
 
+/** Whether something such as a door, a window or a gate is open. @public */
+export interface ContactReading {
+  open: boolean;
+  /** When it was last opened or closed, as an ISO 8601 time. */
+  lastChangedAt?: string;
+  /** When this was last known to be right, as an ISO 8601 time. */
+  observedAt: string;
+}
+
+/** Whether there is water where there shouldn't be. @public */
+export interface LeakReading {
+  /**
+   * Whether there is a leak now. If that isn't known, leave out the reading: a
+   * `false` says that it is dry.
+   */
+  detected: boolean;
+  /** When there last was a leak, as an ISO 8601 time. */
+  lastDetectedAt?: string;
+  /** When this was last known to be right, as an ISO 8601 time. */
+  observedAt: string;
+}
+
 /**
  * The latest reading of each measure. One without a value yet is left out. Each
  * has its own time, as sensors on batteries report them separately.
@@ -42,6 +71,8 @@ export interface SensorReadings {
   humidity?: NumericReading;
   light?: NumericReading;
   motion?: MotionReading;
+  contact?: ContactReading;
+  leak?: LeakReading;
 }
 
 /** The latest that is known of a sensor. @public */

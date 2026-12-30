@@ -5,12 +5,12 @@ import {
   PlanLayerItem,
 } from '@beverts312/backstage-plugin-places-react';
 import {
-  Measure,
   SensorReadings,
   SensorsEvent,
 } from '@beverts312/backstage-plugin-sensors-common';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { sensorsApiRef } from './api';
+import { PlanMeasure } from './labels';
 import { layers } from './layers';
 
 const HOUR = 60 * 60_000;
@@ -27,7 +27,7 @@ const sensor = (name: string): PlanLayerItem => ({
 const desk = { ref: 'resource:default/desk', title: 'Desk' };
 
 function render(
-  measure: Measure,
+  measure: PlanMeasure,
   input: PlanLayerInput,
   readings: Record<string, SensorReadings>,
 ) {
