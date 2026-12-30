@@ -1,6 +1,6 @@
 import { access } from 'fs/promises';
 import { tmpdir } from 'os';
-import { FileMediaStore } from './FileMediaStore';
+import { MountedFolder } from './MountedFolder';
 
 jest.mock('fs/promises', () => ({
   ...jest.requireActual('fs/promises'),
@@ -8,14 +8,14 @@ jest.mock('fs/promises', () => ({
 }));
 
 it.each([
-  ['EROFS', 'InputError', 'Media store nas is read-only'],
-  ['EACCES', 'InputError', 'Media store nas is read-only'],
-  ['ENOENT', 'ServiceUnavailableError', 'Media store nas is not available'],
+  ['EROFS', 'InputError', 'Store nas is read-only'],
+  ['EACCES', 'InputError', 'Store nas is read-only'],
+  ['ENOENT', 'ServiceUnavailableError', 'Store nas is not available'],
 ])('says that it cannot be written: %s', async (code, name, message) => {
   jest
     .mocked(access)
     .mockRejectedValueOnce(Object.assign(new Error(), { code }));
   await expect(
-    new FileMediaStore('nas', tmpdir()).checkWritable(),
+    new MountedFolder('nas', tmpdir()).checkWritable(),
   ).rejects.toMatchObject({ name, message: expect.stringContaining(message) });
 });

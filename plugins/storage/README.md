@@ -7,6 +7,10 @@ has the size, and about what that costs a month.
 It is for buckets of the [cloud-resources](../cloud-resources/README.md) plugin: a
 `Resource` with `spec.type: bucket`, the vendor `aws` or `google`, and an `externalId`.
 
+File systems with `spec.mounts` have the tab too, if they are in
+[`storage.mounts`](../storage-node/README.md#configuration), such as the share of a NAS. Those can
+only be browsed and downloaded from.
+
 ## Installation
 
 ```sh

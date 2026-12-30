@@ -61,8 +61,13 @@ describe('cloud resources seed data', () => {
     },
   );
 
-  it('points every relation at a resource in the seed data', () => {
-    const refs = new Set(entities.map(e => stringifyEntityRef(e)));
+  it('points every relation at an entity in the seed data', () => {
+    // A component can mount a file system.
+    const refs = new Set(
+      [...entities, ...loadEntities(example('catalog.yaml'))].map(e =>
+        stringifyEntityRef(e),
+      ),
+    );
     const targets = results.flatMap(r =>
       r.type === 'relation'
         ? [r.relation.source, r.relation.target].map(t =>

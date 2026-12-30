@@ -1,5 +1,6 @@
 /**
- * Node library that connects to the S3 and Cloud Storage buckets of any account.
+ * Node library that connects to the S3 and Cloud Storage buckets of any account, and to
+ * file systems that are mounted to the backend.
  *
  * @packageDocumentation
  */
@@ -8,6 +9,10 @@ export {
   createInMemoryStorageService,
   createStorageService,
 } from './createStorageService';
+export { Lock } from './Lock';
+export { MountedFolder } from './MountedFolder';
+export type { FolderFile, FolderList } from './MountedFolder';
+export { checkPath } from './paths';
 export type {
   StorageBucket,
   StorageBucketTarget,

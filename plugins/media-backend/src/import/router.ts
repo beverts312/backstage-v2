@@ -63,7 +63,7 @@ export function createImportRouter(options: {
     return credentials;
   }
 
-  /** Finds a bucket as the user who asks for it, and gives its full entity ref. */
+  /** Finds a bucket or file system as the user who asks for it, and gives its full entity ref. */
   async function findBucket(
     value: unknown,
     credentials: Awaited<ReturnType<typeof authorize>>,
@@ -72,7 +72,9 @@ export function createImportRouter(options: {
     try {
       ref = parseEntityRef(value as string);
     } catch {
-      throw new InputError('bucket: Must be the entity ref of a bucket');
+      throw new InputError(
+        'bucket: Must be the entity ref of a bucket or file system',
+      );
     }
     const isBucket =
       ref.kind.toLowerCase() === 'resource' &&
@@ -82,7 +84,9 @@ export function createImportRouter(options: {
       );
     const bucket = stringifyEntityRef(ref);
     if (!isBucket || !(await catalog.getEntityByRef(bucket, { credentials }))) {
-      throw new NotFoundError('There is no such bucket in the catalog');
+      throw new NotFoundError(
+        'There is no such bucket or file system in the catalog',
+      );
     }
     return bucket;
   }

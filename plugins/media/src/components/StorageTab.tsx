@@ -18,9 +18,14 @@ import {
 } from '@backstage/ui';
 import {
   MEDIA_RELATED_ANNOTATION,
+  MediaFilesystemInfo,
   MediaStorageInfo,
 } from '@beverts312/backstage-plugin-media-common';
-import { getBucketLocation } from '@beverts312/backstage-plugin-storage-common';
+import {
+  getBucketLocation,
+  getFilesystemMounts,
+  getFilesystemServer,
+} from '@beverts312/backstage-plugin-storage-common';
 import useAsyncRetry from 'react-use/esm/useAsyncRetry';
 import { mediaApiRef } from '../api';
 import { messageOf } from './EditAsset/useSave';
@@ -35,6 +40,18 @@ const COLUMNS = [
   { id: 'provider', label: 'Provider' },
   { id: 'region', label: 'Region' },
 ];
+
+const FILESYSTEM_COLUMNS = [
+  { id: 'name', label: 'File system' },
+  { id: 'server', label: 'Server' },
+  { id: 'protocol', label: 'Protocol' },
+  { id: 'path', label: 'Mounted at' },
+  { id: 'status', label: 'Status' },
+];
+
+interface MediaFilesystem extends MediaFilesystemInfo {
+  entity: Entity;
+}
 
 interface MediaBucket {
   ref: string;
@@ -93,9 +110,16 @@ function useMediaBuckets() {
     ]);
     const uses = readDefaults(info);
     const refs = [...uses.keys()];
-    const { items } = refs.length
-      ? await catalogApi.getEntitiesByRefs({ entityRefs: refs })
+    const mounted = info.fileSystems ?? [];
+    const entityRefs = [...refs, ...mounted.map(({ ref }) => ref)];
+    const { items } = entityRefs.length
+      ? await catalogApi.getEntitiesByRefs({ entityRefs })
       : { items: [] };
+    // Without those that the user may not see.
+    const fileSystems = mounted.flatMap((filesystem, i): MediaFilesystem[] => {
+      const entity = items[refs.length + i];
+      return entity ? [{ ...filesystem, entity }] : [];
+    });
     const defaults = refs.map((ref, index): MediaBucket => {
       const entity = items[index];
       return {
@@ -114,7 +138,7 @@ function useMediaBuckets() {
       )
       .filter(({ ref }) => !uses.has(ref))
       .sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
-    return { defaults, others };
+    return { defaults, others, fileSystems };
   }, [mediaApi, catalogApi]);
 }
 
@@ -186,7 +210,70 @@ function Buckets(props: {
   );
 }
 
-/** The buckets that Backstage puts files of assets in, and others that are for media. */
+/** The file systems that Backstage mounts, and whether they are there. */
+function Filesystems({ fileSystems }: { fileSystems: MediaFilesystem[] }) {
+  return (
+    <Flex direction="column" gap="3">
+      <Flex direction="column" gap="1">
+        <Text as="h2" variant="title-x-small">
+          File systems
+        </Text>
+        <Text as="p" color="secondary">
+          Mounted to Backstage, such as from a NAS. Storage admins can import
+          files on the Objects tab of their pages.
+        </Text>
+      </Flex>
+      <div style={{ overflowX: 'auto' }}>
+        <TableRoot style={{ minWidth: 640 }} aria-label="File systems">
+          <TableHeader columns={FILESYSTEM_COLUMNS}>
+            {({ id, label }) => (
+              <Column id={id} isRowHeader={id === 'name'}>
+                {label}
+              </Column>
+            )}
+          </TableHeader>
+          <TableBody>
+            {fileSystems.map(({ ref, entity, isAvailable }) => {
+              const server = getFilesystemServer(entity);
+              const { protocol } = entity.spec as { protocol?: string };
+              const paths = getFilesystemMounts(entity).map(m => m.path);
+              return (
+                <Row key={ref} id={ref} textValue={entity.metadata.name}>
+                  <Cell>
+                    <EntityRefLink entityRef={entity} hideIcon />
+                    <Text as="p" variant="body-small" color="secondary">
+                      {entity.metadata.description}
+                    </Text>
+                  </Cell>
+                  <Cell>
+                    {server ? (
+                      <EntityRefLink entityRef={server} hideIcon />
+                    ) : (
+                      <Text>—</Text>
+                    )}
+                  </Cell>
+                  <Cell>
+                    <Text>{protocol?.toUpperCase() ?? '—'}</Text>
+                  </Cell>
+                  <Cell>
+                    <Text>{[...new Set(paths)].join(', ')}</Text>
+                  </Cell>
+                  <Cell>
+                    <Text color={isAvailable ? 'primary' : 'danger'}>
+                      {isAvailable ? 'Mounted' : 'Not available'}
+                    </Text>
+                  </Cell>
+                </Row>
+              );
+            })}
+          </TableBody>
+        </TableRoot>
+      </div>
+    </Flex>
+  );
+}
+
+/** Where Backstage puts files of assets, and other buckets and file systems for media. */
 export function StorageTab() {
   const { value, error, loading, retry } = useMediaBuckets();
   return (
@@ -223,6 +310,9 @@ export function StorageTab() {
             none="There are no other media buckets that you can see."
             buckets={value.others}
           />
+          {value.fileSystems.length > 0 && (
+            <Filesystems fileSystems={value.fileSystems} />
+          )}
         </Flex>
       )}
     </Content>

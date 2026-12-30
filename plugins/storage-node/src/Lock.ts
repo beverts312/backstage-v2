@@ -1,4 +1,4 @@
-/** Runs things one at a time for each key. */
+/** Runs things one at a time for each key. @public */
 export class Lock {
   private readonly last = new Map<string, Promise<unknown>>();
 

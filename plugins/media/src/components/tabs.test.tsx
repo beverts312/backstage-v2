@@ -83,6 +83,28 @@ describe('StorageTab', () => {
     );
   });
 
+  it('shows the file systems, and whether they are there', async () => {
+    api.getStorageInfo.mockResolvedValue({
+      fileSystems: [
+        { ref: 'resource:default/gone', isAvailable: true },
+        { ref: 'resource:default/films', isAvailable: true },
+        { ref: 'resource:default/music', isAvailable: false },
+      ],
+    });
+    const filesystem = (name: string): Entity => ({
+      ...bucket(name),
+      spec: {
+        ...{ type: 'filesystem', protocol: 'smb', server: 'nas' },
+        mounts: [{ by: 'component:default/app', path: `/${name}` }],
+      },
+    });
+    await render(StorageTab, [filesystem('films'), filesystem('music')]);
+    expect(await rowsOf('File systems')).toEqual([
+      expect.stringMatching(/^films.*nas.*SMB.*\/films.*Mounted$/),
+      expect.stringMatching(/^music.*nas.*SMB.*\/music.*Not available$/),
+    ]);
+  });
+
   it('says that there are none', async () => {
     api.getStorageInfo.mockResolvedValue({});
     await render(StorageTab, [bucket('logs')]);

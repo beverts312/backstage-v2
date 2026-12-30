@@ -99,7 +99,7 @@ export const storageFixturesServiceFactory = createServiceFactory({
     rootHttpRouter: coreServices.rootHttpRouter,
   },
   async factory({ config, rootHttpRouter }) {
-    const storage = createInMemoryStorageService({ usage: usage() });
+    const storage = createInMemoryStorageService({ usage: usage(), config });
     for (const [target, files] of FILES) {
       const bucket = await storage.connect(target);
       for (const [key, text] of Object.entries(files)) {
@@ -124,6 +124,8 @@ export const storageFixturesServiceFactory = createServiceFactory({
     rootHttpRouter.use('/fixtures/signed-storage', router);
     return {
       maxUploadBytes: storage.maxUploadBytes,
+      hasFilesystems: storage.hasFilesystems,
+      openFilesystem: mounts => storage.openFilesystem(mounts),
       getUsage: target => storage.getUsage(target),
       async connect(target) {
         const id = `${target.vendor}/${target.bucket}`;

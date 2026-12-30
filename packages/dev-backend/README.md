@@ -372,6 +372,9 @@ The buckets of the cloud resources have an **Objects** tab for Ada, who is in
 (Cloud Storage) have some files, and the others are empty. Changes last until the backend
 starts again. See [plugins/storage](../../plugins/storage/README.md).
 
+The file system `studio-nas-media` has the tab too, with the files in `examples/media/nas`. It can
+only be read.
+
 ## Example media
 
 `examples/media.yaml` has media assets for the [media plugin](../../plugins/media/README.md).

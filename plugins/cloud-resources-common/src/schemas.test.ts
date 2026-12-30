@@ -303,3 +303,22 @@ describe('bucket lifecycle rules', () => {
     expect(parse(rule)).toBe(false);
   });
 });
+
+describe('mounts of a file system', () => {
+  const parse = (path: string) =>
+    cloudResourceSchemas.filesystem.safeParse({
+      type: 'filesystem',
+      mounts: [{ by: 'component:default/app', path }],
+    }).success;
+
+  it.each(['/media', '/mnt/media files'])('accepts %s', path => {
+    expect(parse(path)).toBe(true);
+  });
+
+  it.each(['/', 'media', '/media/', '/media/../etc', '//media', '/./media'])(
+    'rejects %s',
+    path => {
+      expect(parse(path)).toBe(false);
+    },
+  );
+});

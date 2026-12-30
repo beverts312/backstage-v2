@@ -28,6 +28,7 @@ import {
   BucketLocation,
   BucketUsage,
   getBucketLocation,
+  getFilesystemMounts,
   isUsableFolder,
   isUsableKey,
   storageObjectDeletePermission,
@@ -46,6 +47,7 @@ import Router from 'express-promise-router';
 import { PassThrough } from 'stream';
 import { pipeline } from 'stream/promises';
 import { TooLargeError, toUserError } from './errors';
+import { ObjectSource, toObjectSource } from './folderObjects';
 
 const PAGE_SIZE = 200;
 /** Providers only update the sizes once a day. */
@@ -95,6 +97,8 @@ function readKey(req: express.Request): string {
 /**
  * The API for the objects of a bucket. Requests name the bucket's entity and never the
  * bucket itself, so only those in the catalog can be used, and by those who see them.
+ * The files of a mounted file system can be listed and downloaded in the same way, but
+ * not changed.
  */
 export function createRouter(options: RouterOptions): express.Router {
   const { auditor, cache, catalog, httpAuth, logger, permissions, storage } =
@@ -121,11 +125,11 @@ export function createRouter(options: RouterOptions): express.Router {
     return credentials;
   }
 
-  /** Finds a bucket in the catalog, as the user who asks for it. */
-  async function findBucket(
+  /** Finds a resource in the catalog, as the user who asks for it. */
+  async function findResource(
     req: express.Request,
     credentials: UserCredentials,
-  ): Promise<{ ref: string; location: BucketLocation }> {
+  ) {
     const { namespace, name } = req.params;
     const isRef =
       KubernetesValidatorFunctions.isValidNamespace(namespace.toLowerCase()) &&
@@ -134,6 +138,14 @@ export function createRouter(options: RouterOptions): express.Router {
     const entity = isRef
       ? await catalog.getEntityByRef(ref, { credentials })
       : undefined;
+    return { ref, entity };
+  }
+
+  async function findBucket(
+    req: express.Request,
+    credentials: UserCredentials,
+  ): Promise<{ ref: string; location: BucketLocation }> {
+    const { ref, entity } = await findResource(req, credentials);
     const location = entity && getBucketLocation(entity);
     if (!location) {
       throw new NotFoundError(
@@ -175,12 +187,50 @@ export function createRouter(options: RouterOptions): express.Router {
     );
   }
 
+  /** Finds a bucket or file system, to read from. */
+  async function findSource(
+    req: express.Request,
+    credentials: UserCredentials,
+  ): Promise<{
+    ref: string;
+    isFilesystem: boolean;
+    /** Whether the size of an object is that of what is sent. */
+    hasExactSize: boolean;
+    open: () => Promise<ObjectSource>;
+  }> {
+    const { ref, entity } = await findResource(req, credentials);
+    if (entity?.spec?.type === 'filesystem') {
+      const folder = storage.openFilesystem(getFilesystemMounts(entity));
+      if (!folder) {
+        throw new NotFoundError('Backstage does not mount this file system');
+      }
+      return {
+        ref,
+        isFilesystem: true,
+        hasExactSize: true,
+        open: async () => toObjectSource(folder),
+      };
+    }
+    const { location } = await findBucket(req, credentials);
+    return {
+      ref,
+      isFilesystem: false,
+      // Cloud Storage's client unpacks objects that are stored with gzip.
+      hasExactSize: location.vendor === 'aws',
+      open: () => connect(location, credentials),
+    };
+  }
+
   /** Does something with a bucket, and turns its errors into ones for the user. */
-  async function using<T>(what: string, work: () => Promise<T>): Promise<T> {
+  async function using<T>(
+    what: string,
+    work: () => Promise<T>,
+    source?: { isFilesystem: boolean },
+  ): Promise<T> {
     try {
       return await work();
     } catch (error) {
-      const userError = toUserError(error, maxUploadBytes);
+      const userError = toUserError(error, maxUploadBytes, source);
       if (userError !== error) {
         logger.warn(`Failed to ${what}: ${error}`);
       }
@@ -220,11 +270,14 @@ export function createRouter(options: RouterOptions): express.Router {
     if (!isUsableFolder(folder)) {
       throw new InputError('Invalid prefix: it must be a folder, and end in /');
     }
-    const { ref, location } = await findBucket(req, credentials);
-    const page = await using(`list ${ref}`, async () =>
-      (
-        await connect(location, credentials)
-      ).list({ prefix: folder, pageToken, maxResults: PAGE_SIZE }),
+    const source = await findSource(req, credentials);
+    const page = await using(
+      `list ${source.ref}`,
+      async () =>
+        (
+          await source.open()
+        ).list({ prefix: folder, pageToken, maxResults: PAGE_SIZE }),
+      source,
     );
     const body: StorageObjectList = {
       folders: page.prefixes,
@@ -319,19 +372,23 @@ export function createRouter(options: RouterOptions): express.Router {
         true,
       );
       const key = readKey(req);
-      const { ref, location } = await findBucket(req, credentials);
-      const what = `read from ${ref}`;
-      const { info, body } = await using(what, async () => {
-        const bucket = await connect(location, credentials);
-        const found = await bucket.head(key);
-        if (!found) {
-          throw new NotFoundError('There is no such object');
-        }
-        return {
-          info: found,
-          body: req.method === 'HEAD' ? undefined : await bucket.read(key),
-        };
-      });
+      const source = await findSource(req, credentials);
+      const what = `read from ${source.ref}`;
+      const { info, body } = await using(
+        what,
+        async () => {
+          const opened = await source.open();
+          const found = await opened.head(key);
+          if (!found) {
+            throw new NotFoundError('There is no such object');
+          }
+          return {
+            info: found,
+            body: req.method === 'HEAD' ? undefined : await opened.read(key),
+          };
+        },
+        source,
+      );
       res.set({
         // Always saved and never shown, so it can't run as a page of Backstage.
         'Content-Disposition': attachment(key),
@@ -340,9 +397,7 @@ export function createRouter(options: RouterOptions): express.Router {
         'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'no-store',
       });
-      if (location.vendor === 'aws') {
-        // Cloud Storage's client unpacks objects that are stored with gzip, so their
-        // size isn't that of what is sent.
+      if (source.hasExactSize) {
         res.set('Content-Length', String(info.size));
       }
       if (!body) {

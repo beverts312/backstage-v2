@@ -125,6 +125,7 @@ export const DETAIL_FIELDS: Record<CloudResourceType, DetailField[]> = {
   filesystem: [
     { key: 'protocol', label: 'Protocol' },
     { key: 'throughput', label: 'Throughput' },
+    { key: 'mounts', label: 'Mounted at', format: formatMounts },
   ],
 };
 
@@ -176,6 +177,18 @@ export function formatFirewallRules(value: unknown): string | undefined {
     return line ? [line] : [];
   });
   return lines.length ? lines.join('\n') : undefined;
+}
+
+/** Where a file system is mounted, one per line, e.g. "/media in backstage". */
+export function formatMounts(value: unknown): string | undefined {
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
+  return formatLines(
+    (value as { by: string; path: string }[]).map(
+      ({ by, path }) => `${path} in ${by.replace(/^.*[:/]/, '')}`,
+    ),
+  );
 }
 
 /** A list as text, one per line, for values that can hold commas. */

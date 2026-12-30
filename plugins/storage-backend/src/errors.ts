@@ -26,16 +26,25 @@ const NO_ACCESS = [
 ];
 
 /**
- * Turns an error of S3 or Cloud Storage into one for the user. It has none of the
- * original message, which can name accounts and roles. That is for the log.
+ * Turns an error of S3, Cloud Storage or a file system into one for the user. It has none of the
+ * original message, which can name accounts, roles and folders. That is for the log.
  */
-export function toUserError(error: unknown, maxUploadBytes: number): Error {
+export function toUserError(
+  error: unknown,
+  maxUploadBytes: number,
+  options?: { isFilesystem: boolean },
+): Error {
   const e = (error ?? {}) as Error & {
     code?: unknown;
     $metadata?: { httpStatusCode?: number };
   };
   if (OWN_ERRORS.includes(e.name)) {
     return e;
+  }
+  if (options?.isFilesystem) {
+    return new ServiceUnavailableError(
+      "This file system isn't available right now. It may not be mounted",
+    );
   }
   if (e.name === 'ObjectTooLargeError') {
     return new TooLargeError(

@@ -25,7 +25,7 @@ export interface MediaImportInfo {
 
 /** Makes an asset of a file in a bucket. The file stays where it is. @public */
 export interface MediaImportRequest {
-  /** The entity ref of the bucket. */
+  /** The entity ref of the bucket, or of a file system that Backstage mounts. */
   bucket: string;
   /** The file in the bucket. */
   path: string;

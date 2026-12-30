@@ -10,8 +10,8 @@ import { getCloudResourceSpec } from './entity';
  * The kinds of edge between cloud resources, used to draw diagrams. Each
  * reference field maps to exactly one kind; see {@link RESOURCE_EDGE_FIELDS}.
  *
- * - `contains`: an account holds a resource, a parent account holds a child, or
- *   a DNS zone holds a record.
+ * - `contains`: an account holds a resource, a parent account holds a child, a DNS
+ *   zone holds a record, or a server holds a file system.
  * - `attached-to`: a resource is placed in a network or subnet (a subnet in
  *   its network, and a gateway in the networks it connects, too), or a
  *   container service runs on a cluster.
@@ -26,6 +26,7 @@ import { getCloudResourceSpec } from './entity';
  * - `runs-as`: a workload acts as an identity.
  * - `protects`: a firewall filters traffic to a resource or network.
  * - `dead-letters-to`: a queue sends failed messages to another queue.
+ * - `mounts`: a workload or machine mounts a file system.
  *
  * @public
  */
@@ -40,6 +41,7 @@ export const RESOURCE_EDGE_KINDS = [
   'runs-as',
   'dead-letters-to',
   'protects',
+  'mounts',
 ] as const;
 
 /**
@@ -59,6 +61,8 @@ export interface ResourceEdgeField {
   field: string;
   /** Whether the field holds a list of references. */
   list: boolean;
+  /** Where the reference is in each item, if the items are objects. */
+  key?: string;
   kind: ResourceEdgeKind;
   /**
    * Which way the edge points. `out` goes from the resource to the referenced
@@ -104,6 +108,8 @@ export const RESOURCE_EDGE_FIELDS: readonly ResourceEdgeField[] = [
   { field: 'appliesTo', list: true, kind: 'protects', direction: 'out' },
   { field: 'backends', list: true, kind: 'routes-to', direction: 'out' },
   { field: 'consumers', list: true, kind: 'publishes-to', direction: 'out' },
+  { field: 'server', list: false, kind: 'contains', direction: 'in' },
+  { field: 'mounts', list: true, key: 'by', kind: 'mounts', direction: 'in' },
 ];
 
 /**
@@ -147,7 +153,7 @@ export function getResourceEdges(entity: Entity): ResourceEdge[] {
     );
 
   const edges: ResourceEdge[] = [];
-  for (const { field, list, kind, direction } of RESOURCE_EDGE_FIELDS) {
+  for (const { field, list, key, kind, direction } of RESOURCE_EDGE_FIELDS) {
     const value = spec[field];
     if (value === undefined) {
       continue;
@@ -158,7 +164,10 @@ export function getResourceEdges(entity: Entity): ResourceEdge[] {
     if (list) {
       values = Array.isArray(value) ? value : [];
     }
-    for (const item of values) {
+    for (const entry of values) {
+      const item = key
+        ? (entry as Record<string, unknown> | null)?.[key]
+        : entry;
       if (typeof item !== 'string' || !item.trim()) {
         continue;
       }

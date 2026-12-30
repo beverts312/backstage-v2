@@ -66,6 +66,31 @@ export interface Config {
     };
 
     /**
+     * The file systems that are mounted to the backend, such as shares of a NAS. One in
+     * the catalog can be browsed if its `spec.mounts` has this `entity` and one of these
+     * `paths`. No other folder is ever opened, whatever the catalog says.
+     */
+    mounts?: {
+      /**
+       * What this Backstage is in the catalog, such as `component:default/backstage`.
+       * @visibility backend
+       */
+      entity: string;
+      paths: Array<{
+        /**
+         * The same as in the catalog, as an absolute path.
+         * @visibility backend
+         */
+        path: string;
+        /**
+         * Where it really is, if that isn't `path`, such as for development.
+         * @visibility backend
+         */
+        folder?: string;
+      }>;
+    };
+
+    /**
      * Prices for the estimated cost of buckets. They go before the built-in list
      * prices, which are only for some regions in the US.
      */

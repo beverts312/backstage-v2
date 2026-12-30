@@ -2,7 +2,8 @@
 
 The API behind the [storage](../storage/README.md) plugin: list, download, upload and
 delete the objects of the S3 and Cloud Storage buckets in the catalog, and get the size of
-those buckets.
+those buckets. It also lists and downloads the files of
+[mounted file systems](../storage-node/README.md#configuration).
 
 ## Installation
 
@@ -26,6 +27,9 @@ such as `default/prod-assets`.
 | `PUT /buckets/<bucket>/objects?key=&overwrite=true` | `storage.object.write`  | Stores the body. Without `overwrite`, 409 if there is such an object |
 | `DELETE /buckets/<bucket>/objects?key=`             | `storage.object.delete` | Deletes an object                                                    |
 
+The two `GET` requests for objects and downloads also take the namespace and name of a mounted
+file system. The others give 404 for one.
+
 ## Security
 
 - **These permissions need a policy.** Backstage's default one allows everyone everything.
@@ -38,4 +42,5 @@ such as `default/prod-assets`.
   anything.
 - Each download, upload and delete is an audit event: `object-download`, `object-upload`
   and `object-delete`.
-- Errors of AWS and Google are only in the log, as they can name accounts and roles.
+- Errors of AWS, Google and file systems are only in the log, as they can name accounts, roles
+  and folders.

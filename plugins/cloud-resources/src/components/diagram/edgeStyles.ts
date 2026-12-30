@@ -75,6 +75,7 @@ export const EDGE_STYLES: Record<GraphEdgeKind, EdgeStyle> = {
     STRUCTURE,
     DASHED,
   ),
+  mounts: style('Mounts', 'Mounts', 'Mounted by', TRAFFIC, DOTTED),
   contains: style('Contains', 'Contains', 'Contained in', STRUCTURE, DASH_DOT),
   'has-part': style('Has part', 'Has part', 'Part of', STRUCTURE, DOTTED),
   'depends-on': style('Depends on', 'Depends on', 'Used by', STRUCTURE),

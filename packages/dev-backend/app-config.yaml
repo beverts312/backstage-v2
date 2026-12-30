@@ -238,6 +238,14 @@ kasa:
     - group:default/kasa-admins
   pollInterval: { seconds: 2 }
 
+storage:
+  # The file system studio-nas-media. Its folder is set in src/index.ts.
+  mounts:
+    entity: component:default/dev-backstage
+    paths:
+      - path: /media
+        folder: ${DEV_BACKEND_MEDIA_ROOT}
+
 media:
   admins:
     - group:default/media-admins

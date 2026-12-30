@@ -30,7 +30,7 @@ const ATTEMPTS = 50;
 const refOf = (name: string) =>
   stringifyEntityRef({ kind: MEDIA_ASSET_KIND, name });
 
-/** Makes assets of files in the buckets of the catalog. Does not check permissions. */
+/** Makes assets of files in the buckets and file systems of the catalog. Does not check permissions. */
 export class MediaImporter {
   constructor(
     private readonly options: {
@@ -77,7 +77,7 @@ export class MediaImporter {
       store.head(path),
     );
     if (!file) {
-      throw new NotFoundError('The file is not in the bucket any more');
+      throw new NotFoundError('The file is not there any more');
     }
 
     const { title, description, tags, system } = details;

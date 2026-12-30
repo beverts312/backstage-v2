@@ -29,7 +29,7 @@ export type {
   MediaAssetSharing,
   MediaImportFields,
 } from './edit';
-export type { MediaStorageInfo } from './storage';
+export type { MediaFilesystemInfo, MediaStorageInfo } from './storage';
 export { MEDIA_WORKFLOW_PROBLEM } from './workflows';
 export type {
   MediaRunInfo,

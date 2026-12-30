@@ -5,6 +5,9 @@ import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import { createInMemoryGcsService } from '@beverts312/backstage-plugin-gcs-node';
 import { createInMemoryS3Service } from '@beverts312/backstage-plugin-s3-node';
 import { createInMemoryStorageService } from '@beverts312/backstage-plugin-storage-node';
+import { mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import { createMediaStoresService } from './createMediaStoresService';
 
 const FROM = 'https://github.com/acme/catalog/tree/main/google/';
@@ -42,7 +45,7 @@ function setup(entities: Entity[], data: any = {}) {
     );
   };
   fill(entities);
-  const storage = createInMemoryStorageService();
+  const storage = createInMemoryStorageService({ config });
   const connect = jest.spyOn(storage, 'connect');
   const stores = createMediaStoresService({
     config,
@@ -253,5 +256,41 @@ describe('stores from buckets in the catalog', () => {
     // Only stores with a name are listed, and what is wrong with others isn't logged.
     expect(await stores.listStores()).toEqual(['raw']);
     expect(warnings()).toEqual([]);
+  });
+});
+
+describe('file systems in the catalog', () => {
+  let root: string;
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), 'media-nas-'));
+    writeFileSync(join(root, 'clip.mp4'), 'inside');
+  });
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  it('are stores by their entity ref, if Backstage mounts them', async () => {
+    const mount = (name: string, path: string) =>
+      entity(
+        name,
+        { type: 'filesystem', mounts: [{ by: 'component:default/app', path }] },
+        'url:https://github.com/acme/other/tree/main/nas.yaml',
+      );
+    const { stores } = setup([mount('nas', '/media'), mount('etc', '/etc')], {
+      media: { buckets: {} },
+      storage: {
+        mounts: {
+          entity: 'component:default/app',
+          paths: [{ path: '/media', folder: root }],
+        },
+      },
+    });
+    expect(await stores.listStores()).toEqual([]);
+    expect(await stores.listFilesystems()).toEqual(['resource:default/nas']);
+    const store = await stores.store('resource:default/nas');
+    expect(store.type).toBe('file');
+    expect(store.signedReadUrl).toBeUndefined();
+    expect(await store.head('clip.mp4')).toMatchObject({ size: 6 });
+    await expect(stores.store('resource:default/etc')).rejects.toThrow(
+      'no file system that is in storage.mounts',
+    );
   });
 });

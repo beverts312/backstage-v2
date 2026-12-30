@@ -1,3 +1,4 @@
+import { Entity } from '@backstage/catalog-model';
 import { ResponseError } from '@backstage/errors';
 import {
   mockApis,
@@ -59,6 +60,7 @@ async function render(
   api: Partial<StorageApi> = {},
   allowed = ['read', 'write', 'delete'],
   actions?: ObjectAction[],
+  shown: Entity = entity,
 ) {
   const storageApi = {
     listObjects: jest.fn(async (_: unknown, folder: string) =>
@@ -89,7 +91,7 @@ async function render(
           mockApis.config(),
         ]}
       >
-        <EntityProvider entity={entity}>
+        <EntityProvider entity={shown}>
           <ObjectsContent actions={actions} />
         </EntityProvider>
       </TestApiProvider>
@@ -106,6 +108,23 @@ const choose = async (file: File) => {
 };
 
 describe('ObjectsContent', () => {
+  it('only reads a mounted file system', async () => {
+    await render({}, undefined, undefined, {
+      ...entity,
+      spec: {
+        ...{ type: 'filesystem', server: 'nas' },
+        mounts: [{ by: 'component:default/app', path: '/media' }],
+      },
+    });
+    expect(await screen.findByText('top.txt')).toBeInTheDocument();
+    expect(screen.getByText(/File system/)).toHaveTextContent(/on nas/);
+    expect(
+      screen.getByRole('button', { name: 'Download top.txt' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Upload' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
+  });
+
   it('goes into folders and back', async () => {
     const { listObjects } = await render();
     const row = await screen.findByRole('row', { name: /top\.txt/ });

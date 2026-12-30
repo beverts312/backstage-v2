@@ -24,11 +24,11 @@ or folder to an asset that plays, with the permissions that a bucket needs.
 
 `/media` has a tab for each of these:
 
-| Extension                      | Path                   | Shows                                                                                                       |
-| ------------------------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `sub-page:media/assets`        | `/media/assets`        | The assets. `/media` leads here, and keeps the filters in the URL.                                          |
-| `sub-page:media/storage`       | `/media/storage`       | The [default buckets](../media-node/README.md#default-buckets), and [others for media](#storage-locations). |
-| `sub-page:media/workflow-runs` | `/media/workflow-runs` | The latest runs of [workflows](../media-backend/README.md#workflows), for the assets that you may edit.     |
+| Extension                      | Path                   | Shows                                                                                                                             |
+| ------------------------------ | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `sub-page:media/assets`        | `/media/assets`        | The assets. `/media` leads here, and keeps the filters in the URL.                                                                |
+| `sub-page:media/storage`       | `/media/storage`       | The [default buckets](../media-node/README.md#default-buckets), [others for media](#storage-locations), and mounted file systems. |
+| `sub-page:media/workflow-runs` | `/media/workflow-runs` | The latest runs of [workflows](../media-backend/README.md#workflows), for the assets that you may edit.                           |
 
 To turn one off, set it to `false` in `app.extensions`.
 

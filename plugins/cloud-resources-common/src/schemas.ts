@@ -24,6 +24,15 @@ export const entityRefSchema = z.string().transform((value, ctx) => {
 
 const text = z.string().trim().min(1);
 const count = z.number().int().nonnegative();
+const mountPath = text.refine(
+  path =>
+    path.startsWith('/') &&
+    path
+      .slice(1)
+      .split('/')
+      .every(part => !['', '.', '..'].includes(part)),
+  "Must be an absolute path other than /, with no empty, '.' or '..' part",
+);
 const refs = z.array(entityRefSchema);
 
 const commonShape = {
@@ -271,6 +280,10 @@ export const cloudResourceSchemas = {
   filesystem: resource({
     protocol: z.enum(['nfs', 'smb']).optional(),
     throughput: text.optional(),
+    server: entityRefSchema.optional(),
+    mounts: z
+      .array(z.object({ by: entityRefSchema, path: mountPath }))
+      .optional(),
     encryptionKey: entityRefSchema.optional(),
     subnets: refs.optional(),
   }),

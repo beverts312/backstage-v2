@@ -135,7 +135,9 @@ export const mediaPlugin = createBackendPlugin({
             workflows,
           }),
         );
-        httpRouter.use(createStorageRouter({ defaults, httpAuth }));
+        httpRouter.use(
+          createStorageRouter({ defaults, httpAuth, logger, stores }),
+        );
         if (runner) {
           // Temporal forgets a run some time after it ended, at the earliest after a day.
           await scheduler.scheduleTask({

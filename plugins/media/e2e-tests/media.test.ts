@@ -330,6 +330,36 @@ test.describe('media', () => {
     expect(refused.status()).toBe(403);
   });
 
+  test('browses a mounted file system, and imports a file from it', async ({
+    page,
+  }) => {
+    await signInTo(page, 'Ada Admin', '/media/storage');
+    const row = page
+      .getByRole('grid', { name: 'File systems' })
+      .getByRole('row', { name: /studio-nas-media/ });
+    await expect(row).toContainText('/media');
+    await expect(row).toContainText('Mounted');
+    await row.getByRole('link', { name: 'studio-nas-media' }).click();
+    await page.getByRole('link', { name: 'Objects', exact: true }).click();
+
+    await page.getByRole('button', { name: 'fractal-zoom' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Download proxy.webm' }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Upload' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Delete/ })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Import proxy.webm' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Import proxy.webm' });
+    await dialog.getByLabel('Title').fill('Zoom from the NAS');
+    await dialog.getByRole('button', { name: 'Import', exact: true }).click();
+    await dialog
+      .getByRole('link', { name: 'Open zoom-from-the-nas' })
+      .click({ timeout: 45_000 });
+    await expect(heading(page, 'Zoom from the NAS')).toBeVisible();
+    await expectPlaysAndSeeks(player(page, 'video'), 2);
+  });
+
   test('imports many files at once', async ({ page }) => {
     await signInTo(
       page,

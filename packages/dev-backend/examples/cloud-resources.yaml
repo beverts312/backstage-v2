@@ -616,6 +616,31 @@ spec:
   throughput: elastic
   encryptionKey: prod-data-key
 ---
+# It isn't a cloud resource, but has one: the file system below.
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: studio-nas
+  description: A NAS in the office.
+spec:
+  type: computer
+  owner: 'group:default/platform'
+---
+# The folder examples/media/nas; see storage.mounts in app-config.yaml.
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: studio-nas-media
+  description: Media files on the NAS.
+spec:
+  type: filesystem
+  owner: 'group:default/platform'
+  protocol: smb
+  server: studio-nas
+  mounts:
+    - by: component:default/dev-backstage
+      path: /media
+---
 apiVersion: backstage.io/v1alpha1
 kind: Resource
 metadata:

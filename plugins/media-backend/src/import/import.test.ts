@@ -17,6 +17,9 @@ import {
 } from '@beverts312/backstage-plugin-media-node';
 import { createInMemoryS3Service } from '@beverts312/backstage-plugin-s3-node';
 import { createInMemoryStorageService } from '@beverts312/backstage-plugin-storage-node';
+import { mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import request from 'supertest';
 import { parse } from 'yaml';
 import mediaPlugin from '../index';
@@ -65,11 +68,21 @@ async function start(
     denied?: string;
     defaults?: object;
     entities?: Entity[];
+    /** What is mounted at /media. */
+    folder?: string;
   } = {},
 ) {
   const { denied, defaults = { entityBucket: 'library' } } = options;
   const data = {
     media: { buckets: { locations: ['/buckets/'] }, defaults },
+    ...(options.folder && {
+      storage: {
+        mounts: {
+          entity: 'component:default/app',
+          paths: [{ path: '/media', folder: options.folder }],
+        },
+      },
+    }),
   };
   const config = new ConfigReader(data);
   const catalog = catalogServiceMock({
@@ -81,7 +94,7 @@ async function start(
       ...(options.entities ?? []),
     ],
   });
-  const storage = createInMemoryStorageService();
+  const storage = createInMemoryStorageService({ config });
   const open = (name: string) =>
     storage.connect({ vendor: 'google', bucket: `acme-${name}` });
   const put = async (name: string, key: string, text = 'x') =>
@@ -155,6 +168,78 @@ async function start(
     });
   return { agent, info, send, put, read, events, audit, open };
 }
+
+describe('a file system', () => {
+  const NAS = 'resource:default/nas';
+  const nas: Entity = {
+    ...bucket('nas'),
+    spec: {
+      type: 'filesystem',
+      mounts: [{ by: 'component:default/app', path: '/media' }],
+    },
+  };
+  let folder: string;
+  beforeEach(() => {
+    folder = mkdtempSync(join(tmpdir(), 'media-import-'));
+    writeFileSync(join(folder, 'clip.mp4'), '0123456789');
+  });
+  afterEach(() => rmSync(folder, { recursive: true, force: true }));
+
+  it('has files to import, which stay there', async () => {
+    const { info, send, read } = await start({ entities: [nas], folder });
+    expect((await info(NAS)).body).toMatchObject({ isPublic: false });
+    const { status } = await send({ bucket: NAS, path: 'clip.mp4' });
+    expect(status).toBe(201);
+    const { spec } = await read('assets/beach-at-dawn/asset.yaml');
+    expect(spec.files).toEqual([
+      {
+        ...{ role: 'original', store: NAS, path: 'clip.mp4' },
+        ...{ mimeType: 'video/mp4', size: 10 },
+      },
+    ]);
+  });
+
+  it('streams the file of an asset, in ranges too', async () => {
+    const clip = {
+      ...asset('clip'),
+      spec: {
+        ...{ type: 'video', owner: 'user:default/jane' },
+        files: [
+          {
+            ...{ role: 'original', store: NAS, path: 'clip.mp4' },
+            mimeType: 'video/mp4',
+          },
+        ],
+      },
+    };
+    const { agent } = await start({ entities: [nas, clip], folder });
+    const res = await agent
+      .get('/api/media/assets/default/clip/files/0')
+      .set('Range', 'bytes=2-4');
+    expect(res.status).toBe(206);
+    expect(res.body.toString()).toBe('234');
+  });
+
+  it('is one of the storage locations, also while it is gone', async () => {
+    const { agent } = await start({ entities: [nas], folder });
+    const get = async () => (await agent.get('/api/media/storage')).body;
+    expect(await get()).toMatchObject({
+      entityBucket: LIBRARY,
+      fileSystems: [{ ref: NAS, isAvailable: true }],
+    });
+    rmSync(folder, { recursive: true });
+    expect((await get()).fileSystems).toEqual([
+      { ref: NAS, isAvailable: false },
+    ]);
+  });
+
+  it('can not be used if it is mounted elsewhere', async () => {
+    const { info, agent } = await start({ entities: [nas] });
+    expect((await info(NAS)).status).toBe(404);
+    const { body } = await agent.get('/api/media/storage');
+    expect(body.fileSystems).toBeUndefined();
+  });
+});
 
 describe('/imports', () => {
   it('relates the asset to entities', async () => {
@@ -260,7 +345,7 @@ describe('/imports', () => {
 
   it.each([
     ['a file that is not media', { path: 'a.txt' }, 400, 'not a video'],
-    ['a file that is not there', { path: 'b.mov' }, 404, 'not in the bucket'],
+    ['a file that is not there', { path: 'b.mov' }, 404, 'not there any more'],
     ['a path out of it', { path: '../b.mov' }, 400, 'path: Must be'],
     ['another kind', { bucket: 'user:jane' }, 404, 'no such bucket'],
     ['no bucket', { bucket: undefined }, 400, 'bucket: Must be'],

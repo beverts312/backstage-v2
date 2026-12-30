@@ -84,10 +84,21 @@ Reference fields are shown as `ref`; the relation they produce is in
 | `stream`            | Kinesis, MSK / Kafka, Event Hubs, Google Managed Kafka                                              | `engine`, `partitions` (number), `retention`, `consumers[]` (refs), `encryptionKey` (ref → key)                                                |
 | `container-service` | ECS service, Cloud Run service, Azure Container Apps, App Runner, Cloudflare Containers             | `image`, `desiredCount` (number), `cluster` (ref → cluster), `subnets[]` (refs → subnet), `identity` (ref)                                     |
 | `warehouse`         | Redshift, BigQuery dataset, Synapse, Snowflake                                                      | `engine`, `endpoint`, `encryptionKey` (ref → key), `subnets[]` (refs → subnet)                                                                 |
-| `filesystem`        | EFS, Filestore, Azure Files                                                                         | `protocol` (`nfs` \| `smb`), `throughput`, `encryptionKey` (ref → key), `subnets[]` (refs → subnet)                                            |
+| `filesystem`        | EFS, Filestore, Azure Files, a NAS share                                                            | `protocol` (`nfs` \| `smb`), `throughput`, `encryptionKey` (ref → key), `subnets[]` (refs → subnet), `server` (ref), `mounts[]` (see below)    |
 
 A `bucket` can also have `media`, which makes it a store of the
 [media plugin](../../media-node/README.md#buckets-in-the-catalog). An import keeps it.
+
+A `filesystem` can have a `server`, the machine that has it, such as a NAS. `mounts[]` says
+what mounts it and where:
+
+```yaml
+mounts:
+  - by: component:default/backstage
+    path: /media # absolute
+```
+
+The [storage](../../storage/README.md) plugin can browse those that Backstage itself mounts.
 
 Secrets hold metadata only, never values.
 
@@ -151,13 +162,14 @@ in the catalog yet still produces a relation.
 
 The catalog processor turns reference fields into relations on both ends.
 
-| Field                                                                                                          | Relation from this resource                                                              |
-| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `account`                                                                                                      | `partOf` the account (and the account `hasPart` this)                                    |
-| `network`, `subnet`, `encryptionKey`, `identity`, `deadLetterQueue`, `parent`, `dnsZone`, `service`, `cluster` | `dependsOn` the target (and the target `dependencyOf` this)                              |
-| `triggers[]`, `origins[]`, `targets[]`, `peers[]`, `subnets[]`, `networks[]`, `backends[]`                     | `dependsOn` each target (and each target `dependencyOf` this)                            |
-| `subscribers[]` (topic), `consumers[]` (stream)                                                                | each subscriber or consumer `dependsOn` the topic or stream (and it `dependencyOf` each) |
-| `appliesTo[]` (firewall)                                                                                       | each protected resource `dependsOn` the firewall (and the firewall `dependencyOf` it)    |
+| Field                                                                                                                    | Relation from this resource                                                              |
+| ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `account`                                                                                                                | `partOf` the account (and the account `hasPart` this)                                    |
+| `network`, `subnet`, `encryptionKey`, `identity`, `deadLetterQueue`, `parent`, `dnsZone`, `service`, `cluster`, `server` | `dependsOn` the target (and the target `dependencyOf` this)                              |
+| `triggers[]`, `origins[]`, `targets[]`, `peers[]`, `subnets[]`, `networks[]`, `backends[]`                               | `dependsOn` each target (and each target `dependencyOf` this)                            |
+| `subscribers[]` (topic), `consumers[]` (stream)                                                                          | each subscriber or consumer `dependsOn` the topic or stream (and it `dependencyOf` each) |
+| `mounts[].by` (filesystem)                                                                                               | what mounts it `dependsOn` the file system (and the file system `dependencyOf` it)       |
+| `appliesTo[]` (firewall)                                                                                                 | each protected resource `dependsOn` the firewall (and the firewall `dependencyOf` it)    |
 
 An account's `parent` is a `dependsOn` relation too, so an account page follows
 the `dependsOn` targets that are accounts to find its parent.
@@ -181,6 +193,8 @@ and it returns nothing for an invalid resource.
 | ------------------------ | ----------------------------------------------- | ----------------- |
 | `account`, `parent`      | the account → this resource                     | `contains`        |
 | `dnsZone`                | the zone → this record                          | `contains`        |
+| `server`                 | the server → this file system                   | `contains`        |
+| `mounts[].by`            | what mounts it → this file system               | `mounts`          |
 | `network`, `subnet`      | this resource → the network/subnet              | `attached-to`     |
 | `subnets[]`              | this resource → each subnet                     | `attached-to`     |
 | `networks[]`             | this gateway → each network it connects         | `attached-to`     |

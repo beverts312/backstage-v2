@@ -17,8 +17,9 @@ import {
   Text,
 } from '@backstage/ui';
 import {
-  BucketLocation,
   getBucketLocation,
+  getFilesystemMounts,
+  getFilesystemServer,
   isUsableFolder,
   isUsableKey,
   STORAGE_PLUGIN_ID,
@@ -67,14 +68,62 @@ const loading = (
   </Flex>
 );
 
-/** The entity page tab with the objects of a bucket. */
+interface Place {
+  /** The bucket's own name, which can differ from the entity's. */
+  name: string;
+  description: ReactNode;
+  /** Whether it can only be read, whatever the user may do. */
+  isReadOnly: boolean;
+}
+
+function getPlace(entity: Entity): Place | undefined {
+  const location = getBucketLocation(entity);
+  if (location) {
+    return {
+      name: location.bucket,
+      description: (
+        <>
+          {location.vendor === 'aws' ? 'S3 bucket' : 'Cloud Storage bucket'}
+          {location.accountRef && (
+            <>
+              {' in '}
+              <EntityRefLink entityRef={location.accountRef} />
+            </>
+          )}
+        </>
+      ),
+      isReadOnly: false,
+    };
+  }
+  if (!getFilesystemMounts(entity).length) {
+    return undefined;
+  }
+  const server = getFilesystemServer(entity);
+  return {
+    name: entity.metadata.title ?? entity.metadata.name,
+    description: (
+      <>
+        File system
+        {server && (
+          <>
+            {' on '}
+            <EntityRefLink entityRef={server} />
+          </>
+        )}
+      </>
+    ),
+    isReadOnly: true,
+  };
+}
+
+/** The entity page tab with the objects of a bucket or mounted file system. */
 export function ObjectsContent({ actions = [] }: { actions?: ObjectAction[] }) {
   const { entity } = useEntity();
   const { allowed, loading: isLoading } = usePermission({
     permission: storageObjectReadPermission,
   });
-  const location = getBucketLocation(entity);
-  if (!location) {
+  const place = getPlace(entity);
+  if (!place) {
     return null;
   }
   if (isLoading) {
@@ -85,7 +134,7 @@ export function ObjectsContent({ actions = [] }: { actions?: ObjectAction[] }) {
       <Alert
         status="info"
         icon
-        title="You don't have access to the objects of buckets"
+        title="You don't have access to the objects of buckets and file systems"
       />
     );
   }
@@ -95,7 +144,7 @@ export function ObjectsContent({ actions = [] }: { actions?: ObjectAction[] }) {
       // Another bucket starts anew.
       key={`${namespace}/${name}`}
       bucket={{ namespace, name }}
-      location={location}
+      place={place}
       entity={entity}
       actions={actions}
     />
@@ -148,12 +197,12 @@ function Breadcrumbs(props: {
 
 function ObjectBrowser(props: {
   bucket: BucketName;
-  location: BucketLocation;
+  place: Place;
   entity: Entity;
   /** What other plugins can do with an object. */
   actions: ObjectAction[];
 }) {
-  const { bucket, location, entity, actions } = props;
+  const { bucket, place, entity, actions } = props;
   const storageApi = useApi(storageApiRef);
   const [params, setParams] = useSearchParams();
   const folder = params.get(FOLDER_PARAM) ?? '';
@@ -161,12 +210,14 @@ function ObjectBrowser(props: {
     bucket,
     folder,
   );
-  const { allowed: canWrite } = usePermission({
+  const { allowed: mayWrite } = usePermission({
     permission: storageObjectWritePermission,
   });
-  const { allowed: canDelete } = usePermission({
+  const { allowed: mayDelete } = usePermission({
     permission: storageObjectDeletePermission,
   });
+  const canWrite = mayWrite && !place.isReadOnly;
+  const canDelete = mayDelete && !place.isReadOnly;
   // With this the browser can save files by itself, also large ones.
   const cookie = useCookieAuthRefresh({ pluginId: STORAGE_PLUGIN_ID });
   const fileInput = useRef<HTMLInputElement>(null);
@@ -323,20 +374,10 @@ function ObjectBrowser(props: {
         style={{ flexWrap: 'wrap' }}
       >
         <Flex direction="column" gap="1">
-          <Breadcrumbs
-            bucketName={location.bucket}
-            folder={folder}
-            onOpen={open}
-          />
+          <Breadcrumbs bucketName={place.name} folder={folder} onOpen={open} />
           {/* An entity can have another name than its bucket. */}
           <Text as="p" variant="body-small" color="secondary">
-            {location.vendor === 'aws' ? 'S3 bucket' : 'Cloud Storage bucket'}
-            {location.accountRef && (
-              <>
-                {' in '}
-                <EntityRefLink entityRef={location.accountRef} />
-              </>
-            )}
+            {place.description}
           </Text>
         </Flex>
         <Flex gap="2">
@@ -451,7 +492,7 @@ function ObjectBrowser(props: {
       )}
       {list && rows.length === 0 && !isLoading && !error && (
         <Text color="secondary">
-          {folder ? 'This folder is empty.' : 'This bucket is empty.'}
+          {folder ? 'This folder is empty.' : 'There are no files here.'}
         </Text>
       )}
       {error && (

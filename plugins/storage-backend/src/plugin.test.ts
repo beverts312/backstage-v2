@@ -1,3 +1,4 @@
+import { ConfigReader } from '@backstage/config';
 import { createServiceFactory } from '@backstage/backend-plugin-api';
 import {
   mockCredentials,
@@ -11,6 +12,9 @@ import {
   StorageService,
   storageServiceRef,
 } from '@beverts312/backstage-plugin-storage-node';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import request from 'supertest';
 import storagePlugin from './index';
 
@@ -48,6 +52,21 @@ const entities = [
     type: 'bucket',
     vendor: 'aws',
     externalId: 'arn:aws:s3:::acme-files',
+  }),
+  resource('nas', {
+    type: 'filesystem',
+    mounts: [
+      { by: 'component:default/other', path: '/elsewhere' },
+      { by: 'component:default/backstage', path: '/media' },
+    ],
+  }),
+  resource('elsewhere', {
+    type: 'filesystem',
+    mounts: [{ by: 'component:default/other', path: '/media' }],
+  }),
+  resource('sneaky', {
+    type: 'filesystem',
+    mounts: [{ by: 'component:default/backstage', path: '/etc' }],
   }),
   resource('r2', { type: 'bucket', vendor: 'cloudflare', externalId: 'x' }),
 ];
@@ -365,5 +384,99 @@ describe('the size of a bucket', () => {
     const missing = await send('get', 'buckets/default/no-account/usage');
     expect(missing.status).toBe(400);
     expect((await send('get', 'buckets/default/r2/usage')).status).toBe(404);
+  });
+});
+
+describe('a mounted file system', () => {
+  let dir: string;
+  let root: string;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'storage-backend-'));
+    root = join(dir, 'share');
+    mkdirSync(join(root, 'day 1', '@eaDir'), { recursive: true });
+    mkdirSync(join(root, '#recycle'));
+    writeFileSync(join(root, '.hidden'), 'x');
+    writeFileSync(join(root, 'top.txt'), 'hello');
+    writeFileSync(join(root, 'day 1', 'clip.mov'), '123');
+    writeFileSync(join(dir, 'secret'), 'secret');
+    symlinkSync('../secret', join(root, 'link'));
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  const mounted = () =>
+    createInMemoryStorageService({
+      config: new ConfigReader({
+        storage: {
+          mounts: {
+            entity: 'component:default/backstage',
+            paths: [{ path: '/media', folder: root }],
+          },
+        },
+      }),
+    });
+  const LIST = 'buckets/default/nas/objects';
+
+  it('can be browsed, without what the NAS keeps for itself', async () => {
+    const { send, connect } = await start({ storage: mounted() });
+    const { status, body } = await send('get', LIST);
+    expect(status).toBe(200);
+    expect(body).toMatchObject({
+      folders: ['day 1/'],
+      objects: [{ key: 'top.txt', size: 5 }],
+    });
+    expect(body.objects).toHaveLength(1);
+    const inner = await send('get', LIST, { prefix: 'day 1/' });
+    expect(inner.body).toMatchObject({
+      folders: [],
+      objects: [{ key: 'day 1/clip.mov', size: 3 }],
+    });
+    expect(connect).not.toHaveBeenCalled();
+  });
+
+  it('has files to download, but none outside it', async () => {
+    const { send } = await start({ storage: mounted() });
+    const path = 'download/default/nas';
+    const res = await send('get', path, { key: 'day 1/clip.mov' });
+    expect(res.status).toBe(200);
+    expect(res.headers).toMatchObject({
+      'content-length': '3',
+      'content-disposition': expect.stringMatching(/^attachment/),
+    });
+    expect(res.body.toString()).toBe('123');
+    expect((await send('get', path, { key: '../secret' })).status).toBe(400);
+    expect((await send('get', path, { key: 'link' })).status).toBe(404);
+  });
+
+  it('needs permission', async () => {
+    const { send } = await start({ allowed: [], storage: mounted() });
+    expect((await send('get', LIST)).status).toBe(403);
+  });
+
+  it('can not be changed', async () => {
+    const { send } = await start({ storage: mounted() });
+    for (const method of ['put', 'delete'] as const) {
+      const res = await send(method, LIST, { key: 'top.txt' });
+      expect(res.status).toBe(404);
+    }
+    expect((await send('get', LIST)).body.objects).toHaveLength(1);
+  });
+
+  it.each(['elsewhere', 'sneaky'])(
+    'is not opened if the config does not have it: %s',
+    async name => {
+      const { send } = await start({ storage: mounted() });
+      const res = await send('get', `buckets/default/${name}/objects`);
+      expect(res.status).toBe(404);
+      expect(res.body.error.message).toMatch('does not mount');
+    },
+  );
+
+  it('says if it is gone, but not where it was', async () => {
+    const { send } = await start({ storage: mounted() });
+    rmSync(root, { recursive: true });
+    const res = await send('get', LIST);
+    expect(res.status).toBe(503);
+    expect(res.body.error.message).toMatch('may not be mounted');
+    expect(JSON.stringify(res.body)).not.toContain(dir);
   });
 });

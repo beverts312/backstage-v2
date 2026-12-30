@@ -4,6 +4,7 @@ import {
   NotFoundError,
   ServiceUnavailableError,
 } from '@backstage/errors';
+import { isUsableKey } from '@beverts312/backstage-plugin-storage-common';
 import { randomUUID } from 'crypto';
 import { BigIntStats, constants, createWriteStream } from 'fs';
 import {
@@ -22,15 +23,27 @@ import { join, relative } from 'path';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import { Lock } from './Lock';
-import { checkPath, isValidPath } from './paths';
-import {
-  MediaFileInfo,
-  MediaListOptions,
-  MediaListResult,
-  MediaPutOptions,
-  MediaReadOptions,
-  MediaStore,
-} from './types';
+import { checkPath } from './paths';
+
+/** A file in a folder. @public */
+export interface FolderFile {
+  /** Where it is in the folder, without a leading slash. */
+  path: string;
+  /** In bytes. */
+  size: number;
+  /** Made from the size and time, so it misses a change that keeps both. */
+  etag: string;
+  updated: Date;
+}
+
+/** @public */
+export interface FolderList {
+  /** Without those that can't be read, because of their name. */
+  files: FolderFile[];
+  /** The paths of the folders one level down. Empty for a recursive list. */
+  folders: string[];
+  nextPageToken?: string;
+}
 
 const DEFAULT_PAGE = 1000;
 /** Files that are still being written. A crash can leave one behind. */
@@ -50,7 +63,7 @@ async function ifExists<T>(promise: Promise<T>): Promise<T | undefined> {
   }
 }
 
-function toInfo(path: string, stats: BigIntStats): MediaFileInfo {
+function toInfo(path: string, stats: BigIntStats): FolderFile {
   return {
     path,
     size: Number(stats.size),
@@ -60,16 +73,21 @@ function toInfo(path: string, stats: BigIntStats): MediaFileInfo {
 }
 
 /**
- * A store in a folder. Symlinks below the root are treated as if they aren't
+ * A folder that is mounted to the backend, such as a share of a NAS. It fails, and never
+ * looks empty, while nothing is mounted. It does no access checks.
+ *
+ * Symlinks below the root are treated as if they aren't
  * there, whether they stay inside it or not. The root itself can be one.
+ *
+ * @public
  */
-export class FileMediaStore implements MediaStore {
+export class MountedFolder {
   readonly type = 'file';
   private readonly lock = new Lock();
 
   constructor(readonly name: string, private readonly root: string) {}
 
-  async head(path: string): Promise<MediaFileInfo | undefined> {
+  async head(path: string): Promise<FolderFile | undefined> {
     checkPath(path);
     const stats = await this.find(path);
     if (!stats?.isFile()) {
@@ -79,7 +97,10 @@ export class FileMediaStore implements MediaStore {
     return toInfo(path, stats);
   }
 
-  async read(path: string, options?: MediaReadOptions): Promise<Readable> {
+  async read(
+    path: string,
+    options?: { range?: { start: number; end: number } },
+  ): Promise<Readable> {
     checkPath(path);
     const stats = await this.find(path);
     const file = stats?.isFile()
@@ -107,7 +128,15 @@ export class FileMediaStore implements MediaStore {
     throw new NotFoundError(`File ${path} not found in store ${this.name}`);
   }
 
-  async list(options: MediaListOptions = {}): Promise<MediaListResult> {
+  async list(
+    options: {
+      /** Without a slash at either end. Defaults to all of it. */
+      folder?: string;
+      recursive?: boolean;
+      maxResults?: number;
+      pageToken?: string;
+    } = {},
+  ): Promise<FolderList> {
     const { folder, recursive = false, pageToken } = options;
     const maxResults = options.maxResults ?? DEFAULT_PAGE;
     if (folder !== undefined) {
@@ -117,7 +146,7 @@ export class FileMediaStore implements MediaStore {
       throw new InputError('Invalid maxResults: it must be a positive integer');
     }
     const before = await this.checkRoot();
-    const result: MediaListResult = { files: [], folders: [] };
+    const result: FolderList = { files: [], folders: [] };
     let last: string | undefined;
     if (!folder || (await this.find(folder))?.isDirectory()) {
       for await (const path of this.walk(folder ?? '', recursive, pageToken)) {
@@ -170,8 +199,13 @@ export class FileMediaStore implements MediaStore {
   async put(
     path: string,
     body: Buffer | Readable,
-    options: MediaPutOptions,
-  ): Promise<MediaFileInfo> {
+    options: {
+      /** Not kept, as a folder can't. */
+      contentType: string;
+      /** As in buckets: the `etag` it still has to have, or `null` for a new file. */
+      ifMatch?: string | null;
+    },
+  ): Promise<FolderFile> {
     checkPath(path);
     if (!options.contentType?.trim()) {
       throw new InputError('A content type is required to store a file');
@@ -235,7 +269,7 @@ export class FileMediaStore implements MediaStore {
       await access(this.root, constants.W_OK | constants.X_OK);
     } catch (error) {
       if (['EROFS', 'EACCES', 'EPERM'].includes(codeOf(error) ?? '')) {
-        throw new InputError(`Media store ${this.name} is read-only`);
+        throw new InputError(`Store ${this.name} is read-only`);
       }
       throw this.unavailable(codeOf(error) ?? 'unknown error');
     }
@@ -277,7 +311,7 @@ export class FileMediaStore implements MediaStore {
       }))
       .filter(
         ({ entry, path }) =>
-          (entry.isFile() || entry.isDirectory()) && isValidPath(path),
+          (entry.isFile() || entry.isDirectory()) && isUsableKey(path),
       )
       .map(({ entry, path }) => (entry.isDirectory() ? `${path}/` : path))
       .map(path => ({ path, bytes: Buffer.from(path) }))
@@ -320,7 +354,7 @@ export class FileMediaStore implements MediaStore {
 
   private unavailable(reason: string): Error {
     return new ServiceUnavailableError(
-      `Media store ${this.name} is not available: ${reason}`,
+      `Store ${this.name} is not available: ${reason}`,
     );
   }
 }

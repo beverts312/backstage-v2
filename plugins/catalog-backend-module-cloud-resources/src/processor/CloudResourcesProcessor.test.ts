@@ -171,6 +171,22 @@ describe('CloudResourcesProcessor', () => {
       ]);
     });
 
+    it('relates a file system to its server and to what mounts it', async () => {
+      const { relations } = await run(
+        resource({
+          type: 'filesystem',
+          server: 'nas',
+          mounts: [{ by: 'component:default/app', path: '/media' }],
+        }),
+      );
+      expect(relations).toEqual([
+        'resource:default/self dependsOn resource:default/nas',
+        'resource:default/nas dependencyOf resource:default/self',
+        'component:default/app dependsOn resource:default/self',
+        'resource:default/self dependencyOf component:default/app',
+      ]);
+    });
+
     it('emits nothing for a resource with no references', async () => {
       const { relations, errors } = await run(
         resource({ type: 'database', engine: 'postgres', owner: 'team-a' }),

@@ -2,8 +2,10 @@ import { GcsBucket } from '@beverts312/backstage-plugin-gcs-node';
 import { S3Bucket } from '@beverts312/backstage-plugin-s3-node';
 import {
   BucketUsage,
+  FilesystemMount,
   StorageVendor,
 } from '@beverts312/backstage-plugin-storage-common';
+import { MountedFolder } from './MountedFolder';
 
 /** Which bucket to connect to. @public */
 export interface StorageBucketTarget {
@@ -21,7 +23,8 @@ export interface StorageBucketTarget {
 export type StorageBucket = S3Bucket | GcsBucket;
 
 /**
- * Gets into any bucket that the backend's credentials allow. It doesn't check who
+ * Gets into any bucket that the backend's credentials allow, and any file system in
+ * `storage.mounts`. It doesn't check who
  * asks, so its users have to.
  *
  * @public
@@ -35,4 +38,11 @@ export interface StorageService {
    * are updated once a day.
    */
   getUsage(target: StorageBucketTarget): Promise<BucketUsage>;
+  /** Whether `storage.mounts` has any. If not, `openFilesystem` never gives one. */
+  readonly hasFilesystems: boolean;
+  /**
+   * Opens a file system by where it is mounted, from `getFilesystemMounts`. Undefined if
+   * none of these is this Backstage, at a path that `storage.mounts` allows.
+   */
+  openFilesystem(mounts: FilesystemMount[]): MountedFolder | undefined;
 }

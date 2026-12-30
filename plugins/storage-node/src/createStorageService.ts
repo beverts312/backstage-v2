@@ -8,6 +8,7 @@ import { createInMemoryS3Service } from '@beverts312/backstage-plugin-s3-node';
 import { BucketUsage } from '@beverts312/backstage-plugin-storage-common';
 import { AwsBuckets } from './AwsBuckets';
 import { readStorageConfig } from './config';
+import { createFilesystems } from './filesystems';
 import { GoogleMetrics } from './googleUsage';
 import { StorageBucket, StorageService } from './types';
 import { toUsage } from './usage';
@@ -28,6 +29,7 @@ export function createStorageService(options: {
   const googleMetrics = new GoogleMetrics(google.credentials);
   const googleBuckets = new Map<string, GcsBucket>();
   return {
+    ...createFilesystems(options.config),
     maxUploadBytes,
     async connect(target) {
       if (target.vendor === 'aws') {
@@ -57,7 +59,8 @@ export function createStorageService(options: {
 /**
  * A service that keeps objects in memory, for tests. Every bucket exists, and is empty
  * at first. What is in `usage`, by `<vendor>/<bucket>`, is what `getUsage` gives, as
- * providers don't report what was only just stored either.
+ * providers don't report what was only just stored either. Only the file systems in
+ * `storage.mounts` of the `config` are real folders.
  *
  * @public
  */
@@ -65,11 +68,13 @@ export function createInMemoryStorageService(
   options: {
     maxUploadBytes?: number;
     usage?: Record<string, BucketUsage>;
+    config?: Config;
   } = {},
 ): StorageService {
   const { maxUploadBytes = 1024 * 1024, usage = {} } = options;
   const buckets = new Map<string, StorageBucket>();
   return {
+    ...createFilesystems(options.config),
     maxUploadBytes,
     async connect({ vendor, bucket: name }) {
       const id = `${vendor}/${name}`;

@@ -16,6 +16,7 @@ A place with media files is called a store. You need at least one:
 | Store                                                   | Set it up                                                                 |
 | ------------------------------------------------------- | ------------------------------------------------------------------------- |
 | An S3 or Google Cloud Storage bucket in the catalog     | [On its entity](#a-bucket-in-the-catalog), then [step 3](#3-add-an-asset) |
+| A share of a NAS                                        | [In the catalog](#a-nas)                                                  |
 | A folder, Wasabi, or a bucket that isn't in the catalog | In the app config, with steps [1](#1-give-access-to-the-files) to 3       |
 
 The names here, such as `acme-media`, are examples.
@@ -92,10 +93,46 @@ metadata:
 The annotation only lists the bucket there. It gives nobody access to it, and doesn't make it a
 store.
 
+## A NAS
+
+A share of a NAS can be browsed in Backstage, and its files imported as assets, if it is
+mounted to the machine that Backstage runs on:
+
+1. Mount it there, and set `MEDIA_FOLDER`, as for [a folder](#a-folder). In Backstage it is
+   then `/media`.
+2. Add it to the catalog repo, such as in `entities/nas.yaml`:
+
+   ```yaml
+   apiVersion: backstage.io/v1alpha1
+   kind: Resource
+   metadata:
+     name: acme-nas-media
+   spec:
+     type: filesystem
+     owner: group:default/admins
+     protocol: smb
+     server: resource:default/acme-nas # the entity of the NAS
+     mounts:
+       - by: component:default/backstage-v2
+         path: /media
+   ```
+
+It is then at `/media`, in the tab **Storage locations**, with whether Backstage can read it right
+now. Storage admins have a tab **Objects** on its page, to browse, download and
+[import](#import). Backstage doesn't change or delete files there.
+
+- It needs no entry in `media.stores`. Imported assets have its entity ref as their `store`, such as
+  `resource:default/acme-nas-media`.
+- `storage.mounts` in `app-config.production.yaml` says which paths Backstage opens, and which
+  entity it is itself. **The catalog can't make it open any other folder.**
+- Hidden files, `@eaDir` and `#recycle` aren't shown.
+- Files on a NAS go through ngrok to the browser. For big videos,
+  [make a proxy](#workflows), which goes to a bucket.
+
 ## Import a file from a bucket
 
-A storage admin can make an asset of any video, audio file or image in a bucket that is in
-the catalog. The bucket doesn't need `spec.media`.
+A storage admin can make an asset of any video, audio file or image in a bucket or
+[mounted file system](#a-nas) that is in the catalog. The bucket doesn't need `spec.media`.
 
 ### Set it up
 
@@ -121,7 +158,7 @@ Backstage has to be able to write to it.
 
 ### Import
 
-1. Open the bucket in the catalog, and its tab **Objects**.
+1. Open the bucket or file system in the catalog, and its tab **Objects**.
 2. Choose **Import** beside a file. Only files with an ending such as `.mov`, `.mp3` or `.jpg`
    have it.
 3. Check the title, owner and who can view it, and choose **Import**.

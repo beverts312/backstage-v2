@@ -36,11 +36,15 @@ describe('RESOURCE_EDGE_FIELDS', () => {
       for (const [field, fieldSchema] of Object.entries(schema.shape)) {
         const single = fieldSchema.safeParse('x');
         const list = fieldSchema.safeParse(['x']);
+        const mounts = fieldSchema.safeParse([{ by: 'x', path: '/x' }]);
         if (
           (single.success && single.data === 'resource:default/x') ||
           (list.success &&
             Array.isArray(list.data) &&
-            list.data[0] === 'resource:default/x')
+            list.data[0] === 'resource:default/x') ||
+          (mounts.success &&
+            Array.isArray(mounts.data) &&
+            (mounts.data[0] as any).by === 'resource:default/x')
         ) {
           refFields.add(field);
         }
@@ -59,6 +63,16 @@ describe('RESOURCE_EDGE_FIELDS', () => {
 });
 
 describe('getResourceEdges', () => {
+  it('has the server of a file system, and what mounts it', () => {
+    const mounts = [{ by: 'component:default/app', path: '/media' }];
+    expect(
+      show(resource({ type: 'filesystem', server: 'nas', mounts })),
+    ).toEqual([
+      'resource:default/nas contains resource:default/self',
+      'component:default/app mounts resource:default/self',
+    ]);
+  });
+
   it.each([
     ['account', 'database', 'aws-prod', 'r:aws-prod contains r:self'],
     ['parent', 'account', 'org', 'r:org contains r:self'],

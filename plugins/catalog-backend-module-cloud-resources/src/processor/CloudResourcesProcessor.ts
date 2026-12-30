@@ -22,7 +22,7 @@ import {
 
 /**
  * Edge kinds where the target depends on the source: a child account on its
- * parent, a DNS record on its zone, a function on its trigger, a subscriber on its topic and a protected
+ * parent, a DNS record on its zone, a file system on its server, a function on its trigger, a subscriber on its topic and a protected
  * resource on its firewall. For every other kind the source depends on the
  * target.
  */
@@ -40,9 +40,10 @@ const TARGET_DEPENDS_ON_SOURCE = new Set<ResourceEdgeKind>([
  * - `spec.account` → `partOf` / `hasPart`
  * - `topic.subscribers[]` → each subscriber `dependsOn` the topic
  * - `firewall.appliesTo[]` → each protected resource `dependsOn` the firewall
+ * - `filesystem.mounts[].by` → what mounts it `dependsOn` the file system
  * - every other reference field (`network`, `subnet`, `subnets[]`,
  *   `networks[]`, `encryptionKey`, `identity`, `deadLetterQueue`, `parent`,
- *   `dnsZone`, `triggers[]`, `origins[]`, `targets[]`, `peers[]` and `service`) → the
+ *   `dnsZone`, `triggers[]`, `origins[]`, `targets[]`, `peers[]`, `service` and `server`) → the
  *   resource `dependsOn` the referenced entity
  *
  * Each relation is emitted on both ends (`dependencyOf`, `hasPart`).

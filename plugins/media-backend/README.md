@@ -65,7 +65,8 @@ media:
     entityBucket: acme-media # the entity of a bucket in the catalog
 ```
 
-Files in any bucket from `locations` can then be imported as assets. The YAML of an asset goes
+Files in any bucket from `locations`, and in any
+[mounted file system](../media-node/README.md#file-systems-in-the-catalog), can then be imported as assets. The YAML of an asset goes
 to `assets/<name>/asset.yaml` in `entityBucket`, and
 [catalog-backend-module-media](../catalog-backend-module-media/README.md) reads it from there.
 [media-node](../media-node/README.md#default-buckets) has the other settings in `defaults`.
@@ -210,6 +211,8 @@ be left out, and then stay as they are, but have to be complete otherwise. `shar
 
 ### Importing a file
 
+`bucket` can also be the entity ref of a mounted file system.
+
 `GET /api/media/imports?bucket=<entity ref>` says whether the bucket is public and where the
 YAML would go, or why nothing can be imported. `workflows` has the built-in ones that the user can
 run on new assets. `POST /api/media/imports` makes an asset, and
@@ -250,7 +253,8 @@ that isn't known, and after 30 days Backstage stops asking.
 
 ### Default buckets
 
-`GET /api/media/storage` gives the entity refs in `media.defaults`, to everyone who is signed in.
+`GET /api/media/storage` gives the entity refs in `media.defaults`, and those of the mounted
+file systems with whether they can be read, to everyone who is signed in.
 
 ### From a browser
 

@@ -12,15 +12,15 @@ import {
 } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { FileMediaStore } from './FileMediaStore';
+import { MountedFolder } from './MountedFolder';
 
 const text = { contentType: 'text/plain' };
 const unavailable = { name: 'ServiceUnavailableError' };
 
-describe('FileMediaStore', () => {
+describe('MountedFolder', () => {
   let dir: string;
   let root: string;
-  let store: FileMediaStore;
+  let store: MountedFolder;
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'media-store-'));
     root = join(dir, 'root');
@@ -28,7 +28,7 @@ describe('FileMediaStore', () => {
     mkdirSync(join(dir, 'root-outside'));
     writeFileSync(join(root, 'real', 'clip'), 'inside');
     writeFileSync(join(dir, 'root-outside', 'secret'), 'secret');
-    store = new FileMediaStore('nas', root);
+    store = new MountedFolder('nas', root);
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -78,7 +78,7 @@ describe('FileMediaStore', () => {
 
   it('can have a symlink as its root', async () => {
     symlinkSync(root, join(dir, 'link'));
-    const linked = new FileMediaStore('nas', join(dir, 'link'));
+    const linked = new MountedFolder('nas', join(dir, 'link'));
     expect(await linked.head('real/clip')).toMatchObject({ size: 6 });
   });
 
@@ -133,7 +133,7 @@ describe('FileMediaStore', () => {
   it('does not say where the root is', async () => {
     rmSync(root, { recursive: true });
     const error = await store.list().catch(e => e);
-    expect(error.message).toBe('Media store nas is not available: ENOENT');
+    expect(error.message).toBe('Store nas is not available: ENOENT');
   });
 
   it('leaves out what is not a file, or cannot be read by its name', async () => {

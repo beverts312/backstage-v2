@@ -9,6 +9,8 @@ export const STORAGE_PLUGIN_ID = 'storage';
 
 export { getBucketLocation } from './location';
 export type { BucketLocation, StorageVendor } from './location';
+export { getFilesystemMounts, getFilesystemServer } from './filesystem';
+export type { FilesystemMount } from './filesystem';
 export { isUsableFolder, isUsableKey } from './keys';
 export {
   storageObjectDeletePermission,

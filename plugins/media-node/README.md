@@ -44,7 +44,7 @@ env.registerInit({
 - A path can't be empty or have `.`, `..` or empty parts, a control character or a
   backslash. Such a path is an `InputError`. `list` leaves out files with such a name.
 - A missing file is a `NotFoundError`, and so is a store that there isn't.
-- `store` and `listStores` may ask the catalog. While Backstage starts, they can
+- `store`, `listStores` and `listFilesystems` may ask the catalog. While Backstage starts, they can
   reject with a `ServiceUnavailableError`, but not for a store in `media.stores`.
 - Errors of the file system can have the path of the folder in them, so don't pass them
   on to users.
@@ -136,6 +136,13 @@ catalog has read them. No restart is needed.
 as `resource:default/acme-raw-footage`. That is always the whole bucket. `listStores` leaves
 these out. A public bucket can be used like this, and has `isPublic: true`: its files can be
 read without access to the asset.
+
+### File systems in the catalog
+
+A file system in the catalog that is in
+[`storage.mounts`](../storage-node/README.md#configuration) is a store by its entity ref, such as
+`resource:default/acme-nas-media`. It needs no entry in `media.stores` or
+`media.buckets.locations`. `listFilesystems` gives their refs, and `listStores` leaves them out.
 
 ### Default buckets
 

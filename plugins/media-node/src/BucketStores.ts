@@ -4,7 +4,10 @@ import { Config } from '@backstage/config';
 import { InputError, ServiceUnavailableError } from '@backstage/errors';
 import { CatalogService } from '@backstage/plugin-catalog-node';
 import { getCloudResourceSpec } from '@beverts312/backstage-plugin-cloud-resources-common';
-import { BucketLocation } from '@beverts312/backstage-plugin-storage-common';
+import {
+  BucketLocation,
+  getFilesystemMounts,
+} from '@beverts312/backstage-plugin-storage-common';
 import { StorageService } from '@beverts312/backstage-plugin-storage-node';
 import {
   createOpenBucketCheck,
@@ -34,12 +37,14 @@ const namesOf = (stores: Stores) =>
 
 /**
  * The buckets in the catalog as stores: each one under its entity ref, and those with
- * `spec.media` also under the name there.
+ * `spec.media` also under the name there. File systems that this Backstage mounts are
+ * stores under their entity ref.
  */
 export class BucketStores {
   private readonly locations: string[];
   private readonly isOpen: ReturnType<typeof createOpenBucketCheck>;
   private stores?: Stores;
+  private filesystems: string[] = [];
   private nextAt = 0;
   private loading?: Promise<void>;
   private lastError?: unknown;
@@ -62,9 +67,9 @@ export class BucketStores {
     this.isOpen = createOpenBucketCheck(options.config);
   }
 
-  /** Whether any bucket can be a store. If not, the catalog is never asked. */
+  /** Whether anything in the catalog can be a store. If not, the catalog is never asked. */
   get isOn(): boolean {
-    return this.locations.length > 0;
+    return this.locations.length > 0 || this.options.storage.hasFilesystems;
   }
 
   async find(store: string): Promise<MediaStore | undefined> {
@@ -76,6 +81,12 @@ export class BucketStores {
   /** The names, without those that only have an entity ref. */
   async list(): Promise<string[]> {
     return namesOf(await this.get());
+  }
+
+  /** The entity refs of the file systems. */
+  async listFilesystems(): Promise<string[]> {
+    await this.get();
+    return this.filesystems;
   }
 
   /** What the catalog says, or what it last said if it can't be reached. */
@@ -125,11 +136,11 @@ export class BucketStores {
   }
 
   private async read(problems: Set<string>): Promise<Stores> {
-    const { auth, catalog, taken, logger } = this.options;
+    const { auth, catalog, storage, taken, logger } = this.options;
     const credentials = await auth.getOwnServiceCredentials();
     const { items } = await catalog.getEntities(
       {
-        filter: { kind: 'Resource', 'spec.type': 'bucket' },
+        filter: { kind: 'Resource', 'spec.type': ['bucket', 'filesystem'] },
         fields: ['kind', 'metadata', 'spec'],
       },
       { credentials },
@@ -140,9 +151,18 @@ export class BucketStores {
       location?: BucketLocation;
       problem?: unknown;
     }> = [];
+    const stores: Stores = new Map();
+    const filesystems: string[] = [];
     for (const entity of items) {
       const ref = stringifyEntityRef(entity);
-      if (isFrom(this.locations, entity)) {
+      if (entity.spec?.type === 'filesystem') {
+        // From any location, as the config says which folders can be opened.
+        const folder = storage.openFilesystem(getFilesystemMounts(entity));
+        if (folder) {
+          stores.set(ref, async () => folder);
+          filesystems.push(ref);
+        }
+      } else if (isFrom(this.locations, entity)) {
         try {
           buckets.push({ ref, entity, location: readLocation(entity) });
         } catch (problem) {
@@ -189,7 +209,6 @@ export class BucketStores {
       return { vendor, bucket, accountId, ...(region && { region }) };
     };
 
-    const stores: Stores = new Map();
     for (const { ref, entity, location, problem } of buckets) {
       // What is wrong only matters once an asset uses it.
       stores.set(ref, async () => {
@@ -235,6 +254,7 @@ export class BucketStores {
         problems.add(`${ref} is no media store. ${messageOf(error)}`);
       }
     }
+    this.filesystems = filesystems.sort();
     const names = namesOf(stores).sort().join(', ');
     const before = this.stores ? namesOf(this.stores).sort().join(', ') : '';
     if (names !== before) {

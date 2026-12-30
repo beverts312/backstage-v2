@@ -11,6 +11,7 @@ import {
 } from '@backstage/plugin-catalog-react/alpha';
 import {
   getBucketLocation,
+  getFilesystemMounts,
   STORAGE_PLUGIN_ID,
   storageObjectReadPermission,
   storageUsageReadPermission,
@@ -28,7 +29,7 @@ export const storageApi = ApiBlueprint.make({
     }),
 });
 
-/** The objects in a bucket, on its entity page. Only for those who may see them. */
+/** The objects in a bucket or mounted file system, on its entity page. Only for those who may see them. */
 export const objectsContent = EntityContentBlueprint.makeWithOverrides({
   name: 'objects',
   if: { permissions: { $contains: storageObjectReadPermission.name } },
@@ -39,7 +40,9 @@ export const objectsContent = EntityContentBlueprint.makeWithOverrides({
     originalFactory({
       path: '/objects',
       title: 'Objects',
-      filter: entity => getBucketLocation(entity) !== undefined,
+      filter: entity =>
+        getBucketLocation(entity) !== undefined ||
+        getFilesystemMounts(entity).length > 0,
       loader: () =>
         import('./components/ObjectsContent').then(m => (
           <m.ObjectsContent
@@ -63,7 +66,8 @@ export const usageCard = EntityCardBlueprint.make({
 });
 
 /**
- * Frontend plugin to browse the S3 and Cloud Storage buckets in the catalog.
+ * Frontend plugin to browse the S3 and Cloud Storage buckets in the catalog, and
+ * the file systems that are mounted to the backend.
  *
  * @public
  */

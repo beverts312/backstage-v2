@@ -1,8 +1,8 @@
 import { GcsBucket } from '@beverts312/backstage-plugin-gcs-node';
 import { S3Bucket } from '@beverts312/backstage-plugin-s3-node';
+import { isUsableKey } from '@beverts312/backstage-plugin-storage-common';
+import { checkPath, Lock } from '@beverts312/backstage-plugin-storage-node';
 import { Readable } from 'stream';
-import { Lock } from './Lock';
-import { checkPath, isValidPath } from './paths';
 import {
   MediaFileInfo,
   MediaListOptions,
@@ -70,8 +70,8 @@ export class BucketMediaStore implements MediaStore {
     }
     const page = await this.bucket.list({ prefix: folder, ...rest });
     return {
-      files: page.objects.filter(o => isValidPath(o.key)).map(toInfo),
-      folders: page.prefixes.map(p => p.slice(0, -1)).filter(isValidPath),
+      files: page.objects.filter(o => isUsableKey(o.key)).map(toInfo),
+      folders: page.prefixes.map(p => p.slice(0, -1)).filter(isUsableKey),
       ...(page.nextPageToken ? { nextPageToken: page.nextPageToken } : {}),
     };
   }

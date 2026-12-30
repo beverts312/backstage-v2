@@ -126,6 +126,7 @@ export interface MediaStore {
 /**
  * Access to the stores in `media.stores`, and to the buckets in the catalog that are from
  * `media.buckets.locations`: by their entity ref, or by the name in their `spec.media`.
+ * File systems in the catalog that `storage.mounts` has are there by their entity ref too.
  *
  * @public
  */
@@ -135,6 +136,11 @@ export interface MediaStoresService {
    * `ServiceUnavailableError` if the catalog hasn't said yet which ones it has.
    */
   store(name: string): Promise<MediaStore>;
-  /** The names of all stores, without buckets that only have an entity ref. */
+  /** The names of all stores, without those that only have an entity ref. */
   listStores(): Promise<string[]>;
+  /**
+   * The entity refs of the file systems in the catalog that this Backstage mounts, whether
+   * or not they can be reached right now.
+   */
+  listFilesystems(): Promise<string[]>;
 }

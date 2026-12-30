@@ -8,6 +8,8 @@ What the frontend and backend of the [storage](../storage/README.md) plugin shar
   [storage-backend](../storage-backend/README.md#security).
 - `getBucketLocation(entity)` finds out which bucket an entity stands for, from its
   `vendor` and `externalId`.
+- `getFilesystemMounts(entity)` and `getFilesystemServer(entity)` tell where a file system is
+  mounted, and which machine has it.
 - `getListPrices` and `estimateMonthlyCost` tell about what it costs to store something, for
   some regions in the US.
 - `isUsableKey` and `isUsableFolder` tell which names of objects and folders can be used.

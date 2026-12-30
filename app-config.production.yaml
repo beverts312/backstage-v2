@@ -36,6 +36,15 @@ backend:
       #   ca: # if you have a CA file and want to verify it you can uncomment this section
       #     $file: <file-path>/ca/server.crt
 
+storage:
+  # The file systems in the catalog that can be browsed, and be used for media: those whose
+  # `spec.mounts` has this entity and one of these paths. The catalog can't add others. In
+  # deploy/docker-compose.prod.yml, /media is MEDIA_FOLDER.
+  mounts:
+    entity: component:default/backstage-v2
+    paths:
+      - path: /media
+
 auth:
   environment: production
   providers:

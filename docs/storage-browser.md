@@ -12,6 +12,9 @@ backend.
 > media assets that are otherwise hidden from them, and change entities. Keep the list
 > short.
 
+It is also there for [file systems that Backstage mounts](media.md#a-nas), such as shares of a
+NAS, to browse and download only. Those need no credentials. The same people may.
+
 Media assets use the same credentials, for buckets that are
 [media stores](media.md#a-bucket-in-the-catalog). That works without any storage admin. Storage
 admins can also [import a file](media.md#import-a-file-from-a-bucket) as a media asset.
