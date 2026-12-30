@@ -134,6 +134,23 @@ their `floor`.
 
 Without the backend, the YAML is all there is, and works as before.
 
+## History and files
+
+**History**, above the floor plan of a building, lists every change of its layout, with who
+made it. Choose one to see the plan as it was then, in 2D and 3D. Whoever can see the
+building can see this.
+
+- **Restore** makes that the layout of now. It needs `places.layout.write`, and can be undone
+  the same way.
+- **Export file** saves the layout that is shown as JSON: the building, its rooms and outdoor
+  places, and where things are in them.
+- **Import file** replaces the layouts of the places in such a file, and leaves the others as
+  they are. The file has to be of the same building. It is saved as one change or, if there
+  is a mistake in it, not at all. It needs `places.layout.write`.
+
+Only the layout is in the history and the file. Which rooms there are, and what is in them,
+is in the catalog.
+
 ## Your first building
 
 Put this in a file that your catalog reads, such as `places/home.yaml`, with an

@@ -64,8 +64,63 @@ describe('LayoutStore', () => {
         version: 3,
         layout: { height: won, items: [] },
       });
+
+      // Only what was saved is in the history, and not what failed.
+      const saves = await store.getSaves([HALL, OFFICE], { limit: 9 });
+      expect(saves.map(({ kind, placeRefs }) => [kind, placeRefs])).toEqual([
+        ['move', [OFFICE]],
+        ['save', [HALL, OFFICE]],
+        ['save', [HALL, OFFICE]],
+      ]);
+      const at = await store.getAt([HALL, OFFICE], saves[2].id);
+      expect(at.map(({ layout }) => layout.height)).toEqual([1, 1]);
+      await store.restore([HALL, OFFICE], saves[2].id, 'user:a');
+      expect(await heights()).toEqual({ [OFFICE]: [4, 1], [HALL]: [3, 1] });
+
       await knex.migrate.rollback({ directory: MIGRATIONS_DIRECTORY }, true);
       expect(await knex.schema.hasTable('place_layouts')).toBe(false);
+    },
+  );
+
+  it.each(databases.eachSupportedId())(
+    'starts the history with the layouts that are there, %p',
+    async databaseId => {
+      const knex = await databases.init(databaseId);
+      const directory = MIGRATIONS_DIRECTORY;
+      await knex.migrate.up({ directory });
+      const rows = [HALL, OFFICE].map((ref, i) => ({
+        place_ref: ref,
+        version: i + 1,
+        layout: JSON.stringify({ height: i + 1 }),
+        updated_by: `user:${i}`,
+        updated_at: new Date(Date.UTC(2026, 0, i + 1)),
+      }));
+      await knex('place_layouts').insert(rows);
+
+      const store = await LayoutStore.create(
+        mockServices.database.mock({ getClient: async () => knex }),
+      );
+      const saves = await store.getSaves([HALL, OFFICE], { limit: 9 });
+      expect(saves).toEqual([
+        {
+          id: expect.any(Number),
+          kind: 'first',
+          savedBy: 'user:1',
+          savedAt: rows[1].updated_at,
+          placeRefs: [HALL, OFFICE],
+        },
+      ]);
+      await store.save(
+        [{ placeRef: OFFICE, version: 2, layout: { height: 9 } }],
+        'user:a',
+      );
+      await store.restore([HALL, OFFICE], saves[0].id, 'user:a');
+      expect(await store.get([OFFICE])).toEqual([
+        { placeRef: OFFICE, version: 4, layout: { height: 2 } },
+      ]);
+      // Back to before there was a history, and only the current layouts.
+      await knex.migrate.down({ directory });
+      expect(await knex('place_layouts').select('version')).toHaveLength(2);
     },
   );
 });

@@ -2,6 +2,7 @@ import { Entity } from '@backstage/catalog-model';
 import { catalogApiMock } from '@backstage/plugin-catalog-react/testUtils';
 import {
   BuildingSpec,
+  createLayoutFile,
   getPlaceSpec,
 } from '@beverts312/backstage-plugin-places-common';
 import {
@@ -12,7 +13,7 @@ import {
   resource,
   split,
 } from './__testUtils__/house';
-import { getBuildingContents } from './api';
+import { getBuildingContents, importLayoutFile } from './api';
 
 const load = (catalogApi: any, building: Entity, placesApi = layoutsOf()) => {
   const parsed = getPlaceSpec(building);
@@ -231,4 +232,21 @@ describe('getBuildingContents', () => {
     expect(floors[0].rooms[0].items).toHaveLength(3);
     expect(toImport).toEqual([]);
   });
+});
+
+it('gives the same plan from a file that is imported into an empty database', async () => {
+  const { entities, layouts } = split(house());
+  const building = entities[0];
+  const catalogApi = catalogApiMock({ entities });
+  const before = await load(catalogApi, building, layoutsOf(layouts));
+  expect(before.floors[0].rooms[0].outline).toBeDefined();
+
+  const empty = layoutsOf();
+  const result = await importLayoutFile(empty, {
+    text: createLayoutFile(building, before.layouts),
+    buildingRef: 'place:default/house',
+    placeRefs: before.places.map(({ ref }) => ref),
+  });
+  expect(result).toEqual({ leftOut: [] });
+  expect(await load(catalogApi, building, empty)).toEqual(before);
 });

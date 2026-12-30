@@ -30,6 +30,8 @@ const views = (more: Partial<BuildingContents>) =>
     {
       units: 'm',
       toImport: [],
+      layouts: [],
+      places: [],
       floors: [],
       elsewhere: { rooms: [], items: [] },
       misplaced: [],

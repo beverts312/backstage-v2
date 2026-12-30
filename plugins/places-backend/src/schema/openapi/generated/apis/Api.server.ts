@@ -12,6 +12,9 @@ import { GetHealth200Response } from '../models/GetHealth200Response.model';
 export type GetHealth = {
   response: GetHealth200Response;
 };
+import { LayoutHistory } from '../models/LayoutHistory.model';
+import { LayoutRestore } from '../models/LayoutRestore.model';
+import { LayoutsAtSave } from '../models/LayoutsAtSave.model';
 import { LayoutsQuery } from '../models/LayoutsQuery.model';
 import { SavedLayouts } from '../models/SavedLayouts.model';
 import { StoredLayouts } from '../models/StoredLayouts.model';
@@ -19,9 +22,38 @@ import { StoredLayouts } from '../models/StoredLayouts.model';
 /**
  * @public
  */
+export type GetLayoutHistory = {
+  query: {
+    buildingRef: string;
+    before?: number;
+  };
+  response: LayoutHistory | Error;
+};
+/**
+ * @public
+ */
 export type GetLayouts = {
   body: LayoutsQuery;
   response: StoredLayouts | Error;
+};
+/**
+ * @public
+ */
+export type GetLayoutsAtSave = {
+  path: {
+    saveId: number;
+  };
+  query: {
+    buildingRef: string;
+  };
+  response: LayoutsAtSave | Error;
+};
+/**
+ * @public
+ */
+export type RestoreLayouts = {
+  body: LayoutRestore;
+  response: SavedLayouts | Error;
 };
 /**
  * @public
@@ -44,7 +76,13 @@ export type SetPlacement = {
 export type EndpointMap = {
   '#get|/health': GetHealth;
 
+  '#get|/layouts/history': GetLayoutHistory;
+
   '#post|/layouts/query': GetLayouts;
+
+  '#get|/layouts/history/{saveId}': GetLayoutsAtSave;
+
+  '#post|/layouts/restore': RestoreLayouts;
 
   '#put|/layouts': SaveLayouts;
 
