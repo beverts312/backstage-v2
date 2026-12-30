@@ -503,7 +503,7 @@ export const isInPlace = (entity: Entity) =>
  * cloud resources, such as `network` or `storage`.
  */
 const DEVICE_WORDS =
-  /(^|-)(accessory|bridge|camera|dimmer|light|lock|plug|sensor|speaker|strip|switch|thermostat)$/;
+  /(^|-)(access-point|accessory|bridge|camera|dimmer|light|lock|plug|router|sensor|speaker|strip|switch|thermostat)$/;
 
 /** Whether something is a device, such as a thermostat, that is in no place. */
 export const isUnplacedDevice = (entity: Entity) => {

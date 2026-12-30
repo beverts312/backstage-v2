@@ -1693,10 +1693,23 @@ describe('setting the place', () => {
 
   it('offers it for devices that are in no place', () => {
     const ofType = (type: string) => ({ ...thermostat, spec: { type } });
-    for (const type of ['nest-thermostat', 'govee-light', 'power-strip']) {
+    for (const type of [
+      'nest-thermostat',
+      'govee-light',
+      'power-strip',
+      'ubiquiti-router',
+      'ubiquiti-switch',
+      'ubiquiti-access-point',
+    ]) {
       expect(isUnplacedDevice(ofType(type))).toBe(true);
     }
-    for (const type of ['storage-bucket', 'network', 'hue-room', 'website']) {
+    for (const type of [
+      'storage-bucket',
+      'network',
+      'hue-room',
+      'website',
+      'ubiquiti-site',
+    ]) {
       expect(isUnplacedDevice(ofType(type))).toBe(false);
     }
     expect(isUnplacedDevice(find('lamp'))).toBe(false);
