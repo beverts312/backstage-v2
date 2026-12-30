@@ -1,5 +1,12 @@
 # @beverts312/backstage-plugin-catalog-repo-node
 
+## 0.1.1
+
+### Patch Changes
+
+- [#477](https://github.com/beverts312/backstage-v2/pull/477) [`c0f0a77`](https://github.com/beverts312/backstage-v2/commit/c0f0a77fcea0ec5bf27182e842d08e392765ead8) Thanks [@beverts312](https://github.com/beverts312)! - `updateEntityInYaml` no longer puts quotes around keys and values that are already in the file,
+  such as the `y` of a position. `FakeGithub` can have large files.
+
 ## 0.1.0
 
 ### Minor Changes

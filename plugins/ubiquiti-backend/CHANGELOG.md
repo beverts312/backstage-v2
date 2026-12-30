@@ -1,5 +1,21 @@
 # @beverts312/backstage-plugin-ubiquiti-backend
 
+## 0.2.0
+
+### Minor Changes
+
+- [#475](https://github.com/beverts312/backstage-v2/pull/475) [`f4e4610`](https://github.com/beverts312/backstage-v2/commit/f4e461029f43aa6101e8a0ba2576c5713b14f402) Thanks [@beverts312](https://github.com/beverts312)! - Say which clients are TP-Link Kasa devices when importing them, so that the kasa plugin has them
+  without an edit of their files.
+
+### Patch Changes
+
+- Updated dependencies [[`b9c2c05`](https://github.com/beverts312/backstage-v2/commit/b9c2c05280d010e846c2a5435637ecc5c37dd66d), [`6faf56e`](https://github.com/beverts312/backstage-v2/commit/6faf56e94840760c87c19c70c60c4fe98ff50d2c), [`cd5ac21`](https://github.com/beverts312/backstage-v2/commit/cd5ac216635bccbaad66bef2a66aa0b0a327a1dc), [`c0f0a77`](https://github.com/beverts312/backstage-v2/commit/c0f0a77fcea0ec5bf27182e842d08e392765ead8), [`c0f0a77`](https://github.com/beverts312/backstage-v2/commit/c0f0a77fcea0ec5bf27182e842d08e392765ead8), [`f4e4610`](https://github.com/beverts312/backstage-v2/commit/f4e461029f43aa6101e8a0ba2576c5713b14f402)]:
+  - @beverts312/backstage-plugin-places-common@0.2.0
+  - @beverts312/backstage-plugin-catalog-repo-node@0.1.1
+  - @beverts312/backstage-plugin-ubiquiti-common@0.2.0
+  - @beverts312/backstage-plugin-ubiquiti-node@0.2.0
+  - @beverts312/backstage-plugin-kasa-common@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

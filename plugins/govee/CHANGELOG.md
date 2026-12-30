@@ -1,5 +1,13 @@
 # @beverts312/backstage-plugin-govee
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [[`e115159`](https://github.com/beverts312/backstage-v2/commit/e11515992292bfc85ad7dcf7790542be1cf39988)]:
+  - @beverts312/backstage-plugin-lights-react@0.2.0
+  - @beverts312/backstage-plugin-govee-common@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes
