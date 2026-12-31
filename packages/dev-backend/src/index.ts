@@ -2,8 +2,8 @@
  * A backend for working on the app's plugins locally and for e2e tests. It
  * runs the real catalog, permission policy, search, scaffolder, signals,
  * glossary, calendar, pages and rss plugins, and a fake Hue bridge, Govee and
- * Nest accounts, Ring, Kasa devices, UniFi console, GitHub, sensors and
- * buckets, but signs in with mock tokens, so any user in
+ * Nest accounts, Ring, Kasa devices, UniFi console, GitHub, sensors,
+ * smart home devices and buckets, but signs in with mock tokens, so any user in
  * examples/org.yaml can be used without an identity provider. See the README. Never deploy it.
  */
 
@@ -24,6 +24,7 @@ import { nestFixturesPlugin } from './seed/nestFixtures';
 import { ringFixturesPlugin } from './seed/ringFixtures';
 import { rssFixturesPlugin } from './seed/rssFixtures';
 import { sensorsFixturesModule } from './seed/sensorsFixtures';
+import { smartHomeFixturesModule } from './seed/smartHomeFixtures';
 import { glossarySeedModule } from './seed/seedGlossary';
 import { pagesSeedModule } from './seed/seedPages';
 import { placesSeedModule } from './seed/seedPlaces';
@@ -149,5 +150,6 @@ backend.add(import('@beverts312/backstage-plugin-sensors-backend-module-ring'));
 backend.add(sensorsFixturesModule);
 
 backend.add(import('@beverts312/backstage-plugin-smart-home-backend'));
+backend.add(smartHomeFixturesModule);
 
 backend.start();

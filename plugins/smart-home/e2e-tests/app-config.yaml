@@ -1,0 +1,18 @@
+# Layered over the dev app's and dev backend's config by the root
+# playwright.config.ts, so the e2e tests have their own ports and never reuse
+# a running `yarn start` (or the other plugins' e2e servers).
+app:
+  baseUrl: http://localhost:3017
+backend:
+  baseUrl: http://localhost:7024
+  listen:
+    port: 7024
+  cors:
+    origin: http://localhost:3017
+
+# The fake GitHub, which has the example cabin.
+integrations:
+  github:
+    - host: github.example
+      apiBaseUrl: http://localhost:7024/fixtures/github
+      token: fake-token

@@ -10,18 +10,18 @@ yarn start   # in this directory; listens on http://localhost:7007
 ```
 
 Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`,
-`plugins/media`, `plugins/rss`, `plugins/hue`, `plugins/govee`, `plugins/nest`, `plugins/sensors`, `plugins/security`, `plugins/storage`, `plugins/temporal`, `plugins/ubiquiti` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
+`plugins/media`, `plugins/rss`, `plugins/hue`, `plugins/govee`, `plugins/nest`, `plugins/sensors`, `plugins/security`, `plugins/smart-home`, `plugins/storage`, `plugins/temporal`, `plugins/ubiquiti` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
 `plugins/places` has a dev app too, without users to pick.
 
 ## Users
 
 `examples/org.yaml` is loaded into the catalog:
 
-| User                 | Groups                                                                                                                                                                                                                                                                           | In the glossary                                 | In the calendar                                    | In pages                                                             | With Hue and Govee lights, Nest and Kasa                                                | With UniFi networks                                            | With sensors                                   | With contacts                                         |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------- |
-| `user:default/admin` | `glossary-admins`, `calendar-admins`, `contacts-admins`, `pages-admins`, `places-admins`, `ring-admins`, `hue-admins`, `govee-admins`, `kasa-admins`, `media-admins`, `nest-admins`, `security-admins`, `sensors-admins`, `storage-admins`, `temporal-admins`, `ubiquiti-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             | an admin (`hue.admins`, `govee.admins`, `nest.admins`, `kasa.admins`), may control them | an admin (`ubiquiti.admins`), may also import and associate    | an admin (`sensors.admins`), may see readings  | an admin (`contacts.admins`), may see and change them |
-| `user:default/alice` | `sre`, `contacts-readers`, `ring-readers`, `sensors-readers`, `temporal-readers`, `ubiquiti-readers`                                                                                                                                                                             | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | may only see them                                                                       | a reader (`ubiquiti.readers`), may see live status and clients | a reader (`sensors.readers`), may see readings | a reader (`contacts.readers`), may see them           |
-| `user:default/bob`   | none                                                                                                                                                                                                                                                                             | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                                                                       | may only see what is in the catalog                            | may only see what is in the catalog            | can't see that there are any                          |
+| User                 | Groups                                                                                                                                                                                                                                                                                                | In the glossary                                 | In the calendar                                    | In pages                                                             | With Hue and Govee lights, Nest and Kasa                                                | With UniFi networks                                            | With sensors                                   | With contacts                                         |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------- |
+| `user:default/admin` | `glossary-admins`, `calendar-admins`, `contacts-admins`, `pages-admins`, `places-admins`, `ring-admins`, `hue-admins`, `govee-admins`, `kasa-admins`, `media-admins`, `nest-admins`, `security-admins`, `sensors-admins`, `smart-home-admins`, `storage-admins`, `temporal-admins`, `ubiquiti-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             | an admin (`hue.admins`, `govee.admins`, `nest.admins`, `kasa.admins`), may control them | an admin (`ubiquiti.admins`), may also import and associate    | an admin (`sensors.admins`), may see readings  | an admin (`contacts.admins`), may see and change them |
+| `user:default/alice` | `sre`, `contacts-readers`, `ring-readers`, `sensors-readers`, `smart-home-readers`, `temporal-readers`, `ubiquiti-readers`                                                                                                                                                                            | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | may only see them                                                                       | a reader (`ubiquiti.readers`), may see live status and clients | a reader (`sensors.readers`), may see readings | a reader (`contacts.readers`), may see them           |
+| `user:default/bob`   | none                                                                                                                                                                                                                                                                                                  | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                                                                       | may only see what is in the catalog                            | may only see what is in the catalog            | can't see that there are any                          |
 
 `examples/catalog.yaml` adds the `developer-portal`, `payments` and `storefront`
 systems and their components, and the `status-page` component. Some example
@@ -375,6 +375,33 @@ changing by itself, until the backend starts again:
 curl -X PATCH -H 'Content-Type: application/json' \
   -d '{"temperature":30,"motion":true}' \
   http://localhost:7007/fixtures/sensors/all
+```
+
+## Fake smart home devices
+
+The smart home plugin has fake devices of two made-up vendors, Example and Sample, until the real ones
+move to it. They are in `examples/smart-home.yaml`, most of them in the example cabin:
+
+| Device                 | ID                     | Has                                                    |
+| ---------------------- | ---------------------- | ------------------------------------------------------ |
+| `example-lamp`         | `example/lamp`         | brightness, color and white                            |
+| `example-strip`        | `example/strip`        | two outlets, of which the router's is protected        |
+| `example-thermostat`   | `example/thermostat`   | heating and cooling, with readings                     |
+| `example-doorbell`     | `example/doorbell`     | a camera with a snapshot and no live video, and motion |
+| `example-bridge`       | `example/bridge`       | nothing but whether it is online                       |
+| `sample-heater-plug`   | `sample/heater-plug`   | a switch, but it is offline                            |
+| `sample-string-lights` | `sample/string-lights` | a light whose state isn't known                        |
+
+The admin may see and control all of them. Alice may also see sensors and the events of cameras, and Bob
+only lights, switches and thermostats.
+
+To change one as if at the wall, or make it unreachable:
+
+```sh
+curl -X PATCH -H 'Content-Type: application/json' -d '{"light":{"on":false}}' \
+  http://localhost:7007/fixtures/smart-home/example/lamp
+curl -X PATCH -H 'Content-Type: application/json' -d '{"reachable":false}' \
+  http://localhost:7007/fixtures/smart-home/example/lamp
 ```
 
 ## Example bucket

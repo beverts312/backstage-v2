@@ -42,6 +42,12 @@ describe('getItemVendor', () => {
     expect(getItemVendor(item('furniture'))).toBe('Unknown');
   });
 
+  it('is what a device says itself', () => {
+    const device = { ...item('light'), ref: 'device:default/lamp' };
+    expect(getItemVendor({ ...device, vendor: 'Acme' })).toBe('Acme');
+    expect(getItemVendor(device)).toBe('Unknown');
+  });
+
   it('is not Ubiquiti for whatever is on its network', () => {
     expect(
       getItemVendor(

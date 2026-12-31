@@ -10,6 +10,8 @@ export interface FloorPlanItem extends PlaceItem {
   title: string;
   /** The entity's `spec.type`, which with its kind decides the icon. */
   type?: string;
+  /** Who makes it, for a `Device`: its `spec.vendor`. */
+  vendor?: string;
   /** The entity's, for layers. */
   annotations?: Record<string, string>;
   /** Where its link goes, within the app. */

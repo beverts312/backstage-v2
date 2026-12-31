@@ -525,7 +525,7 @@ test.describe('places', () => {
     await expect(page).toHaveURL(/resource\/radio/);
     await page.goBack();
     await ground
-      .getByRole('link', { name: 'Den, 2 things', exact: true })
+      .getByRole('link', { name: /^Den, \d+ things$/ })
       .click({ position: { x: 20, y: 15 } });
     await expect(page.getByRole('region', { name: 'Den' })).toBeFocused();
 

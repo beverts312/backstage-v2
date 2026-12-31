@@ -87,6 +87,7 @@ export const SidebarContent = NavContentBlueprint.make({
                   {nav.take('page:lights')}
                   {nav.take('page:places')}
                   {nav.take('page:security')}
+                  {nav.take('page:smart-home')}
                   {nav.take('page:temporal')}
                 </CollapsibleSidebarSection>
                 <SidebarDivider />

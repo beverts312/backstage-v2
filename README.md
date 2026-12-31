@@ -73,6 +73,10 @@ yarn start
 - **Devices** (`/devices`): the Philips Hue, Govee, Kasa and Nest devices on one
   page, to group by room, type or brand, and to filter. See [plugins/lights](plugins/lights/README.md), and
   [plugins/hue](plugins/hue/README.md) to set up Hue.
+- **Smart home** (`/smart-home`): the devices of every vendor that uses the `Device` kind, by room, type,
+  vendor or state. None does yet, so it is empty until they move to it
+  ([#561](https://github.com/beverts312/backstage-v2/issues/561)). See
+  [plugins/smart-home](plugins/smart-home/README.md).
 - **Govee**: see and control Govee lights from Backstage, software
   templates and AI agents, through Govee's cloud. Add users or groups to
   `govee.admins` in `app-config.yaml` to let them control the lights. See
@@ -190,7 +194,7 @@ The plugins are published to npm and versioned separately from the app:
 | Storage                | `@beverts312/backstage-plugin-storage`, `@beverts312/backstage-plugin-storage-backend`, `@beverts312/backstage-plugin-storage-common`, `@beverts312/backstage-plugin-storage-node`, `@beverts312/backstage-plugin-storage-react`                                                                              |
 | Places                 | `@beverts312/backstage-plugin-places`, `@beverts312/backstage-plugin-places-backend`, `@beverts312/backstage-plugin-catalog-backend-module-places`, `@beverts312/backstage-plugin-places-common`, `@beverts312/backstage-plugin-places-react`                                                                 |
 | Sensors                | `@beverts312/backstage-plugin-sensors`, `@beverts312/backstage-plugin-sensors-backend`, `@beverts312/backstage-plugin-sensors-common`, `@beverts312/backstage-plugin-sensors-node`                                                                                                                            |
-| Smart home             | `@beverts312/backstage-plugin-smart-home-backend`, `-common`, `-node`, `-react`, `@beverts312/backstage-plugin-catalog-backend-module-smart-home`                                                                                                                                                             |
+| Smart home             | `@beverts312/backstage-plugin-smart-home`, `-backend`, `-common`, `-node`, `-react`, `@beverts312/backstage-plugin-catalog-backend-module-smart-home`                                                                                                                                                         |
 | Ubiquiti UniFi         | `@beverts312/backstage-plugin-ubiquiti`, `@beverts312/backstage-plugin-ubiquiti-backend`, `@beverts312/backstage-plugin-ubiquiti-common`, `@beverts312/backstage-plugin-ubiquiti-node`, `@beverts312/backstage-plugin-catalog-backend-module-ubiquiti`                                                        |
 
 The app (`packages/app`, `packages/backend`, `packages/dev-backend`) and

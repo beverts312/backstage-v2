@@ -1,0 +1,110 @@
+# Devices of two made-up vendors, for every capability. packages/dev-backend has fakes of
+# them (src/seed/smartHomeFixtures.ts). Most are in the example cabin.
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
+metadata:
+  name: example-lamp
+  title: Reading lamp
+  annotations:
+    places.beverts312.io/located-in: example-cabin-den
+spec:
+  type: light
+  owner: group:default/smart-home-admins
+  provider: example
+  deviceId: lamp
+  vendor: Example
+  model: Glow 2
+  capabilities: [light]
+---
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
+metadata:
+  name: example-strip
+  title: Media strip
+  annotations:
+    places.beverts312.io/located-in: example-cabin-den
+spec:
+  type: power-strip
+  owner: group:default/smart-home-admins
+  provider: example
+  deviceId: strip
+  vendor: Example
+  capabilities: [switch]
+  # The router's outlet.
+  protected: [2]
+---
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
+metadata:
+  name: example-thermostat
+  title: Den thermostat
+  annotations:
+    places.beverts312.io/located-in: example-cabin-den
+spec:
+  type: thermostat
+  owner: group:default/smart-home-admins
+  provider: example
+  deviceId: thermostat
+  vendor: Example
+  capabilities: [thermostat, sensor]
+  measures: [temperature, humidity]
+---
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
+metadata:
+  name: example-doorbell
+  title: Cabin doorbell
+  annotations:
+    places.beverts312.io/located-in: example-cabin-porch
+spec:
+  type: doorbell
+  owner: group:default/smart-home-admins
+  provider: example
+  deviceId: doorbell
+  vendor: Example
+  capabilities: [sensor, camera]
+  measures: [motion]
+---
+# In no room, and can do nothing itself.
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
+metadata:
+  name: example-bridge
+  title: Example bridge
+spec:
+  type: bridge
+  owner: group:default/smart-home-admins
+  provider: example
+  deviceId: bridge
+  vendor: Example
+  capabilities: []
+---
+# Can't be reached.
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
+metadata:
+  name: sample-heater-plug
+  title: Heater plug
+  annotations:
+    places.beverts312.io/located-in: example-cabin-porch
+spec:
+  type: plug
+  owner: group:default/smart-home-admins
+  provider: sample
+  deviceId: heater-plug
+  vendor: Sample
+  capabilities: [switch]
+---
+# Its vendor gives no state for it.
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
+metadata:
+  name: sample-string-lights
+  title: String lights
+spec:
+  type: light
+  owner: group:default/smart-home-admins
+  provider: sample
+  deviceId: string-lights
+  vendor: Sample
+  capabilities: [light]

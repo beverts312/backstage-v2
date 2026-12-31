@@ -1,0 +1,33 @@
+name: E2E Smart home
+
+on:
+  pull_request:
+    # The plugin, the workspace packages it needs and its fixtures. Keep this
+    # up to date when it gets another workspace dependency.
+    paths:
+      - 'plugins/smart-home/**'
+      - 'plugins/smart-home-*/**'
+      - 'plugins/catalog-backend-module-smart-home/**'
+      - 'plugins/live-reload-react/**'
+      - 'plugins/places/**'
+      - 'plugins/places-*/**'
+      - 'plugins/catalog-backend-module-places/**'
+      - 'packages/dev-backend/src/seed/smartHomeFixtures.ts'
+      - 'packages/dev-backend/examples/smart-home.yaml'
+      - 'packages/dev-backend/examples/places.yaml'
+      - '.github/workflows/e2e-smart-home.yml'
+      - '.github/workflows/e2e.yml'
+      - '!**/*.md'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    uses: ./.github/workflows/e2e.yml
+    with:
+      plugin: smart-home

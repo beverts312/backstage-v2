@@ -79,6 +79,10 @@ catalog:
       target: ./examples/kasa.yaml
       rules:
         - allow: [Resource]
+    - type: file
+      target: ./examples/smart-home.yaml
+      rules:
+        - allow: [Device]
     # examples/media.yaml, which the media plugin can change there.
     - type: url
       target: https://github.example/example/catalog/blob/main/media/*.{yaml,yml}
@@ -325,6 +329,20 @@ sensors:
     - user:default/mock
   admins:
     - group:default/sensors-admins
+
+# The devices of two made-up vendors, in examples/smart-home.yaml. Their fakes are in
+# packages/dev-backend itself (src/seed/smartHomeFixtures.ts).
+smartHome:
+  admins:
+    - group:default/smart-home-admins
+  access:
+    sensor:
+      readers: &smartHomeReaders
+        - group:default/smart-home-readers
+        # Whom the smart home plugin's dev app gets signals as (its dev/index.tsx).
+        - user:default/mock
+    camera:
+      readers: *smartHomeReaders
 
 temporal:
   readers:

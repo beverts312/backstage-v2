@@ -271,6 +271,28 @@ const MEDIA_SERVERS = [
   },
 ];
 
+/** The smart home plugin's, likewise, with fake devices. */
+const SMART_HOME_PROJECT = '@beverts312/backstage-plugin-smart-home';
+const SMART_HOME_E2E_CONFIG =
+  '../../plugins/smart-home/e2e-tests/app-config.yaml';
+const SMART_HOME_APP_URL = 'http://localhost:3017';
+
+/** Needs no credentials or other servers, so CI starts it too. */
+const SMART_HOME_SERVERS = [
+  {
+    command: `yarn workspace dev-backend start --config ${SMART_HOME_E2E_CONFIG}`,
+    port: 7024,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+  {
+    command: `yarn workspace ${SMART_HOME_PROJECT} start --config e2e-tests/app-config.yaml`,
+    url: SMART_HOME_APP_URL,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+];
+
 /** The temporal plugin's, likewise, with its own Temporal server and worker. */
 const TEMPORAL_PROJECT = '@beverts312/backstage-plugin-temporal';
 const TEMPORAL_E2E_CONFIG = '../../plugins/temporal/e2e-tests/app-config.yaml';
@@ -302,7 +324,7 @@ const TEMPORAL_SERVERS = [
 
 /**
  * `E2E_ONLY=cloud-resources`, `hue`, `govee`, `kasa`, `media`, `nest`, `places`, `ring`, `security`,
- * `sensors`, `temporal` or `ubiquiti` starts only what that plugin's tests need, e.g. in CI. Run them
+ * `sensors`, `smart-home`, `temporal` or `ubiquiti` starts only what that plugin's tests need, e.g. in CI. Run them
  * with `--project` and the plugin's package name.
  */
 function webServers<T>(all: T[]) {
@@ -327,6 +349,8 @@ function webServers<T>(all: T[]) {
       return SECURITY_SERVERS;
     case 'sensors':
       return SENSORS_SERVERS;
+    case 'smart-home':
+      return SMART_HOME_SERVERS;
     case 'temporal':
       return TEMPORAL_SERVERS;
     case 'ubiquiti':
@@ -353,6 +377,8 @@ const DEV_APP_URLS: Record<string, string> = {
   [RING_PROJECT]: process.env.PLAYWRIGHT_RING_URL ?? RING_APP_URL,
   [SECURITY_PROJECT]: process.env.PLAYWRIGHT_SECURITY_URL ?? SECURITY_APP_URL,
   [SENSORS_PROJECT]: process.env.PLAYWRIGHT_SENSORS_URL ?? SENSORS_APP_URL,
+  [SMART_HOME_PROJECT]:
+    process.env.PLAYWRIGHT_SMART_HOME_URL ?? SMART_HOME_APP_URL,
   [TEMPORAL_PROJECT]: process.env.PLAYWRIGHT_TEMPORAL_URL ?? TEMPORAL_APP_URL,
   [UBIQUITI_PROJECT]: process.env.PLAYWRIGHT_UBIQUITI_URL ?? UBIQUITI_APP_URL,
 };
@@ -439,6 +465,7 @@ export default defineConfig({
     ...RING_SERVERS,
     ...SECURITY_SERVERS,
     ...SENSORS_SERVERS,
+    ...SMART_HOME_SERVERS,
     ...TEMPORAL_SERVERS,
     ...UBIQUITI_SERVERS,
   ]),

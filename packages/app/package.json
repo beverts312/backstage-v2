@@ -70,6 +70,7 @@
     "@beverts312/backstage-plugin-scaffolder-temporal": "workspace:^",
     "@beverts312/backstage-plugin-security": "workspace:^",
     "@beverts312/backstage-plugin-sensors": "workspace:^",
+    "@beverts312/backstage-plugin-smart-home": "workspace:^",
     "@beverts312/backstage-plugin-storage": "workspace:^",
     "@beverts312/backstage-plugin-temporal": "workspace:^",
     "@beverts312/backstage-plugin-ubiquiti": "workspace:^",

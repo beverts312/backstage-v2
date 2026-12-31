@@ -54,6 +54,40 @@ describe('SmartHomeClient', () => {
     expect(calls()).toHaveLength(2);
   });
 
+  it('asks for devices of one provider together', async () => {
+    const { calls, client } = create(({ entityRefs }) => ({
+      items: entityRefs.map((entityRef: string) => ({
+        entityRef,
+        ...(entityRef.endsWith('gone')
+          ? { problem: { reason: 'unknown-device', message: 'No such one' } }
+          : { state: { reachable: true } }),
+      })),
+    }));
+    const get = (name: string, provider: string) =>
+      client.getDevice(`device:default/${name}`, { provider });
+    const results = await Promise.allSettled([
+      get('a', 'hue'),
+      get('gone', 'hue'),
+      get('b', 'nest'),
+      get('a', 'hue'),
+    ]);
+    expect(calls().map(([, , body]) => body.entityRefs)).toEqual([
+      ['device:default/a', 'device:default/gone'],
+      ['device:default/b'],
+    ]);
+    expect(results.map(({ status }) => status)).toEqual([
+      'fulfilled',
+      'rejected',
+      'fulfilled',
+      'fulfilled',
+    ]);
+    expect(results[1]).toMatchObject({
+      reason: { statusCode: 404, cause: { message: 'No such one' } },
+    });
+    await get('a', 'hue');
+    expect(calls()).toHaveLength(3);
+  });
+
   it('lists providers, and ends live video', async () => {
     const list = create(() => ({ items: [{ id: 'hue' }] }));
     expect(await list.client.listProviders()).toEqual([{ id: 'hue' }]);

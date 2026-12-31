@@ -28,6 +28,7 @@
     "role": "web-library",
     "pluginId": "smart-home",
     "pluginPackages": [
+      "@beverts312/backstage-plugin-smart-home",
       "@beverts312/backstage-plugin-smart-home-backend",
       "@beverts312/backstage-plugin-smart-home-common",
       "@beverts312/backstage-plugin-smart-home-node",

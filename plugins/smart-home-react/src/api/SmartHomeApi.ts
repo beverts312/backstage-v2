@@ -15,8 +15,15 @@ import {
  * @public
  */
 export interface SmartHomeApi {
-  /** Fails if there is no state. */
-  getDevice(entityRef: string): Promise<DeviceItem>;
+  /**
+   * Fails if there is no state. With the `spec.provider` of the entity, devices of the same
+   * provider that are asked for at about the same time can be in one request, for pages
+   * with many. A slow provider then only holds up its own devices.
+   */
+  getDevice(
+    entityRef: string,
+    options?: { provider?: string },
+  ): Promise<DeviceItem>;
 
   /** In the same order. One without a state has a problem that says why. */
   getDevices(entityRefs: string[]): Promise<DeviceItem[]>;

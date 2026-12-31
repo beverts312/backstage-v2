@@ -85,6 +85,8 @@
     "@beverts312/backstage-plugin-sensors-common": "workspace:^",
     "@beverts312/backstage-plugin-sensors-node": "workspace:^",
     "@beverts312/backstage-plugin-smart-home-backend": "workspace:^",
+    "@beverts312/backstage-plugin-smart-home-common": "workspace:^",
+    "@beverts312/backstage-plugin-smart-home-node": "workspace:^",
     "@beverts312/backstage-plugin-storage-backend": "workspace:^",
     "@beverts312/backstage-plugin-storage-common": "workspace:^",
     "@beverts312/backstage-plugin-storage-node": "workspace:^",

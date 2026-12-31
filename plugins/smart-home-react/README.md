@@ -16,9 +16,7 @@ return spec?.success ? (
 ) : null;
 ```
 
-It needs an API for `smartHomeApiRef`. Until there is a frontend plugin that adds it
-([#567](https://github.com/beverts312/backstage-v2/issues/567)), register `SmartHomeClient`
-yourself.
+It needs an API for `smartHomeApiRef`, which the [smart-home](../smart-home/README.md) plugin adds.
 
 ## What it shows
 
@@ -43,6 +41,7 @@ permissions: pass `isDisabled`.
 - One request is made at a time, and changes made meanwhile are merged. So a slider can be dragged
   freely.
 - It follows signals, and also asks every 30 seconds while the page is visible.
+- Devices of the same provider that load at the same time are in one request, so a page can have many.
 - If the state can't be loaded, only the last sensor readings stay, as these have a time.
 
 `paces` says when to send changes. Pass the same object each time:

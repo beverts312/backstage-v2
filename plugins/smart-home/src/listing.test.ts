@@ -1,0 +1,166 @@
+import {
+  DeviceItem,
+  DeviceSpec,
+  DeviceState,
+} from '@beverts312/backstage-plugin-smart-home-common';
+import {
+  filterDevices,
+  Filters,
+  groupDevices,
+  Grouping,
+  isGrouping,
+  NO_FILTERS,
+  optionsOf,
+  stateOf,
+  toListing,
+} from './listing';
+
+const refOf = (name: string) =>
+  `device:default/${name.toLocaleLowerCase().replaceAll(' ', '-')}`;
+const device = (name: string, spec: Partial<DeviceSpec>) => ({
+  entityRef: refOf(name),
+  name,
+  spec: { type: 'light', vendor: 'Acme', ...spec } as DeviceSpec,
+});
+const item = (name: string, state: Partial<DeviceState>): DeviceItem => ({
+  entityRef: refOf(name),
+  capabilities: {},
+  state: { reachable: true, ...state },
+});
+const outlet = (name: string) => ({
+  outlet: 1,
+  name,
+  on: true,
+  protected: false,
+});
+
+const LISTING = toListing(
+  [
+    device('Lamp 10', {}),
+    device('Lamp 2', {}),
+    device('Hall', { type: 'thermostat' }),
+    device('Strip', { type: 'power-strip', vendor: 'Other' }),
+    device('Mystery', { type: 'accessory', vendor: undefined }),
+  ],
+  new Map(
+    [
+      item('Lamp 10', { light: { on: true } }),
+      item('Lamp 2', { reachable: false, light: { on: true } }),
+      item('Hall', { thermostat: { mode: 'off' } }),
+      item('Strip', {
+        switch: { on: true, protected: false, outlets: [outlet('Monitor')] },
+      }),
+    ].map(each => [each.entityRef, each]),
+  ),
+  new Map([
+    [refOf('Lamp 10'), ['Living room']],
+    [refOf('Strip'), ['Office', 'Attic']],
+  ]),
+);
+
+const group = (grouping: Grouping) =>
+  groupDevices(LISTING, grouping).map(({ title, devices }) => [
+    title,
+    ...devices.map(({ name }) => name),
+  ]);
+
+describe('groupDevices', () => {
+  it.each<[Grouping, string[][]]>([
+    [
+      'room',
+      [
+        ['Attic', 'Strip'],
+        ['Living room', 'Lamp 10'],
+        ['Office', 'Strip'],
+        ['No room', 'Hall', 'Lamp 2', 'Mystery'],
+      ],
+    ],
+    [
+      'type',
+      [
+        ['Accessory', 'Mystery'],
+        ['Light', 'Lamp 2', 'Lamp 10'],
+        ['Power strip', 'Strip'],
+        ['Thermostat', 'Hall'],
+      ],
+    ],
+    [
+      'vendor',
+      [
+        ['Acme', 'Hall', 'Lamp 2', 'Lamp 10'],
+        ['Other', 'Strip'],
+        ['Unknown', 'Mystery'],
+      ],
+    ],
+    [
+      'state',
+      [
+        ['Off', 'Hall'],
+        ['Offline', 'Lamp 2'],
+        ['On', 'Lamp 10', 'Strip'],
+        ['Unknown', 'Mystery'],
+      ],
+    ],
+    ['none', [['', 'Hall', 'Lamp 2', 'Lamp 10', 'Mystery', 'Strip']]],
+  ])('groups by %s', (grouping, expected) => {
+    expect(isGrouping(grouping)).toBe(true);
+    expect(group(grouping)).toEqual(expected);
+  });
+});
+
+it.each<[Partial<Filters>, string[]]>([
+  [{}, ['Hall', 'Lamp 2', 'Lamp 10', 'Mystery', 'Strip']],
+  [{ name: ' LAMP ' }, ['Lamp 2', 'Lamp 10']],
+  [{ name: 'monitor' }, ['Strip']],
+  [{ room: ['No room', 'Attic'] }, ['Hall', 'Lamp 2', 'Mystery', 'Strip']],
+  [{ vendor: ['Other', 'Unknown'] }, ['Mystery', 'Strip']],
+  [{ type: ['Thermostat'] }, ['Hall']],
+  [{ state: ['On'], vendor: ['Acme'] }, ['Lamp 10']],
+  [{ state: ['On'], name: 'hall' }, []],
+])('filters by %j', (filters, expected) => {
+  expect(
+    filterDevices(LISTING, { ...NO_FILTERS, ...filters }).map(
+      ({ name }) => name,
+    ),
+  ).toEqual(expected);
+});
+
+it('offers what there is, and what is chosen', () => {
+  expect(optionsOf(LISTING, 'vendor', ['Gone'])).toEqual([
+    'Acme',
+    'Gone',
+    'Other',
+    'Unknown',
+  ]);
+});
+
+describe('stateOf', () => {
+  it.each<[string, DeviceItem | undefined, string]>([
+    ['not loaded', undefined, 'Unknown'],
+    ['a sensor', item('a', { sensor: {} }), 'Online'],
+    ['a heating', item('a', { thermostat: { mode: 'heat' } }), 'On'],
+    [
+      'a lamp that is off, with a fan that is on',
+      item('a', {
+        light: { on: false },
+        switch: { on: true, protected: false },
+      }),
+      'On',
+    ],
+    [
+      'a light that says nothing',
+      { ...item('a', {}), capabilities: { switch: {} } },
+      'Unknown',
+    ],
+    [
+      'readings from before',
+      {
+        ...item('a', { sensor: {} }),
+        problem: { reason: 'unavailable', message: '' },
+      },
+      'Unknown',
+    ],
+  ])('of %s', (_, given, expected) => {
+    expect(stateOf(given)).toBe(expected);
+  });
+});

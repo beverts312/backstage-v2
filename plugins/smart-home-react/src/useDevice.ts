@@ -45,7 +45,7 @@ export function useDevice(options: UseDeviceOptions): {
   useEffect(() => {
     const store = new DeviceStore(
       {
-        load: () => api.getDevice(entityRef),
+        load: () => api.getDevice(entityRef, { provider }),
         change: next => api.changeDevice(entityRef, next),
       },
       setSnapshot,
@@ -56,7 +56,7 @@ export function useDevice(options: UseDeviceOptions): {
     setSnapshot({ device: initialRef.current });
     store.load();
     return () => store.stop();
-  }, [api, entityRef, paces]);
+  }, [api, entityRef, provider, paces]);
 
   const concerns = useCallback(
     (event: SmartHomeEvent) =>

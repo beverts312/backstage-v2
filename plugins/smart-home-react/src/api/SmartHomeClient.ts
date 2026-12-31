@@ -5,6 +5,7 @@ import {
   DefaultApiClient,
   DeviceChange,
   DeviceItem,
+  DeviceProblem,
   DeviceProviderInfo,
   LiveRequest,
   LiveVideo,
@@ -12,6 +13,31 @@ import {
   SnapshotResult,
 } from '@beverts312/backstage-plugin-smart-home-common';
 import { SmartHomeApi } from './SmartHomeApi';
+
+/** How long to wait for other devices to ask for in the same request. */
+const BATCH_MS = 10;
+
+/** The statuses that the backend has for one device. */
+const STATUSES: Partial<Record<DeviceProblem['reason'], number>> = {
+  invalid: 400,
+  'not-a-device': 400,
+  'not-allowed': 403,
+  unavailable: 503,
+};
+
+/** The error that asking for only this device would have had. */
+function toError({ message, reason }: DeviceProblem): Promise<Error> {
+  const status = STATUSES[reason] ?? 404;
+  return ResponseError.fromResponse(
+    new Response(
+      JSON.stringify({
+        error: { name: 'DeviceError', message },
+        response: { statusCode: status },
+      }),
+      { status, headers: { 'Content-Type': 'application/json' } },
+    ),
+  );
+}
 
 async function check(response: Pick<Response, 'ok'>) {
   if (!response.ok) {
@@ -39,13 +65,52 @@ function pathOf(entityRef: string) {
  */
 export class SmartHomeClient implements SmartHomeApi {
   private readonly client: DefaultApiClient;
+  /** What is about to be asked for, by provider. */
+  private readonly batches = new Map<
+    string,
+    { entityRefs: Set<string>; items: Promise<Map<string, DeviceItem>> }
+  >();
 
   constructor(options: { discoveryApi: DiscoveryApi; fetchApi: FetchApi }) {
     this.client = new DefaultApiClient(options);
   }
 
-  async getDevice(entityRef: string): Promise<DeviceItem> {
-    return read(await this.client.getDevice({ path: pathOf(entityRef) }));
+  async getDevice(
+    entityRef: string,
+    options: { provider?: string } = {},
+  ): Promise<DeviceItem> {
+    const { provider } = options;
+    if (provider === undefined) {
+      return read(await this.client.getDevice({ path: pathOf(entityRef) }));
+    }
+    const item = (await this.addToBatch(provider, entityRef)).get(entityRef);
+    if (!item?.state) {
+      throw await toError(
+        item?.problem ?? { reason: 'unavailable', message: 'It has no state' },
+      );
+    }
+    return item;
+  }
+
+  /** Gives all of the batch, once it is there. */
+  private addToBatch(
+    provider: string,
+    entityRef: string,
+  ): Promise<Map<string, DeviceItem>> {
+    let batch = this.batches.get(provider);
+    if (!batch) {
+      const entityRefs = new Set<string>();
+      const load = async () => {
+        await new Promise(resolve => setTimeout(resolve, BATCH_MS));
+        this.batches.delete(provider);
+        const items = await this.getDevices([...entityRefs]);
+        return new Map(items.map(item => [item.entityRef, item]));
+      };
+      batch = { entityRefs, items: load() };
+      this.batches.set(provider, batch);
+    }
+    batch.entityRefs.add(entityRef);
+    return batch.items;
   }
 
   async getDevices(entityRefs: string[]): Promise<DeviceItem[]> {

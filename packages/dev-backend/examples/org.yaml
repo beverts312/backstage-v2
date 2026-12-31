@@ -164,6 +164,26 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
+  name: smart-home-admins
+  title: Smart home admins
+  description: Listed under `smartHome.admins`, so they may see and control every device.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: smart-home-readers
+  title: Smart home readers
+  description: Listed under `smartHome.access`, so they may see sensors and the events of cameras.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
   name: storage-admins
   title: Storage admins
   description: Listed under `global.storage.admin`, so they may browse and change every bucket.
@@ -251,6 +271,7 @@ spec:
       ring-admins,
       security-admins,
       sensors-admins,
+      smart-home-admins,
       storage-admins,
       temporal-admins,
       ubiquiti-admins,
@@ -269,6 +290,7 @@ spec:
       contacts-readers,
       ring-readers,
       sensors-readers,
+      smart-home-readers,
       temporal-readers,
       ubiquiti-readers,
     ]

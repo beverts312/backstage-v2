@@ -60,11 +60,12 @@ export function getItemType({ ref, type, isMissing }: FloorPlanItem): string {
   );
 }
 
-/** Who makes it, by its annotations or else its type. */
+/** Who makes it, by its annotations or `spec`, or else its type. */
 export function getItemVendor(item: FloorPlanItem): string {
-  const { type, annotations = {} } = item;
+  const { type, vendor: ownVendor, annotations = {} } = item;
   return (
     annotations[VENDOR_ANNOTATION]?.trim() ||
+    ownVendor?.trim() ||
     (
       VENDORS.find(vendor =>
         vendor.annotations.some(name => annotations[name] !== undefined),

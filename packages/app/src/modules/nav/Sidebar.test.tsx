@@ -19,11 +19,12 @@ import mediaPlugin from '@beverts312/backstage-plugin-media';
 import nestPlugin from '@beverts312/backstage-plugin-nest';
 import pagesPlugin from '@beverts312/backstage-plugin-pages';
 import rssPlugin from '@beverts312/backstage-plugin-rss';
+import smartHomePlugin from '@beverts312/backstage-plugin-smart-home';
 import { entitiesPlugin } from '../entities';
 import { navModule } from '.';
 
 const SECTIONS = {
-  Workspace: ['Docs', 'Contacts', 'Devices'],
+  Workspace: ['Docs', 'Contacts', 'Devices', 'Smart home'],
   Entities: [
     'APIs',
     'Locations',
@@ -63,6 +64,7 @@ async function renderSidebar({ signIn = true } = {}) {
       nestPlugin,
       pagesPlugin,
       rssPlugin,
+      smartHomePlugin,
     ],
     advanced: {
       configLoader: async () => ({
