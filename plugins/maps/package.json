@@ -1,0 +1,60 @@
+{
+  "name": "@beverts312/backstage-plugin-maps",
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "description": "Shows where buildings and contacts are on Google Maps in Backstage",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "package.json": [
+        "package.json"
+      ]
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/beverts312/backstage-v2",
+    "directory": "plugins/maps"
+  },
+  "backstage": {
+    "role": "frontend-plugin",
+    "pluginId": "maps",
+    "pluginPackages": [
+      "@beverts312/backstage-plugin-maps"
+    ]
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "backstage-cli package build",
+    "lint": "backstage-cli package lint",
+    "test": "backstage-cli package test",
+    "clean": "backstage-cli package clean",
+    "prepack": "backstage-cli package prepack",
+    "postpack": "backstage-cli package postpack"
+  },
+  "dependencies": {
+    "@backstage/frontend-plugin-api": "^1.0.0"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0"
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.36.8",
+    "@backstage/config-loader": "^1.11.5",
+    "@testing-library/jest-dom": "^6.0.0",
+    "react": "^18.0.0"
+  },
+  "files": [
+    "config.d.ts",
+    "dist"
+  ],
+  "configSchema": "config.d.ts"
+}

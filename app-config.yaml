@@ -100,6 +100,8 @@ backend:
     # host: 127.0.0.1
   csp:
     connect-src: ["'self'", 'http:', 'https:']
+    # Google Maps on entity pages, which are in frames; see plugins/maps/README.md.
+    frame-src: ["'self'", 'https://www.google.com']
     # Content-Security-Policy directives follow the Helmet format: https://helmetjs.github.io/#reference
     # Default Helmet Content-Security-Policy values can be removed by setting the key to false
   cors:
@@ -358,6 +360,14 @@ devTools:
       - search
       - security
       - smart-home
+# Google Maps. Without keys, no map shows and nothing is sent to Google. See
+# plugins/maps/README.md for how to make them.
+# maps:
+#   embed:
+#     apiKey: ${MAPS_EMBED_API_KEY}
+#   # Whether to show contacts too, which sends their locations to Google.
+#   contacts:
+#     enabled: false
 media:
   # Users and groups who may see and manage every media asset, whatever the asset
   # itself says. To import entities or dry-run templates takes this and access to
