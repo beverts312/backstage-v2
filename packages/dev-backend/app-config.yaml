@@ -287,6 +287,11 @@ nest:
     subscription: projects/fake/subscriptions/nest
   apiUrl: http://localhost:7007/fixtures/nest
 
+# Protect on the fake UniFi console, which is under ubiquiti.consoles.
+protect:
+  consoles:
+    - name: home
+
 # A fake Ring with a linked account, served by packages/dev-backend itself
 # (src/seed/ringFixtures.ts).
 ring:

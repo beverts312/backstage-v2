@@ -353,16 +353,23 @@ describe('ProtectService', () => {
     });
 
     it('is still there after reconnecting', async () => {
-      const { protect } = connect();
+      const { protect, events } = connect();
       await protect.listDevices('home');
       stub.event({ ...leak, start: NOW });
       stub.sensors = [{ ...SENSOR, leakDetectedAt: NOW }];
       await eventually(async () =>
         expect((await stateOf(protect)).leak?.detected).toBe(true),
       );
+      events.length = 0;
       stub.drop('events');
-      await eventually(() => expect(connection(protect)).not.toBe('connected'));
-      await eventually(() => expect(connection(protect)).toBe('connected'));
+      // Not by asking for the status, as it can be connected again before that.
+      await eventually(() =>
+        expect(
+          events.flatMap(event =>
+            event.type === 'connection' ? [event.connected] : [],
+          ),
+        ).toEqual([false, true]),
+      );
       expect((await stateOf(protect)).leak?.detected).toBe(true);
     });
   });

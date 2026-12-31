@@ -9,6 +9,8 @@ import {
   readGithubRepoFiles,
 } from '@beverts312/backstage-plugin-catalog-repo-node';
 import { FAKE_HUE } from '@beverts312/backstage-plugin-hue-node/testUtils';
+import { createProtectService } from '@beverts312/backstage-plugin-protect-node';
+import { FAKE_PROTECT } from '@beverts312/backstage-plugin-protect-node/testUtils';
 import { createUbiquitiService } from '@beverts312/backstage-plugin-ubiquiti-node';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
@@ -23,6 +25,7 @@ const FILE_URL =
 // fakes. That is what this tests.
 describe('fake UniFi console and GitHub', () => {
   let config: Config;
+  let backendUrl: string;
 
   beforeAll(async () => {
     const { server } = await startTestBackend({
@@ -34,6 +37,7 @@ describe('fake UniFi console and GitHub', () => {
         }),
       ],
     });
+    backendUrl = `http://localhost:${server.port()}`;
     const text = readFileSync(
       resolve(__dirname, '../../app-config.yaml'),
       'utf8',
@@ -59,6 +63,44 @@ describe('fake UniFi console and GitHub', () => {
       .replace(/..(?!$)/g, '$&:');
     expect(clients.map(({ macAddress }) => macAddress)).toContain(bridgeMac);
     ubiquiti.stop();
+  });
+
+  it('has Protect devices, which can be changed', async () => {
+    const protect = createProtectService({
+      config,
+      logger: mockServices.logger.mock(),
+    });
+    expect(await protect.listDevices('home')).toHaveLength(8);
+    const patch = async (name: string, body: object) =>
+      (
+        await fetch(`${backendUrl}/fixtures/protect/${name}`, {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+      ).status;
+    // Told over the WebSocket, through the backend's own router.
+    const opened = new Promise<void>(done => {
+      protect.subscribe(event => {
+        if (
+          event.type === 'state' &&
+          event.deviceIds.includes(FAKE_PROTECT.doorSensor)
+        ) {
+          done();
+        }
+      });
+    });
+    expect(await patch('doorSensor', { open: true })).toBe(204);
+    await opened;
+    const door = (await protect.listDevices('home')).find(
+      ({ deviceId }) => deviceId === FAKE_PROTECT.doorSensor,
+    );
+    expect(door?.state.contact?.open).toBe(true);
+    expect(await patch('camera', { open: true })).toBe(400);
+    expect(await patch('camera', { motion: 1 })).toBe(400);
+    expect(await patch('camera', {})).toBe(400);
+    expect(await patch('apiKey', { open: true })).toBe(404);
+    protect.stop();
   });
 
   it('has a catalog repo that the catalog can read', async () => {

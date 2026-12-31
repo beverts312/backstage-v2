@@ -527,6 +527,20 @@ curl -H 'X-API-KEY: fake-api-key' \
   http://localhost:7007/fixtures/unifi/proxy/network/integration/v1/sites/51000000-0000-4000-8000-000000000001/clients
 ```
 
+It also runs UniFi Protect, with the devices described in
+[protect-node](../../plugins/protect-node/README.md#without-a-console). Their readings
+and motion change every five seconds. **Nothing in Backstage shows them yet**
+([#364](https://github.com/beverts312/backstage-v2/issues/364)). This opens the back
+door. The other names are in `FAKE_PROTECT`:
+
+```sh
+curl -X PATCH -H 'Content-Type: application/json' -d '{"open":true}' \
+  http://localhost:7007/fixtures/protect/doorSensor
+```
+
+It also takes `motion`, `leak`, `temperature`, `humidity`, `light` and `online`. A device
+that was changed no longer changes by itself, until the backend starts again.
+
 GitHub runs at `/fixtures/github`, and is the only one in
 `integrations.github`, so nothing here can open a real pull request. It has one
 repo, `https://github.example/example/catalog`, with

@@ -80,3 +80,32 @@ also change cameras.
 What was tried on a real console, and what wasn't yet, is in
 [docs/official-api.md](docs/official-api.md). Sensors and floodlights follow
 Ubiquiti's documentation, and are not tested with real ones yet.
+
+## Without a console
+
+`FakeProtectConsole` behaves like Protect on a console, for tests and local
+development. It has a recorder and, with their IDs in `FAKE_PROTECT`:
+
+- **Sensors:** one on a window with every measure, one on a door, one for leaks, and one
+  that is offline with a low battery.
+- **Cameras:** one, and one that is offline. The snapshot is a drawing.
+- **A floodlight**, paired with the first camera.
+
+```ts
+import {
+  FAKE_PROTECT,
+  FakeProtectConsole,
+} from '@beverts312/backstage-plugin-protect-node/testUtils';
+
+const fake = new FakeProtectConsole();
+const server = await fake.listen(); // use server.url as `host`
+fake.setOpen(FAKE_PROTECT.doorSensor, true);
+fake.setMotion(FAKE_PROTECT.camera, true);
+fake.setLeak(FAKE_PROTECT.leakSensor, true);
+fake.dropConnections(); // the console can be reached, but has to be connected to again
+fake.setOnline(false);
+await server.close();
+```
+
+With `beside: new FakeUnifiConsole().handler`, it is one console with UniFi Network. There
+is no config that turns the fake on, so a real backend can't use it by mistake.
