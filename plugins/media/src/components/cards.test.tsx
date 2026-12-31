@@ -70,6 +70,11 @@ const api: jest.Mocked<MediaApi> = {
   getAssetWorkflowRuns: jest.fn(),
   getStorageInfo: jest.fn(),
   getStorageUsage: jest.fn(),
+  startScan: jest.fn(),
+  getScans: jest.fn(),
+  getScan: jest.fn(),
+  getScanFiles: jest.fn(),
+  stopScan: jest.fn(),
 };
 
 const catalog = { queryEntities: jest.fn(), getEntities: jest.fn() };

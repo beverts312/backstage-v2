@@ -1,30 +1,16 @@
-import {
-  AuditorService,
-  HttpAuthService,
-  PermissionsService,
-  UserInfoService,
-} from '@backstage/backend-plugin-api';
-import {
-  KubernetesValidatorFunctions,
-  parseEntityRef,
-  stringifyEntityRef,
-} from '@backstage/catalog-model';
-import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
+import { AuditorService, UserInfoService } from '@backstage/backend-plugin-api';
+import { InputError } from '@backstage/errors';
 import { CatalogService } from '@backstage/plugin-catalog-node';
-import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import {
-  mediaAssetImportPermission,
   MediaImportInfo,
   parseMediaImportFields,
 } from '@beverts312/backstage-plugin-media-common';
-import {
-  isUsableKey,
-  storageObjectReadPermission,
-} from '@beverts312/backstage-plugin-storage-common';
+import { isUsableKey } from '@beverts312/backstage-plugin-storage-common';
 import express from 'express';
 import Router from 'express-promise-router';
 import { checkAdmins } from '../checkAdmins';
 import { isAllowed, MediaWorkflow } from '../workflows/config';
+import { ImportAccess } from './access';
 import { MediaImporter } from './MediaImporter';
 
 /**
@@ -32,68 +18,21 @@ import { MediaImporter } from './MediaImporter';
  * `GET` says what to know about a bucket first, and `POST` makes an asset of a file.
  */
 export function createImportRouter(options: {
+  access: ImportAccess;
   auditor: AuditorService;
   catalog: CatalogService;
-  httpAuth: HttpAuthService;
   importer: MediaImporter;
-  permissions: PermissionsService;
   userInfo: UserInfoService;
   /** Those that can run. Empty if there is no Temporal. */
   workflows: MediaWorkflow[];
 }): express.Router {
-  const { auditor, catalog, httpAuth, importer, permissions } = options;
+  const { access, auditor, catalog, importer } = options;
   const { userInfo, workflows } = options;
   const router = Router();
 
-  async function authorize(req: express.Request) {
-    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
-    const decisions = await permissions.authorize(
-      [
-        { permission: mediaAssetImportPermission },
-        // Who can see the asset can see the file, so they have to be able to already.
-        { permission: storageObjectReadPermission },
-      ],
-      { credentials },
-    );
-    if (decisions.some(({ result }) => result !== AuthorizeResult.ALLOW)) {
-      throw new NotAllowedError(
-        `Needs the permissions ${mediaAssetImportPermission.name} and ${storageObjectReadPermission.name}`,
-      );
-    }
-    return credentials;
-  }
-
-  /** Finds a bucket or file system as the user who asks for it, and gives its full entity ref. */
-  async function findBucket(
-    value: unknown,
-    credentials: Awaited<ReturnType<typeof authorize>>,
-  ): Promise<string> {
-    let ref;
-    try {
-      ref = parseEntityRef(value as string);
-    } catch {
-      throw new InputError(
-        'bucket: Must be the entity ref of a bucket or file system',
-      );
-    }
-    const isBucket =
-      ref.kind.toLowerCase() === 'resource' &&
-      KubernetesValidatorFunctions.isValidObjectName(ref.name) &&
-      KubernetesValidatorFunctions.isValidNamespace(
-        ref.namespace.toLowerCase(),
-      );
-    const bucket = stringifyEntityRef(ref);
-    if (!isBucket || !(await catalog.getEntityByRef(bucket, { credentials }))) {
-      throw new NotFoundError(
-        'There is no such bucket or file system in the catalog',
-      );
-    }
-    return bucket;
-  }
-
   router.get('/imports', async (req, res) => {
-    const credentials = await authorize(req);
-    const bucket = await findBucket(req.query.bucket, credentials);
+    const credentials = await access.authorize(req);
+    const bucket = await access.findBucket(req.query.bucket, credentials);
     const info = await importer.getInfo(bucket);
     const { ownershipEntityRefs } = await userInfo.getUserInfo(credentials);
     const offered = workflows.flatMap(workflow => {
@@ -125,8 +64,8 @@ export function createImportRouter(options: {
       meta: { bucket: String(wanted), path: String(path) },
     });
     try {
-      const credentials = await authorize(req);
-      const bucket = await findBucket(wanted, credentials);
+      const credentials = await access.authorize(req);
+      const bucket = await access.findBucket(wanted, credentials);
       if (typeof path !== 'string' || !isUsableKey(path)) {
         throw new InputError('path: Must be a file in the bucket');
       }

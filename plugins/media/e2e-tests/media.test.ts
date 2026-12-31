@@ -399,6 +399,72 @@ test.describe('media', () => {
     await expect(heading(page, 'harbor day')).toBeVisible();
   });
 
+  test('scans a folder for files that are not in the library', async ({
+    page,
+    browser,
+  }) => {
+    await signInTo(
+      page,
+      'Ada Admin',
+      '/catalog/default/resource/prod-assets/objects?folder=shoot/',
+    );
+    await page.getByRole('button', { name: 'Scan for media' }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Scan', exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/media\/scans\?scan=/);
+    const files = page.getByRole('grid', {
+      name: "Files that aren't in the library",
+    });
+    await expect(files.getByRole('row', { name: /pier/ })).toBeVisible();
+    await files.getByRole('row', { name: /dunes/ }).locator('label').click();
+    await page.getByRole('button', { name: 'Import selected' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Import' }).click();
+    await expect(
+      dialog.getByText('The assets are in the catalog.'),
+    ).toBeVisible({ timeout: 45_000 });
+    await dialog.getByRole('button', { name: 'Close' }).last().click();
+    await expect(files.getByRole('row', { name: /dunes/ })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Scan again' }).click();
+    await expect(page.getByText(/^Looked at 2 files, and 1 of/)).toBeVisible();
+    await expect(files.getByRole('row')).toHaveCount(2);
+    await page.getByRole('link', { name: 'All scans' }).click();
+    await expect(
+      page.getByRole('grid', { name: 'Scans' }).getByText('shoot/'),
+    ).toBeVisible();
+
+    const other = await (await browser.newContext()).newPage();
+    await signInTo(other, 'Bob Reader', '/media');
+    await expect(other.getByText('Storage locations')).toBeVisible();
+    await expect(
+      other.getByRole('tab', { name: 'Scans', exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      other.getByRole('link', { name: 'Scans', exact: true }),
+    ).toHaveCount(0);
+    const refused = await other.request.get(`${BACKEND}/api/media/scans`, {
+      headers: {
+        Authorization: `Bearer mock-user-token:${JSON.stringify({
+          sub: 'user:default/bob',
+        })}`,
+      },
+    });
+    expect(refused.status()).toBe(403);
+  });
+
+  test('scans a file system, and knows files by other stores in it', async ({
+    page,
+  }) => {
+    await signInTo(page, 'Ada Admin', '/media/storage');
+    await page.getByRole('button', { name: 'Scan studio-nas-media' }).click();
+    await expect(page.getByText(/^Looked at \d+ files/)).toBeVisible();
+    // It is in an asset, as a file of the store "nas".
+    await expect(page.getByRole('row', { name: /sunset\.jpg/ })).toHaveCount(0);
+  });
+
   test('shows a restricted asset only to those who may see it', async ({
     page,
     browser,

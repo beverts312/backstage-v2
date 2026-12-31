@@ -1,8 +1,8 @@
 # @beverts312/backstage-plugin-media-backend
 
 A backend plugin that serves the files of [media assets](../media-common/README.md) to
-browsers, changes the YAML of assets, makes assets of files in buckets, and runs Temporal
-workflows on assets. Someone can load a file if they may see the
+browsers, changes the YAML of assets, makes assets of files in buckets, scans buckets
+for files without an asset, and runs Temporal workflows on assets. Someone can load a file if they may see the
 asset in the catalog.
 
 ## Installation
@@ -230,6 +230,30 @@ answers with its `entityRef` and the `source` of its YAML:
 It can have `relatedTo` and `capturedAt` too. The name comes from the title, or without one, from the file. It never replaces an asset: if
 the name is taken, it gets a random suffix, such as `beach-at-dawn-3f9a1c07`. An asset of a file in a public bucket can't have
 `access.readers`.
+
+### Scanning for files
+
+A scan looks for media files that no asset has, in a bucket or mounted file system that files can be imported
+from. It takes the same permissions as importing, and the user has to see the bucket in the catalog. They
+also see the scans of others.
+
+| Request                           | Does                                                                                                                                                  |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/media/scans`           | Starts one, with `bucket` and maybe `folder`, which ends in `/`. Gives the one that is running for the same folder, if there is one                   |
+| `GET /api/media/scans`            | Gives the latest 100                                                                                                                                  |
+| `GET /api/media/scans/<id>`       | Gives its `state`, and how many files it has `seen` and `found`                                                                                       |
+| `GET /api/media/scans/<id>/files` | Gives what it found, by path. `type` and `search` filter, `limit` is 200 by default and at most 1000, and `nextAfter` is the `after` of the next page |
+| `POST /api/media/scans/<id>/stop` | Stops it, and keeps what it found                                                                                                                     |
+
+- A file is left out if any asset has it, in any role and by any name of its store. That also goes for assets
+  that the user can't see, as they would import the file twice otherwise.
+- Hidden files, `@eaDir` and `#recycle` are left out, and so is `assets/` in the
+  [default buckets](../media-node/README.md#default-buckets), where Backstage puts what it makes.
+- It only goes by names. A copy of a file that an asset has is found too.
+- It lists all files in the folder, 1000 at a time. For a large bucket, the provider bills these requests.
+- Scans are in the plugin's database, which it needs also without Temporal. If Backstage restarts, a scan goes on where
+  it was after some minutes. A new scan of a folder replaces the one before, and after 30 days they are deleted.
+- Each start is in the audit log as `asset-scan`.
 
 ### Workflows of an asset
 

@@ -28,6 +28,7 @@ or folder to an asset that plays, with the permissions that a bucket needs.
 | ------------------------------ | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `sub-page:media/assets`        | `/media/assets`        | The assets. `/media` leads here, and keeps the filters in the URL.                                                                |
 | `sub-page:media/storage`       | `/media/storage`       | The [default buckets](../media-node/README.md#default-buckets), [others for media](#storage-locations), and mounted file systems. |
+| `sub-page:media/scans`         | `/media/scans`         | [Scans](#scans) for files to import, for those who may import them.                                                               |
 | `sub-page:media/workflow-runs` | `/media/workflow-runs` | The latest runs of [workflows](../media-backend/README.md#workflows), for the assets that you may edit.                           |
 
 To turn one off, set it to `false` in `app.extensions`.
@@ -70,6 +71,23 @@ metadata:
 ```
 
 It is only for this list: it gives nobody access, and doesn't make the bucket a store.
+
+Those who may import files have **Scan** beside each bucket and file system, to
+[find those that no asset has](#scans).
+
+### Scans
+
+A scan looks for videos, audio files and images that aren't in the library yet, which means that no asset
+has them. Start one in either place:
+
+- **Scan** at `/media/storage`, for a whole bucket or file system.
+- **Scan for media** in the tab **Objects** of a bucket, for the open folder and all folders in it. This needs the
+  [storage](../storage/README.md) plugin, and is the extension `storage-folder-action:media/scan`.
+
+It goes on if you leave the page, and `/media/scans` has the scans of the last 30 days, of everyone who
+may import files. Open one to filter what it found, tick files and choose **Import selected**, also while it
+still runs. That works as [importing many files](#importing-files-from-buckets). An imported file goes away from the
+scan. The backend says [what a scan leaves out](../media-backend/README.md#scanning-for-files).
 
 ### Workflow runs
 

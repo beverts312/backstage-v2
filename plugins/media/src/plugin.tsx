@@ -16,14 +16,27 @@ import {
   isMediaAsset,
   mediaAssetImportPermission,
 } from '@beverts312/backstage-plugin-media-common';
-import { ObjectActionBlueprint } from '@beverts312/backstage-plugin-storage-react';
+import { storageObjectReadPermission } from '@beverts312/backstage-plugin-storage-common';
+import {
+  FolderActionBlueprint,
+  ObjectActionBlueprint,
+} from '@beverts312/backstage-plugin-storage-react';
 import { RiFilmLine } from '@remixicon/react';
 import { MediaClient, mediaApiRef } from './api';
 import {
   rootRouteRef,
+  scansRouteRef,
   temporalRunRouteRef,
   workflowRunsRouteRef,
 } from './routes';
+
+/** What scans take, as their files can then be imported. */
+const canScan = {
+  $all: [
+    { permissions: { $contains: mediaAssetImportPermission.name } },
+    { permissions: { $contains: storageObjectReadPermission.name } },
+  ],
+};
 
 /** Loads files from the media backend. */
 export const mediaApi = ApiBlueprint.make({
@@ -62,6 +75,19 @@ export const storageTab = SubPageBlueprint.make({
     path: 'storage',
     title: 'Storage locations',
     loader: () => import('./components/StorageTab').then(m => <m.StorageTab />),
+  },
+});
+
+/** Scans for media files that no asset has, and what they found. */
+export const scansTab = SubPageBlueprint.make({
+  name: 'scans',
+  if: canScan,
+  params: {
+    path: 'scans',
+    title: 'Scans',
+    routeRef: scansRouteRef,
+    loader: () =>
+      import('./components/Scans/ScansTab').then(m => <m.ScansTab />),
   },
 });
 
@@ -172,6 +198,19 @@ export const importAction = ObjectActionBlueprint.make({
   },
 });
 
+/** Scans the open folder in the object browser of the storage plugin. */
+export const scanAction = FolderActionBlueprint.make({
+  name: 'scan',
+  if: canScan,
+  params: {
+    title: 'Scan for media',
+    loader: () =>
+      import('./components/Scans/ScanFolderDialog').then(
+        m => m.ScanFolderDialog,
+      ),
+  },
+});
+
 /**
  * Frontend plugin with a page to browse media assets, which plays and shows them on
  * their own pages. With the storage plugin, files in buckets can be imported as assets.
@@ -186,6 +225,7 @@ export const mediaPlugin = createFrontendPlugin({
     mediaPage,
     assetsTab,
     storageTab,
+    scansTab,
     workflowRunsTab,
     playerCard,
     detailsCard,
@@ -195,7 +235,12 @@ export const mediaPlugin = createFrontendPlugin({
     relatedCard,
     workflowHistoryContent,
     importAction,
+    scanAction,
   ],
-  routes: { root: rootRouteRef, workflowRuns: workflowRunsRouteRef },
+  routes: {
+    root: rootRouteRef,
+    scans: scansRouteRef,
+    workflowRuns: workflowRunsRouteRef,
+  },
   externalRoutes: { temporalRun: temporalRunRouteRef },
 });

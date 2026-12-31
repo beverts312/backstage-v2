@@ -7,8 +7,8 @@ on a NAS or in a folder. The files stay where they are.
 - **Asset:** an entity in the catalog, of the kind `MediaAsset`, that names one or more files, such
   as an original, a smaller copy to play and a thumbnail.
 
-Backstage doesn't look for media files by itself. A file shows at `/media` once there is an asset
-for it.
+A file shows at `/media` once there is an asset for it. Backstage only looks for others when you
+[scan a storage location](#find-files-to-import).
 
 ## What it can do
 
@@ -16,6 +16,7 @@ for it.
 | ------------------------------------------------------------ | ------------------------------------------------------------------------ |
 | Browse, search and filter assets at `/media`, and play them  | [media](../../plugins/media/README.md#browse)                            |
 | Import files from a bucket or NAS, one or many at a time     | [Import files](#import-files)                                            |
+| Find media files that no asset has yet                       | [Find files to import](#find-files-to-import)                            |
 | Edit an asset on its page                                    | [media](../../plugins/media/README.md#editing-an-asset)                  |
 | Show media on the pages of places and people                 | [media](../../plugins/media/README.md#media-of-places-and-people)        |
 | Make smaller copies and thumbnails, and read camera metadata | [Workflows](workflows.md)                                                |
@@ -73,12 +74,25 @@ more files than it shows. If some fail, the others are still imported, and you c
 
 The asset shows in the catalog after some seconds. Its YAML goes to a folder of its own in the default
 entity bucket, such as `assets/beach-sunrise/asset.yaml`. If that name is taken, the new one gets a
-random ending, such as `beach-sunrise-3f9a1c07`. **Importing a file twice makes two assets.**
+random ending, such as `beach-sunrise-3f9a1c07`. **Importing a file twice makes two assets**; a
+[scan](#find-files-to-import) only shows files that have none.
 
 - **Edit** on the asset's page changes that YAML. If you change it in the bucket yourself, the catalog
   sees it within 5 minutes.
 - To remove an asset, delete its `asset.yaml`. The media file stays.
 - **If you move or delete the media file, the asset doesn't play any more.**
+
+## Find files to import
+
+A scan lists the videos, audio files and images that no asset has yet, so you don't have to go through the
+folders. It takes the same as [importing](#import-files).
+
+1. At `/media`, open the tab **Storage locations** and choose **Scan** beside a bucket or file system. For
+   only one folder, open it in the tab **Objects** of the bucket and choose **Scan for media**.
+2. Tick the files that you want, and choose **Import selected**. You needn't wait for the scan to end.
+
+You can leave the page. The tab **Scans** has the scans of the last 30 days. Files that you don't import show up again in
+the next scan. A scan of a large bucket makes many list requests, which cost a little.
 
 ## Write an asset
 

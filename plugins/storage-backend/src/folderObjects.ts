@@ -1,3 +1,4 @@
+import { isHidden } from '@beverts312/backstage-plugin-storage-common';
 import { MountedFolder } from '@beverts312/backstage-plugin-storage-node';
 import { Readable } from 'stream';
 
@@ -15,10 +16,6 @@ export interface ObjectSource {
   head(key: string): Promise<{ size: number; contentType: string } | undefined>;
   read(key: string): Promise<Readable>;
 }
-
-/** What a NAS or a Mac keeps for itself: thumbnails, deleted files and hidden files. */
-const isHidden = (path: string) =>
-  /^(\.|@eaDir$|#recycle$)/.test(path.slice(path.lastIndexOf('/') + 1));
 
 /** A file system, as if it was a bucket that can only be read. */
 export function toObjectSource(folder: MountedFolder): ObjectSource {

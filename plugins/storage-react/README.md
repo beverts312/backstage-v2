@@ -23,7 +23,22 @@ With `bulkLoader`, people can also select files and choose the action for all of
 dialog gets `objects`, only those that pass `filter`, and `onDone`, to call with the ones that
 are finished, so that they aren't selected any more.
 
-Add it to the `extensions` of your plugin. Without the storage plugin in the app, it does
+`FolderActionBlueprint` adds a button beside **Refresh**, for the open folder. Its dialog gets the bucket's `entity`
+and the `folder`, which is empty for the whole bucket and else ends in `/`:
+
+```tsx
+import { FolderActionBlueprint } from '@beverts312/backstage-plugin-storage-react';
+
+const scanAction = FolderActionBlueprint.make({
+  name: 'scan',
+  params: {
+    title: 'Scan',
+    loader: () => import('./ScanDialog').then(m => m.ScanDialog),
+  },
+});
+```
+
+Add them to the `extensions` of your plugin. Without the storage plugin in the app, they do
 nothing. **`if` only hides the button**, so check the permission in your backend too.
 
-[media](../media/README.md) uses it to import files as media assets.
+[media](../media/README.md) uses them to import files as media assets, and to scan for such files.

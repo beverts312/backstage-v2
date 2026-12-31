@@ -11,6 +11,7 @@ export { getBucketLocation } from './location';
 export type { BucketLocation, StorageVendor } from './location';
 export { getFilesystemMounts, getFilesystemServer } from './filesystem';
 export type { FilesystemMount } from './filesystem';
+export { hasHiddenPart, isHidden } from './hidden';
 export { isUsableFolder, isUsableKey } from './keys';
 export {
   storageObjectDeletePermission,

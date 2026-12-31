@@ -1,16 +1,9 @@
-import {
-  DatabaseService,
-  resolvePackagePath,
-} from '@backstage/backend-plugin-api';
+import { DatabaseService } from '@backstage/backend-plugin-api';
 import { MediaWorkflowRun } from '@beverts312/backstage-plugin-media-common';
 import { Knex } from 'knex';
+import { openDatabase } from '../database';
 
 const TABLE = 'media_runs';
-
-export const MIGRATIONS_DIRECTORY = resolvePackagePath(
-  '@beverts312/backstage-plugin-media-backend',
-  'migrations',
-);
 
 /** How a run went, and Temporal's own ID of it. */
 export type RunOutcome = MediaWorkflowRun & { runId: string };
@@ -41,13 +34,7 @@ export class RunStore {
   private constructor(private readonly knex: Knex) {}
 
   static async create(database: DatabaseService): Promise<RunStore> {
-    const knex = await database.getClient();
-    if (!database.migrations?.skip) {
-      await knex.migrate.latest({
-        directory: MIGRATIONS_DIRECTORY,
-      });
-    }
-    return new RunStore(knex);
+    return new RunStore(await openDatabase(database));
   }
 
   async add(run: Run): Promise<void> {

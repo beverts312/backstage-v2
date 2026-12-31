@@ -18,6 +18,8 @@ Files in a bucket go straight from there to the browser. Files on a NAS or in a 
 Backstage, and in production through ngrok, so keep big ones in a bucket or
 [make a proxy](workflows.md).
 
+Those that you can import from can also be [scanned](index.md#find-files-to-import) for files without an asset.
+
 ## Fields and annotations
 
 These go on the entity of a bucket or file system in the catalog:
