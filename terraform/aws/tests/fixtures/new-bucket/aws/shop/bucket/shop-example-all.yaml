@@ -1,0 +1,46 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shop-example-all
+  description: |-
+    Photos: "all" of them
+    and more
+  annotations:
+    cloud-resources.beverts312.io/terraform: managed
+spec:
+  type: bucket
+  owner: group:default/platform
+  system: system:default/shop
+  vendor: aws
+  externalId: arn:aws:s3:::example-all
+  account: aws-shop
+  region: eu-west-1
+  versioning: true
+  publicAccess: true
+  labels:
+    Cost Center: orders@example.com
+    team:id: '123'
+  lifecycleRules:
+    - action: delete
+      ageDays: 30
+      prefixes:
+        - tmp/
+        - a "quoted" one/
+    - action: delete
+      noncurrentDays: 7
+      newerVersions: 2
+    - action: set-storage-class
+      storageClass: STANDARD_IA
+      ageDays: 30
+    - action: abort-multipart-upload
+      ageDays: 1
+  cors:
+    - origins:
+        - https://example.com
+        - '*'
+      methods:
+        - GET
+        - PUT
+      responseHeaders:
+        - Content-Type
+      maxAgeSeconds: 0

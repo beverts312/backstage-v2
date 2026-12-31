@@ -13,13 +13,15 @@ spec:
 {% if values.system %}
   system: ${{ values.system | dump }}
 {% endif %}
-  vendor: google
-  externalId: ${{ values.name | dump }}
+  vendor: ${{ values.cloud }}
+  externalId: ${{ ('arn:aws:s3:::' + values.name if values.cloud == 'aws' else values.name) | dump }}
   account: ${{ values.account | dump }}
   region: ${{ values.region }}
   versioning: ${{ 'true' if values.versioning else 'false' }}
   publicAccess: ${{ 'true' if values.publicAccess else 'false' }}
+{% if values.cloud == 'google' %}
   storageClass: ${{ values.storageClass }}
+{% endif %}
 {% if values.labels and values.labels.length %}
   labels:
 {% for label in values.labels %}
@@ -33,13 +35,14 @@ spec:
 {% if rule.storageClass and rule.action == 'set-storage-class' %}
       storageClass: ${{ rule.storageClass }}
 {% endif %}
-{% if rule.ageDays %}
+{# Only AWS rules have versions. The form can keep the days of the choice that was left. #}
+{% if rule.ageDays and (rule.versions != 'old' or rule.action == 'abort-multipart-upload') %}
       ageDays: ${{ rule.ageDays }}
 {% endif %}
-{% if rule.noncurrentDays and rule.action != 'abort-multipart-upload' %}
+{% if rule.noncurrentDays and rule.versions != 'current' and rule.action != 'abort-multipart-upload' %}
       noncurrentDays: ${{ rule.noncurrentDays }}
 {% endif %}
-{% if rule.newerVersions and rule.action != 'abort-multipart-upload' %}
+{% if rule.newerVersions and rule.versions != 'current' and rule.action != 'abort-multipart-upload' %}
       newerVersions: ${{ rule.newerVersions }}
 {% endif %}
 {% if rule.prefixes and rule.prefixes.length %}

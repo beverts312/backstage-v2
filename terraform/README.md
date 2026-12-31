@@ -11,8 +11,8 @@ describes a resource in Backstage says how it is set up. So far it covers bucket
 They are separate, so that neither needs the other's credentials. Nothing is managed
 until you list its files.
 
-The [`new-bucket` template](../templates/new-bucket/template.yaml) writes entities for Cloud Storage
-buckets. Its form has the same rules as the module, so change them together.
+The [`new-bucket` template](../templates/new-bucket/template.yaml) writes entities for buckets in
+both clouds. Its form has the same rules as the modules, so change them together.
 
 ## Usage
 

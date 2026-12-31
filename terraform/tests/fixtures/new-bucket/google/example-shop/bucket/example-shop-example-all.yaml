@@ -1,0 +1,45 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: example-shop-example-all
+  description: |-
+    Photos: "all" of them
+    and more
+  annotations:
+    cloud-resources.beverts312.io/terraform: managed
+spec:
+  type: bucket
+  owner: group:default/platform
+  system: system:default/shop
+  vendor: google
+  externalId: example-all
+  account: google-example-shop
+  region: eu
+  versioning: true
+  publicAccess: true
+  storageClass: NEARLINE
+  labels:
+    team: orders
+    cost: '123'
+  lifecycleRules:
+    - action: delete
+      ageDays: 30
+      prefixes:
+        - tmp/
+        - a "quoted" one/
+    - action: set-storage-class
+      storageClass: COLDLINE
+      noncurrentDays: 7
+      newerVersions: 2
+    - action: abort-multipart-upload
+      ageDays: 1
+  cors:
+    - origins:
+        - https://example.com
+        - '*'
+      methods:
+        - GET
+        - PUT
+      responseHeaders:
+        - Content-Type
+      maxAgeSeconds: 0
