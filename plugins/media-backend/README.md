@@ -105,6 +105,7 @@ media:
 | `description`  | Shows below the title.                                                                                                       |
 | `allow`        | Users and groups who may run it. Without it, all editors of the asset. It gives nothing to those who may not edit the asset. |
 | `filter`       | Which assets it is for. Without it, all.                                                                                     |
+| `automatic`    | `true` runs it on each imported asset by itself. Defaults to `false`.                                                        |
 | `enabled`      | `false` turns it off.                                                                                                        |
 
 `filter` is a [filter predicate](https://www.npmjs.com/package/@backstage/filter-predicates)
@@ -124,6 +125,18 @@ whether a number is bigger. The built-in ones also never run on assets that they
 - Both are checked for each start, which is in the audit log as `asset-workflow-start`.
 - An asset has at most one run of a workflow at a time, for at most 48 hours.
 - Temporal's own list of runs doesn't say which asset one is for, but its input does.
+
+#### Automatic workflows
+
+With `automatic: true`, a workflow runs on each asset that is [imported](#importing-a-file), and on no
+others. What to run is saved with the import, and a task starts it within about a minute after the
+catalog has the asset, if `filter` matches. So it doesn't matter if the browser is closed or Backstage
+restarts.
+
+- `allow` isn't checked, as the config decided to run it. The run is in the name of who imported the file,
+  and in the audit log as `asset-workflow-start` with `automatic: true`.
+- If the catalog or Temporal can't be reached, it tries again for 24 hours. Then the log has a warning.
+- `metadata` shows everyone who can view an asset where it was taken, if the file says so.
 
 #### Your own workers
 

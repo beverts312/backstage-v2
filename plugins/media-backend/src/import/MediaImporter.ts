@@ -23,6 +23,7 @@ import {
 } from '@beverts312/backstage-plugin-media-node';
 import { EntityBucket } from '../EntityBucket';
 import { guard } from '../guard';
+import { AutomaticRuns } from '../workflows/AutomaticRuns';
 import { toEntityName } from './names';
 
 /** How many names to try: `beach`, and then ones such as `beach-3f9a1c07`. */
@@ -40,6 +41,8 @@ export class MediaImporter {
       /** Undefined if there is no `media.defaults.entityBucket`. */
       entities?: EntityBucket;
       logger: LoggerService;
+      /** Undefined if there is no Temporal. */
+      automaticRuns?: AutomaticRuns;
       /** Takes a file that has an asset now out of saved scans. */
       forget: (bucket: string, paths: string[]) => Promise<void>;
       stores: MediaStoresService;
@@ -54,8 +57,15 @@ export class MediaImporter {
     return { isPublic, target: entities.describe('<name>') };
   }
 
-  /** The details and sharing have to be valid. */
-  async import(request: MediaImportRequest): Promise<MediaImportResult> {
+  /**
+   * The details and sharing have to be valid.
+   *
+   * @param user - The entity ref of who imports it.
+   */
+  async import(
+    request: MediaImportRequest,
+    user: string,
+  ): Promise<MediaImportResult> {
     const {
       bucket,
       path,
@@ -135,6 +145,7 @@ export class MediaImporter {
         // The asset is there, and scans leave its file out once the catalog has it.
         logger.warn(`Could not take ${path} out of scans: ${error}`);
       }
+      await this.options.automaticRuns?.add(refOf(name), user);
       return { entityRef: refOf(name), source: entities.describe(name) };
     }
     throw new ConflictError(

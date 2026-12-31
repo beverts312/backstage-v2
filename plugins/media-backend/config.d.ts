@@ -46,6 +46,13 @@ export interface Config {
          */
         enabled?: boolean;
         /**
+         * Whether it runs on each imported asset by itself, whoever is in `allow`.
+         * Defaults to false. `metadata` shows everyone who can view an asset where it was
+         * taken, if the file says so.
+         * @visibility backend
+         */
+        automatic?: boolean;
+        /**
          * What people see. Required, except for the built-in ones.
          * @visibility backend
          */

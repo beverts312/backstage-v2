@@ -34,9 +34,11 @@ import { createScanRouter } from './scan/router';
 import { ScanStore } from './scan/ScanStore';
 import { createStorageRouter } from './storageRouter';
 import { registerWorkflowActions } from './workflows/actions';
+import { AutomaticRuns } from './workflows/AutomaticRuns';
 import { AssetWorkflows } from './workflows/AssetWorkflows';
 import { readWorkflows } from './workflows/config';
 import { MediaWorkflows } from './workflows/MediaWorkflows';
+import { PendingRunStore } from './workflows/PendingRunStore';
 import { createWorkflowRouter } from './workflows/router';
 import { createRunListRouter } from './workflows/runListRouter';
 import { RunResults } from './workflows/RunResults';
@@ -115,6 +117,12 @@ export const mediaPlugin = createBackendPlugin({
                 temporal,
               })
             : undefined;
+        const automaticRuns =
+          runner &&
+          new AutomaticRuns({
+            ...{ auditor, auth, catalog, logger, runner, workflows },
+            pending: await PendingRunStore.create(database),
+          });
         const assetWorkflows = new AssetWorkflows({
           ...{ auditor, auth, catalog, editor, logger, permissions },
           ...{ runner, userInfo, workflows },
@@ -166,6 +174,14 @@ export const mediaPlugin = createBackendPlugin({
             scope: 'global',
             fn: () => runner.saveOutcomes(),
           });
+          await scheduler.scheduleTask({
+            id: 'media-start-automatic-runs',
+            frequency: { minutes: 1 },
+            timeout: { minutes: 5 },
+            initialDelay: { seconds: 20 },
+            scope: 'global',
+            fn: signal => automaticRuns!.startPending(signal),
+          });
           httpRouter.use(
             createRunRouter({
               ...{ auditor, auth, catalog, httpAuth, logger, runner, stores },
@@ -193,7 +209,7 @@ export const mediaPlugin = createBackendPlugin({
         });
         const access = createImportAccess({ catalog, httpAuth, permissions });
         const importer = new MediaImporter({
-          ...{ auth, catalog, entities, logger, stores },
+          ...{ auth, automaticRuns, catalog, entities, logger, stores },
           forget: (bucket, paths) => scans.forget(bucket, paths),
         });
         httpRouter.use(

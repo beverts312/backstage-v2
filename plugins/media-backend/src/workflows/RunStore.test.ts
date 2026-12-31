@@ -74,7 +74,8 @@ describe('RunStore', () => {
         [added.id, rows[1].id].sort(),
       );
 
-      // That of the scans, and then that of the results.
+      // That of pending runs, that of the scans, and then that of the results.
+      await knex.migrate.down({ directory });
       await knex.migrate.down({ directory });
       await knex.migrate.down({ directory });
       expect(await knex('media_runs').select('id')).toHaveLength(4);

@@ -26,6 +26,7 @@ import { temporalClientServiceRef } from '@beverts312/backstage-plugin-temporal-
 import request from 'supertest';
 import { parse } from 'yaml';
 import mediaPlugin from '../index';
+import { PendingRunStore } from './PendingRunStore';
 import { RunStore } from './RunStore';
 
 const LIBRARY = 'resource:default/library';
@@ -164,6 +165,7 @@ async function start(
       bucket('library'),
       bucket('raw'),
       bucket('open', { publicAccess: true }),
+      { ...bucket('mock', {}), kind: 'User' },
       beach,
       ...(options.more ?? []).map(name => ({
         ...beach,
@@ -1052,5 +1054,143 @@ describe('/runs', () => {
       'proxy',
       'thumbnail',
     ]);
+  });
+});
+
+describe('automatic workflows', () => {
+  const REF = 'mediaasset:default/dunes';
+  const automatic = { automatic: true };
+  const mine = { title: 'M', workflowType: 'mine', taskQueue: 'mine' };
+  const media = {
+    workflows: {
+      thumbnail: { ...automatic, allow: ['group:default/admins'] },
+      metadata: automatic,
+      mine: { ...mine, ...automatic, filter: { 'spec.type': 'audio' } },
+    },
+  };
+
+  async function startImport(options: Parameters<typeof start>[0] = {}) {
+    const backend = await start({ media, ...options });
+    const { catalog, scheduler, server, temporal, text, user } = backend;
+    const send = () =>
+      request(server)
+        .post('/api/media/imports')
+        .set('Authorization', user)
+        .send({
+          ...{ bucket: RAW, path: 'beach.mov' },
+          details: { title: 'Dunes', tags: [] },
+          sharing: { owner: 'user:default/mock' },
+        });
+    /** As when the catalog has read it. */
+    const show = async () => {
+      const entity = parse(await text('assets/dunes/asset.yaml'));
+      const original = catalog.getEntitiesByRefs.bind(catalog);
+      jest
+        .spyOn(catalog, 'getEntitiesByRefs')
+        .mockImplementation(async (req, opts) => ({
+          items: (await original(req, opts)).items.map((item, i) =>
+            req.entityRefs[i] === REF ? entity : item,
+          ),
+        }));
+    };
+    const tick = () => scheduler.triggerTask('media-start-automatic-runs');
+    const started = () => [...temporal.runs.values()].map(run => run.type);
+    return { ...backend, send, show, tick, started };
+  }
+  const BOTH = ['generateThumbnailWorkflow', 'extractMetadataWorkflow'];
+
+  afterEach(() => jest.useRealTimers());
+
+  it('start once the catalog has the asset, whoever allow has', async () => {
+    const { audit, get, send, show, started, temporal, tick } =
+      await startImport();
+    expect((await send()).status).toBe(201);
+    await tick();
+    expect(started()).toEqual([]);
+    await show();
+    await tick();
+    expect(started().sort()).toEqual([...BOTH].sort());
+    expect(temporal.last.options.args[0].asset).toBe(REF);
+    expect(audit.filter(({ id }) => id === 'asset-workflow-start')).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          ...{ asset: REF, workflow: 'thumbnail', automatic: true },
+          user: 'user:default/mock',
+        }),
+      ]),
+    );
+    // Also after they ended.
+    temporal.runs.clear();
+    await tick();
+    expect(started()).toEqual([]);
+    expect((await get('workflow-runs')).status).toBe(200);
+  });
+
+  it('wait while Temporal is down, without runs in the history', async () => {
+    const add = jest.spyOn(RunStore.prototype, 'add');
+    const { send, show, started, temporal, tick } = await startImport();
+    await send();
+    await show();
+    temporal.isDown = true;
+    await tick();
+    await tick();
+    expect(add).not.toHaveBeenCalled();
+    temporal.isDown = false;
+    await tick();
+    expect(started()).toHaveLength(2);
+    expect(add).toHaveBeenCalledTimes(2);
+    add.mockRestore();
+  });
+
+  it('do not start again after a crash right after the start', async () => {
+    const remove = jest
+      .spyOn(PendingRunStore.prototype, 'remove')
+      .mockRejectedValueOnce(new Error('crashed'));
+    const { send, show, started, temporal, tick } = await startImport();
+    await send();
+    await show();
+    await tick();
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(started()).toHaveLength(1);
+    const first = temporal.last;
+    // It was fast.
+    first.status = { name: 'COMPLETED' };
+    first.startTime = new Date();
+    first.closeTime = new Date();
+    await tick();
+    expect(started()).toHaveLength(2);
+    expect(temporal.runs.get(first.workflowId)).toBe(first);
+    remove.mockRestore();
+  });
+
+  it('are given up after a day', async () => {
+    const { send, show, started, tick } = await startImport();
+    await send();
+    const now = Date.now();
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(now + 25 * 3_600_000);
+    await tick();
+    clock.mockRestore();
+    await show();
+    await tick();
+    expect(started()).toEqual([]);
+  });
+
+  it('do not stop an import that they can not be saved for', async () => {
+    const add = jest
+      .spyOn(PendingRunStore.prototype, 'add')
+      .mockRejectedValue(new Error('full'));
+    const { send } = await startImport();
+    expect((await send()).status).toBe(201);
+    add.mockRestore();
+  });
+
+  it('are not there without Temporal, or if none is automatic', async () => {
+    const off = await startImport({ hasTemporal: false });
+    expect((await off.send()).status).toBe(201);
+    const none = await startImport({ media: {} });
+    expect((await none.send()).status).toBe(201);
+    await none.show();
+    await none.tick();
+    expect(none.started()).toEqual([]);
   });
 });

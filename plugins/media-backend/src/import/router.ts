@@ -86,14 +86,17 @@ export function createImportRouter(options: {
         );
       }
       await checkAdmins(catalog, parsed.data.sharing!, credentials);
-      const result = await importer.import({
-        bucket,
-        path,
-        details: parsed.data.details!,
-        relatedTo: parsed.data.relatedTo,
-        sharing: parsed.data.sharing!,
-        capturedAt: parsed.data.capturedAt,
-      });
+      const result = await importer.import(
+        {
+          bucket,
+          path,
+          details: parsed.data.details!,
+          relatedTo: parsed.data.relatedTo,
+          sharing: parsed.data.sharing!,
+          capturedAt: parsed.data.capturedAt,
+        },
+        credentials.principal.userEntityRef,
+      );
       await event.success({ meta: { asset: result.entityRef } });
       res.status(201).json(result);
     } catch (error) {
