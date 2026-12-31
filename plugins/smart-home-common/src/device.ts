@@ -62,6 +62,8 @@ export interface DeviceDiagnostics {
   batteryPercent?: number;
   /** Whether someone opened or moved it. */
   isTampered?: boolean;
+  /** What a sensor is mounted on. */
+  mountedOn?: 'door' | 'window' | 'garage-door';
 }
 
 /**

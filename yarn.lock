@@ -6955,6 +6955,21 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-smart-home-backend-module-protect@workspace:^, @beverts312/backstage-plugin-smart-home-backend-module-protect@workspace:plugins/smart-home-backend-module-protect":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-smart-home-backend-module-protect@workspace:plugins/smart-home-backend-module-protect"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config": "npm:^1.3.11"
+    "@backstage/errors": "npm:^1.4.0"
+    "@beverts312/backstage-plugin-protect-node": "workspace:^"
+    "@beverts312/backstage-plugin-smart-home-common": "workspace:^"
+    "@beverts312/backstage-plugin-smart-home-node": "workspace:^"
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-smart-home-backend-module-ring@workspace:^, @beverts312/backstage-plugin-smart-home-backend-module-ring@workspace:plugins/smart-home-backend-module-ring":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-smart-home-backend-module-ring@workspace:plugins/smart-home-backend-module-ring"
@@ -8790,8 +8805,8 @@ __metadata:
     "@beverts312/backstage-plugin-security-backend": "workspace:^"
     "@beverts312/backstage-plugin-security-common": "workspace:^"
     "@beverts312/backstage-plugin-smart-home-backend": "workspace:^"
+    "@beverts312/backstage-plugin-smart-home-backend-module-protect": "workspace:^"
     "@beverts312/backstage-plugin-smart-home-common": "workspace:^"
-    "@beverts312/backstage-plugin-smart-home-node": "workspace:^"
     "@beverts312/backstage-plugin-storage-common": "workspace:^"
     "@beverts312/backstage-plugin-temporal-common": "workspace:^"
     "@beverts312/backstage-plugin-ubiquiti-common": "workspace:^"
@@ -18384,6 +18399,7 @@ __metadata:
     "@beverts312/backstage-plugin-smart-home-backend-module-hue": "workspace:^"
     "@beverts312/backstage-plugin-smart-home-backend-module-kasa": "workspace:^"
     "@beverts312/backstage-plugin-smart-home-backend-module-nest": "workspace:^"
+    "@beverts312/backstage-plugin-smart-home-backend-module-protect": "workspace:^"
     "@beverts312/backstage-plugin-smart-home-backend-module-ring": "workspace:^"
     "@beverts312/backstage-plugin-storage-backend": "workspace:^"
     "@beverts312/backstage-plugin-temporal-backend": "workspace:^"
@@ -21156,6 +21172,7 @@ __metadata:
     "@beverts312/backstage-plugin-smart-home-backend-module-hue": "workspace:^"
     "@beverts312/backstage-plugin-smart-home-backend-module-kasa": "workspace:^"
     "@beverts312/backstage-plugin-smart-home-backend-module-nest": "workspace:^"
+    "@beverts312/backstage-plugin-smart-home-backend-module-protect": "workspace:^"
     "@beverts312/backstage-plugin-smart-home-backend-module-ring": "workspace:^"
     "@beverts312/backstage-plugin-smart-home-common": "workspace:^"
     "@beverts312/backstage-plugin-smart-home-node": "workspace:^"

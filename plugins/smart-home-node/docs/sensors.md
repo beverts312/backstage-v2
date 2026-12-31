@@ -100,16 +100,21 @@ console on the local network, with an API key.
 - `GET /v1/sensors` has everything in one request: `stats.temperature`,
   `stats.humidity` and `stats.light`, whose `value` may be `null`,
   `isMotionDetected` and `motionDetectedAt`. `featureFlags` says what a sensor can
-  measure, for `spec.measures`.
+  measure, for `spec.measures`. A value can be `null` for a sensor that has it.
 - `/v1/subscribe/devices` pushes changes of devices, and `/v1/subscribe/events`
-  motion.
+  motion. A change only has what is different, and can be of several devices at once.
 - `isOpened` and `openStatusChangedAt` are for `contact`, if `mountType` is `door`,
   `window` or `garage`. `isOpened` may be `null`.
 - A leak has `leakDetectedAt` and `externalLeakDetectedAt`, and a `sensorWaterLeak` event
   with a start and an end, but no field that says whether there is one now. When the
   times are cleared isn't documented.
 - A floodlight has its motion in `GET /v1/lights`. A camera's is only in events, so
-  the provider has to remember it.
+  the provider has to remember it. While the events are disconnected, leave it out.
+  The end of an event can be missed, so end the motion after a while.
+- [Its module](../../smart-home-backend-module-protect/README.md) needs no polling, as the
+  connection to the console says that the readings are still right. The poll only confirms them.
+- Only a camera was tried on a real console. What was, is in
+  [protect-node](../../protect-node/docs/official-api.md).
 
 ### Ring
 

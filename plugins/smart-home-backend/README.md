@@ -21,14 +21,14 @@ backend.add(import('@beverts312/backstage-plugin-smart-home-backend'));
 
 ## Vendors
 
-| Vendor        | Modules                                                                                                                                                    | Connect it                                                     |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Govee         | [smart-home-backend-module-govee](../smart-home-backend-module-govee/README.md), [catalog-backend-module-govee](../catalog-backend-module-govee/README.md) | [govee-node](../govee-node/README.md#connecting-an-account)    |
-| Philips Hue   | [smart-home-backend-module-hue](../smart-home-backend-module-hue/README.md), [catalog-backend-module-hue](../catalog-backend-module-hue/README.md)         | [hue-node](../hue-node/README.md#connecting-a-bridge)          |
-| Nest          | [smart-home-backend-module-nest](../smart-home-backend-module-nest/README.md), [catalog-backend-module-nest](../catalog-backend-module-nest/README.md)     | [nest-node](../nest-node/README.md#connecting-an-account)      |
-| TP-Link Kasa  | [smart-home-backend-module-kasa](../smart-home-backend-module-kasa/README.md); the entities are your own                                                   | [kasa-node](../kasa-node/README.md#connecting-your-devices)    |
-| Ring          | [smart-home-backend-module-ring](../smart-home-backend-module-ring/README.md), [catalog-backend-module-ring](../catalog-backend-module-ring/README.md)     | [ring-backend](../ring-backend/README.md)                      |
-| UniFi Protect | [catalog-backend-module-protect](../catalog-backend-module-protect/README.md); only its entities so far                                                    | [protect-node](../protect-node/README.md#connecting-a-console) |
+| Vendor        | Modules                                                                                                                                                            | Connect it                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| Govee         | [smart-home-backend-module-govee](../smart-home-backend-module-govee/README.md), [catalog-backend-module-govee](../catalog-backend-module-govee/README.md)         | [govee-node](../govee-node/README.md#connecting-an-account)    |
+| Philips Hue   | [smart-home-backend-module-hue](../smart-home-backend-module-hue/README.md), [catalog-backend-module-hue](../catalog-backend-module-hue/README.md)                 | [hue-node](../hue-node/README.md#connecting-a-bridge)          |
+| Nest          | [smart-home-backend-module-nest](../smart-home-backend-module-nest/README.md), [catalog-backend-module-nest](../catalog-backend-module-nest/README.md)             | [nest-node](../nest-node/README.md#connecting-an-account)      |
+| TP-Link Kasa  | [smart-home-backend-module-kasa](../smart-home-backend-module-kasa/README.md); the entities are your own                                                           | [kasa-node](../kasa-node/README.md#connecting-your-devices)    |
+| Ring          | [smart-home-backend-module-ring](../smart-home-backend-module-ring/README.md), [catalog-backend-module-ring](../catalog-backend-module-ring/README.md)             | [ring-backend](../ring-backend/README.md)                      |
+| UniFi Protect | [smart-home-backend-module-protect](../smart-home-backend-module-protect/README.md), [catalog-backend-module-protect](../catalog-backend-module-protect/README.md) | [protect-node](../protect-node/README.md#connecting-a-console) |
 
 To write one, see
 [smart-home-node](../smart-home-node/README.md).
@@ -152,6 +152,8 @@ Each has the entity, the user and whether it worked, also if it was refused.
 
 - **State is only asked for when someone looks**, so a provider without sensors gets no requests for it
   while no page is open.
+- **For something that is only a sensor**, that is just for its battery and other diagnostics, and not for
+  floor plans, which only ask for `sensor`.
 - **What sensors measure is followed all the time**, at an interval that the provider chooses. The latest
   readings are in memory, and nothing older. How many pages are open makes no difference.
 - **A provider that fails or is slow doesn't affect the others.** It has 10 seconds to answer, or 30 for

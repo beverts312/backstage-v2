@@ -68,6 +68,8 @@ interface FoundDevice {
   device: DeviceDescription;
   /** Whether it can do more, which the caller didn't ask for. */
   isPart?: boolean;
+  /** Whether the caller asked for some capabilities, and so for no more than these. */
+  isNarrowed?: boolean;
 }
 type Lookup =
   | FoundDevice
@@ -132,6 +134,24 @@ function needsState(
   );
 }
 
+/**
+ * Whether the provider is asked for no more than the diagnostics, such as the battery of
+ * something that is only a sensor. Not if only its readings were asked for, as floor plans do.
+ */
+function needsDiagnostics(
+  found: FoundDevice,
+  readable: Set<DeviceCapability>,
+): boolean {
+  const { sensor, ...others } = found.device.capabilities;
+  return (
+    !found.isNarrowed &&
+    found.provider.hasReadings &&
+    readable.has('sensor') &&
+    sensor !== undefined &&
+    !Object.values(others).some(Boolean)
+  );
+}
+
 /** Only the entries of an object with these keys. */
 const pick = <T extends object>(object: T, keys: readonly string[]) =>
   Object.fromEntries(
@@ -157,6 +177,7 @@ function narrow(found: Lookup, wanted: DeviceCapability[]): Lookup | undefined {
         ...found,
         device: { ...device, capabilities },
         isPart: count < capabilitiesOf(found).length,
+        isNarrowed: true,
       }
     : undefined;
 }
@@ -572,7 +593,7 @@ export class DeviceController {
   > {
     const wanted = new Map<ProviderConnection, Set<string>>();
     for (const each of found) {
-      if (needsState(each, readable)) {
+      if (needsState(each, readable) || needsDiagnostics(each, readable)) {
         const ids = wanted.get(each.provider) ?? new Set();
         wanted.set(each.provider, ids.add(each.device.deviceId));
       }
@@ -626,7 +647,8 @@ export class DeviceController {
         `${provider.title} gave no state of '${entityRef}'`,
       );
     }
-    if (!given && !known) {
+    // Diagnostics alone don't say how it is.
+    if (!known && !(isAsked && given)) {
       return { ...about, ...failed };
     }
 
@@ -639,7 +661,7 @@ export class DeviceController {
       ...about,
       state: {
         // By its readings, if it is only a sensor to the caller.
-        reachable: given?.reachable ?? (!isAsked && known!.reachable),
+        reachable: isAsked ? given?.reachable ?? false : known!.reachable,
         ...parts,
         ...(parts.switch && {
           switch: withProtection(parts.switch, spec.protected),

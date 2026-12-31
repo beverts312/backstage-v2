@@ -529,11 +529,9 @@ curl -H 'X-API-KEY: fake-api-key' \
 
 It also runs UniFi Protect, with the devices described in
 [protect-node](../../plugins/protect-node/README.md#without-a-console). Their readings
-and motion change every five seconds. They are in the
-catalog, such as `/catalog/default/device/protect-camera-0000000000000000000000c1`, and in rooms
-of the example house, but **Backstage doesn't show their state yet**
-([#372](https://github.com/beverts312/backstage-v2/issues/372)). This opens the back
-door. The other names are in `FAKE_PROTECT`:
+and motion change every five seconds. They are on
+the smart home page, in the catalog, such as `/catalog/default/device/protect-camera-0000000000000000000000c1`, and in rooms
+of the example house. This opens the back door. The other names are in `FAKE_PROTECT`:
 
 ```sh
 curl -X PATCH -H 'Content-Type: application/json' -d '{"open":true}' \

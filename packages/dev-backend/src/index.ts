@@ -156,6 +156,9 @@ backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-ubiquiti'),
 );
 backend.add(
+  import('@beverts312/backstage-plugin-smart-home-backend-module-protect'),
+);
+backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-protect'),
 );
 backend.add(unifiFixturesPlugin);

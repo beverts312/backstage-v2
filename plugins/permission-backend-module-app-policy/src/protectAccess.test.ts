@@ -1,7 +1,4 @@
-import {
-  createBackendModule,
-  createServiceFactory,
-} from '@backstage/backend-plugin-api';
+import { createServiceFactory } from '@backstage/backend-plugin-api';
 import { permissionsServiceFactory } from '@backstage/backend-defaults/permissions';
 import {
   mockCredentials,
@@ -15,16 +12,11 @@ import catalogMediaModule from '@beverts312/backstage-plugin-catalog-backend-mod
 import catalogProtectModule from '@beverts312/backstage-plugin-catalog-backend-module-protect';
 import catalogSmartHomeModule from '@beverts312/backstage-plugin-catalog-backend-module-smart-home';
 import {
-  describeProtectDevice,
-  PROTECT_PROVIDER_ID,
-  protectServiceRef,
-} from '@beverts312/backstage-plugin-protect-node';
-import {
   FAKE_PROTECT,
   FakeProtectConsole,
 } from '@beverts312/backstage-plugin-protect-node/testUtils';
 import smartHomeBackend from '@beverts312/backstage-plugin-smart-home-backend';
-import { smartHomeExtensionPoint } from '@beverts312/backstage-plugin-smart-home-node';
+import smartHomeProtectModule from '@beverts312/backstage-plugin-smart-home-backend-module-protect';
 import request from 'supertest';
 import { httpAuth } from './__testUtils__/httpAuth';
 import appPolicy from './index';
@@ -40,51 +32,6 @@ const REFS = {
 };
 type Name = keyof typeof REFS;
 const NAMES = Object.keys(REFS) as Name[];
-
-/** Stands in for smart-home-backend-module-protect, with all that it could tell. */
-const protectProvider = createBackendModule({
-  pluginId: 'smart-home',
-  moduleId: 'protect',
-  register(reg) {
-    reg.registerInit({
-      deps: { smartHome: smartHomeExtensionPoint, protect: protectServiceRef },
-      async init({ smartHome, protect }) {
-        const list = () => protect.listDevices('home');
-        smartHome.addProvider({
-          id: PROTECT_PROVIDER_ID,
-          title: 'UniFi Protect',
-          getStatus: () => 'ok',
-          listDevices: async () => (await list()).map(describeProtectDevice),
-          getStates: async () =>
-            new Map(
-              (await list()).map(({ console, deviceId, measures, state }) => [
-                `${console}/${deviceId}`,
-                {
-                  reachable: state.connected,
-                  ...(measures.includes('motion') && {
-                    sensor: {
-                      motion: {
-                        detected: true,
-                        observedAt: new Date().toISOString(),
-                      },
-                    },
-                  }),
-                  diagnostics: { firmware: '1' },
-                },
-              ]),
-            ),
-          camera: {
-            getSnapshot: id =>
-              protect.getSnapshot({
-                console: 'home',
-                deviceId: id.split('/')[1],
-              }),
-          },
-        });
-      },
-    });
-  },
-});
 
 /** The real policy, catalog and smart home backend, with a fake console. */
 async function start(config: { smartHome: object; protect?: object }) {
@@ -134,7 +81,7 @@ async function start(config: { smartHome: object; protect?: object }) {
       catalogProtectModule,
       catalogSmartHomeModule,
       smartHomeBackend,
-      protectProvider,
+      smartHomeProtectModule,
     ],
   });
   const by = (name?: string) =>

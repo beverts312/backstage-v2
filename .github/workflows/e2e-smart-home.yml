@@ -18,6 +18,7 @@ on:
       - 'plugins/hue-node/**'
       - 'plugins/protect-node/**'
       - 'plugins/catalog-backend-module-protect/**'
+      - 'plugins/smart-home-backend-module-protect/**'
       - 'plugins/ring-backend/**'
       - 'plugins/ring-common/**'
       - 'plugins/ring-node/**'

@@ -14,4 +14,10 @@ export interface DeviceDiagnostics {
   hardware?: string;
   batteryPercent?: number;
   isTampered?: boolean;
+  mountedOn?: DeviceDiagnosticsMountedOnEnum;
 }
+
+/**
+ * @public
+ */
+export type DeviceDiagnosticsMountedOnEnum = 'door' | 'window' | 'garage-door';

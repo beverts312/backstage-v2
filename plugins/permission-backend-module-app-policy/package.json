@@ -74,7 +74,7 @@
     "@beverts312/backstage-plugin-places-common": "workspace:^",
     "@beverts312/backstage-plugin-protect-node": "workspace:^",
     "@beverts312/backstage-plugin-smart-home-backend": "workspace:^",
-    "@beverts312/backstage-plugin-smart-home-node": "workspace:^",
+    "@beverts312/backstage-plugin-smart-home-backend-module-protect": "workspace:^",
     "@types/supertest": "^7.0.0",
     "supertest": "^7.0.0"
   },

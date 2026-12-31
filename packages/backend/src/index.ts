@@ -189,6 +189,9 @@ backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-hue'));
 
 // UniFi Protect sensors, cameras and floodlights, likewise; see plugins/protect-node
 backend.add(
+  import('@beverts312/backstage-plugin-smart-home-backend-module-protect'),
+);
+backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-protect'),
 );
 

@@ -270,6 +270,54 @@ describe('smartHomePlugin', () => {
       expect(item.state).toEqual(bridge.state);
     });
 
+    it('has the diagnostics of a sensor whose readings are followed', async () => {
+      const readings = new Map([['probe', warm]]);
+      const acme = createFakeProvider(
+        'acme',
+        {
+          probe: {
+            device: {
+              type: 'sensor',
+              capabilities: { sensor: { measures: ['temperature'] } },
+            },
+            state: { reachable: false, diagnostics: { batteryPercent: 9 } },
+          },
+        },
+        { readings: { getKnownReadings: async () => readings } },
+      );
+      const { app, getAll } = await startSmartHome({
+        entities: acme.entities,
+        providers: [acme.provider],
+      });
+      const [item] = await getAll('sensors', ['acme-probe']);
+      expect(item.state).toEqual({
+        // By its readings, as without diagnostics.
+        reachable: true,
+        sensor: { temperature: warm.readings.temperature },
+        diagnostics: { batteryPercent: 9 },
+      });
+
+      // Its readings are there without.
+      acme.getStates.mockRejectedValue(new Error('down'));
+      const [without] = await getAll('sensors', ['acme-probe']);
+      expect(without.problem).toBeUndefined();
+      expect(without.state.sensor).toEqual(item.state.sensor);
+
+      acme.getStates.mockClear();
+      await getAll('guest', ['acme-probe']);
+      // As floor plans do, often and for many.
+      const { body } = await app
+        .post('/api/smart-home/devices/by-refs')
+        .set('Authorization', as('sensors'))
+        .send({
+          entityRefs: ['device:default/acme-probe'],
+          capabilities: ['sensor'],
+        })
+        .expect(200);
+      expect(body.items[0].state).toEqual(without.state);
+      expect(acme.getStates).not.toHaveBeenCalled();
+    });
+
     it('takes what a device can do from the provider, not its entity', async () => {
       const ring = createFakeProvider('ring', { doorbell });
       const [entity] = ring.entities;
@@ -675,7 +723,7 @@ describe('smartHomePlugin', () => {
       },
     };
 
-    it('gives readings without asking the vendor for them', async () => {
+    it('gives readings without asking the vendor for them, but for diagnostics', async () => {
       const nest = createFakeProvider(
         'nest',
         { thermostat },
@@ -719,7 +767,8 @@ describe('smartHomePlugin', () => {
         // It has one that not everyone may see, and all of these are public.
         lamp.state,
       ]);
-      expect(acme.getStates.mock.calls).toEqual([[['lamp']]]);
+      // For its battery and such, which are no readings.
+      expect(acme.getStates.mock.calls).toEqual([[['meter', 'lamp']]]);
       const [forGuest] = await getAll('guest', ['nest-thermostat']);
       expect(forGuest.state).toEqual(thermostat.state);
     });

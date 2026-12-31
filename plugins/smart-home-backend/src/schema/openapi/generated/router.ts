@@ -605,6 +605,10 @@ export const spec = {
           isTampered: {
             type: 'boolean',
           },
+          mountedOn: {
+            type: 'string',
+            enum: ['door', 'window', 'garage-door'],
+          },
         },
       },
       DeviceState: {

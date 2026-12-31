@@ -11,7 +11,8 @@ backend.add(
 );
 ```
 
-It needs a console; see [protect-node](../protect-node/README.md#connecting-a-console). Without
+Their state is from
+[smart-home-backend-module-protect](../smart-home-backend-module-protect/README.md). It needs a console; see [protect-node](../protect-node/README.md#connecting-a-console). Without
 `protect.consoles` in the config, it does nothing. The catalog needs
 [catalog-backend-module-smart-home](../catalog-backend-module-smart-home/README.md) to accept the entities.
 
