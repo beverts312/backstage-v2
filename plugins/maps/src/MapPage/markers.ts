@@ -10,7 +10,7 @@ export interface MarkerGroup {
   locations: Location[];
 }
 
-const WIDER = { city: 'city', region: 'state or region', country: 'country' };
+const AREAS = { city: 'city', region: 'state or region', country: 'country' };
 
 /** What a position means, as nothing may seem more exact than it is. */
 export function getLabel({ address, type }: Location, precision: Precision) {
@@ -18,8 +18,8 @@ export function getLabel({ address, type }: Location, precision: Precision) {
     return address;
   }
   if (type === 'building') {
-    // The text has a street that wasn't found, so "In" would be wrong.
-    return `${address} (only the ${WIDER[precision]} was found)`;
+    // The text can have a street that wasn't found, so "In" could be wrong.
+    return `${address} (found: ${AREAS[precision]})`;
   }
   return precision === 'city' ? `In ${address}` : `Somewhere in ${address}`;
 }

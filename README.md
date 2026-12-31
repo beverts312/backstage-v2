@@ -219,7 +219,7 @@ of those that depend on them. Run the same tests locally with
 `yarn test --since origin/main`. On `main`, and when a pull request changes the
 root `package.json`, the Yarn setup or `ci.yml`, CI runs all unit tests.
 
-CI runs the e2e tests of the cloud-resources, contacts, media, places, security, smart-home, temporal and ubiquiti plugins only on pull requests, and only when
+CI runs the e2e tests of the cloud-resources, contacts, maps, media, places, security, smart-home, temporal and ubiquiti plugins only on pull requests, and only when
 files of that plugin, the workspace packages it needs or its fixtures change.
 These are the `paths` in `.github/workflows/e2e-<plugin>.yml`: add to them when
 a plugin gets another workspace dependency. Changes to shared files, such as

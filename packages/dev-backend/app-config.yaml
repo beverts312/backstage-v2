@@ -235,6 +235,14 @@ hue:
 kasa:
   pollInterval: { seconds: 2 }
 
+# A fake of Google's geocoder, served by packages/dev-backend itself (src/seed/geocodingFixtures.ts).
+maps:
+  contacts:
+    enabled: true
+  geocoding:
+    apiKey: fake-api-key
+    apiUrl: http://localhost:7007/fixtures/geocoding
+
 storage:
   # The file system studio-nas-media. Its folder is set in src/index.ts.
   mounts:

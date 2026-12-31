@@ -1,0 +1,40 @@
+name: E2E Maps
+
+on:
+  pull_request:
+    # The plugin, the workspace packages it needs and its fixtures. Keep this
+    # up to date when it gets another workspace dependency.
+    paths:
+      - 'plugins/maps/**'
+      - 'plugins/maps-*/**'
+      - 'plugins/places-common/**'
+      - 'plugins/catalog-backend-module-places/**'
+      - 'plugins/contacts-common/**'
+      - 'plugins/catalog-backend-module-contacts/**'
+      # Its pages are opened from the map.
+      - 'plugins/places/**'
+      - 'plugins/contacts/**'
+      # Who may see contacts is decided here.
+      - 'plugins/permission-backend-module-app-policy/**'
+      - 'packages/dev-backend/app-config.yaml'
+      - 'packages/dev-backend/examples/contacts.yaml'
+      - 'packages/dev-backend/examples/org.yaml'
+      - 'packages/dev-backend/examples/places.yaml'
+      - 'packages/dev-backend/src/seed/geocodingFixtures.ts'
+      - 'packages/dev-backend/src/seed/githubFixtures.ts'
+      - '.github/workflows/e2e-maps.yml'
+      - '.github/workflows/e2e.yml'
+      - '!**/*.md'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    uses: ./.github/workflows/e2e.yml
+    with:
+      plugin: maps

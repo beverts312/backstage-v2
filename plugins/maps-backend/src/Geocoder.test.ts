@@ -125,3 +125,10 @@ describe('Geocoder', () => {
     });
   });
 });
+
+it('only sends the key without encryption to this machine', () => {
+  expect(() => new Geocoder('key', 'http://maps.example/geocode')).toThrow(
+    'must start with https://',
+  );
+  expect(() => new Geocoder('key', 'http://localhost:7007/x')).not.toThrow();
+});

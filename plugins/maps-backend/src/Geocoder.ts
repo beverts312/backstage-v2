@@ -1,7 +1,7 @@
 import { Position } from '@beverts312/backstage-plugin-maps-common';
 import { getPrecision } from './getPrecision';
 
-const URL_BASE = 'https://geocode.googleapis.com/v4/geocode/address';
+const API_URL = 'https://geocode.googleapis.com/v4/geocode/address';
 const TIMEOUT_MS = 10_000;
 
 /** Looking up an address failed. The message never has the address, as it is logged. */
@@ -24,7 +24,20 @@ function getCodes(body: any): string {
 
 /** Finds addresses with Google's Geocoding API. */
 export class Geocoder {
-  constructor(private readonly apiKey: string) {}
+  /** @param apiUrl - Of a fake API. The default is Google's. */
+  constructor(
+    private readonly apiKey: string,
+    private readonly apiUrl: string = API_URL,
+  ) {
+    const { protocol, hostname } = new URL(apiUrl);
+    if (
+      protocol !== 'https:' &&
+      !['localhost', '127.0.0.1', '[::1]'].includes(hostname)
+    ) {
+      // The key and the addresses could be read on the way.
+      throw new Error('maps.geocoding.apiUrl must start with https://');
+    }
+  }
 
   /**
    * @returns `undefined` if Google doesn't find it.
@@ -35,7 +48,7 @@ export class Geocoder {
     let body: any;
     try {
       response = await fetch(
-        `${URL_BASE}?${new URLSearchParams({ addressQuery: address })}`,
+        `${this.apiUrl}?${new URLSearchParams({ addressQuery: address })}`,
         {
           headers: {
             'X-Goog-Api-Key': this.apiKey,

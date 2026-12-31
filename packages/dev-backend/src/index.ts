@@ -16,6 +16,7 @@ import {
   s3FixturesServiceFactory,
 } from './seed/bucketFixtures';
 import { calendarSeedModule } from './seed/seedCalendar';
+import { geocodingFixturesPlugin } from './seed/geocodingFixtures';
 import { githubFixturesPlugin } from './seed/githubFixtures';
 import { goveeFixturesPlugin } from './seed/goveeFixtures';
 import { hueFixturesPlugin } from './seed/hueFixtures';
@@ -63,6 +64,7 @@ backend.add(
 );
 backend.add(import('@beverts312/backstage-plugin-contacts-backend'));
 backend.add(import('@beverts312/backstage-plugin-maps-backend'));
+backend.add(geocodingFixturesPlugin);
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-media'),
 );

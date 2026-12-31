@@ -10,7 +10,7 @@ yarn start   # in this directory; listens on http://localhost:7007
 ```
 
 Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`,
-`plugins/media`, `plugins/rss`, `plugins/security`, `plugins/smart-home`, `plugins/storage`, `plugins/temporal`, `plugins/ubiquiti` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
+`plugins/maps`, `plugins/media`, `plugins/rss`, `plugins/security`, `plugins/smart-home`, `plugins/storage`, `plugins/temporal`, `plugins/ubiquiti` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
 `plugins/places` has a dev app too, without users to pick.
 
 ## Users
@@ -314,6 +314,16 @@ This lists its devices, as Google would:
 curl -H 'Authorization: Bearer fake-access-token' \
   http://localhost:7007/fixtures/nest/v1/enterprises/fake-project/devices
 ```
+
+## Fake geocoder
+
+A fake of Google's Geocoding API runs at `/fixtures/geocoding`, for the
+[maps plugin](../../plugins/maps/README.md). It only finds the addresses of the example places and
+contacts (`src/seed/geocodingFixtures.ts`), which are at every precision, and not that of the
+workshop. To see them, run `yarn start` in `plugins/maps` and open `/map`. `bob` only sees the
+buildings there.
+
+If you change an address in the examples, change it there too, which a test checks.
 
 ## Fake Ring
 

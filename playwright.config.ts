@@ -217,6 +217,27 @@ const CONTACTS_SERVERS = [
   },
 ];
 
+/** The maps plugin's, likewise, with a fake geocoder. */
+const MAPS_PROJECT = '@beverts312/backstage-plugin-maps';
+const MAPS_E2E_CONFIG = '../../plugins/maps/e2e-tests/app-config.yaml';
+const MAPS_APP_URL = 'http://localhost:3019';
+
+/** Needs no credentials or other servers, so CI starts it too. */
+const MAPS_SERVERS = [
+  {
+    command: `yarn workspace dev-backend start --config ${MAPS_E2E_CONFIG}`,
+    port: 7026,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+  {
+    command: `yarn workspace ${MAPS_PROJECT} start --config e2e-tests/app-config.yaml`,
+    url: MAPS_APP_URL,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+];
+
 /** The temporal plugin's, likewise, with its own Temporal server and worker. */
 const TEMPORAL_PROJECT = '@beverts312/backstage-plugin-temporal';
 const TEMPORAL_E2E_CONFIG = '../../plugins/temporal/e2e-tests/app-config.yaml';
@@ -247,7 +268,7 @@ const TEMPORAL_SERVERS = [
 ];
 
 /**
- * `E2E_ONLY=cloud-resources`, `contacts`, `media`, `places`, `ring`, `security`,
+ * `E2E_ONLY=cloud-resources`, `contacts`, `maps`, `media`, `places`, `ring`, `security`,
  * `smart-home`, `temporal` or `ubiquiti` starts only what that plugin's tests need, e.g. in CI. Run them
  * with `--project` and the plugin's package name.
  */
@@ -257,6 +278,8 @@ function webServers<T>(all: T[]) {
       return CLOUD_RESOURCES_SERVERS;
     case 'contacts':
       return CONTACTS_SERVERS;
+    case 'maps':
+      return MAPS_SERVERS;
     case 'media':
       return MEDIA_SERVERS;
     case 'places':
@@ -284,6 +307,7 @@ const DEV_APP_URLS: Record<string, string> = {
   [CLOUD_RESOURCES_PROJECT]:
     process.env.PLAYWRIGHT_CLOUD_RESOURCES_URL ?? CLOUD_RESOURCES_APP_URL,
   [CONTACTS_PROJECT]: process.env.PLAYWRIGHT_CONTACTS_URL ?? CONTACTS_APP_URL,
+  [MAPS_PROJECT]: process.env.PLAYWRIGHT_MAPS_URL ?? MAPS_APP_URL,
   [PAGES_PROJECT]: process.env.PLAYWRIGHT_PAGES_URL ?? PAGES_APP_URL,
   [MEDIA_PROJECT]: process.env.PLAYWRIGHT_MEDIA_URL ?? MEDIA_APP_URL,
   [PLACES_PROJECT]: process.env.PLAYWRIGHT_PLACES_URL ?? PLACES_APP_URL,
@@ -369,6 +393,7 @@ export default defineConfig({
     },
     ...CLOUD_RESOURCES_SERVERS,
     ...CONTACTS_SERVERS,
+    ...MAPS_SERVERS,
     ...MEDIA_SERVERS,
     ...PLACES_SERVERS,
     ...RING_SERVERS,

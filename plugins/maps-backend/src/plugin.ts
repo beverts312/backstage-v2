@@ -40,7 +40,12 @@ export const mapsPlugin = createBackendPlugin({
         });
         const apiKey = config.getOptionalString('maps.geocoding.apiKey');
         const finder = new PositionFinder({
-          geocoder: apiKey ? new Geocoder(apiKey) : undefined,
+          geocoder: apiKey
+            ? new Geocoder(
+                apiKey,
+                config.getOptionalString('maps.geocoding.apiUrl'),
+              )
+            : undefined,
           logger,
           store,
         });

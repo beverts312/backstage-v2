@@ -23,6 +23,44 @@ yarn --cwd packages/app add @beverts312/backstage-plugin-maps
 Apps with `app.packages: all` find it by themselves. Others add it to the `features`
 of `createApp`.
 
+## A first map
+
+This puts a building on a map on its own page, and needs no backend plugin:
+
+1. Install the plugin as above, and the [places plugin](../places/README.md) if you don't have it.
+2. [Make a key](#keys) for the Maps Embed API, and add it with the
+   [content security policy](#content-security-policy):
+
+   ```yaml
+   # app-config.yaml
+   maps:
+     embed:
+       apiKey: ${MAPS_EMBED_API_KEY}
+   backend:
+     csp:
+       frame-src: ["'self'", 'https://www.google.com']
+   ```
+
+3. Give a building in your catalog an address:
+
+   ```yaml
+   apiVersion: places.beverts312.io/v1alpha1
+   kind: Place
+   metadata:
+     name: example-house
+   spec:
+     type: building
+     owner: group:default/home
+     address:
+       city: Springfield
+       region: IL
+       country: US
+   ```
+
+4. Restart Backstage and open the building. Its page has a card called **Map**.
+
+For all of them on one map, go on with [the page](#the-page).
+
 ## Configuration
 
 Everything is optional. Without a key, its maps don't show and nothing is sent to Google.
@@ -156,9 +194,26 @@ app:
 
 ## Writing a location
 
-Google picks a zoom that fits what it finds: a whole country, state or city, or the block around
-a street address. If the text is vague, it can find a business or landmark instead, and show that
-as if it were exact. So write enough to find only one place:
+A contact's `spec.details.location` can be as exact as you know, or as you want to share:
+
+| You know    | Write                                   | On `/map`                     |
+| ----------- | --------------------------------------- | ----------------------------- |
+| The address | `1 Example Street, Springfield, IL, US` | A pin                         |
+| The city    | `Denver, CO, US`                        | A marker, "In Denver…"        |
+| The state   | `Colorado, US`                          | A marker, "Somewhere in…"     |
+| The country | `France`                                | A larger one, "Somewhere in…" |
+
+For a building, fill in the fields of `spec.address` that you know, and leave out the others.
+
+On an entity page, Google picks a zoom that fits what it finds: a whole country, state or city, or
+the block around a street address.
+
+### Fixing a wrong match
+
+If the text is vague, Google can find another place with that name, or a business or landmark, and
+show that as if it were exact. The list on `/map` says how exactly each was found, so look for a
+city that was found as an address, or the other way around. Then write enough to find only one
+place:
 
 | Instead of    | Write                               | As Google may find         |
 | ------------- | ----------------------------------- | -------------------------- |
@@ -168,8 +223,23 @@ as if it were exact. So write enough to find only one place:
 
 `US` is fine after a city or state, as in `Denver, CO, US`.
 
+The map has the new text as soon as the catalog does, as a changed address is looked up again.
+What is **Not found** was sent to Google, which has nothing for it. If nothing at all is found, look
+in the log of the backend, which says whether Google refused the key.
+
 ## Development
 
-Run `yarn start` in `packages/dev-backend`, and then here. It has made-up buildings and contacts.
-For real maps, put a key that allows `http://localhost:3000` in `app-config.local.yaml` in the root
-folder, which git ignores, and run `yarn start --config ../../app-config.local.yaml` here.
+Run `yarn start` in `packages/dev-backend`, and then here. It has made-up buildings and contacts at
+every precision, and a [fake geocoder](../../packages/dev-backend/README.md#fake-geocoder), so it
+needs no key and sends nothing to Google. `/map` then only has its list.
+
+For real maps, put keys that allow `http://localhost:3000` and `http://localhost:7007` in
+`app-config.local.yaml` in the root folder, which git ignores, and add
+`--config ../../app-config.local.yaml` to both commands.
+
+The e2e tests have a stand-in for Google's script (`e2e-tests/fakeGoogleMaps.js`). If you use more
+of Google's API in the frame, add it there. Run them from the root folder with:
+
+```sh
+E2E_ONLY=maps CI=1 yarn test:e2e --project=@beverts312/backstage-plugin-maps
+```

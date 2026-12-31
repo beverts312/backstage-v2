@@ -21,6 +21,13 @@ export interface Config {
        * @visibility secret
        */
       apiKey: string;
+
+      /**
+       * Where Google's Geocoding API is, for a fake one. An `http://` URL is allowed only
+       * for this machine.
+       * @visibility backend
+       */
+      apiUrl?: string;
     };
   };
 }

@@ -41,7 +41,7 @@ describe('groupByPosition', () => {
   it("doesn't say that something is in a street that wasn't found", () => {
     const house = at('house', '1 No St, Denver', 'city', 'building');
     expect(summaryOf([house])).toEqual([
-      ['1 No St, Denver (only the city was found)', 'house'],
+      ['1 No St, Denver (found: city)', 'house'],
     ]);
     expect(summaryOf([house, at('jane', 'Denver, CO', 'city')])).toEqual([
       ['In Denver, CO', 'house', 'jane'],

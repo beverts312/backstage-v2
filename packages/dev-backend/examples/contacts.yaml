@@ -51,6 +51,8 @@ spec:
   details:
     # Of a leap year.
     birthday: '1988-02-29'
+    # The same state as Example cabin, for the map.
+    location: Colorado, US
   relationships:
     # Also written here, which makes no difference.
     - type: spouse
@@ -71,6 +73,7 @@ spec:
   details:
     # The year isn't known.
     birthday: '12-31'
+    location: France
     phones:
       - number: 555-0199
 ---
