@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-smart-home-backend",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "Backend for the smart home plugin: one API to see and control the devices of every vendor, with live updates",
   "main": "src/index.ts",

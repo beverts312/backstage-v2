@@ -1,5 +1,9 @@
 # @beverts312/backstage-plugin-security-common
 
+## 0.1.1
+
+No changes in this release.
+
 ## 0.1.0
 
 ### Minor Changes

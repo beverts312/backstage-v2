@@ -1,0 +1,58 @@
+# @beverts312/backstage-plugin-ring-common
+
+## 0.1.0
+
+### Minor Changes
+
+- [`905b265`](https://github.com/beverts312/backstage-v2/commit/905b26575f9edac965cb80f7c398ad70902f0da9) Thanks [@beverts312](https://github.com/beverts312)! - **Import as media assets** when exporting Ring recordings now does all of it in the backend, also if the page
+  is closed, and then starts the workflows `metadata` and `thumbnail`. The dialog of `useMediaImportDialog` has
+  `workflowIds`, which are ticked at first.
+
+- [`a01a90f`](https://github.com/beverts312/backstage-v2/commit/a01a90ff387fff8f00a4be3d5a3b5074ebfc6a58) Thanks [@beverts312](https://github.com/beverts312)! - Show the events of Ring doorbells and cameras, and snapshots on request: on `/ring`, and on a card and
+  a tab **Events** of their entity pages.
+
+- [`57ae6fa`](https://github.com/beverts312/backstage-v2/commit/57ae6fa5bf10cbe5214d8e6df693aa6283564d95) Thanks [@beverts312](https://github.com/beverts312)! - Copy the recordings of chosen events to any S3 or Cloud Storage bucket in the catalog. It needs the
+  permissions `ring.recording.export` and `storage.object.write`. `ring-backend` now needs `storage-node`'s
+  service, with the credentials in `storage`.
+
+- [`3daeeff`](https://github.com/beverts312/backstage-v2/commit/3daeefff3ab24bdca01939ee5050d398cf8a23e0) Thanks [@beverts312](https://github.com/beverts312)! - Add `FakeRing` in `@beverts312/backstage-plugin-ring-node/testUtils`, a fake Ring with a linked
+  account for tests and local development. A `ring.apiUrl` with a path now
+  works. `ring-common` has the IDs of the audit events.
+
+- [`f7ad06a`](https://github.com/beverts312/backstage-v2/commit/f7ad06aef0983f1b14b2cb89240a8f0727b42e3e) Thanks [@beverts312](https://github.com/beverts312)! - Link a Ring account. `ring-backend` takes the code that Ring sends, keeps the tokens encrypted in its
+  database, and receives Ring's webhooks. `ring` has the page that Ring opens, where an admin links the
+  account, and `/ring`, where they can unlink it.
+
+- [`e1b1b24`](https://github.com/beverts312/backstage-v2/commit/e1b1b24bee660a7096f472ccd05a9bda01caf606) Thanks [@beverts312](https://github.com/beverts312)! - Watch live video of Ring doorbells and cameras, with **Watch live** on the page of a device. It needs
+  `ring.media.read`, and each time is in the audit log.
+
+- [`55fef7e`](https://github.com/beverts312/backstage-v2/commit/55fef7efd57418c09ae77c31ef3e5a6bd53675e0) Thanks [@beverts312](https://github.com/beverts312)! - Import exported recordings as media assets, with their title, date and camera filled in. Also add
+  `ring.export.folder`, the folder that is filled in at first when people export.
+
+- [`291214c`](https://github.com/beverts312/backstage-v2/commit/291214cc69c630c0662e1c6b533c8bcf8e72d9d0) Thanks [@beverts312](https://github.com/beverts312)! - Add Ring libraries. `ring-node` gives backend plugins a `ringServiceRef` service with the doorbells and
+  cameras of a Ring account: their events, recordings, snapshots and live video, through Ring's
+  official API. It can't link an account yet. `ring-common` has the types, permissions and entity
+  helpers.
+
+- [`a606578`](https://github.com/beverts312/backstage-v2/commit/a6065780084f058f0f21f2789e96f1da28d41bce) Thanks [@beverts312](https://github.com/beverts312)! - **BREAKING**: Ring doorbells and cameras are now devices of the smart home plugin. `smart-home-backend-module-ring`
+  connects them. The Ring plugins stay, for the account, events and exports.
+
+  - Install [smart-home](https://github.com/beverts312/backstage-v2/tree/main/plugins/smart-home), its backend and
+    `smart-home-backend-module-ring`. The linked account stays.
+  - They are entities of kind `Device` instead of `Resource`, so their refs change. The old ones go away by themselves.
+    Put the new ones in their rooms again.
+  - `smart-home.camera.read` replaces `ring.event.read`, and `smart-home.camera.view` replaces `ring.media.read`. In the
+    policy, `smartHome.admins` and `smartHome.access.camera` replace `ring.readers`, and `ring.admins` only export and
+    link the account. To export also takes `smart-home.camera.read`.
+  - The last snapshot and live video are in the smart home API, and `smartHome.live.stunServers` replaces
+    `ring.live.stunServers`. The snapshot on a floor plan is only shown on request. The Ring API still has the snapshots
+    of events, with `at`.
+  - The list of devices on `/ring` is on the smart home page.
+  - `RingEntityProvider` is now `createRingEntityProvider`, and `isRingDevice` and `getRingDeviceId` are for a `Device`.
+
+### Patch Changes
+
+- [`e29ed8f`](https://github.com/beverts312/backstage-v2/commit/e29ed8fb7297091a579b145c618ce7a01663a346) Thanks [@beverts312](https://github.com/beverts312)! - Add `catalog-backend-module-ring`, with an entity for each doorbell and camera of the linked Ring
+  account. Listeners of `ringServiceRef` now also get `link` when the account can be used after a start.
+- Updated dependencies [[`3ba073d`](https://github.com/beverts312/backstage-v2/commit/3ba073d76d02d85dd804d557a443205a45c7f955), [`4e86a08`](https://github.com/beverts312/backstage-v2/commit/4e86a08fd1a2954d6c2e4eab548c60e5ed4fef27), [`d3f4687`](https://github.com/beverts312/backstage-v2/commit/d3f4687a0bbd8d0958279560ac5d0817b978cb46), [`b21497d`](https://github.com/beverts312/backstage-v2/commit/b21497d1fb815d6415ba1b6be97189349fc04944), [`5b3c3d0`](https://github.com/beverts312/backstage-v2/commit/5b3c3d06fb6307f08aadb58177370ffc6d61490d), [`50b000d`](https://github.com/beverts312/backstage-v2/commit/50b000d8cf4580a488db04c1a06bba58bf5b8dd2), [`54c4577`](https://github.com/beverts312/backstage-v2/commit/54c45770b01589a4df17c778958a5f181b0658ba)]:
+  - @beverts312/backstage-plugin-smart-home-common@0.1.0

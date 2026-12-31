@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-catalog-backend-module-smart-home",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "Adds smart home devices, the Device kind, to the Backstage catalog",
   "main": "src/index.ts",

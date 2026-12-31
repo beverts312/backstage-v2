@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-ubiquiti-common",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "license": "Apache-2.0",
   "description": "Types and helpers for the Ubiquiti UniFi plugin",
   "main": "src/index.ts",

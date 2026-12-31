@@ -1,5 +1,12 @@
 # @beverts312/backstage-plugin-scaffolder-backend-module-temporal
 
+## 0.2.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-temporal-node@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

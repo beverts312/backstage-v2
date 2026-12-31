@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-security",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "Apache-2.0",
   "description": "Shows security policies, findings and CVEs of catalog entities in Backstage",
   "main": "src/index.ts",

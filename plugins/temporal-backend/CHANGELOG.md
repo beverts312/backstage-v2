@@ -1,5 +1,20 @@
 # @beverts312/backstage-plugin-temporal-backend
 
+## 0.2.0
+
+### Minor Changes
+
+- [`504ef9b`](https://github.com/beverts312/backstage-v2/commit/504ef9bbbf32ff69bfa89eb10911608a9c921334) Thanks [@beverts312](https://github.com/beverts312)! - Actions for software templates and AI agents to look into Temporal: `list-namespaces`,
+  `list-workflow-runs`, `get-workflow-run`, `list-schedules` and `get-schedule`. Inputs and
+  results are only in `get-workflow-run-payloads`, which is audited. To use them, add
+  `temporal` to `backend.actions.pluginSources`.
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-temporal-common@0.2.0
+  - @beverts312/backstage-plugin-temporal-node@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

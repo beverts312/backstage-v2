@@ -1,5 +1,13 @@
 # @beverts312/backstage-plugin-security-backend
 
+## 0.1.1
+
+### Patch Changes
+
+- [`d0bcdb3`](https://github.com/beverts312/backstage-v2/commit/d0bcdb3824e4c7e56ff4f198215263a4892fc79e) Thanks [@beverts312](https://github.com/beverts312)! - Update the README for where this repository keeps its access tokens.
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-security-common@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes

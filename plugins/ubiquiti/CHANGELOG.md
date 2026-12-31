@@ -1,5 +1,40 @@
 # @beverts312/backstage-plugin-ubiquiti
 
+## 0.3.0
+
+### Minor Changes
+
+- [`957bc0e`](https://github.com/beverts312/backstage-v2/commit/957bc0ed88b7ccf9791e4d557d3ebb56f2a9d69d) Thanks [@beverts312](https://github.com/beverts312)! - Clicking something on a floor plan opens an overlay, in 2D and 3D, and a double click goes to its
+  page. The overlay has the last
+  snapshot and live video of Ring devices, and what sensors and UniFi devices report. Other plugins
+  can add theirs with the new `ItemControlsBlueprint`.
+
+- [`b21497d`](https://github.com/beverts312/backstage-v2/commit/b21497d1fb815d6415ba1b6be97189349fc04944) Thanks [@beverts312](https://github.com/beverts312)! - **BREAKING**: TP-Link Kasa devices are now devices of the smart home plugin. `smart-home-backend-module-kasa`
+  connects them, and replaces `kasa`, `kasa-backend` and `kasa-common`, which get no more releases.
+
+  - Install [smart-home](https://github.com/beverts312/backstage-v2/tree/main/plugins/smart-home), its
+    backend and `smart-home-backend-module-kasa`, and remove the three old packages. `kasa.pollInterval`
+    stays, but `kasa.admins` is no longer used.
+  - Change the entities by hand to the kind `Device`, as
+    [kasa-node](https://github.com/beverts312/backstage-v2/blob/main/plugins/kasa-node/README.md#from-the-old-kasa-plugin)
+    says, and allow that kind in the folders they are in. `spec.protected` replaces the annotation
+    `kasa.beverts312.io/protected`, and a `Device` that still has that is refused.
+  - `smart-home.switch.control` is needed to switch them, and `smart-home.light.control` for dimmers,
+    instead of `kasa.state.control`.
+  - Templates and agents use `smart-home:set-state` instead of `kasa:set-state`, with `on` and `outlet` in
+    `switch`, or `on` and `brightness` in `light` for dimmers.
+  - The layer for floor plans is gone. The overlay of a device has its controls.
+  - The import of UniFi clients takes `kasaType` instead of `isKasaDevice`, and writes a `Device`.
+
+- [`a4a0887`](https://github.com/beverts312/backstage-v2/commit/a4a0887e09c275d90cc0e6b64ff6f3c879fb9cb7) Thanks [@beverts312](https://github.com/beverts312)! - UniFi sites have a **Devices** tab, with the live status, addresses and firmware of their routers, switches and access points.
+
+### Patch Changes
+
+- Updated dependencies [[`4774b53`](https://github.com/beverts312/backstage-v2/commit/4774b53b414d57a6c4b771b81addeb77ecb24d74), [`957bc0e`](https://github.com/beverts312/backstage-v2/commit/957bc0ed88b7ccf9791e4d557d3ebb56f2a9d69d), [`b21497d`](https://github.com/beverts312/backstage-v2/commit/b21497d1fb815d6415ba1b6be97189349fc04944), [`50b000d`](https://github.com/beverts312/backstage-v2/commit/50b000d8cf4580a488db04c1a06bba58bf5b8dd2)]:
+  - @beverts312/backstage-plugin-places-common@0.4.0
+  - @beverts312/backstage-plugin-places-react@0.4.0
+  - @beverts312/backstage-plugin-ubiquiti-common@0.3.0
+
 ## 0.2.1
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-kasa-node",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "license": "Apache-2.0",
   "description": "Node library for backend plugins that read and control TP-Link Kasa devices",
   "main": "src/index.ts",

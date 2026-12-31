@@ -1,5 +1,32 @@
 # @beverts312/backstage-plugin-places-backend
 
+## 0.4.0
+
+### Minor Changes
+
+- [`50b000d`](https://github.com/beverts312/backstage-v2/commit/50b000d8cf4580a488db04c1a06bba58bf5b8dd2) Thanks [@beverts312](https://github.com/beverts312)! - Put many smart home devices in rooms at once, on `/smart-home`: select those that are in no room and choose
+  one, or accept what their vendors suggest. It is one commit in the repo of the catalog, with the new
+  `PUT /placements` of the places backend.
+
+  - Every `Device` that is in no place can be put in one on its page, whatever its type.
+  - `placesApiRef` and `PlacesClient` are now in `places-react`, with a dialog and hooks for other plugins.
+    `places` still exports the first two.
+  - **BREAKING**: `PlacesApi.setPlace` is now `setPlaces`, which takes a list. Upgrade the places backend with
+    the frontend.
+
+### Patch Changes
+
+- [#558](https://github.com/beverts312/backstage-v2/pull/558) [`6bf2488`](https://github.com/beverts312/backstage-v2/commit/6bf24885213b2f2ed596d4dcc261b5dcfb147dd5) Thanks [@beverts312](https://github.com/beverts312)! - Rooms and outdoor places can be drawn, moved and reshaped on the floor plan of a building, by
+  dragging or with exact numbers. They snap to each other and to a grid.
+
+- [#560](https://github.com/beverts312/backstage-v2/pull/560) [`f8b6806`](https://github.com/beverts312/backstage-v2/commit/f8b68069b0ad4152d1a8f0b9bad099f6d34ff6d7) Thanks [@beverts312](https://github.com/beverts312)! - The guide to a first building draws it in the editor. Measurements in YAML are only for apps
+  without the backend.
+
+- [`b681376`](https://github.com/beverts312/backstage-v2/commit/b6813766e17b47ff96e1f3c872a1dc4a4ec71ce5) Thanks [@beverts312](https://github.com/beverts312)! - Doors, windows, heights and units can be edited on the floor plan of a building. Changing the
+  units can convert all measurements.
+- Updated dependencies [[`4774b53`](https://github.com/beverts312/backstage-v2/commit/4774b53b414d57a6c4b771b81addeb77ecb24d74), [`50b000d`](https://github.com/beverts312/backstage-v2/commit/50b000d8cf4580a488db04c1a06bba58bf5b8dd2)]:
+  - @beverts312/backstage-plugin-places-common@0.4.0
+
 ## 0.3.0
 
 ### Patch Changes

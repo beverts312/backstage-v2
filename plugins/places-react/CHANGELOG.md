@@ -1,5 +1,29 @@
 # @beverts312/backstage-plugin-places-react
 
+## 0.4.0
+
+### Minor Changes
+
+- [`957bc0e`](https://github.com/beverts312/backstage-v2/commit/957bc0ed88b7ccf9791e4d557d3ebb56f2a9d69d) Thanks [@beverts312](https://github.com/beverts312)! - Clicking something on a floor plan opens an overlay, in 2D and 3D, and a double click goes to its
+  page. The overlay has the last
+  snapshot and live video of Ring devices, and what sensors and UniFi devices report. Other plugins
+  can add theirs with the new `ItemControlsBlueprint`.
+
+- [`50b000d`](https://github.com/beverts312/backstage-v2/commit/50b000d8cf4580a488db04c1a06bba58bf5b8dd2) Thanks [@beverts312](https://github.com/beverts312)! - Put many smart home devices in rooms at once, on `/smart-home`: select those that are in no room and choose
+  one, or accept what their vendors suggest. It is one commit in the repo of the catalog, with the new
+  `PUT /placements` of the places backend.
+
+  - Every `Device` that is in no place can be put in one on its page, whatever its type.
+  - `placesApiRef` and `PlacesClient` are now in `places-react`, with a dialog and hooks for other plugins.
+    `places` still exports the first two.
+  - **BREAKING**: `PlacesApi.setPlace` is now `setPlaces`, which takes a list. Upgrade the places backend with
+    the frontend.
+
+### Patch Changes
+
+- Updated dependencies [[`4774b53`](https://github.com/beverts312/backstage-v2/commit/4774b53b414d57a6c4b771b81addeb77ecb24d74), [`50b000d`](https://github.com/beverts312/backstage-v2/commit/50b000d8cf4580a488db04c1a06bba58bf5b8dd2)]:
+  - @beverts312/backstage-plugin-places-common@0.4.0
+
 ## 0.3.0
 
 No changes in this release.

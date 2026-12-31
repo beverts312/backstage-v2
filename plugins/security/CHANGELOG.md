@@ -1,5 +1,12 @@
 # @beverts312/backstage-plugin-security
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-security-common@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes

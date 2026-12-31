@@ -1,5 +1,12 @@
 # @beverts312/backstage-plugin-storage-react
 
+## 0.3.0
+
+### Patch Changes
+
+- Updated dependencies [[`b63e203`](https://github.com/beverts312/backstage-v2/commit/b63e203593c97a0c7e992870b5984e6b78b58890)]:
+  - @beverts312/backstage-plugin-storage-common@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes
