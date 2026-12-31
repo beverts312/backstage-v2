@@ -2,11 +2,13 @@ import {
   coreServices,
   createServiceFactory,
 } from '@backstage/backend-plugin-api';
+import { actionsRegistryServiceRef } from '@backstage/backend-plugin-api/alpha';
 import {
   mockCredentials,
   mockServices,
   startTestBackend,
 } from '@backstage/backend-test-utils';
+import { actionsRegistryServiceMock } from '@backstage/backend-test-utils/alpha';
 import { Entity } from '@backstage/catalog-model';
 import { ConfigReader } from '@backstage/config';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
@@ -124,6 +126,8 @@ async function start(
     spec?: object;
     namespace?: string;
     buckets?: Entity[];
+    /** Names of more assets like the first. */
+    more?: string[];
     location?: string;
     /** Names of permissions that nobody has. */
     denied?: string[];
@@ -160,6 +164,15 @@ async function start(
       bucket('raw'),
       bucket('open', { publicAccess: true }),
       beach,
+      ...(options.more ?? []).map(name => ({
+        ...beach,
+        metadata: {
+          name,
+          annotations: {
+            'backstage.io/managed-by-location': `media-bucket:${LIBRARY}/assets/${name}/asset.yaml`,
+          },
+        },
+      })),
     ],
   });
   const storage = createInMemoryStorageService();
@@ -173,9 +186,14 @@ async function start(
     (await (await open(name)).download(key)).toString();
   await put('raw', 'beach.mov', '0123456789');
   await put('library', 'assets/beach/asset.yaml', YAML);
+  for (const name of options.more ?? []) {
+    const yaml = YAML.replace('name: beach', `name: ${name}`);
+    await put('library', `assets/${name}/asset.yaml`, yaml);
+  }
   const temporal = new FakeTemporal();
   const audit: any[] = [];
   const scheduler = mockServices.scheduler();
+  const actions = actionsRegistryServiceMock();
   const backend = await startTestBackend({
     features: [
       mediaPlugin,
@@ -184,6 +202,11 @@ async function start(
         service: coreServices.scheduler,
         deps: {},
         factory: () => scheduler,
+      }),
+      createServiceFactory({
+        service: actionsRegistryServiceRef,
+        deps: {},
+        factory: () => actions,
       }),
       mockServices.rootConfig.factory({ data }),
       mockServices.httpAuth.factory({
@@ -272,7 +295,7 @@ async function start(
       .send(Buffer.from(body));
   return {
     ...{ server: backend.server, audit, list, run, worker, upload },
-    ...{ temporal, text, put, user, get, catalog, scheduler },
+    ...{ actions, temporal, text, put, user, get, catalog, scheduler },
   };
 }
 
@@ -381,6 +404,180 @@ describe('/workflows', () => {
     const { status, body } = await run('proxy');
     expect(status).toBe(400);
     expect(body.error.message).toContain('https://git.example/a.yaml');
+  });
+});
+
+describe('actions', () => {
+  const USER = mockCredentials.user();
+  const BEACH = 'mediaasset:default/beach';
+  type App = Awaited<ReturnType<typeof start>>;
+
+  const list = async ({ actions }: App, asset = BEACH, credentials = USER) => {
+    const { output } = await actions.invoke({
+      ...{ id: 'test:list-asset-workflows', input: { asset }, credentials },
+    });
+    return output as any;
+  };
+  const run = async (
+    { actions }: App,
+    assets: string[],
+    workflow = 'proxy',
+    credentials: any = USER,
+  ) => {
+    const { output } = await actions.invoke({
+      id: 'test:run-asset-workflow',
+      input: { assets, workflow },
+      credentials,
+    });
+    return output as any;
+  };
+
+  it('starts a workflow, follows it, and audits who that was', async () => {
+    const app = await start();
+    expect((await list(app)).workflows.map(({ id }: any) => id)).toEqual([
+      'proxy',
+      'thumbnail',
+      'metadata',
+    ]);
+    expect(await run(app, ['beach'])).toEqual({ started: [BEACH], failed: [] });
+    expect(app.temporal.last).toMatchObject({
+      type: 'generateProxyWorkflow',
+      options: { args: [{ asset: BEACH, workflow: 'proxy' }] },
+    });
+    expect((await list(app)).workflows[0].run.state).toBe('waiting');
+    // It has a run, so that the worker gets the files.
+    expect((await app.worker('get')).status).toBe(200);
+    expect(app.audit).toEqual([
+      {
+        id: 'asset-workflow-start',
+        asset: BEACH,
+        workflow: 'proxy',
+        user: 'user:default/mock',
+      },
+    ]);
+  });
+
+  it('tries every asset, and says which failed', async () => {
+    const more = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6'];
+    const app = await start({ more });
+    await run(app, [BEACH]);
+    const output = await run(app, [BEACH, 'nothing', ...more, 'a1']);
+    expect(output.started.sort()).toEqual(
+      more.map(name => `mediaasset:default/${name}`),
+    );
+    expect(output.failed).toHaveLength(2);
+    expect(output.failed).toEqual(
+      expect.arrayContaining([
+        { asset: BEACH, reason: 'This is running for the asset already' },
+        {
+          asset: 'mediaasset:default/nothing',
+          reason: 'Media asset not found',
+        },
+      ]),
+    );
+    expect(app.temporal.runs.size).toBe(7);
+  });
+
+  it('fails if it could start none', async () => {
+    const app = await start();
+    await run(app, [BEACH]);
+    await expect(run(app, [BEACH])).rejects.toMatchObject({
+      name: 'ConflictError',
+      message: `${BEACH}: This is running for the asset already`,
+    });
+    await expect(run(app, [BEACH, 'nothing'])).rejects.toMatchObject({
+      name: 'ServiceUnavailableError',
+    });
+  });
+
+  it.each([
+    [['resource:default/library'], 'is not a media asset'],
+    [[''], 'is not an entity ref'],
+    [[], 'Invalid input'],
+    [Array.from({ length: 51 }, (_, i) => `a${i}`), 'Invalid input'],
+  ])('starts nothing if the input is wrong: %#', async (bad, message) => {
+    const app = await start();
+    const assets = bad.length === 1 ? [BEACH, ...bad] : bad;
+    await expect(run(app, assets)).rejects.toMatchObject({
+      name: 'InputError',
+      message: expect.stringContaining(message),
+    });
+    expect(app.temporal.runs.size).toBe(0);
+    expect(app.audit).toEqual([]);
+  });
+
+  it('is not for viewers of the asset', async () => {
+    const app = await start({ canEdit: false });
+    expect(await list(app)).toEqual({ workflows: [] });
+    await expect(run(app, [BEACH])).rejects.toMatchObject({
+      name: 'NotFoundError',
+    });
+    expect(app.temporal.runs.size).toBe(0);
+    expect(app.audit).toMatchObject([
+      { user: 'user:default/mock', error: 'NotFoundError' },
+    ]);
+  });
+
+  it('is not for static tokens', async () => {
+    const app = await start();
+    const service: any = mockCredentials.service();
+    for (const attempt of [
+      list(app, BEACH, service),
+      run(app, [BEACH], 'proxy', service),
+    ]) {
+      await expect(attempt).rejects.toMatchObject({ name: 'NotAllowedError' });
+    }
+    expect(app.temporal.runs.size).toBe(0);
+    expect(app.audit).toMatchObject([{ error: 'NotAllowedError' }]);
+  });
+
+  it('checks allow, and that Backstage can change the YAML', async () => {
+    const app = await start({
+      media: { workflows: { proxy: { allow: ['group:default/admins'] } } },
+      location: 'url:https://git.example/a.yaml',
+    });
+    await expect(run(app, [BEACH], 'proxy')).rejects.toMatchObject({
+      name: 'NotFoundError',
+    });
+    await expect(run(app, [BEACH], 'thumbnail')).rejects.toMatchObject({
+      name: 'InputError',
+      message: expect.stringContaining('https://git.example/a.yaml'),
+    });
+  });
+
+  it('has the same answer for a hidden asset as for none', async () => {
+    const app = await start({ more: ['hidden'] });
+    const { getEntityByRef } = app.catalog;
+    app.catalog.getEntityByRef = async (ref: any, options: any) =>
+      String(ref).endsWith('/hidden') &&
+      options.credentials.principal.type === 'user'
+        ? undefined
+        : getEntityByRef.call(app.catalog, ref, options);
+    const messages = [];
+    for (const name of ['hidden', 'missing']) {
+      for (const attempt of [list(app, name), run(app, [name])]) {
+        const error = await attempt.catch(e => e);
+        expect(error.name).toBe('NotFoundError');
+        messages.push(error.message.replace(name, 'X'));
+      }
+    }
+    expect(messages.slice(0, 2)).toEqual(messages.slice(2));
+  });
+
+  it('says so if Temporal is down, or not there', async () => {
+    const down = await start();
+    down.temporal.isDown = true;
+    expect(await list(down)).toMatchObject({ isUnavailable: true });
+    await expect(run(down, [BEACH])).rejects.toMatchObject({
+      name: 'ServiceUnavailableError',
+      message: expect.stringContaining('Try again later'),
+    });
+    const none = await start({ hasTemporal: false });
+    expect(await list(none)).toEqual({ workflows: [] });
+    await expect(run(none, [BEACH])).rejects.toMatchObject({
+      name: 'ServiceUnavailableError',
+      message: expect.stringContaining('no Temporal cluster'),
+    });
   });
 });
 

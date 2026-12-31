@@ -32,6 +32,9 @@ HEIC and AVIF work. Of DNG there is only metadata, and SVG has no workflows.
 - **For several assets at once:** tick them at `/media`, and choose **Run workflow**. Each asset gets a
   run of its own.
 - **When you [import files](index.md#import-files)**. They start once the catalog has the new asset.
+- **With an [AI agent](../ai-agents.md)**, such as "make thumbnails for the photos that have none", for up
+  to 50 assets at a time. Templates can use the
+  [same action](../../plugins/media-backend/README.md#templates-and-ai-agents).
 
 The files go to `assets/<name>/` in the [default buckets](storage-locations.md#default-buckets) for
 proxies and thumbnails, and into the YAML of the asset. To run one again replaces only what it made

@@ -2,6 +2,7 @@ import {
   coreServices,
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
+import { actionsRegistryServiceRef } from '@backstage/backend-plugin-api/alpha';
 import { ScmIntegrations } from '@backstage/integration';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import {
@@ -28,6 +29,8 @@ import { MediaImporter } from './import/MediaImporter';
 import { createImportRouter } from './import/router';
 import { createRouter } from './router';
 import { createStorageRouter } from './storageRouter';
+import { registerWorkflowActions } from './workflows/actions';
+import { AssetWorkflows } from './workflows/AssetWorkflows';
 import { readWorkflows } from './workflows/config';
 import { MediaWorkflows } from './workflows/MediaWorkflows';
 import { createWorkflowRouter } from './workflows/router';
@@ -48,6 +51,7 @@ export const mediaPlugin = createBackendPlugin({
   register(env) {
     env.registerInit({
       deps: {
+        actionsRegistry: actionsRegistryServiceRef,
         auditor: coreServices.auditor,
         auth: coreServices.auth,
         catalog: catalogServiceRef,
@@ -65,6 +69,7 @@ export const mediaPlugin = createBackendPlugin({
         userInfo: coreServices.userInfo,
       },
       async init({
+        actionsRegistry,
         auditor,
         auth,
         catalog,
@@ -103,6 +108,11 @@ export const mediaPlugin = createBackendPlugin({
                 temporal,
               })
             : undefined;
+        const assetWorkflows = new AssetWorkflows({
+          ...{ auditor, auth, catalog, editor, logger, permissions },
+          ...{ runner, userInfo, workflows },
+        });
+        registerWorkflowActions({ actionsRegistry, assetWorkflows });
         permissionsRegistry.addPermissions([mediaAssetImportPermission]);
         httpRouter.use(
           createRouter({
@@ -122,12 +132,7 @@ export const mediaPlugin = createBackendPlugin({
             permissions,
           }),
         );
-        httpRouter.use(
-          createWorkflowRouter({
-            ...{ auditor, catalog, editor, httpAuth, logger, permissions },
-            ...{ runner, userInfo, workflows },
-          }),
-        );
+        httpRouter.use(createWorkflowRouter({ assetWorkflows, httpAuth }));
         httpRouter.use(
           createRunListRouter({
             catalog,

@@ -273,6 +273,35 @@ After the redirect, a browser asks the bucket itself for the rest of the file. *
 signed URL expires, seeking fails**, with `error.code` 2 in Chromium. Load the file from
 Backstage again then, and go back to the same time.
 
+## Templates and AI agents
+
+These actions are in Backstage's actions registry. Software templates and MCP
+clients can use them once `media` is a plugin source:
+
+```yaml
+backend:
+  actions:
+    pluginSources:
+      - media
+```
+
+| Action                       | Input                | Does                                                                                  |
+| ---------------------------- | -------------------- | ------------------------------------------------------------------------------------- |
+| `media:list-asset-workflows` | `asset`              | Lists the [workflows](#workflows) that the user may run on it, each with its last run |
+| `media:run-asset-workflow`   | `workflow`, `assets` | Starts one on up to 50 assets                                                         |
+
+- `asset` and `assets` are entity refs. The kind and the namespace `default` can be left out.
+- They run as the user who started the template or signed in to the MCP client, with the same
+  checks and audit events as the API. A static token is not a user, so it can't use them.
+- `run-asset-workflow` tries every asset, and returns those that it `started` and those that
+  `failed`, with the reason. **It only fails if it could start none.** It doesn't wait for the runs.
+- It isn't marked as destructive, as the built-in workflows never change originals. If one of
+  your own does, `allow` says who may run it.
+- To find assets, agents use the catalog. An asset that the user can't see looks the same as none.
+
+[hue-backend](../hue-backend/README.md#from-an-mcp-client) explains how to connect an MCP client.
+The tools have a dot in their name, such as `media.run-asset-workflow`.
+
 ## Safety
 
 - **Access is checked for each request to Backstage**, as the user. A signed URL is

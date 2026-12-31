@@ -108,6 +108,7 @@ backend:
       - govee
       - hue
       - kasa
+      - media
       - nest
       - scaffolder
       - temporal
