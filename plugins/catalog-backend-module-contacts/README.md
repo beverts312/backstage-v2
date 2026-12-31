@@ -7,7 +7,9 @@ phone numbers, relationships and more, which
 
 ## Installation
 
-> [!WARNING] > **This module doesn't hide contacts.** Without a permission policy that does,
+> [!WARNING]
+>
+> **This module doesn't hide contacts.** Without a permission policy that does,
 > everyone who can sign in can see them. This repo's
 > [policy](../permission-backend-module-app-policy/README.md) does, and also keeps
 > others from reading their files through the backend.

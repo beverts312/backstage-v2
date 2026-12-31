@@ -71,6 +71,7 @@
     "@backstage/plugin-home": "^0.9.12",
     "@backstage/plugin-org": "^0.8.1",
     "@backstage/plugin-permission-common": "^0.9.13",
+    "@playwright/test": "^1.32.3",
     "@testing-library/dom": "^10.0.0",
     "@testing-library/jest-dom": "^6.0.0",
     "@testing-library/react": "^16.0.0",

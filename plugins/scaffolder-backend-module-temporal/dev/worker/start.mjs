@@ -1,4 +1,5 @@
-// Compiles and runs the sample worker, with --server also a Temporal server.
+// Compiles and runs the sample worker, with --server also a Temporal server and a
+// fake of the worker that finds social profiles.
 // Temporal compiles the workflows itself.
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -18,4 +19,5 @@ await build({
 const { default: worker } = await import(outfile);
 await worker.runWorker(path('workflows/index.ts'), {
   withServer: process.argv.includes('--server'),
+  fakeSherlockPath: path('fakeSherlock.ts'),
 });

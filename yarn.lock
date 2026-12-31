@@ -5887,6 +5887,7 @@ __metadata:
     "@backstage/plugin-permission-react": "npm:^0.5.7"
     "@backstage/ui": "npm:^0.20.0"
     "@beverts312/backstage-plugin-contacts-common": "workspace:^"
+    "@playwright/test": "npm:^1.32.3"
     "@remixicon/react": "npm:^4.6.0"
     "@testing-library/dom": "npm:^10.0.0"
     "@testing-library/jest-dom": "npm:^6.0.0"

@@ -19,6 +19,8 @@ catalog.
   by the same rules, and `isContactName`, `toContactName` and `getContactRef` for names.
 - **API client** (`schema/openapi`): `DefaultApiClient`, generated from the
   [backend plugin](../contacts-backend/README.md)'s OpenAPI spec.
+- **Profile searches** (`profileSearch.ts`): `isSearchableUsername`, `isSameProfile` and
+  `MAX_SEARCH_USERNAMES`.
 - **Permissions** (`permissions.ts`): `contactsContactWritePermission`,
   `contactsProfilesSearchPermission` and `contactsPermissions`.
 

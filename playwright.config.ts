@@ -188,6 +188,35 @@ const SMART_HOME_SERVERS = [
   },
 ];
 
+/** The contacts plugin's, likewise, with its own Temporal server and fake GitHub. */
+const CONTACTS_PROJECT = '@beverts312/backstage-plugin-contacts';
+const CONTACTS_E2E_CONFIG = '../../plugins/contacts/e2e-tests/app-config.yaml';
+const CONTACTS_APP_URL = 'http://localhost:3018';
+
+/** Needs no credentials. The first one downloads the Temporal CLI. */
+const CONTACTS_SERVERS = [
+  {
+    command:
+      'yarn workspace @beverts312/backstage-plugin-scaffolder-backend-module-temporal dev:temporal',
+    env: { TEMPORAL_ADDRESS: 'localhost:7251' },
+    port: 7251,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+  {
+    command: `yarn workspace dev-backend start --config ${CONTACTS_E2E_CONFIG}`,
+    port: 7025,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+  {
+    command: `yarn workspace ${CONTACTS_PROJECT} start --config e2e-tests/app-config.yaml`,
+    url: CONTACTS_APP_URL,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+];
+
 /** The temporal plugin's, likewise, with its own Temporal server and worker. */
 const TEMPORAL_PROJECT = '@beverts312/backstage-plugin-temporal';
 const TEMPORAL_E2E_CONFIG = '../../plugins/temporal/e2e-tests/app-config.yaml';
@@ -218,7 +247,7 @@ const TEMPORAL_SERVERS = [
 ];
 
 /**
- * `E2E_ONLY=cloud-resources`, `media`, `places`, `ring`, `security`,
+ * `E2E_ONLY=cloud-resources`, `contacts`, `media`, `places`, `ring`, `security`,
  * `smart-home`, `temporal` or `ubiquiti` starts only what that plugin's tests need, e.g. in CI. Run them
  * with `--project` and the plugin's package name.
  */
@@ -226,6 +255,8 @@ function webServers<T>(all: T[]) {
   switch (process.env.E2E_ONLY) {
     case 'cloud-resources':
       return CLOUD_RESOURCES_SERVERS;
+    case 'contacts':
+      return CONTACTS_SERVERS;
     case 'media':
       return MEDIA_SERVERS;
     case 'places':
@@ -252,6 +283,7 @@ const DEV_APP_URLS: Record<string, string> = {
   [RSS_PROJECT]: process.env.PLAYWRIGHT_RSS_URL ?? RSS_APP_URL,
   [CLOUD_RESOURCES_PROJECT]:
     process.env.PLAYWRIGHT_CLOUD_RESOURCES_URL ?? CLOUD_RESOURCES_APP_URL,
+  [CONTACTS_PROJECT]: process.env.PLAYWRIGHT_CONTACTS_URL ?? CONTACTS_APP_URL,
   [PAGES_PROJECT]: process.env.PLAYWRIGHT_PAGES_URL ?? PAGES_APP_URL,
   [MEDIA_PROJECT]: process.env.PLAYWRIGHT_MEDIA_URL ?? MEDIA_APP_URL,
   [PLACES_PROJECT]: process.env.PLAYWRIGHT_PLACES_URL ?? PLACES_APP_URL,
@@ -336,6 +368,7 @@ export default defineConfig({
       timeout: 120_000,
     },
     ...CLOUD_RESOURCES_SERVERS,
+    ...CONTACTS_SERVERS,
     ...MEDIA_SERVERS,
     ...PLACES_SERVERS,
     ...RING_SERVERS,

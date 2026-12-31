@@ -15,6 +15,8 @@ plugins it is built from. The code is in
   Google Cloud Storage.
 - [Browsing buckets](storage-browser.md): who may browse and change the files of S3
   and Cloud Storage buckets, and how to set it up.
+- [Contacts](contacts.md): people you know who can't sign in. How to give access, add them, search for
+  their social profiles, and remove someone completely.
 - [Media assets](media/index.md): how to show audio, video and images whose files are in a bucket,
   on a NAS or in a folder. With pages for [storage locations](media/storage-locations.md),
   [workflows](media/workflows.md), [permissions](media/permissions.md) and

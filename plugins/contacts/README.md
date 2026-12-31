@@ -126,5 +126,14 @@ same to everyone, so it doesn't show that others are hidden.
 ## Development
 
 Run `yarn start` here and in [packages/dev-backend](../../packages/dev-backend/README.md),
-which has made-up contacts. Sign in as one of its users, and open
+which has made-up contacts. For **Find profiles**, also run
+`yarn workspace @beverts312/backstage-plugin-scaffolder-backend-module-temporal dev:temporal`, which starts a Temporal
+server with a fake of the Sherlock worker. Its port, 7233, has to be free. Sign in as one of its users, and open
 `/catalog/contacts/user/jane-example`. Add `?switch-user` to any URL to choose another.
+
+The e2e tests have servers of their own, and ask no real site. They also run in CI. To run only them, from the root
+directory:
+
+```sh
+E2E_ONLY=contacts yarn test:e2e --project=@beverts312/backstage-plugin-contacts
+```

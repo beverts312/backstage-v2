@@ -1,0 +1,34 @@
+# Layered over the dev app's and dev backend's config by the root
+# playwright.config.ts, so the e2e tests have their own ports and never reuse
+# a running `yarn start` (or the other plugins' e2e servers).
+app:
+  baseUrl: http://localhost:3018
+backend:
+  baseUrl: http://localhost:7025
+  listen:
+    port: 7025
+  cors:
+    origin: http://localhost:3018
+
+# The fake GitHub, which has the contacts.
+integrations:
+  github:
+    - host: github.example
+      apiBaseUrl: http://localhost:7025/fixtures/github
+      token: fake-token
+
+# The server that playwright.config.ts starts, with a fake of the Sherlock worker.
+temporal:
+  connections:
+    - name: local
+      address: localhost:7251
+      namespaces: [default]
+
+# Often, to see that search doesn't show contacts to everyone.
+search:
+  collators:
+    catalog:
+      schedule:
+        initialDelay: { seconds: 5 }
+        frequency: { seconds: 10 }
+        timeout: { minutes: 1 }

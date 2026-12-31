@@ -9,7 +9,7 @@ export const TASK_QUEUE = 'backstage-samples';
 /** Runs the sample workflows until the process is stopped. */
 export async function runWorker(
   workflowsPath: string,
-  options: { withServer: boolean },
+  options: { withServer: boolean; fakeSherlockPath: string },
 ) {
   const address = process.env.TEMPORAL_ADDRESS || 'localhost:7233';
   const namespace = process.env.TEMPORAL_NAMESPACE || 'default';
@@ -32,7 +32,20 @@ export async function runWorker(
         new Client({ connection, namespace }),
         TASK_QUEUE,
       );
-      await worker.run();
+      const workers = [worker];
+      // Never on another server, where it would answer searches that are for the
+      // real one.
+      if (server) {
+        workers.push(
+          await Worker.create({
+            connection,
+            namespace,
+            taskQueue: 'sherlock',
+            workflowsPath: options.fakeSherlockPath,
+          }),
+        );
+      }
+      await Promise.all(workers.map(w => w.run()));
     } finally {
       await connection.close();
     }

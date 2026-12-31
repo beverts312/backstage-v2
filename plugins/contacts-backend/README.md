@@ -67,6 +67,7 @@ A contact whose file has a mistake can't be changed here, as that could lose wha
 someone wrote. The error says which field it is.
 
 Deleting a contact deletes it from the branch. **It stays in the history of the repo.**
+[The guide](../../docs/contacts.md#removing-someone-completely) says how to remove the rest.
 
 ## Searching for profiles
 
