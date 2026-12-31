@@ -1,5 +1,5 @@
 import { InputError } from '@backstage/errors';
-import { LightState, LightStateChange } from './types';
+import { LightSettings, LightStateChange } from './light';
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const FIELDS = ['on', 'brightness', 'color', 'temperature'];
@@ -98,14 +98,14 @@ export function mergeLightStateChanges(
  *
  * @public
  */
-export function applyLightStateChange(
-  state: LightState,
+export function applyLightStateChange<TState extends LightSettings>(
+  state: TState,
   change: LightStateChange,
-): LightState {
+): TState {
   if (change.on === false) {
     return { ...state, on: false };
   }
-  const next: LightState = { ...state, ...change, on: true };
+  const next: TState = { ...state, ...change, on: true };
   if (change.color) {
     delete next.temperature;
   } else if (change.temperature) {

@@ -8,6 +8,7 @@ on:
       - 'plugins/kasa/**'
       - 'plugins/kasa-*/**'
       - 'plugins/lights-*/**'
+      - 'plugins/smart-home-common/**'
       - 'plugins/live-reload-react/**'
       - 'plugins/places/**'
       - 'plugins/places-*/**'

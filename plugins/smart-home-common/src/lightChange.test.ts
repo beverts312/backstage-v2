@@ -2,7 +2,7 @@ import {
   applyLightStateChange,
   mergeLightStateChanges,
   normalizeLightStateChange,
-} from './stateChange';
+} from './lightChange';
 
 describe('normalizeLightStateChange', () => {
   it('turns the light on when something else is set', () => {

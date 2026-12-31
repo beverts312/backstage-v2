@@ -10,6 +10,7 @@ on:
       - 'plugins/catalog-backend-module-nest/**'
       - 'plugins/lights-*/**'
       - 'plugins/sensors-common/**'
+      - 'plugins/smart-home-common/**'
       - 'plugins/live-reload-react/**'
       - 'packages/dev-backend/src/seed/nestFixtures.ts'
       - 'packages/dev-backend/examples/nest-*.yaml'

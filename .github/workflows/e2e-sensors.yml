@@ -7,6 +7,7 @@ on:
     paths:
       - 'plugins/sensors/**'
       - 'plugins/sensors-*/**'
+      - 'plugins/smart-home-common/**'
       - 'plugins/live-reload-react/**'
       # The thermostats of the example house.
       - 'plugins/nest-*/**'

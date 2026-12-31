@@ -9,6 +9,7 @@ on:
       - 'plugins/hue-*/**'
       - 'plugins/catalog-backend-module-hue/**'
       - 'plugins/lights-*/**'
+      - 'plugins/smart-home-common/**'
       - 'plugins/live-reload-react/**'
       - 'packages/dev-backend/src/seed/hueFixtures.ts'
       - 'packages/dev-backend/examples/hue-*.yaml'

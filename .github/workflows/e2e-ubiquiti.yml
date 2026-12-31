@@ -20,6 +20,7 @@ on:
       - 'plugins/hue-node/**'
       - 'plugins/catalog-backend-module-hue/**'
       - 'plugins/lights-common/**'
+      - 'plugins/smart-home-common/**'
       - 'packages/dev-backend/src/seed/hueFixtures.ts'
       - '.github/workflows/e2e-ubiquiti.yml'
       - '.github/workflows/e2e.yml'
