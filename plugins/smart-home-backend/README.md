@@ -43,6 +43,12 @@ vendor.
 
 - **A response only has what the caller may see.** Someone who may see sensors but not cameras only gets
   the motion of a doorbell.
+- **Access is for every vendor.** Who may see snapshots of Ring's cameras may also see those of Protect. There
+  is no setting for one vendor or one camera.
+- **A floodlight that goes on when someone is there is a `sensor`**, and not a `light`, which everyone who is
+  signed in may see.
+- **A device that can do nothing**, such as a bridge, is for everyone who may see devices. Only a `recorder` takes
+  `smart-home.camera.read`.
 - **What a device can do comes from its provider**, and not from its entity. So an entity that says
   something else gives no access to anything.
 - **`spec.protected` of an entity is final.** Nobody can switch such a device or outlet through that

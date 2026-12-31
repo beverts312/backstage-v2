@@ -78,7 +78,7 @@ export type DeviceProviderEvent =
   /**
    * The state of devices is different, also when that was done elsewhere. **Name each
    * capability that it is about**: it decides who is told, and that something
-   * happened at a camera is not for everyone.
+   * happened at a camera is not for everyone. For a recorder, that is `camera`.
    */
   | { type: 'state'; deviceIds: string[]; capabilities: DeviceCapability[] }
   /**

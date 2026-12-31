@@ -248,6 +248,28 @@ describe('smartHomePlugin', () => {
       expect(ring.getStates).not.toHaveBeenCalled();
     });
 
+    it('shows a recorder only to those who may see cameras', async () => {
+      const nvr = createFakeProvider('nvr', {
+        recorder: { ...bridge, device: { type: 'recorder', capabilities: {} } },
+      });
+      // Its entity can't make it something else.
+      const [entity] = nvr.entities;
+      const { getAll } = await startSmartHome({
+        entities: [{ ...entity, spec: { ...entity.spec, type: 'bridge' } }],
+        providers: [nvr.provider],
+      });
+      for (const user of ['guest', 'sensors', 'viewer']) {
+        const [item] = await getAll(user, ['nvr-recorder']);
+        expect(item).toEqual({
+          entityRef: 'device:default/nvr-recorder',
+          problem: { reason: 'not-allowed', message: expect.any(String) },
+        });
+      }
+      expect(nvr.getStates).not.toHaveBeenCalled();
+      const [item] = await getAll('admin', ['nvr-recorder']);
+      expect(item.state).toEqual(bridge.state);
+    });
+
     it('takes what a device can do from the provider, not its entity', async () => {
       const ring = createFakeProvider('ring', { doorbell });
       const [entity] = ring.entities;

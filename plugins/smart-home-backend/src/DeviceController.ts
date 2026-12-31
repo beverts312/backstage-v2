@@ -98,11 +98,28 @@ function toError({ message, reason }: DeviceProblem): Error {
 const capabilitiesOf = ({ device }: FoundDevice) =>
   DEVICE_CAPABILITIES.filter(each => device.capabilities[each]);
 
+/**
+ * Whether the caller may see none of it. A device without capabilities is for everyone who
+ * may see devices, except a recorder: that it is offline says that no camera records.
+ */
+function isHidden(
+  found: FoundDevice,
+  readable: Set<DeviceCapability>,
+): boolean {
+  const all = capabilitiesOf(found);
+  return all.length
+    ? !all.some(each => readable.has(each))
+    : found.device.type === 'recorder' && !readable.has('camera');
+}
+
 /** Whether the provider has to be asked, for what the caller may see. */
 function needsState(
   found: FoundDevice,
   readable: Set<DeviceCapability>,
 ): boolean {
+  if (isHidden(found, readable)) {
+    return false;
+  }
   const all = capabilitiesOf(found);
   // One without any, such as a bridge, only has whether it can be reached.
   return (
@@ -582,7 +599,7 @@ export class DeviceController {
     const { device, entityRef, isPart, provider, spec } = found;
     const all = capabilitiesOf(found);
     const visible = all.filter(each => readable.has(each));
-    if (all.length && !visible.length) {
+    if (isHidden(found, readable)) {
       return problem(
         'not-allowed',
         `You are not allowed to see the state of '${entityRef}'`,

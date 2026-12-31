@@ -28,7 +28,9 @@ env.registerInit({
 
 **The service does not check permissions.** Motion and open doors show whether
 someone is home, and a snapshot shows the inside, so a plugin that shows them has
-to check that itself.
+to check that itself. The
+[smart home plugin](../smart-home-backend/README.md#permissions) does, by what a device
+can do, and Protect has no permissions or lists of its own.
 
 - State comes from the console's two WebSockets, so reading it causes no
   requests. Only a snapshot does.

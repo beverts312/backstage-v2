@@ -170,7 +170,8 @@ global:
   come from access tokens, which Backstage checks without asking this policy;
   see [security-backend](../security-backend/README.md#permissions).
 
-- `smart-home.*`, for the devices of every vendor. Each role is a list of users and groups
+- `smart-home.*`, for the devices of every vendor: `camera.viewers` see the snapshots of Ring's
+  cameras, and also those of UniFi Protect. Each role is a list of users and groups
   in `smartHome.access`:
 
   | permission                                                                               | admin | also allowed                                         | anyone else |
