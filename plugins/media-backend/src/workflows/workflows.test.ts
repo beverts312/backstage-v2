@@ -26,6 +26,7 @@ import { temporalClientServiceRef } from '@beverts312/backstage-plugin-temporal-
 import request from 'supertest';
 import { parse } from 'yaml';
 import mediaPlugin from '../index';
+import { RunStore } from './RunStore';
 
 const LIBRARY = 'resource:default/library';
 const RAW = 'resource:default/raw';
@@ -192,6 +193,8 @@ async function start(
   }
   const temporal = new FakeTemporal();
   const audit: any[] = [];
+  /** How many decisions each request asked for. */
+  const authorized: number[] = [];
   const scheduler = mockServices.scheduler();
   const actions = actionsRegistryServiceMock();
   const backend = await startTestBackend({
@@ -219,13 +222,15 @@ async function start(
         }),
       }).factory,
       mockServices.permissions.mock({
-        authorize: async (requests: any[]) =>
-          requests.map(({ permission }) => ({
+        authorize: async (requests: any[]) => {
+          authorized.push(requests.length);
+          return requests.map(({ permission }) => ({
             result:
               canEdit && !denied.includes(permission.name)
                 ? AuthorizeResult.ALLOW
                 : AuthorizeResult.DENY,
-          })) as any,
+          })) as any;
+        },
       }).factory,
       mockServices.auditor.mock({
         createEvent: async (event: any) => ({
@@ -295,6 +300,7 @@ async function start(
       .send(Buffer.from(body));
   return {
     ...{ server: backend.server, audit, list, run, worker, upload },
+    authorized,
     ...{ actions, temporal, text, put, user, get, catalog, scheduler },
   };
 }
@@ -647,6 +653,40 @@ describe('/workflow-runs', () => {
       .mockResolvedValue({ items: [undefined] });
     expect((await get('workflow-runs')).body).toEqual({ runs: [] });
     expect(temporal.runs.size).toBe(1);
+  });
+
+  it('gives as many as asked for, and checks access to a few at a time', async () => {
+    const more = Array.from({ length: 249 }, (_, i) => `clip-${i}`);
+    const { authorized, get } = await start({ more });
+    const startedAt = new Date();
+    const list = jest.spyOn(RunStore.prototype, 'list').mockResolvedValue(
+      ['beach', ...more].map(name => ({
+        ...{ id: name, assetRef: `mediaasset:default/${name}` },
+        ...{ workflow: 'proxy', namespace: 'default', temporalId: name },
+        ...{ startedBy: 'user:default/jane', startedAt },
+        outcome: {
+          ...{ state: 'done' as const, runId: name },
+          startedAt: startedAt.toISOString(),
+        },
+      })),
+    );
+    cleanup.push(async () => list.mockRestore());
+
+    const { body: first } = await get('workflow-runs');
+    expect(first.runs).toHaveLength(50);
+    expect(first.hasMore).toBe(true);
+    // One is for Temporal. It doesn't look at more assets than it has to.
+    expect([...authorized].sort()).toEqual([1, 100]);
+
+    authorized.length = 0;
+    const { body: all } = await get('workflow-runs?limit=250');
+    expect(all.runs.map(({ id }: any) => id)).toEqual(['beach', ...more]);
+    expect(all).not.toHaveProperty('hasMore');
+    expect(Math.max(...authorized)).toBe(100);
+
+    for (const limit of ['0', '1.5', 'x', '1001']) {
+      expect((await get(`workflow-runs?limit=${limit}`)).status).toBe(400);
+    }
   });
 
   it('leaves out runs for people who may only see the asset', async () => {

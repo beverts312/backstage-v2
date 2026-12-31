@@ -263,13 +263,15 @@ is running for the asset already.
 
 ### Runs of all assets
 
-`GET /api/media/workflow-runs` gives the latest 100 runs, for the assets that the user may see
+`GET /api/media/workflow-runs` gives the latest runs, for the assets that the user may see
 and has `media.asset.update` for. `temporal` says where a run is in Temporal, for those with
 `temporal.workflow.read`.
 
 `GET /api/media/workflow-runs/<namespace>/<name>` gives those of one asset, to those with
-`media.asset.update` for it. `limit` is 50 by default and at most 1000, and `hasMore` says whether
-there are older ones.
+`media.asset.update` for it.
+
+For both, `limit` is 50 by default and at most 1000, and `hasMore` says whether there are older
+ones. The list for all assets only looks at the latest 5000 runs.
 
 The database keeps every run, and how it ended. A task asks Temporal for that every 10 minutes,
 as Temporal forgets runs when its retention period is over. A run is left out for as long as

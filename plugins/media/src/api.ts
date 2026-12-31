@@ -73,7 +73,7 @@ export interface MediaApi {
   /** Starts one. Fails with status 409 if it is running for the asset already. */
   startWorkflow(asset: MediaAssetName, id: string): Promise<MediaWorkflowInfo>;
   /** The latest runs of workflows, for all assets that the user may edit. */
-  getWorkflowRuns(): Promise<MediaWorkflowRunList>;
+  getWorkflowRuns(limit?: number): Promise<MediaWorkflowRunList>;
   /**
    * The runs of workflows for one asset, the newest first. Fails with status 403 for those
    * who may not edit it.
@@ -211,8 +211,10 @@ export class MediaClient implements MediaApi {
     );
   }
 
-  getWorkflowRuns() {
-    return this.fetchJson<MediaWorkflowRunList>('workflow-runs');
+  getWorkflowRuns(limit?: number) {
+    return this.fetchJson<MediaWorkflowRunList>(
+      `workflow-runs${limit === undefined ? '' : `?limit=${limit}`}`,
+    );
   }
 
   getAssetWorkflowRuns(asset: MediaAssetName, limit?: number) {

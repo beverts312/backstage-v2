@@ -2,6 +2,7 @@ import { useRouteRef } from '@backstage/frontend-plugin-api';
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
 import {
   Alert,
+  Button,
   Cell,
   Column,
   Link,
@@ -16,13 +17,16 @@ import {
   MediaWorkflowRunEntry,
   MediaWorkflowRunList,
 } from '@beverts312/backstage-plugin-media-common';
-import { ReactNode } from 'react';
+import { useCallback, useState } from 'react';
 import { formatDuration } from '../format';
 import { temporalRunRouteRef } from '../routes';
 import { messageOf } from './EditAsset/useSave';
 import { usePolled } from './usePolled';
 
 const POLL_MS = 5_000;
+const PAGE_SIZE = 50;
+/** The most that the backend gives. */
+const MAX_LIMIT = 1000;
 
 const COLUMNS = [
   { id: 'asset', label: 'Asset' },
@@ -57,13 +61,21 @@ const durationOf = ({ startedAt, finishedAt }: MediaWorkflowRunEntry) =>
     : '—';
 
 /**
- * Loads runs, and again for as long as one of them isn't done.
+ * Loads the latest runs, and again for as long as one of them isn't done.
  *
  * @param getRuns - Has to stay the same for as long as it gets the same runs.
  */
-export function useRuns(getRuns: () => Promise<MediaWorkflowRunList>) {
-  const { value: list, ...rest } = usePolled(getRuns, hasActive, POLL_MS);
-  return { list, ...rest };
+export function useRuns(
+  getRuns: (limit: number) => Promise<MediaWorkflowRunList>,
+) {
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const get = useCallback(() => getRuns(limit), [getRuns, limit]);
+  const { value: list, ...rest } = usePolled(get, hasActive, POLL_MS);
+  const showMore =
+    limit < MAX_LIMIT
+      ? () => setLimit(Math.min(limit + PAGE_SIZE, MAX_LIMIT))
+      : undefined;
+  return { list, showMore, ...rest };
 }
 
 function RunsTable(props: {
@@ -145,10 +157,11 @@ export function WorkflowRuns(props: {
   none: string;
   /** For when all are for the same asset. */
   hideAsset?: boolean;
-  /** Shown below if there are older ones. */
-  more: ReactNode;
+  isLoading: boolean;
+  /** Loads older ones too. Undefined if it can't get more. */
+  showMore?: () => void;
 }) {
-  const { list, error, none, hideAsset, more } = props;
+  const { list, error, none, hideAsset, isLoading, showMore } = props;
   const isEmpty =
     list && !list.runs.length && !list.isOff && !list.isUnavailable;
   return (
@@ -185,7 +198,23 @@ export function WorkflowRuns(props: {
       {list && list.runs.length > 0 && (
         <RunsTable runs={list.runs} hideAsset={hideAsset} />
       )}
-      {list?.hasMore && more}
+      {list?.hasMore &&
+        (showMore ? (
+          <div>
+            <Button
+              size="small"
+              variant="secondary"
+              isPending={isLoading}
+              onPress={showMore}
+            >
+              Show more
+            </Button>
+          </div>
+        ) : (
+          <Text as="p" variant="body-small" color="secondary">
+            Older runs aren't shown.
+          </Text>
+        ))}
     </>
   );
 }

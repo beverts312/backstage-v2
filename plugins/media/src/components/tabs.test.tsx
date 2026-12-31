@@ -261,11 +261,25 @@ describe('WorkflowRunsTab', () => {
     [{ runs: [] }, /^There are no runs/],
     [{ runs: [], isUnavailable: true }, /^Temporal can't be reached/],
     [{ runs: [], isOff: true }, /^Workflows aren't set up/],
-    [{ runs: [run], hasMore: true }, /^Older runs aren't shown/],
   ])('says what there is for %j', async (list, text) => {
     api.getWorkflowRuns.mockResolvedValue(list);
     await render(WorkflowRunsTab);
     expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it('gets older runs when asked to', async () => {
+    const done = { ...run, state: 'done' };
+    api.getWorkflowRuns.mockResolvedValueOnce({ runs: [done], hasMore: true });
+    api.getWorkflowRuns.mockResolvedValue({
+      runs: [done, { ...done, id: 'two', assetTitle: 'Forest' }],
+    });
+    await render(WorkflowRunsTab);
+    const more = await screen.findByRole('button', { name: 'Show more' });
+    expect(api.getWorkflowRuns).toHaveBeenLastCalledWith(50);
+    await userEvent.click(more);
+    expect(await screen.findByText('Forest')).toBeInTheDocument();
+    expect(api.getWorkflowRuns).toHaveBeenLastCalledWith(100);
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
   });
 
   it('says that they could not be loaded', async () => {

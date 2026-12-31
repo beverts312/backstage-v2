@@ -2,6 +2,7 @@ import {
   HttpAuthService,
   PermissionsService,
 } from '@backstage/backend-plugin-api';
+import { Entity } from '@backstage/catalog-model';
 import { InputError, NotAllowedError } from '@backstage/errors';
 import { CatalogService } from '@backstage/plugin-catalog-node';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
@@ -19,11 +20,24 @@ import { MediaWorkflows } from './MediaWorkflows';
 import { Run } from './RunStore';
 
 /** How many runs to look at, before those that the user may not see are left out. */
-const MAX_SEARCHED = 1000;
-const MAX_LISTED = 100;
-/** For one asset, of which there are all. */
-const DEFAULT_ASSET_LIMIT = 50;
-const MAX_ASSET_LIMIT = 1000;
+const MAX_SEARCHED = 5000;
+/**
+ * How many runs to check access for at once. The permission backend refuses requests over
+ * 100 kB, which a few hundred assets are.
+ */
+const BATCH = 100;
+const DEFAULT_LIMIT = 50;
+const MAX_LIMIT = 1000;
+
+function limitOf(req: express.Request): number {
+  const limit = Number(req.query.limit ?? DEFAULT_LIMIT);
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
+    throw new InputError(
+      `limit: Must be a whole number from 1 to ${MAX_LIMIT}`,
+    );
+  }
+  return limit;
+}
 
 /**
  * Serves `GET /workflow-runs`: the latest runs for all assets that the user may edit, as
@@ -77,6 +91,7 @@ export function createRunListRouter(options: {
 
   router.get('/workflow-runs', async (req, res) => {
     const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    const limit = limitOf(req);
     const send = (body: MediaWorkflowRunList) =>
       res.set('Cache-Control', 'no-store').json(body);
     if (!runner) {
@@ -84,46 +99,54 @@ export function createRunListRouter(options: {
       return;
     }
 
-    const started = await runner.listStarted({ limit: MAX_SEARCHED });
-    const refs = [...new Set(started.map(({ assetRef }) => assetRef))];
-    if (!refs.length) {
-      send({ runs: [] });
-      return;
-    }
-    const [{ items }, decisions, [temporalDecision]] = await Promise.all([
-      catalog.getEntitiesByRefs(
-        { entityRefs: refs, fields: ['kind', 'metadata'] },
-        { credentials },
-      ),
-      permissions.authorize(
-        refs.map(resourceRef => ({
-          permission: mediaAssetUpdatePermission,
-          resourceRef,
-        })),
-        { credentials },
-      ),
+    const [started, [temporalDecision]] = await Promise.all([
+      runner.listStarted({ limit: MAX_SEARCHED }),
       permissions.authorize([{ permission: temporalWorkflowReadPermission }], {
         credentials,
       }),
     ]);
-    const assets = new Map(
-      refs.flatMap((ref, index) => {
-        const entity = items[index];
-        return entity && decisions[index].result === AuthorizeResult.ALLOW
-          ? [[ref, entity] as const]
-          : [];
-      }),
-    );
-    const visible = started.filter(({ assetRef }) => assets.has(assetRef));
-    const listed = visible.slice(0, MAX_LISTED);
+    // By ref, with undefined for those that the user may not edit or see.
+    const assets = new Map<string, Entity | undefined>();
+    const visible: Run[] = [];
+    // One more, to know whether there are others.
+    for (let i = 0; i < started.length && visible.length <= limit; i += BATCH) {
+      const batch = started.slice(i, i + BATCH);
+      const refs = [...new Set(batch.map(({ assetRef }) => assetRef))].filter(
+        ref => !assets.has(ref),
+      );
+      if (refs.length) {
+        const [{ items }, decisions] = await Promise.all([
+          catalog.getEntitiesByRefs(
+            { entityRefs: refs, fields: ['kind', 'metadata'] },
+            { credentials },
+          ),
+          permissions.authorize(
+            refs.map(resourceRef => ({
+              permission: mediaAssetUpdatePermission,
+              resourceRef,
+            })),
+            { credentials },
+          ),
+        ]);
+        refs.forEach((ref, index) =>
+          assets.set(
+            ref,
+            decisions[index].result === AuthorizeResult.ALLOW
+              ? items[index]
+              : undefined,
+          ),
+        );
+      }
+      visible.push(...batch.filter(({ assetRef }) => assets.get(assetRef)));
+    }
 
     send({
       ...(await describe(
-        listed,
+        visible.slice(0, limit),
         temporalDecision.result === AuthorizeResult.ALLOW,
         ref => assets.get(ref)?.metadata.title,
       )),
-      ...((visible.length > MAX_LISTED || started.length === MAX_SEARCHED) && {
+      ...((visible.length > limit || started.length === MAX_SEARCHED) && {
         hasMore: true,
       }),
     });
@@ -136,12 +159,7 @@ export function createRunListRouter(options: {
     if (!can[0]) {
       throw new NotAllowedError('Only editors of the asset can do this');
     }
-    const limit = Number(req.query.limit ?? DEFAULT_ASSET_LIMIT);
-    if (!Number.isInteger(limit) || limit < 1 || limit > MAX_ASSET_LIMIT) {
-      throw new InputError(
-        `limit: Must be a whole number from 1 to ${MAX_ASSET_LIMIT}`,
-      );
-    }
+    const limit = limitOf(req);
     const send = (body: MediaWorkflowRunList) =>
       res.set('Cache-Control', 'no-store').json(body);
     if (!runner) {

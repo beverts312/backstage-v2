@@ -255,6 +255,14 @@ export const spec = {
       get: {
         operationId: 'ListWorkflowRuns',
         summary: 'List the latest runs for all assets that the user may edit.',
+        parameters: [
+          query('limit', 'The most runs to return.', {
+            type: 'integer',
+            minimum: 1,
+            maximum: 1000,
+            default: 50,
+          }),
+        ],
         responses: answer('MediaWorkflowRunList', 'The newest first.'),
       },
     },
