@@ -7247,6 +7247,32 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-smart-home-backend@workspace:^, @beverts312/backstage-plugin-smart-home-backend@workspace:plugins/smart-home-backend":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-smart-home-backend@workspace:plugins/smart-home-backend"
+  dependencies:
+    "@backstage/backend-openapi-utils": "npm:^0.7.4"
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config": "npm:^1.3.11"
+    "@backstage/errors": "npm:^1.4.0"
+    "@backstage/plugin-catalog-node": "npm:^3.0.0"
+    "@backstage/plugin-permission-common": "npm:^0.9.13"
+    "@backstage/plugin-signals-node": "npm:^0.2.7"
+    "@backstage/repo-tools": "npm:^0.19.3"
+    "@backstage/types": "npm:^1.2.2"
+    "@beverts312/backstage-plugin-smart-home-common": "workspace:^"
+    "@beverts312/backstage-plugin-smart-home-node": "workspace:^"
+    "@types/express": "npm:^4.17.6"
+    "@types/supertest": "npm:^7.0.0"
+    express: "npm:^4.14.0"
+    supertest: "npm:^7.0.0"
+    yaml: "npm:^2.0.0"
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-smart-home-common@workspace:^, @beverts312/backstage-plugin-smart-home-common@workspace:plugins/smart-home-common":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-smart-home-common@workspace:plugins/smart-home-common"
@@ -7255,10 +7281,8 @@ __metadata:
     "@backstage/cli": "npm:^0.36.8"
     "@backstage/errors": "npm:^1.4.0"
     "@backstage/plugin-permission-common": "npm:^0.9.13"
-    "@beverts312/backstage-plugin-nest-common": "workspace:^"
-    "@beverts312/backstage-plugin-nest-node": "workspace:^"
-    "@beverts312/backstage-plugin-ring-common": "workspace:^"
-    "@beverts312/backstage-plugin-ring-node": "workspace:^"
+    cross-fetch: "npm:^4.1.0"
+    uri-template: "npm:^2.0.0"
     zod: "npm:^4.0.0"
   languageName: unknown
   linkType: soft
@@ -7274,6 +7298,11 @@ __metadata:
     "@backstage/config": "npm:^1.3.11"
     "@backstage/errors": "npm:^1.4.0"
     "@backstage/plugin-catalog-node": "npm:^3.0.0"
+    "@backstage/types": "npm:^1.2.2"
+    "@beverts312/backstage-plugin-nest-common": "workspace:^"
+    "@beverts312/backstage-plugin-nest-node": "workspace:^"
+    "@beverts312/backstage-plugin-ring-common": "workspace:^"
+    "@beverts312/backstage-plugin-ring-node": "workspace:^"
     "@beverts312/backstage-plugin-smart-home-common": "workspace:^"
   languageName: unknown
   linkType: soft
@@ -18556,6 +18585,7 @@ __metadata:
     "@beverts312/backstage-plugin-sensors-backend": "workspace:^"
     "@beverts312/backstage-plugin-sensors-backend-module-nest": "workspace:^"
     "@beverts312/backstage-plugin-sensors-backend-module-ring": "workspace:^"
+    "@beverts312/backstage-plugin-smart-home-backend": "workspace:^"
     "@beverts312/backstage-plugin-storage-backend": "workspace:^"
     "@beverts312/backstage-plugin-temporal-backend": "workspace:^"
     "@beverts312/backstage-plugin-ubiquiti-backend": "workspace:^"
@@ -21325,6 +21355,7 @@ __metadata:
     "@beverts312/backstage-plugin-sensors-backend-module-ring": "workspace:^"
     "@beverts312/backstage-plugin-sensors-common": "workspace:^"
     "@beverts312/backstage-plugin-sensors-node": "workspace:^"
+    "@beverts312/backstage-plugin-smart-home-backend": "workspace:^"
     "@beverts312/backstage-plugin-storage-backend": "workspace:^"
     "@beverts312/backstage-plugin-storage-common": "workspace:^"
     "@beverts312/backstage-plugin-storage-node": "workspace:^"

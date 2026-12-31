@@ -42,24 +42,26 @@ yourself.
 
 A tool has the name of its action, with a dot instead of the colon.
 
-| Tool                                                                                                   | Does                                                        | Who can use it                                                      |
-| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------- |
-| `auth.who-am-i`                                                                                        | Says who is signed in                                       | Everyone                                                            |
-| `catalog.query-catalog-entities`, `get-catalog-entity`                                                 | Finds and reads entities                                    | Everyone, for what they may see                                     |
-| `catalog.get-catalog-model-description`                                                                | Describes the kinds of entities                             | Everyone                                                            |
-| `catalog.refresh-catalog-entity`                                                                       | Reads an entity from its source again                       | Everyone, for what they may see. For contacts, only admins          |
-| `catalog.register-entity`, `validate-entity`                                                           | Adds entities by URL, or checks some                        | Those with access to contacts who are also in `media.admins`        |
-| `catalog.unregister-entity` ⚠️                                                                         | Removes a registered location, with all its entities        | Everyone, for any location, also one with contacts or media assets  |
-| `scaffolder.execute-template` ⚠️                                                                       | Runs a software template                                    | Everyone                                                            |
-| `scaffolder.dry-run-template`                                                                          | Tries a template                                            | Those with access to contacts who are also in `media.admins`        |
-| `scaffolder.list-scaffolder-actions`, `-tasks`, `get-scaffolder-task-logs`                             | Shows what templates can do, and what they did              | Everyone                                                            |
-| `hue.get-state`, and the same of `govee`, `kasa`, `nest`                                               | Reads the state of up to 50 devices                         | Everyone                                                            |
-| `hue.set-state`, `govee.set-state`                                                                     | Changes up to 50 lights                                     | `hue.admins`, `govee.admins`                                        |
-| `kasa.set-state` ⚠️, `nest.set-state` ⚠️                                                               | Changes up to 50 plugs and switches, or thermostats         | `kasa.admins`, `nest.admins`                                        |
-| `temporal.list-namespaces`, `list-workflow-runs`, `get-workflow-run`, `list-schedules`, `get-schedule` | Shows how runs and schedules went                           | `temporal.readers`, `temporal.admins`                               |
-| `temporal.get-workflow-run-payloads`                                                                   | Reads the input and result of a run, which can have secrets | `temporal.admins`                                                   |
-| `media.list-asset-workflows`                                                                           | Shows the workflows of an asset, and how the last run went  | Editors of the asset. For others, it is empty                       |
-| `media.run-asset-workflow`                                                                             | Runs a workflow on up to 50 assets                          | Editors of the asset, unless `allow` of the workflow says otherwise |
+| Tool                                                                                                   | Does                                                           | Who can use it                                                                 |
+| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `auth.who-am-i`                                                                                        | Says who is signed in                                          | Everyone                                                                       |
+| `catalog.query-catalog-entities`, `get-catalog-entity`                                                 | Finds and reads entities                                       | Everyone, for what they may see                                                |
+| `catalog.get-catalog-model-description`                                                                | Describes the kinds of entities                                | Everyone                                                                       |
+| `catalog.refresh-catalog-entity`                                                                       | Reads an entity from its source again                          | Everyone, for what they may see. For contacts, only admins                     |
+| `catalog.register-entity`, `validate-entity`                                                           | Adds entities by URL, or checks some                           | Those with access to contacts who are also in `media.admins`                   |
+| `catalog.unregister-entity` ⚠️                                                                         | Removes a registered location, with all its entities           | Everyone, for any location, also one with contacts or media assets             |
+| `scaffolder.execute-template` ⚠️                                                                       | Runs a software template                                       | Everyone                                                                       |
+| `scaffolder.dry-run-template`                                                                          | Tries a template                                               | Those with access to contacts who are also in `media.admins`                   |
+| `scaffolder.list-scaffolder-actions`, `-tasks`, `get-scaffolder-task-logs`                             | Shows what templates can do, and what they did                 | Everyone                                                                       |
+| `hue.get-state`, and the same of `govee`, `kasa`, `nest`                                               | Reads the state of up to 50 devices                            | Everyone                                                                       |
+| `hue.set-state`, `govee.set-state`                                                                     | Changes up to 50 lights                                        | `hue.admins`, `govee.admins`                                                   |
+| `kasa.set-state` ⚠️, `nest.set-state` ⚠️                                                               | Changes up to 50 plugs and switches, or thermostats            | `kasa.admins`, `nest.admins`                                                   |
+| `smart-home.get-state`                                                                                 | Reads the state of up to 50 devices of any vendor              | Everyone. What sensors and cameras do is left out for those who may not see it |
+| `smart-home.set-state` ⚠️                                                                              | Changes up to 50 lights, switches or thermostats of any vendor | `smartHome.admins`, and the `controllers` in `smartHome.access`                |
+| `temporal.list-namespaces`, `list-workflow-runs`, `get-workflow-run`, `list-schedules`, `get-schedule` | Shows how runs and schedules went                              | `temporal.readers`, `temporal.admins`                                          |
+| `temporal.get-workflow-run-payloads`                                                                   | Reads the input and result of a run, which can have secrets    | `temporal.admins`                                                              |
+| `media.list-asset-workflows`                                                                           | Shows the workflows of an asset, and how the last run went     | Editors of the asset. For others, it is empty                                  |
+| `media.run-asset-workflow`                                                                             | Runs a workflow on up to 50 assets                             | Editors of the asset, unless `allow` of the workflow says otherwise            |
 
 - **⚠️ is marked as destructive**, so that clients ask first. Whether they do is up to them.
 - The [permission policy](../plugins/permission-backend-module-app-policy/README.md) decides who may do
@@ -69,6 +71,7 @@ A tool has the name of its action, with a dot instead of the colon.
   [govee](../plugins/govee-backend/README.md#templates-and-ai-agents),
   [kasa](../plugins/kasa-backend/README.md#templates-and-ai-agents),
   [nest](../plugins/nest-backend/README.md#templates-and-ai-agents),
+  [smart-home](../plugins/smart-home-backend/README.md#templates-and-ai-agents),
   [temporal](../plugins/temporal-backend/README.md#templates-and-ai-agents) and
   [media](../plugins/media-backend/README.md#templates-and-ai-agents).
 - Agents can't trigger schedules or start other Temporal workflows. A template can start those that
@@ -110,7 +113,7 @@ code of the installed versions and the log of the first agent on production.
 | Which tool was used, and when? | Yes: `tool-execution` of `mcp-actions`, once when it starts and once when it `succeeded` or `failed`                                                              |
 | For which user?                | Yes: `actor.actorId` in that event                                                                                                                                |
 | By which client?               | Only what it says itself, in `actor.userAgent`, such as `claude-code/2.1.358 (cli)`. The token doesn't say who it is for                                          |
-| What did it change?            | In the event of the plugin: `state-change` of Hue, Govee, Kasa and Nest has the user, the device and the change                                                   |
+| What did it change?            | In the event of the plugin: `state-change` of Hue, Govee, Kasa, Nest and the smart home plugin has the user, the device and the change                            |
 | Was it denied?                 | Yes: both events are `failed`, with the error                                                                                                                     |
 | What did it read?              | Only the tool, not what it asked for or got. Inputs and results of Temporal runs are an exception: `workflow-payload-read` of `temporal` has the user and the run |
 | Which clients were approved?   | Not in the log, but in the table `oauth_authorization_sessions` of the auth plugin                                                                                |

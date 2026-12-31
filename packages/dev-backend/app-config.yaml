@@ -11,6 +11,7 @@ backend:
       - media
       - nest
       - scaffolder
+      - smart-home
       - temporal
 
 integrations:

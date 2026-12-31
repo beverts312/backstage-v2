@@ -111,6 +111,7 @@ backend:
       - media
       - nest
       - scaffolder
+      - smart-home
       - temporal
   # workingDirectory: /tmp # Use this to configure a working directory for the scaffolder, defaults to the OS temp-dir
 
@@ -407,8 +408,8 @@ sensors:
   admins: [group:default/admins]
 smartHome:
   # Users and groups who may see and control every smart home device, with video.
-  # Nothing uses this and `access` yet, until the plugins of each vendor move to it (#561).
-  # Those still have their own settings, such as `hue.admins`.
+  # This and `access` are only for vendors that have moved to the smart home plugin, which none
+  # has yet (#561). Until then, they have their own settings, such as `hue.admins`.
   admins: [group:default/admins]
   # Who else may do what, whoever makes the device. Anyone signed in may see lights,
   # switches and thermostats.

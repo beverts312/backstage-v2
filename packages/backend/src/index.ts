@@ -170,6 +170,9 @@ backend.add(import('@beverts312/backstage-plugin-sensors-backend'));
 backend.add(import('@beverts312/backstage-plugin-sensors-backend-module-nest'));
 backend.add(import('@beverts312/backstage-plugin-sensors-backend-module-ring'));
 
+// smart home plugin: the devices of every vendor; see plugins/smart-home-backend
+backend.add(import('@beverts312/backstage-plugin-smart-home-backend'));
+
 // temporal plugin: browse Temporal clusters; see plugins/temporal-backend
 backend.add(import('@beverts312/backstage-plugin-temporal-backend'));
 

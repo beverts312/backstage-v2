@@ -1,0 +1,696 @@
+openapi: 3.0.3
+info:
+  title: smart-home
+  version: '1'
+  description: >-
+    The smart home plugin API: see and control devices, whoever makes them. A
+    response only has what the caller may see. Temperatures are in Celsius, and
+    times are ISO 8601.
+  license:
+    name: UNLICENSED
+servers:
+  - url: /
+tags:
+  - name: Devices
+  - name: Cameras
+paths:
+  /health:
+    get:
+      operationId: GetHealth
+      summary: Liveness check. Does not require authentication.
+      security: []
+      responses:
+        '200':
+          description: The plugin is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+  /providers:
+    get:
+      operationId: GetProviders
+      tags: [Devices]
+      summary: List the installed providers, and whether each of them works.
+      responses:
+        '200':
+          description: The providers, by title.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderList'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /devices/by-refs:
+    post:
+      operationId: GetDevicesByRefs
+      tags: [Devices]
+      summary: >-
+        Get the state of several devices. One without a state says why, and
+        doesn't fail the rest.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DevicesByRefsRequest'
+      responses:
+        '200':
+          description: One item for each ref, in the same order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DevicesByRefsResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /devices/{namespace}/{name}:
+    get:
+      operationId: GetDevice
+      tags: [Devices]
+      summary: Get the state of a device.
+      parameters:
+        - $ref: '#/components/parameters/Namespace'
+        - $ref: '#/components/parameters/Name'
+      responses:
+        '200':
+          description: The device and its state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceItem'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+    patch:
+      operationId: ChangeDevice
+      tags: [Devices]
+      summary: Change one capability of a device. Recorded in the audit log.
+      parameters:
+        - $ref: '#/components/parameters/Namespace'
+        - $ref: '#/components/parameters/Name'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceChangeRequest'
+      responses:
+        '200':
+          description: The device and its new state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceItem'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /devices/{namespace}/{name}/snapshot:
+    get:
+      operationId: GetSnapshot
+      tags: [Cameras]
+      summary: Get the last image of a camera. Recorded in the audit log.
+      parameters:
+        - $ref: '#/components/parameters/Namespace'
+        - $ref: '#/components/parameters/Name'
+      responses:
+        '200':
+          description: The image, if there is one.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotResult'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /devices/{namespace}/{name}/live:
+    post:
+      operationId: StartLive
+      tags: [Cameras]
+      summary: >-
+        Start live video, over WebRTC. It is recorded in the audit log, but not
+        again when the same user watches on.
+      parameters:
+        - $ref: '#/components/parameters/Namespace'
+        - $ref: '#/components/parameters/Name'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LiveRequest'
+      responses:
+        '201':
+          description: The video starts once the browser has the answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveVideo'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /live/{id}:
+    delete:
+      operationId: EndLive
+      tags: [Cameras]
+      summary: End live video that you started. It is fine if it is over.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: It is over.
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+components:
+  parameters:
+    Namespace:
+      name: namespace
+      in: path
+      required: true
+      description: The namespace of the `Device` entity.
+      schema:
+        type: string
+    Name:
+      name: name
+      in: path
+      required: true
+      description: The name of the `Device` entity.
+      schema:
+        type: string
+  responses:
+    ErrorResponse:
+      description: An error response from the backend.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [error, request, response]
+      properties:
+        error:
+          type: object
+          required: [name, message]
+          properties:
+            name:
+              type: string
+            message:
+              type: string
+            stack:
+              type: string
+            code:
+              type: string
+        request:
+          type: object
+          required: [method, url]
+          properties:
+            method:
+              type: string
+            url:
+              type: string
+        response:
+          type: object
+          required: [statusCode]
+          properties:
+            statusCode:
+              type: number
+    NumericReading:
+      type: object
+      additionalProperties: false
+      required: [value, observedAt]
+      properties:
+        value:
+          type: number
+        observedAt:
+          type: string
+          description: When this was last known to be right, as an ISO 8601 time.
+    MotionReading:
+      type: object
+      additionalProperties: false
+      required: [detected, observedAt]
+      properties:
+        detected:
+          type: boolean
+          description: Whether there is motion now.
+        lastDetectedAt:
+          type: string
+          description: When there last was motion, if known, as an ISO 8601 time.
+        observedAt:
+          type: string
+          description: When this was last known to be right, as an ISO 8601 time.
+    ContactReading:
+      type: object
+      additionalProperties: false
+      required: [open, observedAt]
+      properties:
+        open:
+          type: boolean
+          description: Whether the door, window or such is open.
+        lastChangedAt:
+          type: string
+          description: When it was last opened or closed, if known, as an ISO 8601 time.
+        observedAt:
+          type: string
+          description: When this was last known to be right, as an ISO 8601 time.
+    LeakReading:
+      type: object
+      additionalProperties: false
+      required: [detected, observedAt]
+      properties:
+        detected:
+          type: boolean
+          description: Whether there is a water leak now.
+        lastDetectedAt:
+          type: string
+          description: When there last was a leak, if known, as an ISO 8601 time.
+        observedAt:
+          type: string
+          description: When this was last known to be right, as an ISO 8601 time.
+    SensorReadings:
+      type: object
+      additionalProperties: false
+      description: >-
+        The latest reading of each measure. One without a value yet is left out.
+      properties:
+        temperature:
+          $ref: '#/components/schemas/NumericReading'
+        humidity:
+          $ref: '#/components/schemas/NumericReading'
+        light:
+          $ref: '#/components/schemas/NumericReading'
+        motion:
+          $ref: '#/components/schemas/MotionReading'
+        contact:
+          $ref: '#/components/schemas/ContactReading'
+        leak:
+          $ref: '#/components/schemas/LeakReading'
+    LightSettings:
+      type: object
+      additionalProperties: false
+      required: ['on']
+      properties:
+        'on':
+          type: boolean
+        brightness:
+          type: number
+          description: >-
+            1 to 100.
+        color:
+          type: string
+          description: >-
+            `#rrggbb`. Not there when it shows white by temperature.
+        temperature:
+          type: number
+          description: >-
+            Kelvin. Not there when it shows a color.
+    SwitchOutlet:
+      type: object
+      additionalProperties: false
+      required: [outlet, name, 'on', protected]
+      properties:
+        outlet:
+          type: number
+          description: >-
+            Which one it is, from 1.
+        name:
+          type: string
+        'on':
+          type: boolean
+        protected:
+          type: boolean
+          description: >-
+            Whether it must never be switched.
+    SwitchState:
+      type: object
+      additionalProperties: false
+      required: ['on', protected]
+      properties:
+        'on':
+          type: boolean
+          description: >-
+            With several outlets, whether any of them is.
+        protected:
+          type: boolean
+          description: >-
+            Whether it must never be switched. With outlets, also if one mustn't.
+        outlets:
+          type: array
+          items:
+            $ref: '#/components/schemas/SwitchOutlet'
+    ThermostatState:
+      type: object
+      additionalProperties: false
+      description: >-
+        What it last reported. What it did not report is left out.
+      properties:
+        temperatureCelsius:
+          type: number
+        humidityPercent:
+          type: number
+        mode:
+          type: string
+          enum: [heat, cool, heat-cool, 'off']
+        eco:
+          type: boolean
+        hvac:
+          type: string
+          enum: [heating, cooling, 'off']
+        heatCelsius:
+          type: number
+        coolCelsius:
+          type: number
+    CameraEvent:
+      type: object
+      additionalProperties: false
+      required: [kind, at]
+      properties:
+        kind:
+          type: string
+          enum: [motion, ding]
+        at:
+          type: string
+    CameraState:
+      type: object
+      additionalProperties: false
+      properties:
+        lastEvent:
+          $ref: '#/components/schemas/CameraEvent'
+    DeviceDiagnostics:
+      type: object
+      additionalProperties: false
+      properties:
+        lastSeenAt:
+          type: string
+        signalDbm:
+          type: number
+        firmware:
+          type: string
+        hardware:
+          type: string
+        batteryPercent:
+          type: number
+        isTampered:
+          type: boolean
+    DeviceState:
+      type: object
+      additionalProperties: false
+      description: >-
+        Has a part for each capability. One that isn't known, or that the caller may not see, is left out.
+      required: [reachable]
+      properties:
+        reachable:
+          type: boolean
+          description: >-
+            False when it can't be reached. The rest is then what was last known.
+        light:
+          $ref: '#/components/schemas/LightSettings'
+        switch:
+          $ref: '#/components/schemas/SwitchState'
+        thermostat:
+          $ref: '#/components/schemas/ThermostatState'
+        sensor:
+          $ref: '#/components/schemas/SensorReadings'
+        camera:
+          $ref: '#/components/schemas/CameraState'
+        diagnostics:
+          $ref: '#/components/schemas/DeviceDiagnostics'
+    LightTemperatureRange:
+      type: object
+      additionalProperties: false
+      description: >-
+        In kelvin.
+      required: [min, max]
+      properties:
+        min:
+          type: number
+        max:
+          type: number
+    LightCapabilities:
+      type: object
+      additionalProperties: false
+      required: [brightness, color]
+      properties:
+        brightness:
+          type: boolean
+        color:
+          type: boolean
+        temperature:
+          $ref: '#/components/schemas/LightTemperatureRange'
+    ThermostatLimits:
+      type: object
+      additionalProperties: false
+      required: [minCelsius, maxCelsius]
+      properties:
+        minCelsius:
+          type: number
+        maxCelsius:
+          type: number
+    ThermostatCapabilities:
+      type: object
+      additionalProperties: false
+      required: [scale, modes, eco, limits]
+      properties:
+        scale:
+          type: string
+          enum: [celsius, fahrenheit]
+        modes:
+          type: array
+          items:
+            type: string
+            enum: [heat, cool, heat-cool, 'off']
+        eco:
+          type: boolean
+        limits:
+          $ref: '#/components/schemas/ThermostatLimits'
+    SensorCapabilities:
+      type: object
+      additionalProperties: false
+      required: [measures]
+      properties:
+        measures:
+          type: array
+          items:
+            type: string
+            enum: [temperature, humidity, light, motion, contact, leak]
+    CameraCapabilities:
+      type: object
+      additionalProperties: false
+      required: [live]
+      properties:
+        live:
+          type: boolean
+          description: >-
+            Whether it can be watched live.
+        hasBattery:
+          type: boolean
+    DeviceCapabilities:
+      type: object
+      additionalProperties: false
+      description: >-
+        What the device can do, of what the caller may see.
+      properties:
+        light:
+          $ref: '#/components/schemas/LightCapabilities'
+        switch:
+          type: object
+          additionalProperties: false
+        thermostat:
+          $ref: '#/components/schemas/ThermostatCapabilities'
+        sensor:
+          $ref: '#/components/schemas/SensorCapabilities'
+        camera:
+          $ref: '#/components/schemas/CameraCapabilities'
+    DeviceProblem:
+      type: object
+      additionalProperties: false
+      description: >-
+        Why there is no state, or only what was known before.
+      required: [reason, message]
+      properties:
+        reason:
+          type: string
+          enum:
+            [
+              not-found,
+              not-a-device,
+              invalid,
+              no-provider,
+              unknown-device,
+              not-allowed,
+              unavailable,
+            ]
+          description: >-
+            `not-found`: there is no such entity, or the caller may not see it. `invalid`: the ref or the entity is malformed. `no-provider`: its provider isn't installed. `unknown-device`: the provider has no such device. `not-allowed`: the caller may see nothing of it. `unavailable`: the vendor can't be reached, or gave no state.
+        message:
+          type: string
+    DeviceItem:
+      type: object
+      additionalProperties: false
+      description: >-
+        Has a state, a problem, or both.
+      required: [entityRef]
+      properties:
+        entityRef:
+          type: string
+          description: >-
+            As it was in the request.
+        capabilities:
+          $ref: '#/components/schemas/DeviceCapabilities'
+        state:
+          $ref: '#/components/schemas/DeviceState'
+        problem:
+          $ref: '#/components/schemas/DeviceProblem'
+    DevicesByRefsRequest:
+      type: object
+      additionalProperties: false
+      required: [entityRefs]
+      properties:
+        entityRefs:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+    DevicesByRefsResponse:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeviceItem'
+    LightChange:
+      type: object
+      additionalProperties: false
+      properties:
+        'on':
+          type: boolean
+        brightness:
+          type: number
+          description: >-
+            1 to 100. Turns it on.
+        color:
+          type: string
+          description: >-
+            `#rrggbb`. Turns it on.
+        temperature:
+          type: number
+          description: >-
+            Kelvin. Turns it on.
+    SwitchChange:
+      type: object
+      additionalProperties: false
+      required: ['on']
+      properties:
+        'on':
+          type: boolean
+        outlet:
+          type: integer
+          description: >-
+            Which outlet, from 1. All of them if left out.
+    ThermostatChange:
+      type: object
+      additionalProperties: false
+      properties:
+        mode:
+          type: string
+          enum: [heat, cool, heat-cool, 'off']
+        eco:
+          type: boolean
+        heatCelsius:
+          type: number
+        coolCelsius:
+          type: number
+    DeviceChangeRequest:
+      type: object
+      additionalProperties: false
+      description: >-
+        Exactly one of these.
+      minProperties: 1
+      maxProperties: 1
+      properties:
+        light:
+          $ref: '#/components/schemas/LightChange'
+        switch:
+          $ref: '#/components/schemas/SwitchChange'
+        thermostat:
+          $ref: '#/components/schemas/ThermostatChange'
+    DeviceProviderInfo:
+      type: object
+      additionalProperties: false
+      required: [id, title, status]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+          enum: [ok, partial, unavailable, not-linked, not-configured]
+          description: >-
+            `partial`: some devices can't be reached, such as those of one bridge. `not-linked`: an admin has to link the account.
+    ProviderList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeviceProviderInfo'
+    SnapshotImage:
+      type: object
+      additionalProperties: false
+      required: [contentType, data]
+      properties:
+        contentType:
+          type: string
+        data:
+          type: string
+          description: >-
+            In base64.
+        takenAt:
+          type: string
+    SnapshotResult:
+      type: object
+      additionalProperties: false
+      description: >-
+        Has no image if the camera has none, such as a new one.
+      properties:
+        image:
+          $ref: '#/components/schemas/SnapshotImage'
+    LiveRequest:
+      type: object
+      additionalProperties: false
+      required: [offer]
+      properties:
+        offer:
+          type: string
+          minLength: 1
+          maxLength: 50000
+          description: >-
+            The SDP offer, with all candidates. Its media must be `recvonly`.
+        follows:
+          type: string
+          description: >-
+            The ID of the one that you watch now, to watch on.
+    LiveVideo:
+      type: object
+      additionalProperties: false
+      required: [id, answer, durationMs]
+      properties:
+        id:
+          type: string
+        answer:
+          type: string
+          description: >-
+            The SDP answer.
+        durationMs:
+          type: number
+          description: >-
+            After about this long, the vendor ends it.

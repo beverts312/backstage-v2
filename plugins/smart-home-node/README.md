@@ -1,8 +1,55 @@
 # smart-home-node
 
-For backend modules that add the devices of a vendor to the smart home plugin and the
-catalog. The plugin is being built in
-[#561](https://github.com/beverts312/backstage-v2/issues/561).
+For backend modules that add the devices of a vendor to the
+[smart home plugin](../smart-home-backend/README.md) and the catalog.
+
+## Connect to a vendor
+
+A module of the smart home plugin adds a `DeviceProvider`:
+
+```ts
+export const smartHomeModuleAcme = createBackendModule({
+  pluginId: 'smart-home',
+  moduleId: 'acme',
+  register(reg) {
+    reg.registerInit({
+      deps: { acme: acmeServiceRef, smartHome: smartHomeExtensionPoint },
+      async init({ acme, smartHome }) {
+        smartHome.addProvider({
+          id: 'acme',
+          title: 'Acme',
+          getStatus: () => (acme.isConfigured() ? 'ok' : 'not-configured'),
+          listDevices: () => acme.listDevices(),
+          getStates: deviceIds => acme.getStates(deviceIds),
+          setState: (deviceId, change) => acme.setState(deviceId, change),
+          subscribe: listener => acme.subscribe(listener),
+        });
+      },
+    });
+  },
+});
+```
+
+| Member        |                                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------------- |
+| `getStatus`   | Whether it works. Must not ask the vendor each time                                                |
+| `listDevices` | All devices and what they can do. Called for every request, so keep the answer for a while         |
+| `getStates`   | Only called when someone looks. Leave out a device whose state can't be had                        |
+| `setState`    | Optional. Makes a change to one capability, and gives the new state                                |
+| `camera`      | Optional. Snapshots, and live video if there is any                                                |
+| `readings`    | Optional, for sensors. **The only part that is asked for all the time**, once every `pollInterval` |
+| `subscribe`   | Optional. Tells of changes, also of those made with `setState`                                     |
+
+- **The provider doesn't check permissions.** The backend does, by the capabilities in
+  `listDevices`. So a device has to list each one that its state says something about.
+- **Name the capabilities in a `state` event.** They decide who is told: those of `camera` and `sensor`
+  only go to who may see them.
+- **Users see the messages of some errors:** `DeviceError`, `InputError`, `NotFoundError`, `NotAllowedError`
+  and `ConflictError`. Keep addresses and keys out of them. For any other error they only see
+  that the vendor isn't available, and the log has the reason.
+- **Limits are up to the provider**, such as waiting between commands, and merging those that
+  wait. `queueDeviceChange` in `smart-home-common` helps with that.
+- A provider has 10 seconds to answer, and 30 for a change, a snapshot or live video.
 
 ## Add devices to the catalog
 

@@ -1,44 +1,16 @@
 /**
- * Sketches of the vendors that fit the shared types least easily, to find out
- * before the backend is built whether those are wide enough. The contract is the
- * one planned for `smart-home-node`, which will replace this.
+ * Sketches of the vendors that fit the contract least easily, to find out before they move
+ * to it whether it is wide enough. Their real modules replace this.
  */
 import type {
   NestState,
   NestThermostat,
 } from '@beverts312/backstage-plugin-nest-common';
-// eslint-disable-next-line @backstage/no-mixed-plugin-imports -- only types, in a test
 import type { NestService } from '@beverts312/backstage-plugin-nest-node';
 import type { RingDevice } from '@beverts312/backstage-plugin-ring-common';
-// eslint-disable-next-line @backstage/no-mixed-plugin-imports -- only types, in a test
 import type { RingService } from '@beverts312/backstage-plugin-ring-node';
-import {
-  DeviceChange,
-  DeviceDescription,
-  DeviceState,
-  SensorReadings,
-} from './index';
-
-interface DeviceProvider {
-  id: string;
-  listDevices(): Promise<DeviceDescription[]>;
-  getStates(ids: string[]): Promise<Map<string, DeviceState>>;
-  setState?(id: string, change: DeviceChange): Promise<DeviceState>;
-  camera?: {
-    getSnapshot(id: string): Promise<{ data: Buffer; contentType: string }>;
-    live?: {
-      start(
-        id: string,
-        offer: string,
-      ): Promise<{ answer: string; session: string }>;
-      end(session: string): Promise<void>;
-    };
-  };
-  readings?: {
-    getKnownReadings(): Promise<Map<string, SensorReadings>>;
-  };
-  subscribe?(listener: (deviceIds?: string[]) => void): () => void;
-}
+import { DeviceState } from '@beverts312/backstage-plugin-smart-home-common';
+import { DeviceProvider } from './types';
 
 const toNestState = ({ reachable, ...thermostat }: NestState): DeviceState => ({
   reachable,
@@ -48,6 +20,8 @@ const toNestState = ({ reachable, ...thermostat }: NestState): DeviceState => ({
 function createNestProvider(nest: NestService): DeviceProvider {
   return {
     id: 'nest',
+    title: 'Nest',
+    getStatus: () => (nest.isConfigured() ? 'ok' : 'not-configured'),
     listDevices: async () =>
       (await nest.listDevices()).map(
         ({ deviceId, name, room, scale, modes, eco, limits }) => ({
@@ -79,22 +53,29 @@ function createNestProvider(nest: NestService): DeviceProvider {
       getKnownReadings: async () =>
         new Map(
           (await nest.getKnownStates()).map(
-            ({
-              deviceId,
-              observedAt,
-              state: { temperatureCelsius: value },
-            }) => [
-              deviceId,
-              observedAt && value !== undefined
-                ? { temperature: { value, observedAt } }
-                : {},
-            ],
+            ({ deviceId, observedAt, state }) => {
+              const { reachable, temperatureCelsius: value } = state;
+              const isKnown = observedAt && value !== undefined;
+              return [
+                deviceId,
+                {
+                  reachable,
+                  readings: isKnown
+                    ? { temperature: { value, observedAt } }
+                    : {},
+                },
+              ];
+            },
           ),
         ),
     },
     subscribe: listener =>
       nest.subscribe(event =>
-        listener(event.type === 'state' ? event.deviceIds : undefined),
+        listener(
+          event.type === 'state'
+            ? { ...event, capabilities: ['thermostat', 'sensor'] }
+            : event,
+        ),
       ),
   };
 }
@@ -102,6 +83,14 @@ function createNestProvider(nest: NestService): DeviceProvider {
 function createRingProvider(ring: RingService): DeviceProvider {
   return {
     id: 'ring',
+    title: 'Ring',
+    getStatus: async () => {
+      const status = await ring.getLinkStatus();
+      if (status === 'off') {
+        return 'not-configured';
+      }
+      return status === 'linked' ? 'ok' : 'not-linked';
+    },
     listDevices: async () =>
       (await ring.listDevices()).map(
         ({ deviceId, name, type, hasBattery }) => ({
@@ -128,14 +117,22 @@ function createRingProvider(ring: RingService): DeviceProvider {
       live: {
         async start(id, offer) {
           const { answer, sessionUrl } = await ring.startLive(id, offer);
-          return { answer, session: sessionUrl };
+          return { answer, session: sessionUrl, durationMs: 30_000 };
         },
         end: session => ring.endLive(session),
       },
     },
     subscribe: listener =>
       ring.subscribe(event =>
-        listener('deviceId' in event ? [event.deviceId] : undefined),
+        listener(
+          'deviceId' in event
+            ? {
+                type: 'state',
+                deviceIds: [event.deviceId],
+                capabilities: ['camera'],
+              }
+            : { type: 'devices' },
+        ),
       ),
   };
 }
@@ -193,6 +190,7 @@ describe('the shared types', () => {
     await expect(provider.camera!.live!.start('b', 'offer')).resolves.toEqual({
       answer: 'sdp',
       session: 'secret',
+      durationMs: 30_000,
     });
     expect(provider.setState).toBeUndefined();
   });

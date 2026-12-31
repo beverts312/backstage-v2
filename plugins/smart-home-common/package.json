@@ -20,6 +20,7 @@
     "role": "common-library",
     "pluginId": "smart-home",
     "pluginPackages": [
+      "@beverts312/backstage-plugin-smart-home-backend",
       "@beverts312/backstage-plugin-smart-home-common",
       "@beverts312/backstage-plugin-smart-home-node"
     ]
@@ -37,14 +38,12 @@
     "@backstage/catalog-model": "^1.10.3",
     "@backstage/errors": "^1.4.0",
     "@backstage/plugin-permission-common": "^0.9.13",
+    "cross-fetch": "^4.1.0",
+    "uri-template": "^2.0.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "@backstage/cli": "^0.36.8",
-    "@beverts312/backstage-plugin-nest-common": "workspace:^",
-    "@beverts312/backstage-plugin-nest-node": "workspace:^",
-    "@beverts312/backstage-plugin-ring-common": "workspace:^",
-    "@beverts312/backstage-plugin-ring-node": "workspace:^"
+    "@backstage/cli": "^0.36.8"
   },
   "files": [
     "dist"

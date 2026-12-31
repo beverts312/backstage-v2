@@ -1,0 +1,124 @@
+# smart-home-backend
+
+One API to see and control the smart home devices in the catalog, whoever makes them. Modules
+connect it to vendors. None are published yet: they are being built in
+[#561](https://github.com/beverts312/backstage-v2/issues/561). To write one, see
+[smart-home-node](../smart-home-node/README.md).
+
+## Install
+
+```sh
+yarn --cwd packages/backend add @beverts312/backstage-plugin-smart-home-backend @beverts312/backstage-plugin-catalog-backend-module-smart-home
+```
+
+```ts
+// packages/backend/src/index.ts
+backend.add(import('@backstage/plugin-signals-backend'));
+backend.add(
+  import('@beverts312/backstage-plugin-catalog-backend-module-smart-home'),
+);
+backend.add(import('@beverts312/backstage-plugin-smart-home-backend'));
+```
+
+## Permissions
+
+Each capability has [its own](../smart-home-common/README.md#permissions), for the devices of every
+vendor.
+
+> **Backstage's default policy lets everyone who is signed in do everything**, also watch cameras.
+> Your policy needs a rule for these permissions.
+
+- **A response only has what the caller may see.** Someone who may see sensors but not cameras only gets
+  the motion of a doorbell.
+- **What a device can do comes from its provider**, and not from its entity. So an entity that says
+  something else gives no access to anything.
+- **`spec.protected` of an entity is final.** Nobody can switch such a device or outlet through that
+  entity, not even admins.
+- **Only users can change something or see video**, and not other services or static tokens.
+
+```yaml
+smartHome:
+  # Who is told of changes to sensors and cameras, while a page is open. Use the same
+  # lists in your policy.
+  admins: [group:default/admins]
+  access:
+    sensor: { readers: [] }
+    camera: { readers: [] }
+```
+
+## API
+
+All paths start with `/api/smart-home`. A device is a `Device` entity, by its namespace and name.
+
+| Path                                       |                                     |
+| ------------------------------------------ | ----------------------------------- |
+| `POST /devices/by-refs`                    | The state of up to 200 devices      |
+| `GET /devices/{namespace}/{name}`          | The state of one                    |
+| `PATCH /devices/{namespace}/{name}`        | Changes one capability              |
+| `GET /devices/{namespace}/{name}/snapshot` | The last image of a camera          |
+| `POST /devices/{namespace}/{name}/live`    | Starts live video, over WebRTC      |
+| `DELETE /live/{id}`                        | Ends it                             |
+| `GET /providers`                           | The vendors, and whether each works |
+
+With `by-refs`, a device without a state has a `problem` instead, and doesn't fail the rest:
+
+| Reason           | When                                                                    |
+| ---------------- | ----------------------------------------------------------------------- |
+| `not-found`      | There is no such entity, or the caller may not see it                   |
+| `not-a-device`   | It is of another kind                                                   |
+| `invalid`        | The ref or the entity is malformed                                      |
+| `no-provider`    | Its provider isn't installed                                            |
+| `unknown-device` | The provider has no device with that ID                                 |
+| `not-allowed`    | The caller may see nothing of it                                        |
+| `unavailable`    | The vendor can't be reached. There may still be the last known readings |
+
+The spec is in `src/schema/openapi.yaml`. After changing it, run `yarn generate` to update the
+server types here and the client in `@beverts312/backstage-plugin-smart-home-common`.
+
+## Templates and AI agents
+
+Add `smart-home` to `backend.actions.pluginSources` for these actions. They run as the user, with the same
+checks and audit events as the API.
+
+| Action                 | Input                                                            |
+| ---------------------- | ---------------------------------------------------------------- |
+| `smart-home:get-state` | `targets`: up to 50 entity refs, also of several vendors         |
+| `smart-home:set-state` | `targets`, and exactly one of `light`, `switch` and `thermostat` |
+
+```yaml
+steps:
+  - id: dim
+    action: smart-home:set-state
+    input:
+      targets: [device:default/desk-lamp, device:default/shelf-strip]
+      light: { brightness: 40 }
+```
+
+Nothing is changed if a target isn't a device. After that, every target is tried, and if some fail,
+the error also says which did work.
+
+## Audit log
+
+Each has the entity, the user and whether it worked, also if it was refused.
+
+| Event          | When                                                     |
+| -------------- | -------------------------------------------------------- |
+| `state-change` | Something is changed. It has the change                  |
+| `snapshot`     | Someone looks at a snapshot                              |
+| `live`         | Someone starts live video. Not again while they watch on |
+
+## How often vendors are asked
+
+- **State is only asked for when someone looks**, so a provider without sensors gets no requests for it
+  while no page is open.
+- **What sensors measure is followed all the time**, at an interval that the provider chooses. The latest
+  readings are in memory, and nothing older. How many pages are open makes no difference.
+- **A provider that fails or is slow doesn't affect the others.** It has 10 seconds to answer, or 30 for
+  a change or video. A change that took longer may still happen.
+- Every instance of the backend asks for itself, so with several, vendors get more requests.
+
+## Live updates
+
+When something changes, there is a `SmartHomeEvent` on the signals channel `smart-home`. It says which
+devices and capabilities changed, but not how: get that from the API. Those about sensors and
+cameras only go to the lists in the config above, and all others to everyone who is signed in.

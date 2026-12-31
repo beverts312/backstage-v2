@@ -230,8 +230,8 @@ global:
 
   No role includes another: `camera.readers` see events but no video, and
   `camera.viewers` the other way around. Without any of these settings, nobody can control
-  anything, or see sensors and cameras. Nothing checks these permissions until the vendors'
-  plugins move to the smart home plugin (#561).
+  anything, or see sensors and cameras. They are only for devices whose vendor has moved to the
+  smart home plugin, which none has yet (#561).
 
 - `storage.*`:
 

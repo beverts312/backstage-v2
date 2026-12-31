@@ -1,8 +1,8 @@
 # smart-home-common
 
 The `Device` kind, and the state, changes and permissions of smart home devices,
-whoever makes them. The plugins that use it are being built in
-[#561](https://github.com/beverts312/backstage-v2/issues/561).
+whoever makes them. It also has the client for the API of
+[smart-home-backend](../smart-home-backend/README.md).
 
 ## The Device kind
 
