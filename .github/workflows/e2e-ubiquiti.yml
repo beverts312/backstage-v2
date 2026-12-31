@@ -16,6 +16,8 @@ on:
       - 'packages/dev-backend/examples/catalog-repo.yaml'
       # The tests associate the Hue bridge with a site.
       - 'plugins/hue-node/**'
+      - 'plugins/protect-node/**'
+      - 'plugins/catalog-backend-module-protect/**'
       - 'plugins/catalog-backend-module-hue/**'
       - 'plugins/smart-home-common/**'
       - 'packages/dev-backend/src/seed/hueFixtures.ts'

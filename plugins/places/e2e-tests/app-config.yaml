@@ -36,3 +36,10 @@ integrations:
 # The fake Ring account, likewise.
 ring:
   apiUrl: http://localhost:7014/fixtures/ring
+
+# The fake UniFi console, which has the Protect devices.
+ubiquiti:
+  consoles:
+    - name: home
+      host: http://localhost:7014/fixtures/unifi
+      apiKey: fake-api-key

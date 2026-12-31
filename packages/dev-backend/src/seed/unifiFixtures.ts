@@ -6,7 +6,10 @@ import {
   FAKE_PROTECT,
   FakeProtectConsole,
 } from '@beverts312/backstage-plugin-protect-node/testUtils';
-import { FakeUnifiConsole } from '@beverts312/backstage-plugin-ubiquiti-node/testUtils';
+import {
+  FAKE_UNIFI,
+  FakeUnifiConsole,
+} from '@beverts312/backstage-plugin-ubiquiti-node/testUtils';
 import express from 'express';
 
 const PATH = '/fixtures/unifi';
@@ -103,6 +106,17 @@ export const unifiFixturesPlugin = createBackendPlugin({
           driftEveryMs: 5_000,
         });
         lifecycle.addShutdownHook(() => fake.close());
+        // Cameras are on the network too, with the same MAC address.
+        fakeUnifiConsole.connectClient(FAKE_UNIFI.home, {
+          id: 'c1000000-0000-4000-8000-000000000051',
+          type: 'WIRED',
+          name: 'Back yard camera',
+          connectedAt: '2026-01-02T03:04:05Z',
+          ipAddress: '192.0.2.151',
+          access: { type: 'DEFAULT' },
+          macAddress: '00:00:5E:00:53:51',
+          uplinkDeviceId: FAKE_UNIFI.switch,
+        });
         rootHttpRouter.use(PATH, fake.handler);
         for (const path of FakeProtectConsole.socketPaths) {
           rootHttpRouter.addWebSocketHandler({

@@ -64,6 +64,11 @@ describe('createDeviceEntity', () => {
     expect(spec).toMatchObject({ model: 'Pro', dependsOn: ['a', 'b'] });
   });
 
+  it('leaves out a vendor that is not known', () => {
+    const entity = createDeviceEntity({ ...options, vendor: undefined });
+    expect(entity.spec).not.toHaveProperty('vendor');
+  });
+
   it('refuses what the catalog would', () => {
     expect(() =>
       createDeviceEntity({

@@ -289,6 +289,8 @@ nest:
 
 # Protect on the fake UniFi console, which is under ubiquiti.consoles.
 protect:
+  catalog:
+    owner: group:default/smart-home-admins
   consoles:
     - name: home
 

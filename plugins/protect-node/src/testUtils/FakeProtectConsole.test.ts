@@ -1,3 +1,4 @@
+import { connect } from 'net';
 import { ConfigReader } from '@backstage/config';
 import { mockServices } from '@backstage/backend-test-utils';
 import { createUbiquitiService } from '@beverts312/backstage-plugin-ubiquiti-node';
@@ -231,6 +232,22 @@ describe('FakeProtectConsole', () => {
     cleanup.unshift(() => ubiquiti.stop());
     expect(await ubiquiti.listSites('home')).toHaveLength(2);
     expect(await service.listDevices('home')).toHaveLength(8);
+  });
+
+  it('survives a client that resets a WebSocket that it refuses', async () => {
+    const { server } = await setup();
+    const { port } = new URL(server.url);
+    const [path] = FakeProtectConsole.socketPaths;
+    for (let i = 0; i < 20; i++) {
+      const socket = connect(Number(port), '127.0.0.1');
+      socket.write(
+        `GET ${path} HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n`,
+      );
+      await new Promise(resolve => socket.once('data', resolve));
+      socket.resetAndDestroy();
+    }
+    const response = await fetch(server.url);
+    expect(response.status).toBe(404);
   });
 
   it('refuses a wrong API key, and to be changed over the API', async () => {

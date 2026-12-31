@@ -94,6 +94,10 @@
       "@beverts312/backstage-plugin-smart-home-backend-module-nest"
     ],
     [
+      "@beverts312/backstage-plugin-catalog-backend-module-protect",
+      "@beverts312/backstage-plugin-protect-node"
+    ],
+    [
       "@beverts312/backstage-plugin-catalog-backend-module-ring",
       "@beverts312/backstage-plugin-ring",
       "@beverts312/backstage-plugin-ring-backend",

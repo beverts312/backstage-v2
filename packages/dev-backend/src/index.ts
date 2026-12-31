@@ -155,6 +155,9 @@ backend.add(import('@beverts312/backstage-plugin-ubiquiti-backend'));
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-ubiquiti'),
 );
+backend.add(
+  import('@beverts312/backstage-plugin-catalog-backend-module-protect'),
+);
 backend.add(unifiFixturesPlugin);
 backend.add(githubFixturesPlugin);
 

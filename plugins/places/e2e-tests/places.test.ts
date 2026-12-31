@@ -77,7 +77,7 @@ test.describe('places in 3D', () => {
     page,
   }) => {
     await page.goto(`${HOUSE}/plan?layer=places-examples/contents`);
-    const kitchen = in3d(page).getByText(/^Kitchen\s+3$/);
+    const kitchen = in3d(page).getByText(/^Kitchen\s+5$/);
     await expect(kitchen).toBeVisible();
     await expect(
       page.getByRole('group', { name: 'Legend' }).getByText('6 or more'),
@@ -399,14 +399,14 @@ test.describe('places', () => {
     ).toBeVisible();
     await page.getByRole('radio', { name: 'Contents' }).click();
     await expect(
-      ground.getByRole('link', { name: 'Kitchen, 3 things', exact: true }),
+      ground.getByRole('link', { name: 'Kitchen, 5 things', exact: true }),
     ).toBeVisible();
     await expect(page).toHaveURL(/layer=places-examples/);
 
     await page.getByRole('radio', { name: 'Upstairs' }).click();
     await expect(
       plan(page, 'Example house, Upstairs').getByRole('link', {
-        name: 'Bathroom, 0 things',
+        name: 'Landing, 0 things',
         exact: true,
       }),
     ).toBeVisible();

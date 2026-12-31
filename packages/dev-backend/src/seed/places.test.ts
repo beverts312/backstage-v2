@@ -20,6 +20,7 @@ import {
 import { FAKE_GOVEE } from '@beverts312/backstage-plugin-govee-node/testUtils';
 import { FAKE_HUE } from '@beverts312/backstage-plugin-hue-node/testUtils';
 import { FAKE_NEST } from '@beverts312/backstage-plugin-nest-node/testUtils';
+import { FAKE_PROTECT } from '@beverts312/backstage-plugin-protect-node/testUtils';
 import { FAKE_RING } from '@beverts312/backstage-plugin-ring-node/testUtils';
 import { getDeviceSpec } from '@beverts312/backstage-plugin-smart-home-common';
 import { FakeSensorProvider } from '@beverts312/backstage-plugin-smart-home-node/testUtils';
@@ -244,10 +245,21 @@ describe('places seed data', () => {
             .slice(0, 12)}`,
       ),
     ]);
+    const protect = [
+      ['sensor', FAKE_PROTECT.sensor],
+      ['sensor', FAKE_PROTECT.doorSensor],
+      ['sensor', FAKE_PROTECT.leakSensor],
+      ['sensor', FAKE_PROTECT.offlineSensor],
+      ['camera', FAKE_PROTECT.camera],
+      ['camera', FAKE_PROTECT.offlineCamera],
+      ['floodlight', FAKE_PROTECT.floodlight],
+    ].map(([type, id]) => `device:default/protect-${type}-${id}`);
+    protect.forEach(ref => known.add(ref));
     const refs = [house, ...rooms, ...yards].flatMap(({ contents }) =>
       contents.map(({ ref }) => ref),
     );
     expect(refs.filter(ref => !known.has(ref))).toEqual([]);
+    expect(refs).toEqual(expect.arrayContaining(protect));
     expect(refs.some(ref => ref.includes('hue-light'))).toBe(true);
     expect(refs.some(ref => ref.includes('govee-light'))).toBe(true);
     expect(refs.filter(ref => ref.includes('nest-thermostat'))).toHaveLength(2);

@@ -75,6 +75,8 @@ export const EXAMPLE_LAYOUTS: Record<string, PlaceLayout> = {
       item('fridge', [11, 2], { size: { width: 3, depth: 3 } }),
       item('device:hue-light-000000000004', [12, 8, 4]),
       item('device:kitchen-motion-sensor', [11, 22, 7.5]),
+      item('device:protect-sensor-0000000000000000000000b2', [12.5, 15.5, 7]),
+      item('device:protect-sensor-0000000000000000000000b3', [6, 1]),
     ],
   },
   'example-house-hall': {
@@ -111,6 +113,9 @@ export const EXAMPLE_LAYOUTS: Record<string, PlaceLayout> = {
   'example-house-bathroom': {
     outline: rectangle(18, 0, 12, 14),
     openings: [window([30, 5], [30, 8]), door([18, 9], [18, 11.5])],
+    items: [
+      item('device:protect-sensor-0000000000000000000000b1', [11.5, 8.5, 6]),
+    ],
   },
   'example-house-landing': {
     outline: rectangle(0, 14, 30, 10),
@@ -124,6 +129,8 @@ export const EXAMPLE_LAYOUTS: Record<string, PlaceLayout> = {
     items: [
       item('device:back-yard-sensor', [8, 12, 4]),
       item('device:ring-camera-96a41dd59c86', [30, 2, 8]),
+      item('device:protect-camera-0000000000000000000000c1', [12, 1, 8]),
+      item('device:protect-floodlight-0000000000000000000000d1', [20, 1, 9]),
       item('grill', [34, 6], { size: { width: 5, depth: 2 } }),
     ],
   },

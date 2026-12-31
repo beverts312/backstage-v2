@@ -5620,6 +5620,23 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-catalog-backend-module-protect@workspace:^, @beverts312/backstage-plugin-catalog-backend-module-protect@workspace:plugins/catalog-backend-module-protect":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-catalog-backend-module-protect@workspace:plugins/catalog-backend-module-protect"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config": "npm:^1.3.11"
+    "@backstage/plugin-catalog-node": "npm:^3.0.0"
+    "@beverts312/backstage-plugin-protect-node": "workspace:^"
+    "@beverts312/backstage-plugin-smart-home-common": "workspace:^"
+    "@beverts312/backstage-plugin-smart-home-node": "workspace:^"
+    "@beverts312/backstage-plugin-ubiquiti-common": "workspace:^"
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-catalog-backend-module-ring@workspace:^, @beverts312/backstage-plugin-catalog-backend-module-ring@workspace:plugins/catalog-backend-module-ring":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-catalog-backend-module-ring@workspace:plugins/catalog-backend-module-ring"
@@ -18337,6 +18354,7 @@ __metadata:
     "@beverts312/backstage-plugin-catalog-backend-module-media": "workspace:^"
     "@beverts312/backstage-plugin-catalog-backend-module-nest": "workspace:^"
     "@beverts312/backstage-plugin-catalog-backend-module-places": "workspace:^"
+    "@beverts312/backstage-plugin-catalog-backend-module-protect": "workspace:^"
     "@beverts312/backstage-plugin-catalog-backend-module-ring": "workspace:^"
     "@beverts312/backstage-plugin-catalog-backend-module-smart-home": "workspace:^"
     "@beverts312/backstage-plugin-catalog-backend-module-ubiquiti": "workspace:^"
@@ -21093,6 +21111,7 @@ __metadata:
     "@beverts312/backstage-plugin-catalog-backend-module-media": "workspace:^"
     "@beverts312/backstage-plugin-catalog-backend-module-nest": "workspace:^"
     "@beverts312/backstage-plugin-catalog-backend-module-places": "workspace:^"
+    "@beverts312/backstage-plugin-catalog-backend-module-protect": "workspace:^"
     "@beverts312/backstage-plugin-catalog-backend-module-ring": "workspace:^"
     "@beverts312/backstage-plugin-catalog-backend-module-smart-home": "workspace:^"
     "@beverts312/backstage-plugin-catalog-backend-module-ubiquiti": "workspace:^"

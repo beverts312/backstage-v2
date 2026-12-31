@@ -18,8 +18,8 @@ export interface DeviceEntityOptions {
   entityName: string;
   /** The ID of the provider that connects to it, such as `ring`. */
   provider: string;
-  /** Who makes it, such as `Ring`. */
-  vendor: string;
+  /** Who makes it, such as `Ring`. Leave it out if that isn't known. */
+  vendor?: string;
   /** The same as the provider says in `listDevices`. */
   device: DeviceDescription;
   /** Entity ref. */
@@ -74,7 +74,7 @@ export function createDeviceEntity(options: DeviceEntityOptions): Entity {
       owner: options.owner,
       provider: options.provider,
       deviceId,
-      vendor: options.vendor,
+      ...(options.vendor && { vendor: options.vendor }),
       ...(model && { model }),
       capabilities: DEVICE_CAPABILITIES.filter(key => capabilities[key]),
       ...(measures && { measures }),

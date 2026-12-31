@@ -54,7 +54,7 @@ describe('fake UniFi console and GitHub', () => {
     const [home] = await ubiquiti.listSites(name);
     expect(await ubiquiti.listDevices(home)).toHaveLength(4);
     const clients = await ubiquiti.listClients(home);
-    expect(clients).toHaveLength(5);
+    expect(clients).toHaveLength(6);
 
     // One is the bridge that catalog-backend-module-hue adds to the catalog. A bridge's ID
     // is its MAC address with `fffe` in the middle.

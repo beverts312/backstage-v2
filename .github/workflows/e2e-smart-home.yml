@@ -16,6 +16,8 @@ on:
       - 'plugins/nest-node/**'
       - 'plugins/catalog-backend-module-nest/**'
       - 'plugins/hue-node/**'
+      - 'plugins/protect-node/**'
+      - 'plugins/catalog-backend-module-protect/**'
       - 'plugins/ring-backend/**'
       - 'plugins/ring-common/**'
       - 'plugins/ring-node/**'

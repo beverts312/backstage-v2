@@ -187,6 +187,11 @@ backend.add(
 );
 backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-hue'));
 
+// UniFi Protect sensors, cameras and floodlights, likewise; see plugins/protect-node
+backend.add(
+  import('@beverts312/backstage-plugin-catalog-backend-module-protect'),
+);
+
 // temporal plugin: browse Temporal clusters; see plugins/temporal-backend
 backend.add(import('@beverts312/backstage-plugin-temporal-backend'));
 

@@ -167,6 +167,8 @@ export class FakeProtectConsole {
     socket: Duplex,
     head: Buffer,
   ) => {
+    // Without this, a client that resets the connection would stop the process.
+    socket.on('error', () => {});
     const [, name] = pathOf(request).match(SOCKET_PATH) ?? [];
     if (!this.isOnline) {
       socket.destroy();

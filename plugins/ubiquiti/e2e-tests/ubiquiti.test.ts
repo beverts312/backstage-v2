@@ -77,8 +77,14 @@ test.describe('ubiquiti', () => {
     ).toBeVisible();
     await page.getByRole('link', { name: 'Clients', exact: true }).click();
     await expect(
-      page.getByRole('heading', { name: '5 connected clients' }),
+      page.getByRole('heading', { name: '6 connected clients' }),
     ).toBeVisible();
+    // Its entity is from UniFi Protect, with the same MAC address.
+    await expect(
+      page
+        .getByRole('row', { name: 'Back yard camera' })
+        .getByRole('link', { name: 'Back yard camera' }),
+    ).toHaveAttribute('href', /\/device\/protect-camera-/);
     // She may only look.
     await expect(page.getByRole('checkbox')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Link / })).toHaveCount(0);

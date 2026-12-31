@@ -74,6 +74,9 @@ spec:
     # A smart plug on the Hue bridge.
     - ref: device:hue-light-000000000004
     - ref: device:kitchen-motion-sensor
+    # On the fake UniFi Protect console.
+    - ref: device:protect-sensor-0000000000000000000000b2
+    - ref: device:protect-sensor-0000000000000000000000b3
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -144,6 +147,9 @@ spec:
   owner: group:default/platform
   parent: example-house
   floor: upstairs
+  contents:
+    # On the fake UniFi Protect console.
+    - ref: device:protect-sensor-0000000000000000000000b1
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -171,6 +177,9 @@ spec:
     - ref: device:hue-light-000000000005
     # Is offline.
     - ref: device:example-kasa-offline
+    # On the fake UniFi Protect console.
+    - ref: device:protect-sensor-0000000000000000000000b4
+    - ref: device:protect-camera-0000000000000000000000c2
 ---
 # Outside, so without walls.
 apiVersion: places.beverts312.io/v1alpha1
@@ -189,6 +198,9 @@ spec:
     # In the Ring account.
     - ref: device:ring-camera-96a41dd59c86
     - ref: grill
+    # On the fake UniFi Protect console.
+    - ref: device:protect-camera-0000000000000000000000c1
+    - ref: device:protect-floodlight-0000000000000000000000d1
 ---
 # Not measured, so it shows as a tile.
 apiVersion: places.beverts312.io/v1alpha1
