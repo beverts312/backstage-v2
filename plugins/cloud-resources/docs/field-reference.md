@@ -231,3 +231,63 @@ components, and draw a system's components as "Has part". See
 
 When no link can be built from `externalId`, the first entry of
 `metadata.links` is used.
+
+## Importing
+
+The [cloud resources importer](../../cloud-resources-import/README.md) writes
+these entities for you, one file per resource, in the repo that the catalog
+reads. Run it with its [CLI](../../cloud-resources-import-cli/README.md).
+
+An import sets some fields, and leaves the rest of the file to you:
+
+- **The importer owns** `type`, `vendor`, `externalId`, `account` and `region`,
+  and the fields in the table. What you change in them is overwritten by the
+  next import.
+- **You own** everything else, such as the description, tags, links,
+  `owner`, `system`, `lifecycle` and `environment`. The importer can set some of
+  these from the resource's tags, but only when it makes the file.
+- **To take over a field** that the importer owns, list it in the annotation
+  `cloud-resources.beverts312.io/unmanaged-fields`, such as `tier,engineVersion`.
+- **To freeze a file**, set `cloud-resources.beverts312.io/import: ignore`. It is
+  never updated or deleted.
+- **When a resource is gone**, the import deletes its file, but only one that it
+  made itself, and
+  [not after a scan that failed](../../cloud-resources-import/README.md#deletions).
+
+| Type                | AWS                                                                                     | Google Cloud                                                     | Cloudflare                                                                        |
+| ------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `account`           | `accountId`, `parent`                                                                   | `accountId`, `parent`                                            | `accountId`                                                                       |
+| `network`           | `cidrBlocks`, `peers`                                                                   | `peers`                                                          | —                                                                                 |
+| `subnet`            | `network`, `cidrBlock`, `zone`                                                          | `network`, `cidrBlock`                                           | —                                                                                 |
+| `bucket`            | `versioning`, `publicAccess`, `encryptionKey`                                           | `versioning`, `publicAccess`, `encryptionKey`                    | only the fields above                                                             |
+| `database`          | `engine`, `engineVersion`, `tier`, `highAvailability`, `endpoint`, `network`, `subnets` | `engine`, `engineVersion`, `tier`, `highAvailability`, `network` | `engine`                                                                          |
+| `cache`             | `engine`, `engineVersion`, `tier`, `endpoint`                                           | `engine`, `engineVersion`, `tier`, `network`                     | —                                                                                 |
+| `queue`             | `fifo`, `url`, `deadLetterQueue`                                                        | —                                                                | `deadLetterQueue`                                                                 |
+| `topic`             | `subscribers`                                                                           | `subscribers`                                                    | —                                                                                 |
+| `cluster`           | `kubernetesVersion`, `endpoint`, `network`, `subnets`                                   | `kubernetesVersion`, `endpoint`, `network`, `subnets`            | —                                                                                 |
+| `function`          | `runtime`, `triggers`, `identity`, `network`, `subnets`                                 | `runtime`, `triggers`, `identity`                                | `triggers`                                                                        |
+| `registry`          | `format`, `url`, `visibility`                                                           | `format`, `url`                                                  | —                                                                                 |
+| `vm`                | `machineType`, `image`, `zone`, `network`, `subnet` (opt-in)                            | `machineType`, `zone`, `network`, `subnet` (opt-in)              | —                                                                                 |
+| `dns-zone`          | `domain`, `visibility`, `nameservers`                                                   | `domain`, `visibility`, `nameservers`                            | `domain`, `visibility`, `nameservers`                                             |
+| `dns-record`        | `dnsZone`, `domain`, `recordType`, `values`, `ttl`, `routingPolicy`, `targets` (opt-in) | —                                                                | `dnsZone`, `domain`, `recordType`, `values`, `ttl`, `proxied`, `targets` (opt-in) |
+| `certificate`       | `domains`, `issuer`, `autoRenew`, `expiresAt`                                           | `domains`, `expiresAt`, `autoRenew`                              | —                                                                                 |
+| `cdn`               | `domains`, `origins`                                                                    | —                                                                | —                                                                                 |
+| `load-balancer`     | `scheme`, `layer`, `dnsName`, `targets`, `network`, `subnets`                           | `scheme`, `layer`, `network`, `subnets`                          | —                                                                                 |
+| `secret`            | `rotation`, `encryptionKey`                                                             | `rotation`, `encryptionKey`                                      | —                                                                                 |
+| `key`               | `purpose`, `protection`, `rotation`                                                     | `purpose`, `protection`, `rotation`                              | —                                                                                 |
+| `identity`          | `principal`, `principalType` (opt-in)                                                   | `principal`, `principalType` (opt-in)                            | —                                                                                 |
+| `gateway`           | `gatewayType`, `networks`, `subnet`, `publicIps`                                        | `gatewayType`, `networks`, `publicIps`                           | —                                                                                 |
+| `firewall`          | `rules`, `appliesTo`, `network`                                                         | `rules`, `appliesTo`, `network`                                  | `rules`, `appliesTo`                                                              |
+| `private-endpoint`  | `service`, `subnet`, `dnsName`, `network`                                               | `service`, `subnet`, `network`                                   | —                                                                                 |
+| `api-gateway`       | `protocol`, `endpoint`, `domains`, `backends`                                           | `protocol`, `endpoint`                                           | —                                                                                 |
+| `stream`            | `engine`, `partitions`, `retention`, `consumers`, `encryptionKey`                       | `engine`, `partitions`, `encryptionKey`                          | —                                                                                 |
+| `container-service` | `image`, `cluster`, `subnets`, `identity`                                               | `image`, `subnets`, `identity`                                   | —                                                                                 |
+| `warehouse`         | `engine`, `endpoint`, `encryptionKey`, `network`, `subnets`                             | `engine`, `encryptionKey`                                        | —                                                                                 |
+| `filesystem`        | `protocol`, `throughput`, `encryptionKey`, `network`, `subnets`                         | `protocol`, `encryptionKey`, `network`                           | —                                                                                 |
+
+"—" means that the importer doesn't import that type from that vendor. Types
+marked "opt-in" are only imported when the source lists them in `types`. The
+providers' READMEs say what each type is at the vendor, and what is left out:
+[AWS](../../cloud-resources-import-aws/README.md),
+[Google Cloud](../../cloud-resources-import-google/README.md) and
+[Cloudflare](../../cloud-resources-import-cloudflare/README.md).

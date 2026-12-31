@@ -32,6 +32,21 @@ resources plugin: every type, across `aws`, `google`, `cloudflare` and
 `github`, with account hierarchies and references between them. A test
 (`src/seed/cloudResources.test.ts`) runs them through the catalog processor.
 
+`examples/cloud-import` shows what the
+[cloud resources importer](../../plugins/cloud-resources-import/README.md)
+makes: a config, and the files that it wrote for a made-up Google Cloud project
+(`src/seed/cloudImportFixtures.ts`). Start at
+`/catalog/default/resource/google-example-sandbox/resources`. The `uploads`
+bucket has a system, description and comment that a person added, which imports
+keep. A test (`src/seed/cloudImport.test.ts`) checks that importing again
+changes nothing. After changing the fixtures, write the new files with:
+
+```sh
+UPDATE_CLOUD_IMPORT=1 yarn workspace dev-backend test cloudImport.test.ts
+```
+
+It fails that time, and shows what it changed.
+
 The `storefront` system is there for the topology and diagrams: DNS, a CDN, a
 bucket, a load balancer, services on a cluster and their data, in an account
 and network of its own. Its network is peered with two others, in other

@@ -1,0 +1,15 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: example-sandbox-uploads-key
+  annotations:
+    cloud-resources.beverts312.io/managed-by: importer
+    cloud-resources.beverts312.io/source: example
+spec:
+  type: key
+  owner: group:default/platform
+  vendor: google
+  externalId: cloudkms.googleapis.com/projects/example-sandbox/locations/us-central1/keyRings/main/cryptoKeys/uploads-key
+  account: google-example-sandbox
+  region: us-central1
+  purpose: encrypt

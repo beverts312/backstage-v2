@@ -10,6 +10,7 @@ on:
       - 'plugins/catalog-backend-module-cloud-resources/**'
       - 'packages/dev-backend/examples/catalog.yaml'
       - 'packages/dev-backend/examples/cloud-resources.yaml'
+      - 'packages/dev-backend/examples/cloud-import/**'
       - '.github/workflows/e2e-cloud-resources.yml'
       - '.github/workflows/e2e.yml'
       - '!**/*.md'
