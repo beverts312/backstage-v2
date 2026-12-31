@@ -16,10 +16,11 @@ import {
   MediaWorkflowRunEntry,
   MediaWorkflowRunList,
 } from '@beverts312/backstage-plugin-media-common';
-import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { ReactNode } from 'react';
 import { formatDuration } from '../format';
 import { temporalRunRouteRef } from '../routes';
 import { messageOf } from './EditAsset/useSave';
+import { usePolled } from './usePolled';
 
 const POLL_MS = 5_000;
 
@@ -42,6 +43,8 @@ const STATES = {
 const isActive = ({ state }: MediaWorkflowRunEntry) =>
   state === 'waiting' || state === 'running';
 
+const hasActive = ({ runs }: MediaWorkflowRunList) => runs.some(isActive);
+
 const formatTime = (value: string) =>
   new Date(value).toLocaleString(undefined, {
     dateStyle: 'medium',
@@ -59,50 +62,8 @@ const durationOf = ({ startedAt, finishedAt }: MediaWorkflowRunEntry) =>
  * @param getRuns - Has to stay the same for as long as it gets the same runs.
  */
 export function useRuns(getRuns: () => Promise<MediaWorkflowRunList>) {
-  const [list, setList] = useState<MediaWorkflowRunList>();
-  const [error, setError] = useState<Error>();
-  const [isLoading, setIsLoading] = useState(true);
-  const latest = useRef(0);
-
-  const load = useCallback(async () => {
-    const call = ++latest.current;
-    const isLatest = () => call === latest.current;
-    setIsLoading(true);
-    try {
-      const loaded = await getRuns();
-      if (isLatest()) {
-        setList(loaded);
-        setError(undefined);
-      }
-    } catch (problem) {
-      if (isLatest()) {
-        setError(problem as Error);
-      }
-    } finally {
-      if (isLatest()) {
-        setIsLoading(false);
-      }
-    }
-  }, [getRuns]);
-
-  const ignorePending = useCallback(() => {
-    latest.current++;
-  }, []);
-  useEffect(() => {
-    load();
-    return ignorePending;
-  }, [load, ignorePending]);
-
-  const hasActive = Boolean(list?.runs.some(isActive));
-  useEffect(() => {
-    if (!hasActive || isLoading) {
-      return undefined;
-    }
-    const timer = setTimeout(load, POLL_MS);
-    return () => clearTimeout(timer);
-  }, [hasActive, isLoading, load]);
-
-  return { list, error, isLoading, load };
+  const { value: list, ...rest } = usePolled(getRuns, hasActive, POLL_MS);
+  return { list, ...rest };
 }
 
 function RunsTable(props: {

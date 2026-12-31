@@ -16,6 +16,10 @@ import {
   MediaImportInfo,
   MediaImportRequest,
   MediaImportResult,
+  MediaAssetType,
+  MediaScan,
+  MediaScanFileList,
+  MediaScanList,
   MediaStorageInfo,
   MediaStorageUsage,
   MediaWorkflowInfo,
@@ -82,6 +86,34 @@ export interface MediaApi {
   getStorageInfo(): Promise<MediaStorageInfo>;
   /** How much the assets that the user may see have in each storage location. */
   getStorageUsage(): Promise<MediaStorageUsage>;
+  /**
+   * Looks for media files without an asset, in the background. Gives the scan that is running
+   * for the same folder, if there is one.
+   *
+   * @param folder - Empty for all of the bucket, or else ends in `/`.
+   */
+  startScan(bucketRef: string, folder: string): Promise<MediaScan>;
+  /** The latest scans of everyone. */
+  getScans(): Promise<MediaScanList>;
+  getScan(id: string): Promise<MediaScan>;
+  /** What a scan found, by path. */
+  getScanFiles(
+    id: string,
+    options?: MediaScanFilesOptions,
+  ): Promise<MediaScanFileList>;
+  /** Stops a scan. What it found stays. */
+  stopScan(id: string): Promise<MediaScan>;
+}
+
+/** Which files of a scan to get. @public */
+export interface MediaScanFilesOptions {
+  /** The `nextAfter` of the page before. */
+  after?: string;
+  /** From 1 to 1000. Defaults to 200. */
+  limit?: number;
+  type?: MediaAssetType;
+  /** Only files with this in their path. */
+  search?: string;
 }
 
 /** @public */
@@ -198,6 +230,40 @@ export class MediaClient implements MediaApi {
 
   getStorageUsage() {
     return this.fetchJson<MediaStorageUsage>('storage/usage');
+  }
+
+  startScan(bucket: string, folder: string) {
+    return this.fetchJson<MediaScan>('scans', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bucket, folder }),
+    });
+  }
+
+  getScans() {
+    return this.fetchJson<MediaScanList>('scans');
+  }
+
+  getScan(id: string) {
+    return this.fetchJson<MediaScan>(`scans/${encodeURIComponent(id)}`);
+  }
+
+  getScanFiles(id: string, options: MediaScanFilesOptions = {}) {
+    const query = new URLSearchParams();
+    for (const [name, value] of Object.entries(options)) {
+      if (value !== undefined) {
+        query.set(name, String(value));
+      }
+    }
+    return this.fetchJson<MediaScanFileList>(
+      `scans/${encodeURIComponent(id)}/files?${query}`,
+    );
+  }
+
+  stopScan(id: string) {
+    return this.fetchJson<MediaScan>(`scans/${encodeURIComponent(id)}/stop`, {
+      method: 'POST',
+    });
   }
 
   private fetchAsset<T>(

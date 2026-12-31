@@ -6,7 +6,12 @@ describe('mediaPlugin', () => {
   });
 
   it('has a tab for each part of the page', () => {
-    for (const name of ['assets', 'storage', 'workflow-runs'] as const) {
+    for (const name of [
+      'assets',
+      'storage',
+      'scans',
+      'workflow-runs',
+    ] as const) {
       expect(() =>
         mediaPlugin.getExtension(`sub-page:media/${name}`),
       ).not.toThrow();

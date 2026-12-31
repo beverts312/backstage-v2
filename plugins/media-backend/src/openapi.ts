@@ -33,6 +33,7 @@ const asset = [
   path('name', 'The name of the MediaAsset entity.'),
 ];
 const run = path('run', 'The `run` in the input of the workflow.');
+const scan = path('scan', 'The `id` of the scan.');
 const index = path('index', 'The place of the file in `spec.files`, from 0.');
 
 const json = (schema: object) => ({ 'application/json': { schema } });
@@ -64,7 +65,7 @@ export const spec = {
     title: 'media',
     version: '1',
     description:
-      'The files of media assets, changes to assets, imports of files in buckets, and workflows.',
+      'The files of media assets, changes to assets, imports of files in buckets, scans for them, and workflows.',
   },
   paths: {
     '/api/media/assets/{namespace}/{name}/files/{index}': {
@@ -158,6 +159,59 @@ export const spec = {
           },
           ...errors,
         },
+      },
+    },
+    '/api/media/scans': {
+      get: {
+        operationId: 'ListScans',
+        summary: 'List the latest scans for media files without an asset.',
+        responses: answer('MediaScanList', 'The newest first.'),
+      },
+      post: {
+        operationId: 'StartScan',
+        summary: 'Scan a bucket or file system, or a folder in it.',
+        requestBody: {
+          required: true,
+          content: json(object({ bucket: text, folder: text }, ['bucket'])),
+        },
+        responses: {
+          '201': {
+            description:
+              'The scan. If one is running for the same folder, that one.',
+            content: json(ref('MediaScan')),
+          },
+          ...errors,
+        },
+      },
+    },
+    '/api/media/scans/{scan}': {
+      get: {
+        operationId: 'GetScan',
+        summary: 'Get how far a scan is.',
+        parameters: [scan],
+        responses: answer('MediaScan', 'The scan.'),
+      },
+    },
+    '/api/media/scans/{scan}/files': {
+      get: {
+        operationId: 'ListScanFiles',
+        summary: 'List the media files without an asset that a scan found.',
+        parameters: [
+          scan,
+          query('after', 'The `nextAfter` of the page before.'),
+          query('limit', 'From 1 to 1000. Defaults to 200.'),
+          query('type', 'Only audio, video or image.'),
+          query('search', 'Only files with this in their path.'),
+        ],
+        responses: answer('MediaScanFileList', 'By path.'),
+      },
+    },
+    '/api/media/scans/{scan}/stop': {
+      post: {
+        operationId: 'StopScan',
+        summary: 'Stop a scan, and keep what it found.',
+        parameters: [scan],
+        responses: answer('MediaScan', 'The scan.'),
       },
     },
     '/api/media/storage': {
@@ -373,6 +427,45 @@ export const spec = {
           ),
         },
         ['isPublic', 'target'],
+      ),
+      MediaScan: object(
+        {
+          id: text,
+          bucket: text,
+          folder: text,
+          state: {
+            type: 'string',
+            enum: ['running', 'done', 'failed', 'stopped'],
+          },
+          startedBy: text,
+          startedAt: time,
+          finishedAt: time,
+          seen: count,
+          found: count,
+          reason: text,
+        },
+        [
+          ...['id', 'bucket', 'folder', 'state', 'startedBy', 'startedAt'],
+          ...['seen', 'found'],
+        ],
+      ),
+      MediaScanList: object({ scans: list(ref('MediaScan')) }, ['scans']),
+      MediaScanFileList: object(
+        {
+          files: list(
+            object(
+              {
+                path: text,
+                type: { type: 'string', enum: MEDIA_ASSET_TYPES },
+                size: count,
+                updated: time,
+              },
+              ['path', 'type', 'size', 'updated'],
+            ),
+          ),
+          nextAfter: text,
+        },
+        ['files'],
       ),
       MediaStorageInfo: object({
         entityBucket: text,

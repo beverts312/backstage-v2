@@ -15,6 +15,12 @@ export type {
   MediaImportWorkflow,
 } from './import';
 export * from './permissions';
+export type {
+  MediaScan,
+  MediaScanFile,
+  MediaScanFileList,
+  MediaScanList,
+} from './scan';
 export * from './types';
 export {
   getMediaAssetAdmins,

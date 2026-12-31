@@ -12,7 +12,10 @@ import {
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { StorageObjectList } from '@beverts312/backstage-plugin-storage-common';
-import { ObjectAction } from '@beverts312/backstage-plugin-storage-react';
+import {
+  FolderAction,
+  ObjectAction,
+} from '@beverts312/backstage-plugin-storage-react';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SWRConfig } from 'swr';
@@ -61,6 +64,7 @@ async function render(
   allowed = ['read', 'write', 'delete'],
   actions?: ObjectAction[],
   shown: Entity = entity,
+  folderActions?: FolderAction[],
 ) {
   const storageApi = {
     listObjects: jest.fn(async (_: unknown, folder: string) =>
@@ -92,7 +96,7 @@ async function render(
         ]}
       >
         <EntityProvider entity={shown}>
-          <ObjectsContent actions={actions} />
+          <ObjectsContent actions={actions} folderActions={folderActions} />
         </EntityProvider>
       </TestApiProvider>
     </SWRConfig>,
@@ -173,6 +177,21 @@ describe('ObjectsContent', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent('files: a.mov');
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('shows the actions of other plugins for the open folder', async () => {
+    await render({}, ['read'], undefined, undefined, [
+      {
+        ...{ id: 'media/scan', title: 'Scan' },
+        Dialog: ({ folder, onClose }) => (
+          <button onClick={onClose}>Close {folder}</button>
+        ),
+      },
+    ]);
+    await userEvent.click(await screen.findByRole('button', { name: 'docs' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Scan' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Close docs/' }));
+    expect(screen.queryByRole('button', { name: /^Close/ })).toBeNull();
   });
 
   it('lets people select files for actions that take many', async () => {

@@ -30,6 +30,7 @@ const api = {
   getStorageInfo: jest.fn(),
   getStorageUsage: jest.fn(),
   getWorkflowRuns: jest.fn(),
+  startScan: jest.fn(),
 };
 
 const render = (Tab: ComponentType, entities: Entity[] = []) =>
@@ -107,8 +108,8 @@ describe('StorageTab', () => {
     });
     await render(StorageTab, [filesystem('films'), filesystem('music')]);
     expect(await rowsOf('File systems')).toEqual([
-      expect.stringMatching(/^films.*nas.*SMB.*\/films.*Mounted$/),
-      expect.stringMatching(/^music.*nas.*SMB.*\/music.*Not available$/),
+      expect.stringMatching(/^films.*nas.*SMB.*\/films.*MountedScan$/),
+      expect.stringMatching(/^music.*nas.*SMB.*\/music.*Not availableScan$/),
     ]);
   });
 
@@ -195,6 +196,17 @@ describe('StorageTab', () => {
     expect(
       screen.getByText(/^There are no other media buckets/),
     ).toBeInTheDocument();
+  });
+
+  it('scans a bucket, or says why not', async () => {
+    api.getStorageInfo.mockResolvedValue({});
+    api.startScan.mockRejectedValue(new Error('No entity bucket'));
+    await render(StorageTab, [bucket('raw', { media: { store: 'raw' } })]);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Scan raw' }),
+    );
+    expect(api.startScan).toHaveBeenCalledWith('resource:default/raw', '');
+    expect(await screen.findByText('No entity bucket')).toBeInTheDocument();
   });
 
   it('offers to try again', async () => {

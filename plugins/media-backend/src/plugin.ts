@@ -26,8 +26,12 @@ import { MediaEditor } from './edit/MediaEditor';
 import { createEditRouter } from './edit/router';
 import { EntityBucket } from './EntityBucket';
 import { MediaImporter } from './import/MediaImporter';
+import { createImportAccess } from './import/access';
 import { createImportRouter } from './import/router';
 import { createRouter } from './router';
+import { MediaScanner } from './scan/MediaScanner';
+import { createScanRouter } from './scan/router';
+import { ScanStore } from './scan/ScanStore';
 import { createStorageRouter } from './storageRouter';
 import { registerWorkflowActions } from './workflows/actions';
 import { AssetWorkflows } from './workflows/AssetWorkflows';
@@ -42,7 +46,7 @@ import { RunStore } from './workflows/RunStore';
 /**
  * Backend plugin that serves the files of media assets to those who may see the
  * asset in the catalog, changes assets for those who may edit them, makes assets of files
- * in buckets, and runs workflows on assets.
+ * in buckets, scans buckets for such files, and runs workflows on assets.
  *
  * @public
  */
@@ -60,6 +64,7 @@ export const mediaPlugin = createBackendPlugin({
         events: eventsServiceRef,
         httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
+        lifecycle: coreServices.lifecycle,
         logger: coreServices.logger,
         permissions: coreServices.permissions,
         permissionsRegistry: coreServices.permissionsRegistry,
@@ -78,6 +83,7 @@ export const mediaPlugin = createBackendPlugin({
         events,
         httpAuth,
         httpRouter,
+        lifecycle,
         logger,
         permissions,
         permissionsRegistry,
@@ -88,6 +94,7 @@ export const mediaPlugin = createBackendPlugin({
       }) {
         const defaults = readMediaDefaults(config);
         const { entityBucket } = defaults;
+        const configured = readMediaStoreLocations(config);
         const workflows = readWorkflows(config);
         const entities = entityBucket
           ? new EntityBucket({ ref: entityBucket, stores, events, logger })
@@ -145,7 +152,7 @@ export const mediaPlugin = createBackendPlugin({
         httpRouter.use(
           createStorageRouter({
             ...{ catalog, defaults, httpAuth, logger, permissions, stores },
-            configured: readMediaStoreLocations(config),
+            configured,
             estimateCost: createStorageCostEstimator({ config }),
           }),
         );
@@ -171,19 +178,35 @@ export const mediaPlugin = createBackendPlugin({
             }),
           );
         }
+        const scans = await ScanStore.create(database);
+        const scanner = new MediaScanner({
+          ...{ auth, catalog, configured, defaults, logger, scans, stores },
+        });
+        lifecycle.addShutdownHook(() => scanner.shutDown());
+        await scheduler.scheduleTask({
+          id: 'media-maintain-scans',
+          frequency: { minutes: 1 },
+          timeout: { minutes: 1 },
+          initialDelay: { seconds: 30 },
+          scope: 'global',
+          fn: () => scanner.maintain(),
+        });
+        const access = createImportAccess({ catalog, httpAuth, permissions });
+        const importer = new MediaImporter({
+          ...{ auth, catalog, entities, logger, stores },
+          forget: (bucket, paths) => scans.forget(bucket, paths),
+        });
+        httpRouter.use(
+          createScanRouter({
+            ...{ access, auditor, catalog, importer, scanner, scans },
+          }),
+        );
         httpRouter.use(
           createImportRouter({
+            access,
             auditor,
             catalog,
-            httpAuth,
-            importer: new MediaImporter({
-              auth,
-              catalog,
-              entities,
-              logger,
-              stores,
-            }),
-            permissions,
+            importer,
             userInfo,
             workflows: runner ? workflows : [],
           }),

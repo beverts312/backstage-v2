@@ -84,6 +84,8 @@ const MEDIA: Array<[StorageBucketTarget, Record<string, string>]> = [
       'images/evening_sky.jpg': 'nas/gradient/sunset.jpg',
       'campaign/harbor_day.jpg': 'nas/gradient/sunset.jpg',
       'campaign/harbor_night.jpg': 'nas/gradient/thumb.jpg',
+      'shoot/day 1/dunes.jpg': 'nas/gradient/sunset.jpg',
+      'shoot/day 2/pier.jpg': 'nas/gradient/thumb.jpg',
     },
   ],
 ];

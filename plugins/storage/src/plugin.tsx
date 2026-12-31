@@ -16,7 +16,10 @@ import {
   storageObjectReadPermission,
   storageUsageReadPermission,
 } from '@beverts312/backstage-plugin-storage-common';
-import { objectActionDataRef } from '@beverts312/backstage-plugin-storage-react';
+import {
+  folderActionDataRef,
+  objectActionDataRef,
+} from '@beverts312/backstage-plugin-storage-react';
 import { StorageClient, storageApiRef } from './api';
 
 /** The storage API, backed by the storage backend. */
@@ -35,6 +38,7 @@ export const objectsContent = EntityContentBlueprint.makeWithOverrides({
   if: { permissions: { $contains: storageObjectReadPermission.name } },
   inputs: {
     actions: createExtensionInput([objectActionDataRef]),
+    folderActions: createExtensionInput([folderActionDataRef]),
   },
   factory: (originalFactory, { inputs }) =>
     originalFactory({
@@ -48,6 +52,9 @@ export const objectsContent = EntityContentBlueprint.makeWithOverrides({
           <m.ObjectsContent
             actions={inputs.actions.map(action =>
               action.get(objectActionDataRef),
+            )}
+            folderActions={inputs.folderActions.map(action =>
+              action.get(folderActionDataRef),
             )}
           />
         )),

@@ -38,7 +38,7 @@ spec:
 
 ## Who can import
 
-Importing takes the permissions `media.asset.import` and `storage.object.read`. In effect, that is
+Importing, and [scanning](index.md#find-files-to-import) for files to import, takes the permissions `media.asset.import` and `storage.object.read`. In effect, that is
 everyone in `global.storage.admin`:
 
 ```yaml

@@ -91,6 +91,8 @@ export interface MediaStore {
    * bucket. Only a bucket that is used by its entity ref can be.
    */
   readonly isPublic?: boolean;
+  /** The absolute path of a folder, to tell whether two are the same. Not for users. */
+  readonly root?: string;
   /** The file's details, or undefined if there is no such file. */
   head(path: string): Promise<MediaFileInfo | undefined>;
   /** Streams a file. Rejects with `NotFoundError` if there is none. */

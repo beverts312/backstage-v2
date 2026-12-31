@@ -40,6 +40,8 @@ export class MediaImporter {
       /** Undefined if there is no `media.defaults.entityBucket`. */
       entities?: EntityBucket;
       logger: LoggerService;
+      /** Takes a file that has an asset now out of saved scans. */
+      forget: (bucket: string, paths: string[]) => Promise<void>;
       stores: MediaStoresService;
     },
   ) {}
@@ -126,6 +128,12 @@ export class MediaImporter {
           continue; // Someone else took it just now.
         }
         throw error;
+      }
+      try {
+        await this.options.forget(bucket, [path]);
+      } catch (error) {
+        // The asset is there, and scans leave its file out once the catalog has it.
+        logger.warn(`Could not take ${path} out of scans: ${error}`);
       }
       return { entityRef: refOf(name), source: entities.describe(name) };
     }

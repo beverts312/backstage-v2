@@ -15,6 +15,7 @@ The `MediaAsset` catalog kind, for audio, video and images, and helpers to read 
   `media.asset.import`, to make assets of files in buckets.
 - **Formats** (`formats.ts`): `getMediaFormat`, which tells the type and MIME type of a file
   by its extension.
+- **Scans** (`scan.ts`): the types of scans for media files that no asset has.
 - **Helpers** (`entity.ts`): `isMediaAsset`; `getMediaAssetSpec`, which validates and
   reads an asset; `isRestricted`; and `pickPlayableFile`, which picks the best file
   that the browser can play.

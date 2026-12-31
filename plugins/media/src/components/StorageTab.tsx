@@ -29,6 +29,7 @@ import {
 import useAsyncRetry from 'react-use/esm/useAsyncRetry';
 import { mediaApiRef } from '../api';
 import { messageOf } from './EditAsset/useSave';
+import { useCanScan, useStartScan } from './Scans/useStartScan';
 import { StorageUsage } from './StorageUsage';
 
 const BUCKET = { kind: 'Resource', 'spec.type': 'bucket' };
@@ -49,6 +50,32 @@ const FILESYSTEM_COLUMNS = [
   { id: 'path', label: 'Mounted at' },
   { id: 'status', label: 'Status' },
 ];
+
+/** The last column, for those who may scan. */
+const SCAN_COLUMN = { id: 'scan', label: 'Find files to import' };
+
+/** Undefined for those who may not scan. */
+type Scan = ReturnType<typeof useStartScan> | undefined;
+
+function ScanCell(props: { entity?: Entity; isOff?: boolean; scan: Scan }) {
+  const { entity, isOff, scan } = props;
+  if (!entity || !scan) {
+    return null;
+  }
+  const ref = stringifyEntityRef(entity);
+  return (
+    <Button
+      size="small"
+      variant="secondary"
+      aria-label={`Scan ${entity.metadata.title ?? entity.metadata.name}`}
+      isDisabled={isOff || scan.starting !== undefined}
+      isPending={scan.starting === ref}
+      onPress={() => scan.start(ref)}
+    >
+      Scan
+    </Button>
+  );
+}
 
 interface MediaFilesystem extends MediaFilesystemInfo {
   entity: Entity;
@@ -148,8 +175,9 @@ function Buckets(props: {
   description: string;
   none: string;
   buckets: MediaBucket[];
+  scan: Scan;
 }) {
-  const { title, description, none, buckets } = props;
+  const { title, description, none, buckets, scan } = props;
   return (
     <Flex direction="column" gap="3">
       <Flex direction="column" gap="1">
@@ -166,14 +194,14 @@ function Buckets(props: {
         <div style={{ overflowX: 'auto' }}>
           {/* Scrolls sideways on a phone. */}
           <TableRoot style={{ minWidth: 640 }} aria-label={title}>
-            <TableHeader columns={COLUMNS}>
+            <TableHeader columns={scan ? [...COLUMNS, SCAN_COLUMN] : COLUMNS}>
               {({ id, label }) => (
                 <Column id={id} isRowHeader={id === 'bucket'}>
                   {label}
                 </Column>
               )}
             </TableHeader>
-            <TableBody>
+            <TableBody dependencies={[scan]}>
               {buckets.map(bucket => {
                 const { ref, entity, uses } = bucket;
                 const location = entity && getBucketLocation(entity);
@@ -200,6 +228,11 @@ function Buckets(props: {
                     <Cell>
                       <Text>{location?.region ?? '—'}</Text>
                     </Cell>
+                    {scan && (
+                      <Cell>
+                        <ScanCell entity={entity} scan={scan} />
+                      </Cell>
+                    )}
                   </Row>
                 );
               })}
@@ -212,7 +245,8 @@ function Buckets(props: {
 }
 
 /** The file systems that Backstage mounts, and whether they are there. */
-function Filesystems({ fileSystems }: { fileSystems: MediaFilesystem[] }) {
+function Filesystems(props: { fileSystems: MediaFilesystem[]; scan: Scan }) {
+  const { fileSystems, scan } = props;
   return (
     <Flex direction="column" gap="3">
       <Flex direction="column" gap="1">
@@ -226,14 +260,18 @@ function Filesystems({ fileSystems }: { fileSystems: MediaFilesystem[] }) {
       </Flex>
       <div style={{ overflowX: 'auto' }}>
         <TableRoot style={{ minWidth: 640 }} aria-label="File systems">
-          <TableHeader columns={FILESYSTEM_COLUMNS}>
+          <TableHeader
+            columns={
+              scan ? [...FILESYSTEM_COLUMNS, SCAN_COLUMN] : FILESYSTEM_COLUMNS
+            }
+          >
             {({ id, label }) => (
               <Column id={id} isRowHeader={id === 'name'}>
                 {label}
               </Column>
             )}
           </TableHeader>
-          <TableBody>
+          <TableBody dependencies={[scan]}>
             {fileSystems.map(({ ref, entity, isAvailable }) => {
               const server = getFilesystemServer(entity);
               const { protocol } = entity.spec as { protocol?: string };
@@ -264,6 +302,15 @@ function Filesystems({ fileSystems }: { fileSystems: MediaFilesystem[] }) {
                       {isAvailable ? 'Mounted' : 'Not available'}
                     </Text>
                   </Cell>
+                  {scan && (
+                    <Cell>
+                      <ScanCell
+                        entity={entity}
+                        isOff={!isAvailable}
+                        scan={scan}
+                      />
+                    </Cell>
+                  )}
                 </Row>
               );
             })}
@@ -277,6 +324,8 @@ function Filesystems({ fileSystems }: { fileSystems: MediaFilesystem[] }) {
 /** How much media there is where, where Backstage puts files of assets, and other buckets and file systems for media. */
 export function StorageTab() {
   const { value, error, loading, retry } = useMediaBuckets();
+  const startScan = useStartScan();
+  const scan = useCanScan() ? startScan : undefined;
   return (
     <Content>
       {error && !loading && (
@@ -300,20 +349,31 @@ export function StorageTab() {
       {value && !error && (
         <Flex direction="column" gap="8">
           <StorageUsage />
+          {scan?.error && (
+            <Alert
+              status="danger"
+              icon
+              role="alert"
+              title="The scan could not start"
+              description={messageOf(scan.error)}
+            />
+          )}
           <Buckets
             title="Default buckets"
             description="Where Backstage puts imported assets, and what workflows make."
             none="No default buckets are set in media.defaults of the app config."
             buckets={value.defaults}
+            scan={scan}
           />
           <Buckets
             title="Other media buckets"
             description={`Media stores, and buckets with the annotation ${MEDIA_RELATED_ANNOTATION}: 'true'.`}
             none="There are no other media buckets that you can see."
             buckets={value.others}
+            scan={scan}
           />
           {value.fileSystems.length > 0 && (
-            <Filesystems fileSystems={value.fileSystems} />
+            <Filesystems fileSystems={value.fileSystems} scan={scan} />
           )}
         </Flex>
       )}

@@ -6206,10 +6206,12 @@ __metadata:
     "@testing-library/react": "npm:^16.0.0"
     "@testing-library/user-event": "npm:^14.0.0"
     react: "npm:^18.0.0"
+    react-router-dom: "npm:^6.30.2"
     react-use: "npm:^17.6.1"
     swr: "npm:^2.0.0"
   peerDependencies:
     react: ^18.0.0
+    react-router-dom: ^6.30.2
   languageName: unknown
   linkType: soft
 

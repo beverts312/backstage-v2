@@ -28,7 +28,10 @@ import {
   storageObjectReadPermission,
   storageObjectWritePermission,
 } from '@beverts312/backstage-plugin-storage-common';
-import { ObjectAction } from '@beverts312/backstage-plugin-storage-react';
+import {
+  FolderAction,
+  ObjectAction,
+} from '@beverts312/backstage-plugin-storage-react';
 import { RiFileLine, RiFolderLine } from '@remixicon/react';
 import {
   ChangeEvent,
@@ -117,7 +120,11 @@ function getPlace(entity: Entity): Place | undefined {
 }
 
 /** The entity page tab with the objects of a bucket or mounted file system. */
-export function ObjectsContent({ actions = [] }: { actions?: ObjectAction[] }) {
+export function ObjectsContent(props: {
+  actions?: ObjectAction[];
+  folderActions?: FolderAction[];
+}) {
+  const { actions = [], folderActions = [] } = props;
   const { entity } = useEntity();
   const { allowed, loading: isLoading } = usePermission({
     permission: storageObjectReadPermission,
@@ -147,6 +154,7 @@ export function ObjectsContent({ actions = [] }: { actions?: ObjectAction[] }) {
       place={place}
       entity={entity}
       actions={actions}
+      folderActions={folderActions}
     />
   );
 }
@@ -201,8 +209,10 @@ function ObjectBrowser(props: {
   entity: Entity;
   /** What other plugins can do with an object. */
   actions: ObjectAction[];
+  /** What other plugins can do with the open folder. */
+  folderActions: FolderAction[];
 }) {
-  const { bucket, place, entity, actions } = props;
+  const { bucket, place, entity, actions, folderActions } = props;
   const storageApi = useApi(storageApiRef);
   const [params, setParams] = useSearchParams();
   const folder = params.get(FOLDER_PARAM) ?? '';
@@ -228,6 +238,7 @@ function ObjectBrowser(props: {
     action: ObjectAction;
     object: StorageObject;
   }>();
+  const [folderAction, setFolderAction] = useState<FolderAction>();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [bulk, setBulk] = useState<{
     Dialog: NonNullable<ObjectAction['BulkDialog']>;
@@ -391,6 +402,18 @@ function ObjectBrowser(props: {
           >
             Refresh
           </Button>
+          {folderActions.map(action => (
+            <Button
+              key={action.id}
+              variant="secondary"
+              onPress={() => {
+                setDone(undefined);
+                setFolderAction(action);
+              }}
+            >
+              {action.title}
+            </Button>
+          ))}
           {canWrite && list && (
             <>
               <Button
@@ -531,6 +554,13 @@ function ObjectBrowser(props: {
           entity={entity}
           object={running.object}
           onClose={() => setRunning(undefined)}
+        />
+      )}
+      {folderAction && (
+        <folderAction.Dialog
+          entity={entity}
+          folder={folder}
+          onClose={() => setFolderAction(undefined)}
         />
       )}
       {bulk && (

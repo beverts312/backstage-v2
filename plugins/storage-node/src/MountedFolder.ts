@@ -85,7 +85,10 @@ export class MountedFolder {
   readonly type = 'file';
   private readonly lock = new Lock();
 
-  constructor(readonly name: string, private readonly root: string) {}
+  constructor(
+    readonly name: string,
+    /** The absolute path of it. Not for users. */ readonly root: string,
+  ) {}
 
   async head(path: string): Promise<FolderFile | undefined> {
     checkPath(path);
