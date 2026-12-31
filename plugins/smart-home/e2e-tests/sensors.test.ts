@@ -66,6 +66,8 @@ test.describe('sensors on floor plans', () => {
     await setSensor(request, 'climate', { temperature: 22.8, humidity: 45 });
     await setSensor(request, 'porch', { temperature: 9, light: 400 });
     await setSensor(request, 'back-yard', { temperature: 12 });
+    await setSensor(request, 'contact', { contact: false });
+    await setSensor(request, 'leak', { leak: false });
   });
 
   test('from a house to a room, its sensor and back, in 2D', async ({
@@ -178,6 +180,60 @@ test.describe('sensors on floor plans', () => {
     await expect(page).toHaveURL(/place\/example-cabin/);
   });
 
+  test('shows open doors and leaks, without a reload', async ({
+    page,
+    request,
+  }) => {
+    await signInTo(page, 'Alice Owner', `${HOUSE}?view=2d`);
+    const ground = plan(page, 'Example house, Ground floor');
+    const hall = (state: string) =>
+      ground.getByRole('link', { name: new RegExp(`^Hall, ${state}`) });
+    await radio(page, 'Doors and windows').click();
+    await expect(hall('door or window closed')).toBeVisible();
+    await expect(
+      ground.getByRole('link', { name: 'Living room', exact: true }).first(),
+    ).toBeVisible();
+    await setSensor(request, 'contact', { contact: true });
+    await expect(hall('door or window open')).toBeVisible(live);
+    await expect(ground.getByText('open', { exact: true })).toBeVisible();
+
+    await radio(page, 'Leaks').click();
+    await expect(hall('no leak')).toBeVisible();
+    await setSensor(request, 'leak', { leak: true });
+    await expect(hall('leak now')).toBeVisible(live);
+    await expect(page.getByRole('group', { name: 'Legend' })).toContainText(
+      'Leak now',
+    );
+
+    await hall('leak now').focus();
+    await page.keyboard.press('Enter');
+    const panel = page.getByRole('region', { name: 'Hall' });
+    await expect(panel.getByText('Doors and windows')).toBeVisible();
+    await expect(panel.getByText('Leak now', { exact: true })).toBeVisible();
+
+    // There is nothing upstairs, but the layer stays on the way.
+    await radio(page, 'Upstairs').click();
+    await expect(radio(page, 'Leaks')).toBeChecked();
+  });
+
+  test('shows an open door where nobody measured', async ({
+    page,
+    request,
+  }) => {
+    await setSensor(request, 'porch', { contact: false });
+    await signInTo(page, 'Alice Owner', CABIN);
+    await radio(page, 'Doors and windows').click();
+    await expect(
+      page.getByRole('link', { name: /^Porch, door or window closed/ }),
+    ).toBeVisible();
+    // Nothing here can measure one.
+    await expect(radio(page, 'Leaks')).toHaveCount(0);
+    await setSensor(request, 'porch', { contact: true });
+    await expect(
+      page.getByRole('link', { name: /^Porch, door or window open/ }),
+    ).toBeVisible(live);
+  });
+
   test("shows someone who isn't a reader no readings", async ({
     page,
     request,
@@ -201,6 +257,7 @@ test.describe('sensors on floor plans', () => {
       ground.getByRole('link', { name: 'Living room', exact: true }),
     ).toBeVisible();
     await expect(radio(page, 'Motion')).toHaveCount(0);
+    await expect(radio(page, 'Leaks')).toHaveCount(0);
     const list = page.getByRole('group', { name: /^Everything in/ });
     // What there is isn't secret.
     await expect(

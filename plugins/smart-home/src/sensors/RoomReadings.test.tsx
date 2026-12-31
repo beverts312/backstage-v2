@@ -42,7 +42,7 @@ async function render(devices: Devices, error?: Error) {
           };
     });
   });
-  await renderInTestApp(
+  const { unmount } = await renderInTestApp(
     <TestApiProvider
       apis={[[smartHomeApiRef, { getDevices } as any], mockApis.config()]}
     >
@@ -65,7 +65,7 @@ async function render(devices: Devices, error?: Error) {
     await waitFor(() => expect(getDevices).toHaveBeenCalled());
     await act(async () => {});
   }
-  return { getDevices };
+  return { getDevices, unmount };
 }
 
 const definition = (term: string) =>
@@ -97,6 +97,21 @@ describe('RoomReadings', () => {
       ],
     ]);
     expect(screen.queryByText(/Sensor lamp/)).toBeNull();
+  });
+
+  it('has doors and leaks only where something measures them', async () => {
+    const { unmount } = await render({
+      a: state({ contact: { open: true, observedAt: before(0) } }),
+    });
+    expect(definition('Doors and windows')).toHaveTextContent('OpenSensor a');
+    expect(screen.queryByText('Leaks')).toBeNull();
+    unmount();
+
+    await render({
+      a: state({ leak: { detected: true, observedAt: before(0) } }),
+    });
+    expect(definition('Leaks')).toHaveTextContent('Leak nowSensor a');
+    expect(screen.queryByText('Doors and windows')).toBeNull();
   });
 
   it('says when there are only stale ones', async () => {

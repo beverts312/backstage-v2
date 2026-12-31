@@ -72,8 +72,9 @@ catalog sees which sensors there are and where, but no readings, and no layers o
 ### On floor plans
 
 With the [places](../places/README.md) plugin, the floor plan of a building or room has a layer each for
-temperature, humidity, light and motion, for users who may see readings. Its colors and values are live,
-also for rooms that nobody measured. Doors and leaks are only on the card for now.
+temperature, humidity, light, motion, open doors and windows, and leaks, for users who may see readings. Only
+those are there that something in the building measures. Their colors and values are live, also for rooms that
+nobody measured.
 
 ![The temperature layer on a floor plan, with the readings of a room](https://raw.githubusercontent.com/beverts312/backstage-v2/main/plugins/smart-home/docs/sensor-plan.png)
 
@@ -91,8 +92,11 @@ the same readings.
 - **A color means the same on every floor and day.** Most of a scale is for what is usual indoors, so that
   rooms differ, and its ends are for outdoors. The legend says what the middle is.
 - **Motion** is now, in the last 15 minutes, or not.
+- **Doors and windows** of a room are open if any is, with how many. **A leak** is one at any of its sensors.
+- **A room is only closed or dry if that is known of all its sensors.** If one is stale or can't be read, the room
+  is gray, and says so.
 
-Selecting a room opens a panel that also has all four measures, and what each sensor behind them says.
+Selecting a room opens a panel that also has all of these, and what each sensor behind them says.
 
 To open a plan with a layer, link to
 `/catalog/default/place/<building>/plan?layer=smart-home/temperature`.
@@ -109,14 +113,14 @@ yarn --cwd packages/app add @beverts312/backstage-plugin-smart-home
 Apps that use package discovery (`app.packages: all`) pick up the plugin
 automatically.
 
-| Extension                           |                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------- |
-| `page:smart-home`                   | The page                                                            |
-| `entity-card:smart-home/controls`   | Controls on entity page                                             |
-| `item-controls:smart-home/controls` | Controls on floor plans                                             |
-| `plan-layer:smart-home/…`           | Layers on floor plans: `temperature`, `humidity`, `light`, `motion` |
-| `room-section:smart-home/readings`  | Readings in the panel of a room                                     |
-| `api:smart-home`                    | `smartHomeApiRef`                                                   |
+| Extension                           |                                                                                        |
+| ----------------------------------- | -------------------------------------------------------------------------------------- |
+| `page:smart-home`                   | The page                                                                               |
+| `entity-card:smart-home/controls`   | Controls on entity page                                                                |
+| `item-controls:smart-home/controls` | Controls on floor plans                                                                |
+| `plan-layer:smart-home/…`           | Layers on floor plans: `temperature`, `humidity`, `light`, `motion`, `contact`, `leak` |
+| `room-section:smart-home/readings`  | Readings in the panel of a room                                                        |
+| `api:smart-home`                    | `smartHomeApiRef`                                                                      |
 
 ## Switching from the old plugins
 

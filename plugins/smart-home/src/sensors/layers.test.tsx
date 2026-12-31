@@ -6,13 +6,13 @@ import {
 } from '@beverts312/backstage-plugin-places-react';
 import {
   DeviceCapability,
+  Measure,
   SensorReadings,
   SmartHomeEvent,
 } from '@beverts312/backstage-plugin-smart-home-common';
 import { smartHomeApiRef } from '@beverts312/backstage-plugin-smart-home-react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { layers } from './layers';
-import { PlanMeasure } from './measures';
 
 const HOUR = 60 * 60_000;
 const before = (ms: number) => new Date(Date.now() - ms).toISOString();
@@ -27,7 +27,7 @@ const sensor = (name: string): PlanLayerItem => ({
 const desk = { ref: 'resource:default/desk', title: 'Desk' };
 
 function render(
-  measure: PlanMeasure,
+  measure: Measure,
   input: PlanLayerInput,
   readings: Record<string, SensorReadings>,
 ) {
@@ -140,6 +140,39 @@ describe('sensor layers', () => {
     expect(refs).not.toContain(desk.ref);
     // Vendors limit how often the rest, such as lights, can be asked for.
     expect(asked).toEqual({ capabilities: ['sensor'] });
+  });
+
+  it('says that a sensor is unknown if it cannot be read', async () => {
+    const leak = (name: string) => ({ ...sensor(name), measures: ['leak'] });
+    const { loaded, result } = render(
+      'leak',
+      {
+        rooms: [
+          room('dry', leak('a')),
+          room('both', leak('a'), leak('broken')),
+          room('broken', leak('broken')),
+          room('warm', sensor('b')),
+        ],
+        items: [],
+      },
+      { a: { leak: { detected: false, observedAt: before(0) } }, b: warm(20) },
+    );
+    await loaded();
+    const { rooms, items, scale, tones } = result.current;
+    expect(
+      Object.entries(rooms!).map(([ref, { value, tone }]) => [
+        ref.split('/')[1],
+        value,
+        tone,
+      ]),
+    ).toEqual([
+      ['dry', 'dry', 'success'],
+      ['both', 'unknown', 'neutral'],
+      ['broken', 'unknown', 'neutral'],
+    ]);
+    expect(items!['device:default/broken'].value).toBe('unknown');
+    expect(scale).toBeUndefined();
+    expect(tones).toHaveProperty('danger');
   });
 
   it('makes one request for 50 rooms with 100 sensors', async () => {

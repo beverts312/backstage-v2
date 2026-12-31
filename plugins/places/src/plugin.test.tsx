@@ -145,12 +145,13 @@ const layer = (
   title: string,
   useLayer: UsePlanLayer,
   permission?: BasicPermission,
+  filter?: (item: PlanLayerItem) => boolean,
 ) =>
   PlanLayerBlueprint.make({
     name,
     // The test app has every extension in a plugin with the ID `test`.
     attachTo: { id: 'api:test/plan-extensions', input: 'layers' },
-    params: { title, permission, loader: async () => useLayer },
+    params: { title, permission, filter, loader: async () => useLayer },
   });
 
 const section = (
@@ -1622,6 +1623,37 @@ describe('layers', () => {
     });
     expect(await screen.findByRole('radio', { name: 'Secret' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Other secret' })).toBeVisible();
+  });
+
+  it('only has those about something in the place, on any floor', async () => {
+    const measuring = (measure: string) => (item: PlanLayerItem) =>
+      Boolean(item.measures?.includes(measure));
+    const layers = ['leak', 'light'].map(measure =>
+      layer(measure, measure, () => ({}), undefined, measuring(measure)),
+    );
+    const entities = house().map(entity =>
+      stringifyEntityRef(entity) === LAMP
+        ? { ...entity, spec: { ...entity.spec, measures: ['leak', 7] } }
+        : entity,
+    );
+    // The lamp is on the ground floor.
+    const { unmount } = render(planContent, building, {
+      route: '/?floor=up&layer=test/leak',
+      layers,
+      entities,
+    });
+    expect(await screen.findByRole('radio', { name: 'leak' })).toBeChecked();
+    expect(screen.queryByRole('radio', { name: 'light' })).toBeNull();
+    unmount();
+
+    const room = render(planContent, office, { layers, entities });
+    expect(await screen.findByRole('radio', { name: 'leak' })).toBeVisible();
+    expect(screen.queryByRole('radio', { name: 'light' })).toBeNull();
+    room.unmount();
+
+    render(planContent, building, { layers });
+    await groundFloor();
+    expect(screen.queryByRole('radiogroup', { name: 'Layer' })).toBeNull();
   });
 
   it('says what the middle of a scale is, if it does', async () => {

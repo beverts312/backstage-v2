@@ -6,7 +6,12 @@ import {
 import { BasicPermission } from '@backstage/plugin-permission-common';
 import { memo, useEffect } from 'react';
 import { z } from 'zod';
-import { PlanLayerData, PlanLayerInput, UsePlanLayer } from './types';
+import {
+  PlanLayerData,
+  PlanLayerInput,
+  PlanLayerItem,
+  UsePlanLayer,
+} from './types';
 
 const KIND = 'plan-layer';
 
@@ -23,6 +28,8 @@ export interface PlanLayer {
   title: string;
   /** Users without it don't get the layer. */
   permission?: BasicPermission;
+  /** Places without an item that it is true for don't get the layer. */
+  filter?: (item: PlanLayerItem) => boolean;
   /**
    * Loads and runs the layer, and reports its data. It shows nothing itself
    * but its loading and errors, so whatever happens to it, the plan stays.
@@ -39,6 +46,11 @@ export interface PlanLayerBlueprintParams {
    * backend with the data has to check it too.
    */
   permission?: BasicPermission;
+  /**
+   * Whether the layer is about an item. If given, the layer is only in the switch of a
+   * building or room with such an item, on any of its floors.
+   */
+  filter?: (item: PlanLayerItem) => boolean;
   /** Gets the hook with its data, when the layer is first turned on. */
   loader: () => Promise<UsePlanLayer>;
 }
@@ -77,6 +89,7 @@ export const PlanLayerBlueprint = createExtensionBlueprint({
       id: node.spec.id.replace(`${KIND}:`, ''),
       title: config.title ?? params.title,
       permission: params.permission,
+      filter: params.filter,
       Reporter: ExtensionBoundary.lazyComponent(node, () =>
         params.loader().then(createReporter),
       ),

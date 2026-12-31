@@ -16,7 +16,7 @@ export const EXAMPLE_SENSORS: Record<string, FakeSensor> = {
   ...FAKE_SENSORS,
   'back-yard': { temperature: 12, humidity: 70, light: 9000, motion: false },
   'front-yard': { motion: false },
-  porch: { temperature: 9, light: 400 },
+  porch: { temperature: 9, light: 400, contact: false },
 };
 
 /** Whether a request may set these. The fake itself trusts its callers. */

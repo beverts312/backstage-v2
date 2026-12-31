@@ -86,7 +86,6 @@ spec:
   parent: example-house
   floor: ground
   contents:
-    # Floor plans don't show what these two measure yet.
     - ref: device:front-door-sensor
     # In the Ring account.
     - ref: device:ring-doorbell-b980a7b36897
@@ -566,4 +565,4 @@ spec:
   deviceId: porch
   vendor: Example
   capabilities: [sensor]
-  measures: [temperature, light]
+  measures: [temperature, light, contact]

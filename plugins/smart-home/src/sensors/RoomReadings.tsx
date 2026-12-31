@@ -1,22 +1,22 @@
 import { Alert, Flex, Text } from '@backstage/ui';
 import { RoomSectionProps } from '@beverts312/backstage-plugin-places-react';
 import {
-  MEASURE_LABELS,
-  useTemperatureUnit,
-} from '@beverts312/backstage-plugin-smart-home-react';
+  Measure,
+  MEASURES,
+} from '@beverts312/backstage-plugin-smart-home-common';
+import { useTemperatureUnit } from '@beverts312/backstage-plugin-smart-home-react';
 import { useMemo } from 'react';
 import { isDeviceItem } from '../planItem';
 import { describeSensors, SensorState } from './describe';
-import { PLAN_MEASURES, PlanMeasure } from './measures';
-import { useSensors } from './useSensors';
+import { PLAN_TITLES } from './measures';
+import { sensorsOf, useSensors } from './useSensors';
 
 const capitalize = (text: string) =>
   text.charAt(0).toLocaleUpperCase('en-US') + text.slice(1);
 
 function MeasureRow(props: {
-  measure: PlanMeasure;
-  /** Those in the room that have a state. */
-  sensors: { title: string; state: SensorState }[];
+  measure: Measure;
+  sensors: (SensorState & { title: string })[];
   staleAfterMs: number;
 }) {
   const { measure, sensors, staleAfterMs } = props;
@@ -27,15 +27,19 @@ function MeasureRow(props: {
       temperatureUnit,
       isLabelled: true,
     });
-  const together = describe(sensors.map(({ state }) => state));
-  const each = sensors.flatMap(({ title, state }) => {
-    const text = describe([state])?.text;
-    return text ? [{ title, text }] : [];
+  const together = describe(sensors);
+  // Few rooms have these, so there is no need to say that one doesn't.
+  if (!together && (measure === 'contact' || measure === 'leak')) {
+    return null;
+  }
+  const each = sensors.flatMap(sensor => {
+    const text = describe([sensor])?.text;
+    return text ? [{ title: sensor.title, text }] : [];
   });
   return (
     <div style={{ display: 'contents' }}>
       <dt>
-        <Text color="secondary">{MEASURE_LABELS[measure]}</Text>
+        <Text color="secondary">{PLAN_TITLES[measure]}</Text>
       </dt>
       <dd style={{ margin: 0 }}>
         <Text
@@ -65,13 +69,12 @@ export function RoomReadings({ room }: RoomSectionProps) {
     () => (room.items ?? []).filter(isDeviceItem),
     [room.items],
   );
-  const { broken, error, staleAfterMs, states } = useSensors(devices);
-  const sensors = devices.flatMap(({ ref, title }) => {
-    const state = states?.get(ref);
-    return state ? [{ title, state }] : [];
-  });
+  const snapshot = useSensors(devices);
+  const { error, staleAfterMs, states } = snapshot;
+  const sensors = sensorsOf(devices, snapshot);
+  const canRead = devices.some(({ ref }) => states?.has(ref));
   // Until it is loaded, it isn't known whether any of the devices is a sensor.
-  if (!sensors.length && !broken.size && (states || !error)) {
+  if (!sensors.length && (states || !error)) {
     return null;
   }
   return (
@@ -92,10 +95,10 @@ export function RoomReadings({ room }: RoomSectionProps) {
             }
           />
         )}
-        {!sensors.length && states && (
+        {!canRead && states && (
           <Text color="secondary">The sensors here can't be read.</Text>
         )}
-        {sensors.length > 0 && (
+        {canRead && (
           <dl
             style={{
               display: 'grid',
@@ -104,7 +107,7 @@ export function RoomReadings({ room }: RoomSectionProps) {
               margin: 0,
             }}
           >
-            {PLAN_MEASURES.map(measure => (
+            {MEASURES.map(measure => (
               <MeasureRow
                 key={measure}
                 measure={measure}

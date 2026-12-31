@@ -372,7 +372,7 @@ are in the places of `examples/places.yaml`:
 | `bedroom-sensor`             | `unreachable` | Bedroom           | temperature and humidity, until it lost its connection     |
 | `back-yard-sensor`           | `back-yard`   | Back yard         | temperature, humidity, light and motion                    |
 | `front-yard-sensor`          | `front-yard`  | Front yard        | motion                                                     |
-| `porch-sensor`               | `porch`       | The cabin's porch | temperature and light                                      |
+| `porch-sensor`               | `porch`       | The cabin's porch | temperature, light and whether its door is open            |
 
 The thermostats of the [fake Nest account](#fake-nest-account) are sensors too, in the
 living room and the bedroom. The other rooms have none. The admin and Alice may see readings, and Bob may not.

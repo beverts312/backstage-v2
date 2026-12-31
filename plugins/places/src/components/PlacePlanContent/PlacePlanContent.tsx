@@ -39,6 +39,7 @@ import { LayoutHistoryButton, VersionBanner } from './LayoutHistory';
 import { ImportLayouts } from './ImportLayouts';
 import { PlanWithList } from './PlanWithList';
 import { Switch } from './Switch';
+import { layersFor } from './layersFor';
 import { useAllowed } from './useAllowed';
 import { use3d } from './use3d';
 import { useUrlState } from './useUrlState';
@@ -254,6 +255,10 @@ function BuildingPlan(props: {
               leftOut={view?.leftOut}
               choice={choice}
               {...extensions}
+              layers={layersFor(extensions.layers, [
+                ...contents.views,
+                elsewhere,
+              ])}
               selection={{
                 selected: rooms.find(isSelected)?.ref,
                 hrefOf: ref =>
@@ -364,6 +369,7 @@ function RoomPlan(props: {
               model={model}
               choice={choice}
               {...extensions}
+              layers={layersFor(extensions.layers, [{ rooms: [room] }])}
             />
           </Flex>
         );

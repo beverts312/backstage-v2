@@ -13,18 +13,18 @@ import {
 } from '@beverts312/backstage-plugin-places-react';
 import {
   isDevice,
+  MEASURES,
   sensorReadPermission,
   SMART_HOME_PLUGIN_ID,
 } from '@beverts312/backstage-plugin-smart-home-common';
 import {
-  MEASURE_LABELS,
   SmartHomeClient,
   smartHomeApiRef,
 } from '@beverts312/backstage-plugin-smart-home-react';
 import { RiHomeWifiLine } from '@remixicon/react';
 import { isDeviceItem } from './planItem';
 import { rootRouteRef } from './routes';
-import { PLAN_MEASURES } from './sensors/measures';
+import { PLAN_TITLES } from './sensors/measures';
 
 /** The smart home API, backed by the smart home backend. */
 export const smartHomeApi = ApiBlueprint.make({
@@ -75,13 +75,15 @@ export const planControls = ItemControlsBlueprint.make({
   },
 });
 
-/** A layer on floor plans for each measure that they can show. */
-export const planLayers = PLAN_MEASURES.map(measure =>
+/** A layer on floor plans for each measure, where something measures it. */
+export const planLayers = MEASURES.map(measure =>
   PlanLayerBlueprint.make({
     name: measure,
     params: {
-      title: MEASURE_LABELS[measure],
+      title: PLAN_TITLES[measure],
       permission: sensorReadPermission,
+      filter: item =>
+        isDeviceItem(item) && Boolean(item.measures?.includes(measure)),
       loader: () => import('./sensors/layers').then(m => m.layers[measure]),
     },
   }),

@@ -1,18 +1,22 @@
 import { PlanScale, PlanTone } from '@beverts312/backstage-plugin-places-react';
 import {
   formatReading,
+  Measure,
+  isStale,
   NumericMeasure,
   SensorReadings,
   summarizeRoom,
   TemperatureUnit,
 } from '@beverts312/backstage-plugin-smart-home-common';
 import { ago } from '@beverts312/backstage-plugin-smart-home-react';
-import { PlanMeasure } from './measures';
+import { isNumeric } from './measures';
 
 /** What a device measures, and whether it can be reached. */
 export interface SensorState {
   reachable: boolean;
   readings: SensorReadings;
+  /** What it should measure. One that has no reading yet is unknown. */
+  measures?: string[];
 }
 
 /** For how long there was motion recently. */
@@ -80,17 +84,24 @@ export function scaleOf(
 }
 
 /** What the tones of a description mean. */
-export const tonesOf = (
-  measure: PlanMeasure,
-): Partial<Record<PlanTone, string>> =>
-  measure === 'motion'
-    ? {
+export function tonesOf(measure: Measure): Partial<Record<PlanTone, string>> {
+  const neutral = 'Stale or unknown';
+  switch (measure) {
+    case 'motion':
+      return {
         warning: 'Motion now',
         info: `In the last ${RECENT_MS / 60_000} minutes`,
         success: 'No motion',
-        neutral: 'Stale',
-      }
-    : { neutral: 'Stale' };
+        neutral,
+      };
+    case 'contact':
+      return { warning: 'Open', success: 'Closed', neutral };
+    case 'leak':
+      return { danger: 'Leak now', success: 'Dry', neutral };
+    default:
+      return { neutral };
+  }
+}
 
 export interface Description {
   /** In a word or so, such as `21.5 °C` or `stale`. */
@@ -104,10 +115,10 @@ export interface Description {
 
 /**
  * What some sensors say together of one measure, or one of them by itself.
- * `undefined` if none has a reading of it.
+ * `undefined` if none measures it.
  */
 export function describeSensors(
-  measure: PlanMeasure,
+  measure: Measure,
   sensors: SensorState[],
   options: {
     staleAfterMs: number;
@@ -126,8 +137,14 @@ export function describeSensors(
   const relevant = sensors.filter(({ readings }) => readings[measure]);
   const summary = summarizeRoom(relevant, { staleAfterMs, now });
   const counts = summary[measure];
+  const unknownCount = sensors.filter(
+    ({ measures, readings }) =>
+      !readings[measure] && measures?.includes(measure),
+  ).length;
   if (!counts) {
-    return undefined;
+    return unknownCount
+      ? { value: 'unknown', text: 'unknown, no reading yet', tone: 'neutral' }
+      : undefined;
   }
   const [latest] = relevant
     .map(({ readings }) => readings[measure]!)
@@ -145,10 +162,11 @@ export function describeSensors(
     };
   }
   const notes = [
-    ...(counts.count > 1 && measure !== 'motion'
+    ...(counts.count > 1 && isNumeric(measure)
       ? [`mean of ${counts.count} sensors`]
       : []),
     ...(counts.staleCount ? [`without ${counts.staleCount} stale`] : []),
+    ...(unknownCount ? [`without ${unknownCount} unknown`] : []),
     ...(relevant.every(({ reachable }) => !reachable)
       ? [`observed ${observed}, can't be reached now`]
       : []),
@@ -176,6 +194,58 @@ export function describeSensors(
       ),
       tone: isRecent ? 'info' : 'success',
     };
+  }
+  if (measure === 'contact' || measure === 'leak') {
+    // Nobody knows of the rest, so all of them can't be said to be closed or dry.
+    const missing =
+      (counts.staleCount && 'stale') || (unknownCount && 'unknown');
+    const fine = (value: string): Pick<Description, 'value' | 'tone'> =>
+      missing
+        ? { value: missing, tone: 'neutral' }
+        : { value, tone: 'success' };
+
+    if (measure === 'leak') {
+      const { detected, lastDetectedAt } = summary.leak!;
+      if (detected) {
+        return { value: 'leak', text: withNotes('leak now'), tone: 'danger' };
+      }
+      return {
+        ...fine('dry'),
+        text: withNotes(
+          lastDetectedAt
+            ? `no leak, last seen ${ago(lastDetectedAt, now)}`
+            : 'no leak',
+        ),
+      };
+    }
+    const openCount = summary.contact!.openCount!;
+    if (counts.count > 1) {
+      const which = isLabelled ? '' : 'doors and windows ';
+      return openCount
+        ? {
+            value: `${openCount} open`,
+            text: withNotes(`${openCount} of ${counts.count} ${which}open`),
+            tone: 'warning',
+          }
+        : {
+            ...fine('closed'),
+            text: withNotes(`all ${counts.count} ${which}closed`),
+          };
+    }
+    const lastChangedAt = relevant
+      .map(({ readings }) => readings.contact!)
+      .find(reading => !isStale(reading, { staleAfterMs, now }))?.lastChangedAt;
+    const text = withNotes(
+      [
+        `${isLabelled ? '' : 'door or window '}${
+          openCount ? 'open' : 'closed'
+        }`,
+        ...(lastChangedAt ? [`changed ${ago(lastChangedAt, now)}`] : []),
+      ].join(', '),
+    );
+    return openCount
+      ? { value: 'open', text, tone: 'warning' }
+      : { ...fine('closed'), text };
   }
   const amount = summary[measure]!.value!;
   const value = format(amount);

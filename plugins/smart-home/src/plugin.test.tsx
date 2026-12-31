@@ -540,6 +540,9 @@ it('has its extensions', () => {
     'page:smart-home',
     'entity-card:smart-home/controls',
     'item-controls:smart-home/controls',
+    'plan-layer:smart-home/contact',
+    'plan-layer:smart-home/leak',
+    'room-section:smart-home/readings',
   ]) {
     expect(() => smartHomePlugin.getExtension(id as any)).not.toThrow();
   }

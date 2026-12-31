@@ -1,12 +1,15 @@
 import {
   Measure,
-  MEASURES,
+  NumericMeasure,
 } from '@beverts312/backstage-plugin-smart-home-common';
+import { MEASURE_LABELS } from '@beverts312/backstage-plugin-smart-home-react';
 
-/** What floor plans can show. */
-export type PlanMeasure = Exclude<Measure, 'contact' | 'leak'>;
+/** What floor plans call each measure. */
+export const PLAN_TITLES: Record<Measure, string> = {
+  ...MEASURE_LABELS,
+  contact: 'Doors and windows',
+  leak: 'Leaks',
+};
 
-export const PLAN_MEASURES = MEASURES.filter(
-  (measure): measure is PlanMeasure =>
-    measure !== 'contact' && measure !== 'leak',
-);
+export const isNumeric = (measure: Measure): measure is NumericMeasure =>
+  !['motion', 'contact', 'leak'].includes(measure);

@@ -61,7 +61,7 @@ Other plugins can add **layers** to the Floor plan tab: live data that shows on
 its rooms and items, and in the list. With any installed, a switch above the plan
 turns one on, and `?layer=<id>` in the URL opens it. The
 [smart home plugin](../smart-home/README.md#on-floor-plans) has some for temperature, humidity,
-light and motion.
+light, motion, open doors and windows, and leaks. Only those about something in the building are there.
 See [places-react](../places-react/README.md) for how to add one, a section to the
 room panel, or controls to the overlay.
 

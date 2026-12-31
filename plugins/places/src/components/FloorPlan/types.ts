@@ -14,6 +14,8 @@ export interface FloorPlanItem extends PlaceItem {
   vendor?: string;
   /** The entity's, for layers. */
   annotations?: Record<string, string>;
+  /** What it measures, for a sensor: its `spec.measures`. */
+  measures?: string[];
   /** Where its link goes, within the app. */
   href?: string;
   /** Whether it is in the place but not in the catalog. */

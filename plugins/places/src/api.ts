@@ -283,6 +283,7 @@ async function createDescribe(
           'metadata.annotations',
           'spec.type',
           'spec.vendor',
+          'spec.measures',
           'spec.profile',
         ],
       })
@@ -297,13 +298,18 @@ async function createDescribe(
           const { primaryTitle } = entityPresentationSnapshot(item.ref);
           return { ...item, title: primaryTitle, isMissing: true };
         }
-        const { type, vendor } = entity.spec ?? {};
+        const { type, vendor, measures } = entity.spec ?? {};
         return {
           ...item,
           title: titleOf(entity),
           type: typeof type === 'string' ? type : undefined,
           vendor: typeof vendor === 'string' ? vendor : undefined,
           annotations: entity.metadata.annotations,
+          ...(Array.isArray(measures) && {
+            measures: measures.filter(
+              (each): each is string => typeof each === 'string',
+            ),
+          }),
           href: hrefOf(item.ref),
         };
       })

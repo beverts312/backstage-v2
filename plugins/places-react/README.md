@@ -56,7 +56,8 @@ export const useWindowsLayer: UsePlanLayer = ({ rooms }) => {
 };
 ```
 
-An item has the `annotations` of its entity, which say whether it is one of yours. The
+An item has the `annotations` of its entity, which say whether it is one of yours, and its `measures` if it is a
+sensor. The
 hook only runs while its layer is on. It gets the rooms, or outdoor places,
 and items on show,
 which stay the same arrays until something else is. Whenever it returns
@@ -66,6 +67,10 @@ error shows above the plan, which still works.
 The layer's ID in the URL is `<plugin ID>/<name>`, as in
 `?layer=my-plugin/windows`. Its extension is `plan-layer:my-plugin/windows`, whose
 `title` can be changed under `app.extensions`.
+
+If it is only about some items, give the layer a `filter`, as for
+[controls](#adding-controls-to-the-overlay-of-an-item). It is then only in the switch of buildings and rooms
+that have one.
 
 If not everyone may see the data, give the layer a `permission`. It is then only in the
 switch for users who have it. Your backend has to check it too.

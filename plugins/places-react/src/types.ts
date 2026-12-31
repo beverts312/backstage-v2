@@ -7,6 +7,8 @@ export interface PlanLayerItem {
   type?: string;
   /** The entity's, to tell which items a layer is about. */
   annotations?: Record<string, string>;
+  /** What it measures, for a sensor: the entity's `spec.measures`. */
+  measures?: string[];
   /** Whether it is in the place but not in the catalog. */
   isMissing?: boolean;
 }

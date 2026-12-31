@@ -123,3 +123,18 @@ export function useSensors(items: PlanLayerItem[]): SensorsSnapshot {
   useLiveReload({ channel: SMART_HOME_SIGNALS_CHANNEL, concerns, reload });
   return snapshot;
 }
+
+/**
+ * What describes the sensors among some items. One that can't be read has no readings, so
+ * that it counts as unknown.
+ */
+export const sensorsOf = (
+  items: PlanLayerItem[],
+  { broken, states }: Pick<SensorsSnapshot, 'broken' | 'states'>,
+): (SensorState & { title: string })[] =>
+  items.flatMap(({ measures, ref, title }) => {
+    const state =
+      states?.get(ref) ??
+      (broken.has(ref) ? { reachable: false, readings: {} } : undefined);
+    return state ? [{ ...state, measures, title }] : [];
+  });

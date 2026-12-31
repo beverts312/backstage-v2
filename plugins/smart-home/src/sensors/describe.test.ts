@@ -145,4 +145,103 @@ describe('describeSensors', () => {
       tone,
     });
   });
+
+  const door = (open: boolean, minutes = 0, changed?: number) =>
+    sensor({
+      contact: {
+        open,
+        observedAt: before(minutes),
+        ...(changed !== undefined && { lastChangedAt: before(changed) }),
+      },
+    });
+  const water = (detected: boolean, minutes = 0) =>
+    sensor({ leak: { detected, observedAt: before(minutes) } });
+  /** It should measure it, but says nothing. */
+  const silent = (measure: string): SensorState => ({
+    ...sensor({}),
+    measures: [measure],
+  });
+
+  it.each([
+    ['one', [door(true, 0, 5)], 'open', 'open, changed 5 minutes ago'],
+    ['one', [door(false)], 'closed', 'closed'],
+    ['some', [door(true), door(false)], '1 open', '1 of 2 open'],
+    ['none', [door(false), door(false)], 'closed', 'all 2 closed'],
+    [
+      'one, and a stale one,',
+      [door(true), door(false, 180)],
+      'open',
+      'open, without 1 stale',
+    ],
+  ])('says whether %s is open', (_, sensors, value, text) => {
+    expect(
+      describeSensors('contact', sensors, { ...options, isLabelled: true }),
+    ).toEqual({
+      value,
+      text,
+      tone: value === 'closed' ? 'success' : 'warning',
+    });
+  });
+
+  it('names doors and windows, unless it has a label', () => {
+    const textOf = (...sensors: SensorState[]) =>
+      describeSensors('contact', sensors, options)!.text;
+    expect(textOf(door(true))).toBe('door or window open');
+    expect(textOf(door(true), door(false))).toBe(
+      '1 of 2 doors and windows open',
+    );
+  });
+
+  it('says whether there is a leak', () => {
+    const of = (...sensors: SensorState[]) =>
+      describeSensors('leak', sensors, options);
+    expect(of(water(false), water(true))).toEqual({
+      value: 'leak',
+      text: 'leak now',
+      tone: 'danger',
+    });
+    expect(of(water(false))).toEqual({
+      value: 'dry',
+      text: 'no leak',
+      tone: 'success',
+    });
+    expect(
+      of(
+        sensor({
+          leak: {
+            detected: false,
+            lastDetectedAt: before(60),
+            observedAt: before(0),
+          },
+        }),
+      )!.text,
+    ).toBe('no leak, last seen 1 hour ago');
+  });
+
+  it.each([
+    ['contact', door(false), door(false, 180)],
+    ['leak', water(false), water(false, 180)],
+  ] as const)(
+    'never says closed or dry if that is not known of all: %s',
+    (measure, fine, stale) => {
+      const of = (...sensors: SensorState[]) =>
+        describeSensors(measure, sensors, options)!;
+      expect(of(stale)).toMatchObject({ value: 'stale', tone: 'neutral' });
+      expect(of(silent(measure))).toEqual({
+        value: 'unknown',
+        text: 'unknown, no reading yet',
+        tone: 'neutral',
+      });
+      expect(of(fine, stale)).toMatchObject({
+        value: 'stale',
+        text: expect.stringMatching(/, without 1 stale$/),
+        tone: 'neutral',
+      });
+      expect(of(fine, silent(measure))).toMatchObject({
+        value: 'unknown',
+        text: expect.stringMatching(/, without 1 unknown$/),
+        tone: 'neutral',
+      });
+    },
+  );
 });
