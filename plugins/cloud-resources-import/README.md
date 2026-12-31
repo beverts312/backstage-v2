@@ -17,7 +17,10 @@ backend plugin share:
 - reading the entity repo and publishing a plan as a pull request on GitHub
 
 See the epic, [#165](https://github.com/beverts312/backstage-v2/issues/165),
-for the packages that build on it.
+for the packages that build on it. To run an import, use the
+[CLI](../cloud-resources-import-cli/README.md).
+[Discovery and credentials](docs/discovery-and-credentials.md) says why each
+vendor is read the way it is, and lists the access each one needs.
 
 ## Config
 

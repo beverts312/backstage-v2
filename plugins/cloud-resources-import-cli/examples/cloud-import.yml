@@ -1,0 +1,61 @@
+# Copy to .github/workflows/ in the entity repo. See the README for the setup.
+name: Cloud import
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      allow-mass-delete:
+        description: Allow more deletions than deletion.maxDeletePercent
+        type: boolean
+        default: false
+
+# Two runs would write to the same branch.
+concurrency: cloud-import
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write # to sign in to AWS and Google
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      VERSION: 0.3.0
+      PACKAGE: '@beverts312/backstage-plugin-cloud-resources-import'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # Leave out the vendors you don't import, here and in the last step.
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_IMPORT_ROLE }}
+          aws-region: us-east-1
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GOOGLE_IMPORT_SERVICE_ACCOUNT }}
+
+      - name: Import
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          MASS_DELETE: ${{ inputs.allow-mass-delete && '--allow-mass-delete' || '' }}
+        run: |
+          code=0
+          npx --yes \
+            --package="$PACKAGE-cli@$VERSION" \
+            --package="$PACKAGE-aws@$VERSION" \
+            --package="$PACKAGE-google@$VERSION" \
+            --package="$PACKAGE-cloudflare@$VERSION" \
+            cloud-resources-import sync --pr ${MASS_DELETE:+"$MASS_DELETE"} || code=$?
+          # 2 means that there were changes, which isn't a failure.
+          [ "$code" -eq 0 ] || [ "$code" -eq 2 ]

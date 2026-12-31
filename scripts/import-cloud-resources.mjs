@@ -174,6 +174,10 @@ async function loadImporter() {
         export { createAwsProvider } from '${plugin}-aws';
         export { createCloudflareProvider } from '${plugin}-cloudflare';
         export { createGoogleProvider } from '${plugin}-google';
+        export {
+          NoResourcesError,
+          runImport,
+        } from '${ROOT}plugins/cloud-resources-import-cli/src/import';
         export { Octokit } from '@octokit/core';
         export { parse } from 'yaml';`,
       resolveDir: join(ROOT, 'temporal/worker'),
@@ -198,51 +202,39 @@ async function importResources(name, openPullRequest) {
   if (config.sources.some(s => s.vendor === 'aws')) useAwsLogin();
   const logger = { info: console.error, warn: console.error };
 
-  console.error(`Scanning ${config.sources.map(s => s.vendor).join(', ')}...`);
-  const discovery = await importer.discoverResources({
-    config,
-    logger,
-    providers: [
-      importer.createAwsProvider(),
-      importer.createCloudflareProvider(),
-      importer.createGoogleProvider({ auth: gcloudAuth() }),
-    ],
-  });
-  // An empty plan would close an open pull request.
-  if (!discovery.resources.length) {
-    const failed = discovery.sources.some(s => s.failures.length);
-    throw new UserError(
-      failed && name === 'google'
-        ? 'Nothing could be scanned. If this is the first run: yarn import:cloud google --setup'
-        : 'Found no resources, so nothing was changed. Check what the credentials can see.',
-    );
-  }
-
   const octokit = new importer.Octokit({
     auth: process.env.GITHUB_TOKEN || run('gh', ['auth', 'token']),
   });
-  const client = { request: (route, params) => octokit.request(route, params) };
-  const { files, sha } = await importer.readGithubRepoFiles({
-    client,
-    repo: config.repo,
-  });
-  const plan = importer.planImport({ config, discovery, files });
-  console.log(importer.formatPlan(plan));
-
-  if (!openPullRequest) {
-    if (plan.changes.length) {
+  console.error(`Scanning ${config.sources.map(s => s.vendor).join(', ')}...`);
+  try {
+    const { plan, published } = await importer.runImport({
+      config,
+      providers: [
+        importer.createAwsProvider(),
+        importer.createCloudflareProvider(),
+        importer.createGoogleProvider({ auth: gcloudAuth() }),
+      ],
+      target: {
+        kind: 'github',
+        client: { request: (route, params) => octokit.request(route, params) },
+      },
+      apply: openPullRequest,
+      logger,
+      onPlan: result => console.log(importer.formatPlan(result)),
+    });
+    if (published) {
+      console.log('\nPull request:', published);
+    } else if (plan.changes.length) {
       console.log(`\nTo open a pull request: yarn import:cloud ${name} --pr`);
     }
-    return;
+  } catch (e) {
+    if (!(e instanceof importer.NoResourcesError)) throw e;
+    throw new UserError(
+      name === 'google'
+        ? `${e.message}\nIf this is the first run: yarn import:cloud google --setup`
+        : e.message,
+    );
   }
-  const result = await importer.publishPlan({
-    client,
-    config,
-    plan,
-    baseSha: sha,
-    logger,
-  });
-  console.log('\nPull request:', result);
 }
 
 async function main() {
@@ -273,7 +265,7 @@ async function main() {
     await setupGoogle();
     return;
   }
-  await importResources(name, values.pr);
+  await importResources(name, Boolean(values.pr));
 }
 
 main().catch(e => {

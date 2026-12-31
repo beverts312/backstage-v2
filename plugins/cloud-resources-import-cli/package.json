@@ -1,0 +1,44 @@
+{
+  "name": "@beverts312/backstage-plugin-cloud-resources-import-cli",
+  "version": "0.2.0",
+  "license": "Apache-2.0",
+  "description": "Command line tool that imports cloud resources into a catalog repo, by pull request or in a local checkout",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/beverts312/backstage-v2",
+    "directory": "plugins/cloud-resources-import-cli"
+  },
+  "backstage": {
+    "role": "cli"
+  },
+  "main": "dist/index.cjs.js",
+  "bin": {
+    "cloud-resources-import": "bin/cloud-resources-import"
+  },
+  "scripts": {
+    "build": "backstage-cli package build",
+    "lint": "backstage-cli package lint",
+    "test": "backstage-cli package test",
+    "clean": "backstage-cli package clean",
+    "prepack": "backstage-cli package prepack",
+    "postpack": "backstage-cli package postpack"
+  },
+  "dependencies": {
+    "@beverts312/backstage-plugin-cloud-resources-import": "workspace:^",
+    "@octokit/core": "^5.2.0",
+    "yaml": "^2.0.0"
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.36.8",
+    "@beverts312/backstage-plugin-cloud-resources-import-aws": "workspace:^",
+    "@beverts312/backstage-plugin-cloud-resources-import-cloudflare": "workspace:^",
+    "@beverts312/backstage-plugin-cloud-resources-import-google": "workspace:^"
+  },
+  "files": [
+    "bin",
+    "dist"
+  ]
+}

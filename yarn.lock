@@ -5744,6 +5744,22 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-cloud-resources-import-cli@workspace:plugins/cloud-resources-import-cli":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-cloud-resources-import-cli@workspace:plugins/cloud-resources-import-cli"
+  dependencies:
+    "@backstage/cli": "npm:^0.36.8"
+    "@beverts312/backstage-plugin-cloud-resources-import": "workspace:^"
+    "@beverts312/backstage-plugin-cloud-resources-import-aws": "workspace:^"
+    "@beverts312/backstage-plugin-cloud-resources-import-cloudflare": "workspace:^"
+    "@beverts312/backstage-plugin-cloud-resources-import-google": "workspace:^"
+    "@octokit/core": "npm:^5.2.0"
+    yaml: "npm:^2.0.0"
+  bin:
+    cloud-resources-import: bin/cloud-resources-import
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-cloud-resources-import-cloudflare@workspace:^, @beverts312/backstage-plugin-cloud-resources-import-cloudflare@workspace:plugins/cloud-resources-import-cloudflare":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-cloud-resources-import-cloudflare@workspace:plugins/cloud-resources-import-cloudflare"

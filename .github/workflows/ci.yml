@@ -56,6 +56,12 @@ jobs:
       - name: Lint
         run: yarn lint:all
 
+      # The workflow that the CLI's README tells people to copy.
+      - name: Lint the example workflow
+        run: |
+          docker run --rm -v "$PWD/plugins/cloud-resources-import-cli/examples:/examples:ro" \
+            rhysd/actionlint:1.7.12 -color /examples/cloud-import.yml
+
       # A PR runs the tests of the packages it changes and of those that depend
       # on them. Main runs everything, and so does a PR that changes the shared
       # test setup, which --since does not see.

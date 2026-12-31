@@ -1,0 +1,12 @@
+#!/usr/bin/env node
+const { existsSync } = require('node:fs');
+const { resolve } = require('node:path');
+
+// The source is only there in this repo, not in the published package.
+/* eslint-disable-next-line no-restricted-syntax */
+if (existsSync(resolve(__dirname, '../src'))) {
+  require('@backstage/cli/config/nodeTransform.cjs');
+  require('../src');
+} else {
+  require('..');
+}
