@@ -22,6 +22,7 @@ const CONNECT_WAIT_MS = 5_000;
 const MIN_RETRY_MS = 1_000;
 const MAX_RETRY_MS = 60_000;
 const MAX_SNAPSHOT_BYTES = 20 * 1024 * 1024;
+const JPEG_START = Buffer.from([0xff, 0xd8, 0xff]);
 
 const messageOf = (error: unknown) =>
   (error as Error | undefined)?.message || String(error);
@@ -139,7 +140,11 @@ export class ProtectConsole {
       throw error;
     }
     const { contentType = '', data } = image;
-    if (!/^image\/jpeg\b/i.test(contentType)) {
+    // By how every JPEG starts too, as an error page could say that it is one.
+    if (
+      !/^image\/jpeg\b/i.test(contentType) ||
+      !data.subarray(0, JPEG_START.length).equals(JPEG_START)
+    ) {
       throw this.client.unavailable('the snapshot was not a JPEG');
     }
     return { data, contentType: 'image/jpeg' };

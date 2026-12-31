@@ -303,6 +303,26 @@ describe('createProtectDeviceProvider', () => {
       provider.camera!.getSnapshot(id('sensor')),
     ).rejects.toMatchObject({ name: 'NotFoundError' });
   });
+
+  it('says that a camera is offline, without asking for a snapshot', async () => {
+    const fake = new FakeProtectConsole();
+    const { connected, provider } = await start({ home: fake });
+    await connected();
+    const offline = {
+      name: 'DeviceError',
+      message: 'The camera is offline',
+      status: 503,
+    };
+    await expect(
+      provider.camera!.getSnapshot(id('offlineCamera')),
+    ).rejects.toMatchObject(offline);
+    fake.setOnline(false);
+    await connected(0);
+    await expect(
+      provider.camera!.getSnapshot(id('camera')),
+    ).rejects.toMatchObject(offline);
+    expect(fake.requests.join()).not.toContain('snapshot');
+  });
 });
 
 describe('what is known of a device', () => {

@@ -6,6 +6,7 @@ import {
 import {
   API_KEY,
   CAMERA,
+  JPEG,
   LIGHT,
   SENSOR,
   StubConsole,
@@ -489,7 +490,7 @@ describe('ProtectService', () => {
       stub.requests.length = 0;
       await protect.listDevices('home');
       expect(await protect.getSnapshot(camera)).toEqual({
-        data: Buffer.from('image'),
+        data: JPEG,
         contentType: 'image/jpeg',
       });
       expect(stub.requests).toEqual(['/cameras/cam1/snapshot']);
@@ -512,8 +513,12 @@ describe('ProtectService', () => {
       expect(await protect.getSnapshot(camera)).toBeUndefined();
     });
 
-    it('refuses anything else than an image', async () => {
-      stub.snapshot = { status: 200, type: 'text/html' };
+    it.each([
+      { type: 'text/html', body: JPEG },
+      { type: 'image/jpeg', body: Buffer.from('<html>') },
+      { type: 'image/jpeg', body: Buffer.alloc(0) },
+    ])('refuses anything else than a JPEG: %j', async answer => {
+      stub.snapshot = { status: 200, ...answer };
       const { protect } = connect();
       await expect(protect.getSnapshot(camera)).rejects.toThrow(/not a JPEG/);
     });

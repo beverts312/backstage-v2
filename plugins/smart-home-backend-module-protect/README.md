@@ -48,5 +48,7 @@ both do nothing.
   there.
 - Sensors also have their battery, whether they were tampered with, and if they are on a door, window or garage
   door. Protect says when there was tampering, and it isn't known when it forgets that.
-- **A snapshot is taken by the camera when you ask**. Some cameras of other vendors have none.
+- **A snapshot is taken by the camera when you ask**, and shared with others who ask within 5 seconds. It takes
+  `smart-home.camera.view`. Some cameras of other vendors have none, and one that is offline says so.
+- **There is no live video.**
 - Nothing can be changed, so templates and AI agents can only get the state.

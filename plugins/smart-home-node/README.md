@@ -239,6 +239,8 @@ The page says why. If the vendor failed, the log of the backend has the reason.
 - **Limits are up to the provider**, such as waiting between commands, and merging those that
   wait. `queueDeviceChange` in `smart-home-common` helps with that.
 - A provider has 10 seconds to answer, and 30 for a change, a snapshot or live video.
+- **Snapshots** are shared for 5 seconds by the backend, so a provider doesn't have to keep them. For a camera
+  that is offline, throw a `DeviceError` with the status 503.
 
 ## The entities
 

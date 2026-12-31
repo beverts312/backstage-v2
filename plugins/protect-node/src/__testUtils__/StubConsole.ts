@@ -72,6 +72,8 @@ export const SENSOR = {
 };
 
 /** Just enough of a console to test with: what it has is up to the test. */
+export const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+
 export class StubConsole {
   readonly requests: string[] = [];
   version = '7.4.119';
@@ -79,9 +81,10 @@ export class StubConsole {
   sensors: object[] = [SENSOR];
   cameras: object[] = [CAMERA];
   lights: object[] = [LIGHT];
-  snapshot: { status: number; type?: string } = {
+  snapshot: { status: number; type?: string; body?: Buffer } = {
     status: 200,
     type: 'image/jpeg',
+    body: JPEG,
   };
   /** Called before the lists are answered. */
   beforeLists?: () => Promise<unknown> | void;
@@ -109,7 +112,7 @@ export class StubConsole {
       if (request.headers['x-api-key'] !== API_KEY) {
         send(401, {});
       } else if (path.endsWith('/snapshot')) {
-        send(this.snapshot.status, 'image', this.snapshot.type);
+        send(this.snapshot.status, this.snapshot.body, this.snapshot.type);
       } else if (path === '/meta/info') {
         send(200, { applicationVersion: this.version });
       } else {

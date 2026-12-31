@@ -156,6 +156,9 @@ Each has the entity, the user and whether it worked, also if it was refused.
   floor plans, which only ask for `sensor`.
 - **What sensors measure is followed all the time**, at an interval that the provider chooses. The latest
   readings are in memory, and nothing older. How many pages are open makes no difference.
+- **A snapshot is shared** by everyone who asks for the same camera within 5 seconds, so many at once are one
+  request. It is only in memory, and each of them is checked and in the audit log. Only images of up to 20 MB are
+  passed on.
 - **A provider that fails or is slow doesn't affect the others.** It has 10 seconds to answer, or 30 for
   a change or video. A change that took longer may still happen.
 - Every instance of the backend asks for itself, so with several, vendors get more requests.

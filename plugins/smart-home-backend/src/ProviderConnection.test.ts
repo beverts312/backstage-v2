@@ -60,6 +60,67 @@ describe('ProviderConnection', () => {
     expect(connection.logger.warn).toHaveBeenCalledTimes(1);
   });
 
+  describe('snapshots', () => {
+    const image = { data: Buffer.from('jpg'), contentType: 'image/jpeg' };
+    const withSnapshot = (getSnapshot: (deviceId: string) => Promise<any>) =>
+      connect({ camera: { getSnapshot } });
+    afterEach(() => jest.useRealTimers());
+
+    it('gives everyone who asks within a few seconds the same', async () => {
+      jest.useFakeTimers();
+      const getSnapshot = jest.fn(async () => ({ ...image }));
+      const connection = withSnapshot(getSnapshot);
+      const [first, second] = await Promise.all([
+        connection.getSnapshot('a'),
+        connection.getSnapshot('a'),
+      ]);
+      expect(second).toBe(first);
+      await jest.advanceTimersByTimeAsync(4_000);
+      expect(await connection.getSnapshot('a')).toBe(first);
+      expect(getSnapshot).toHaveBeenCalledTimes(1);
+
+      await connection.getSnapshot('b');
+      expect(getSnapshot.mock.calls).toEqual([['a'], ['b']]);
+      // Asking again doesn't keep it for longer.
+      await jest.advanceTimersByTimeAsync(1_000);
+      expect(await connection.getSnapshot('a')).not.toBe(first);
+      expect(getSnapshot).toHaveBeenCalledTimes(3);
+    });
+
+    it('does not keep an error', async () => {
+      const getSnapshot = jest.fn(async () => image);
+      getSnapshot.mockRejectedValueOnce(new Error('no route to 10.0.0.7'));
+      const connection = withSnapshot(getSnapshot);
+      const results = await Promise.allSettled([
+        connection.getSnapshot('a'),
+        connection.getSnapshot('a'),
+      ]);
+      expect(results.map(({ status }) => status)).toEqual([
+        'rejected',
+        'rejected',
+      ]);
+      expect(getSnapshot).toHaveBeenCalledTimes(1);
+      expect(await connection.getSnapshot('a')).toBe(image);
+    });
+
+    it('does not wait forever', async () => {
+      await expect(withSnapshot(never).getSnapshot('a')).rejects.toThrow(
+        'Fake acme is not available',
+      );
+    });
+
+    it.each([
+      ['is too large', { ...image, data: Buffer.alloc(20 * 1024 * 1024 + 1) }],
+      ['is no image', { ...image, contentType: 'text/html' }],
+    ])('does not pass on what %s', async (_, snapshot) => {
+      const connection = withSnapshot(async () => snapshot);
+      await expect(connection.getSnapshot('a')).rejects.toMatchObject({
+        name: 'ServiceUnavailableError',
+        message: 'Fake acme is not available',
+      });
+    });
+  });
+
   it('ends live video that starts when no one waits for it', async () => {
     let answer!: (value: any) => void;
     const end = jest.fn(async () => {

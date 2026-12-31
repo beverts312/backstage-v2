@@ -11,9 +11,13 @@ export class DeviceError extends Error {
 
   /**
    * @param options - `status` is 502 by default, for a device that refused. Use 429 for a
-   * rate limit, and 409 if an admin has to do something first.
+   * rate limit, 409 if an admin has to do something first, and 503 for a device that is
+   * offline.
    */
-  constructor(message: string, options: { status?: 409 | 429 | 502 } = {}) {
+  constructor(
+    message: string,
+    options: { status?: 409 | 429 | 502 | 503 } = {},
+  ) {
     super(message);
     this.status = options.status ?? 502;
   }

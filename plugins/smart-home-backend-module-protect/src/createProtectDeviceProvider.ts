@@ -9,6 +9,7 @@ import {
 } from '@beverts312/backstage-plugin-protect-node';
 import { DeviceDiagnostics } from '@beverts312/backstage-plugin-smart-home-common';
 import {
+  DeviceError,
   DeviceProvider,
   DeviceProviderEvent,
 } from '@beverts312/backstage-plugin-smart-home-node';
@@ -100,10 +101,18 @@ export function createProtectDeviceProvider(options: {
     camera: {
       async getSnapshot(id) {
         const slash = id.lastIndexOf('/');
-        const image = await protect.getSnapshot({
+        const camera = {
           console: id.slice(0, slash),
           deviceId: id.slice(slash + 1),
-        });
+        };
+        const known = (await protect.listDevices(camera.console)).find(
+          ({ deviceId }) => deviceId === camera.deviceId,
+        );
+        // The console's own answer would be the same as for one that has no snapshots.
+        if (known && !known.state.connected) {
+          throw new DeviceError('The camera is offline', { status: 503 });
+        }
+        const image = await protect.getSnapshot(camera);
         return image && { ...image, takenAt: new Date() };
       },
     },

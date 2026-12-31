@@ -28,6 +28,10 @@ export interface ProviderTimeouts {
 
 const DEFAULT_TIMEOUTS: ProviderTimeouts = { readMs: 10_000, changeMs: 30_000 };
 
+/** How long an image is given to others who ask for the same camera. */
+const SHARE_SNAPSHOT_MS = 5_000;
+const MAX_SNAPSHOT_BYTES = 20 * 1024 * 1024;
+
 /** The contract says that users see the messages of these. */
 const PUBLIC_ERRORS = [
   'ConflictError',
@@ -54,6 +58,11 @@ export class ProviderConnection {
   readonly title: string;
   private readonly timeouts: ProviderTimeouts;
   private readonly poller?: ReadingsPoller;
+  /** By device, and only for a few seconds. */
+  private readonly snapshots = new Map<
+    string,
+    Promise<DeviceSnapshot | undefined>
+  >();
   private unsubscribe?: () => void;
 
   constructor(
@@ -93,6 +102,7 @@ export class ProviderConnection {
 
   stop() {
     this.poller?.stop();
+    this.snapshots.clear();
     try {
       this.unsubscribe?.();
     } catch (error) {
@@ -169,12 +179,29 @@ export class ProviderConnection {
     return this.provider.camera !== undefined;
   }
 
-  async getSnapshot(deviceId: string): Promise<DeviceSnapshot | undefined> {
-    return this.call(
+  /**
+   * Who asks within a few seconds gets the same image, so many at once are one request to
+   * the vendor. It doesn't know who asks: check and audit each of them before.
+   */
+  getSnapshot(deviceId: string): Promise<DeviceSnapshot | undefined> {
+    const shared = this.snapshots.get(deviceId);
+    if (shared) {
+      return shared;
+    }
+    const snapshot = this.call(
       'get a snapshot',
-      () => this.provider.camera!.getSnapshot(deviceId),
+      async () => checkImage(await this.provider.camera!.getSnapshot(deviceId)),
       { timeoutMs: this.timeouts.changeMs },
     );
+    this.snapshots.set(deviceId, snapshot);
+    const forget = () => {
+      if (this.snapshots.get(deviceId) === snapshot) {
+        this.snapshots.delete(deviceId);
+      }
+    };
+    // After an error, the next one tries again.
+    snapshot.then(() => setTimeout(forget, SHARE_SNAPSHOT_MS).unref(), forget);
+    return snapshot;
   }
 
   get hasLive(): boolean {
@@ -262,6 +289,18 @@ export class ProviderConnection {
       error as Error,
     );
   }
+}
+
+function checkImage(
+  snapshot: DeviceSnapshot | undefined,
+): DeviceSnapshot | undefined {
+  if (snapshot && !/^image\//i.test(snapshot.contentType)) {
+    throw new Error(`The snapshot is not an image: ${snapshot.contentType}`);
+  }
+  if (snapshot && snapshot.data.length > MAX_SNAPSHOT_BYTES) {
+    throw new Error(`The snapshot is over ${MAX_SNAPSHOT_BYTES} bytes`);
+  }
+  return snapshot;
 }
 
 /** The providers that modules add. */
