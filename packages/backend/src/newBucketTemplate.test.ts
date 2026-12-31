@@ -43,6 +43,7 @@ const both = {
   description: 'Photos: "all" of them\nand more',
   versioning: true,
   publicAccess: true,
+  media: true,
 };
 const cors = [
   {
@@ -232,6 +233,50 @@ describe('new-bucket template', () => {
   });
 
   it.each([
+    [
+      'google',
+      google,
+      'google/example-shop/bucket/example-shop-example-few.yaml',
+    ],
+    ['aws', aws, 'aws/shop/bucket/shop-example-few.yaml'],
+  ] as const)(
+    'makes a private bucket for %s a media store',
+    async (cloud, values, path) => {
+      const plain = fixture(cloud, path);
+      const { files } = await dryRun({
+        ...values,
+        media: true,
+        mediaStore: '123',
+      });
+      const entity = files[path];
+      expect(entity).toEqual({
+        ...plain,
+        metadata: {
+          ...plain.metadata,
+          annotations: {
+            ...plain.metadata.annotations,
+            'media.beverts312.io/related': 'true',
+          },
+        },
+        spec: { ...plain.spec, media: { store: '123' } },
+      });
+    },
+  );
+
+  it('ignores the store name of a public bucket, and one without media', async () => {
+    const store = { mediaStore: 'raw-footage' };
+    for (const values of [
+      { ...aws, ...store, media: true, publicAccess: true },
+      { ...aws, ...store, media: false },
+    ]) {
+      const { status, files } = await dryRun(values);
+      expect(status).toBe(200);
+      const [entity] = Object.values(files);
+      expect(entity.spec.media).toBeUndefined();
+    }
+  });
+
+  it.each([
     [google, 'google/example-shop'],
     [aws, 'aws/shop'],
   ])(
@@ -263,6 +308,12 @@ describe('new-bucket template', () => {
       { ...google, lifecycleRules: [{ action: 'delete' }] },
       'instance.lifecycleRules[0]',
       'is of prohibited type',
+    ],
+    [
+      'a store name that media assets do not take',
+      { ...google, media: true, mediaStore: 'raw-' },
+      'instance',
+      'does not meet dependency required by',
     ],
     [
       'no AWS account',

@@ -7,6 +7,9 @@ metadata:
 {% endif %}
   annotations:
     cloud-resources.beverts312.io/terraform: managed
+{% if values.media %}
+    media.beverts312.io/related: 'true'
+{% endif %}
 spec:
   type: bucket
   owner: ${{ values.owner | dump }}
@@ -74,4 +77,8 @@ spec:
       maxAgeSeconds: ${{ rule.maxAgeSeconds }}
 {% endif %}
 {% endfor %}
+{% endif %}
+{% if values.media and values.mediaStore %}
+  media:
+    store: ${{ values.mediaStore | dump }}
 {% endif %}

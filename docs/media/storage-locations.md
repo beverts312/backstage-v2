@@ -61,6 +61,9 @@ in `media.buckets.locations`; buckets from elsewhere don't count.
        path: films # optional
    ```
 
+For a new bucket, the template **New bucket** under Create can do step 2: tick "Use it for media assets"
+and give it a store name.
+
 Once that is on `main` and the catalog has read it, the log says `Media stores from the catalog: raw`.
 
 - **You can skip step 2.** Every bucket from those folders can be imported from, and be a `store` by its

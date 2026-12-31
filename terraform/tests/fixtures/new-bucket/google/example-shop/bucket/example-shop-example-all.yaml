@@ -7,6 +7,7 @@ metadata:
     and more
   annotations:
     cloud-resources.beverts312.io/terraform: managed
+    media.beverts312.io/related: 'true'
 spec:
   type: bucket
   owner: group:default/platform

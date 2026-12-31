@@ -554,6 +554,43 @@ spec:
                   pattern: '^[^*]+$'
               maxAgeSeconds: *maxAgeSeconds
 
+    # For both clouds. A public bucket can't be a store, so it isn't asked for a name.
+    - title: Media
+      when: ${{ parameters.cloud and not parameters.publicAccess }}
+      properties:
+        media: &media
+          title: Use it for media assets
+          type: boolean
+          description: Lists the bucket at /media, under Storage locations.
+          default: false
+      dependencies:
+        media:
+          oneOf:
+            - properties:
+                media:
+                  enum: [false]
+            - properties:
+                media:
+                  enum: [true]
+                mediaStore:
+                  title: Store name
+                  type: string
+                  description: >-
+                    A short name for the bucket in media assets, which no other store may have.
+                    Without one, assets use the bucket's name in the catalog. Lower-case
+                    letters, digits and dashes.
+                  # The same as STORE_NAME in ../../plugins/media-node/src/config.ts.
+                  pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+                  ui:placeholder: raw-footage
+
+    - title: Media
+      when: ${{ parameters.cloud and parameters.publicAccess }}
+      description: >-
+        Everyone may be able to read the files of a public bucket, so its media assets have to be for
+        everyone too.
+      properties:
+        media: *media
+
   steps:
     - id: account
       name: Look up the project or account
@@ -595,6 +632,8 @@ spec:
           labels: ${{ parameters.tags if parameters.cloud == 'aws' else parameters.labels }}
           lifecycleRules: ${{ parameters.awsLifecycleRules if parameters.cloud == 'aws' else parameters.lifecycleRules }}
           cors: ${{ parameters.cors }}
+          media: ${{ parameters.media }}
+          mediaStore: ${{ parameters.mediaStore }}
 
     - id: pull-request
       name: Open the pull request
