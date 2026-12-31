@@ -56,28 +56,41 @@ function readApiKey(value: string, path: string): string {
   return apiKey;
 }
 
+/**
+ * Reads and checks one console in config, for a plugin with consoles of its own. It
+ * has the same settings as one in `ubiquiti.consoles`.
+ *
+ * @param path - Where it is in config, for the errors.
+ * @public
+ */
+export function readUbiquitiConsoleEntry(
+  entry: Config,
+  path: string,
+): UbiquitiConsoleConfig {
+  const name = entry.getString('name');
+  if (!NAME.test(name) || name.length > 20) {
+    throw new InputError(
+      `Invalid config at ${path}.name: '${name}' must be at most 20 lower-case letters, digits and single dashes`,
+    );
+  }
+  const certificate = entry.getOptionalString('certificate');
+  return {
+    name,
+    url: readUrl(entry.getString('host'), `${path}.host`),
+    ...(certificate && {
+      certificate: readCertificate(certificate, `${path}.certificate`),
+    }),
+    apiKey: readApiKey(entry.getString('apiKey'), `${path}.apiKey`),
+  };
+}
+
 /** Reads and checks `ubiquiti.consoles`; a bad config stops the backend. */
 export function readUbiquitiConfig(config: Config): UbiquitiConsoleConfig[] {
   const consoles = (
     config.getOptionalConfigArray('ubiquiti.consoles') ?? []
-  ).map((entry, index) => {
-    const path = `ubiquiti.consoles[${index}]`;
-    const name = entry.getString('name');
-    if (!NAME.test(name) || name.length > 20) {
-      throw new InputError(
-        `Invalid config at ${path}.name: '${name}' must be at most 20 lower-case letters, digits and single dashes`,
-      );
-    }
-    const certificate = entry.getOptionalString('certificate');
-    return {
-      name,
-      url: readUrl(entry.getString('host'), `${path}.host`),
-      ...(certificate && {
-        certificate: readCertificate(certificate, `${path}.certificate`),
-      }),
-      apiKey: readApiKey(entry.getString('apiKey'), `${path}.apiKey`),
-    };
-  });
+  ).map((entry, index) =>
+    readUbiquitiConsoleEntry(entry, `ubiquiti.consoles[${index}]`),
+  );
   const names = consoles.map(({ name }) => name);
   const duplicate = names.find((name, i) => names.indexOf(name) !== i);
   if (duplicate) {

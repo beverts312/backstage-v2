@@ -10,7 +10,7 @@ Mark breaking changes with `!` after the type/scope or a `BREAKING CHANGE:` foot
 
 ## Releases
 
-The plugins (glossary, pages, cloud-resources, cloud-resources-import, calendar, contacts, rss, gcs, hue, govee, nest, kasa, maps, media, places, ring, security, smart-home, storage, temporal, ubiquiti, catalog-repo-node and live-reload-react) are published to npm as `@beverts312/*`
+The plugins (glossary, pages, cloud-resources, cloud-resources-import, calendar, contacts, rss, gcs, hue, govee, nest, kasa, maps, media, places, protect, ring, security, smart-home, storage, temporal, ubiquiti, catalog-repo-node and live-reload-react) are published to npm as `@beverts312/*`
 with [Changesets](https://changesets.dev). A PR that changes a published plugin
 needs a changeset: run `yarn changeset`, or `yarn changeset --empty` for no
 release. CI checks this. See "Releasing plugins" in the README.

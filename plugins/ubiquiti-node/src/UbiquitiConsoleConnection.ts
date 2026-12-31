@@ -35,6 +35,22 @@ export interface UbiquitiSocket {
   close(): void;
 }
 
+/**
+ * The console answered, but with an error. Without this, it couldn't be reached or gave
+ * something else than it should.
+ *
+ * @public
+ */
+export class UbiquitiAnswerError extends ServiceUnavailableError {
+  constructor(
+    message: string,
+    /** The HTTP status. */
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
 /** An answer without a `value` is a refusal, explained by its `status`. */
 interface Answer<T> {
   status: number;
@@ -170,7 +186,10 @@ export class UbiquitiConsoleConnection {
         );
       }
       if (status !== 429 || attempt >= MAX_RETRIES) {
-        throw this.unavailable(describeStatus(status));
+        throw new UbiquitiAnswerError(
+          this.unavailable(describeStatus(status)).message,
+          status,
+        );
       }
       await sleep(
         Math.min(retryAfter ?? this.retryMs * 2 ** attempt, MAX_WAIT_MS),

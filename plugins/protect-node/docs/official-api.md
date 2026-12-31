@@ -29,6 +29,7 @@ addresses and the text for doorbells were replaced.
 | The `ratelimit-policy` header says 10 requests in 1 second                                        | Enough for reading the lists. A page with many snapshots could reach it                           |
 | Both WebSockets open and answer a ping                                                            | The pings of `UbiquitiConsoleConnection` can tell that a console is gone                          |
 | A device update has only some of the fields, and can come when nothing changed                    | Merge it, and don't tell anyone if nothing is different                                           |
+| The camera sent such an update about once a minute, without anything to tell                      | It costs nothing, as long as only differences are passed on                                       |
 | The camera is also in Network's list of clients, with the same MAC address                        | `client-mac` can connect the two                                                                  |
 
 ## Third-party cameras
@@ -65,7 +66,7 @@ Protect lists them with the others. The one here:
 
 **With more time, or a restart:**
 
-- How often do the WebSockets drop?
+- How often do the WebSockets drop? In a recording of 10 minutes, neither did.
 - Are `id` and `mac` the same after a restart, an update, and removing and
   adopting a device again?
 

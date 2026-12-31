@@ -5,9 +5,12 @@
  */
 export { ubiquitiServiceRef } from './serviceRef';
 export { createUbiquitiService } from './createUbiquitiService';
-export { readUbiquitiConsoleConfig } from './config';
+export { readUbiquitiConsoleConfig, readUbiquitiConsoleEntry } from './config';
 export type { UbiquitiConsoleConfig } from './config';
-export { UbiquitiConsoleConnection } from './UbiquitiConsoleConnection';
+export {
+  UbiquitiAnswerError,
+  UbiquitiConsoleConnection,
+} from './UbiquitiConsoleConnection';
 export type {
   UbiquitiBinary,
   UbiquitiSocket,

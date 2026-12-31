@@ -63,6 +63,14 @@ describe('UbiquitiConsoleConnection', () => {
     }
   });
 
+  it('gives the status of an error', async () => {
+    const { connection } = await setup(() => ({ status: 500 }));
+    await expect(connection.getJson('/x')).rejects.toMatchObject({
+      name: 'ServiceUnavailableError',
+      status: 500,
+    });
+  });
+
   it('asks nothing once it is closed', async () => {
     const { server, connection } = await setup(() => ({ body: {} }));
     connection.close();

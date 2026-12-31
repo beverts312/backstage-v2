@@ -1,6 +1,10 @@
 import { ConfigReader } from '@backstage/config';
 import { issueCertificate } from './__testUtils__/certificates';
-import { readUbiquitiConfig, readUbiquitiConsoleConfig } from './config';
+import {
+  readUbiquitiConfig,
+  readUbiquitiConsoleConfig,
+  readUbiquitiConsoleEntry,
+} from './config';
 
 const { cert } = issueCertificate('unifi.local');
 const home = {
@@ -77,5 +81,17 @@ describe('readUbiquitiConsoleConfig', () => {
         apiKey: { value: 'two\nlines', path },
       }),
     ).toThrow(/protect.consoles\[0\].apiKey: not an API key$/);
+  });
+});
+
+describe('readUbiquitiConsoleEntry', () => {
+  it('names where a mistake is', () => {
+    const path = 'protect.consoles[1]';
+    expect(readUbiquitiConsoleEntry(new ConfigReader(home), path)).toEqual(
+      read(home)[0],
+    );
+    expect(() =>
+      readUbiquitiConsoleEntry(new ConfigReader({ ...home, host: '?' }), path),
+    ).toThrow(/protect.consoles\[1\].host/);
   });
 });
