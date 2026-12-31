@@ -22,12 +22,7 @@ import { RingError } from './RingError';
  * Gets an image and shows it. **Each time is in the audit log**, so only render it when
  * someone asks for one.
  */
-export function Snapshot(props: {
-  deviceId: string;
-  /** Without it, the last one. */
-  at?: string;
-}) {
-  const { deviceId, at } = props;
+function Snapshot({ deviceId, at }: { deviceId: string; at: string }) {
   const api = useApi(ringApiRef);
   const [state, setState] = useState<{
     result?: RingSnapshotResult;
@@ -36,7 +31,7 @@ export function Snapshot(props: {
   useEffect(() => {
     let isGone = false;
     setState({});
-    api.getSnapshot(deviceId, at ? { at } : {}).then(
+    api.getSnapshot(deviceId, at).then(
       result => !isGone && setState({ result }),
       error => !isGone && setState({ error }),
     );
@@ -60,9 +55,7 @@ export function Snapshot(props: {
   if (!image) {
     return (
       <Text color="secondary" role="status">
-        {at
-          ? 'Ring has no snapshot of this event.'
-          : 'Ring has no snapshot of the past day. There is one after the camera recorded something.'}
+        Ring has no snapshot of this event.
       </Text>
     );
   }

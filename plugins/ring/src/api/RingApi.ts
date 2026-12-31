@@ -8,18 +8,16 @@ import {
   RingExportResult,
   RingHistoryPage,
   RingLinkInfo,
-  RingLiveRequest,
-  RingLiveVideo,
   RingSnapshotResult,
 } from '@beverts312/backstage-plugin-ring-common';
 
 /**
- * Links a Ring account, and shows its devices and what they recorded.
+ * Links a Ring account, and shows what its devices recorded.
  *
  * @public
  */
 export interface RingApi {
-  /** Whether an account is linked. Needs `ring.event.read`. */
+  /** Whether an account is linked. Needs `smart-home.camera.read` or `ring.account.manage`. */
   getLink(): Promise<RingLinkInfo>;
 
   /**
@@ -31,12 +29,12 @@ export interface RingApi {
   /** Forgets the account and its tokens. Needs `ring.account.manage`. */
   unlink(): Promise<void>;
 
-  /** All doorbells and cameras, by name. Needs `ring.event.read`. */
+  /** All doorbells and cameras, by name. Needs `smart-home.camera.read`. */
   listDevices(): Promise<RingDevice[]>;
 
   /**
    * What was recorded, the latest first, of one device or all. With a filter, a page can
-   * be empty and still have a next one. Needs `ring.event.read`.
+   * be empty and still have a next one. Needs `smart-home.camera.read`.
    */
   listEvents(filter?: {
     deviceId?: string;
@@ -45,27 +43,14 @@ export interface RingApi {
   }): Promise<RingHistoryPage>;
 
   /**
-   * An image that Ring has already: the last one of the past day, or the one at a time.
-   * It is recorded in the audit log. Needs `ring.media.read`.
+   * The image of an event, by a time while it was. It is recorded in the audit log. Needs
+   * `smart-home.camera.view`. The smart home API has the last image of a camera.
    */
-  getSnapshot(
-    deviceId: string,
-    options?: { at?: string },
-  ): Promise<RingSnapshotResult>;
-
-  /**
-   * Starts live video, for the WebRTC offer of this browser. It ends by itself in a minute
-   * or less; to watch on, start another that `follows` it. Only the first is recorded in the
-   * audit log. Needs `ring.media.read`.
-   */
-  startLive(deviceId: string, request: RingLiveRequest): Promise<RingLiveVideo>;
-
-  /** Ends live video. It is fine if it is over, or if the page is being closed. */
-  endLive(id: string): Promise<void>;
+  getSnapshot(deviceId: string, at: string): Promise<RingSnapshotResult>;
 
   /**
    * The buckets in the catalog that recordings can be copied to. This and all of the
-   * following need `ring.recording.export`, and all but `listExports` also need
+   * following need `ring.recording.export` and `smart-home.camera.read`, and all but `listExports` also need
    * `storage.object.write`.
    */
   listBuckets(): Promise<RingBucketList>;

@@ -89,7 +89,7 @@ spec:
     # Floor plans don't show what these two measure yet.
     - ref: front-door-sensor
     # In the Ring account.
-    - ref: ring-doorbell-b980a7b36897
+    - ref: device:ring-doorbell-b980a7b36897
     - ref: water-leak-sensor
 ---
 apiVersion: places.beverts312.io/v1alpha1
@@ -188,7 +188,7 @@ spec:
   contents:
     - ref: back-yard-sensor
     # In the Ring account.
-    - ref: ring-camera-96a41dd59c86
+    - ref: device:ring-camera-96a41dd59c86
     - ref: grill
 ---
 # Not measured, so it shows as a tile.

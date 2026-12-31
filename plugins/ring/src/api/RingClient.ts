@@ -10,8 +10,6 @@ import {
   RingExportResult,
   RingHistoryPage,
   RingLinkInfo,
-  RingLiveRequest,
-  RingLiveVideo,
   RingSnapshotResult,
 } from '@beverts312/backstage-plugin-ring-common';
 import { RingApi } from './RingApi';
@@ -31,19 +29,9 @@ async function check<T extends Pick<Response, 'ok'>>(response: T): Promise<T> {
  */
 export class RingClient implements RingApi {
   private readonly client: DefaultApiClient;
-  /** Its requests go on when the page is closed. */
-  private readonly lastingClient: DefaultApiClient;
 
   constructor(options: { discoveryApi: DiscoveryApi; fetchApi: FetchApi }) {
     this.client = new DefaultApiClient(options);
-    const { discoveryApi, fetchApi } = options;
-    this.lastingClient = new DefaultApiClient({
-      discoveryApi,
-      fetchApi: {
-        fetch: (input, init) =>
-          fetchApi.fetch(input, { ...init, keepalive: true }),
-      },
-    });
   }
 
   async getLink(): Promise<RingLinkInfo> {
@@ -74,28 +62,12 @@ export class RingClient implements RingApi {
     ).json();
   }
 
-  async getSnapshot(
-    deviceId: string,
-    options: { at?: string } = {},
-  ): Promise<RingSnapshotResult> {
+  async getSnapshot(deviceId: string, at: string): Promise<RingSnapshotResult> {
     return (
       await check(
-        await this.client.getSnapshot({ path: { deviceId }, query: options }),
+        await this.client.getSnapshot({ path: { deviceId }, query: { at } }),
       )
     ).json();
-  }
-
-  async startLive(
-    deviceId: string,
-    body: RingLiveRequest,
-  ): Promise<RingLiveVideo> {
-    return (
-      await check(await this.client.startLive({ path: { deviceId }, body }))
-    ).json();
-  }
-
-  async endLive(id: string): Promise<void> {
-    await check(await this.lastingClient.endLive({ path: { id } }));
   }
 
   async listBuckets(): Promise<RingBucketList> {

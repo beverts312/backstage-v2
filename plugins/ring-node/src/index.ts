@@ -6,6 +6,12 @@
 export { ringServiceRef } from './serviceRef';
 export { createRingService } from './createRingService';
 export { RingLinkError, RingNotReadyError, RingRateLimitError } from './errors';
+export {
+  createRingReadings,
+  type RingReading,
+  type RingReadings,
+} from './createRingReadings';
+export { toRingDeviceDescription } from './toRingDeviceDescription';
 export { splitRecording } from './splitRecording';
 export type {
   RingEventPage,

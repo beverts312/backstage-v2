@@ -7,19 +7,8 @@
 import { RingDeviceList } from '../models/RingDeviceList.model';
 import { RingEventKind } from '../models/RingEventKind.model';
 import { RingHistoryPage } from '../models/RingHistoryPage.model';
-import { RingLiveRequest } from '../models/RingLiveRequest.model';
-import { RingLiveVideo } from '../models/RingLiveVideo.model';
 import { RingSnapshotResult } from '../models/RingSnapshotResult.model';
 
-/**
- * @public
- */
-export type EndLive = {
-  path: {
-    id: string;
-  };
-  response: void | Error;
-};
 /**
  * @public
  */
@@ -28,7 +17,7 @@ export type GetSnapshot = {
     deviceId: string;
   };
   query: {
-    at?: string;
+    at: string;
   };
   response: RingSnapshotResult | Error;
 };
@@ -48,16 +37,6 @@ export type ListEvents = {
     cursor?: string;
   };
   response: RingHistoryPage | Error;
-};
-/**
- * @public
- */
-export type StartLive = {
-  path: {
-    deviceId: string;
-  };
-  body: RingLiveRequest;
-  response: RingLiveVideo | Error;
 };
 import { RingBucketList } from '../models/RingBucketList.model';
 import { RingExport } from '../models/RingExport.model';
@@ -117,15 +96,11 @@ export type Unlink = {
 };
 
 export type EndpointMap = {
-  '#_delete|/live/{id}': EndLive;
-
   '#get|/devices/{deviceId}/snapshot': GetSnapshot;
 
   '#get|/devices': ListDevices;
 
   '#get|/events': ListEvents;
-
-  '#post|/devices/{deviceId}/live': StartLive;
 
   '#post|/exports': AddExports;
 

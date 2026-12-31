@@ -3,9 +3,7 @@ import {
   RingDevice,
   RingEvent,
 } from '@beverts312/backstage-plugin-ring-common';
-import { RingService } from '@beverts312/backstage-plugin-ring-node';
-import { SensorStates } from '@beverts312/backstage-plugin-sensors-node';
-import { createRingSensorProvider } from './createRingSensorProvider';
+import { createRingReadings, RingReadings } from './createRingReadings';
 
 const START = Date.parse('2026-12-30T12:00:00.000Z');
 const at = (seconds: number) => new Date(START + seconds * 1000).toISOString();
@@ -23,7 +21,7 @@ const motion = (deviceId: string, seconds: number): RingEvent => ({
   detection: 'person',
 });
 
-describe('createRingSensorProvider', () => {
+describe('createRingReadings', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: START });
   });
@@ -34,7 +32,7 @@ describe('createRingSensorProvider', () => {
   function create(devices = [device('a'), device('b')]) {
     let listener: ((event: RingEvent) => void) | undefined;
     const listDevices = jest.fn(async () => devices);
-    const provider = createRingSensorProvider({
+    const readings = createRingReadings({
       logger: mockServices.logger.mock(),
       ring: {
         listDevices,
@@ -44,10 +42,10 @@ describe('createRingSensorProvider', () => {
             listener = undefined;
           };
         },
-      } as Partial<RingService> as RingService,
+      },
     });
     const pushes: Array<{ [id: string]: unknown }> = [];
-    const stop = provider.subscribe!((changed: SensorStates) =>
+    const stop = readings.subscribe((changed: RingReadings) =>
       pushes.push(Object.fromEntries(changed)),
     );
     return {
@@ -56,7 +54,7 @@ describe('createRingSensorProvider', () => {
       stop,
       emit: (event: RingEvent) => listener?.(event),
       isListening: () => listener !== undefined,
-      get: async () => Object.fromEntries(await provider.getStates()),
+      get: async () => Object.fromEntries(await readings.getAll()),
     };
   }
   const wait = (seconds: number) => jest.advanceTimersByTime(seconds * 1000);

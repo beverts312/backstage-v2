@@ -48,6 +48,7 @@
     "@beverts312/backstage-plugin-media-common": "workspace:^",
     "@beverts312/backstage-plugin-ring-common": "workspace:^",
     "@beverts312/backstage-plugin-ring-node": "workspace:^",
+    "@beverts312/backstage-plugin-smart-home-common": "workspace:^",
     "@beverts312/backstage-plugin-storage-common": "workspace:^",
     "@beverts312/backstage-plugin-storage-node": "workspace:^",
     "express": "^4.14.0",

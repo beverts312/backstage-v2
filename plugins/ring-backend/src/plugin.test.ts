@@ -70,14 +70,10 @@ const BUCKETS = [
 const NEW_ASSET = 'mediaasset:default/new';
 const OTHERS: Entity[] = [
   {
-    apiVersion: 'backstage.io/v1alpha1',
-    kind: 'Resource',
-    metadata: {
-      name: 'ring-doorbell-1',
-      title: 'Front door',
-      annotations: { 'ring.beverts312.io/device-id': doorbell },
-    },
-    spec: { type: 'ring-doorbell' },
+    apiVersion: 'smart-home.beverts312.io/v1alpha1',
+    kind: 'Device',
+    metadata: { name: 'ring-doorbell-1', title: 'Front door' },
+    spec: { type: 'doorbell', provider: 'ring', deviceId: doorbell },
   },
   // In the catalog already, so that workflows start.
   {
@@ -202,8 +198,11 @@ describe('ringPlugin', () => {
               tokenKey: 'k'.repeat(32),
               apiUrl: ringApi.url,
               admins: ['group:default/Admins'],
-              readers: ['user:default/reader'],
               export: { bucket: 'recordings', folder: '/home/cameras/' },
+            },
+            smartHome: {
+              admins: ['group:default/Admins'],
+              access: { camera: { readers: ['user:default/reader'] } },
             },
           },
         }),
@@ -227,7 +226,7 @@ describe('ringPlugin', () => {
                 permission.name !== options.denied &&
                 (credentials.principal.userEntityRef !==
                   'user:default/reader' ||
-                  permission.name === 'ring.event.read')
+                  permission.name === 'smart-home.camera.read')
                   ? AuthorizeResult.ALLOW
                   : AuthorizeResult.DENY,
             })) as any,
@@ -472,7 +471,11 @@ describe('ringPlugin', () => {
   });
 
   const READER_AUTH = mockCredentials.user.header('user:default/reader');
-  const SNAPSHOT = `/api/ring/devices/${doorbell}/snapshot`;
+  const snapshotOf = (deviceId: string, at = new Date(Date.now() - 1000)) =>
+    `/api/ring/devices/${deviceId}/snapshot?at=${encodeURIComponent(
+      at.toISOString(),
+    )}`;
+  const SNAPSHOT = snapshotOf(doorbell);
 
   /** Linked days ago, so there are events. */
   async function startWithEvents(options: { denied?: string } = {}) {
@@ -530,10 +533,53 @@ describe('ringPlugin', () => {
     }
   });
 
+  it('tells only camera readers what happens, and only admins of exports', async () => {
+    const { link, post, publish, until } = await startWithExports();
+    await link();
+    fake.linkedAt = Date.now() - 3 * DAY_MS;
+    await fake.trigger(doorbell, { type: 'ding' });
+    await post();
+    await until('done');
+    const audiences = new Map(
+      publish.mock.calls.map(([{ message, recipients }]: any) => [
+        message.type,
+        recipients.entityRef,
+      ]),
+    );
+    expect(audiences.get('ding')).toEqual([
+      'group:default/admins',
+      'user:default/reader',
+    ]);
+    expect(audiences.get('export')).toEqual(['group:default/admins']);
+  });
+
+  it('shows the link to who manages it, without seeing cameras', async () => {
+    const { get } = await start({ denied: 'smart-home.camera.read' }).then(
+      ({ server }) => ({
+        get: (path: string, auth: string) =>
+          request(server).get(path).set('Authorization', auth),
+      }),
+    );
+    expect((await get(LINK, mockCredentials.user.header())).status).toBe(200);
+    expect((await get(LINK, READER_AUTH)).status).toBe(403);
+    for (const path of ['devices', 'events', 'exports']) {
+      const { status } = await get(
+        `/api/ring/${path}`,
+        mockCredentials.user.header(),
+      );
+      expect([path, status]).toEqual([path, 403]);
+    }
+  });
+
   it('only gives snapshots to those who may see them, and audits it', async () => {
     const { audit, get } = await startWithEvents();
     const admin = mockCredentials.user.header();
-    const { body, headers } = await get(SNAPSHOT, admin);
+    const { items } = (await get('/api/ring/events', admin)).body;
+    const event = items.find((each: any) => each.deviceId === doorbell);
+    const { body, headers } = await get(
+      snapshotOf(doorbell, new Date(event.start)),
+      admin,
+    );
     expect(body.image).toEqual({
       contentType: 'image/jpeg',
       data: expect.stringMatching(/^\/9j\//),
@@ -545,11 +591,15 @@ describe('ringPlugin', () => {
     const refused = await get(SNAPSHOT);
     expect(refused.status).toBe(403);
     expect(refused.body.error.message).toBe(
-      'You are not allowed to see snapshots and live video',
+      'You are not allowed to see snapshots',
     );
     const service = await get(SNAPSHOT, mockCredentials.service.header());
     expect(service.status).toBe(403);
-    const meta = { eventId: 'snapshot-view', deviceId: doorbell };
+    const meta = {
+      eventId: 'snapshot-view',
+      deviceId: doorbell,
+      at: expect.any(String),
+    };
     const error = 'NotAllowedError';
     expect(audit).toEqual([
       { ...meta, ok: true },
@@ -558,112 +608,38 @@ describe('ringPlugin', () => {
     ]);
   });
 
-  describe('live video', () => {
-    const OFFER = 'v=0\r\na=recvonly\r\n';
-    const OTHER = 'user:default/other';
-
-    async function startWithLive() {
-      const context = await startWithEvents();
-      const watch = (
-        {
-          device = doorbell,
-          ...body
-        }: { device?: string; follows?: string } = {},
-        user?: string,
-      ) =>
-        request(context.server)
-          .post(`/api/ring/devices/${device}/live`)
-          .set('Authorization', mockCredentials.user.header(user))
-          .send({ offer: OFFER, ...body });
-      const end = (id: string, user?: string) =>
-        request(context.server)
-          .delete(`/api/ring/live/${id}`)
-          .set('Authorization', mockCredentials.user.header(user));
-      return { ...context, end, watch };
-    }
-    const audited = (ok: boolean, deviceId: string = doorbell) =>
-      expect.objectContaining({ eventId: 'live-view', deviceId, ok });
-
-    it('starts it, and keeps what is of Ring in the backend', async () => {
-      const { audit, end, watch } = await startWithLive();
-      const { body, status } = await watch();
-      expect(status).toBe(201);
-      expect(body).toEqual({
-        id: expect.any(String),
-        answer: 'v=0\r\na=sendonly\r\n',
-        durationMs: 60_000,
-      });
-      expect(audit).toEqual([audited(true)]);
-      expect(fake.liveCount).toBe(1);
-      const battery = await watch({ device: FAKE_RING.batteryCamera });
-      expect(battery.body.durationMs).toBe(30_000);
-      // Only their own.
-      expect((await end(body.id, OTHER)).status).toBe(204);
-      expect(fake.liveCount).toBe(2);
-      expect((await end(body.id)).status).toBe(204);
-      expect((await end(body.id)).status).toBe(204);
-      expect(fake.liveCount).toBe(1);
-    });
-
-    it('audits who watches on only once', async () => {
-      const { audit, end, watch } = await startWithLive();
-      const { body: first } = await watch();
-      const { body: second } = await watch({ follows: first.id });
-      await end(first.id);
-      expect((await watch({ follows: second.id })).status).toBe(201);
-      expect((await watch({ follows: first.id })).status).toBe(201);
-      expect(audit).toEqual([audited(true)]);
-      // These follow nothing of theirs.
-      await watch({ follows: 'x' });
-      await watch({ follows: first.id }, OTHER);
-      await watch({ follows: first.id, device: FAKE_RING.wiredCamera });
-      expect(audit).toEqual([
-        audited(true),
-        audited(true),
-        audited(true),
-        audited(true, FAKE_RING.wiredCamera),
-      ]);
-    });
-
-    it('refuses readers, services, and what can not be watched', async () => {
-      const { audit, server, watch } = await startWithLive();
-      const refused = await watch({}, 'user:default/reader');
-      expect(refused.status).toBe(403);
-      const service = await request(server)
-        .post(`/api/ring/devices/${doorbell}/live`)
-        .set('Authorization', mockCredentials.service.header())
-        .send({ offer: OFFER });
-      expect(service.status).toBe(403);
-      expect((await watch({ device: 'x' })).status).toBe(404);
-      const offline = await watch({ device: FAKE_RING.offlineCamera });
-      expect(offline.status).toBe(503);
-      expect(offline.body.error.message).toBe('The device is offline');
-      expect(audit).toHaveLength(4);
-      expect(audit).not.toContainEqual(expect.objectContaining({ ok: true }));
-      expect(fake.liveCount).toBe(0);
-    });
-  });
-
   it('says that there is no snapshot, which is no error', async () => {
     const { audit, get } = await startWithEvents();
     const admin = mockCredentials.user.header();
     for (const path of [
-      `/api/ring/devices/${FAKE_RING.offlineCamera}/snapshot`,
+      snapshotOf(FAKE_RING.offlineCamera),
       // From before the link.
-      `${SNAPSHOT}?at=2020-01-01T00%3A00%3A00Z`,
+      snapshotOf(doorbell, new Date('2020-01-01T00:00:00Z')),
     ]) {
       const { status, body } = await get(path, admin);
       expect([status, body]).toEqual([200, {}]);
     }
     expect(audit).toMatchObject([{ ok: true }, { ok: true }]);
-    for (const at of ['x', '2999-01-01T00%3A00%3A00Z']) {
-      expect((await get(`${SNAPSHOT}?at=${at}`, admin)).status).toBe(400);
+    // The last one is in the smart home API.
+    for (const query of ['', '?at=x', '?at=2999-01-01T00%3A00%3A00Z']) {
+      const path = `/api/ring/devices/${doorbell}/snapshot${query}`;
+      expect((await get(path, admin)).status).toBe(400);
     }
-    const unknown = await get('/api/ring/devices/x/snapshot', admin);
+    const unknown = await get(snapshotOf('x'), admin);
     expect(unknown.status).toBe(404);
   });
 
   const EXPORTS = '/api/ring/exports';
+  /** For who can't see the real ones. */
+  const SOME_EVENTS = [
+    {
+      id: '1',
+      deviceId: doorbell,
+      kind: 'motion',
+      start: '2026-12-30T10:00:00.000Z',
+      end: '2026-12-30T10:01:00.000Z',
+    },
+  ];
 
   async function startWithExports(options: { denied?: string } = {}) {
     const context = await startWithEvents(options);
@@ -671,7 +647,7 @@ describe('ringPlugin', () => {
       `/api/ring/events?deviceId=${doorbell}`,
       mockCredentials.user.header(),
     );
-    const events = body.items
+    const events = (body.items ?? SOME_EVENTS)
       .slice(0, 2)
       .map(({ id, deviceId, kind, start: from, end }: any) => ({
         id,
@@ -813,7 +789,7 @@ describe('ringPlugin', () => {
             bucket: BUCKET,
             path: item.files[0].key,
             details: { title: 'Front door: motion, 1 May', tags: [] },
-            relatedTo: ['resource:default/ring-doorbell-1'],
+            relatedTo: ['device:default/ring-doorbell-1'],
             capturedAt: first.start,
             sharing: { owner: user, access: { readers: [user] } },
           },
@@ -912,20 +888,21 @@ describe('ringPlugin', () => {
     expect((await retry(item.id)).status).toBe(409);
   });
 
-  it.each(['ring.recording.export', 'storage.object.write'])(
-    'needs %s to export',
-    async denied => {
-      const { audit, get, post } = await startWithExports({ denied });
-      expect((await post()).status).toBe(403);
-      expect(
-        (await get('/api/ring/buckets', mockCredentials.user.header())).status,
-      ).toBe(403);
-      expect(audit).toMatchObject([
-        { eventId: 'recording-export', ok: false, error: 'NotAllowedError' },
-      ]);
-      expect(await knex('ring_exports')).toEqual([]);
-    },
-  );
+  it.each([
+    'ring.recording.export',
+    'smart-home.camera.read',
+    'storage.object.write',
+  ])('needs %s to export', async denied => {
+    const { audit, get, post } = await startWithExports({ denied });
+    expect((await post()).status).toBe(403);
+    expect(
+      (await get('/api/ring/buckets', mockCredentials.user.header())).status,
+    ).toBe(403);
+    expect(audit).toMatchObject([
+      { eventId: 'recording-export', ok: false, error: 'NotAllowedError' },
+    ]);
+    expect(await knex('ring_exports')).toEqual([]);
+  });
 
   it('only exports to buckets in the catalog, and what Ring can have', async () => {
     const { events, get, post } = await startWithExports();
@@ -996,8 +973,6 @@ describe('ringPlugin', () => {
       ['get', '/api/ring/devices'],
       ['get', '/api/ring/events'],
       ['get', SNAPSHOT],
-      ['post', `/api/ring/devices/${doorbell}/live`],
-      ['delete', '/api/ring/live/x'],
       ['get', '/api/ring/buckets'],
       ['get', '/api/ring/exports'],
       ['post', '/api/ring/exports'],

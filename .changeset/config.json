@@ -95,7 +95,8 @@
       "@beverts312/backstage-plugin-ring-backend",
       "@beverts312/backstage-plugin-ring-common",
       "@beverts312/backstage-plugin-ring-node",
-      "@beverts312/backstage-plugin-sensors-backend-module-ring"
+      "@beverts312/backstage-plugin-sensors-backend-module-ring",
+      "@beverts312/backstage-plugin-smart-home-backend-module-ring"
     ],
     [
       "@beverts312/backstage-plugin-kasa-node",

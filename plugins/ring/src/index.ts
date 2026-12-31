@@ -1,5 +1,5 @@
 /**
- * Ring doorbells and cameras in Backstage, with their events and snapshots.
+ * What Ring doorbells and cameras recorded, and the Ring account, in Backstage.
  *
  * @packageDocumentation
  */

@@ -17,8 +17,8 @@ import {
   RingExport,
   RingEventKind,
   RingHistoryEvent,
-  ringMediaReadPermission,
 } from '@beverts312/backstage-plugin-ring-common';
+import { cameraViewPermission } from '@beverts312/backstage-plugin-smart-home-common';
 import { useCallback, useState } from 'react';
 import { ringApiRef } from '../api';
 import { describeEvent, formatLength, formatTime, KINDS } from '../format';
@@ -65,7 +65,7 @@ function Events(props: {
   const { deviceId, kind, names } = props;
   const api = useApi(ringApiRef);
   const { allowed: canSeeMedia } = usePermission({
-    permission: ringMediaReadPermission,
+    permission: cameraViewPermission,
   });
   const canExport = useCanExport();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());

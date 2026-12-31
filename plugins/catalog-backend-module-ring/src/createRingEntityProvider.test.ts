@@ -1,9 +1,5 @@
 import { mockServices } from '@backstage/backend-test-utils';
-import {
-  Entity,
-  entityEnvelopeSchemaValidator,
-  resourceEntityV1alpha1Validator,
-} from '@backstage/catalog-model';
+import { Entity } from '@backstage/catalog-model';
 import { ConfigReader } from '@backstage/config';
 import { ServiceUnavailableError } from '@backstage/errors';
 import {
@@ -23,7 +19,8 @@ import {
   MemoryLinkStore,
   RunningFakeRing,
 } from '@beverts312/backstage-plugin-ring-node/testUtils';
-import { RingEntityProvider } from './RingEntityProvider';
+import { getDeviceSpec } from '@beverts312/backstage-plugin-smart-home-common';
+import { createRingEntityProvider } from './createRingEntityProvider';
 
 const TOKEN_KEY = 'k'.repeat(32);
 const DEVICE: RingDevice = {
@@ -34,18 +31,18 @@ const DEVICE: RingDevice = {
   hasBattery: false,
 };
 
-describe('RingEntityProvider', () => {
+describe('createRingEntityProvider', () => {
   const logger = mockServices.logger.mock();
 
   async function connect(ring: RingService) {
-    let scheduled!: () => Promise<void>;
-    const provider = new RingEntityProvider({
+    let scheduled!: () => unknown;
+    const provider = createRingEntityProvider({
       ring,
       logger,
       owner: 'group:default/home',
       taskRunner: {
         run: async ({ fn }) => {
-          scheduled = fn as () => Promise<void>;
+          scheduled = fn as () => unknown;
         },
       },
     });
@@ -93,35 +90,37 @@ describe('RingEntityProvider', () => {
       expect(
         entities().map(({ metadata, spec }) => [metadata.title, spec?.type]),
       ).toEqual([
-        ['Front door', 'ring-doorbell'],
-        ['Garden', 'ring-camera'],
-        ['Driveway', 'ring-camera'],
-        ['Shed', 'ring-camera'],
+        ['Front door', 'doorbell'],
+        ['Garden', 'camera'],
+        ['Driveway', 'camera'],
+        ['Shed', 'camera'],
       ]);
-      const validate = entityEnvelopeSchemaValidator();
       for (const entity of entities()) {
-        expect(() => validate(entity)).not.toThrow();
-        expect(await resourceEntityV1alpha1Validator.check(entity)).toBe(true);
+        expect(getDeviceSpec(entity)).toMatchObject({ success: true });
         expect(isRingDevice(entity)).toBe(true);
       }
       // All of it, so nothing about its state.
       expect(entities()[0]).toEqual({
-        apiVersion: 'backstage.io/v1alpha1',
-        kind: 'Resource',
+        apiVersion: 'smart-home.beverts312.io/v1alpha1',
+        kind: 'Device',
         metadata: {
-          name: expect.stringMatching(/^ring-doorbell-[0-9a-f]{12}$/),
+          // The same as before it was a `Device`.
+          name: 'ring-doorbell-b980a7b36897',
           title: 'Front door',
           description: 'Ring doorbell',
           annotations: {
             'backstage.io/managed-by-location': 'ring:account',
             'backstage.io/managed-by-origin-location': 'ring:account',
-            'ring.beverts312.io/device-id': FAKE_RING.doorbell,
             'sensors.beverts312.io/id': `ring/${FAKE_RING.doorbell}`,
           },
         },
         spec: {
-          type: 'ring-doorbell',
+          type: 'doorbell',
           owner: 'group:default/home',
+          provider: 'ring',
+          deviceId: FAKE_RING.doorbell,
+          vendor: 'Ring',
+          capabilities: ['sensor', 'camera'],
           measures: ['motion'],
         },
       });

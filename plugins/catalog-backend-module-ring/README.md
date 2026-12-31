@@ -29,29 +29,33 @@ ring:
 
 ## Entities
 
-Each device is a `Resource` of the type `ring-doorbell` or `ring-camera`:
+Each doorbell or camera is a [`Device`](../smart-home-common/README.md):
 
 ```yaml
-kind: Resource
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
 metadata:
   name: ring-doorbell-3f9a1c22b7e0 # with a hash of the device ID
   title: Front door # the name in the Ring app
   description: Ring doorbell
   annotations:
-    ring.beverts312.io/device-id: <Ring's device ID>
     sensors.beverts312.io/id: ring/<Ring's device ID>
 spec:
-  type: ring-doorbell
+  type: doorbell # or camera
   owner: group:default/home
+  provider: ring
+  deviceId: <Ring's device ID>
+  vendor: Ring
+  capabilities: [sensor, camera]
   measures: [motion]
 ```
 
-The last annotation and `measures` are for
-[sensors-backend-module-ring](../sensors-backend-module-ring/README.md), which shows motion.
+The annotation is for [sensors-backend-module-ring](../sensors-backend-module-ring/README.md), which shows motion.
+The catalog needs [catalog-backend-module-smart-home](../catalog-backend-module-smart-home/README.md) to accept them.
 
 **Everyone who can read the catalog sees these**, so they have the name of each device, but not
 whether it is online, what happened, or where it is. Those need the permissions of
-[ring-backend](../ring-backend/README.md#permissions).
+the [smart home plugin](../smart-home-backend/README.md#permissions).
 
 Renaming a device in the Ring app changes the title, and never the entity ref.
 

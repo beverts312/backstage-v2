@@ -28,14 +28,15 @@ import { NotificationsSidebarItem } from '@backstage/plugin-notifications';
 import { devToolsAdministerPermission } from '@backstage/plugin-devtools-common';
 import { RequirePermission } from '@backstage/plugin-permission-react';
 import { contactsContactWritePermission } from '@beverts312/backstage-plugin-contacts-common';
-import { ringEventReadPermission } from '@beverts312/backstage-plugin-ring-common';
+import { cameraReadPermission } from '@beverts312/backstage-plugin-smart-home-common';
 
 /** Pages that are only listed for those with a permission. */
 const PERMISSIONS = {
   // For others it could be empty, or say that there are contacts.
   'page:contacts': contactsContactWritePermission,
   'page:devtools': devToolsAdministerPermission,
-  'page:ring': ringEventReadPermission,
+  // It is about when someone was home.
+  'page:ring': cameraReadPermission,
 };
 
 const NavItem = ({ node, icon, href, title }: NavContentNavItem) => {

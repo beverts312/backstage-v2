@@ -95,7 +95,6 @@ export class AppPermissionPolicy implements PermissionPolicy {
       [
         ...Object.keys(this.plugins).map(adminsKey),
         'contacts.readers',
-        'ring.readers',
         'security.readers',
         'sensors.readers',
         'temporal.readers',

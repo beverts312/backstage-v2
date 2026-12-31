@@ -155,17 +155,9 @@ global:
   listed under `places.admins`. Without them, nobody can. Who sees places is up to
   `catalog.entity.read`.
 
-- `ring.*`:
-
-  | permission                                                        | admin | reader | anyone else |
-  | ----------------------------------------------------------------- | ----- | ------ | ----------- |
-  | `ring.event.read`                                                 | allow | allow  | deny        |
-  | `ring.media.read`, `ring.recording.export`, `ring.account.manage` | allow | deny   | deny        |
-  | any other                                                         | deny  | deny   | deny        |
-
-  Readers are the users and groups listed under `ring.readers`. With neither setting,
-  everything is denied, even to signed-in users: events show whether someone is home. To
-  export also takes `storage.object.write`.
+- `ring.recording.export` and `ring.account.manage`: only for the users and groups listed under
+  `ring.admins`. Without them, nobody can. To export also takes `smart-home.camera.read` and
+  `storage.object.write`. Who may see events, snapshots and live video is up to `smart-home.camera.*`.
 
 - `security.*`:
 

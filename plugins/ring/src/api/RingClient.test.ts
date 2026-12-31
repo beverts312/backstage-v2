@@ -38,32 +38,14 @@ describe('RingClient', () => {
     expect(await client.listDevices()).toEqual([]);
     await client.listEvents();
     await client.listEvents({ deviceId: 'a.b', kind: 'ding', cursor: 'c' });
-    await client.getSnapshot('a.b');
-    await client.getSnapshot('a.b', { at: '2026-12-01T00:00:00Z' });
+    await client.getSnapshot('a.b', '2026-12-01T00:00:00Z');
     expect(
       fetch.mock.calls.map(([url]) => url.replace('http://test/api/ring', '')),
     ).toEqual([
       '/devices',
       '/events',
       '/events?deviceId=a.b&kind=ding&cursor=c',
-      '/devices/a.b/snapshot',
       '/devices/a.b/snapshot?at=2026-12-01T00%3A00%3A00Z',
-    ]);
-  });
-
-  it('starts live video, and ends it also if the page is closed', async () => {
-    const { client, fetch } = setup(200, { id: 'x' });
-    await client.startLive('a.b', { offer: 'o' });
-    await client.endLive('x');
-    expect(
-      fetch.mock.calls.map(([url, init]) => [
-        init?.method,
-        url.replace('http://test/api/ring', ''),
-        init?.keepalive,
-      ]),
-    ).toEqual([
-      ['POST', '/devices/a.b/live', undefined],
-      ['DELETE', '/live/x', true],
     ]);
   });
 

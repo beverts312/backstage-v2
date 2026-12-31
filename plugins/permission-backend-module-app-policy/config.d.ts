@@ -64,13 +64,8 @@ export interface Config {
   };
   ring?: {
     /**
-     * User or group entity refs whose members may see the events of Ring doorbells
-     * and cameras, and whether those are online. Events show when someone is home.
-     */
-    readers?: string[];
-    /**
-     * User or group entity refs whose members may also see snapshots and live
-     * video, export recordings, and link the Ring account.
+     * User or group entity refs whose members may export recordings, and link the Ring
+     * account. Who may see events, snapshots and live video is in `smartHome`.
      */
     admins?: string[];
   };

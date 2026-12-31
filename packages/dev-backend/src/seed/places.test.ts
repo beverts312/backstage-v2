@@ -214,13 +214,13 @@ describe('places seed data', () => {
         .replaceAll(':', '')
         .toLocaleLowerCase('en-US')}`,
       ...[
-        ['device', 'nest-thermostat', FAKE_NEST.heatCool],
-        ['device', 'nest-thermostat', FAKE_NEST.heatOnly],
-        ['resource', 'ring-doorbell', FAKE_RING.doorbell],
-        ['resource', 'ring-camera', FAKE_RING.batteryCamera],
+        ['nest-thermostat', FAKE_NEST.heatCool],
+        ['nest-thermostat', FAKE_NEST.heatOnly],
+        ['ring-doorbell', FAKE_RING.doorbell],
+        ['ring-camera', FAKE_RING.batteryCamera],
       ].map(
-        ([kind, type, id]) =>
-          `${kind}:default/${type}-${createHash('sha256')
+        ([type, id]) =>
+          `device:default/${type}-${createHash('sha256')
             .update(id)
             .digest('hex')
             .slice(0, 12)}`,
@@ -233,6 +233,8 @@ describe('places seed data', () => {
     expect(refs.some(ref => ref.includes('hue-light'))).toBe(true);
     expect(refs.some(ref => ref.includes('govee-light'))).toBe(true);
     expect(refs.filter(ref => ref.includes('nest-thermostat'))).toHaveLength(2);
-    expect(refs.filter(ref => ref.includes('/ring-'))).toHaveLength(2);
+    expect(
+      refs.filter(ref => ref.includes('device:default/ring-')),
+    ).toHaveLength(2);
   });
 });

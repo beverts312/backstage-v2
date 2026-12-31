@@ -14,7 +14,6 @@ import { AssetImporter } from './exports/AssetImporter';
 import { ExportController } from './exports/ExportController';
 import { MediaApi } from './exports/MediaApi';
 import { RingExporter } from './exports/RingExporter';
-import { LiveSessions } from './LiveSessions';
 import { RingController } from './RingController';
 import { RingStore } from './RingStore';
 import { createRouter, PUBLIC_PATHS } from './router';
@@ -22,7 +21,7 @@ import { createRingSignals } from './signals';
 
 /**
  * Backend plugin that links the Ring account of the app in `ring`, keeps its tokens, hears
- * from Ring what happens, copies recordings to buckets, and starts live video.
+ * from Ring what happens, and copies recordings to buckets.
  *
  * @public
  */
@@ -81,11 +80,9 @@ export const ringPlugin = createBackendPlugin({
           importer,
           exports: store.exports,
         });
-        const live = new LiveSessions(deps);
         const controller = new RingController({
           ...deps,
           exports,
-          live,
           store,
         });
         httpRouter.use(await createRouter({ ...deps, controller }));
@@ -96,7 +93,7 @@ export const ringPlugin = createBackendPlugin({
         lifecycle.addShutdownHook(async () => {
           signals.stop();
           importer.stop();
-          await Promise.all([exporter.stop(), live.stop()]);
+          await exporter.stop();
         });
         if (ring.isConfigured()) {
           lifecycle.addStartupHook(() => exporter.start());

@@ -10,7 +10,8 @@ import {
   MEDIA_ASSET_KIND,
   MediaImportInfo,
 } from '@beverts312/backstage-plugin-media-common';
-import { RING_DEVICE_ID_ANNOTATION } from '@beverts312/backstage-plugin-ring-common';
+import { RING_PROVIDER_ID } from '@beverts312/backstage-plugin-ring-common';
+import { DEVICE_KIND } from '@beverts312/backstage-plugin-smart-home-common';
 import { ExportStore, StoredExport } from './ExportStore';
 import { MediaApi } from './MediaApi';
 
@@ -160,8 +161,9 @@ export class AssetImporter {
     const { items: devices } = await catalog.getEntities(
       {
         filter: {
-          kind: 'Resource',
-          [`metadata.annotations.${RING_DEVICE_ID_ANNOTATION}`]: item.deviceId,
+          kind: DEVICE_KIND,
+          'spec.provider': RING_PROVIDER_ID,
+          'spec.deviceId': item.deviceId,
         },
         fields: ['kind', 'metadata'],
       },

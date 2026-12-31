@@ -11,6 +11,7 @@ import { SignalClient } from '@backstage/plugin-signals';
 import signalsPlugin from '@backstage/plugin-signals/alpha';
 import { signalApiRef } from '@backstage/plugin-signals-react';
 import mediaPlugin from '@beverts312/backstage-plugin-media';
+import smartHomePlugin from '@beverts312/backstage-plugin-smart-home';
 
 import plugin from '../src';
 
@@ -32,7 +33,8 @@ const devSignIn = createFrontendModule({
 /**
  * Signals send the user's token as a WebSocket subprotocol, and browsers refuse
  * the characters in the users' mock tokens there. So this connects as the
- * default mock user, who is in the dev backend's `ring.readers` for that.
+ * default mock user, who is in the dev backend's `ring.admins` and
+ * `smartHome.access.camera.readers` for that.
  */
 const devSignals = createFrontendModule({
   pluginId: 'signals',
@@ -62,6 +64,7 @@ createDevApp({
     plugin,
     catalogPlugin,
     mediaPlugin,
+    smartHomePlugin,
     signalsPlugin,
     devSignals,
     devSignIn,

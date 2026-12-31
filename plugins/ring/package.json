@@ -56,8 +56,8 @@
     "@beverts312/backstage-plugin-live-reload-react": "workspace:^",
     "@beverts312/backstage-plugin-media": "workspace:^",
     "@beverts312/backstage-plugin-media-common": "workspace:^",
-    "@beverts312/backstage-plugin-places-react": "workspace:^",
     "@beverts312/backstage-plugin-ring-common": "workspace:^",
+    "@beverts312/backstage-plugin-smart-home-common": "workspace:^",
     "@beverts312/backstage-plugin-storage-common": "workspace:^",
     "@remixicon/react": "^4.6.0",
     "react-use": "^17.6.1"
@@ -74,6 +74,7 @@
     "@backstage/plugin-catalog": "^2.1.0",
     "@backstage/plugin-permission-common": "^0.9.13",
     "@backstage/plugin-signals": "^0.0.37",
+    "@beverts312/backstage-plugin-smart-home": "workspace:^",
     "@playwright/test": "^1.32.3",
     "@testing-library/dom": "^10.0.0",
     "@testing-library/jest-dom": "^6.0.0",
@@ -84,8 +85,6 @@
     "swr": "^2.0.0"
   },
   "files": [
-    "config.d.ts",
     "dist"
-  ],
-  "configSchema": "config.d.ts"
+  ]
 }

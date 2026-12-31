@@ -387,11 +387,8 @@ places:
   catalogRepo:
     url: https://github.com/beverts312/catalog
 ring:
-  # Users and groups who may see the events of Ring doorbells and cameras, which show
-  # when someone is home.
-  readers: []
-  # Users and groups who may also see snapshots and live video, export recordings, and
-  # link the Ring account.
+  # Users and groups who may export recordings, and link the Ring account. Who may see events,
+  # snapshots and live video is in `smartHome`, as for every camera.
   admins: [group:default/admins]
 security:
   # Users and groups who may see the findings and CVEs of every entity. Owners may
@@ -406,8 +403,6 @@ sensors:
   admins: [group:default/admins]
 smartHome:
   # Users and groups who may see and control every smart home device, with video.
-  # This and `access` are only for vendors that have moved to the smart home plugin (#561), which
-  # are all but Ring so far. Until then, it has its own settings in `ring`.
   admins: [group:default/admins]
   # Who else may do what, whoever makes the device. Anyone signed in may see lights,
   # switches and thermostats.

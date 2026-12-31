@@ -1,26 +1,6 @@
 import { createPermission } from '@backstage/plugin-permission-common';
 
 /**
- * Permission to see whether devices are online, and their events.
- *
- * @public
- */
-export const ringEventReadPermission = createPermission({
-  name: 'ring.event.read',
-  attributes: { action: 'read' },
-});
-
-/**
- * Permission to see snapshots and live video.
- *
- * @public
- */
-export const ringMediaReadPermission = createPermission({
-  name: 'ring.media.read',
-  attributes: { action: 'read' },
-});
-
-/**
  * Permission to copy recordings to a bucket.
  *
  * @public
@@ -41,13 +21,12 @@ export const ringAccountManagePermission = createPermission({
 });
 
 /**
- * All permissions defined by the Ring plugin.
+ * All permissions defined by the Ring plugin. What cameras see and record needs those of the
+ * smart home plugin, `smart-home.camera.read` and `smart-home.camera.view`.
  *
  * @public
  */
 export const ringPermissions = [
-  ringEventReadPermission,
-  ringMediaReadPermission,
   ringRecordingExportPermission,
   ringAccountManagePermission,
 ];

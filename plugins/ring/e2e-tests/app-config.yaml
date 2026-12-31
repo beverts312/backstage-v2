@@ -14,6 +14,7 @@ backend:
 # port. It is served by the dev backend itself.
 ring:
   apiUrl: http://localhost:7023/fixtures/ring
+smartHome:
   live:
     # The tests ask nobody on the internet.
     stunServers: []

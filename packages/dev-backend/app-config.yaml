@@ -282,12 +282,10 @@ nest:
 # A fake Ring with a linked account, served by packages/dev-backend itself
 # (src/seed/ringFixtures.ts).
 ring:
-  readers:
-    - group:default/ring-readers
-    # Whom the ring plugin's dev app gets signals as (its dev/index.tsx).
-    - user:default/mock
   admins:
     - group:default/ring-admins
+    # Whom the ring plugin's dev app gets signals as (its dev/index.tsx).
+    - user:default/mock
   catalog:
     owner: group:default/ring-admins
   clientId: fake-client-id
@@ -327,7 +325,7 @@ smartHome:
     sensor:
       readers: &smartHomeReaders
         - group:default/smart-home-readers
-        # Whom the smart home plugin's dev app gets signals as (its dev/index.tsx).
+        # Whom the dev apps of the smart home and ring plugins get signals as (their dev/index.tsx).
         - user:default/mock
     camera:
       readers: *smartHomeReaders

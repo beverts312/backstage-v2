@@ -33,8 +33,8 @@ describe('getItemVendor', () => {
     expect(getItemVendor(item('kasa-light'))).toBe('Kasa');
     expect(getItemVendor(item('ring-camera'))).toBe('Ring');
     expect(
-      getItemVendor(item('plug', { 'ring.beverts312.io/device-id': 'a' })),
-    ).toBe('Ring');
+      getItemVendor(item('x', { 'ubiquiti.beverts312.io/device-mac': 'a' })),
+    ).toBe('Ubiquiti');
     expect(
       getItemVendor(item('tv', { 'places.beverts312.io/vendor': 'Samsung' })),
     ).toBe('Samsung');

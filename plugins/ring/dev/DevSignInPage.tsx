@@ -22,7 +22,7 @@ const users = [
   {
     ref: 'user:default/alice',
     name: 'Alice Owner',
-    groups: ['group:default/ring-readers'],
+    groups: ['group:default/smart-home-readers'],
     role: 'Ring reader: may see events, but not link the account.',
   },
   {

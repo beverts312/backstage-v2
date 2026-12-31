@@ -1,9 +1,6 @@
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import { useApi } from '@backstage/frontend-plugin-api';
-import {
-  CATALOG_FILTER_EXISTS,
-  catalogApiRef,
-} from '@backstage/plugin-catalog-react';
+import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import {
   Alert,
   Button,
@@ -15,10 +12,11 @@ import {
 import { useMediaImportDialog } from '@beverts312/backstage-plugin-media';
 import {
   getRingDeviceId,
-  RING_DEVICE_ID_ANNOTATION,
+  RING_PROVIDER_ID,
   RingExport,
   RingHistoryEvent,
 } from '@beverts312/backstage-plugin-ring-common';
+import { DEVICE_KIND } from '@beverts312/backstage-plugin-smart-home-common';
 import { useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import { titleOfEvent } from '../format';
@@ -65,11 +63,10 @@ export function ImportRecordings(props: {
       catalogApi.getEntitiesByRefs({ entityRefs: refs }),
       catalogApi.getEntities({
         filter: {
-          kind: 'Resource',
-          [`metadata.annotations.${RING_DEVICE_ID_ANNOTATION}`]:
-            CATALOG_FILTER_EXISTS,
+          kind: DEVICE_KIND,
+          'spec.provider': RING_PROVIDER_ID,
         },
-        fields: ['kind', 'metadata'],
+        fields: ['apiVersion', 'kind', 'metadata', 'spec'],
       }),
     ]);
     return {

@@ -10,7 +10,7 @@ import { expect, Page, test } from '@playwright/test';
 const BACKEND = 'http://localhost:7023';
 const FAKE = `${BACKEND}/fixtures/ring`;
 const DOORBELL_ID = 'ava1.ring.device.FAKE-Doorbell';
-const DOORBELL = '/catalog/default/resource/ring-doorbell-b980a7b36897';
+const DOORBELL = '/catalog/default/device/ring-doorbell-b980a7b36897';
 
 // The camera of the live test is another page of this browser. Without this, it would
 // have to look up the names that Chrome gives to local addresses.
@@ -98,7 +98,7 @@ async function playCamera(page: Page, durationMs: number) {
     });
   });
   // The backend still starts each session at the fake Ring, which has no video.
-  await page.route(/\/devices\/[^/]+\/live$/, async route => {
+  await page.route(/\/api\/smart-home\/devices\/.+\/live$/, async route => {
     if (route.request().method() !== 'POST') {
       await route.continue();
       return;
@@ -127,7 +127,7 @@ test.describe('ring', () => {
       .poll(
         async () => {
           const answer = await request.get(
-            `${BACKEND}/api/catalog/entities/by-name/resource/default/ring-doorbell-b980a7b36897`,
+            `${BACKEND}/api/catalog/entities/by-name/device/default/ring-doorbell-b980a7b36897`,
             { headers: as('admin') },
           );
           return answer.status();
@@ -152,15 +152,24 @@ test.describe('ring', () => {
   test('a doorbell press shows at once, and is listed when it is over', async ({
     page,
   }) => {
+    const subscribed = new Promise<void>(resolve => {
+      page.on('websocket', socket =>
+        socket.on('framesent', ({ payload }) => {
+          if (/"subscribe".*"ring"/.test(String(payload))) {
+            resolve();
+          }
+        }),
+      );
+    });
     await signInTo(page, 'Ada Admin', '/ring');
-    for (const name of ['Front door', 'Garden', 'Driveway', 'Shed']) {
-      await expect(
-        page.getByRole('link', { name, exact: true }).first(),
-      ).toBeVisible();
-    }
+    await expect(
+      page.getByRole('link', { name: 'smart home page' }),
+    ).toHaveAttribute('href', /\/smart-home\?vendor=Ring$/);
     await expect(newest(page)).toBeVisible();
     const before = await newest(page).innerText();
 
+    // A press before that would only be seen in the next list.
+    await subscribed;
     await trigger(page, { type: 'ding' });
     // Well under the 30 seconds after which it looks anyway, so signals work.
     await expect(page.getByText(/^Doorbell press at Front door, /)).toBeVisible(
@@ -224,6 +233,22 @@ test.describe('ring', () => {
       .toBeGreaterThan(0.2);
   });
 
+  test('an admin sees the last snapshot, and motion at once', async ({
+    page,
+  }) => {
+    await signInTo(page, 'Ada Admin', DOORBELL);
+    await page.getByRole('button', { name: 'Show last snapshot' }).click();
+    const image = page.getByAltText(/^Snapshot/);
+    await expect
+      .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    // The reading, and not only the last event.
+    await trigger(page, { type: 'motion' });
+    await expect(
+      page.getByRole('group', { name: 'Readings', exact: true }),
+    ).toContainText('Detected', { timeout: 10_000 });
+  });
+
   test('an admin watches live from one session to the next', async ({
     page,
   }) => {
@@ -268,20 +293,27 @@ test.describe('ring', () => {
       page.getByRole('button', { name: /snapshot|^Export$/ }),
     ).toHaveCount(0);
     await page.goto(DOORBELL);
-    await expect(page.getByText('Online', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^(Motion|Doorbell press) /)).toBeVisible();
     await expect(
       page.getByRole('button', { name: /snapshot|Watch live/ }),
     ).toHaveCount(0);
 
     // Nor when they ask the backend.
     const headers = as('alice');
-    const device = `${BACKEND}/api/ring/devices/${DOORBELL_ID}`;
+    const at = encodeURIComponent(new Date().toISOString());
+    const device = `${BACKEND}/api/smart-home/devices/default/ring-doorbell-b980a7b36897`;
     const answers = await Promise.all([
+      page.request.get(
+        `${BACKEND}/api/ring/devices/${DOORBELL_ID}/snapshot?at=${at}`,
+        { headers },
+      ),
       page.request.get(`${device}/snapshot`, { headers }),
       page.request.post(`${device}/live`, { headers, data: { offer: 'v=0' } }),
       page.request.get(`${BACKEND}/api/ring/exports`, { headers }),
     ]);
-    expect(answers.map(answer => answer.status())).toEqual([403, 403, 403]);
+    expect(answers.map(answer => answer.status())).toEqual([
+      403, 403, 403, 403,
+    ]);
   });
 
   test('others see nothing of it', async ({ page }) => {
@@ -310,6 +342,8 @@ test.describe('ring', () => {
     await page.getByRole('button', { name: 'Link account' }).click();
     await expect(page).toHaveURL(/\/ring$/);
     await expect(page.getByText('A Ring account is linked')).toBeVisible();
-    await expect(page.getByText('Front door').first()).toBeVisible();
+    await expect(
+      page.getByRole('row').filter({ hasText: 'Front door' }).first(),
+    ).toBeVisible();
   });
 });

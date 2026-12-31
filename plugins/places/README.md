@@ -52,7 +52,6 @@ Other plugins add live data and controls to it, in 2D and 3D:
 | Plugin                                | In the overlay                                      |
 | ------------------------------------- | --------------------------------------------------- |
 | [smart-home](../smart-home/README.md) | Everything that a `Device` can do, whoever makes it |
-| [ring](../ring/README.md)             | The last snapshot, and live video                   |
 | [sensors](../sensors/README.md)       | All readings of a sensor                            |
 | [ubiquiti](../ubiquiti/README.md)     | The live status of a router, switch or access point |
 

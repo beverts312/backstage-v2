@@ -32,3 +32,7 @@ integrations:
     - host: github.example
       apiBaseUrl: http://localhost:7014/fixtures/github
       token: fake-token
+
+# The fake Ring account, likewise.
+ring:
+  apiUrl: http://localhost:7014/fixtures/ring

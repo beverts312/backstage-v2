@@ -1,6 +1,5 @@
 import { ResponseError } from '@backstage/errors';
 import {
-  RingDeviceType,
   RingEventKind,
   RingExport,
   RingHistoryEvent,
@@ -10,11 +9,6 @@ export const KINDS: Record<RingEventKind, string> = {
   motion: 'Motion',
   ding: 'Doorbell press',
   live: 'Live view',
-};
-
-export const DEVICE_TYPES: Record<RingDeviceType, string> = {
-  camera: 'Camera',
-  doorbell: 'Doorbell',
 };
 
 export const formatTime = (time: string) =>

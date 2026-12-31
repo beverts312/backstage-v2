@@ -86,6 +86,7 @@
     "@beverts312/backstage-plugin-smart-home-backend-module-hue": "workspace:^",
     "@beverts312/backstage-plugin-smart-home-backend-module-kasa": "workspace:^",
     "@beverts312/backstage-plugin-smart-home-backend-module-nest": "workspace:^",
+    "@beverts312/backstage-plugin-smart-home-backend-module-ring": "workspace:^",
     "@beverts312/backstage-plugin-smart-home-common": "workspace:^",
     "@beverts312/backstage-plugin-smart-home-node": "workspace:^",
     "@beverts312/backstage-plugin-storage-backend": "workspace:^",

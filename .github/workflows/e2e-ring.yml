@@ -9,7 +9,9 @@ on:
       - 'plugins/ring-*/**'
       - 'plugins/catalog-backend-module-ring/**'
       - 'plugins/sensors-common/**'
-      - 'plugins/smart-home-common/**'
+      - 'plugins/smart-home/**'
+      - 'plugins/smart-home-*/**'
+      - 'plugins/catalog-backend-module-smart-home/**'
       - 'plugins/live-reload-react/**'
       # Exports go to a bucket, and become media assets.
       - 'plugins/media/**'

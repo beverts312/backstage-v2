@@ -5,8 +5,7 @@ entity pages and floor plans. Built on the new frontend system.
 
 It shows the `Device` entities of the catalog, with their state from the
 [smart home backend](../smart-home-backend/README.md#vendors). Vendors are connected there, so a new
-one needs nothing here. So far these are Philips Hue, Nest, Govee and TP-Link Kasa. Ring follows in
-[#561](https://github.com/beverts312/backstage-v2/issues/561).
+one needs nothing here. These are Philips Hue, Nest, Govee, TP-Link Kasa and Ring.
 
 ## The page
 

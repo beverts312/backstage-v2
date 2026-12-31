@@ -82,7 +82,7 @@ export const EXAMPLE_LAYOUTS: Record<string, PlaceLayout> = {
     openings: [door([12.5, 24], [15.5, 24])],
     items: [
       item('front-door-sensor', [4.5, 9.5, 7]),
-      item('ring-doorbell-b980a7b36897', [2, 9.5, 4]),
+      item('device:ring-doorbell-b980a7b36897', [2, 9.5, 4]),
       item('water-leak-sensor', [0.5, 0.5]),
     ],
   },
@@ -123,7 +123,7 @@ export const EXAMPLE_LAYOUTS: Record<string, PlaceLayout> = {
     outline: rectangle(-10, 24, 50, 30),
     items: [
       item('back-yard-sensor', [8, 12, 4]),
-      item('ring-camera-96a41dd59c86', [30, 2, 8]),
+      item('device:ring-camera-96a41dd59c86', [30, 2, 8]),
       item('grill', [34, 6], { size: { width: 5, depth: 2 } }),
     ],
   },

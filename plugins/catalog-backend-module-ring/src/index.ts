@@ -5,4 +5,4 @@
  */
 
 export { catalogModuleRing as default } from './module';
-export { RingEntityProvider } from './RingEntityProvider';
+export { createRingEntityProvider } from './createRingEntityProvider';

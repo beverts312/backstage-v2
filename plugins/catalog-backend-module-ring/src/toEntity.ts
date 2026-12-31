@@ -1,22 +1,17 @@
+import { Entity } from '@backstage/catalog-model';
 import {
-  ANNOTATION_LOCATION,
-  ANNOTATION_ORIGIN_LOCATION,
-  Entity,
-} from '@backstage/catalog-model';
-import {
-  RING_DEVICE_ID_ANNOTATION,
-  RING_ENTITY_TYPES,
+  RING_PROVIDER_ID,
   RingDevice,
 } from '@beverts312/backstage-plugin-ring-common';
+import { toRingDeviceDescription } from '@beverts312/backstage-plugin-ring-node';
 import {
-  Measure,
   SENSOR_ID_ANNOTATION,
   stringifySensorId,
 } from '@beverts312/backstage-plugin-sensors-common';
-import { createHash } from 'crypto';
-
-const LOCATION = 'ring:account';
-const MEASURES: Measure[] = ['motion'];
+import {
+  createDeviceEntity,
+  toDeviceEntityName,
+} from '@beverts312/backstage-plugin-smart-home-node';
 
 /**
  * The entity for a doorbell or camera. Everyone who can read the catalog sees it, so it
@@ -25,26 +20,21 @@ const MEASURES: Measure[] = ['motion'];
  * long for a name, and differs by upper and lower case.
  */
 export function toEntity(device: RingDevice, owner: string): Entity {
-  const { deviceId, name, type } = device;
-  const hash = createHash('sha256').update(deviceId).digest('hex').slice(0, 12);
-  return {
-    apiVersion: 'backstage.io/v1alpha1',
-    kind: 'Resource',
-    metadata: {
-      name: `${RING_ENTITY_TYPES[type]}-${hash}`,
-      title: name,
-      description: `Ring ${type}`,
-      annotations: {
-        [ANNOTATION_LOCATION]: LOCATION,
-        [ANNOTATION_ORIGIN_LOCATION]: LOCATION,
-        [RING_DEVICE_ID_ANNOTATION]: deviceId,
-        // As `sensors-backend-module-ring` provides them.
-        [SENSOR_ID_ANNOTATION]: stringifySensorId({
-          provider: 'ring',
-          id: deviceId,
-        }),
-      },
+  const { deviceId, type } = device;
+  return createDeviceEntity({
+    entityName: toDeviceEntityName(`ring-${type}`, deviceId),
+    provider: RING_PROVIDER_ID,
+    vendor: 'Ring',
+    device: toRingDeviceDescription(device),
+    owner,
+    location: 'ring:account',
+    description: `Ring ${type}`,
+    annotations: {
+      // For `sensors-backend-module-ring`, until the smart home plugin replaces it.
+      [SENSOR_ID_ANNOTATION]: stringifySensorId({
+        provider: RING_PROVIDER_ID,
+        id: deviceId,
+      }),
     },
-    spec: { type: RING_ENTITY_TYPES[type], owner, measures: MEASURES },
-  };
+  });
 }

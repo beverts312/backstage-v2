@@ -7,9 +7,25 @@ import {
 } from '@beverts312/backstage-plugin-ring-common';
 import { RingService } from '@beverts312/backstage-plugin-ring-node';
 
+const CAMERA_READERS = ['smartHome.admins', 'smartHome.access.camera.readers'];
+const ADMINS = ['ring.admins'];
+
+/** The settings with who is told, which the permission policy uses too. */
+function keysOf(type: RingSignal['type']): string[] {
+  switch (type) {
+    case 'export':
+      return ADMINS;
+    case 'link':
+      return [...ADMINS, ...CAMERA_READERS];
+    default:
+      return CAMERA_READERS;
+  }
+}
+
 /**
- * Tells open pages that something happened, so they can ask for it. Only those of readers
- * and admins, and never everyone: this alone shows when someone is home.
+ * Tells open pages that something happened, so they can ask for it. Only those of who may see
+ * the events of cameras, and never everyone: this alone shows when someone is home. The
+ * account and exports are for those who manage them.
  */
 export function createRingSignals(options: {
   config: Config;
@@ -18,20 +34,19 @@ export function createRingSignals(options: {
   signals: SignalsService;
 }): { publish: (signal: RingSignal) => void; stop: () => void } {
   const { config, logger, ring, signals } = options;
-  const refs = ['ring.admins', 'ring.readers'].flatMap(
-    key => config.getOptionalStringArray(key) ?? [],
-  );
-  // Signals compares them exactly, and what users own is in lower case.
-  const audience = [
-    ...new Set(refs.map(ref => ref.toLocaleLowerCase('en-US'))),
-  ];
-  if (!audience.length) {
-    return { publish: () => {}, stop: () => {} };
-  }
   const publish = (message: RingSignal) => {
+    const audience = new Set(
+      keysOf(message.type)
+        .flatMap(key => config.getOptionalStringArray(key) ?? [])
+        // Signals compares them exactly, and what users own is in lower case.
+        .map(ref => ref.toLocaleLowerCase('en-US')),
+    );
+    if (!audience.size) {
+      return;
+    }
     signals
       .publish({
-        recipients: { type: 'user', entityRef: audience },
+        recipients: { type: 'user', entityRef: [...audience] },
         channel: RING_SIGNALS_CHANNEL,
         message: { ...message },
       })

@@ -13,11 +13,7 @@ export const UNKNOWN = 'Unknown';
 const VENDORS: { prefix: string; name: string; annotations: string[] }[] = [
   // Only of entities whose type someone wrote so: the devices themselves are a `Device`.
   { prefix: 'kasa-', name: 'Kasa', annotations: [] },
-  {
-    prefix: 'ring-',
-    name: 'Ring',
-    annotations: ['ring.beverts312.io/device-id'],
-  },
+  { prefix: 'ring-', name: 'Ring', annotations: [] },
   {
     prefix: 'ubiquiti-',
     name: 'Ubiquiti',

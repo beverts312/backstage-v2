@@ -169,7 +169,7 @@ export const spec = {
         operationId: 'GetSnapshot',
         tags: ['Devices'],
         summary:
-          'Get an image that Ring has already. This is recorded in the audit log. Nothing new is taken.',
+          'Get the image of an event. This is recorded in the audit log. The last image of a camera, and live video, are in the smart home API.',
         parameters: [
           {
             name: 'deviceId',
@@ -182,8 +182,8 @@ export const spec = {
           {
             name: 'at',
             in: 'query',
-            description:
-              'Of this time, such as `2026-12-01T00:00:00Z`. Without it, the last one of the past day.',
+            required: true,
+            description: 'Of this time, such as `2026-12-01T00:00:00Z`.',
             schema: {
               type: 'string',
             },
@@ -199,74 +199,6 @@ export const spec = {
                 },
               },
             },
-          },
-          default: {
-            $ref: '#/components/responses/ErrorResponse',
-          },
-        },
-      },
-    },
-    '/devices/{deviceId}/live': {
-      post: {
-        operationId: 'StartLive',
-        tags: ['Devices'],
-        summary:
-          'Start live video, over WebRTC. It is recorded in the audit log, but not again for one that `follows` another.',
-        parameters: [
-          {
-            name: 'deviceId',
-            in: 'path',
-            required: true,
-            schema: {
-              type: 'string',
-            },
-          },
-        ],
-        requestBody: {
-          required: true,
-          content: {
-            'application/json': {
-              schema: {
-                $ref: '#/components/schemas/RingLiveRequest',
-              },
-            },
-          },
-        },
-        responses: {
-          '201': {
-            description: 'What the browser needs to connect to Ring.',
-            content: {
-              'application/json': {
-                schema: {
-                  $ref: '#/components/schemas/RingLiveVideo',
-                },
-              },
-            },
-          },
-          default: {
-            $ref: '#/components/responses/ErrorResponse',
-          },
-        },
-      },
-    },
-    '/live/{id}': {
-      delete: {
-        operationId: 'EndLive',
-        tags: ['Devices'],
-        summary: 'End live video that you started. It is fine if it is over.',
-        parameters: [
-          {
-            name: 'id',
-            in: 'path',
-            required: true,
-            schema: {
-              type: 'string',
-            },
-          },
-        ],
-        responses: {
-          '204': {
-            description: 'It is over.',
           },
           default: {
             $ref: '#/components/responses/ErrorResponse',
@@ -735,42 +667,6 @@ export const spec = {
                 },
               },
             },
-          },
-        },
-      },
-      RingLiveRequest: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['offer'],
-        properties: {
-          offer: {
-            type: 'string',
-            minLength: 1,
-            maxLength: 50000,
-            description:
-              'The SDP offer, with all candidates. Ring only sends, so its media must be `recvonly`.',
-          },
-          follows: {
-            type: 'string',
-            description: 'The ID of the one that you watch now, to watch on.',
-          },
-        },
-      },
-      RingLiveVideo: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['id', 'answer', 'durationMs'],
-        properties: {
-          id: {
-            type: 'string',
-          },
-          answer: {
-            type: 'string',
-            description: 'The SDP answer.',
-          },
-          durationMs: {
-            type: 'number',
-            description: 'After about this long, Ring ends it.',
           },
         },
       },

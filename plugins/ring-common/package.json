@@ -38,6 +38,7 @@
   "dependencies": {
     "@backstage/catalog-model": "^1.10.3",
     "@backstage/plugin-permission-common": "^0.9.13",
+    "@beverts312/backstage-plugin-smart-home-common": "workspace:^",
     "cross-fetch": "^4.1.0",
     "uri-template": "^2.0.0"
   },

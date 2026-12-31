@@ -4,12 +4,8 @@ export interface Config {
    */
   ring?: {
     /**
-     * User or group entity refs whose members are told when something happens, like
-     * `admins`. The permission policy lets them see it.
-     */
-    readers?: string[];
-    /**
-     * User or group entity refs whose members are told when something happens.
+     * User or group entity refs whose members are told when the account is linked, or an
+     * export is done. The permission policy lets them do both.
      */
     admins?: string[];
 
@@ -27,6 +23,21 @@ export interface Config {
        * that is without the path where it is mounted. Each device gets a folder in it. Defaults to `ring`.
        */
       folder?: string;
+    };
+  };
+
+  /**
+   * Who is told when something happens at a camera. The permission policy uses the same
+   * lists to say who may see it.
+   */
+  smartHome?: {
+    /** User or group entity refs. */
+    admins?: string[];
+    access?: {
+      camera?: {
+        /** User or group entity refs. */
+        readers?: string[];
+      };
     };
   };
 }

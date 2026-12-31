@@ -4,8 +4,8 @@ import {
 } from '@backstage/backend-plugin-api';
 import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
 import { ringServiceRef } from '@beverts312/backstage-plugin-ring-node';
-import { readRingCatalogConfig } from './config';
-import { RingEntityProvider } from './RingEntityProvider';
+import { readDeviceCatalogConfig } from '@beverts312/backstage-plugin-smart-home-node';
+import { createRingEntityProvider } from './createRingEntityProvider';
 
 /**
  * Adds the doorbells and cameras of the linked Ring account to the catalog.
@@ -26,11 +26,14 @@ export const catalogModuleRing = createBackendModule({
         scheduler: coreServices.scheduler,
       },
       async init({ catalog, config, ring, lifecycle, logger, scheduler }) {
-        const { owner, schedule } = readRingCatalogConfig(config);
+        const { owner, schedule } = readDeviceCatalogConfig(
+          config,
+          'ring.catalog',
+        );
         if (!ring.isConfigured()) {
           return;
         }
-        const provider = new RingEntityProvider({
+        const provider = createRingEntityProvider({
           ring,
           logger,
           owner,

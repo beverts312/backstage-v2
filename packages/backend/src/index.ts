@@ -146,9 +146,13 @@ backend.add(
   import('@beverts312/backstage-plugin-smart-home-backend-module-kasa'),
 );
 
-// ring plugin: links the Ring account; see plugins/ring-backend
+// Ring: links the account and exports recordings; see plugins/ring-backend. Its cameras are
+// in the smart home plugin
 backend.add(import('@beverts312/backstage-plugin-ring-backend'));
 backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-ring'));
+backend.add(
+  import('@beverts312/backstage-plugin-smart-home-backend-module-ring'),
+);
 
 // security plugin: policies, findings and CVEs; see plugins/security-backend
 backend.add(import('@beverts312/backstage-plugin-security-backend'));

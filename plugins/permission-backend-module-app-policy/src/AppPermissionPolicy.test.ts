@@ -646,17 +646,14 @@ describe('ring rules', () => {
     };
   };
 
-  it('lets admins do all, and readers see events', async () => {
-    expect(
-      await decide({ ring: { readers: [READERS], admins: [ADMINS] } }),
-    ).toEqual({
-      admin: [
-        'ring.event.read',
-        'ring.media.read',
-        'ring.recording.export',
-        'ring.account.manage',
-      ],
-      reader: ['ring.event.read'],
+  it('lets only admins export and manage the account', async () => {
+    const config = {
+      ring: { admins: [ADMINS], readers: [READERS] },
+      smartHome: { access: { camera: { readers: [READERS] } } },
+    };
+    expect(await decide(config)).toEqual({
+      admin: ['ring.recording.export', 'ring.account.manage'],
+      reader: [],
       other: [],
       nobody: [],
     });
@@ -664,10 +661,10 @@ describe('ring rules', () => {
 
   it.each([
     ['nothing is configured', {}],
-    ['both lists are empty', { ring: { readers: [], admins: [] } }],
+    ['the list is empty', { ring: { admins: [] } }],
     [
-      'only other plugins have admins and readers',
-      { sensors: { admins: [ADMINS], readers: [READERS] } },
+      'only other plugins have admins',
+      { smartHome: { admins: [ADMINS] }, sensors: { admins: [ADMINS] } },
     ],
   ])('denies everyone when %s', async (_, config) => {
     expect(await decide(config)).toEqual({

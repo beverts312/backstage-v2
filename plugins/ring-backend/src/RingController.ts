@@ -17,24 +17,23 @@ import {
   RingDevice,
   RingEvent,
   RingEventKind,
-  ringEventReadPermission,
   RingHistoryPage,
   RingLinkInfo,
-  RingLiveRequest,
-  RingLiveVideo,
   RingBucketList,
   RingExport,
   RingExportRequest,
   RingExportResult,
-  ringMediaReadPermission,
   ringRecordingExportPermission,
   RingSnapshotResult,
 } from '@beverts312/backstage-plugin-ring-common';
 import { RingService } from '@beverts312/backstage-plugin-ring-node';
+import {
+  cameraReadPermission,
+  cameraViewPermission,
+} from '@beverts312/backstage-plugin-smart-home-common';
 import { storageObjectWritePermission } from '@beverts312/backstage-plugin-storage-common';
 import { JsonObject } from '@backstage/types';
 import { ExportController, toPublicExport } from './exports/ExportController';
-import { durationOf, LiveSessions } from './LiveSessions';
 import { RingHistory } from './RingHistory';
 import { RingStore, WEBHOOK_MS } from './RingStore';
 
@@ -43,10 +42,7 @@ const REFUSALS = new Map<BasicPermission, string>([
     ringAccountManagePermission,
     'You are not allowed to manage the Ring account',
   ],
-  [
-    ringMediaReadPermission,
-    'You are not allowed to see snapshots and live video',
-  ],
+  [cameraViewPermission, 'You are not allowed to see snapshots'],
   [ringRecordingExportPermission, 'You are not allowed to export recordings'],
   [storageObjectWritePermission, 'You are not allowed to write to buckets'],
 ]);
@@ -64,7 +60,6 @@ export class RingController {
       auditor: AuditorService;
       auth: AuthService;
       exports: ExportController;
-      live: LiveSessions;
       logger: LoggerService;
       permissions: PermissionsService;
       ring: RingService;
@@ -75,7 +70,7 @@ export class RingController {
   }
 
   async listDevices(credentials: BackstageCredentials): Promise<RingDevice[]> {
-    await this.authorize(credentials, ringEventReadPermission);
+    await this.authorize(credentials, cameraReadPermission);
     const devices = await this.options.ring.listDevices();
     return devices.sort((a, b) => a.name.localeCompare(b.name));
   }
@@ -84,7 +79,7 @@ export class RingController {
     credentials: BackstageCredentials,
     filter: { deviceId?: string; kind?: RingEventKind; cursor?: string },
   ): Promise<RingHistoryPage> {
-    await this.authorize(credentials, ringEventReadPermission);
+    await this.authorize(credentials, cameraReadPermission);
     const { deviceId, ...rest } = filter;
     const ids = deviceId
       ? [await this.checkDevice(deviceId)]
@@ -120,6 +115,8 @@ export class RingController {
 
   async listExports(credentials: BackstageCredentials): Promise<RingExport[]> {
     await this.authorize(credentials, ringRecordingExportPermission);
+    // They say when something happened, and where.
+    await this.authorize(credentials, cameraReadPermission);
     return this.options.exports.listLatest();
   }
 
@@ -143,7 +140,7 @@ export class RingController {
         },
       },
       async user => {
-        await this.authorize(user, storageObjectWritePermission);
+        await this.authorizeExport(user);
         return this.options.exports.add(user, body);
       },
     );
@@ -163,29 +160,29 @@ export class RingController {
         meta: { exportId: id },
       },
       async user => {
-        await this.authorize(user, storageObjectWritePermission);
+        await this.authorizeExport(user);
         return this.options.exports.retry(user, id);
       },
     );
   }
 
-  /** Has no image if Ring has none, as with a new camera. */
+  /** The image of an event. Has none if Ring has none. */
   async getSnapshot(
     credentials: BackstageCredentials,
-    { deviceId, at }: { deviceId: string; at?: string },
+    { deviceId, at }: { deviceId: string; at: string },
     request?: AuditorRequest,
   ): Promise<RingSnapshotResult> {
     return this.audited(
       credentials,
       {
         eventId: RING_AUDIT_EVENTS.snapshot,
-        permission: ringMediaReadPermission,
+        permission: cameraViewPermission,
         request,
-        meta: { deviceId, ...(at && { at }) },
+        meta: { deviceId, at },
       },
       async () => {
-        const time = at === undefined ? undefined : new Date(at);
-        if (time && !(time.getTime() <= Date.now())) {
+        const time = new Date(at);
+        if (!(time.getTime() <= Date.now())) {
           throw new InputError('at must be a time in the past');
         }
         await this.checkDevice(deviceId);
@@ -209,49 +206,6 @@ export class RingController {
     );
   }
 
-  /**
-   * Starts live video. Only the first session of someone who watches on is audited, and not
-   * those that follow it.
-   */
-  async startLive(
-    credentials: BackstageCredentials,
-    { deviceId, offer, follows }: RingLiveRequest & { deviceId: string },
-    request?: AuditorRequest,
-  ): Promise<RingLiveVideo> {
-    const { live } = this.options;
-    const user = this.options.auth.isPrincipal(credentials, 'user')
-      ? credentials.principal.userEntityRef
-      : undefined;
-    const previous = user && live.find(follows, user, deviceId);
-    if (previous) {
-      await this.authorize(credentials, ringMediaReadPermission);
-      const { durationMs } = previous;
-      return live.start({ user, deviceId, offer, durationMs });
-    }
-    return this.audited(
-      credentials,
-      {
-        eventId: RING_AUDIT_EVENTS.live,
-        permission: ringMediaReadPermission,
-        request,
-        meta: { deviceId },
-      },
-      async ({ principal }) =>
-        live.start({
-          user: principal.userEntityRef,
-          deviceId,
-          offer,
-          durationMs: durationOf(await this.findDevice(deviceId)),
-        }),
-    );
-  }
-
-  /** Ends live video that the user started. It is fine if it is over. */
-  async endLive(credentials: BackstageCredentials, id: string): Promise<void> {
-    const { principal } = this.checkUser(credentials);
-    await this.options.live.end(id, principal.userEntityRef);
-  }
-
   /** IDs are part of the URLs at Ring, so only those that Ring gave are used. */
   private async checkDevice(deviceId: string): Promise<string> {
     return (await this.findDevice(deviceId)).deviceId;
@@ -267,7 +221,10 @@ export class RingController {
   }
 
   async getLink(credentials: BackstageCredentials): Promise<RingLinkInfo> {
-    await this.authorize(credentials, ringEventReadPermission);
+    // Also for who links it, but sees no cameras.
+    if (!(await this.isAllowed(credentials, ringAccountManagePermission))) {
+      await this.authorize(credentials, cameraReadPermission);
+    }
     return { status: await this.options.ring.getLinkStatus() };
   }
 
@@ -412,6 +369,7 @@ export class RingController {
 
   private async authorizeExport(credentials: BackstageCredentials) {
     await this.authorize(credentials, ringRecordingExportPermission);
+    await this.authorize(credentials, cameraReadPermission);
     await this.authorize(credentials, storageObjectWritePermission);
   }
 

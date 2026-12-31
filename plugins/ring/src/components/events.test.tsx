@@ -25,25 +25,15 @@ import {
   RingSignal,
   RingSnapshotResult,
 } from '@beverts312/backstage-plugin-ring-common';
-import {
-  act,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ReactNode } from 'react';
 import { SWRConfig } from 'swr';
 import { mediaApiRef } from '@beverts312/backstage-plugin-media';
-import { installFakeWebRtc } from '../__testUtils__/webRtc';
 import { ringApiRef } from '../api';
-import { rootRouteRef } from '../routes';
+import { rootRouteRef, smartHomeRouteRef } from '../routes';
 import { HomePage } from './HomePage';
-import { RingDeviceCard } from './RingDeviceCard';
 import { RingEventsContent } from './RingEventsContent';
-import { RingItemControls } from './RingItemControls';
-import { getItemDeviceId } from '../planItem';
 
 const DOOR: RingDevice = {
   type: 'doorbell',
@@ -72,28 +62,18 @@ const event = (
   ...change,
 });
 const entity: Entity = {
-  apiVersion: 'backstage.io/v1alpha1',
-  kind: 'Resource',
-  metadata: {
-    name: 'ring-doorbell-1',
-    annotations: { 'ring.beverts312.io/device-id': 'door' },
+  apiVersion: 'smart-home.beverts312.io/v1alpha1',
+  kind: 'Device',
+  metadata: { name: 'ring-doorbell-1' },
+  spec: {
+    type: 'doorbell',
+    owner: 'group:default/home',
+    provider: 'ring',
+    deviceId: 'door',
+    vendor: 'Ring',
+    capabilities: ['sensor', 'camera'],
+    measures: ['motion'],
   },
-  spec: { type: 'ring-doorbell' },
-  relations: [{ type: 'partOf', targetRef: 'place:default/hall' }],
-};
-const shed: Entity = {
-  apiVersion: 'backstage.io/v1alpha1',
-  kind: 'Resource',
-  metadata: {
-    name: 'ring-camera-2',
-    annotations: { 'ring.beverts312.io/device-id': 'shed' },
-  },
-  spec: { type: 'ring-camera' },
-};
-const hall: Entity = {
-  apiVersion: 'places.beverts312.io/v1alpha1',
-  kind: 'Place',
-  metadata: { name: 'hall', title: 'Hall' },
 };
 const START = '2026-12-30T10:00:00.000Z';
 const exported = (change: Partial<RingExport> = {}): RingExport => ({
@@ -126,6 +106,7 @@ async function render(
     status?: RingLinkInfo['status'];
     path?: string;
     entities?: Entity[];
+    devices?: RingDevice[];
     denied?: string;
     hasMedia?: boolean;
     exports?: RingExport[];
@@ -138,13 +119,7 @@ async function render(
     getLink: jest.fn(async (): Promise<RingLinkInfo> => ({ status })),
     claimLink: jest.fn(),
     unlink: jest.fn(),
-    startLive: jest.fn(async (_id: string, _request: object) => ({
-      id: 'live-1',
-      answer: 'answer',
-      durationMs: 60_000,
-    })),
-    endLive: jest.fn(async (_id: string) => {}),
-    listDevices: jest.fn(async () => [DOOR, SHED]),
+    listDevices: jest.fn(async () => options.devices ?? [DOOR, SHED]),
     listEvents: jest.fn(
       options.listEvents ??
         (async (_filter?: object): Promise<RingHistoryPage> => ({
@@ -156,7 +131,7 @@ async function render(
         })),
     ),
     getSnapshot: jest.fn(
-      async (_id: string, _options?: object): Promise<RingSnapshotResult> => ({
+      async (_id: string, _at: string): Promise<RingSnapshotResult> => ({
         image: {
           contentType: 'image/jpeg',
           data: 'AAAA',
@@ -216,13 +191,13 @@ async function render(
         [
           catalogApiRef,
           catalogApiMock({
-            entities: options.entities ?? [entity, shed, hall],
+            entities: options.entities ?? [entity],
           }),
         ],
         mockApis.permission({
           authorize: ({ permission }) =>
             permission.name !== options.denied &&
-            (permission.name === 'ring.event.read' || canSeeMedia)
+            (permission.name === 'smart-home.camera.read' || canSeeMedia)
               ? AuthorizeResult.ALLOW
               : AuthorizeResult.DENY,
         }),
@@ -235,6 +210,7 @@ async function render(
     {
       mountedRoutes: {
         '/ring': rootRouteRef,
+        '/smart-home': smartHomeRouteRef,
         '/catalog/:namespace/:kind/:name': entityRouteRef,
       },
       initialRouteEntries: [path],
@@ -458,7 +434,7 @@ describe('import', () => {
           bucket: 'resource:default/recordings',
           path: 'b.mp4',
           capturedAt: '2026-12-30T10:15:00.000Z',
-          relatedTo: ['resource:default/ring-doorbell-1'],
+          relatedTo: ['device:default/ring-doorbell-1'],
           sharing: expect.objectContaining({
             access: { readers: [expect.stringMatching(/^user:/)] },
           }),
@@ -572,7 +548,7 @@ describe('RingEventsContent', () => {
     const image = await screen.findByRole('img', { name: /^Snapshot from/ });
     expect(image).toHaveAttribute('src', 'data:image/jpeg;base64,AAAA');
     expect(api.getSnapshot.mock.calls).toEqual([
-      ['door', { at: '2026-12-30T10:00:01.000Z' }],
+      ['door', '2026-12-30T10:00:01.000Z'],
     ]);
   });
 
@@ -638,97 +614,12 @@ describe('RingEventsContent', () => {
   });
 });
 
-describe('RingItemControls', () => {
-  const item = {
-    ref: 'resource:default/ring-doorbell-1',
-    title: 'Front door',
-    type: 'ring-doorbell',
-    annotations: { 'ring.beverts312.io/device-id': 'door' },
-  };
-
-  it('shows a snapshot, asked for once, and live video on request', async () => {
-    const uninstall = installFakeWebRtc();
-    const { api } = await render(<RingItemControls item={item} />);
-    expect(await screen.findByRole('img', { name: /Snapshot/ })).toBeVisible();
-    expect(api.startLive).not.toHaveBeenCalled();
-    await userEvent.click(await button('Watch live'));
-    expect(
-      await screen.findByRole('dialog', { name: 'Front door, live' }),
-    ).toBeVisible();
-    expect(api.getSnapshot).toHaveBeenCalledTimes(1);
-    await userEvent.click(
-      screen.getAllByRole('button', { name: 'Close' }).at(-1)!,
-    );
-    expect(screen.queryByRole('dialog')).toBeNull();
-    uninstall();
-  });
-
-  it('asks for no snapshot without the permission', async () => {
-    const { api } = await render(<RingItemControls item={item} />, {
-      canSeeMedia: false,
-    });
-    expect(await screen.findByText('Online')).toBeInTheDocument();
-    expect(api.getSnapshot).not.toHaveBeenCalled();
-  });
-
-  it('is only for doorbells and cameras', () => {
-    expect(getItemDeviceId(item)).toBe('door');
-    expect(getItemDeviceId({ ...item, type: 'ring-chime' })).toBeUndefined();
-    expect(
-      getItemDeviceId({ ...item, annotations: undefined }),
-    ).toBeUndefined();
-  });
-});
-
-describe('RingDeviceCard', () => {
-  it('shows the status, the last event, and a snapshot on request', async () => {
-    const { api } = await render(<RingDeviceCard />);
-    expect(await screen.findByText('Online')).toBeInTheDocument();
-    expect(screen.getByText(/^Motion: person, /)).toBeInTheDocument();
-    expect(api.getSnapshot).not.toHaveBeenCalled();
-    await userEvent.click(await button('Show last snapshot'));
-    expect(
-      await screen.findByRole('img', { name: /^Snapshot from/ }),
-    ).toBeInTheDocument();
-    api.getSnapshot.mockResolvedValueOnce({});
-    await userEvent.click(await button('Look for a newer snapshot'));
-    expect(
-      await screen.findByText(/no snapshot of the past day/),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(api.getSnapshot.mock.calls).toEqual([
-      ['door', {}],
-      ['door', {}],
-    ]);
-  });
-
-  it('keeps what it shows if an update fails', async () => {
-    const { api, signal } = await render(<RingDeviceCard />);
-    await screen.findByText('Online');
-    api.listDevices.mockRejectedValue(
-      await failure(429, 'RingRateLimitError', 'Too many requests for Ring'),
-    );
-    await signal({ type: 'status', deviceId: 'door' });
-    expect(
-      await screen.findByText('Too many requests for Ring'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Online')).toBeInTheDocument();
-  });
-
-  it('has no button for readers', async () => {
-    await render(<RingDeviceCard />, { canSeeMedia: false });
-    expect(await screen.findByText('Online')).toBeInTheDocument();
-    expect(screen.queryByRole('button')).toBeNull();
-  });
-});
-
 describe('HomePage', () => {
-  it('shows all devices and their events', async () => {
+  it('shows the events of the devices, and where the rest is', async () => {
     const { api } = await render(<HomePage />, { path: '/ring?device=shed' });
     expect(
-      await screen.findByRole('link', { name: 'Front door' }),
-    ).toHaveAttribute('href', expect.stringContaining('ring-doorbell-1'));
-    expect(screen.getByText('Offline')).toBeInTheDocument();
+      await screen.findByRole('link', { name: 'smart home page' }),
+    ).toHaveAttribute('href', '/smart-home?vendor=Ring');
     expect(screen.getByText('A Ring account is linked')).toBeInTheDocument();
     await waitFor(() =>
       expect(api.listEvents).toHaveBeenCalledWith({ deviceId: 'shed' }),
@@ -736,22 +627,12 @@ describe('HomePage', () => {
     expect(await screen.findByText('Motion: person')).toBeInTheDocument();
   });
 
-  it('says where devices are, and links to where to set it', async () => {
-    await render(<HomePage />);
-    expect(await screen.findByRole('link', { name: 'Hall' })).toHaveAttribute(
-      'href',
-      '/catalog/default/place/hall',
-    );
-    expect(screen.getByRole('link', { name: 'Set location' })).toHaveAttribute(
-      'href',
-      '/catalog/default/resource/ring-camera-2',
-    );
-  });
-
-  it('has no locations without places', async () => {
-    await render(<HomePage />, { entities: [entity, shed] });
-    await screen.findByRole('link', { name: 'Shed' });
-    expect(screen.queryByText('Location')).toBeNull();
+  it('says so if there are no devices', async () => {
+    const { api } = await render(<HomePage />, { devices: [] });
+    expect(
+      await screen.findByText(/There are no doorbells or cameras/),
+    ).toBeInTheDocument();
+    expect(api.listEvents).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -761,95 +642,5 @@ describe('HomePage', () => {
     const { api } = await render(<HomePage />, { status });
     expect(await screen.findByText(text)).toBeInTheDocument();
     expect(api.listDevices).not.toHaveBeenCalled();
-  });
-});
-
-describe('live video', () => {
-  let restore: () => void;
-  beforeEach(() => {
-    restore = installFakeWebRtc();
-  });
-  afterEach(() => restore());
-
-  async function watch(of = entity, options: object = {}) {
-    const context = await render(
-      <EntityProvider entity={of}>
-        <RingDeviceCard />
-      </EntityProvider>,
-      options,
-    );
-    const start = async () =>
-      userEvent.click(
-        await screen.findByRole('button', { name: 'Watch live' }),
-      );
-    return { ...context, start };
-  }
-
-  it('is only started on request, and ends when it is closed', async () => {
-    const { api, start } = await watch();
-    await screen.findByRole('button', { name: 'Watch live' });
-    expect(api.startLive).not.toHaveBeenCalled();
-    await start();
-    expect(
-      screen.getByRole('dialog', { name: /Front door, live/ }),
-    ).toBeVisible();
-    expect(screen.getByText('Connecting to the device…')).toBeInTheDocument();
-    expect(screen.queryByText(/uses the battery/)).toBeNull();
-    const video = await screen.findByLabelText<HTMLVideoElement>('Live video');
-    await waitFor(() => expect(api.startLive).toHaveBeenCalledTimes(1));
-    fireEvent.playing(video);
-    expect(screen.queryByText('Connecting to the device…')).toBeNull();
-    expect(video.muted).toBe(true);
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Turn sound on' }),
-    );
-    expect(video.muted).toBe(false);
-    await userEvent.click(
-      screen.getAllByRole('button', { name: 'Close' }).at(-1)!,
-    );
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(api.endLive.mock.calls).toEqual([['live-1']]);
-  });
-
-  it('stops while the page is hidden', async () => {
-    const { api, start } = await watch();
-    await start();
-    fireEvent.playing(await screen.findByLabelText('Live video'));
-    await waitFor(() => expect(api.startLive).toHaveBeenCalled());
-    const hidden = jest.spyOn(document, 'hidden', 'get').mockReturnValue(true);
-    fireEvent(document, new Event('visibilitychange'));
-    hidden.mockRestore();
-    expect(
-      await screen.findByText(/because the page was hidden/),
-    ).toBeInTheDocument();
-    expect(screen.queryByLabelText('Live video')).toBeNull();
-    expect(api.endLive).toHaveBeenCalledWith('live-1');
-    await userEvent.click(screen.getByRole('button', { name: 'Watch again' }));
-    await waitFor(() => expect(api.startLive).toHaveBeenCalledTimes(2));
-  });
-
-  it('says that a device is offline, and that watching uses its battery', async () => {
-    const { api, start } = await watch(shed);
-    api.startLive.mockRejectedValue(
-      await failure(503, 'ServiceUnavailableError', 'The device is offline'),
-    );
-    await start();
-    expect(
-      await screen.findByText('The device is offline'),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/uses the battery/)).toBeInTheDocument();
-  });
-
-  it('says that the network can be the reason', async () => {
-    restore();
-    const { start } = await watch();
-    await start();
-    expect(await screen.findByText(/A firewall, a VPN/)).toBeInTheDocument();
-  });
-
-  it('is not there for those who may not see it', async () => {
-    await watch(entity, { canSeeMedia: false });
-    await screen.findByText(/person/);
-    expect(screen.queryByRole('button', { name: 'Watch live' })).toBeNull();
   });
 });

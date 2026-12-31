@@ -29,8 +29,8 @@ or list it in the `contents` of its room. There is nothing else to configure.
 ## Who sees it
 
 **Motion shows whether someone is home.** Here, those with `sensors.reading.read` see it, which in this
-repository are the members of `sensors.readers` and `sensors.admins`. They don't need any permission of
-the Ring plugin, so **`ring.readers` doesn't limit this**. They see that there was motion and when, but not
+repository are the members of `sensors.readers` and `sensors.admins`. They don't need the permission
+to see cameras, so **`smartHome.access.camera` doesn't limit this**. They see that there was motion and when, but not
 what moved, and no event, recording or snapshot.
 
 ## What to know about the readings

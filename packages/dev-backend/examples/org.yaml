@@ -76,17 +76,7 @@ kind: Group
 metadata:
   name: ring-admins
   title: Ring admins
-  description: Listed under `ring.admins`, so they may see and export recordings.
-spec:
-  type: team
-  children: []
----
-apiVersion: backstage.io/v1alpha1
-kind: Group
-metadata:
-  name: ring-readers
-  title: Ring readers
-  description: Listed under `ring.readers`, so they may see events.
+  description: Listed under `ring.admins`, so they may export recordings and link the account.
 spec:
   type: team
   children: []
@@ -244,7 +234,6 @@ spec:
     [
       sre,
       contacts-readers,
-      ring-readers,
       sensors-readers,
       smart-home-readers,
       temporal-readers,
