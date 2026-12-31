@@ -146,6 +146,8 @@ For a NAS or a folder, put its full path in `deploy/.env`. In Backstage it is `/
 MEDIA_FOLDER=/Volumes/media
 ```
 
+For a second one, set `MEDIA_FOLDER_DOS`. In Backstage it is `/media-dos`.
+
 - Docker needs access to it. In Docker Desktop, that is under Settings → Resources → File sharing.
 - On Linux, the user with the ID 1000 has to be able to read it.
 - Put at least one file in it. **An empty folder counts as a disk that isn't mounted.**

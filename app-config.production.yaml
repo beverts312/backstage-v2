@@ -39,11 +39,12 @@ backend:
 storage:
   # The file systems in the catalog that can be browsed, and be used for media: those whose
   # `spec.mounts` has this entity and one of these paths. The catalog can't add others. In
-  # deploy/docker-compose.prod.yml, /media is MEDIA_FOLDER.
+  # deploy/docker-compose.prod.yml, /media is MEDIA_FOLDER and /media-dos is MEDIA_FOLDER_DOS.
   mounts:
     entity: component:default/backstage-v2
     paths:
       - path: /media
+      - path: /media-dos
 
 auth:
   environment: production

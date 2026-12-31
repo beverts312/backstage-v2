@@ -32,10 +32,11 @@ services:
     # Config for this machine only, such as a Hue bridge; see .env.example.
     volumes:
       - ./local:/app/local:ro
-      # Media files on this machine, for a store with the root /media. Without
-      # MEDIA_FOLDER it is an empty folder that nothing uses. See docs/media/storage-locations.md.
-      - ${MEDIA_FOLDER}:/media
-      - ${MEDIA_FOLDER_DOS}:/media-dos
+      # Media files on this machine, for stores with the roots /media and /media-dos. Without
+      # MEDIA_FOLDER or MEDIA_FOLDER_DOS, that one is an empty folder that nothing uses. See
+      # docs/media/storage-locations.md.
+      - ${MEDIA_FOLDER:-./local/no-media}:/media
+      - ${MEDIA_FOLDER_DOS:-./local/no-media}:/media-dos
     command: node packages/backend --config app-config.yaml --config app-config.production.yaml ${BACKSTAGE_EXTRA_ARGS:-}
     environment:
       BACKSTAGE_BASE_URL: ${BACKSTAGE_BASE_URL:?set BACKSTAGE_BASE_URL}
