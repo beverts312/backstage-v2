@@ -8,6 +8,17 @@ This repo uses [Conventional Commits](https://www.conventionalcommits.org/):
 Common types: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `build`, `ci`, `perf`, `style`.
 Mark breaking changes with `!` after the type/scope or a `BREAKING CHANGE:` footer.
 
+## Issues
+
+Use the `issues` skill (`.claude/skills/issues`) to create, work on or finish any
+epic, issue or bug. In short:
+
+- Run `yarn issue start <n>` before the first edit for an issue, and
+  `yarn issue status <n> in-review` once its PR is open.
+- PRs say `Closes #<issue>` and `Part of #<epic>`, and never close an epic.
+- After an issue is closed, run `yarn issue sync <epic>` to check its box.
+- Never set `Done` on the board, and ask before closing an epic.
+
 ## Releases
 
 The plugins (glossary, pages, cloud-resources, cloud-resources-import, calendar, contacts, rss, gcs, hue, govee, nest, kasa, maps, media, places, protect, ring, security, smart-home, storage, temporal, ubiquiti, catalog-repo-node and live-reload-react) are published to npm as `@beverts312/*`
