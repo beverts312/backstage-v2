@@ -20,13 +20,6 @@ export interface Config {
      */
     javascript?: {
       /**
-       * A key for the Maps JavaScript API. Everyone who opens the app can read it, so limit it
-       * to that API and to the URL of the app.
-       * @visibility frontend
-       */
-      apiKey: string;
-
-      /**
        * The ID of a map in Google Cloud, which its markers need.
        * @visibility frontend
        */

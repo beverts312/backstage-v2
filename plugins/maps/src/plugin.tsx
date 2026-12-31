@@ -1,9 +1,40 @@
 import {
+  ApiBlueprint,
   configApiRef,
   createFrontendPlugin,
+  discoveryApiRef,
+  fetchApiRef,
+  PageBlueprint,
 } from '@backstage/frontend-plugin-api';
 import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
+import { MAPS_PLUGIN_ID } from '@beverts312/backstage-plugin-maps-common';
+import { RiMapPin2Line } from '@remixicon/react';
+import { MapsClient, mapsApiRef } from './api';
 import { getEmbeddedMap } from './getEmbeddedMap';
+import { rootRouteRef } from './routes';
+
+/** The maps API, backed by the maps backend. */
+export const mapsApi = ApiBlueprint.make({
+  params: defineParams =>
+    defineParams({
+      api: mapsApiRef,
+      deps: { discoveryApi: discoveryApiRef, fetchApi: fetchApiRef },
+      factory: ({ discoveryApi, fetchApi }) =>
+        new MapsClient({ discoveryApi, fetchApi }),
+    }),
+});
+
+/** Every building and contact on one map. Off by default, as it needs the backend. */
+export const mapPage = PageBlueprint.make({
+  disabled: true,
+  params: {
+    path: '/map',
+    title: 'Map',
+    icon: <RiMapPin2Line size={20} />,
+    routeRef: rootRouteRef,
+    loader: () => import('./MapPage').then(m => <m.MapPage />),
+  },
+});
 
 /** A map of a building or contact, if there is a key for it. */
 export const locationCard = EntityCardBlueprint.makeWithOverrides({
@@ -25,7 +56,8 @@ export const locationCard = EntityCardBlueprint.makeWithOverrides({
  * @public
  */
 export const mapsPlugin = createFrontendPlugin({
-  pluginId: 'maps',
+  pluginId: MAPS_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [locationCard],
+  extensions: [mapsApi, mapPage, locationCard],
+  routes: { root: rootRouteRef },
 });

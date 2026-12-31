@@ -41,7 +41,8 @@
     "@backstage/plugin-catalog-node": "^3.0.0",
     "@beverts312/backstage-plugin-maps-common": "workspace:^",
     "express": "^4.14.0",
-    "knex": "^3.1.0"
+    "knex": "^3.1.0",
+    "lodash": "^4.17.21"
   },
   "devDependencies": {
     "@backstage/backend-test-utils": "^1.12.0",
@@ -49,10 +50,12 @@
     "@backstage/config-loader": "^1.11.5",
     "@backstage/repo-tools": "^0.19.3",
     "@types/express": "^4.17.6",
+    "@types/lodash": "^4.14.151",
     "@types/supertest": "^7.0.0",
     "supertest": "^7.0.0"
   },
   "files": [
+    "assets",
     "dist",
     "config.d.ts",
     "migrations"

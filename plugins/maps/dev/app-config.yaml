@@ -5,6 +5,7 @@
 app:
   # Replaces the root list, which configures plugins the dev app leaves out.
   extensions:
+    - page:maps
     - page:catalog:
         config:
           path: /catalog

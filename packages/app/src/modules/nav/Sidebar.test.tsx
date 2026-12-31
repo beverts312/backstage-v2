@@ -13,6 +13,7 @@ import userSettingsPlugin from '@backstage/plugin-user-settings/alpha';
 import calendarPlugin from '@beverts312/backstage-plugin-calendar';
 import contactsPlugin from '@beverts312/backstage-plugin-contacts';
 import glossaryPlugin from '@beverts312/backstage-plugin-glossary';
+import mapsPlugin from '@beverts312/backstage-plugin-maps';
 import mediaPlugin from '@beverts312/backstage-plugin-media';
 import pagesPlugin from '@beverts312/backstage-plugin-pages';
 import rssPlugin from '@beverts312/backstage-plugin-rss';
@@ -21,7 +22,7 @@ import { entitiesPlugin } from '../entities';
 import { navModule } from '.';
 
 const SECTIONS = {
-  Workspace: ['Docs', 'Contacts', 'Smart home'],
+  Workspace: ['Docs', 'Contacts', 'Map', 'Smart home'],
   Entities: [
     'APIs',
     'Locations',
@@ -55,6 +56,7 @@ async function renderSidebar({ signIn = true } = {}) {
       contactsPlugin,
       devToolsPlugin,
       glossaryPlugin,
+      mapsPlugin,
       mediaPlugin,
       pagesPlugin,
       rssPlugin,
@@ -64,7 +66,11 @@ async function renderSidebar({ signIn = true } = {}) {
       configLoader: async () => ({
         config: mockApis.config({
           data: {
-            app: { title: 'Test', baseUrl: 'http://localhost' },
+            app: {
+              title: 'Test',
+              baseUrl: 'http://localhost',
+              extensions: [{ 'page:maps': true }],
+            },
             backend: { baseUrl: 'http://localhost:7007' },
           },
         }),

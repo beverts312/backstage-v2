@@ -4,6 +4,7 @@ import {
 } from '@backstage/backend-plugin-api';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { MAPS_PLUGIN_ID } from '@beverts312/backstage-plugin-maps-common';
+import { createFrameRouter } from './frame';
 import { Geocoder } from './Geocoder';
 import { PositionFinder } from './PositionFinder';
 import { PositionStore } from './PositionStore';
@@ -45,6 +46,21 @@ export const mapsPlugin = createBackendPlugin({
         });
         const contacts =
           config.getOptionalBoolean('maps.contacts.enabled') ?? false;
+        const map = config.getOptionalConfig('maps.javascript');
+        if (map) {
+          httpRouter.use(
+            await createFrameRouter({
+              apiKey: map.getString('apiKey'),
+              mapId: map.getString('mapId'),
+              appOrigin: new URL(config.getString('app.baseUrl')).origin,
+            }),
+          );
+          // A frame can't sign in. It has nothing but the key, which is not a secret.
+          httpRouter.addAuthPolicy({
+            path: '/frame',
+            allow: 'unauthenticated',
+          });
+        }
         httpRouter.use(
           await createRouter({ catalog, contacts, finder, httpAuth }),
         );

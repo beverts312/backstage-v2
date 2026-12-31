@@ -1,6 +1,17 @@
 export interface Config {
   maps?: {
     /**
+     * The page with everything on one map.
+     */
+    javascript?: {
+      /**
+       * A key for the Maps JavaScript API. It is in the frame with the map, which everyone can
+       * open, so limit it to that API and to the URL of the backend.
+       */
+      apiKey: string;
+    };
+
+    /**
      * Finds the coordinates of addresses. Without it, nothing has any.
      */
     geocoding?: {

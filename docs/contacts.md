@@ -91,6 +91,9 @@ maps:
     enabled: true
 ```
 
+With this on, contacts are also on the [**Map** page](../plugins/maps/README.md#the-page), for those
+who may see them. For that, the backend sends Google the locations of all of them.
+
 ## Searching for social profiles
 
 This looks for usernames on about 40 sites. It needs the

@@ -61,7 +61,8 @@ yarn start
   the plans, and the [field reference](plugins/places-common/README.md#fields).
 - **Maps**: a map from Google on the pages of buildings and contacts. It is off without a key, and
   contacts have a setting of their own. See [plugins/maps](plugins/maps/README.md), which has how to make one, and
-  [plugins/maps-backend](plugins/maps-backend/README.md), which finds their coordinates for a map of all of them.
+  [plugins/maps-backend](plugins/maps-backend/README.md), which finds their coordinates for `/map`, a page
+  with all of them on one map.
 - **Storage**: a tab on the pages of S3 and Cloud Storage buckets to browse, download,
   upload and delete their objects, for those in `global.storage.admin`, and a card with
   their size and estimated cost for everyone. See

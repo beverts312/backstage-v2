@@ -3,12 +3,12 @@ import { loadConfigSchema } from '@backstage/config-loader';
 
 const maps = {
   embed: { apiKey: 'embed-key' },
-  javascript: { apiKey: 'javascript-key', mapId: 'map-id' },
+  javascript: { mapId: 'map-id' },
   contacts: { enabled: true },
 };
 
 describe('config schema', () => {
-  it('keeps the geocoding key from the browser', async () => {
+  it('only gives the app what it needs', async () => {
     const schema = await loadConfigSchema({
       dependencies: [],
       packagePaths: ['maps', 'maps-backend', 'maps-common'].map(name =>
@@ -16,7 +16,11 @@ describe('config schema', () => {
       ),
     });
     const config = {
-      maps: { ...maps, geocoding: { apiKey: 'geocoding-key' } },
+      maps: {
+        ...maps,
+        javascript: { apiKey: 'javascript-key', mapId: 'map-id' },
+        geocoding: { apiKey: 'geocoding-key' },
+      },
     };
 
     const [shown] = schema.process([{ context: 'test', data: config }], {

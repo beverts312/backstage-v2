@@ -72,6 +72,8 @@ app:
     - entity-card:places/overview
     - entity-card:contacts/details
     - entity-card:maps/location
+    # Off by default, as it needs maps-backend.
+    - page:maps
     # The media assets that a place or person is in.
     - entity-card:media/related
     - entity-card:catalog-graph/relations:
@@ -370,6 +372,10 @@ devTools:
 # maps:
 #   embed:
 #     apiKey: ${MAPS_EMBED_API_KEY}
+#   # The map on /map, which only has a list without this.
+#   javascript:
+#     apiKey: ${MAPS_JAVASCRIPT_API_KEY}
+#     mapId: ${MAPS_MAP_ID}
 #   # Finds the coordinates of buildings and contacts, in the backend.
 #   geocoding:
 #     apiKey: ${MAPS_GEOCODING_API_KEY}

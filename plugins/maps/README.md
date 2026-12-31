@@ -11,6 +11,8 @@ Shows a map from Google on the pages of [buildings](../places/README.md) and
 
 Without an address or location, there is no card.
 
+It also has a [page](#the-page) with all of them on one map, which is off by default.
+
 ## Installation
 
 ```sh
@@ -31,11 +33,11 @@ maps:
   # Maps on entity pages.
   embed:
     apiKey: ${MAPS_EMBED_API_KEY}
-  # Not used yet: the page with everything on one map.
+  # The page with everything on one map. The backend plugin, maps-backend, uses the key.
   javascript:
     apiKey: ${MAPS_JAVASCRIPT_API_KEY}
     mapId: ${MAPS_MAP_ID}
-  # Finds the coordinates of addresses. Only for the backend plugin, maps-backend.
+  # Finds the coordinates of addresses for that page. Only the backend plugin uses it.
   geocoding:
     apiKey: ${MAPS_GEOCODING_API_KEY}
   # Whether to show contacts too, which sends their locations to Google. Off by default.
@@ -45,14 +47,15 @@ maps:
 
 ### What is sent to Google
 
-Whenever a map loads, the browser sends Google:
+Whenever a map on an entity page loads, the browser sends Google:
 
 - the address or location, but not the name of the building or contact;
 - the URL of your app, but not of the page; and
 - what every request has, such as the IP address of the viewer.
 
-The [backend plugin](../maps-backend/README.md#what-is-sent-to-google) sends addresses too, if you
-add it and give it a key.
+For the page with everything, the
+[backend plugin](../maps-backend/README.md#what-is-sent-to-google) sends the addresses. The browser
+then loads the map around them, but doesn't send names.
 
 These can be home addresses, so `maps.contacts.enabled` is off by default. With it on, everyone who
 may see a contact with a location also sends that location to Google by opening the contact's page.
@@ -65,7 +68,7 @@ needed for maps on entity pages.
 | Key                      | API to enable and limit it to | Also limit it to                                     | Who can read it       |
 | ------------------------ | ----------------------------- | ---------------------------------------------------- | --------------------- |
 | `maps.embed.apiKey`      | Maps Embed API                | The URL of your app                                  | Everyone with the app |
-| `maps.javascript.apiKey` | Maps JavaScript API           | The URL of your app                                  | Everyone with the app |
+| `maps.javascript.apiKey` | Maps JavaScript API           | The URL of your backend                              | Everyone with the app |
 | `maps.geocoding.apiKey`  | Geocoding API                 | The IP address of the backend, if it has a fixed one | Only the backend      |
 
 1. In the [Google Cloud console](https://console.cloud.google.com/google/maps-apis), choose or
@@ -99,6 +102,43 @@ backend:
 
 This is for the whole app, and lets its pages have frames from `www.google.com`. It doesn't let
 Google's scripts run in the app itself. If you already have `frame-src`, add the host to it.
+
+The page with everything has its map in a frame from the backend. If that isn't at the same URL as
+your app, add its URL to `frame-src` too. Nothing else has to be allowed, as Google's script only
+runs [in the frame](#why-the-map-is-in-a-frame).
+
+## The page
+
+`/map` has every building and contact that the user may see, on a map and in a list. It needs:
+
+1. the [backend plugin](../maps-backend/README.md), with `maps.geocoding.apiKey`;
+2. `maps.javascript.apiKey` and `maps.javascript.mapId`, or it only has the list; and
+3. to be turned on:
+
+   ```yaml
+   # app-config.yaml
+   app:
+     extensions:
+       - page:maps
+   ```
+
+Contacts are only there with `maps.contacts.enabled`. What was only found as a city, region or
+country has a round, dashed marker instead of a pin, which is larger for wider areas. Those in the
+same area share one marker with a count. The list says how exactly each was found, so you can
+notice a wrong match.
+
+Google can find something else here than on an entity page, as that is another service. `Georgia` is
+the state there and the country here, so [write enough](#writing-a-location).
+
+### Why the map is in a frame
+
+An interactive map needs Google's script. In the app, that could do everything that the user can.
+So it runs in a sandboxed frame with a content security policy of its own, which has no access to
+the app, the user's session or the names of what is on the map. It gets the coordinates, the
+addresses in the labels and how many are at each. The policy of your app stays as it is.
+
+In the browser's console, Google's script may complain that it was blocked from accessing a frame.
+That is the sandbox at work, and the map works without it.
 
 ## The card
 

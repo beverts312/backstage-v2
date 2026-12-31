@@ -1,8 +1,8 @@
 # @beverts312/backstage-plugin-maps-backend
 
 Finds where the buildings and contacts in the Backstage catalog are, with Google's Geocoding API,
-and keeps that for up to 28 days. It is for a page with all of them on one map, which the
-[maps plugin](../maps/README.md) will get. Its maps on entity pages don't need this.
+and keeps that for up to 28 days. It is for the page with all of them on one map, which the
+[maps plugin](../maps/README.md#the-page) has. Its maps on entity pages don't need this.
 
 ## Installation
 
@@ -24,13 +24,17 @@ maps:
   geocoding:
     # Without it, nothing is sent to Google, and nothing has a position.
     apiKey: ${MAPS_GEOCODING_API_KEY}
+  # For the map itself. Without it, the page only has a list.
+  javascript:
+    apiKey: ${MAPS_JAVASCRIPT_API_KEY}
+    mapId: ${MAPS_MAP_ID}
   contacts:
     # Whether to include contacts. Off by default.
     enabled: false
 ```
 
-Make a key as in the [maps README](../maps/README.md#keys). It must not be the key for the Embed
-or JavaScript API, which everyone who opens the app can read.
+Make the keys as in the [maps README](../maps/README.md#keys). The one for geocoding must not be the
+same as the others, which everyone who opens the app can read.
 
 ## What is sent to Google
 
@@ -81,6 +85,11 @@ asked. `maps-common` has a client.
 | `country` | A country, or something that isn't known here        |
 
 What is between two of them has the wider one, so nothing seems more exact than it is.
+
+`GET /api/maps/frame` is the page that the app has in a frame, with Google's map. It works without
+signing in, as a frame can't, and has nothing but the key for the JavaScript API. Only the app at
+`app.baseUrl` may have it in a frame. See
+[why the map is in a frame](../maps/README.md#why-the-map-is-in-a-frame).
 
 ## The cache
 
