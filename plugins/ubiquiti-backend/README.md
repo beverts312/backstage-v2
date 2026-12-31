@@ -93,8 +93,9 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/jso
 - `place` is optional. It is the ref of a building, room or outdoor place from the
   [places plugin](../places/README.md), such as `place:default/home-office`, and
   becomes the entity's `places.beverts312.io/located-in` annotation.
-- `isKasaDevice` is optional. With `true`, the entity gets the annotation
-  `kasa.beverts312.io/device: 'true'`, so the [kasa plugin](../kasa/README.md) has it.
+- `kasaType` is optional: `plug`, `power-strip`, `switch` or `dimmer`. The entity is then a `Device` of that type
+  for the [smart home plugin](../kasa-node/README.md#connecting-your-devices) instead of a `Resource`, and `type` isn't
+  used. The folder has to allow the kind `Device`.
 - Sending the same import again gives the pull request that is already open.
 - GitHub shows the token's account as the author, so the pull request or commit
   says who asked for it. Only users can import, not other services.

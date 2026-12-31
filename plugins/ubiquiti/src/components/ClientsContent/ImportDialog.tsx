@@ -4,13 +4,14 @@ import {
   Button,
   Combobox,
   Flex,
-  Switch,
+  Select,
   Text,
   TextField,
 } from '@backstage/ui';
 import { usePermission } from '@backstage/plugin-permission-react';
 import {
   ubiquitiClientImportDirectPermission,
+  UbiquitiClientImport,
   UbiquitiImportFile,
   UbiquitiImportProblem,
   UbiquitiImportResult,
@@ -33,6 +34,18 @@ import { useSystems } from './useSystems';
 
 const DEFAULT_TYPE = 'network-device';
 
+type KasaType = NonNullable<UbiquitiClientImport['kasaType']>;
+
+const NOT_KASA = 'no';
+
+const KASA_TYPES: { value: KasaType | typeof NOT_KASA; label: string }[] = [
+  { value: NOT_KASA, label: 'No' },
+  { value: 'plug', label: 'Plug' },
+  { value: 'power-strip', label: 'Power strip' },
+  { value: 'switch', label: 'Switch' },
+  { value: 'dimmer', label: 'Dimmer' },
+];
+
 interface Entry {
   client: ImportableClient;
   name: string;
@@ -41,8 +54,8 @@ interface Entry {
   system?: string;
   /** The ref of the building or room that it is in. */
   place?: string;
-  /** Whether the kasa plugin should have it. */
-  isKasaDevice?: boolean;
+  /** What it is, if it is a Kasa device for the smart home plugin. */
+  kasaType?: KasaType;
 }
 
 function toEntries(clients: ImportableClient[]): Entry[] {
@@ -70,7 +83,7 @@ function EntryFields(props: {
   onRemove: () => void;
 }) {
   const { entry, problems, systems, places, onChange, onRemove } = props;
-  const { client, name, title, system, place, isKasaDevice = false } = entry;
+  const { client, name, title, system, place, kasaType } = entry;
   const id = useId();
   const problemWith = (field: UbiquitiImportProblem['field']) =>
     problems.find(problem => problem.field === field)?.message;
@@ -157,16 +170,21 @@ function EntryFields(props: {
             />
           )}
         </div>
-        <Switch
+        <Select
           label="Kasa device"
-          isSelected={isKasaDevice}
-          onChange={value => onChange({ isKasaDevice: value })}
+          options={KASA_TYPES}
+          value={kasaType ?? NOT_KASA}
+          onChange={key =>
+            onChange({
+              kasaType: key === NOT_KASA ? undefined : (key as KasaType),
+            })
+          }
         />
-        {isKasaDevice && (
+        {kasaType && (
           <Text variant="body-small" color="secondary">
-            For TP-Link Kasa plugs, strips, switches and dimmers. Kasa admins
-            can then switch it from Backstage, unless its file also says that it
-            is protected.
+            It is added as a smart home device of this type. Those who may
+            control these can then switch it from Backstage, unless its file
+            also says that it is protected.
           </Text>
         )}
       </Flex>
@@ -231,7 +249,7 @@ export function ImportDialog(props: {
   };
 
   const imports = () =>
-    entries.map(({ client, name, title, system, place, isKasaDevice }) => ({
+    entries.map(({ client, name, title, system, place, kasaType }) => ({
       macAddress: client.macAddress,
       name: name.trim(),
       ...(title.trim() && { title: title.trim() }),
@@ -239,7 +257,7 @@ export function ImportDialog(props: {
       owner,
       ...(system && { system }),
       ...(place && { place }),
-      ...(isKasaDevice && { isKasaDevice }),
+      ...(kasaType && { kasaType }),
     }));
 
   const preview = () =>

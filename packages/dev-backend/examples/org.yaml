@@ -64,16 +64,6 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
-  name: kasa-admins
-  title: Kasa admins
-  description: Listed under `kasa.admins`, so they may control Kasa devices.
-spec:
-  type: team
-  children: []
----
-apiVersion: backstage.io/v1alpha1
-kind: Group
-metadata:
   name: places-admins
   title: Places admins
   description: Listed under `places.admins`, so they may change where things are.
@@ -232,7 +222,6 @@ spec:
       calendar-admins,
       contacts-admins,
       pages-admins,
-      kasa-admins,
       media-admins,
       places-admins,
       ring-admins,

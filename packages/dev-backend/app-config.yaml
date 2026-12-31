@@ -5,7 +5,6 @@ backend:
     # The root config's, without auth, which this backend doesn't have.
     pluginSources:
       - catalog
-      - kasa
       - media
       - scaffolder
       - smart-home
@@ -49,7 +48,7 @@ catalog:
     - type: url
       target: https://github.example/example/catalog/blob/main/ubiquiti/**/*.{yaml,yml}
       rules:
-        - allow: [Resource]
+        - allow: [Resource, Device]
     # examples/contacts.yaml, and those that the contacts plugin adds.
     - type: url
       target: https://github.example/example/catalog/blob/main/contacts/*.{yaml,yml}
@@ -75,7 +74,7 @@ catalog:
     - type: file
       target: ./examples/kasa.yaml
       rules:
-        - allow: [Resource]
+        - allow: [Device]
     - type: file
       target: ./examples/smart-home.yaml
       rules:
@@ -94,7 +93,7 @@ catalog:
       rules:
         - allow: [Template]
     - type: file
-      target: ./examples/kasa-template.yaml
+      target: ./examples/switches-template.yaml
       rules:
         - allow: [Template]
     - type: file
@@ -230,8 +229,6 @@ hue:
 # Its devices are in examples/kasa.yaml, and fakes of them are run by
 # packages/dev-backend itself (src/seed/kasaFixtures.ts).
 kasa:
-  admins:
-    - group:default/kasa-admins
   pollInterval: { seconds: 2 }
 
 storage:

@@ -13,8 +13,6 @@ import userSettingsPlugin from '@backstage/plugin-user-settings/alpha';
 import calendarPlugin from '@beverts312/backstage-plugin-calendar';
 import contactsPlugin from '@beverts312/backstage-plugin-contacts';
 import glossaryPlugin from '@beverts312/backstage-plugin-glossary';
-import kasaPlugin from '@beverts312/backstage-plugin-kasa';
-import lightsPlugin from '@beverts312/backstage-plugin-lights';
 import mediaPlugin from '@beverts312/backstage-plugin-media';
 import pagesPlugin from '@beverts312/backstage-plugin-pages';
 import rssPlugin from '@beverts312/backstage-plugin-rss';
@@ -23,7 +21,7 @@ import { entitiesPlugin } from '../entities';
 import { navModule } from '.';
 
 const SECTIONS = {
-  Workspace: ['Docs', 'Contacts', 'Devices', 'Smart home'],
+  Workspace: ['Docs', 'Contacts', 'Smart home'],
   Entities: [
     'APIs',
     'Locations',
@@ -34,7 +32,7 @@ const SECTIONS = {
     'Repos',
   ],
   Media: ['Assets', 'Storage', 'Workflows'],
-  'Plugin Dev': ['Calendar', 'Glossary', 'Kasa', 'News', 'Pages'],
+  'Plugin Dev': ['Calendar', 'Glossary', 'News', 'Pages'],
 };
 
 const findToggle = (name: string) =>
@@ -57,8 +55,6 @@ async function renderSidebar({ signIn = true } = {}) {
       contactsPlugin,
       devToolsPlugin,
       glossaryPlugin,
-      kasaPlugin,
-      lightsPlugin,
       mediaPlugin,
       pagesPlugin,
       rssPlugin,

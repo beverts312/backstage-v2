@@ -70,27 +70,21 @@ yarn start
   from the pages of buckets. See
   [docs/media](docs/media/index.md) to set it up, [plugins/media](plugins/media/README.md),
   and the [field reference](plugins/media-common/README.md#fields).
-- **Devices** (`/devices`): the Kasa devices on one
-  page, to group by room, type or brand, and to filter. See [plugins/lights](plugins/lights/README.md).
 - **Smart home** (`/smart-home`): the devices of every vendor that uses the `Device` kind, by room, type,
   vendor or state. So far these are
-  Philips Hue, Nest and Govee, and the others follow in [#561](https://github.com/beverts312/backstage-v2/issues/561). See
+  Philips Hue, Nest, Govee and TP-Link Kasa, and Ring follows in [#561](https://github.com/beverts312/backstage-v2/issues/561). See
   [plugins/smart-home](plugins/smart-home/README.md),
   [plugins/hue-node](plugins/hue-node/README.md) to connect a Hue bridge,
   [plugins/nest-node](plugins/nest-node/README.md#connecting-an-account) for a guide from registering with
-  Google to your thermostats, and
+  Google to your thermostats,
+  [plugins/kasa-node](plugins/kasa-node/README.md#connecting-your-devices) for one from connecting UniFi to
+  switching your Kasa devices, and
   [plugins/govee-node](plugins/govee-node/README.md) to connect a Govee account.
 - **Ring** (`/ring`): the events, snapshots and live video of your Ring doorbells and
   cameras, through Ring's official API. Export recordings to a bucket or a NAS, and import
   them as media assets. Members of `ring.readers` in `app-config.yaml` see events, and only
   those of `ring.admins` see images. See [plugins/ring](plugins/ring/README.md), which has a
   guide from making an app at Ring to the first export.
-- **Kasa** (`/kasa`): see and switch TP-Link Kasa plugs, power strips, wall switches
-  and dimmers over the local network. The devices are those in the catalog with an
-  annotation, and UniFi says where they are. Software templates and AI agents can
-  switch them too. Add users or groups to `kasa.admins` in `app-config.yaml` to let them
-  switch the devices. See [plugins/kasa](plugins/kasa/README.md), which has a guide from
-  connecting UniFi to a template that switches your devices.
 - **Security** (`/security`): security policies, findings and CVEs for the
   applications and infrastructure in the catalog, in an overview and on a tab of
   their entity pages. Each CVE has a page with where you are affected. Frameworks show how
@@ -178,7 +172,7 @@ The plugins are published to npm and versioned separately from the app:
 | Philips Hue            | `@beverts312/backstage-plugin-smart-home-backend-module-hue`, `@beverts312/backstage-plugin-catalog-backend-module-hue`, `@beverts312/backstage-plugin-hue-node`                                                                                                                                              |
 | Govee                  | `@beverts312/backstage-plugin-smart-home-backend-module-govee`, `@beverts312/backstage-plugin-catalog-backend-module-govee`, `@beverts312/backstage-plugin-govee-node`                                                                                                                                        |
 | Nest                   | `@beverts312/backstage-plugin-smart-home-backend-module-nest`, `@beverts312/backstage-plugin-nest-node`, `@beverts312/backstage-plugin-catalog-backend-module-nest`, `@beverts312/backstage-plugin-sensors-backend-module-nest`                                                                               |
-| Kasa                   | `@beverts312/backstage-plugin-kasa`, `@beverts312/backstage-plugin-kasa-backend`, `@beverts312/backstage-plugin-kasa-common`, `@beverts312/backstage-plugin-kasa-node`                                                                                                                                        |
+| Kasa                   | `@beverts312/backstage-plugin-smart-home-backend-module-kasa`, `@beverts312/backstage-plugin-kasa-node`                                                                                                                                                                                                       |
 | Ring                   | `@beverts312/backstage-plugin-ring`, `@beverts312/backstage-plugin-ring-backend`, `@beverts312/backstage-plugin-ring-common`, `@beverts312/backstage-plugin-ring-node`, `@beverts312/backstage-plugin-catalog-backend-module-ring`, `@beverts312/backstage-plugin-sensors-backend-module-ring`                |
 | Lights                 | `@beverts312/backstage-plugin-lights`, `@beverts312/backstage-plugin-lights-common`, `@beverts312/backstage-plugin-lights-react`                                                                                                                                                                              |
 | Live reload            | `@beverts312/backstage-plugin-live-reload-react`                                                                                                                                                                                                                                                              |
@@ -206,7 +200,7 @@ of those that depend on them. Run the same tests locally with
 `yarn test --since origin/main`. On `main`, and when a pull request changes the
 root `package.json`, the Yarn setup or `ci.yml`, CI runs all unit tests.
 
-CI runs the e2e tests of the cloud-resources, kasa, media, places, security, sensors, smart-home, temporal and ubiquiti plugins only on pull requests, and only when
+CI runs the e2e tests of the cloud-resources, media, places, security, sensors, smart-home, temporal and ubiquiti plugins only on pull requests, and only when
 files of that plugin, the workspace packages it needs or its fixtures change.
 These are the `paths` in `.github/workflows/e2e-<plugin>.yml`: add to them when
 a plugin gets another workspace dependency. Changes to shared files, such as

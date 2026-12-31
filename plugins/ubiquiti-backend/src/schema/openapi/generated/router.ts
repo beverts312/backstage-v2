@@ -532,10 +532,11 @@ export const spec = {
             description:
               'The ref of the building or room that the client is in, from the places plugin.',
           },
-          isKasaDevice: {
-            type: 'boolean',
+          kasaType: {
+            type: 'string',
+            enum: ['plug', 'power-strip', 'switch', 'dimmer'],
             description:
-              'Whether it is a TP-Link Kasa device, for the kasa plugin.',
+              "What it is, if it is a TP-Link Kasa device. It is then added as a `Device` of this type for the smart home plugin, and `type` isn't used.",
           },
         },
       },

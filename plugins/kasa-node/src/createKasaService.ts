@@ -1,9 +1,8 @@
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { Config } from '@backstage/config';
-import { KasaEvent } from '@beverts312/backstage-plugin-kasa-common';
 import { readPollIntervalMs } from './config';
 import { KasaNetwork } from './KasaNetwork';
-import { KasaService } from './types';
+import { KasaEvent, KasaService } from './types';
 
 /**
  * Connects to Kasa devices, once `setDevices` says which there are. Call `stop`
@@ -34,7 +33,7 @@ export function createKasaService(options: {
   return {
     setDevices: devices => network.setDevices(devices),
     listDevices: () => network.listDevices(),
-    setState: (entityRef, change) => network.setState(entityRef, change),
+    setState: (deviceId, change) => network.setState(deviceId, change),
     subscribe(listener) {
       // Wrapped, so subscribing the same function twice gives two of them.
       const entry = (event: KasaEvent) => listener(event);

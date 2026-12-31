@@ -6,5 +6,3 @@ app:
     - page:catalog:
         config:
           path: /catalog
-    # The same devices are on /devices.
-    - page:kasa: false

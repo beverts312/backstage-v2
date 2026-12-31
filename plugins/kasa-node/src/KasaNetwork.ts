@@ -1,16 +1,16 @@
 import { isDeepStrictEqual } from 'util';
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
-import {
-  KasaDevice,
-  KasaEvent,
-  KasaStateChange,
-  normalizeKasaStateChange,
-} from '@beverts312/backstage-plugin-kasa-common';
 import { parseAddress } from './address';
 import { DEFAULT_LIMITS, KasaHost, KasaLimits } from './KasaHost';
+import { normalizeKasaStateChange } from './stateChange';
 import { DeviceInfo } from './sysinfo';
-import { KasaDeviceSource } from './types';
+import {
+  KasaDevice,
+  KasaDeviceSource,
+  KasaEvent,
+  KasaStateChange,
+} from './types';
 
 interface Entry {
   source: KasaDeviceSource;
@@ -48,7 +48,7 @@ function hasUnknownOutlet(outlets: number[], info?: DeviceInfo) {
   return outlets.some(n => !info?.outlets[n - 1]);
 }
 
-/** All devices, by their entity. */
+/** All devices, by their MAC address. */
 export class KasaNetwork {
   private readonly entries = new Map<string, Entry>();
   /** Changes that aren't being sent yet, by device and outlet. */
@@ -72,16 +72,16 @@ export class KasaNetwork {
 
   setDevices(sources: KasaDeviceSource[]) {
     const { limits, logger, pollIntervalMs } = this.options;
-    const wanted = new Map(sources.map(source => [source.entityRef, source]));
-    for (const [entityRef, { source, host }] of this.entries) {
-      if (wanted.get(entityRef)?.macAddress !== source.macAddress) {
+    const wanted = new Map(sources.map(source => [source.deviceId, source]));
+    for (const [deviceId, { host }] of this.entries) {
+      if (!wanted.has(deviceId)) {
         host.stop();
-        this.entries.delete(entityRef);
+        this.entries.delete(deviceId);
       }
     }
-    for (const [entityRef, source] of wanted) {
+    for (const [deviceId, source] of wanted) {
       const address = source.host ? parseAddress(source.host) : undefined;
-      const entry = this.entries.get(entityRef);
+      const entry = this.entries.get(deviceId);
       if (entry) {
         entry.source = source;
         entry.host.name = source.name;
@@ -91,14 +91,14 @@ export class KasaNetwork {
       } else {
         const host = new KasaHost({
           address,
-          macAddress: source.macAddress,
+          macAddress: source.deviceId,
           name: source.name,
           logger,
           limits: { ...DEFAULT_LIMITS, ...limits },
           pollIntervalMs,
           onUpdate: () => this.publish(),
         });
-        this.entries.set(entityRef, { source, host });
+        this.entries.set(deviceId, { source, host });
         host.start();
       }
     }
@@ -110,18 +110,18 @@ export class KasaNetwork {
   }
 
   async setState(
-    entityRef: string,
+    deviceId: string,
     input: KasaStateChange,
   ): Promise<KasaDevice> {
     const change = normalizeKasaStateChange(input);
-    const entry = this.entries.get(entityRef);
+    const entry = this.entries.get(deviceId);
     if (!entry) {
-      throw new NotFoundError(`There is no Kasa device '${entityRef}'`);
+      throw new NotFoundError(`There is no Kasa device '${deviceId}'`);
     }
     // Before it waits for its turn, so that a refusal is quick.
     this.check(entry, change);
 
-    const key = JSON.stringify([entityRef, change.outlet]);
+    const key = JSON.stringify([deviceId, change.outlet]);
     const waiting = this.waiting.get(key);
     if (waiting) {
       // The later one wins, and a normalized one always says whether it is on.
@@ -189,13 +189,13 @@ export class KasaNetwork {
   private toDevice({ source, host }: Entry): KasaDevice {
     const { info, seenAt } = host;
     return {
-      entityRef: source.entityRef,
+      deviceId: source.deviceId,
       name: source.name,
+      type: info?.type ?? source.type,
       protected: isProtected(source, info),
       reachable: host.isReachable,
       ...(seenAt && { lastSeenAt: seenAt.toISOString() }),
       ...(info && {
-        type: info.type,
         model: info.model,
         ...(info.firmware && { firmware: info.firmware }),
         ...(info.hardware && { hardware: info.hardware }),
@@ -220,28 +220,28 @@ export class KasaNetwork {
     const now = new Map(
       this.listDevices().map(device => {
         const { lastSeenAt: _, signalDbm: __, ...rest } = device;
-        return [device.entityRef, rest as object];
+        return [device.deviceId, rest as object];
       }),
     );
     const previous = this.known;
     this.known = now;
-    const entityRefs = [...new Set([...previous.keys(), ...now.keys()])].filter(
+    const deviceIds = [...new Set([...previous.keys(), ...now.keys()])].filter(
       ref => !isDeepStrictEqual(previous.get(ref), now.get(ref)),
     );
-    if (entityRefs.length) {
+    if (deviceIds.length) {
       this.warnOfUnknownOutlets();
-      this.options.emit({ entityRefs });
+      this.options.emit({ deviceIds });
     }
   }
 
   private warnOfUnknownOutlets() {
     for (const { source, host } of this.entries.values()) {
-      const { entityRef, protected: outlets } = source;
-      if (host.info && Array.isArray(outlets) && !this.warned.has(entityRef)) {
+      const { deviceId, name, protected: outlets } = source;
+      if (host.info && Array.isArray(outlets) && !this.warned.has(deviceId)) {
         if (hasUnknownOutlet(outlets, host.info)) {
-          this.warned.add(entityRef);
+          this.warned.add(deviceId);
           this.options.logger.warn(
-            `All of ${entityRef} is protected, as it doesn't have each of the outlets to protect: ${outlets.join(
+            `All of Kasa ${name} is protected, as it doesn't have each of the outlets to protect: ${outlets.join(
               ', ',
             )}`,
           );

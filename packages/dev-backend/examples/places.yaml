@@ -56,7 +56,7 @@ spec:
     - ref: living-room-sensor
     - ref: living-room-climate-sensor
     # The Kasa devices are in examples/kasa.yaml.
-    - ref: example-kasa-dimmer
+    - ref: device:example-kasa-dimmer
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -112,7 +112,7 @@ spec:
     # Also says that it is here itself. It is only here once.
     - ref: nas
     # Has three outlets.
-    - ref: example-kasa-strip
+    - ref: device:example-kasa-strip
     # Its readings are three days old.
     - ref: office-sensor
 ---
@@ -171,7 +171,7 @@ spec:
   contents:
     - ref: device:hue-light-000000000005
     # Is offline.
-    - ref: example-kasa-offline
+    - ref: device:example-kasa-offline
 ---
 # Outside, so without walls.
 apiVersion: places.beverts312.io/v1alpha1
@@ -205,7 +205,7 @@ spec:
   floor: ground
   contents:
     - ref: front-yard-sensor
-    - ref: example-kasa-switch
+    - ref: device:example-kasa-switch
 ---
 # Nobody has measured any of it, so its rooms show as tiles.
 apiVersion: places.beverts312.io/v1alpha1

@@ -11,11 +11,8 @@ export const UNKNOWN = 'Unknown';
  * here, as they can be of any vendor.
  */
 const VENDORS: { prefix: string; name: string; annotations: string[] }[] = [
-  {
-    prefix: 'kasa-',
-    name: 'Kasa',
-    annotations: ['kasa.beverts312.io/device'],
-  },
+  // Only of entities whose type someone wrote so: the devices themselves are a `Device`.
+  { prefix: 'kasa-', name: 'Kasa', annotations: [] },
   {
     prefix: 'ring-',
     name: 'Ring',
@@ -28,7 +25,7 @@ const VENDORS: { prefix: string; name: string; annotations: string[] }[] = [
   },
 ];
 
-/** `kasa-dimmer` as `Kasa dimmer`. */
+/** `access-point` as `Access point`. */
 export function toTitle(type: string): string {
   const words = type.replace(/[-_]+/g, ' ').trim();
   return words.charAt(0).toLocaleUpperCase() + words.slice(1);

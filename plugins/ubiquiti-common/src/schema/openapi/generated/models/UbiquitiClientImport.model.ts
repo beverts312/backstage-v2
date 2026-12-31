@@ -35,7 +35,16 @@ export interface UbiquitiClientImport {
    */
   place?: string;
   /**
-   * Whether it is a TP-Link Kasa device, for the kasa plugin.
+   * What it is, if it is a TP-Link Kasa device. It is then added as a `Device` of this type for the smart home plugin, and `type` isn\'t used.
    */
-  isKasaDevice?: boolean;
+  kasaType?: UbiquitiClientImportKasaTypeEnum;
 }
+
+/**
+ * @public
+ */
+export type UbiquitiClientImportKasaTypeEnum =
+  | 'plug'
+  | 'power-strip'
+  | 'switch'
+  | 'dimmer';

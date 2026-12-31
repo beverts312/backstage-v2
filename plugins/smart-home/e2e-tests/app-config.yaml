@@ -26,6 +26,13 @@ hue:
       bridgeId: ecb5fafffe000001
       applicationKey: fake-application-key
 
+# The fake UniFi console, which says where the fake Kasa devices are.
+ubiquiti:
+  consoles:
+    - name: home
+      host: http://localhost:7024/fixtures/unifi
+      apiKey: fake-api-key
+
 # The fake GitHub, which has the example cabin.
 integrations:
   github:

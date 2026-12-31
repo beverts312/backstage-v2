@@ -60,7 +60,7 @@ export const EXAMPLE_LAYOUTS: Record<string, PlaceLayout> = {
       item('device:nest-thermostat-e28aca15ff7e', [17.5, 5, 5]),
       item('living-room-sensor', [2, 12]),
       item('living-room-climate-sensor', [15.5, 2, 5]),
-      item('example-kasa-dimmer', [11, 13.5, 4]),
+      item('device:example-kasa-dimmer', [11, 13.5, 4]),
     ],
   },
   // Not a rectangle.
@@ -95,7 +95,7 @@ export const EXAMPLE_LAYOUTS: Record<string, PlaceLayout> = {
       item('device:hue-light-000000000003', [5.5, 5, 9]),
       item('device:hue-accessory-000000000006', [10.5, 2, 4]),
       item('nas', [9.5, 9]),
-      item('example-kasa-strip', [5, 1]),
+      item('device:example-kasa-strip', [5, 1]),
       item('office-sensor', [1.5, 9]),
     ],
   },

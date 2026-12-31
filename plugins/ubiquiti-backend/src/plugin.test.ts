@@ -446,9 +446,9 @@ describe('ubiquitiPlugin', () => {
           description: 'By the door',
           system: 'network',
           place: 'hall',
-          isKasaDevice: true,
+          kasaType: 'dimmer',
         },
-        { ...player, isKasaDevice: false },
+        player,
       ];
       const preview = await send(app, PREVIEW, ...clients);
       expect(preview.body.problems).toEqual([]);
@@ -475,8 +475,8 @@ describe('ubiquitiPlugin', () => {
       const content = github.filesOn(pull.head)[DOORBELL_FILE];
       expect(content).toContain(`client-mac: '${DOORBELL_MAC}'`);
       expect(parse(content)).toEqual({
-        apiVersion: 'backstage.io/v1alpha1',
-        kind: 'Resource',
+        apiVersion: 'smart-home.beverts312.io/v1alpha1',
+        kind: 'Device',
         metadata: {
           name: 'front-door',
           title: 'Front door: "bell"',
@@ -486,16 +486,19 @@ describe('ubiquitiPlugin', () => {
               'resource:default/ubiquiti-site-home-default',
             'ubiquiti.beverts312.io/client-mac': DOORBELL_MAC,
             'places.beverts312.io/located-in': 'place:default/hall',
-            // A string, as the catalog refuses other annotations.
-            'kasa.beverts312.io/device': 'true',
           },
         },
         spec: {
-          type: 'network-device',
+          type: 'dimmer',
           owner: 'group:default/home',
           system: 'system:default/network',
+          provider: 'kasa',
+          deviceId: DOORBELL_MAC,
+          vendor: 'Kasa',
+          capabilities: ['light'],
         },
       });
+      expect(content).toContain(`deviceId: '${DOORBELL_MAC}'`);
       expect(
         github.filesOn(pull.head)['ubiquiti/home-default/tv.yaml'],
       ).not.toMatch(/located-in|kasa/);

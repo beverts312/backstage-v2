@@ -161,6 +161,12 @@ const createSpecSchema = (namespace: string) =>
     );
 
 /**
+ * What protected a Kasa device before it was a `Device`. It must not be taken for one
+ * that isn't protected.
+ */
+const OLD_PROTECTED_ANNOTATION = 'kasa.beverts312.io/protected';
+
+/**
  * The result of {@link getDeviceSpec}. Each error names the field it is about.
  *
  * @public
@@ -181,6 +187,14 @@ export type DeviceSpecResult =
 export function getDeviceSpec(entity: Entity): DeviceSpecResult | undefined {
   if (!isDevice(entity)) {
     return undefined;
+  }
+  if (entity.metadata.annotations?.[OLD_PROTECTED_ANNOTATION] !== undefined) {
+    return {
+      success: false,
+      errors: [
+        `metadata.annotations.${OLD_PROTECTED_ANNOTATION}: Not used any more. Set spec.protected instead, to true or a list of outlet numbers`,
+      ],
+    };
   }
   const result = createSpecSchema(
     entity.metadata.namespace ?? DEFAULT_NAMESPACE,

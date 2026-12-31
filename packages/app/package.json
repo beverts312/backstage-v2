@@ -56,8 +56,6 @@
     "@beverts312/backstage-plugin-contacts": "workspace:^",
     "@beverts312/backstage-plugin-contacts-common": "workspace:^",
     "@beverts312/backstage-plugin-glossary": "workspace:^",
-    "@beverts312/backstage-plugin-kasa": "workspace:^",
-    "@beverts312/backstage-plugin-lights": "workspace:^",
     "@beverts312/backstage-plugin-media": "workspace:^",
     "@beverts312/backstage-plugin-pages": "workspace:^",
     "@beverts312/backstage-plugin-places": "workspace:^",

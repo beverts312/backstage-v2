@@ -1,5 +1,4 @@
 import { startTestBackend } from '@backstage/backend-test-utils';
-import { parseEntityRef } from '@backstage/catalog-model';
 import { FAKE_KASA } from '@beverts312/backstage-plugin-kasa-node/testUtils';
 import { FAKE_UNIFI } from '@beverts312/backstage-plugin-ubiquiti-node/testUtils';
 import { readFileSync } from 'fs';
@@ -24,15 +23,15 @@ it('has the devices of examples/kasa.yaml on the fake UniFi console', async () =
     .set('x-api-key', FAKE_UNIFI.apiKey)
     .expect(200);
   expect(
-    entities.map(({ metadata: { name, title, annotations } }) => [
-      name,
+    entities.map(({ metadata: { title, annotations }, spec }) => [
       title,
+      spec.deviceId,
       annotations['ubiquiti.beverts312.io/client-mac'],
     ]),
   ).toEqual(
     body.data.map((client: any) => [
-      parseEntityRef(client.id).name,
       client.name,
+      client.macAddress,
       client.macAddress,
     ]),
   );

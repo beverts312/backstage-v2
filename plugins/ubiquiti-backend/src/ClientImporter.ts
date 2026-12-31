@@ -9,8 +9,11 @@ import {
 } from '@backstage/catalog-model';
 import { InputError } from '@backstage/errors';
 import { CatalogService } from '@backstage/plugin-catalog-node';
-import { KASA_DEVICE_ANNOTATION } from '@beverts312/backstage-plugin-kasa-common';
 import { LOCATED_IN_ANNOTATION } from '@beverts312/backstage-plugin-places-common';
+import {
+  DEVICE_API_VERSION,
+  DEVICE_KIND,
+} from '@beverts312/backstage-plugin-smart-home-common';
 import {
   getUbiquitiSiteEntityRef,
   UBIQUITI_CLIENT_MAC_ANNOTATION,
@@ -141,9 +144,12 @@ export class ClientImporter {
       system: system ? toRef(system, 'system', ['system']) : undefined,
       place: place ? toRef(place, 'place', ['place']) : undefined,
     }));
-    const nameRefs = imports.map(({ name }) =>
+    const nameRefs = imports.map(({ kasaType, name }) =>
       validator.isValidEntityName(name)
-        ? stringifyEntityRef({ kind: 'Resource', name })
+        ? stringifyEntityRef({
+            kind: kasaType ? DEVICE_KIND : 'Resource',
+            name,
+          })
         : undefined,
     );
     const [annotated, takenNames, known, snapshot] = await Promise.all([
@@ -215,7 +221,11 @@ export class ClientImporter {
         if (!nameRef) {
           return 'The name must be 1 to 63 letters, digits, dashes, underscores or dots, and start and end with a letter or digit';
         }
-        if (nameRefs.indexOf(nameRef) < i) {
+        if (
+          imports.findIndex(
+            ({ name }) => name.toLowerCase() === entry.name.toLowerCase(),
+          ) < i
+        ) {
           return `The name '${entry.name}' is used twice`;
         }
         if (
@@ -299,10 +309,10 @@ function toRef(
 
 function toYaml(site: UbiquitiSiteRef, entry: UbiquitiClientImport): string {
   const { name, title, description, macAddress, type, owner } = entry;
-  const { system, place, isKasaDevice } = entry;
+  const { system, place, kasaType } = entry;
   const document = new Document({
-    apiVersion: 'backstage.io/v1alpha1',
-    kind: 'Resource',
+    apiVersion: kasaType ? DEVICE_API_VERSION : 'backstage.io/v1alpha1',
+    kind: kasaType ? DEVICE_KIND : 'Resource',
     metadata: {
       name,
       ...(title?.trim() && { title: title.trim() }),
@@ -311,17 +321,27 @@ function toYaml(site: UbiquitiSiteRef, entry: UbiquitiClientImport): string {
         [UBIQUITI_SITE_ANNOTATION]: getUbiquitiSiteEntityRef(site),
         [UBIQUITI_CLIENT_MAC_ANNOTATION]: macAddress,
         ...(place && { [LOCATED_IN_ANNOTATION]: place }),
-        ...(isKasaDevice && { [KASA_DEVICE_ANNOTATION]: 'true' }),
       },
     },
-    spec: { type, owner, ...(system && { system }) },
+    spec: {
+      type: kasaType ?? type,
+      owner,
+      ...(system && { system }),
+      ...(kasaType && {
+        provider: 'kasa',
+        deviceId: macAddress,
+        vendor: 'Kasa',
+        capabilities: [kasaType === 'dimmer' ? 'light' : 'switch'],
+      }),
+    },
   });
   // Some YAML parsers read one with only digits as a number.
-  const value = document.getIn(
+  for (const path of [
     ['metadata', 'annotations', UBIQUITI_CLIENT_MAC_ANNOTATION],
-    true,
-  ) as Scalar;
-  value.type = 'QUOTE_SINGLE';
+    ...(kasaType ? [['spec', 'deviceId']] : []),
+  ]) {
+    (document.getIn(path, true) as Scalar).type = 'QUOTE_SINGLE';
+  }
   return document.toString({ lineWidth: 0, singleQuote: true });
 }
 

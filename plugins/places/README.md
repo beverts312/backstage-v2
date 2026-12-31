@@ -49,13 +49,12 @@ opens it. A room in another namespace than its building is
 **Click** something in a room to open an overlay with its name, type and a link to its page.
 Other plugins add live data and controls to it, in 2D and 3D:
 
-| Plugin                                | In the overlay                                          |
-| ------------------------------------- | ------------------------------------------------------- |
-| [kasa](../kasa/README.md)             | A switch for each outlet, and the brightness of dimmers |
-| [smart-home](../smart-home/README.md) | Everything that a `Device` can do, whoever makes it     |
-| [ring](../ring/README.md)             | The last snapshot, and live video                       |
-| [sensors](../sensors/README.md)       | All readings of a sensor                                |
-| [ubiquiti](../ubiquiti/README.md)     | The live status of a router, switch or access point     |
+| Plugin                                | In the overlay                                      |
+| ------------------------------------- | --------------------------------------------------- |
+| [smart-home](../smart-home/README.md) | Everything that a `Device` can do, whoever makes it |
+| [ring](../ring/README.md)             | The last snapshot, and live video                   |
+| [sensors](../sensors/README.md)       | All readings of a sensor                            |
+| [ubiquiti](../ubiquiti/README.md)     | The live status of a router, switch or access point |
 
 It closes with Escape, or when the plan is used again. With the keyboard, Enter on something in
 the 2D plan opens it. In the list, everything still links to its page.
@@ -64,14 +63,14 @@ Other plugins can add **layers** to the Floor plan tab: live data that shows on
 its rooms and items, and in the list. With any installed, a switch above the plan
 turns one on, and `?layer=<id>` in the URL opens it. The
 [sensors plugin](../sensors/README.md#on-floor-plans) has some for temperature, humidity,
-light and motion, and the [kasa plugin](../kasa/README.md#on-floor-plans) has one for what is switched on.
+light and motion.
 See [places-react](../places-react/README.md) for how to add one, a section to the
 room panel, or controls to the overlay.
 
 **Type** and **Vendor**, above the plan, choose which things show, in 2D, in 3D and in the
 list. **Hide all** leaves only the rooms, and choosing a type or vendor then shows just that.
 **Show all** brings everything back. The choice is in the URL, so it can be bookmarked, and
-stays on another floor. The vendor is known for `Device` entities, Kasa and Ubiquiti
+stays on another floor. The vendor is known for `Device` entities and Ubiquiti
 devices, and for every `Device` that has a `spec.vendor`. For anything else, put it on the entity:
 
 ```yaml

@@ -121,6 +121,19 @@ describe('getDeviceSpec', () => {
     });
   });
 
+  it('refuses what protected a Kasa device before', () => {
+    const { metadata, ...rest } = device();
+    for (const value of ['true', '3', 'false']) {
+      const annotations = { 'kasa.beverts312.io/protected': value };
+      expect(
+        getDeviceSpec({ ...rest, metadata: { ...metadata, annotations } }),
+      ).toEqual({
+        success: false,
+        errors: [expect.stringContaining('Set spec.protected instead')],
+      });
+    }
+  });
+
   it('says what is wrong without a spec', () => {
     expect(getDeviceSpec({ ...device(), spec: undefined })).toEqual({
       success: false,

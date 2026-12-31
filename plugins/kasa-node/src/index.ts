@@ -5,4 +5,13 @@
  */
 export { createKasaService } from './createKasaService';
 export { KasaCommandError } from './errors';
-export type { KasaDeviceSource, KasaService } from './types';
+export { KASA_PROVIDER_ID, toKasaDevice } from './toDevice';
+export type {
+  KasaDevice,
+  KasaDeviceSource,
+  KasaDeviceType,
+  KasaEvent,
+  KasaOutlet,
+  KasaService,
+  KasaStateChange,
+} from './types';

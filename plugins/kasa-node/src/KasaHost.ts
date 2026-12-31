@@ -1,11 +1,11 @@
 import { setTimeout as setTimeoutAsync } from 'timers/promises';
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { ServiceUnavailableError } from '@backstage/errors';
-import { KasaStateChange } from '@beverts312/backstage-plugin-kasa-common';
 import { KasaAddress } from './address';
 import { KasaCommandError } from './errors';
 import { KasaConnection } from './KasaConnection';
 import { DeviceInfo } from './sysinfo';
+import { KasaStateChange } from './types';
 
 export interface KasaLimits {
   /** For connecting, and for each answer. */

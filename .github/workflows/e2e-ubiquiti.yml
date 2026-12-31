@@ -10,7 +10,6 @@ on:
       - 'plugins/catalog-backend-module-ubiquiti/**'
       - 'plugins/catalog-repo-node/**'
       - 'plugins/places-common/**'
-      - 'plugins/kasa-common/**'
       - 'packages/dev-backend/src/seed/unifiFixtures.ts'
       - 'packages/dev-backend/src/seed/githubFixtures.ts'
       - 'packages/dev-backend/examples/ubiquiti-associations.yaml'
@@ -18,7 +17,6 @@ on:
       # The tests associate the Hue bridge with a site.
       - 'plugins/hue-node/**'
       - 'plugins/catalog-backend-module-hue/**'
-      - 'plugins/lights-common/**'
       - 'plugins/smart-home-common/**'
       - 'packages/dev-backend/src/seed/hueFixtures.ts'
       - '.github/workflows/e2e-ubiquiti.yml'

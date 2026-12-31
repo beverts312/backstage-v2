@@ -28,9 +28,6 @@ contacts:
 devTools:
   admins:
     - group:default/admins
-kasa:
-  admins:
-    - group:default/home
 media:
   admins:
     - group:default/admins
@@ -152,18 +149,6 @@ global:
   `devtools.scheduler.*` only hides the Scheduled Tasks tab and its buttons. Backstage's
   routes for them, `/api/<plugin>/.backstage/scheduler/v1/tasks`, don't check permissions,
   so any signed-in user can list, trigger and cancel tasks there.
-
-- `kasa.*`:
-
-  | permission           | admin | signed-in user | no user |
-  | -------------------- | ----- | -------------- | ------- |
-  | `kasa.state.read`    | allow | allow          | deny    |
-  | `kasa.state.control` | allow | deny           | deny    |
-
-  Without admins, nobody can control those devices. Nobody can switch the devices in
-  [`kasa.beverts312.io/protected`](../kasa-backend/README.md#protecting-devices), not even admins. The
-  state of all these can hint at whether someone is home, so think
-  about who can sign in.
 
 - `places.placement.write`, to say in which place something is, and `places.layout.write`,
   to change where places and things are and how big they are: only for the users and groups

@@ -141,8 +141,10 @@ backend.add(import('@beverts312/backstage-plugin-storage-backend'));
 // media plugin: serves the files of media assets; see plugins/media-backend
 backend.add(import('@beverts312/backstage-plugin-media-backend'));
 
-// kasa plugin: TP-Link Kasa devices; see plugins/kasa-backend
-backend.add(import('@beverts312/backstage-plugin-kasa-backend'));
+// TP-Link Kasa devices, for the smart home plugin; see plugins/kasa-node
+backend.add(
+  import('@beverts312/backstage-plugin-smart-home-backend-module-kasa'),
+);
 
 // ring plugin: links the Ring account; see plugins/ring-backend
 backend.add(import('@beverts312/backstage-plugin-ring-backend'));

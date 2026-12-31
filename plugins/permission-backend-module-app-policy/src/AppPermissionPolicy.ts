@@ -14,7 +14,6 @@ import { catalogPolicy, scaffolderPolicy } from './catalogPolicy';
 import { contactsPolicy } from './contactsPolicy';
 import { devToolsPolicy } from './devToolsPolicy';
 import { glossaryPolicy } from './glossaryPolicy';
-import { kasaPolicy } from './kasaPolicy';
 import { mediaPolicy } from './mediaPolicy';
 import { pagesPolicy } from './pagesPolicy';
 import { placesPolicy } from './placesPolicy';
@@ -81,7 +80,6 @@ export class AppPermissionPolicy implements PermissionPolicy {
     contacts: contactsPolicy,
     devtools: devToolsPolicy,
     scaffolder: scaffolderPolicy,
-    kasa: kasaPolicy,
     media: mediaPolicy,
     ring: ringPolicy,
     security: securityPolicy,

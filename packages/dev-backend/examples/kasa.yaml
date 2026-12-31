@@ -1,80 +1,97 @@
 # The fake Kasa devices that packages/dev-backend runs (src/seed/kasaFixtures.ts).
-apiVersion: backstage.io/v1alpha1
-kind: Resource
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
 metadata:
   name: example-kasa-plug
   title: Coffee machine
   annotations:
     ubiquiti.beverts312.io/site: resource:default/ubiquiti-site-home-cabin01
     ubiquiti.beverts312.io/client-mac: '00:00:5e:00:53:31'
-    kasa.beverts312.io/device: 'true'
 spec:
   type: plug
-  owner: group:default/kasa-admins
+  owner: group:default/smart-home-admins
+  provider: kasa
+  deviceId: '00:00:5e:00:53:31'
+  vendor: Kasa
+  capabilities: [switch]
 ---
-apiVersion: backstage.io/v1alpha1
-kind: Resource
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
 metadata:
   name: example-kasa-strip
   title: Desk strip
   annotations:
     ubiquiti.beverts312.io/site: resource:default/ubiquiti-site-home-cabin01
     ubiquiti.beverts312.io/client-mac: '00:00:5e:00:53:32'
-    kasa.beverts312.io/device: 'true'
-    # The third outlet, for the freezer.
-    kasa.beverts312.io/protected: '3'
 spec:
   type: power-strip
-  owner: group:default/kasa-admins
+  owner: group:default/smart-home-admins
+  provider: kasa
+  deviceId: '00:00:5e:00:53:32'
+  vendor: Kasa
+  capabilities: [switch]
+  protected: [3] # the outlet for the freezer
 ---
-apiVersion: backstage.io/v1alpha1
-kind: Resource
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
 metadata:
   name: example-kasa-switch
   title: Porch light
   annotations:
     ubiquiti.beverts312.io/site: resource:default/ubiquiti-site-home-cabin01
     ubiquiti.beverts312.io/client-mac: '00:00:5e:00:53:33'
-    kasa.beverts312.io/device: 'true'
 spec:
   type: switch
-  owner: group:default/kasa-admins
+  owner: group:default/smart-home-admins
+  provider: kasa
+  deviceId: '00:00:5e:00:53:33'
+  vendor: Kasa
+  capabilities: [switch]
 ---
-apiVersion: backstage.io/v1alpha1
-kind: Resource
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
 metadata:
   name: example-kasa-dimmer
   title: Dining room
   annotations:
     ubiquiti.beverts312.io/site: resource:default/ubiquiti-site-home-cabin01
     ubiquiti.beverts312.io/client-mac: '00:00:5e:00:53:34'
-    kasa.beverts312.io/device: 'true'
 spec:
   type: dimmer
-  owner: group:default/kasa-admins
+  owner: group:default/smart-home-admins
+  provider: kasa
+  deviceId: '00:00:5e:00:53:34'
+  vendor: Kasa
+  capabilities: [light]
 ---
-apiVersion: backstage.io/v1alpha1
-kind: Resource
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
 metadata:
   name: example-kasa-offline
   title: Garage fan
   annotations:
     ubiquiti.beverts312.io/site: resource:default/ubiquiti-site-home-cabin01
     ubiquiti.beverts312.io/client-mac: '00:00:5e:00:53:35'
-    kasa.beverts312.io/device: 'true'
 spec:
   type: plug
-  owner: group:default/kasa-admins
+  owner: group:default/smart-home-admins
+  provider: kasa
+  deviceId: '00:00:5e:00:53:35'
+  vendor: Kasa
+  capabilities: [switch]
 ---
-apiVersion: backstage.io/v1alpha1
-kind: Resource
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
 metadata:
   name: example-kasa-login
   title: Hallway lamp
   annotations:
     ubiquiti.beverts312.io/site: resource:default/ubiquiti-site-home-cabin01
     ubiquiti.beverts312.io/client-mac: '00:00:5e:00:53:36'
-    kasa.beverts312.io/device: 'true'
 spec:
   type: plug
-  owner: group:default/kasa-admins
+  owner: group:default/smart-home-admins
+  provider: kasa
+  deviceId: '00:00:5e:00:53:36'
+  vendor: Kasa
+  capabilities: [switch]

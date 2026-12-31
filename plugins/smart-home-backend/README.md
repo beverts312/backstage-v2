@@ -21,11 +21,12 @@ backend.add(import('@beverts312/backstage-plugin-smart-home-backend'));
 
 ## Vendors
 
-| Vendor      | Modules                                                                                                                                                    | Connect it                                                  |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Govee       | [smart-home-backend-module-govee](../smart-home-backend-module-govee/README.md), [catalog-backend-module-govee](../catalog-backend-module-govee/README.md) | [govee-node](../govee-node/README.md#connecting-an-account) |
-| Philips Hue | [smart-home-backend-module-hue](../smart-home-backend-module-hue/README.md), [catalog-backend-module-hue](../catalog-backend-module-hue/README.md)         | [hue-node](../hue-node/README.md#connecting-a-bridge)       |
-| Nest        | [smart-home-backend-module-nest](../smart-home-backend-module-nest/README.md), [catalog-backend-module-nest](../catalog-backend-module-nest/README.md)     | [nest-node](../nest-node/README.md#connecting-an-account)   |
+| Vendor       | Modules                                                                                                                                                    | Connect it                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Govee        | [smart-home-backend-module-govee](../smart-home-backend-module-govee/README.md), [catalog-backend-module-govee](../catalog-backend-module-govee/README.md) | [govee-node](../govee-node/README.md#connecting-an-account) |
+| Philips Hue  | [smart-home-backend-module-hue](../smart-home-backend-module-hue/README.md), [catalog-backend-module-hue](../catalog-backend-module-hue/README.md)         | [hue-node](../hue-node/README.md#connecting-a-bridge)       |
+| Nest         | [smart-home-backend-module-nest](../smart-home-backend-module-nest/README.md), [catalog-backend-module-nest](../catalog-backend-module-nest/README.md)     | [nest-node](../nest-node/README.md#connecting-an-account)   |
+| TP-Link Kasa | [smart-home-backend-module-kasa](../smart-home-backend-module-kasa/README.md); the entities are your own                                                   | [kasa-node](../kasa-node/README.md#connecting-your-devices) |
 
 More follow in [#561](https://github.com/beverts312/backstage-v2/issues/561). To write one, see
 [smart-home-node](../smart-home-node/README.md).

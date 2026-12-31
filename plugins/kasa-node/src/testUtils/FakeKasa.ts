@@ -1,4 +1,4 @@
-import { KasaDeviceSource } from '../types';
+import { KasaDeviceSource, KasaDeviceType } from '../types';
 import { FakeKasaDevice } from './FakeKasaDevice';
 import { stripSysinfo, sysinfo } from './sysinfo';
 
@@ -25,16 +25,26 @@ const createInfos = () => ({
 /** The name of a device of `FakeKasa` that runs. @public */
 export type FakeKasaName = keyof ReturnType<typeof createInfos>;
 
-const NAMES = [...Object.keys(createInfos()), 'login'] as Array<
-  FakeKasaName | 'login'
->;
+const macAddressOf = (info: { mac?: unknown }) =>
+  String(info.mac).toLowerCase();
 
-const refOf = (name: string) => `resource:default/example-kasa-${name}`;
+/** The IDs of the devices of `FakeKasa`, which are their MAC addresses. @public */
+export const FAKE_KASA = {
+  ...Object.fromEntries(
+    Object.entries(createInfos()).map(([name, info]) => [
+      name,
+      macAddressOf(info),
+    ]),
+  ),
+  login: '00:00:5e:00:53:36',
+} as Readonly<Record<FakeKasaName | 'login', string>>;
 
-/** The entity refs of the devices of `FakeKasa`. @public */
-export const FAKE_KASA = Object.fromEntries(
-  NAMES.map(name => [name, refOf(name)]),
-) as Readonly<Record<FakeKasaName | 'login', string>>;
+/** What the catalog says of these, as it is in `examples/kasa.yaml` of the dev backend. */
+const TYPES: Partial<Record<string, KasaDeviceType>> = {
+  strip: 'power-strip',
+  switch: 'switch',
+  dimmer: 'dimmer',
+};
 
 /**
  * Nothing listens at this port, so it refuses connections. So do devices whose
@@ -69,16 +79,16 @@ export class FakeKasa {
   get sources(): KasaDeviceSource[] {
     return [
       ...Object.entries(this.devices).map(([name, { host, info }]) => ({
-        entityRef: refOf(name),
+        deviceId: macAddressOf(info),
         name: info.alias as string,
-        macAddress: String(info.mac).toLowerCase(),
+        type: TYPES[name] ?? 'plug',
         host,
         protected: name === 'strip' && [3],
       })),
       {
-        entityRef: FAKE_KASA.login,
+        deviceId: FAKE_KASA.login,
         name: 'Hallway lamp',
-        macAddress: '00:00:5e:00:53:36',
+        type: 'plug',
         host: NEEDS_LOGIN,
         protected: false,
       },

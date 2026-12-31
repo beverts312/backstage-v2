@@ -27,11 +27,6 @@ import {
   glossaryTermUpdatePermission,
 } from '@beverts312/backstage-plugin-glossary-common';
 import {
-  kasaPermissions,
-  kasaStateControlPermission,
-  kasaStateReadPermission,
-} from '@beverts312/backstage-plugin-kasa-common';
-import {
   pagesPageCreatePermission,
   pagesPageDeletePermission,
   pagesPageManageAccessPermission,
@@ -271,53 +266,6 @@ describe('glossary rules', () => {
   });
 });
 
-describe.each([
-  {
-    plugin: 'kasa',
-    read: kasaStateReadPermission,
-    control: kasaStateControlPermission,
-    all: kasaPermissions,
-    otherPlugin: 'places',
-  },
-])('$plugin rules', ({ plugin, read, control, all, otherPlugin }) => {
-  const ALLOW = { result: AuthorizeResult.ALLOW };
-  const DENY = { result: AuthorizeResult.DENY };
-  const policy = createPolicy({ [plugin]: { admins: [ADMINS] } });
-
-  it('lets signed-in users read, but not anonymous callers', async () => {
-    const permission = read;
-    await expect(policy.handle({ permission }, alice)).resolves.toEqual(ALLOW);
-    await expect(policy.handle({ permission }, admin)).resolves.toEqual(ALLOW);
-    await expect(policy.handle({ permission })).resolves.toEqual(DENY);
-  });
-
-  it('lets only its admins control devices', async () => {
-    const permission = control;
-    await expect(policy.handle({ permission }, admin)).resolves.toEqual(ALLOW);
-    await expect(policy.handle({ permission }, alice)).resolves.toEqual(DENY);
-    await expect(policy.handle({ permission })).resolves.toEqual(DENY);
-  });
-
-  it.each([
-    ['nothing is configured', {}],
-    ['its admins are empty', { [plugin]: { admins: [] } }],
-    ['only other plugins have admins', { [otherPlugin]: { admins: [ADMINS] } }],
-  ])('lets nobody control devices when %s', async (_, config) => {
-    const permission = control;
-    for (const user of [alice, admin, undefined]) {
-      await expect(
-        createPolicy(config).handle({ permission }, user),
-      ).resolves.toEqual(DENY);
-    }
-  });
-
-  it('has a rule for every permission', async () => {
-    for (const permission of all) {
-      await expect(policy.handle({ permission })).resolves.toEqual(DENY);
-    }
-  });
-});
-
 describe('security rules', () => {
   const READERS = 'group:default/security-readers';
   const reader = policyUser('user:default/carol', [READERS]);
@@ -485,7 +433,7 @@ describe('temporal rules', () => {
 
   it.each([
     ['nothing is configured', {}],
-    ['only other plugins have admins', { kasa: { admins: [ADMINS, READERS] } }],
+    ['only other plugins have admins', { ring: { admins: [ADMINS, READERS] } }],
   ])('denies everyone everything when %s', async (_, config) => {
     for (const permission of temporalPermissions) {
       expect(await decide(permission, createPolicy(config))).toEqual([
@@ -549,7 +497,7 @@ describe('ubiquiti rules', () => {
   it.each([
     ['nothing is configured', {}],
     ['both lists are empty', { ubiquiti: { readers: [], admins: [] } }],
-    ['only other plugins have admins', { kasa: { admins: [ADMINS, READERS] } }],
+    ['only other plugins have admins', { ring: { admins: [ADMINS, READERS] } }],
   ])('denies everyone everything when %s', async (_, config) => {
     for (const permission of ubiquitiPermissions) {
       expect(await decide(permission, createPolicy(config))).toEqual({
@@ -584,7 +532,7 @@ describe('sensors rules', () => {
   it.each([
     ['nothing is configured', {}],
     ['both lists are empty', { sensors: { readers: [], admins: [] } }],
-    ['only other plugins have admins', { kasa: { admins: [ADMINS, READERS] } }],
+    ['only other plugins have admins', { ring: { admins: [ADMINS, READERS] } }],
   ])('denies everyone when %s', async (_, config) => {
     expect(await decide(config)).toEqual([DENY, DENY, DENY, DENY]);
   });
@@ -660,7 +608,6 @@ describe('smart home rules', () => {
     [
       "only the vendors' plugins have admins and readers",
       {
-        kasa: { admins: [ADMINS, TEAM] },
         ring: { admins: [ADMINS], readers: [TEAM] },
         sensors: { admins: [ADMINS], readers: [TEAM] },
       },
@@ -919,7 +866,7 @@ describe('places rules', () => {
       });
     }
     await expect(
-      createPolicy({ kasa: { admins: [ADMINS] } }).handle(
+      createPolicy({ ring: { admins: [ADMINS] } }).handle(
         { permission },
         admin,
       ),

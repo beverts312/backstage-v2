@@ -103,27 +103,6 @@ const UBIQUITI_SERVERS = [
   },
 ];
 
-/** The kasa plugin's, likewise, with its own fake devices. */
-const KASA_PROJECT = '@beverts312/backstage-plugin-kasa';
-const KASA_E2E_CONFIG = '../../plugins/kasa/e2e-tests/app-config.yaml';
-const KASA_APP_URL = 'http://localhost:3015';
-
-/** Needs no credentials or other servers, so CI starts it too. */
-const KASA_SERVERS = [
-  {
-    command: `yarn workspace dev-backend start --config ${KASA_E2E_CONFIG}`,
-    port: 7022,
-    reuseExistingServer: true,
-    timeout: 120_000,
-  },
-  {
-    command: `yarn workspace ${KASA_PROJECT} start --config e2e-tests/app-config.yaml`,
-    url: KASA_APP_URL,
-    reuseExistingServer: true,
-    timeout: 120_000,
-  },
-];
-
 /** The ring plugin's, likewise, with its own fake account. */
 const RING_PROJECT = '@beverts312/backstage-plugin-ring';
 const RING_E2E_CONFIG = '../../plugins/ring/e2e-tests/app-config.yaml';
@@ -260,7 +239,7 @@ const TEMPORAL_SERVERS = [
 ];
 
 /**
- * `E2E_ONLY=cloud-resources`, `kasa`, `media`, `places`, `ring`, `security`,
+ * `E2E_ONLY=cloud-resources`, `media`, `places`, `ring`, `security`,
  * `sensors`, `smart-home`, `temporal` or `ubiquiti` starts only what that plugin's tests need, e.g. in CI. Run them
  * with `--project` and the plugin's package name.
  */
@@ -268,8 +247,6 @@ function webServers<T>(all: T[]) {
   switch (process.env.E2E_ONLY) {
     case 'cloud-resources':
       return CLOUD_RESOURCES_SERVERS;
-    case 'kasa':
-      return KASA_SERVERS;
     case 'media':
       return MEDIA_SERVERS;
     case 'places':
@@ -299,7 +276,6 @@ const DEV_APP_URLS: Record<string, string> = {
   [CLOUD_RESOURCES_PROJECT]:
     process.env.PLAYWRIGHT_CLOUD_RESOURCES_URL ?? CLOUD_RESOURCES_APP_URL,
   [PAGES_PROJECT]: process.env.PLAYWRIGHT_PAGES_URL ?? PAGES_APP_URL,
-  [KASA_PROJECT]: process.env.PLAYWRIGHT_KASA_URL ?? KASA_APP_URL,
   [MEDIA_PROJECT]: process.env.PLAYWRIGHT_MEDIA_URL ?? MEDIA_APP_URL,
   [PLACES_PROJECT]: process.env.PLAYWRIGHT_PLACES_URL ?? PLACES_APP_URL,
   [RING_PROJECT]: process.env.PLAYWRIGHT_RING_URL ?? RING_APP_URL,
@@ -384,7 +360,6 @@ export default defineConfig({
       timeout: 120_000,
     },
     ...CLOUD_RESOURCES_SERVERS,
-    ...KASA_SERVERS,
     ...MEDIA_SERVERS,
     ...PLACES_SERVERS,
     ...RING_SERVERS,

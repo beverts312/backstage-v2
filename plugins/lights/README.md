@@ -4,9 +4,8 @@ One page with the smart home devices of all plugins in Backstage. Built on the
 new frontend system.
 
 The page is at `/devices`. It has the devices of each plugin that adds them, with their
-controls. The
-[kasa](../kasa/README.md) plugin adds its own when they
-are installed. There is no backend: each plugin keeps its own, with its own permissions.
+controls. **No plugin of this repository does any more**: use
+[smart-home](../smart-home/README.md) instead, as this one goes away. There is no backend: each plugin keeps its own, with its own permissions.
 
 ## Grouping and filtering
 
@@ -20,7 +19,7 @@ match. The choices are in the URL, so a view can be bookmarked, such as
   Google Home app. Rooms of the same name are one room. If two buildings each have
   a "Hall", their names have the building too.
 - **Type** is, for example, light, light group, plug, power strip,
-  switch, dimmer or thermostat. It is unknown for a Kasa device that hasn't answered yet.
+  switch, dimmer or thermostat.
 - **State** is on, off or offline. A thermostat is on in any mode but off, and a power
   strip if any of its outlets is.
 - **Name** also finds the outlets of a power strip.
@@ -34,16 +33,6 @@ yarn --cwd packages/app add @beverts312/backstage-plugin-lights
 
 Apps that use package discovery (`app.packages: all`) pick up the plugin
 automatically.
-
-These plugins also have pages of their own. To have only this one:
-
-```yaml
-app:
-  extensions:
-    - page:kasa: false
-```
-
-To leave out a brand, turn off its extension, such as `devices:kasa: false`.
 
 ## Adding devices
 
@@ -91,5 +80,5 @@ In apps without the lights plugin, the devices are not used.
 ## Development
 
 Run `yarn start` in [`packages/dev-backend`](../../packages/dev-backend/README.md),
-which has fake Kasa devices, and
+with a plugin that adds devices, and
 `yarn start` here. Sign in as Ada to control devices, and open `/devices`.

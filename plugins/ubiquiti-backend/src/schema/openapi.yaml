@@ -351,9 +351,12 @@ components:
           description: >-
             The ref of the building or room that the client is in, from the
             places plugin.
-        isKasaDevice:
-          type: boolean
-          description: Whether it is a TP-Link Kasa device, for the kasa plugin.
+        kasaType:
+          type: string
+          enum: [plug, power-strip, switch, dimmer]
+          description: >-
+            What it is, if it is a TP-Link Kasa device. It is then added as a
+            `Device` of this type for the smart home plugin, and `type` isn't used.
     UbiquitiImportRequest:
       type: object
       additionalProperties: false

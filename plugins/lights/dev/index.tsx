@@ -10,7 +10,6 @@ import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import { SignalClient } from '@backstage/plugin-signals';
 import signalsPlugin from '@backstage/plugin-signals/alpha';
 import { signalApiRef } from '@backstage/plugin-signals-react';
-import kasaPlugin from '@beverts312/backstage-plugin-kasa';
 
 import plugin from '../src';
 
@@ -54,15 +53,8 @@ const devSignals = createFrontendModule({
   ],
 });
 
-// Run `yarn start` in packages/dev-backend alongside: it has fake
-// Kasa devices, entities for them, and mock users. Open /devices.
+// Run `yarn start` in packages/dev-backend alongside: it has mock users. Add the plugin
+// whose devices you want to see, and open /devices.
 createDevApp({
-  features: [
-    plugin,
-    catalogPlugin,
-    kasaPlugin,
-    signalsPlugin,
-    devSignals,
-    devSignIn,
-  ],
+  features: [plugin, catalogPlugin, signalsPlugin, devSignals, devSignIn],
 });

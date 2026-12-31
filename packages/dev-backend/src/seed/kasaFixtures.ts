@@ -52,7 +52,7 @@ export function createKasaFixturesRouter({
 }
 
 /**
- * Runs fake Kasa devices, so the Kasa plugins need no hardware. They are clients
+ * Runs fake Kasa devices, so nobody needs the hardware. They are clients
  * of the Cabin site of the fake UniFi console, and in examples/kasa.yaml. They
  * can be changed at `/fixtures/kasa`.
  */
@@ -67,16 +67,16 @@ export const kasaFixturesPlugin = createBackendPlugin({
       async init({ lifecycle, rootHttpRouter }) {
         const fake = await FakeKasa.start();
         lifecycle.addShutdownHook(() => fake.close());
-        for (const { entityRef, host, macAddress, name } of fake.sources) {
+        for (const { deviceId, host, name } of fake.sources) {
           fakeUnifiConsole.connectClient(FAKE_UNIFI.cabin, {
-            id: entityRef,
+            id: deviceId,
             type: 'WIRELESS',
             name,
             connectedAt: '2026-01-02T03:04:05Z',
             // With a port, which a real console never gives.
             ipAddress: host,
             access: { type: 'DEFAULT' },
-            macAddress,
+            macAddress: deviceId,
             uplinkDeviceId: FAKE_UNIFI.cabinRouter,
           });
         }

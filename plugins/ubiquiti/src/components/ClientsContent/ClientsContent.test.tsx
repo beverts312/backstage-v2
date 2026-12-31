@@ -629,31 +629,36 @@ describe('import', () => {
   it('can say which clients are Kasa devices', async () => {
     const { importClients, previewImport } = await render();
     const dialog = await startImport('Doorbell', 'Printer', 'Phone');
-    const toggle = (name: string) =>
-      within(dialog.getByRole('group', { name })).getByRole('switch', {
-        name: 'Kasa device',
+    const field = (name: string) =>
+      within(dialog.getByRole('group', { name })).getByRole('button', {
+        name: /Kasa device/,
       });
-    expect(toggle('Doorbell')).not.toBeChecked();
-    await userEvent.click(toggle('Printer'));
-    expect(toggle('Printer')).toBeChecked();
-    expect(dialog.getByText(/Kasa admins can/)).toBeInTheDocument();
+    const choose = async (name: string, type: string) => {
+      await userEvent.click(field(name));
+      await userEvent.click(await screen.findByRole('option', { name: type }));
+    };
+    expect(field('Doorbell')).toHaveTextContent('No');
+    await choose('Printer', 'Power strip');
+    expect(field('Printer')).toHaveTextContent('Power strip');
+    expect(dialog.getByText(/unless its file/)).toBeInTheDocument();
     // It can be taken back.
-    await userEvent.click(toggle('Phone'));
-    await userEvent.click(toggle('Phone'));
+    await choose('Phone', 'Dimmer');
+    await choose('Phone', 'No');
 
     await userEvent.click(dialog.getByRole('button', { name: 'Preview' }));
     await userEvent.click(await dialog.findByRole('button', { name: 'Back' }));
-    expect(toggle('Printer')).toBeChecked();
+    expect(field('Printer')).toHaveTextContent('Power strip');
     await userEvent.click(dialog.getByRole('button', { name: 'Preview' }));
     await userEvent.click(
       await dialog.findByRole('button', { name: 'Open pull request' }),
     );
     await dialog.findByText('Pull request opened');
     const sent = importClients.mock.calls[0][1];
-    expect(sent.filter(c => c.isKasaDevice).map(c => c.title)).toEqual([
-      'Printer',
+    expect(sent.map(c => [c.title, c.kasaType])).toEqual([
+      ['Doorbell', undefined],
+      ['Phone', undefined],
+      ['Printer', 'power-strip'],
     ]);
-    expect(sent).toHaveLength(3);
     expect(previewImport).toHaveBeenLastCalledWith(SITE, sent);
   });
 

@@ -1,5 +1,5 @@
-import { KasaDeviceType } from '@beverts312/backstage-plugin-kasa-common';
 import { normalizeMacAddress } from './address';
+import { KasaDeviceType } from './types';
 
 /** One outlet of a strip. */
 export interface OutletInfo {

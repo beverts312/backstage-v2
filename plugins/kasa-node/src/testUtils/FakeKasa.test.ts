@@ -19,7 +19,7 @@ describe('FakeKasa', () => {
     });
     cleanups.push(() => kasa.stop());
     const get = (ref: string) =>
-      kasa.listDevices().find(({ entityRef }) => entityRef === ref)!;
+      kasa.listDevices().find(({ deviceId }) => deviceId === ref)!;
     kasa.setDevices(fake.sources);
     await waitFor(() =>
       expect(
@@ -38,16 +38,16 @@ describe('FakeKasa', () => {
       ['Desk strip', 'power-strip', true, true],
       ['Porch light', 'switch', true, false],
       ['Dining room', 'dimmer', true, false],
-      ['Garage fan', undefined, false, false],
-      ['Hallway lamp', undefined, false, false],
+      ['Garage fan', 'plug', false, false],
+      ['Hallway lamp', 'plug', false, false],
     ]);
   });
 
   it('can be changed from outside', async () => {
     const { fake, get, kasa } = await start();
     const changed = new Set<string>();
-    kasa.subscribe(({ entityRefs }) =>
-      entityRefs.forEach(ref => changed.add(ref)),
+    kasa.subscribe(({ deviceIds }) =>
+      deviceIds.forEach(ref => changed.add(ref)),
     );
     const { strip, dimmer, offline } = FAKE_KASA;
     fake.devices.strip.set({ on: true, outlet: 2 });
@@ -78,7 +78,7 @@ describe('FakeKasa', () => {
     });
     const unsubscribe = kasa.subscribe(listener);
     await kasa.setState(FAKE_KASA.plug, { on: true });
-    expect(listener).toHaveBeenCalledWith({ entityRefs: [FAKE_KASA.plug] });
+    expect(listener).toHaveBeenCalledWith({ deviceIds: [FAKE_KASA.plug] });
     listener.mockClear();
     unsubscribe();
     await kasa.setState(FAKE_KASA.plug, { on: false });

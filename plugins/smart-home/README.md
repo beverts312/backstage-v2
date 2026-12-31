@@ -5,8 +5,8 @@ entity pages and floor plans. Built on the new frontend system.
 
 It shows the `Device` entities of the catalog, with their state from the
 [smart home backend](../smart-home-backend/README.md#vendors). Vendors are connected there, so a new
-one needs nothing here. So far these are Philips Hue, Nest and Govee. The others follow in
-[#561](https://github.com/beverts312/backstage-v2/issues/561): until then, the devices of Kasa are on the page of the [lights](../lights/README.md) plugin.
+one needs nothing here. So far these are Philips Hue, Nest, Govee and TP-Link Kasa. Ring follows in
+[#561](https://github.com/beverts312/backstage-v2/issues/561).
 
 ## The page
 
@@ -77,7 +77,7 @@ automatically.
 ## Development
 
 Run `yarn start` in [`packages/dev-backend`](../../packages/dev-backend/README.md#fake-smart-home-devices),
-which has fake devices of two made-up vendors, a fake Hue bridge, and fake Nest and Govee accounts, and then here. Open `/smart-home`.
+which has fake devices of two made-up vendors, a fake Hue bridge, fake Kasa devices, and fake Nest and Govee accounts, and then here. Open `/smart-home`.
 
 The e2e tests start both on ports of their own:
 

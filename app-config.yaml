@@ -27,9 +27,6 @@ app:
         config:
           path: /overview?
 
-    # Off until floor plans have a "Devices" layer, with everything but sensors.
-    - plan-layer:kasa/devices: false
-
     # Contacts own nothing, are in no groups, and the graph doesn't know their
     # relations. The contacts plugin shows their email address, and the links of
     # users that have social profiles.
@@ -101,7 +98,6 @@ backend:
     pluginSources:
       - auth
       - catalog
-      - kasa
       - media
       - scaffolder
       - smart-home
@@ -205,6 +201,9 @@ catalog:
         - allow: [Group]
     - type: url
       target: https://github.com/beverts312/catalog/blob/main/entities/*.{yaml,yml}
+      rules:
+        # As well as the kinds above.
+        - allow: [Device]
     - type: url
       target: https://github.com/beverts312/catalog/blob/main/templates/*/template.{yaml,yml}
       rules:
@@ -228,7 +227,7 @@ catalog:
     - type: url
       target: https://github.com/beverts312/catalog/blob/main/ubiquiti/**/*.{yaml,yml}
       rules:
-        - allow: [Resource]
+        - allow: [Resource, Device]
     - type: url
       target: https://github.com/beverts312/catalog/blob/main/places/*.{yaml,yml}
       rules:
@@ -328,7 +327,6 @@ devTools:
     # The plugins to choose from on the Scheduled Tasks tab: those that have tasks.
     plugins:
       - catalog
-      - kasa
       - media
       - notifications
       - pages
@@ -336,6 +334,7 @@ devTools:
       - scaffolder
       - search
       - security
+      - smart-home
 media:
   # Users and groups who may see and manage every media asset, whatever the asset
   # itself says. To import entities or dry-run templates takes this and access to
@@ -361,9 +360,6 @@ media:
   # Assets are edited on their pages by a commit to the folder media of this repo.
   catalogRepo:
     url: https://github.com/beverts312/catalog
-kasa:
-  # Users and groups who may control Kasa devices, except protected ones.
-  admins: [group:default/admins]
 places:
   # Users and groups who may say in which place something is, and change where
   # places and things are and how big they are.
@@ -393,8 +389,7 @@ sensors:
 smartHome:
   # Users and groups who may see and control every smart home device, with video.
   # This and `access` are only for vendors that have moved to the smart home plugin (#561), which
-  # are Govee, Nest and Philips Hue so far. Until then, the others have their own settings, such as
-  # `kasa.admins`.
+  # are all but Ring so far. Until then, it has its own settings in `ring`.
   admins: [group:default/admins]
   # Who else may do what, whoever makes the device. Anyone signed in may see lights,
   # switches and thermostats.

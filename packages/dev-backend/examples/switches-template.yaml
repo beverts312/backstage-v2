@@ -1,0 +1,42 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: set-switches
+  title: Set switches
+  description: Turn plugs, power strips and wall switches of any vendor on or off
+spec:
+  owner: group:default/smart-home-admins
+  type: smart-home
+  parameters:
+    - title: Switches
+      required: [targets]
+      properties:
+        targets:
+          title: Switches
+          description: A power strip is switched as a whole, unless an outlet of it is protected
+          type: array
+          ui:field: MultiEntityPicker
+          ui:options:
+            allowArbitraryValues: false
+            catalogFilter:
+              - kind: Device
+                spec.capabilities: switch
+        'on':
+          title: Turn on
+          type: boolean
+          default: true
+  steps:
+    - id: set
+      name: Set the switches
+      action: smart-home:set-state
+      input:
+        targets: ${{ parameters.targets }}
+        switch:
+          on: ${{ parameters.on }}
+  output:
+    text:
+      - title: Done
+        content: |
+          {% for result in steps.set.output.results %}
+          - ${{ result.name }} is ${{ "on" if result.state.switch.on else "off" }}
+          {% endfor %}

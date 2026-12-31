@@ -84,7 +84,6 @@ export const SidebarContent = NavContentBlueprint.make({
                   {nav.take('page:scaffolder')}
                   {nav.take('page:techdocs')}
                   {nav.take('page:contacts')}
-                  {nav.take('page:lights')}
                   {nav.take('page:places')}
                   {nav.take('page:security')}
                   {nav.take('page:smart-home')}
