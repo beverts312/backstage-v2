@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-smart-home-common",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "The Device catalog kind, and the state, changes and permissions of smart home devices",
   "main": "src/index.ts",

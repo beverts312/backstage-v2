@@ -1,5 +1,52 @@
 # @beverts312/backstage-plugin-nest-node
 
+## 0.4.0
+
+### Minor Changes
+
+- [`8aace7c`](https://github.com/beverts312/backstage-v2/commit/8aace7cf1da2b33256336709dbfe9f1b4b96cc6d) Thanks [@beverts312](https://github.com/beverts312)! - **BREAKING**: Nest thermostats are now devices of the smart home plugin. `smart-home-backend-module-nest`
+  connects them, and replaces `nest`, `nest-backend` and `nest-common`, which get no more releases.
+
+  - Install [smart-home](https://github.com/beverts312/backstage-v2/tree/main/plugins/smart-home), its
+    backend and `smart-home-backend-module-nest`, and remove the three old packages. The settings in
+    `nest` stay the same, but `nest.admins` is no longer used.
+  - They are entities of kind `Device` instead of `Resource`, so their refs change. The old ones go away by
+    themselves. Put the new ones in their rooms again: the rooms in the Google Home app are suggested.
+  - `smart-home.thermostat.control` is needed to control them, instead of `nest.state.control`. What they
+    measure is also a sensor, with `smart-home.sensor.read`.
+  - Templates and agents use `smart-home:set-state` instead of `nest:set-state`, with the same inputs in
+    `thermostat`.
+  - `NestEntityProvider` is now `createNestEntityProvider`, and `nest-node` has the types that were in
+    `nest-common`.
+
+  The action `smart-home:set-state` takes one `temperature` for a thermostat that only heats or cools, or
+  `heat` and `cool`, with their `unit`, instead of `heatCelsius` and `coolCelsius`.
+
+### Patch Changes
+
+- [`54c4577`](https://github.com/beverts312/backstage-v2/commit/54c45770b01589a4df17c778958a5f181b0658ba) Thanks [@beverts312](https://github.com/beverts312)! - **BREAKING**: The smart home plugin replaces the sensors plugin. The packages `sensors`, `sensors-backend`,
+  `sensors-common`, `sensors-node` and `sensors-backend-module-nest` get no more releases.
+
+  - Install [smart-home](https://github.com/beverts312/backstage-v2/tree/main/plugins/smart-home) and its backend,
+    and remove the old packages. The card, the layers on floor plans and the readings of a room look the same.
+  - `smart-home.sensor.read` replaces `sensors.reading.read`. In the config, `smartHome.access.sensor.readers` and
+    `smartHome.admins` replace `sensors.readers` and `sensors.admins`, `smartHome.staleAfter` replaces
+    `sensors.staleAfter`, and `smartHome.temperatureUnit` replaces `sensors.temperatureUnit`.
+  - Sensors are entities of kind `Device`, with their provider and ID in `spec`. The annotation
+    `sensors.beverts312.io/id` is no longer used. Entities that you wrote by hand have to be changed.
+  - What a sensor measures comes from its provider. To leave a measure out of `spec.measures` no longer hides it.
+  - Links to a floor plan with a layer have `?layer=smart-home/temperature` instead of `?layer=sensors/temperature`.
+  - A `SensorProvider` is now a `DeviceProvider` with `readings`, and `createDeviceEntity` replaces
+    `createSensorEntity`. `smart-home-node` has a
+    [guide](https://github.com/beverts312/backstage-v2/blob/main/plugins/smart-home-node/docs/sensors.md), and
+    `FakeSensorProvider` in `/testUtils`.
+
+  `POST /devices/by-refs` can now be asked for only some `capabilities`, and devices with readings have
+  `staleAfterMs`.
+
+- Updated dependencies [[`3ba073d`](https://github.com/beverts312/backstage-v2/commit/3ba073d76d02d85dd804d557a443205a45c7f955), [`4e86a08`](https://github.com/beverts312/backstage-v2/commit/4e86a08fd1a2954d6c2e4eab548c60e5ed4fef27), [`d3f4687`](https://github.com/beverts312/backstage-v2/commit/d3f4687a0bbd8d0958279560ac5d0817b978cb46), [`b21497d`](https://github.com/beverts312/backstage-v2/commit/b21497d1fb815d6415ba1b6be97189349fc04944), [`5b3c3d0`](https://github.com/beverts312/backstage-v2/commit/5b3c3d06fb6307f08aadb58177370ffc6d61490d), [`50b000d`](https://github.com/beverts312/backstage-v2/commit/50b000d8cf4580a488db04c1a06bba58bf5b8dd2), [`54c4577`](https://github.com/beverts312/backstage-v2/commit/54c45770b01589a4df17c778958a5f181b0658ba)]:
+  - @beverts312/backstage-plugin-smart-home-common@0.1.0
+
 ## 0.3.0
 
 ### Patch Changes

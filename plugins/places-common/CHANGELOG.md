@@ -1,5 +1,23 @@
 # @beverts312/backstage-plugin-places-common
 
+## 0.4.0
+
+### Minor Changes
+
+- [`4774b53`](https://github.com/beverts312/backstage-v2/commit/4774b53b414d57a6c4b771b81addeb77ecb24d74) Thanks [@beverts312](https://github.com/beverts312)! - The floor plan can be filtered by type and vendor, in 2D, 3D and the list, with buttons to
+  hide and show everything. The annotation `places.beverts312.io/vendor` says who makes
+  something that has no plugin of its own.
+
+- [`50b000d`](https://github.com/beverts312/backstage-v2/commit/50b000d8cf4580a488db04c1a06bba58bf5b8dd2) Thanks [@beverts312](https://github.com/beverts312)! - Put many smart home devices in rooms at once, on `/smart-home`: select those that are in no room and choose
+  one, or accept what their vendors suggest. It is one commit in the repo of the catalog, with the new
+  `PUT /placements` of the places backend.
+
+  - Every `Device` that is in no place can be put in one on its page, whatever its type.
+  - `placesApiRef` and `PlacesClient` are now in `places-react`, with a dialog and hooks for other plugins.
+    `places` still exports the first two.
+  - **BREAKING**: `PlacesApi.setPlace` is now `setPlaces`, which takes a list. Upgrade the places backend with
+    the frontend.
+
 ## 0.3.0
 
 No changes in this release.

@@ -1,5 +1,22 @@
 # @beverts312/backstage-plugin-cloud-resources
 
+## 0.4.0
+
+### Minor Changes
+
+- [`b63e203`](https://github.com/beverts312/backstage-v2/commit/b63e203593c97a0c7e992870b5984e6b78b58890) Thanks [@beverts312](https://github.com/beverts312)! - Browse the file systems that are mounted to Backstage, such as the share of a NAS, and import media
+  assets from them. A `filesystem` in the catalog can say which machine has it, with `spec.server`, and
+  what mounts it where, with `spec.mounts`. Those that `storage.mounts` in the app config allows have
+  the tab **Objects**, to browse, download and import, and are in **Storage locations** at `/media`.
+
+  `StorageService` has `openFilesystem` and `hasFilesystems`, and `MediaStoresService` has
+  `listFilesystems`, which other implementations need too.
+
+### Patch Changes
+
+- Updated dependencies [[`b63e203`](https://github.com/beverts312/backstage-v2/commit/b63e203593c97a0c7e992870b5984e6b78b58890)]:
+  - @beverts312/backstage-plugin-cloud-resources-common@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes

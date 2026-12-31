@@ -1,5 +1,48 @@
 # @beverts312/backstage-plugin-media-common
 
+## 0.3.0
+
+### Minor Changes
+
+- [`18aae22`](https://github.com/beverts312/backstage-v2/commit/18aae228ea5753338024f436abfd09b79902a089) Thanks [@beverts312](https://github.com/beverts312)! - The workflow **Extract metadata** can add the SHA-256 of the original, and its exposure, color,
+  timecode, audio tags and credits. The page of an asset shows them, with a button to copy the checksum
+  and links to other assets with the same file. The search at `/media` finds assets by checksum, artist,
+  album, creator and keywords.
+
+  Update Backstage before the media worker, as older versions refuse the new fields.
+
+- [#526](https://github.com/beverts312/backstage-v2/pull/526) [`97272a4`](https://github.com/beverts312/backstage-v2/commit/97272a40da6aa690ac0a73e8ac19b45716757e5d) Thanks [@beverts312](https://github.com/beverts312)! - Other plugins can open the dialog that imports files from a bucket, with `useMediaImportDialog`, and
+  give each file a title, the time it was made and what it is related to. `POST /imports` takes
+  `capturedAt`.
+
+- [`59c8e4a`](https://github.com/beverts312/backstage-v2/commit/59c8e4a0fffcf5b52668a8f0de4912103c8a4b7c) Thanks [@beverts312](https://github.com/beverts312)! - When you import files from a bucket, you can choose to generate a proxy and a thumbnail and to extract
+  metadata right after.
+
+- [`59c8e4a`](https://github.com/beverts312/backstage-v2/commit/59c8e4a0fffcf5b52668a8f0de4912103c8a4b7c) Thanks [@beverts312](https://github.com/beverts312)! - The page `/media` has tabs. **Assets** is what was there before, now at `/media/assets`, and
+  links to `/media` still work. **Storage locations** has the default buckets, media stores and
+  buckets with the annotation `media.beverts312.io/related: 'true'`. **Workflow runs** has the
+  latest runs for the assets that you may edit.
+
+- [`b092b3a`](https://github.com/beverts312/backstage-v2/commit/b092b3adb0a6a7bdeb7a03e293bca26c63e2040a) Thanks [@beverts312](https://github.com/beverts312)! - Relate media assets to other entities, such as places and people, with `spec.relatedTo`. Choose
+  them when you edit or import an asset, or for several assets at once at `/media`. The pages of
+  places and users have a card **Media** with their assets, which can also add some. The extension is
+  `entity-card:media/related`.
+
+- [`41e5e01`](https://github.com/beverts312/backstage-v2/commit/41e5e0161884fe68dc7d1c55a0aa82fe0fdfc15c) Thanks [@beverts312](https://github.com/beverts312)! - The tab **Storage locations** of `/media` shows how much the files of assets take up in each location,
+  with a pie chart, and an estimated cost per month for buckets on S3 and Google Cloud Storage.
+
+- [`b092b3a`](https://github.com/beverts312/backstage-v2/commit/b092b3adb0a6a7bdeb7a03e293bca26c63e2040a) Thanks [@beverts312](https://github.com/beverts312)! - The page of a media asset has a tab **Workflow history** with every run of a workflow on it, for
+  those who may edit it. The backend now saves how each run ended, so that runs stay in the history
+  after Temporal has forgotten them. The extension is `entity-content:media/workflow-history`.
+
+- [`b63e203`](https://github.com/beverts312/backstage-v2/commit/b63e203593c97a0c7e992870b5984e6b78b58890) Thanks [@beverts312](https://github.com/beverts312)! - Browse the file systems that are mounted to Backstage, such as the share of a NAS, and import media
+  assets from them. A `filesystem` in the catalog can say which machine has it, with `spec.server`, and
+  what mounts it where, with `spec.mounts`. Those that `storage.mounts` in the app config allows have
+  the tab **Objects**, to browse, download and import, and are in **Storage locations** at `/media`.
+
+  `StorageService` has `openFilesystem` and `hasFilesystems`, and `MediaStoresService` has
+  `listFilesystems`, which other implementations need too.
+
 ## 0.2.0
 
 ### Minor Changes

@@ -1,5 +1,25 @@
 # @beverts312/backstage-plugin-storage-node
 
+## 0.3.0
+
+### Minor Changes
+
+- [`41e5e01`](https://github.com/beverts312/backstage-v2/commit/41e5e0161884fe68dc7d1c55a0aa82fe0fdfc15c) Thanks [@beverts312](https://github.com/beverts312)! - The tab **Storage locations** of `/media` shows how much the files of assets take up in each location,
+  with a pie chart, and an estimated cost per month for buckets on S3 and Google Cloud Storage.
+
+- [`b63e203`](https://github.com/beverts312/backstage-v2/commit/b63e203593c97a0c7e992870b5984e6b78b58890) Thanks [@beverts312](https://github.com/beverts312)! - Browse the file systems that are mounted to Backstage, such as the share of a NAS, and import media
+  assets from them. A `filesystem` in the catalog can say which machine has it, with `spec.server`, and
+  what mounts it where, with `spec.mounts`. Those that `storage.mounts` in the app config allows have
+  the tab **Objects**, to browse, download and import, and are in **Storage locations** at `/media`.
+
+  `StorageService` has `openFilesystem` and `hasFilesystems`, and `MediaStoresService` has
+  `listFilesystems`, which other implementations need too.
+
+### Patch Changes
+
+- Updated dependencies [[`b63e203`](https://github.com/beverts312/backstage-v2/commit/b63e203593c97a0c7e992870b5984e6b78b58890)]:
+  - @beverts312/backstage-plugin-storage-common@0.3.0
+
 ## 0.2.0
 
 ### Patch Changes

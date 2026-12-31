@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-media-backend",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "Apache-2.0",
   "description": "Backend plugin that serves the files of media assets to those who may see them",
   "main": "src/index.ts",

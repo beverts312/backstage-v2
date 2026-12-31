@@ -1,5 +1,12 @@
 # @beverts312/backstage-plugin-cloud-resources-import-cloudflare
 
+## 0.3.0
+
+### Patch Changes
+
+- Updated dependencies [[`24bc6bf`](https://github.com/beverts312/backstage-v2/commit/24bc6bfe570d4a5ecd2cc5592547fff026b15418)]:
+  - @beverts312/backstage-plugin-cloud-resources-import@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes
