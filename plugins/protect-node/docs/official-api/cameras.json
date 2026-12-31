@@ -1,0 +1,43 @@
+[
+  {
+    "id": "000000000000000000000c01",
+    "modelKey": "camera",
+    "state": "CONNECTED",
+    "name": "Front door",
+    "type": "C211",
+    "guid": null,
+    "mac": "00005E005321",
+    "isMicEnabled": true,
+    "osdSettings": {
+      "isNameEnabled": false,
+      "isDateEnabled": false,
+      "isLogoEnabled": true,
+      "isDebugEnabled": false,
+      "overlayLocation": "topLeft"
+    },
+    "ledSettings": {
+      "isEnabled": true,
+      "welcomeLed": true,
+      "floodLed": true
+    },
+    "micVolume": 100,
+    "activePatrolSlot": null,
+    "videoMode": "default",
+    "hdrType": "off",
+    "featureFlags": {
+      "supportFullHdSnapshot": false,
+      "hasHdr": false,
+      "smartDetectTypes": [],
+      "smartDetectAudioTypes": [],
+      "videoModes": [],
+      "hasMic": true,
+      "hasLedStatus": false,
+      "hasSpeaker": false
+    },
+    "smartDetectSettings": {
+      "objectTypes": [],
+      "audioTypes": []
+    },
+    "hasPackageCamera": false
+  }
+]

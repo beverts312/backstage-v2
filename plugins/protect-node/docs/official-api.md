@@ -1,0 +1,72 @@
+# Decision record: a real console through the Protect API
+
+- **Date:** 2026-12-31
+- **Issue:** [#365](https://github.com/beverts312/backstage-v2/issues/365), part
+  of the [Protect epic](https://github.com/beverts312/backstage-v2/issues/364)
+- **Setup:** Protect 7.4.119 and Network 11.1.65 on a UniFi Dream Router 7
+  (`UDR7`), read from the production container. One third-party camera, and no
+  sensors or floodlights
+- **Status:** in progress. What [is still open](#still-open) needs a sensor, a
+  UniFi camera or a new API key
+
+## Decision so far
+
+Go on with the official API. Its connection works with what `ubiquiti-node`
+already has: the console's certificate and the `X-API-KEY` header, for requests
+and for both WebSockets.
+
+## What was seen
+
+The recorded responses are in [`official-api/`](official-api). IDs, names, MAC
+addresses and the text for doorbells were replaced.
+
+| Seen                                                                                              | What it means for the plugins                                                                     |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| The key in `ubiquiti.consoles`, made in the Network application, also works for Protect           | `apiKey` in `protect.consoles` can stay optional                                                  |
+| A key of an admin with full access may change things: a `PATCH` with a camera's own name gave 200 | That the plugins only read depends on their code, unless the key is of an admin who can only view |
+| A wrong key gives 401                                                                             | As for Network                                                                                    |
+| `/v1/nvrs` gives one object, not a list                                                           | Don't expect an array                                                                             |
+| The `ratelimit-policy` header says 10 requests in 1 second                                        | Enough for reading the lists. A page with many snapshots could reach it                           |
+| Both WebSockets open and answer a ping                                                            | The pings of `UbiquitiConsoleConnection` can tell that a console is gone                          |
+| A device update has only some of the fields, and can come when nothing changed                    | Merge it, and don't tell anyone if nothing is different                                           |
+| The camera is also in Network's list of clients, with the same MAC address                        | `client-mac` can connect the two                                                                  |
+
+## Third-party cameras
+
+Protect lists them with the others. The one here:
+
+- **Has no snapshot.** The request gives a 500 with `UNKNOWN_ERROR`, or a 400 with
+  `highQuality=true`. The page has to say that there is no image, and not that
+  the console is offline.
+- **Has no smart detection,** and no video modes.
+- **Isn't made by Ubiquiti,** so `vendor: Ubiquiti` would be wrong. Nothing says
+  outright that a camera is third-party. Its `guid` is `null`, but whether that
+  is so for UniFi cameras too is not known.
+- **May not send motion.** Nobody walked past it during the recording, so this
+  wasn't tested.
+
+## Still open
+
+**With a sensor:**
+
+- When is `leakDetectedAt` cleared, and does a leak event end when it is dry?
+- Which fields are `null` for something it can't measure, or that is turned off?
+- Does every event get an end?
+
+**With a UniFi camera:**
+
+- Do snapshots work?
+- Does one with smart detection still send plain `motion` events?
+- Can a doorbell be recognized?
+
+**With a key of an admin who can only view:**
+
+- Can it read everything, and is it refused for changes?
+
+**With more time, or a restart:**
+
+- How often do the WebSockets drop?
+- Are `id` and `mac` the same after a restart, an update, and removing and
+  adopting a device again?
+
+The minimum of 7.2 isn't tested either: this console has a later version.

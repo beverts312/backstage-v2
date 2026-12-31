@@ -1,0 +1,26 @@
+{
+  "id": "000000000000000000000a01",
+  "modelKey": "nvr",
+  "name": "Home",
+  "type": "UDR7",
+  "guid": "00000000-0000-4000-8000-000000000a01",
+  "mac": "00005E005301",
+  "featureFlags": {
+    "useExternalAlarmManager": false
+  },
+  "doorbellSettings": {
+    "defaultMessageText": "Welcome",
+    "defaultMessageResetTimeoutMs": 60000,
+    "customMessages": [],
+    "customImages": []
+  },
+  "armMode": {
+    "status": "disabled",
+    "armedAt": null,
+    "willBeArmedAt": null,
+    "breachDetectedAt": null,
+    "breachEventCount": 0,
+    "breachTriggerEventId": null,
+    "breachEventId": null
+  }
+}

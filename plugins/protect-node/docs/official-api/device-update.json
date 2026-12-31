@@ -1,0 +1,19 @@
+{
+  "type": "update",
+  "item": {
+    "state": "CONNECTED",
+    "type": "C211",
+    "featureFlags": {
+      "supportFullHdSnapshot": false,
+      "hasHdr": false,
+      "smartDetectTypes": [],
+      "smartDetectAudioTypes": [],
+      "videoModes": [],
+      "hasMic": true,
+      "hasLedStatus": false,
+      "hasSpeaker": false
+    },
+    "id": "000000000000000000000c01",
+    "modelKey": "camera"
+  }
+}
