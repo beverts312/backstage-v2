@@ -41,8 +41,7 @@ export const sourceConfigSchema = z.looseObject({
 });
 
 /**
- * The importer config: the CLI reads it from `cloud-import.yaml`, the backend
- * plugin from app-config.
+ * The importer config: the CLI reads it from `cloud-import.yaml`.
  *
  * @public
  */

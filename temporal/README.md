@@ -136,11 +136,6 @@ To run an import without Temporal, with your own logins, use
 `yarn import:cloud google` from the repo root. It shows the changes, and
 `--pr` opens the pull request. Run it with `--setup` once first for Google.
 
-Backstage's own importer
-([#163](https://github.com/beverts312/backstage-v2/issues/163)) isn't built
-yet. `cloudResourcesImport.configs` is empty in `app-config.production.yaml`,
-to keep it off in production when it is.
-
 ### `generateProxyWorkflow`, `generateThumbnailWorkflow`, `extractMetadataWorkflow`
 
 For media assets, on the task queue `media`. Backstage starts these; see

@@ -5,8 +5,8 @@ cloud vendors and writes them as `Resource` entity YAML, one file per resource,
 to a Git repository that the catalog reads. People add owners, systems and
 other metadata to those files, and later imports keep their edits.
 
-This package has no cloud SDKs. It holds what the providers, the CLI and the
-backend plugin share:
+This package has no cloud SDKs. It holds what the providers and what runs an
+import share:
 
 - the `CloudProvider` interface that each vendor's provider implements
 - the importer config and its schema
@@ -24,9 +24,9 @@ vendor is read the way it is, and lists the access each one needs.
 
 ## Config
 
-The CLI reads the config from `cloud-import.yaml`; the backend plugin will read
-the same shape from app-config. Check it with `parseImportConfig`, which fills
-in defaults and throws an `ImportConfigError` that lists every problem.
+The CLI reads the config from `cloud-import.yaml`. Check it with
+`parseImportConfig`, which fills in defaults and throws an `ImportConfigError`
+that lists every problem.
 
 ```yaml
 name: prod-clouds # lower case and dashes; goes in the source annotation
@@ -194,8 +194,7 @@ const result = await publishPlan({ client, config, plan, baseSha: sha });
 ```
 
 `client` can be any Octokit (or anything with Octokit's `request` method), so
-the CLI can use a token and the backend plugin can use Backstage's GitHub
-integration (including GitHub Apps).
+it works with a token and with a GitHub App.
 
 - **One PR per config.** The branch `cloud-import/<name>` is reset each run to
   one commit on top of the base branch, made with the Git Data API (no `git`
