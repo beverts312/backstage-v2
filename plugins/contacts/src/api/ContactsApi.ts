@@ -3,11 +3,13 @@ import {
   Contact,
   ContactChange,
   ContactInput,
+  ProfileSearch,
+  ProfileSearchStatus,
 } from '@beverts312/backstage-plugin-contacts-common';
 
 /**
- * Changes contacts in the catalog repo. All of it needs
- * `contacts.contact.write`.
+ * Changes contacts in the catalog repo, which needs `contacts.contact.write`, and
+ * searches for their social profiles, which needs `contacts.profiles.search`.
  *
  * @public
  */
@@ -25,6 +27,19 @@ export interface ContactsApi {
     fields: ContactInput,
   ): Promise<ContactChange>;
   deleteContact(name: string, version: string): Promise<ContactChange>;
+  /** Whether profiles can be searched for now. */
+  getProfileSearchStatus(): Promise<ProfileSearchStatus>;
+  startProfileSearch(name: string, usernames: string[]): Promise<ProfileSearch>;
+  /** The latest search for a contact, unless there is none any more. */
+  getLatestProfileSearch(name: string): Promise<ProfileSearch | undefined>;
+  getProfileSearch(name: string, id: string): Promise<ProfileSearch>;
+  cancelProfileSearch(name: string, id: string): Promise<void>;
+  /** Adds some that the search found to the contact. Needs both permissions. */
+  addFoundProfiles(
+    name: string,
+    id: string,
+    urls: string[],
+  ): Promise<ContactChange>;
 }
 
 /**

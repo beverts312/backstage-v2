@@ -9,9 +9,14 @@ import { FetchApi } from '../types/fetch';
 import crossFetch from 'cross-fetch';
 import { pluginId } from '../pluginId';
 import * as parser from 'uri-template';
+import { AddFoundProfilesRequest } from '../models/AddFoundProfilesRequest.model';
 import { Contact } from '../models/Contact.model';
 import { ContactChange } from '../models/ContactChange.model';
 import { CreateContactRequest } from '../models/CreateContactRequest.model';
+import { LatestProfileSearch } from '../models/LatestProfileSearch.model';
+import { ProfileSearch } from '../models/ProfileSearch.model';
+import { ProfileSearchStatus } from '../models/ProfileSearchStatus.model';
+import { StartProfileSearchRequest } from '../models/StartProfileSearchRequest.model';
 import { UpdateContactRequest } from '../models/UpdateContactRequest.model';
 import { GetHealth200Response } from '../models/GetHealth200Response.model';
 
@@ -32,6 +37,25 @@ export type TypedResponse<T> = Omit<Response, 'json'> & {
 export interface RequestOptions {
   token?: string;
 }
+/**
+ * @public
+ */
+export type AddFoundProfiles = {
+  path: {
+    name: string;
+    id: string;
+  };
+  body: AddFoundProfilesRequest;
+};
+/**
+ * @public
+ */
+export type CancelProfileSearch = {
+  path: {
+    name: string;
+    id: string;
+  };
+};
 /**
  * @public
  */
@@ -60,6 +84,36 @@ export type GetContact = {
 /**
  * @public
  */
+export type GetLatestProfileSearch = {
+  path: {
+    name: string;
+  };
+};
+/**
+ * @public
+ */
+export type GetProfileSearch = {
+  path: {
+    name: string;
+    id: string;
+  };
+};
+/**
+ * @public
+ */
+export type GetProfileSearchStatus = {};
+/**
+ * @public
+ */
+export type StartProfileSearch = {
+  path: {
+    name: string;
+  };
+  body: StartProfileSearchRequest;
+};
+/**
+ * @public
+ */
 export type UpdateContact = {
   path: {
     name: string;
@@ -84,6 +138,64 @@ export class DefaultApiClient {
   }) {
     this.discoveryApi = options.discoveryApi;
     this.fetchApi = options.fetchApi || { fetch: crossFetch };
+  }
+
+  /**
+   * Add profiles that a search found to the contact, and their usernames. Leaves out those it already has. Also needs the permission to change contacts.
+   * @param name - The &#x60;metadata.name&#x60; of a contact.
+   * @param id - The &#x60;id&#x60; of a search for this contact.
+   * @param addFoundProfilesRequest -
+   */
+  public async addFoundProfiles(
+    // @ts-ignore
+    request: AddFoundProfiles,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<ContactChange>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/contacts/{name}/profile-searches/{id}/profiles`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      name: request.path.name,
+      id: request.path.id,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
+    });
+  }
+
+  /**
+   * Stop a search. Does nothing if it has ended.
+   * @param name - The &#x60;metadata.name&#x60; of a contact.
+   * @param id - The &#x60;id&#x60; of a search for this contact.
+   */
+  public async cancelProfileSearch(
+    // @ts-ignore
+    request: CancelProfileSearch,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<void>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/contacts/{name}/profile-searches/{id}/cancel`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      name: request.path.name,
+      id: request.path.id,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+    });
   }
 
   /**
@@ -162,6 +274,111 @@ export class DefaultApiClient {
         ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
       },
       method: 'GET',
+    });
+  }
+
+  /**
+   * Get the latest search for a contact that Temporal still has. A new one can take a moment to be here.
+   * @param name - The &#x60;metadata.name&#x60; of a contact.
+   */
+  public async getLatestProfileSearch(
+    // @ts-ignore
+    request: GetLatestProfileSearch,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<LatestProfileSearch>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/contacts/{name}/profile-searches/latest`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      name: request.path.name,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Get how a search is going, and what it found.
+   * @param name - The &#x60;metadata.name&#x60; of a contact.
+   * @param id - The &#x60;id&#x60; of a search for this contact.
+   */
+  public async getProfileSearch(
+    // @ts-ignore
+    request: GetProfileSearch,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<ProfileSearch>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/contacts/{name}/profile-searches/{id}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      name: request.path.name,
+      id: request.path.id,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Whether social profiles can be searched for now. Everything about searches needs the permission for it.
+   */
+  public async getProfileSearchStatus(
+    // @ts-ignore
+    request: GetProfileSearchStatus,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<ProfileSearchStatus>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/profile-search`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Search social sites for usernames that a contact may have.
+   * @param name - The &#x60;metadata.name&#x60; of a contact.
+   * @param startProfileSearchRequest -
+   */
+  public async startProfileSearch(
+    // @ts-ignore
+    request: StartProfileSearch,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<ProfileSearch>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/contacts/{name}/profile-searches`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      name: request.path.name,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
     });
   }
 

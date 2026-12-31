@@ -44,6 +44,7 @@
     "@backstage/plugin-permission-common": "^0.9.13",
     "@beverts312/backstage-plugin-catalog-repo-node": "workspace:^",
     "@beverts312/backstage-plugin-contacts-common": "workspace:^",
+    "@beverts312/backstage-plugin-temporal-node": "workspace:^",
     "express": "^4.14.0"
   },
   "devDependencies": {

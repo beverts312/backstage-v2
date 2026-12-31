@@ -66,13 +66,29 @@ form was open, it says so, and keeps what you typed until you load the contact a
 The page is in the sidebar of apps that list every page. To show it only to those who
 can add contacts, as this repo's app does, wrap its item in `RequirePermission`.
 
+## Finding social profiles
+
+Those with the permission `contacts.profiles.search` have a **Find profiles** button on
+the details card of each contact. It suggests usernames: the known ones, the start of
+the email address, and those in the social profiles that are there. The search looks for
+the chosen ones on about 40 sites, and goes on if the page is closed or loaded again.
+
+**A match only means that the username is taken there, by anyone.** So nothing is ticked
+in advance, and nothing is saved until someone ticks a profile and adds it, which also
+needs `contacts.contact.write`. It is then a link of the contact, and its username is one
+of the known ones. Sites that couldn't be checked are apart from those without a match.
+
+It needs Temporal and a worker, as
+[the backend's README](../contacts-backend/README.md#searching-for-profiles) says. Without
+them the button is off and says why, and everything else works.
+
 ## Cards
 
-| Extension                            | On                                  | Shows                                                                                                                                 |
-| ------------------------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `entity-card:contacts/details`       | Contacts, users with details        | Birthday with their age and the days to the next, location, job and phone numbers. For contacts also email and a button to edit them. |
-| `entity-card:contacts/profiles`      | Users with a link of `type: social` | Those links with the icon of the site, and then their other links.                                                                    |
-| `entity-card:contacts/relationships` | Users with relationships            | Whom they have a relationship with, by what those are to them.                                                                        |
+| Extension                            | On                                  | Shows                                                                                                                                                   |
+| ------------------------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entity-card:contacts/details`       | Contacts, users with details        | Birthday with their age and the days to the next, location, job and phone numbers. For contacts also email, and buttons to edit them and find profiles. |
+| `entity-card:contacts/profiles`      | Users with a link of `type: social` | Those links with the icon of the site, and then their other links.                                                                                      |
+| `entity-card:contacts/relationships` | Users with relationships            | Whom they have a relationship with, by what those are to them.                                                                                          |
 
 A relationship shows on the pages of both people. On the page of someone who can sign
 in, the card asks the catalog which contacts know them, and it only gives those that

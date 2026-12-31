@@ -8,14 +8,19 @@ import {
   CONTACTS_PLUGIN_ID,
   contactsPermissions,
 } from '@beverts312/backstage-plugin-contacts-common';
+import {
+  readTemporalConfig,
+  temporalClientServiceRef,
+} from '@beverts312/backstage-plugin-temporal-node';
 import { CatalogRefresher } from './CatalogRefresher';
-import { readContactsRepo } from './config';
+import { readContactsRepo, readSearchConfig } from './config';
 import { ContactsEditor } from './ContactsEditor';
+import { ProfileSearches } from './ProfileSearches';
 import { createRouter } from './router';
 
 /**
  * Backend plugin to add, change and delete contacts, with commits to the repo in
- * `contacts.catalogRepo`.
+ * `contacts.catalogRepo`, and to search for their social profiles.
  *
  * @public
  */
@@ -33,6 +38,7 @@ export const contactsPlugin = createBackendPlugin({
         logger: coreServices.logger,
         permissions: coreServices.permissions,
         permissionsRegistry: coreServices.permissionsRegistry,
+        temporal: temporalClientServiceRef,
       },
       async init(deps) {
         const { config, httpRouter, logger, permissionsRegistry } = deps;
@@ -41,11 +47,18 @@ export const contactsPlugin = createBackendPlugin({
           logger,
           repo: readContactsRepo(config),
         });
+        const hasTemporal = readTemporalConfig(config).connections.length > 0;
+        const searches = new ProfileSearches({
+          config: readSearchConfig(config),
+          logger,
+          temporal: hasTemporal ? deps.temporal : undefined,
+        });
         permissionsRegistry.addPermissions(contactsPermissions);
         httpRouter.use(
           await createRouter({
             ...deps,
             editor,
+            searches,
             refresher: new CatalogRefresher(deps),
           }),
         );
