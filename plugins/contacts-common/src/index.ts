@@ -10,6 +10,13 @@ export * from './constants';
 export * from './contactInput';
 export * from './entity';
 export * from './permissions';
+export * from './profileSearch';
 export * from './types';
 export { DefaultApiClient } from './schema/openapi';
-export type { Contact, ContactChange } from './schema/openapi';
+export type {
+  Contact,
+  ContactChange,
+  ProfileSearch,
+  ProfileSearchResult,
+  ProfileSearchStatus,
+} from './schema/openapi';

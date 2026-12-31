@@ -5843,6 +5843,7 @@ __metadata:
     "@backstage/repo-tools": "npm:^0.19.3"
     "@beverts312/backstage-plugin-catalog-repo-node": "workspace:^"
     "@beverts312/backstage-plugin-contacts-common": "workspace:^"
+    "@beverts312/backstage-plugin-temporal-node": "workspace:^"
     "@types/express": "npm:^4.17.6"
     "@types/supertest": "npm:^7.0.0"
     express: "npm:^4.14.0"

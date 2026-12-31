@@ -27,7 +27,9 @@ import {
   ContactInput,
   getContactRef,
   isContactName,
+  isSameProfile,
   parseContactInput,
+  SocialProfile,
 } from '@beverts312/backstage-plugin-contacts-common';
 import { ContactsRepo } from './config';
 import { fromEntity, newEntity, withFields } from './contactEntity';
@@ -105,6 +107,51 @@ export class ContactsEditor {
       const ref = entityOf(name);
       const entity = withFields(getEntityFromYaml(content, ref)!, contact);
       return { path, content: updateEntityInYaml(content, ref, entity) };
+    });
+  }
+
+  /**
+   * Adds profiles and usernames that the contact doesn't have yet. Needs no version,
+   * as it changes nothing that someone else may have written.
+   */
+  async addProfiles(
+    name: string,
+    added: { profiles: SocialProfile[]; usernames: string[] },
+    user: string,
+  ) {
+    return this.change(`Add profiles to contact ${name}`, user, snapshot => {
+      const file = this.find(snapshot, name);
+      if (!file) {
+        throw notInRepo();
+      }
+      const ref = entityOf(name);
+      const raw = getEntityFromYaml(file.content, ref)!;
+      const fields = fromEntity(raw);
+      const profiles = [...fields.profiles];
+      for (const profile of added.profiles) {
+        if (!profiles.some(({ url }) => isSameProfile(url, profile.url))) {
+          profiles.push(profile);
+        }
+      }
+      const usernames = [...fields.details.usernames];
+      for (const username of added.usernames) {
+        const lower = username.toLowerCase();
+        if (!usernames.some(known => known.toLowerCase() === lower)) {
+          usernames.push(username);
+        }
+      }
+      const contact = check(
+        { ...fields, details: { ...fields.details, usernames }, profiles },
+        name,
+      );
+      return {
+        path: file.path,
+        content: updateEntityInYaml(
+          file.content,
+          ref,
+          withFields(raw, contact),
+        ),
+      };
     });
   }
 

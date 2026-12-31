@@ -14,6 +14,7 @@ import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { screen, waitFor, within } from '@testing-library/react';
 import { SWRConfig } from 'swr';
+import { contactsApiRef } from '../api';
 import { DetailsCard } from './DetailsCard';
 import { ProfilesCard } from './ProfilesCard';
 import { RelationshipsCard } from './RelationshipsCard';
@@ -56,6 +57,12 @@ async function render(
         apis={[
           [catalogApiRef, catalog as any],
           [permissionApiRef, permission as any],
+          [
+            contactsApiRef,
+            {
+              getProfileSearchStatus: async () => ({ isAvailable: true }),
+            } as any,
+          ],
         ]}
       >
         <EntityProvider entity={entity}>

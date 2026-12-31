@@ -10,6 +10,7 @@ import { getShownDetails, hasDetails } from '../filters';
 import { formatDate } from '../formatDate';
 import { EditContactButton } from './EditContactButton';
 import { Field, Fields, TitledCard } from './Fields';
+import { FindProfiles } from './FindProfiles';
 
 function describeBirthday({ age, daysUntil }: Birthday) {
   let when = `in ${daysUntil} days`;
@@ -30,8 +31,8 @@ function describeBirthday({ age, daysUntil }: Birthday) {
  * Entity page card with the birthday, location, job and phone numbers of a user.
  * Renders nothing for other users without any of them.
  *
- * For contacts it also has the email address and a button to change them, for
- * those who may. Others have the address in the user card of Backstage.
+ * For contacts it also has the email address, and buttons to change them and to
+ * find their social profiles, for those who may. Others have the address in the user card of Backstage.
  *
  * @public
  */
@@ -93,6 +94,7 @@ export function DetailsCard() {
           </Field>
         )}
       </Fields>
+      {contact && <FindProfiles />}
     </TitledCard>
   );
 }

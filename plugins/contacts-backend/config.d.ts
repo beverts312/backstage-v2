@@ -29,5 +29,30 @@ export interface Config {
        */
       path?: string;
     };
+
+    /**
+     * The search for social profiles, which the worker in temporal/sherlock-worker
+     * does. It needs a connection in `temporal.connections`.
+     */
+    search?: {
+      /**
+       * Names of the sites to search, as in the worker's sites.json. The default is
+       * all of them.
+       * @visibility backend
+       */
+      sites?: string[];
+
+      /**
+       * The Temporal namespace. The default is `default`.
+       * @visibility backend
+       */
+      namespace?: string;
+
+      /**
+       * The task queue of the worker. The default is `sherlock`.
+       * @visibility backend
+       */
+      taskQueue?: string;
+    };
   };
 }
