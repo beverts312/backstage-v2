@@ -52,6 +52,7 @@
     "@backstage/plugin-permission-react": "^0.5.7",
     "@backstage/ui": "^0.20.0",
     "@beverts312/backstage-plugin-places-common": "workspace:^",
+    "@beverts312/backstage-plugin-places-react": "workspace:^",
     "@beverts312/backstage-plugin-ubiquiti-common": "workspace:^",
     "react-use": "^17.6.1"
   },

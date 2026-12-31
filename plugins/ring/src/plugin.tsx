@@ -12,9 +12,12 @@ import {
 import {
   isRingDevice,
   RING_PLUGIN_ID,
+  ringEventReadPermission,
 } from '@beverts312/backstage-plugin-ring-common';
+import { ItemControlsBlueprint } from '@beverts312/backstage-plugin-places-react';
 import { RiWebcamLine } from '@remixicon/react';
 import { RingClient, ringApiRef } from './api';
+import { getItemDeviceId } from './planItem';
 import { rootRouteRef } from './routes';
 
 /** The Ring API, backed by the Ring backend. */
@@ -60,6 +63,16 @@ export const eventsContent = EntityContentBlueprint.make({
   },
 });
 
+/** The last snapshot and live video on the floor plans of the places plugin. */
+export const planControls = ItemControlsBlueprint.make({
+  name: 'controls',
+  params: {
+    permission: ringEventReadPermission,
+    filter: item => getItemDeviceId(item) !== undefined,
+    loader: () => import('./components').then(m => m.RingItemControls),
+  },
+});
+
 /**
  * Frontend plugin for Ring doorbells and cameras.
  *
@@ -68,6 +81,6 @@ export const eventsContent = EntityContentBlueprint.make({
 export const ringPlugin = createFrontendPlugin({
   pluginId: RING_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [ringApi, ringPage, deviceCard, eventsContent],
+  extensions: [ringApi, ringPage, deviceCard, eventsContent, planControls],
   routes: { root: rootRouteRef },
 });

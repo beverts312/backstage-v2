@@ -1,4 +1,4 @@
-import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
+import { stringifyEntityRef } from '@backstage/catalog-model';
 import { ResponseError } from '@backstage/errors';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import {
@@ -70,12 +70,10 @@ function valueOf(
   );
 }
 
-function Readings(props: { entity: Entity; sensor: SensorResponse }) {
-  const { entity, sensor } = props;
+function Readings(props: { declared: unknown[]; sensor: SensorResponse }) {
+  const { declared, sensor } = props;
   const { readings } = sensor.state;
   const temperatureUnit = useTemperatureUnit();
-  // What it could measure is in the entity, also before there is a reading.
-  const declared = [entity.spec?.measures].flat();
   const measures = MEASURES.filter(
     measure => readings[measure] || declared.includes(measure),
   );
@@ -161,8 +159,16 @@ function LoadError({ error }: { error: Error }) {
   );
 }
 
-function SensorContent({ entity, id }: { entity: Entity; id: string }) {
-  const { sensor, error } = useSensor(stringifyEntityRef(entity), id);
+/** What a sensor measures now. */
+export function SensorContent(props: {
+  entityRef: string;
+  /** The entity's annotation. */
+  id: string;
+  /** What it could measure, to show also before there is a reading. */
+  declared?: unknown[];
+}) {
+  const { entityRef, id, declared = [] } = props;
+  const { sensor, error } = useSensor(entityRef, id);
   if (!sensor) {
     return error ? (
       <LoadError error={error} />
@@ -192,7 +198,7 @@ function SensorContent({ entity, id }: { entity: Entity; id: string }) {
           description="These are its last readings. Check its battery and connection."
         />
       )}
-      <Readings entity={entity} sensor={sensor} />
+      <Readings declared={declared} sensor={sensor} />
     </Flex>
   );
 }
@@ -217,7 +223,11 @@ export function SensorReadingsCard() {
         </Text>
       </CardHeader>
       <CardBody>
-        <SensorContent entity={entity} id={id} />
+        <SensorContent
+          entityRef={stringifyEntityRef(entity)}
+          id={id}
+          declared={[entity.spec?.measures].flat()}
+        />
       </CardBody>
     </Card>
   );

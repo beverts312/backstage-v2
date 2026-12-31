@@ -39,7 +39,7 @@ import { LayoutHistoryButton, VersionBanner } from './LayoutHistory';
 import { ImportLayouts } from './ImportLayouts';
 import { PlanWithList } from './PlanWithList';
 import { Switch } from './Switch';
-import { useAllowedLayers } from './useAllowedLayers';
+import { useAllowed } from './useAllowed';
 import { use3d } from './use3d';
 import { useUrlState } from './useUrlState';
 import { getRoomModel, getViews } from './views';
@@ -378,9 +378,12 @@ function RoomPlan(props: {
  */
 export function PlacePlanContent() {
   const { entity } = useEntity();
-  const { layers: installed, sections } = useApi(planExtensionsApiRef);
-  const layers = useAllowedLayers(installed);
-  const extensions = { layers, sections };
+  const installed = useApi(planExtensionsApiRef);
+  const extensions = {
+    layers: useAllowed(installed.layers),
+    sections: installed.sections,
+    controls: useAllowed(installed.controls),
+  };
   // The same for as long as the entity is, as plans are loaded for it.
   const parsed = useMemo(() => getPlaceSpec(entity), [entity]);
   if (!parsed) {

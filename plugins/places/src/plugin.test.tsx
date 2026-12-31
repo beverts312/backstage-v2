@@ -12,17 +12,21 @@ import {
   catalogApiMock,
   createTestEntityPage,
 } from '@backstage/plugin-catalog-react/testUtils';
+import { Button, Dialog, DialogHeader } from '@backstage/ui';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
+  ItemControlsBlueprint,
+  ItemControlsProps,
   PlanLayerBlueprint,
+  PlanLayerItem,
   PlanLayerData,
   PlanLayerInput,
   RoomSectionBlueprint,
   RoomSectionProps,
   UsePlanLayer,
 } from '@beverts312/backstage-plugin-places-react';
-import { useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import {
   house,
   layoutsOf,
@@ -53,10 +57,21 @@ jest.mock('./components/Plan3D/Plan3D', () => ({
     hidden,
     rooms,
     layer,
+    onSelectItem,
+    onOpenItem,
     onFail,
   }: Plan3DProps) => (
     <div role="img" aria-label={`${label}, in 3D`}>
       <button onClick={onFail}>Break</button>
+      <button
+        onClick={({ detail, currentTarget }) =>
+          detail === 2
+            ? onOpenItem?.('resource:default/lamp')
+            : onSelectItem?.('resource:default/lamp', currentTarget)
+        }
+      >
+        Lamp in 3D
+      </button>
       <span data-testid="hidden">{hidden?.join()}</span>
       {rooms.map(({ ref, href }) => (
         <span key={ref} data-testid={ref}>
@@ -90,6 +105,7 @@ function render(
     placesApi?: ReturnType<typeof layoutsOf>;
     layers?: ReturnType<typeof layer>[];
     sections?: ReturnType<typeof section>[];
+    controls?: ReturnType<typeof controlsFor>[];
   } = {},
 ) {
   return renderTestApp({
@@ -99,6 +115,7 @@ function render(
       planExtensionsApi,
       ...(options.layers ?? []),
       ...(options.sections ?? []),
+      ...(options.controls ?? []),
     ],
     apis: [
       [
@@ -143,6 +160,20 @@ const section = (
     name,
     attachTo: { id: 'api:test/plan-extensions', input: 'sections' },
     params: { loader: async () => Section },
+  });
+
+const controlsFor = (
+  name: string,
+  Controls: (props: ItemControlsProps) => JSX.Element | null,
+  options: {
+    filter?: (item: PlanLayerItem) => boolean;
+    permission?: BasicPermission;
+  } = {},
+) =>
+  ItemControlsBlueprint.make({
+    name,
+    attachTo: { id: 'api:test/plan-extensions', input: 'controls' },
+    params: { filter: () => true, ...options, loader: async () => Controls },
   });
 
 const failing = () =>
@@ -372,6 +403,27 @@ describe('3D', () => {
     await userEvent.click(view('3D'));
     await screen.findByRole('img', { name: /, in 3D$/ });
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('opens the overlay of an item, and its page on a double click', async () => {
+    open();
+    await in3d('Ground floor');
+    await userEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+    const lamp = screen.getByRole('button', { name: 'Lamp in 3D' });
+    await userEvent.click(lamp);
+    expect(await screen.findByRole('dialog', { name: 'Lamp' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // It closes only the overlay. There is no link in 3D that can get focus.
+    expect(
+      screen.getByRole('button', { name: 'Exit full screen' }),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'List' })).toHaveFocus();
+
+    await userEvent.dblClick(lamp);
+    await waitFor(() =>
+      expect(screen.queryByRole('img', { name: /, in 3D$/ })).toBeNull(),
+    );
   });
 
   it('is 2D without WebGL, and says so', async () => {
@@ -670,6 +722,155 @@ describe('full screen', () => {
     expect(element).toBe(root);
     unmount();
     expect(element).toBeNull();
+  });
+});
+
+describe('item overlay', () => {
+  const plan = () =>
+    screen.findByRole('group', { name: 'My house, Ground floor' });
+  const lamp = async () =>
+    within(await plan()).findByRole('link', { name: 'Lamp, in Office' });
+  const overlay = () => screen.findByRole('dialog', { name: 'Lamp' });
+  const wait = (ms: number) =>
+    act(() => new Promise(resolve => setTimeout(resolve, ms)));
+  const isLight = ({ type }: PlanLayerItem) => type === 'hue-light';
+
+  it('has the name, type, room and page, and gives focus back', async () => {
+    render(planContent, building);
+    await userEvent.click(await lamp());
+    const lamp_ = within(await overlay());
+    expect(await overlay()).toHaveFocus();
+    expect(lamp_.getByText('Light in Office')).toBeInTheDocument();
+    expect(lamp_.getByRole('link', { name: 'Open page' })).toHaveAttribute(
+      'href',
+      '/catalog/default/resource/lamp',
+    );
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(await lamp()).toHaveFocus();
+  });
+
+  it('has the controls for it, also if one is broken', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    render(planContent, building, {
+      controls: [
+        controlsFor('a', ({ item }) => <p>Switch {item.ref}</p>, {
+          filter: isLight,
+        }),
+        controlsFor('b', () => <p>Reading</p>),
+        controlsFor('c', () => <p>Other</p>, { filter: () => false }),
+        controlsFor('d', () => {
+          throw new Error('Oh no');
+        }),
+      ],
+    });
+    await userEvent.click(await lamp());
+    const lamp_ = within(await overlay());
+    expect(
+      await lamp_.findByText('Switch resource:default/lamp'),
+    ).toBeInTheDocument();
+    expect(await lamp_.findByText('Reading')).toBeInTheDocument();
+    expect(await lamp_.findAllByText(/Oh no/)).not.toHaveLength(0);
+    expect(lamp_.queryByText('Other')).toBeNull();
+    jest.restoreAllMocks();
+  });
+
+  it('stays open under a dialog that it opened', async () => {
+    const Controls = () => {
+      const [isOpen, setIsOpen] = useState(false);
+      return (
+        <>
+          <Button onPress={() => setIsOpen(true)}>Watch</Button>
+          {isOpen && (
+            <Dialog isOpen onOpenChange={setIsOpen}>
+              <DialogHeader>Live</DialogHeader>
+            </Dialog>
+          )}
+        </>
+      );
+    };
+    render(planContent, building, { controls: [controlsFor('a', Controls)] });
+    await userEvent.click(await lamp());
+    await userEvent.click(await screen.findByRole('button', { name: 'Watch' }));
+    const live = await screen.findByRole('dialog', { name: 'Live' });
+    await wait(50);
+    expect(live).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Live' })).toBeNull();
+    expect(await overlay()).toBeVisible();
+  });
+
+  it('leaves out controls that the user may not have', async () => {
+    const permission = createPermission({
+      name: 'lamp.read',
+      attributes: { action: 'read' },
+    });
+    render(planContent, building, {
+      authorize: async () => ({ result: AuthorizeResult.DENY }),
+      controls: [
+        controlsFor('a', () => <p>Secret</p>, { permission }),
+        controlsFor('b', () => <p>Reading</p>),
+      ],
+    });
+    await userEvent.click(await lamp());
+    expect(await screen.findByText('Reading')).toBeInTheDocument();
+    expect(screen.queryByText('Secret')).toBeNull();
+  });
+
+  it('is skipped by a double click, which goes to the page', async () => {
+    const Controls = jest.fn(() => null);
+    render(planContent, building, { controls: [controlsFor('a', Controls)] });
+    await userEvent.dblClick(await lamp());
+    // The test app has no other page than the one of the building.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('group', { name: 'My house, Ground floor' }),
+      ).toBeNull(),
+    );
+    await wait(300);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(Controls).not.toHaveBeenCalled();
+  });
+
+  it('closes with its button, another click on it, and by the filter', async () => {
+    render(planContent, building);
+    await userEvent.click(await lamp());
+    await overlay();
+    await userEvent.click(screen.getByRole('button', { name: 'Close Lamp' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await userEvent.click(await lamp());
+    await overlay();
+    // Not so fast that it is a double click.
+    await wait(600);
+    await userEvent.click(await lamp());
+    await wait(300);
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await userEvent.click(await lamp());
+    await overlay();
+    await userEvent.click(screen.getByRole('button', { name: 'Hide all' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('leaves a click for a new tab to the browser', async () => {
+    render(planContent, building);
+    const link = await lamp();
+    // This also keeps jsdom from trying to follow it.
+    const isPrevented = jest.fn((event: Event) => {
+      const { defaultPrevented } = event;
+      event.preventDefault();
+      return defaultPrevented;
+    });
+    document.addEventListener('click', isPrevented);
+    const user = userEvent.setup();
+    await user.keyboard('{Meta>}');
+    await user.click(link);
+    await user.keyboard('{/Meta}');
+    document.removeEventListener('click', isPrevented);
+    expect(isPrevented).toHaveReturnedWith(false);
+    await wait(300);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 

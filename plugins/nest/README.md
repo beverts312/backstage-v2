@@ -204,6 +204,10 @@ the mode and eco.
 
 To use the same controls elsewhere, there is `NestControls`, which takes a `deviceId`.
 
+## On floor plans
+
+With the [places](../places/README.md) plugin, clicking a thermostat on a floor plan opens an overlay with the same readings and controls as the card.
+
 ## More
 
 - [nest-backend](../nest-backend/README.md): permissions, the API, and the actions for

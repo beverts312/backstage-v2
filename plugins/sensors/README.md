@@ -104,6 +104,8 @@ Doors and leaks are only on the card for now.
 
 ![The temperature layer on a floor plan, with the readings of a room](https://raw.githubusercontent.com/beverts312/backstage-v2/main/plugins/sensors/docs/plan.png)
 
+Clicking a sensor on the plan opens an overlay with all its readings.
+
 The layers are the same in 3D, and with **All floors** they show on every floor at once.
 [What is known of a floor](../places/README.md#3d) decides whether it is in 3D, 2D or
 tiles, and each has the same readings.

@@ -2,7 +2,6 @@ import { useApi } from '@backstage/frontend-plugin-api';
 import { useLiveReload } from '@beverts312/backstage-plugin-live-reload-react';
 import { PlanLayerItem } from '@beverts312/backstage-plugin-places-react';
 import {
-  SENSOR_ID_ANNOTATION,
   SENSORS_SIGNALS_CHANNEL,
   SensorsEvent,
   SensorState,
@@ -10,6 +9,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sensorsApiRef } from './api';
 import { isRefusal } from './isRefusal';
+import { isSensorItem, sensorIdOf } from './planItem';
 
 export interface SensorsSnapshot {
   /** By entity ref. Those that can't be read are left out. */
@@ -21,12 +21,6 @@ export interface SensorsSnapshot {
 }
 
 const NOTHING: SensorsSnapshot = { staleAfterMs: 0 };
-
-const sensorIdOf = (item: PlanLayerItem) =>
-  item.annotations?.[SENSOR_ID_ANNOTATION];
-
-export const isSensorItem = (item: PlanLayerItem) =>
-  sensorIdOf(item) !== undefined;
 
 /**
  * The live state of all sensors among some items, in one request. `items` has to

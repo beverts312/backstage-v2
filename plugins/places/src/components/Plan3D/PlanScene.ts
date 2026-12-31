@@ -158,8 +158,10 @@ export interface SceneContents {
 }
 
 export interface SceneEvents {
-  onSelect: (picked: Picked) => void;
-  onOpenRoom: (ref: string) => void;
+  /** Something was clicked. With the middle of its marker, if it is an item. */
+  onSelect: (picked: Picked, marker?: Point) => void;
+  /** It was double-clicked. */
+  onOpen: (picked: Picked) => void;
   /** Whether something can be selected, for the pointer. */
   canSelect: (picked: Picked) => boolean;
   /** The browser took the graphics away. */
@@ -366,17 +368,27 @@ export class PlanScene {
     this.selected =
       picked && this.events.canSelect(picked) ? picked : undefined;
     if (this.selected) {
-      this.events.onSelect(this.selected);
+      this.events.onSelect(
+        this.selected,
+        this.selected.type === 'item'
+          ? markerAt(
+              this.selected.placed.position,
+              this.orbit,
+              this.size,
+              MARKER,
+            )
+          : undefined,
+      );
     }
   }
 
   /**
-   * Opens the room that was just selected. Not the one at the pointer, as the view
-   * may have another size since. An item is opened by selecting it.
+   * Opens what was just selected. Not what is at the pointer, as the view may have
+   * another size since.
    */
   openSelected() {
-    if (this.selected?.type === 'room') {
-      this.events.onOpenRoom(this.selected.ref);
+    if (this.selected) {
+      this.events.onOpen(this.selected);
     }
   }
 

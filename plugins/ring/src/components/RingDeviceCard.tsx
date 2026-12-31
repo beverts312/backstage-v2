@@ -24,13 +24,19 @@ import { OnlineStatus } from './OnlineStatus';
 import { RingError } from './RingError';
 import { Snapshot } from './Snapshot';
 
-function Device({ deviceId }: { deviceId: string }) {
+/** The status and last event of a device, and what it sees. */
+export function Device(props: {
+  deviceId: string;
+  /** Whether to get a snapshot without being asked for one. */
+  showsSnapshot?: boolean;
+}) {
+  const { deviceId, showsSnapshot = false } = props;
   const api = useApi(ringApiRef);
   const { allowed: canSeeMedia } = usePermission({
     permission: ringMediaReadPermission,
   });
   /** How often a snapshot was asked for. */
-  const [snapshots, setSnapshots] = useState(0);
+  const [snapshots, setSnapshots] = useState(showsSnapshot ? 1 : 0);
   const [isWatching, setIsWatching] = useState(false);
   const load = useCallback(async () => {
     const [devices, events] = await Promise.all([

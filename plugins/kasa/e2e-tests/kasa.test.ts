@@ -164,6 +164,35 @@ test.describe('kasa', () => {
     await expect(says('1 of 3 Kasa devices on')).toBeVisible(polled);
   });
 
+  test('an outlet is switched on the floor plan, which shows it', async ({
+    page,
+    request,
+  }) => {
+    await setDevice(request, 'strip', { on: false, outlet: 1 });
+    await setDevice(request, 'strip', { on: false, outlet: 2 });
+    await signInTo(
+      page,
+      'Ada Admin',
+      '/catalog/default/place/example-house/plan?view=2d&layer=kasa/devices',
+    );
+    const strip = page
+      .getByRole('group', { name: /^Example house, / })
+      .getByRole('link', { name: /^Desk strip, in / })
+      .first();
+    await expect(strip).toHaveAccessibleName(/0 of 3 outlets on/, polled);
+    await strip.click();
+    const overlay = page.getByRole('dialog', { name: 'Desk strip' });
+    await expect(toggle(page, 'Monitor')).toBeEnabled();
+    await toggle(page, 'Monitor').focus();
+    await page.keyboard.press('Space');
+    await expect(toggle(page, 'Monitor')).toBeChecked();
+    await expect(strip).toHaveAccessibleName(/1 of 3 outlets on/, live);
+    await expect(overlay).toBeVisible();
+    await overlay.getByRole('link', { name: 'Open page' }).click();
+    await expect(page).toHaveURL(/resource\/example-kasa-strip/);
+    await setDevice(request, 'strip', { on: false, outlet: 1 });
+  });
+
   test('a template switches the devices that were picked', async ({
     page,
     request,

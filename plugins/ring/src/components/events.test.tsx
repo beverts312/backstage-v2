@@ -42,6 +42,8 @@ import { rootRouteRef } from '../routes';
 import { HomePage } from './HomePage';
 import { RingDeviceCard } from './RingDeviceCard';
 import { RingEventsContent } from './RingEventsContent';
+import { RingItemControls } from './RingItemControls';
+import { getItemDeviceId } from '../planItem';
 
 const DOOR: RingDevice = {
   type: 'doorbell',
@@ -633,6 +635,48 @@ describe('RingEventsContent', () => {
       },
     });
     expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+});
+
+describe('RingItemControls', () => {
+  const item = {
+    ref: 'resource:default/ring-doorbell-1',
+    title: 'Front door',
+    type: 'ring-doorbell',
+    annotations: { 'ring.beverts312.io/device-id': 'door' },
+  };
+
+  it('shows a snapshot, asked for once, and live video on request', async () => {
+    const uninstall = installFakeWebRtc();
+    const { api } = await render(<RingItemControls item={item} />);
+    expect(await screen.findByRole('img', { name: /Snapshot/ })).toBeVisible();
+    expect(api.startLive).not.toHaveBeenCalled();
+    await userEvent.click(await button('Watch live'));
+    expect(
+      await screen.findByRole('dialog', { name: 'Front door, live' }),
+    ).toBeVisible();
+    expect(api.getSnapshot).toHaveBeenCalledTimes(1);
+    await userEvent.click(
+      screen.getAllByRole('button', { name: 'Close' }).at(-1)!,
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    uninstall();
+  });
+
+  it('asks for no snapshot without the permission', async () => {
+    const { api } = await render(<RingItemControls item={item} />, {
+      canSeeMedia: false,
+    });
+    expect(await screen.findByText('Online')).toBeInTheDocument();
+    expect(api.getSnapshot).not.toHaveBeenCalled();
+  });
+
+  it('is only for doorbells and cameras', () => {
+    expect(getItemDeviceId(item)).toBe('door');
+    expect(getItemDeviceId({ ...item, type: 'ring-chime' })).toBeUndefined();
+    expect(
+      getItemDeviceId({ ...item, annotations: undefined }),
+    ).toBeUndefined();
   });
 });
 

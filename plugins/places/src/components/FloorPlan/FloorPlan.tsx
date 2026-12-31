@@ -65,12 +65,15 @@ function Target(props: {
   label: string;
   /** The ref of the room it is, if it is one. */
   room?: string;
+  /** The ref of the item it is, if it is one. */
+  item?: string;
   isCurrent?: boolean;
   onActive: (active: boolean) => void;
   onFocus?: () => void;
   children: ReactNode;
 }) {
-  const { href, label, room, isCurrent, onActive, onFocus, children } = props;
+  const { href, label, room, item, isCurrent, onActive, onFocus, children } =
+    props;
   const hover = {
     onPointerEnter: () => onActive(true),
     onPointerLeave: () => onActive(false),
@@ -88,6 +91,7 @@ function Target(props: {
       aria-label={label}
       aria-current={isCurrent || undefined}
       data-room={room}
+      data-item={item}
       {...hover}
       onFocus={() => {
         onActive(true);
@@ -438,6 +442,7 @@ function Plan(props: FloorPlanProps & { bounds: Bounds }) {
           return (
             <Target
               key={key}
+              item={item.ref}
               href={item.href}
               label={mark ? `${itemLabel}, ${mark.description}` : itemLabel}
               onActive={activate(key)}

@@ -1,6 +1,6 @@
 import { Alert, Button, Card, CardBody, Flex, Grid, Text } from '@backstage/ui';
 import { RiLayoutRightLine } from '@remixicon/react';
-import { MouseEvent, useEffect, useMemo, useRef } from 'react';
+import { MouseEvent, WheelEvent, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   FloorPlan,
@@ -12,12 +12,14 @@ import { PlanExtensions } from '../../planExtensions';
 import { FullScreenButton } from '../FullScreen';
 import { LazyPlan3D } from '../Plan3D/LazyPlan3D';
 import { Model3D } from '../Plan3D/model';
+import { ItemOverlay } from './ItemOverlay';
 import { RoomPanel } from './RoomPanel';
 import { Switch } from './Switch';
 import { ViewChoice, ViewMode } from './use3d';
 import { useItemFilter } from './useItemFilter';
 import { useListChoice } from './useListChoice';
 import { usePlanLayer } from './usePlanLayer';
+import { useSelectedItem } from './useSelectedItem';
 
 /** For plans where selecting a room opens a panel, and not its page. */
 export interface RoomSelection {
@@ -61,6 +63,8 @@ function PlanOrTiles(
       model: Model3D;
       leftOut: string[];
       onOpenRoom: (ref: string) => void;
+      onSelectItem: (ref: string, marker: Element) => void;
+      onOpenItem: (ref: string) => void;
       onFail: () => void;
     };
   },
@@ -85,6 +89,8 @@ function PlanOrTiles(
             hidden={hidden}
             layer={layer}
             onOpenRoom={in3d.onOpenRoom}
+            onSelectItem={in3d.onSelectItem}
+            onOpenItem={in3d.onOpenItem}
             onFail={in3d.onFail}
           />
           {in3d.leftOut.length > 0 && (
@@ -123,6 +129,7 @@ export function PlanWithList(
   const {
     layers,
     sections,
+    controls: itemControls,
     selection,
     model,
     isOnly3d,
@@ -172,14 +179,52 @@ export function PlanWithList(
       navigate(page);
     }
   };
+
+  const overlay = useSelectedItem();
+  const { close: closeOverlay } = overlay;
+  useEffect(() => closeOverlay, [is3d, closeOverlay]);
+  const itemsIn = (ref: string) =>
+    [
+      ...plan.rooms.flatMap(({ title, items = [] }) =>
+        items.map(item => ({ item, room: title })),
+      ),
+      ...(plan.items ?? []).map(item => ({ item, room: undefined })),
+    ].filter(({ item }) => item.ref === ref);
+  const openItem = (ref: string) => {
+    const page = itemsIn(ref)[0]?.item.href;
+    if (page) {
+      navigate(page);
+    }
+  };
+  const shownItems =
+    overlay.selected && !filter.hidden.includes(overlay.selected.ref)
+      ? itemsIn(overlay.selected.ref)
+      : [];
+
   // The first click can open the panel and so make the plan smaller, which puts
   // something else under the second.
-  const clicked = useRef<string>();
+  const clicked = useRef<() => void>();
   const isSecondClick = (event: MouseEvent) =>
     event.detail === 2 && clicked.current !== undefined;
-  const doubleClick = {
+  const isNewTab = (event: MouseEvent) =>
+    event.metaKey || event.ctrlKey || event.shiftKey;
+  const refOf = (event: MouseEvent, name: 'data-room' | 'data-item') =>
+    (event.target as Element).closest(`[${name}]`)?.getAttribute(name);
+  // The 3D view tells of clicks on what is in it by itself.
+  const clicks = {
+    // What the overlay points to can move, or something else is wanted.
+    onPointerDownCapture: overlay.press,
+    onKeyDownCapture: closeOverlay,
+    onWheelCapture: (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey) {
+        closeOverlay();
+      }
+    },
     onClickCapture: (event: MouseEvent) => {
-      if (isSecondClick(event)) {
+      if (
+        isSecondClick(event) ||
+        (refOf(event, 'data-item') && !isNewTab(event))
+      ) {
         // Not to where the link under it goes.
         event.preventDefault();
       }
@@ -187,119 +232,151 @@ export function PlanWithList(
     // The end of a drag doesn't get here.
     onClick: (event: MouseEvent) => {
       if (isSecondClick(event)) {
-        openRoom(clicked.current!);
+        clicked.current!();
         return;
       }
-      const isNewTab = event.metaKey || event.ctrlKey || event.shiftKey;
-      clicked.current =
-        (!isNewTab &&
-          selection &&
-          (event.target as Element)
-            .closest('[data-room]')
-            ?.getAttribute('data-room')) ||
-        undefined;
+      clicked.current = undefined;
+      if (isNewTab(event)) {
+        return;
+      }
+      const item = refOf(event, 'data-item');
+      const clickedRoom = refOf(event, 'data-room');
+      if (item) {
+        clicked.current = () => openItem(item);
+        overlay.select(
+          {
+            ref: item,
+            anchor: (event.target as Element).closest('[data-item]')!,
+          },
+          event.detail === 0,
+        );
+      } else if (selection && clickedRoom) {
+        clicked.current = () => openRoom(clickedRoom);
+      }
     },
   };
 
   return (
-    <Card>
-      <CardBody>
-        <Flex
-          gap="4"
-          justify="between"
-          align="start"
-          style={{ flexWrap: 'wrap' }}
-        >
-          {controls ?? <span />}
-          <Flex gap="4" align="center" mb="4" style={{ flexWrap: 'wrap' }}>
-            {model && !isOnly3d && choice.problem !== 'unsupported' && (
-              <Switch
-                label="View"
-                options={MODES}
-                selected={is3d ? '3d' : '2d'}
-                onChange={id => choice.choose(id as ViewMode)}
-              />
-            )}
-            {/* A room's panel is in place of the list, and has its own. */}
-            {!room && (
-              <Button
-                ref={listButton}
-                variant="secondary"
-                iconStart={<RiLayoutRightLine />}
-                aria-expanded={list.isShown}
-                onPress={list.toggle}
-              >
-                List
-              </Button>
-            )}
-            <FullScreenButton />
-          </Flex>
-        </Flex>
-        {filter.controls}
-        {choice.problem === 'failed' && (
-          <Alert
-            status="warning"
-            icon
-            role="alert"
-            title="The 3D view stopped working, so this is in 2D"
-            mb="4"
-          />
-        )}
-        <div ref={container}>
-          <Grid.Root columns={{ initial: '1', md: '3' }} gap="4">
-            <Grid.Item colSpan={{ initial: '1', md: hasSide ? '2' : '3' }}>
-              {/* The keyboard has the link to the page in the panel. */}
-              {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
-              <div {...doubleClick}>
-                <PlanOrTiles
-                  {...plan}
-                  rooms={rooms}
-                  layer={layer}
-                  highlighted={highlighted}
-                  hidden={filter.hidden}
-                  in3d={
-                    model && is3d
-                      ? {
-                          model,
-                          leftOut,
-                          onOpenRoom: openRoom,
-                          onFail: choice.onFail,
-                        }
-                      : undefined
-                  }
+    <>
+      <Card>
+        <CardBody>
+          <Flex
+            gap="4"
+            justify="between"
+            align="start"
+            style={{ flexWrap: 'wrap' }}
+          >
+            {controls ?? <span />}
+            <Flex gap="4" align="center" mb="4" style={{ flexWrap: 'wrap' }}>
+              {model && !isOnly3d && choice.problem !== 'unsupported' && (
+                <Switch
+                  label="View"
+                  options={MODES}
+                  selected={is3d ? '3d' : '2d'}
+                  onChange={id => choice.choose(id as ViewMode)}
                 />
-              </div>
-              {model && choice.problem === 'unsupported' && (
-                <Text as="p" variant="body-small" color="secondary">
-                  This is in 2D, as this browser can't show 3D.
-                </Text>
               )}
-            </Grid.Item>
-            {hasSide && (
-              <Grid.Item>
-                {room && selection ? (
-                  <RoomPanel
-                    ref={panel}
-                    room={room}
-                    hidden={filter.hidden}
-                    layer={layer}
-                    sections={sections}
-                    onClose={selection.onClose}
-                  />
-                ) : (
-                  <FloorPlanList
+              {/* A room's panel is in place of the list, and has its own. */}
+              {!room && (
+                <Button
+                  ref={listButton}
+                  variant="secondary"
+                  iconStart={<RiLayoutRightLine />}
+                  aria-expanded={list.isShown}
+                  onPress={list.toggle}
+                >
+                  List
+                </Button>
+              )}
+              <FullScreenButton />
+            </Flex>
+          </Flex>
+          {filter.controls}
+          {choice.problem === 'failed' && (
+            <Alert
+              status="warning"
+              icon
+              role="alert"
+              title="The 3D view stopped working, so this is in 2D"
+              mb="4"
+            />
+          )}
+          <div ref={container}>
+            <Grid.Root columns={{ initial: '1', md: '3' }} gap="4">
+              <Grid.Item colSpan={{ initial: '1', md: hasSide ? '2' : '3' }}>
+                {/* The keyboard has the link to the page in the panel or overlay. */}
+                {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
+                <div {...clicks}>
+                  <PlanOrTiles
                     {...plan}
                     rooms={rooms}
-                    hidden={filter.hidden}
                     layer={layer}
-                    label={`Everything in ${plan.label}`}
+                    highlighted={highlighted}
+                    hidden={filter.hidden}
+                    in3d={
+                      model && is3d
+                        ? {
+                            model,
+                            leftOut,
+                            onOpenRoom: openRoom,
+                            onSelectItem: (ref, anchor) =>
+                              overlay.select({ ref, anchor }),
+                            onOpenItem: openItem,
+                            onFail: choice.onFail,
+                          }
+                        : undefined
+                    }
                   />
+                </div>
+                {model && choice.problem === 'unsupported' && (
+                  <Text as="p" variant="body-small" color="secondary">
+                    This is in 2D, as this browser can't show 3D.
+                  </Text>
                 )}
               </Grid.Item>
-            )}
-          </Grid.Root>
-        </div>
-      </CardBody>
-    </Card>
+              {hasSide && (
+                <Grid.Item>
+                  {room && selection ? (
+                    <RoomPanel
+                      ref={panel}
+                      room={room}
+                      hidden={filter.hidden}
+                      layer={layer}
+                      sections={sections}
+                      onClose={selection.onClose}
+                    />
+                  ) : (
+                    <FloorPlanList
+                      {...plan}
+                      rooms={rooms}
+                      hidden={filter.hidden}
+                      layer={layer}
+                      label={`Everything in ${plan.label}`}
+                    />
+                  )}
+                </Grid.Item>
+              )}
+            </Grid.Root>
+          </div>
+        </CardBody>
+      </Card>
+      {overlay.selected && shownItems.length > 0 && (
+        <ItemOverlay
+          item={shownItems[0].item}
+          rooms={shownItems.flatMap(({ room: title }) => title ?? [])}
+          controls={itemControls}
+          anchor={overlay.selected.anchor}
+          onClose={() => {
+            const { anchor } = overlay.selected!;
+            closeOverlay();
+            // The 3D view has no links.
+            (anchor.matches('a')
+              ? (anchor as SVGElement | HTMLElement)
+              : listButton.current
+            )?.focus({ preventScroll: true });
+          }}
+        />
+      )}
+    </>
   );
 }

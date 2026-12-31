@@ -16,6 +16,7 @@ import { useNavigate } from 'react-router-dom';
 import { FloorPlanRoom } from '../FloorPlan';
 import { PlanLegend } from '../FloorPlan/PlanLegend';
 import { getItemIcon } from '../FloorPlan/itemIcon';
+import { MARKER } from '../FloorPlan/layout';
 import { COLORS } from '../FloorPlan/planColors';
 import { useElementWidth } from '../FloorPlan/useElementWidth';
 import { useFillHeight } from '../FloorPlan/useFillHeight';
@@ -42,6 +43,10 @@ export interface Plan3DProps {
   layer?: PlanLayerData;
   /** A room was double-clicked. The first click selects it. */
   onOpenRoom?: (ref: string) => void;
+  /** An item was clicked. The element is where its marker is. */
+  onSelectItem?: (ref: string, marker: Element) => void;
+  /** An item was double-clicked. */
+  onOpenItem?: (ref: string) => void;
   /** It can't be shown, or no longer. */
   onFail: () => void;
 }
@@ -71,12 +76,15 @@ export function Plan3D(props: Plan3DProps) {
     hidden,
     layer,
     onOpenRoom,
+    onSelectItem,
+    onOpenItem,
     onFail,
   } = props;
   const navigate = useNavigate();
   const { ref: widthRef, width } = useElementWidth(640);
   const height = useFillHeight(width);
   const container = useRef<HTMLDivElement>(null);
+  const markerRef = useRef<HTMLDivElement>(null);
   const iconsRef = useRef<HTMLDivElement>(null);
   const { icons, indexOf } = useIcons(model);
   const [scene, setScene] = useState<PlanScene>();
@@ -89,8 +97,16 @@ export function Plan3D(props: Plan3DProps) {
       ? picked.placed.item.href
       : rooms.find(({ ref }) => ref === picked.ref)?.href;
   // The scene outlives renders, so it asks for the latest of these.
-  const latest = useRef({ hrefOf, navigate, onOpenRoom, onFail });
-  latest.current = { hrefOf, navigate, onOpenRoom, onFail };
+  const events = {
+    hrefOf,
+    navigate,
+    onOpenRoom,
+    onSelectItem,
+    onOpenItem,
+    onFail,
+  };
+  const latest = useRef(events);
+  latest.current = events;
 
   useEffect(() => {
     const paths = [...iconsRef.current!.querySelectorAll('svg')].map(svg =>
@@ -105,9 +121,20 @@ export function Plan3D(props: Plan3DProps) {
         { model, icons: { paths, indexOf } },
         {
           canSelect: picked => Boolean(latest.current.hrefOf(picked)),
-          onSelect: picked =>
-            latest.current.navigate(latest.current.hrefOf(picked)!),
-          onOpenRoom: ref => latest.current.onOpenRoom?.(ref),
+          onSelect: (picked, at) => {
+            if (picked.type === 'room') {
+              latest.current.navigate(latest.current.hrefOf(picked)!);
+              return;
+            }
+            const marker = markerRef.current!;
+            marker.style.left = `${at!.x - MARKER / 2}px`;
+            marker.style.top = `${at!.y - MARKER / 2}px`;
+            latest.current.onSelectItem?.(picked.placed.item.ref, marker);
+          },
+          onOpen: picked =>
+            picked.type === 'room'
+              ? latest.current.onOpenRoom?.(picked.ref)
+              : latest.current.onOpenItem?.(picked.placed.item.ref),
           onLost: () => latest.current.onFail(),
         },
       );
@@ -182,7 +209,18 @@ export function Plan3D(props: Plan3DProps) {
           touchAction: isMoving ? 'none' : 'pan-y',
           userSelect: 'none',
         }}
-      />
+      >
+        {/* Where the last clicked marker is, which is only in the canvas. */}
+        <div
+          ref={markerRef}
+          style={{
+            position: 'absolute',
+            width: MARKER,
+            height: MARKER,
+            pointerEvents: 'none',
+          }}
+        />
+      </div>
       <div ref={iconsRef} hidden>
         {icons.map((Icon, i) => (
           <Icon key={i} />

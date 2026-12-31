@@ -12,8 +12,11 @@ import {
   isUbiquitiDevice,
   isUbiquitiSite,
   UBIQUITI_PLUGIN_ID,
+  ubiquitiDeviceReadPermission,
 } from '@beverts312/backstage-plugin-ubiquiti-common';
+import { ItemControlsBlueprint } from '@beverts312/backstage-plugin-places-react';
 import { UbiquitiClient, ubiquitiApiRef } from './api';
+import { getItemDevice } from './planItem';
 
 /** The Ubiquiti API, backed by the Ubiquiti backend. */
 export const ubiquitiApi = ApiBlueprint.make({
@@ -91,6 +94,16 @@ export const deviceCard = EntityCardBlueprint.make({
   },
 });
 
+/** The live status of devices on the floor plans of the places plugin. */
+export const planControls = ItemControlsBlueprint.make({
+  name: 'controls',
+  params: {
+    permission: ubiquitiDeviceReadPermission,
+    filter: item => getItemDevice(item) !== undefined,
+    loader: () => import('./components').then(m => m.UbiquitiItemStatus),
+  },
+});
+
 /**
  * Frontend plugin that shows Ubiquiti UniFi sites and devices on their entity
  * pages.
@@ -108,5 +121,6 @@ export const ubiquitiPlugin = createFrontendPlugin({
     siteDevicesContent,
     siteClientsContent,
     deviceCard,
+    planControls,
   ],
 });

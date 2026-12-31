@@ -9,10 +9,13 @@ import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import {
   isNestThermostat,
   NEST_PLUGIN_ID,
+  nestStateReadPermission,
 } from '@beverts312/backstage-plugin-nest-common';
 import { DevicesBlueprint } from '@beverts312/backstage-plugin-lights-react';
+import { ItemControlsBlueprint } from '@beverts312/backstage-plugin-places-react';
 import { RiTempColdLine } from '@remixicon/react';
 import { NestClient, nestApiRef } from './api';
+import { getItemDeviceId } from './planItem';
 import { rootRouteRef } from './routes';
 
 /** The Nest API, backed by the Nest backend. */
@@ -55,6 +58,16 @@ export const controlsCard = EntityCardBlueprint.make({
   },
 });
 
+/** Readings and controls of thermostats on the floor plans of the places plugin. */
+export const planControls = ItemControlsBlueprint.make({
+  name: 'controls',
+  params: {
+    permission: nestStateReadPermission,
+    filter: item => getItemDeviceId(item) !== undefined,
+    loader: () => import('./components').then(m => m.NestItemControls),
+  },
+});
+
 /**
  * Frontend plugin to control Nest thermostats.
  *
@@ -63,6 +76,6 @@ export const controlsCard = EntityCardBlueprint.make({
 export const nestPlugin = createFrontendPlugin({
   pluginId: NEST_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [nestApi, nestPage, devices, controlsCard],
+  extensions: [nestApi, nestPage, devices, controlsCard, planControls],
   routes: { root: rootRouteRef },
 });

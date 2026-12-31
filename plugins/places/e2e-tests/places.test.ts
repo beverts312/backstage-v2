@@ -200,6 +200,77 @@ test.describe('places in 3D', () => {
     await expect(page).toHaveURL(/resource\/fridge$/);
   });
 
+  test('opens an overlay for a thing, which Escape closes', async ({
+    page,
+  }) => {
+    await page.goto(`${HOUSE}/plan?floor=ground&view=2d`);
+    const fridge = plan(page, 'Example house, Ground floor').getByRole('link', {
+      name: 'Fridge, in Kitchen',
+    });
+    const overlay = page.getByRole('dialog', { name: 'Fridge' });
+    await fridge.click();
+    await expect(overlay).toBeFocused();
+    await expect(page).toHaveURL(/plan\?/);
+    await page.keyboard.press('Escape');
+    await expect(overlay).toHaveCount(0);
+    await expect(fridge).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(overlay).toBeFocused();
+    // Not over what it is about, so that a slow double click still works.
+    await fridge.click({ trial: true });
+    await page.getByRole('button', { name: 'Zoom in' }).click();
+    await expect(overlay).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Fit to view' }).click();
+    await page.getByRole('button', { name: 'Full screen' }).click();
+    await fridge.click();
+    await expect(overlay).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(overlay).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Exit full screen' }),
+    ).toBeVisible();
+  });
+
+  test('opens an overlay and the page of a thing in 3D', async ({ page }) => {
+    await page.goto(`${HOUSE}/plan?floor=ground&view=3d`);
+    const kitchen = in3d(page).getByText('Kitchen', { exact: true });
+    const name = in3d(page).getByText('Fridge', { exact: true });
+    // Its marker is only in the canvas, and its name only shows when pointed at.
+    const findFridge = async () => {
+      await kitchen.scrollIntoViewIfNeeded();
+      const { x, y } = (await kitchen.boundingBox())!;
+      const hits: { x: number; y: number }[] = [];
+      for (let dy = -130; dy < 0; dy += 8) {
+        for (let dx = 0; dx < 180; dx += 8) {
+          await page.mouse.move(x + dx, y + dy);
+          await page.evaluate(() => new Promise(requestAnimationFrame));
+          if (await name.isVisible()) {
+            hits.push({ x: x + dx, y: y + dy });
+          }
+        }
+      }
+      // Its middle, as a click at its edge can be rounded to beside it.
+      const middle = (axis: 'x' | 'y') =>
+        hits.reduce((sum, hit) => sum + hit[axis], 0) / hits.length;
+      return [middle('x'), middle('y')] as const;
+    };
+    await expect(kitchen).toBeVisible();
+    await page.mouse.click(...(await findFridge()));
+    const overlay = page.getByRole('dialog', { name: 'Fridge' });
+    await expect(overlay).toBeFocused();
+    // The camera is elsewhere then.
+    await page.getByRole('button', { name: 'Turn left' }).click();
+    await expect(overlay).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Fit to view' }).click();
+    // Until it is there.
+    await page.waitForTimeout(500);
+    await page.mouse.dblclick(...(await findFridge()));
+    await expect(page).toHaveURL(/resource\/fridge$/);
+  });
+
   test('is 2D without WebGL, and only downloads 3D to show it', async ({
     page,
   }) => {
@@ -280,7 +351,7 @@ test.describe('places', () => {
 
     await plan(page, 'Office')
       .getByRole('link', { name: 'Desk lamp, in Office' })
-      .click();
+      .dblclick();
     await expect(page).toHaveURL(/resource\/hue-light-000000000002/);
 
     await expect(page.getByText('Located in', { exact: true })).toBeVisible();
@@ -447,6 +518,10 @@ test.describe('places', () => {
     await page.getByRole('radio', { name: 'Contents' }).click();
     // An item is above the link of its tile.
     await ground.getByRole('link', { name: 'Radio, in Den' }).click();
+    await page
+      .getByRole('dialog', { name: 'Radio' })
+      .getByRole('link', { name: 'Open page' })
+      .click();
     await expect(page).toHaveURL(/resource\/radio/);
     await page.goBack();
     await ground

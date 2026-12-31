@@ -1,18 +1,22 @@
 import { useApiHolder } from '@backstage/frontend-plugin-api';
-import { AuthorizeResult } from '@backstage/plugin-permission-common';
+import {
+  AuthorizeResult,
+  BasicPermission,
+} from '@backstage/plugin-permission-common';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
-import { PlanLayer } from '@beverts312/backstage-plugin-places-react';
 import useAsync from 'react-use/lib/useAsync';
 
 /**
- * The layers that the user may have. Those that need a permission are left out
+ * The extensions, such as layers, that the user may have. Those that need a permission are left out
  * until it is known, and if it can't be asked for.
  */
-export function useAllowedLayers(layers: PlanLayer[]): PlanLayer[] {
+export function useAllowed<T extends { permission?: BasicPermission }>(
+  extensions: T[],
+): T[] {
   const permissionApi = useApiHolder().get(permissionApiRef);
   const { value: allowed } = useAsync(async () => {
     const permissions = new Map(
-      layers.flatMap(({ permission }) =>
+      extensions.flatMap(({ permission }) =>
         permission ? [[permission.name, permission] as const] : [],
       ),
     );
@@ -25,8 +29,8 @@ export function useAllowedLayers(layers: PlanLayer[]): PlanLayer[] {
       }),
     );
     return names.flat();
-  }, [permissionApi, layers]);
-  return layers.filter(
+  }, [permissionApi, extensions]);
+  return extensions.filter(
     ({ permission }) => !permission || allowed?.includes(permission.name),
   );
 }

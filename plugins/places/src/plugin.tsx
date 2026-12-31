@@ -16,6 +16,7 @@ import {
   placesPlacementWritePermission,
 } from '@beverts312/backstage-plugin-places-common';
 import {
+  itemControlsDataRef,
   planLayerDataRef,
   roomSectionDataRef,
 } from '@beverts312/backstage-plugin-places-react';
@@ -75,7 +76,7 @@ export const setPlaceCard = EntityCardBlueprint.make({
 });
 
 /**
- * The layers and room sections that other plugins add. In an API, as an extension
+ * The layers, room sections and controls that other plugins add. In an API, as an extension
  * can only be attached to one place, and both the page and the tab have them.
  */
 export const planExtensionsApi = ApiBlueprint.makeWithOverrides({
@@ -88,6 +89,7 @@ export const planExtensionsApi = ApiBlueprint.makeWithOverrides({
     sections: createExtensionInput([roomSectionDataRef], {
       replaces: [{ id: 'entity-content:places/plan', input: 'sections' }],
     }),
+    controls: createExtensionInput([itemControlsDataRef]),
   },
   factory: (originalFactory, { inputs }) =>
     originalFactory(defineParams =>
@@ -98,6 +100,9 @@ export const planExtensionsApi = ApiBlueprint.makeWithOverrides({
           layers: inputs.layers.map(layer => layer.get(planLayerDataRef)),
           sections: inputs.sections.map(section =>
             section.get(roomSectionDataRef),
+          ),
+          controls: inputs.controls.map(controls =>
+            controls.get(itemControlsDataRef),
           ),
         }),
       }),

@@ -103,6 +103,36 @@ export function WindowsSection({ room }: RoomSectionProps) {
 It gets the room and what is in it. Return `null` for rooms there is nothing to
 say of. If it throws, the rest of the panel still works.
 
+## Adding controls to the overlay of an item
+
+Clicking something on a plan opens an overlay with its name and a link to its page. Add
+controls or live data to it, for the items that are yours:
+
+```tsx
+import { ItemControlsBlueprint } from '@beverts312/backstage-plugin-places-react';
+
+const windowControls = ItemControlsBlueprint.make({
+  name: 'controls',
+  params: {
+    filter: item => item.annotations?.['my-plugin/window-id'] !== undefined,
+    permission: windowReadPermission,
+    loader: () => import('./WindowControls').then(m => m.WindowControls),
+  },
+});
+```
+
+```tsx
+export function WindowControls({ item }: ItemControlsProps) {
+  const id = item.annotations?.['my-plugin/window-id'];
+  return id ? <OpenAndClose id={id} /> : null;
+}
+```
+
+It is rendered when the overlay opens, and not for a double click, which goes to the page.
+If several plugins have something for an item, all of it shows. The `permission` is optional,
+and only for show: your backend has to check it too. If it throws, the rest of the overlay
+still works.
+
 ## Data
 
 | Field       |                                                                                                                                                                                          |

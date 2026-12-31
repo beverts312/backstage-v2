@@ -6,3 +6,4 @@ export {
   UbiquitiSiteDevicesCard,
   UbiquitiSiteOverviewCard,
 } from './SiteCards';
+export { UbiquitiItemStatus } from './UbiquitiItemStatus';

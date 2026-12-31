@@ -6,12 +6,13 @@ import {
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
 
 import plugin from '../src';
+import { lightControls } from './controls';
 import { contentsLayer, statusLayer } from './layers';
 import { deskSection } from './sections';
 
 /**
- * Floor plans of made-up places, which need no backend, and layers and a
- * room section for the entity pages.
+ * Floor plans of made-up places, which need no backend, and layers, a
+ * room section and controls for the entity pages.
  */
 const examples = createFrontendPlugin({
   pluginId: 'places-examples',
@@ -19,6 +20,7 @@ const examples = createFrontendPlugin({
     contentsLayer,
     statusLayer,
     deskSection,
+    lightControls,
     PageBlueprint.make({
       params: {
         path: '/',

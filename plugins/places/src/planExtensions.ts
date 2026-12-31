@@ -1,5 +1,6 @@
 import { createApiRef } from '@backstage/frontend-plugin-api';
 import {
+  ItemControls,
   PlanLayer,
   RoomSection,
 } from '@beverts312/backstage-plugin-places-react';
@@ -8,6 +9,7 @@ import {
 export interface PlanExtensions {
   layers: PlanLayer[];
   sections: RoomSection[];
+  controls: ItemControls[];
 }
 
 export const planExtensionsApiRef = createApiRef<PlanExtensions>({

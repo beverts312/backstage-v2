@@ -121,6 +121,10 @@ Wi-Fi address, which your router shows, is another one that Govee doesn't tell.
 
 `GoveeControls` has the same controls without the card, for your own pages.
 
+## On floor plans
+
+With the [places](../places/README.md) plugin, clicking a light on a floor plan opens an overlay with its controls.
+
 ## More
 
 - [govee-backend](../govee-backend/README.md): permissions, the API, and the

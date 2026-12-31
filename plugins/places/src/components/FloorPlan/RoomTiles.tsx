@@ -55,6 +55,7 @@ function Item(props: {
     <Link
       to={item.href}
       aria-label={label}
+      data-item={item.ref}
       style={{ ...style, display: 'block', textDecoration: 'none' }}
     >
       {content}

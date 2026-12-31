@@ -6,6 +6,7 @@ import {
 } from '@backstage/frontend-plugin-api';
 import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import {
+  ItemControlsBlueprint,
   PlanLayerBlueprint,
   RoomSectionBlueprint,
 } from '@beverts312/backstage-plugin-places-react';
@@ -15,6 +16,7 @@ import {
 } from '@beverts312/backstage-plugin-sensors-common';
 import { SensorsClient, sensorsApiRef } from './api';
 import { LABELS, PLAN_MEASURES } from './labels';
+import { isSensorItem } from './planItem';
 
 /** The sensors API, backed by the sensors backend. */
 export const sensorsApi = ApiBlueprint.make({
@@ -57,6 +59,16 @@ export const roomSection = RoomSectionBlueprint.make({
   },
 });
 
+/** All readings of a sensor, when it is selected on a floor plan. */
+export const planControls = ItemControlsBlueprint.make({
+  name: 'controls',
+  params: {
+    permission: sensorsReadingReadPermission,
+    filter: isSensorItem,
+    loader: () => import('./components').then(m => m.SensorItemReadings),
+  },
+});
+
 /**
  * Frontend plugin to see what sensors measure.
  *
@@ -65,5 +77,11 @@ export const roomSection = RoomSectionBlueprint.make({
 export const sensorsPlugin = createFrontendPlugin({
   pluginId: 'sensors',
   info: { packageJson: () => import('../package.json') },
-  extensions: [sensorsApi, readingsCard, ...planLayers, roomSection],
+  extensions: [
+    sensorsApi,
+    readingsCard,
+    ...planLayers,
+    roomSection,
+    planControls,
+  ],
 });

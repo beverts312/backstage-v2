@@ -203,6 +203,10 @@ With [sensors-backend-module-ring](../sensors-backend-module-ring/README.md), mo
 shows on its page and in its room on the floor plan, for those who may see
 [sensors](../sensors/README.md#who-may-see-readings). They don't have to be in `ring.readers`.
 
+With the [places](../places/README.md) plugin, clicking a device on a floor plan opens an overlay with its status, its last snapshot and a button for live video.
+**Each time is in the audit log**, as it asks for the snapshot. Only users who may see snapshots
+cause that.
+
 ## Development
 
 Run `yarn start` in [`packages/dev-backend`](../../packages/dev-backend/README.md#fake-ring), which has

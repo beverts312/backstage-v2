@@ -156,6 +156,10 @@ Sites have a **Devices** tab (`entity-content:ubiquiti/devices`) with a table of
 routers, switches and access points: the model, live status, addresses and firmware of each.
 Without the live status, it shows what is in the catalog.
 
+## On floor plans
+
+With the [places](../places/README.md) plugin, clicking a router, switch or access point on a floor plan opens an overlay with its live status.
+
 ## Clients
 
 Sites have a **Clients** tab (`entity-content:ubiquiti/clients`) with everything

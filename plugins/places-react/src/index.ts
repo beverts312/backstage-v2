@@ -19,6 +19,15 @@ export type {
   RoomSectionBlueprintParams,
   RoomSectionProps,
 } from './RoomSectionBlueprint';
+export {
+  ItemControlsBlueprint,
+  itemControlsDataRef,
+} from './ItemControlsBlueprint';
+export type {
+  ItemControls,
+  ItemControlsBlueprintParams,
+  ItemControlsProps,
+} from './ItemControlsBlueprint';
 export type {
   PlanLayerData,
   PlanLayerInput,

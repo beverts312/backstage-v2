@@ -12,9 +12,13 @@ import {
   kasaStateReadPermission,
 } from '@beverts312/backstage-plugin-kasa-common';
 import { DevicesBlueprint } from '@beverts312/backstage-plugin-lights-react';
-import { PlanLayerBlueprint } from '@beverts312/backstage-plugin-places-react';
+import {
+  ItemControlsBlueprint,
+  PlanLayerBlueprint,
+} from '@beverts312/backstage-plugin-places-react';
 import { RiPlugLine } from '@remixicon/react';
 import { KasaClient, kasaApiRef } from './api';
+import { isKasaItem } from './planItem';
 import { rootRouteRef } from './routes';
 
 /** The Kasa API, backed by the Kasa backend. */
@@ -67,6 +71,16 @@ export const planLayer = PlanLayerBlueprint.make({
   },
 });
 
+/** Controls of devices on the floor plans of the places plugin. */
+export const planControls = ItemControlsBlueprint.make({
+  name: 'controls',
+  params: {
+    permission: kasaStateReadPermission,
+    filter: isKasaItem,
+    loader: () => import('./components').then(m => m.KasaItemControls),
+  },
+});
+
 /**
  * Frontend plugin to control TP-Link Kasa devices.
  *
@@ -75,6 +89,13 @@ export const planLayer = PlanLayerBlueprint.make({
 export const kasaPlugin = createFrontendPlugin({
   pluginId: KASA_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [kasaApi, kasaPage, devices, controlsCard, planLayer],
+  extensions: [
+    kasaApi,
+    kasaPage,
+    devices,
+    controlsCard,
+    planLayer,
+    planControls,
+  ],
   routes: { root: rootRouteRef },
 });

@@ -152,6 +152,8 @@ has a **Kasa** layer, which shows live what is switched on.
 
 ![The Kasa layer on a floor plan](docs/plan.png)
 
+Clicking a device on the plan opens an overlay with its controls.
+
 - **A room** says how many of its devices are on, such as "2 of 5 on". Each outlet of a
   power strip counts as one.
 - **An offline device** counts as offline, not as off. A strip that never answered counts

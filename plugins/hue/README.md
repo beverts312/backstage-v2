@@ -119,6 +119,10 @@ color.
 `<HueControls target={{ bridge, resourceId }} />` has the same controls, to use
 on your own pages.
 
+## On floor plans
+
+With the [places](../places/README.md) plugin, clicking a light on a floor plan opens an overlay with the same controls.
+
 ## Entities
 
 The card is on the entities that

@@ -1,4 +1,3 @@
-import { Entity } from '@backstage/catalog-model';
 import { EntityRefLink, useEntity } from '@backstage/plugin-catalog-react';
 import {
   getUbiquitiSiteEntityRef,
@@ -10,16 +9,20 @@ import {
 import { useDeviceStatuses } from '../useDeviceStatuses';
 import { DeviceState, InfoCard, loading, Rows, StatusError } from './parts';
 
-function Device(props: { entity: Entity; site: UbiquitiSiteRef }) {
-  const { entity, site } = props;
+/** The live status of a router, switch or access point. */
+export function DeviceStatus(props: {
+  site: UbiquitiSiteRef;
+  macAddress: string;
+  /** Shown until it is known, and if it can't be. */
+  model?: string;
+}) {
+  const { site, macAddress, model } = props;
   const statuses = useDeviceStatuses(site);
   const { devices, error } = statuses;
-  const macAddress =
-    entity.metadata.annotations![UBIQUITI_DEVICE_MAC_ANNOTATION];
   const device = devices?.get(macAddress);
   const isLoading = !devices && !error;
   return (
-    <InfoCard title="UniFi device">
+    <div>
       {error && <StatusError error={error} />}
       <Rows
         rows={[
@@ -29,7 +32,7 @@ function Device(props: { entity: Entity; site: UbiquitiSiteRef }) {
               <DeviceState statuses={statuses} macAddress={macAddress} />
             ),
           ],
-          ['Model', device?.model ?? entity.metadata.description],
+          ['Model', device?.model ?? model],
           ['Firmware', isLoading ? loading : device?.firmwareVersion],
           ['IP address', isLoading ? loading : device?.ipAddress],
           ['MAC address', macAddress],
@@ -39,7 +42,7 @@ function Device(props: { entity: Entity; site: UbiquitiSiteRef }) {
           ],
         ]}
       />
-    </InfoCard>
+    </div>
   );
 }
 
@@ -53,6 +56,14 @@ export function UbiquitiDeviceCard() {
   const { entity } = useEntity();
   const site = getUbiquitiSiteOf(entity);
   return site && isUbiquitiDevice(entity) ? (
-    <Device entity={entity} site={site} />
+    <InfoCard title="UniFi device">
+      <DeviceStatus
+        site={site}
+        macAddress={
+          entity.metadata.annotations![UBIQUITI_DEVICE_MAC_ANNOTATION]
+        }
+        model={entity.metadata.description}
+      />
+    </InfoCard>
   ) : null;
 }

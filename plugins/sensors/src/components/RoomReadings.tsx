@@ -5,7 +5,8 @@ import { SensorState } from '@beverts312/backstage-plugin-sensors-common';
 import { useMemo } from 'react';
 import { describeSensors } from '../describe';
 import { LABELS, PLAN_MEASURES, PlanMeasure } from '../labels';
-import { isSensorItem, SensorsSnapshot, useSensors } from '../useSensors';
+import { isSensorItem } from '../planItem';
+import { SensorsSnapshot, useSensors } from '../useSensors';
 import { useTemperatureUnit } from '../useTemperatureUnit';
 
 const capitalize = (text: string) =>

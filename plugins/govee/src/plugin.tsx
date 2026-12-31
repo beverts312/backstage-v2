@@ -8,11 +8,14 @@ import {
 import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import {
   GOVEE_PLUGIN_ID,
+  goveeStateReadPermission,
   isGoveeLight,
 } from '@beverts312/backstage-plugin-govee-common';
 import { DevicesBlueprint } from '@beverts312/backstage-plugin-lights-react';
+import { ItemControlsBlueprint } from '@beverts312/backstage-plugin-places-react';
 import { RiLightbulbFlashLine } from '@remixicon/react';
 import { GoveeClient, goveeApiRef } from './api';
+import { getItemDeviceId } from './planItem';
 import { rootRouteRef } from './routes';
 
 /** The Govee API, backed by the Govee backend. */
@@ -55,6 +58,16 @@ export const controlsCard = EntityCardBlueprint.make({
   },
 });
 
+/** Controls of lights on the floor plans of the places plugin. */
+export const planControls = ItemControlsBlueprint.make({
+  name: 'controls',
+  params: {
+    permission: goveeStateReadPermission,
+    filter: item => getItemDeviceId(item) !== undefined,
+    loader: () => import('./components').then(m => m.GoveeItemControls),
+  },
+});
+
 /**
  * Frontend plugin to control Govee lights.
  *
@@ -63,6 +76,6 @@ export const controlsCard = EntityCardBlueprint.make({
 export const goveePlugin = createFrontendPlugin({
   pluginId: GOVEE_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [goveeApi, goveePage, devices, controlsCard],
+  extensions: [goveeApi, goveePage, devices, controlsCard, planControls],
   routes: { root: rootRouteRef },
 });
