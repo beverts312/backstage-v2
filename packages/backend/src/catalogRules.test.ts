@@ -122,4 +122,18 @@ describe('catalog rules in app-config.yaml', () => {
     expect(allowing).toEqual([mediaLocation]);
     expect(mediaLocation.rules).toEqual([{ allow: ['MediaAsset'] }]);
   });
+
+  // A template runs with the credentials of the backend.
+  it('allow templates in the two template folders, and nothing else there', () => {
+    const allowing = [...catalog.rules, ...catalog.locations].filter(entry =>
+      JSON.stringify(entry).includes('Template'),
+    );
+    expect(allowing).toEqual(
+      ['catalog', 'backstage-v2'].map(repo => ({
+        type: 'url',
+        target: `https://github.com/beverts312/${repo}/blob/main/templates/*/template.{yaml,yml}`,
+        rules: [{ allow: ['Template'] }],
+      })),
+    );
+  });
 });

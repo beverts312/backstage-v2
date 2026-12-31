@@ -1,0 +1,345 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: new-bucket
+  title: New Google Cloud Storage bucket
+  description: >-
+    Opens a pull request that adds a bucket to the catalog. Terraform creates the
+    bucket when it is merged.
+  tags:
+    - google
+    - terraform
+  links:
+    - url: https://github.com/beverts312/catalog/blob/main/docs/terraform.md
+      title: How Terraform manages buckets
+      icon: docs
+spec:
+  owner: user:bailey
+  type: resource
+
+  parameters:
+    - title: Bucket
+      required:
+        - name
+        - project
+        - owner
+      properties:
+        name:
+          title: Name
+          type: string
+          description: >-
+            Nobody else in the world may have a bucket with this name, and it can't
+            be changed later. Lower-case letters, digits and dashes.
+          minLength: 3
+          maxLength: 63
+          # Google refuses names that start with goog or contain google.
+          pattern: '^(?!goog)(?!.*google)[a-z0-9][a-z0-9\-]*[a-z0-9]$'
+          ui:autofocus: true
+          ui:placeholder: example-photos
+        project:
+          title: Google project
+          type: string
+          description: >-
+            Choose a project, not a folder or the organization: they are listed too,
+            but can't have buckets. Terraform can only create buckets in projects that are
+            [set up for it](https://github.com/beverts312/catalog/blob/main/docs/terraform.md#setting-up-google-cloud).
+          ui:field: EntityPicker
+          ui:options:
+            catalogFilter:
+              kind: Resource
+              spec.type: account
+              spec.vendor: google
+            defaultKind: Resource
+            defaultNamespace: default
+            allowArbitraryValues: false
+        owner:
+          title: Owner
+          type: string
+          ui:field: OwnerPicker
+          ui:options:
+            # Not the people in contacts/, who can't sign in.
+            catalogFilter:
+              kind: [Group, User]
+              metadata.namespace: default
+            allowArbitraryValues: false
+        system:
+          title: System
+          type: string
+          description: What the bucket is part of.
+          ui:field: EntityPicker
+          ui:options:
+            catalogFilter:
+              kind: System
+            allowArbitraryValues: false
+        description:
+          title: Description
+          type: string
+          description: What the bucket is for.
+          ui:widget: textarea
+
+    - title: Settings
+      required:
+        - region
+        - storageClass
+      properties:
+        region:
+          title: Region
+          type: string
+          description: Can't be changed later.
+          default: us-central1
+          enum:
+            - us
+            - us-central1
+            - us-east1
+            - us-east4
+            - us-east5
+            - us-south1
+            - us-west1
+            - us-west2
+            - us-west3
+            - us-west4
+            - eu
+            - europe-west1
+            - europe-west2
+            - europe-west3
+            - europe-west4
+            - asia
+            - asia-east1
+            - asia-northeast1
+            - asia-south1
+            - asia-southeast1
+            - australia-southeast1
+          enumNames:
+            - us (multi-region)
+            - us-central1 (Iowa)
+            - us-east1 (South Carolina)
+            - us-east4 (Northern Virginia)
+            - us-east5 (Columbus)
+            - us-south1 (Dallas)
+            - us-west1 (Oregon)
+            - us-west2 (Los Angeles)
+            - us-west3 (Salt Lake City)
+            - us-west4 (Las Vegas)
+            - eu (multi-region)
+            - europe-west1 (Belgium)
+            - europe-west2 (London)
+            - europe-west3 (Frankfurt)
+            - europe-west4 (Netherlands)
+            - asia (multi-region)
+            - asia-east1 (Taiwan)
+            - asia-northeast1 (Tokyo)
+            - asia-south1 (Mumbai)
+            - asia-southeast1 (Singapore)
+            - australia-southeast1 (Sydney)
+        storageClass:
+          title: Storage class
+          type: string
+          description: >-
+            The colder ones cost less to store and more to read, and have a minimum
+            storage time.
+          default: STANDARD
+          enum: [STANDARD, NEARLINE, COLDLINE, ARCHIVE]
+          enumNames:
+            - Standard
+            - Nearline (30 days or more)
+            - Coldline (90 days or more)
+            - Archive (365 days or more)
+        versioning:
+          title: Keep old versions of objects
+          type: boolean
+          description: They cost storage until a lifecycle rule deletes them.
+          default: false
+        publicAccess:
+          title: Allow public access
+          type: boolean
+          description: >-
+            Doesn't make the bucket public by itself, but lets someone do that with
+            an IAM binding. Otherwise Google blocks it.
+          default: false
+        labels:
+          title: Labels
+          type: array
+          description: Labels in Google Cloud, for example to split the bill.
+          items:
+            type: object
+            required: [key, value]
+            properties:
+              key:
+                title: Key
+                type: string
+                pattern: '^[a-z][a-z0-9_\-]{0,62}$'
+              value:
+                title: Value
+                type: string
+                pattern: '^[a-z0-9_\-]{1,63}$'
+
+    - title: Lifecycle and CORS
+      properties:
+        lifecycleRules:
+          title: Lifecycle rules
+          type: array
+          description: What Google does with objects by itself, such as deleting old ones.
+          items:
+            type: object
+            required: [action]
+            properties:
+              action:
+                title: Action
+                type: string
+                default: delete
+                enum: [delete, set-storage-class, abort-multipart-upload]
+                enumNames:
+                  - Delete
+                  - Change the storage class
+                  - Stop unfinished multipart uploads
+            # The same rules as in ../../terraform/modules/gcs-bucket/variables.tf.
+            # This refuses the first two actions without a condition.
+            not:
+              properties:
+                action:
+                  enum: [delete, set-storage-class]
+                ageDays: false
+                noncurrentDays: false
+                newerVersions: false
+            dependencies:
+              action:
+                oneOf:
+                  - properties:
+                      action:
+                        enum: [delete]
+                      ageDays: &ageDays
+                        title: Days since it was made
+                        type: integer
+                        minimum: 1
+                        description: >-
+                          Fill in this or one of the next two. All that are filled in must
+                          be true.
+                      noncurrentDays: &noncurrentDays
+                        title: Days since a newer version replaced it
+                        type: integer
+                        minimum: 1
+                      newerVersions: &newerVersions
+                        title: Number of newer versions
+                        type: integer
+                        minimum: 1
+                      prefixes: &prefixes
+                        title: Only objects whose names start with
+                        type: array
+                        items:
+                          type: string
+                          minLength: 1
+                  - required: [storageClass]
+                    properties:
+                      action:
+                        enum: [set-storage-class]
+                      storageClass:
+                        title: New storage class
+                        type: string
+                        enum: [NEARLINE, COLDLINE, ARCHIVE]
+                      ageDays: *ageDays
+                      noncurrentDays: *noncurrentDays
+                      newerVersions: *newerVersions
+                      prefixes: *prefixes
+                  - required: [ageDays]
+                    properties:
+                      action:
+                        enum: [abort-multipart-upload]
+                      ageDays:
+                        title: Days since the upload started
+                        type: integer
+                        minimum: 1
+                      prefixes: *prefixes
+        cors:
+          title: CORS rules
+          type: array
+          description: Lets web pages on other sites use the bucket.
+          items:
+            type: object
+            required: [origins, methods]
+            properties:
+              origins:
+                title: Origins
+                type: array
+                description: Such as https://example.com, or * for all.
+                minItems: 1
+                items:
+                  type: string
+                  minLength: 1
+              methods:
+                title: Methods
+                type: array
+                minItems: 1
+                uniqueItems: true
+                items:
+                  type: string
+                  enum: [GET, HEAD, PUT, POST, DELETE]
+                ui:widget: checkboxes
+              responseHeaders:
+                title: Response headers that pages may read
+                type: array
+                items:
+                  type: string
+                  minLength: 1
+              maxAgeSeconds:
+                title: Seconds that browsers may remember this
+                type: integer
+                minimum: 0
+
+  steps:
+    - id: account
+      name: Look up the project
+      action: catalog:fetch
+      input:
+        entityRef: ${{ parameters.project }}
+
+    - id: entity
+      name: Write the entity
+      action: fetch:template:file
+      input:
+        url: ./content/bucket.yaml
+        # Named as the importer does: <project>-<bucket>. The catalog takes 63
+        # characters. The bucket's name alone fits, and is unique too.
+        targetPath: google/${{ steps.account.output.entity.spec.accountId }}/bucket/${{ parameters.name if (steps.account.output.entity.spec.accountId + '-' + parameters.name) | length > 63 else steps.account.output.entity.spec.accountId + '-' + parameters.name }}.yaml
+        trimBlocks: true
+        lstripBlocks: true
+        values:
+          entityName: ${{ parameters.name if (steps.account.output.entity.spec.accountId + '-' + parameters.name) | length > 63 else steps.account.output.entity.spec.accountId + '-' + parameters.name }}
+          name: ${{ parameters.name }}
+          account: ${{ steps.account.output.entity.metadata.name }}
+          owner: ${{ parameters.owner }}
+          system: ${{ parameters.system }}
+          description: ${{ parameters.description }}
+          region: ${{ parameters.region }}
+          storageClass: ${{ parameters.storageClass }}
+          versioning: ${{ parameters.versioning }}
+          publicAccess: ${{ parameters.publicAccess }}
+          labels: ${{ parameters.labels }}
+          lifecycleRules: ${{ parameters.lifecycleRules }}
+          cors: ${{ parameters.cors }}
+
+    - id: pull-request
+      name: Open the pull request
+      action: publish:github:pull-request
+      input:
+        repoUrl: github.com?owner=beverts312&repo=catalog
+        targetBranchName: main
+        branchName: new-bucket/${{ parameters.name }}
+        title: 'feat(google): add the ${{ parameters.name }} bucket'
+        description: |
+          Adds the bucket `${{ parameters.name }}` in the project `${{ steps.account.output.entity.spec.accountId }}`.
+          Requested by `${{ user.ref }}` with the `new-bucket` template in Backstage.
+
+          Check the Terraform plan in the comment below: it should add one bucket, and
+          change or destroy nothing. **Merging creates the bucket.**
+
+  output:
+    links:
+      - title: Pull request
+        icon: github
+        url: ${{ steps['pull-request'].output.remoteUrl }}
+    text:
+      - title: Next steps
+        content: |
+          Terraform comments its plan on the
+          [pull request](${{ steps['pull-request'].output.remoteUrl }}).
+          Merge it to create the bucket.
