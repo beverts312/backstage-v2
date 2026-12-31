@@ -7,7 +7,6 @@
 '@beverts312/backstage-plugin-ubiquiti-backend': minor
 '@beverts312/backstage-plugin-ubiquiti-common': minor
 '@beverts312/backstage-plugin-places': patch
-'@beverts312/backstage-plugin-lights': patch
 ---
 
 **BREAKING**: TP-Link Kasa devices are now devices of the smart home plugin. `smart-home-backend-module-kasa`

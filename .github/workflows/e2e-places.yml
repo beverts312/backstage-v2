@@ -19,7 +19,6 @@ on:
       # The tests open a lamp on the Hue bridge that is in the example house.
       - 'plugins/hue-node/**'
       - 'plugins/catalog-backend-module-hue/**'
-      - 'plugins/lights-common/**'
       - 'plugins/smart-home-common/**'
       - 'packages/dev-backend/src/seed/hueFixtures.ts'
       - '.github/workflows/e2e-places.yml'

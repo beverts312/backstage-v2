@@ -101,11 +101,6 @@
       "@beverts312/backstage-plugin-smart-home-backend-module-kasa"
     ],
     [
-      "@beverts312/backstage-plugin-lights",
-      "@beverts312/backstage-plugin-lights-common",
-      "@beverts312/backstage-plugin-lights-react"
-    ],
-    [
       "@beverts312/backstage-plugin-catalog-backend-module-places",
       "@beverts312/backstage-plugin-places",
       "@beverts312/backstage-plugin-places-backend",

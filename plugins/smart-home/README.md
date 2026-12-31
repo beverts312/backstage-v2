@@ -74,6 +74,33 @@ automatically.
 | `item-controls:smart-home/controls` | Controls on floor plans |
 | `api:smart-home`                    | `smartHomeApiRef`       |
 
+## From the pages of the old plugins
+
+The plugins for lights, Hue, Govee, Nest and Kasa had pages of their own. To make old links lead here, with the
+devices they were for, add redirects to the app config:
+
+```yaml
+app:
+  extensions:
+    - app/routes:
+        config:
+          redirects:
+            - from: /devices
+              to: /smart-home
+            - from: /lights
+              to: /smart-home?type=Light&type=Light+group&type=Dimmer
+            - from: /hue
+              to: /smart-home?vendor=Philips+Hue
+            - from: /govee
+              to: /smart-home?vendor=Govee
+            - from: /nest
+              to: /smart-home?vendor=Nest
+            - from: /kasa
+              to: /smart-home?vendor=Kasa
+```
+
+`/devices` keeps the query of the link, as most of its filters have the same names here.
+
 ## Development
 
 Run `yarn start` in [`packages/dev-backend`](../../packages/dev-backend/README.md#fake-smart-home-devices),
