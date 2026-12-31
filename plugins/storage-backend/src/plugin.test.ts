@@ -137,6 +137,15 @@ const ROUTES = [
   ['delete', 'buckets/default/s3/objects', 'delete'],
 ] as const;
 
+it('has an OpenAPI spec for the catalog', async () => {
+  const { app } = await start();
+  const res = await app
+    .get('/api/storage/openapi.json')
+    .set('Authorization', mockCredentials.service.header());
+  expect(res.status).toBe(200);
+  expect(res.body.info.title).toBe('storage');
+});
+
 describe('who may use a bucket', () => {
   it.each(ROUTES)('needs a user for %s %s', async (method, path) => {
     const { app, connect } = await start();

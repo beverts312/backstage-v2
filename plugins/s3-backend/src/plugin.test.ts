@@ -75,4 +75,15 @@ describe('s3Plugin', () => {
       .set('Authorization', mockCredentials.user.header());
     expect(res.status).toBe(404);
   });
+
+  it('has an OpenAPI spec for the catalog', async () => {
+    const agent = await start();
+    const res = await agent
+      .get('/api/s3/openapi.json')
+      .set('Authorization', mockCredentials.service.header());
+    expect(res.status).toBe(200);
+    expect(Object.keys(res.body.paths)).toEqual([
+      '/api/s3/buckets/{bucket}/objects/{key}',
+    ]);
+  });
 });

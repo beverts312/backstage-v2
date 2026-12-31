@@ -27,11 +27,12 @@ export const s3Plugin = createBackendPlugin({
       async init({ config, httpRouter, logger, s3 }) {
         const s3Config = readS3Config(config);
         const exposed = s3Config.buckets.filter(b => b.http !== 'none');
+        // Also if there are none, as it has the OpenAPI spec.
+        httpRouter.use(createRouter({ s3, config: s3Config, logger }));
         if (exposed.length === 0) {
           logger.info('No S3 bucket is served over HTTP');
           return;
         }
-        httpRouter.use(createRouter({ s3, config: s3Config, logger }));
         for (const bucket of exposed) {
           if (bucket.http === 'public') {
             logger.warn(

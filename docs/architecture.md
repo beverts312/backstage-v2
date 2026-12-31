@@ -23,6 +23,10 @@ A feature is usually split into several packages, named after their role:
 - `<host>-backend-module-<name>`: adds the feature to another plugin's backend,
   such as the catalog, search or the scaffolder.
 
+Each plugin that serves `/openapi.json` has an API entity in the catalog, `<plugin ID>-api`, which
+`packages/backend/src/backstageApis.ts` adds. `createOpenApiRouter` serves that file. For a new plugin, also add
+the entity to `providesApis` in `catalog-info.yaml`.
+
 ## Smart home
 
 Lights, switches, thermostats, sensors and cameras of every vendor share one frontend, API and set of

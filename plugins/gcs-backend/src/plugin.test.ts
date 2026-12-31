@@ -75,4 +75,15 @@ describe('gcsPlugin', () => {
       .set('Authorization', mockCredentials.user.header());
     expect(res.status).toBe(404);
   });
+
+  it('has an OpenAPI spec for the catalog', async () => {
+    const agent = await start();
+    const res = await agent
+      .get('/api/gcs/openapi.json')
+      .set('Authorization', mockCredentials.service.header());
+    expect(res.status).toBe(200);
+    expect(Object.keys(res.body.paths)).toEqual([
+      '/api/gcs/buckets/{bucket}/objects/{key}',
+    ]);
+  });
 });
