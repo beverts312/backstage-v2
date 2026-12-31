@@ -1,0 +1,37 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shop-full
+spec:
+  type: bucket
+  owner: group:default/platform
+  vendor: aws
+  account: resource:default/aws-shop
+  region: us-west-2
+  externalId: arn:aws:s3:::example-shop-full
+  versioning: true
+  publicAccess: false
+  encryptionKey: resource:shop-data
+  labels:
+    team: orders
+  lifecycleRules:
+    - action: delete
+      ageDays: 30
+      prefixes: ['tmp/', 'cache/']
+    - action: delete
+      noncurrentDays: 90
+      newerVersions: 3
+    - action: set-storage-class
+      storageClass: STANDARD_IA
+      ageDays: 60
+    - action: set-storage-class
+      storageClass: GLACIER_IR
+      noncurrentDays: 7
+      newerVersions: 2
+    - action: abort-multipart-upload
+      ageDays: 1
+  cors:
+    - origins: ['https://example.com']
+      methods: [GET, PUT]
+      responseHeaders: [Content-Type]
+      maxAgeSeconds: 3600
