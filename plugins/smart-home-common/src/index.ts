@@ -13,6 +13,7 @@ export * from './constants';
 export * from './device';
 export * from './entity';
 export * from './events';
+export * from './format';
 export * from './light';
 export * from './lightChange';
 export * from './permissions';

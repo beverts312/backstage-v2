@@ -22,7 +22,8 @@
     "pluginPackages": [
       "@beverts312/backstage-plugin-smart-home-backend",
       "@beverts312/backstage-plugin-smart-home-common",
-      "@beverts312/backstage-plugin-smart-home-node"
+      "@beverts312/backstage-plugin-smart-home-node",
+      "@beverts312/backstage-plugin-smart-home-react"
     ]
   },
   "sideEffects": false,

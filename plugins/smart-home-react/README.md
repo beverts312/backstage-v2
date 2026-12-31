@@ -1,0 +1,70 @@
+# smart-home-react
+
+Controls for the devices of the [smart home plugin](../smart-home-backend/README.md), whoever
+makes them.
+
+```tsx
+import { DeviceControls } from '@beverts312/backstage-plugin-smart-home-react';
+
+const spec = getDeviceSpec(entity);
+return spec?.success ? (
+  <DeviceControls
+    entityRef={stringifyEntityRef(entity)}
+    name={entity.metadata.title ?? entity.metadata.name}
+    spec={spec.data}
+  />
+) : null;
+```
+
+It needs an API for `smartHomeApiRef`. Until there is a frontend plugin that adds it
+([#567](https://github.com/beverts312/backstage-v2/issues/567)), register `SmartHomeClient`
+yourself.
+
+## What it shows
+
+- **A part for each capability** that the device has and the user may see. With several, each has a name.
+- **Controls are disabled, and say why**, without the permission to control, for what is protected, and
+  while the device is offline. With `variant="compact"`, for lists, they don't say that the user may only
+  look, so say that once for the list.
+- **Snapshots and live video only when someone asks**, as each is in the audit log. Live video
+  stops after 5 minutes, and when the page is hidden.
+- **How the device itself is doing**, such as its battery and signal, if the user may see all of it.
+
+`LightControls`, `SwitchControls`, `ThermostatControls`, `SensorReadings`, `CameraView`, `DeviceHealth`
+and `DeviceError` can also be used by themselves. Except for `CameraView`, they check no
+permissions: pass `isDisabled`.
+
+## State
+
+`useDevice` has the live state of a device, and a function to change it.
+
+- A change shows at once, and is undone if it fails, together with later ones to the same thing. Another
+  outlet, or another capability, isn't affected.
+- One request is made at a time, and changes made meanwhile are merged. So a slider can be dragged
+  freely.
+- It follows signals, and also asks every 30 seconds while the page is visible.
+- If the state can't be loaded, only the last sensor readings stay, as these have a time.
+
+`paces` says when to send changes. Pass the same object each time:
+
+| Capability        | `delayMs`: wait for another change | `intervalMs`: least time between two |
+| ----------------- | ---------------------------------- | ------------------------------------ |
+| `light`, `switch` | 0                                  | 100                                  |
+| `thermostat`      | 1000                               | 0                                    |
+
+```ts
+// For lights with a request limit.
+const PACES = { light: { intervalMs: 500 } };
+```
+
+## Config
+
+```yaml
+smartHome:
+  # What sensors measure. By default the unit of the thermostat if the device is also
+  # one, or else celsius.
+  temperatureUnit: fahrenheit
+  live:
+    # They tell the browser its public address, and learn who watches. This is the default.
+    stunServers: ['stun:stun.l.google.com:19302']
+```

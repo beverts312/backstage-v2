@@ -1,0 +1,77 @@
+import { MAX_DEVICES_PER_REQUEST } from '@beverts312/backstage-plugin-smart-home-common';
+import { SmartHomeClient } from './SmartHomeClient';
+
+describe('SmartHomeClient', () => {
+  function create(answer: (body: any) => unknown, status = 200) {
+    const fetch = jest.fn(async (_url: any, init?: RequestInit) => {
+      const body = init?.body && JSON.parse(init.body as string);
+      return new Response(
+        status === 204 ? null : JSON.stringify(answer(body)),
+        { status, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+    const client = new SmartHomeClient({
+      discoveryApi: { getBaseUrl: async () => 'http://x/api/smart-home' },
+      fetchApi: { fetch: fetch as any },
+    });
+    const calls = () =>
+      fetch.mock.calls.map(([url, init]) => [
+        init?.method,
+        String(url).replace('http://x/api/smart-home', ''),
+        init?.body && JSON.parse(init.body as string),
+      ]);
+    return { calls, client };
+  }
+  const ref = 'device:home/lamp';
+
+  it('gets and changes a device by its ref', async () => {
+    const { calls, client } = create(() => ({ entityRef: ref }));
+    const change = { light: { on: true } };
+    expect(await client.getDevice(ref)).toEqual({ entityRef: ref });
+    await client.changeDevice(ref, change);
+    await client.getSnapshot(ref);
+    await client.startLive(ref, { offer: 'o' });
+    expect(calls()).toEqual([
+      ['GET', '/devices/home/lamp', undefined],
+      ['PATCH', '/devices/home/lamp', change],
+      ['GET', '/devices/home/lamp/snapshot', undefined],
+      ['POST', '/devices/home/lamp/live', { offer: 'o' }],
+    ]);
+  });
+
+  it('asks for many in parts, and keeps their order', async () => {
+    const { calls, client } = create(({ entityRefs }) => ({
+      items: entityRefs.map((entityRef: string) => ({ entityRef })),
+    }));
+    const refs = Array.from(
+      { length: MAX_DEVICES_PER_REQUEST + 1 },
+      (_, i) => `device:default/${i}`,
+    );
+    const items = await client.getDevices(refs);
+    expect(items.map(({ entityRef }) => entityRef)).toEqual(refs);
+    expect(calls()).toHaveLength(2);
+    expect(await client.getDevices([])).toEqual([]);
+    expect(calls()).toHaveLength(2);
+  });
+
+  it('lists providers, and ends live video', async () => {
+    const list = create(() => ({ items: [{ id: 'hue' }] }));
+    expect(await list.client.listProviders()).toEqual([{ id: 'hue' }]);
+    const live = create(() => undefined, 204);
+    await live.client.endLive('a');
+    expect(live.calls()).toEqual([['DELETE', '/live/a', undefined]]);
+  });
+
+  it("fails with the backend's message", async () => {
+    const { client } = create(
+      () => ({
+        error: { name: 'E', message: 'Too hot' },
+        response: { statusCode: 400 },
+      }),
+      400,
+    );
+    const error = { cause: { message: 'Too hot' }, statusCode: 400 };
+    await expect(client.getDevice(ref)).rejects.toMatchObject(error);
+    await expect(client.endLive('a')).rejects.toMatchObject(error);
+  });
+});
