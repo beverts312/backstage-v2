@@ -73,9 +73,10 @@ jobs:
           then
             yarn test --since origin/main
             # --since doesn't see these either, which decide who can sign in
-            # and what the catalog allows.
+            # and what the catalog allows, or the templates, which the backend's
+            # tests run.
             git diff --quiet origin/main...HEAD -- \
-              app-config.yaml app-config.production.yaml ||
+              app-config.yaml app-config.production.yaml templates ||
               yarn workspace backend test
           else
             yarn test

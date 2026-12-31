@@ -1,0 +1,16 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: example-shop-example-few
+  annotations:
+    cloud-resources.beverts312.io/terraform: managed
+spec:
+  type: bucket
+  owner: group:default/platform
+  vendor: google
+  externalId: example-few
+  account: google-example-shop
+  region: us-central1
+  versioning: false
+  publicAccess: false
+  storageClass: STANDARD

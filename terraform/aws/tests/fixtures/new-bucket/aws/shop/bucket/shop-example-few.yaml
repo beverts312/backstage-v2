@@ -1,0 +1,15 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shop-example-few
+  annotations:
+    cloud-resources.beverts312.io/terraform: managed
+spec:
+  type: bucket
+  owner: group:default/platform
+  vendor: aws
+  externalId: arn:aws:s3:::example-few
+  account: aws-shop
+  region: us-east-1
+  versioning: false
+  publicAccess: false

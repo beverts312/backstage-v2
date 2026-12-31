@@ -1,0 +1,10 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: google-example-shop
+spec:
+  type: account
+  owner: group:default/platform
+  vendor: google
+  externalId: example-shop
+  accountId: example-shop

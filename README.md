@@ -146,7 +146,8 @@ The templates under Create are in two places, and both are in `catalog.locations
 
 - [`templates/`](templates) in this repo, for those that belong with code here. So far that is
   [`new-bucket`](templates/new-bucket/template.yaml), whose rules are those of
-  [the Terraform module](terraform/modules/gcs-bucket/README.md).
+  the Terraform modules for [Cloud Storage](terraform/modules/gcs-bucket/README.md) and
+  [S3](terraform/modules/s3-bucket/README.md).
 - `templates/` in the [catalog repo](https://github.com/beverts312/catalog), for the others.
 
 Each has a folder with a `template.yaml`. This repo is public, so keep the names of projects, buckets
@@ -157,7 +158,9 @@ the one that it knew first. When that one is removed, the other only appears onc
 move a template, wait until the old one is gone from Backstage before you add the new one.
 
 `packages/backend/src/newBucketTemplate.test.ts` does a dry run of
-`new-bucket`, which writes the files but opens no pull request.
+`new-bucket`, which writes the files but opens no pull request. It compares them with
+`terraform/tests/fixtures/new-bucket` and `terraform/aws/tests/fixtures/new-bucket`, which Terraform's
+tests run through the modules.
 
 ## Documentation
 

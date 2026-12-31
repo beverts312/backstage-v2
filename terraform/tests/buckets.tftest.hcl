@@ -47,3 +47,18 @@ run "rejects_a_glob_without_files" {
 
   expect_failures = [var.bucket_files]
 }
+
+# packages/backend/src/newBucketTemplate.test.ts checks that the template writes these files.
+run "accepts_what_the_new_bucket_template_writes" {
+  command = apply
+
+  variables {
+    catalog_path = "tests/fixtures/new-bucket"
+    bucket_files = ["google/*/bucket/*.yaml"]
+  }
+
+  assert {
+    condition     = sort(keys(output.buckets)) == tolist(["default/example-shop-example-all", "default/example-shop-example-few"])
+    error_message = "Both files should give a bucket."
+  }
+}
