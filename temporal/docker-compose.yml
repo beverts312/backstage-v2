@@ -114,9 +114,12 @@ services:
       BACKSTAGE_TOKEN: ${BACKSTAGE_TOKEN:-}
       GIT_AUTHOR_NAME: ${GIT_AUTHOR_NAME:-}
       GIT_AUTHOR_EMAIL: ${GIT_AUTHOR_EMAIL:-}
+      WORKER_JOBS: ${WORKER_JOBS:-5}
     volumes:
       - ./config/imports:/config/imports:ro
       - ${GOOGLE_CREDENTIALS_FILE:-/dev/null}:/config/google-credentials.json:ro
+    cpus: ${WORKER_CPUS:-1}
+    mem_limit: ${WORKER_MEMORY:-1g}
 
   # Makes proxies and thumbnails of media assets, and reads their metadata. Only with
   # COMPOSE_PROFILES=media; see "Media worker" in README.md. It opens files from

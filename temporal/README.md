@@ -20,6 +20,14 @@ the worker's `GITHUB_TOKEN` can.
 After pulling new code, run `docker compose up -d --build` again. To stop, run
 `docker compose down`; add `-v` to also delete Temporal's data.
 
+### Limits
+
+The worker runs at most `WORKER_JOBS` activities at the same time on each of its two task
+queues, and has limits for processors and memory. `.env.example` has the defaults. More
+jobs wait in Temporal. But a step that uses a clone waits at most 2 minutes before the
+workflow takes the worker for lost and starts over, up to three times in all. If that
+happens in a burst of slow jobs, raise `WORKER_JOBS`.
+
 ### Only Temporal
 
 To try Temporal in Backstage without the worker for real jobs, start it without

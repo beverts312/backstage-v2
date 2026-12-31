@@ -48,6 +48,7 @@ async function main() {
       connection,
       namespace: config.temporalNamespace,
       activities,
+      maxConcurrentActivityTaskExecutions: config.jobs,
       shutdownGraceTime: '20s',
       // Or the SDK holds heartbeats back for most of their timeout.
       maxHeartbeatThrottleInterval: HEARTBEAT_INTERVAL_MS,

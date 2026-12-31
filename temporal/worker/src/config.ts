@@ -9,6 +9,8 @@ export interface WorkerConfig {
   /** Checkouts live here. Only one worker process may use a folder. */
   workDir: string;
   importsDir: string;
+  /** How many activities to run at the same time, on each task queue. */
+  jobs: number;
   gitAuthor: { name: string; email: string };
 }
 
@@ -17,6 +19,10 @@ export function readConfig(
 ): WorkerConfig {
   if (!env.GITHUB_TOKEN) {
     throw new Error('Set GITHUB_TOKEN');
+  }
+  const jobs = Number(env.WORKER_JOBS || 5);
+  if (!(Number.isInteger(jobs) && jobs >= 1 && jobs <= 100)) {
+    throw new Error('WORKER_JOBS must be a whole number from 1 to 100');
   }
   return {
     temporalAddress: env.TEMPORAL_ADDRESS || 'localhost:7233',
@@ -32,6 +38,7 @@ export function readConfig(
       env.WORK_DIR || join(tmpdir(), 'backstage-temporal-worker'),
     ),
     importsDir: resolve(env.IMPORTS_DIR || 'config/imports'),
+    jobs,
     gitAuthor: {
       name: env.GIT_AUTHOR_NAME || 'Backstage',
       email: env.GIT_AUTHOR_EMAIL || 'backstage@localhost',
