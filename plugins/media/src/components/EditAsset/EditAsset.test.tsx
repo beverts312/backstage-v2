@@ -172,7 +172,8 @@ describe('EditAssetButton', () => {
     expect(await screen.findByText('Saved')).toBeVisible();
     await waitFor(() => expect(refresh).toHaveBeenCalled(), { timeout: 4000 });
     expect(screen.queryByRole('dialog')).toBeNull();
-  });
+    // The wait alone can take 4 of the default 5 seconds.
+  }, 20_000);
 
   it('relates it to entities that it finds in the catalog', async () => {
     mediaApi.getEditInfo.mockResolvedValue({
