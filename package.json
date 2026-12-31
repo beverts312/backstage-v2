@@ -28,6 +28,7 @@
     "docs:build": "node scripts/build-techdocs.mjs",
     "import:cloud": "node scripts/import-cloud-resources.mjs",
     "init:npm": "node scripts/init-npm-packages.mjs",
+    "issue": "node scripts/issue.mjs",
     "changeset": "changeset",
     "version-packages": "changeset version && yarn install --mode update-lockfile",
     "release": "yarn tsc && backstage-cli repo build && changeset publish"
