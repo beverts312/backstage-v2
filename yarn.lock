@@ -8932,6 +8932,7 @@ __metadata:
     "@beverts312/backstage-plugin-security-backend": "workspace:^"
     "@beverts312/backstage-plugin-security-common": "workspace:^"
     "@beverts312/backstage-plugin-sensors-common": "workspace:^"
+    "@beverts312/backstage-plugin-smart-home-common": "workspace:^"
     "@beverts312/backstage-plugin-storage-common": "workspace:^"
     "@beverts312/backstage-plugin-temporal-common": "workspace:^"
     "@beverts312/backstage-plugin-ubiquiti-common": "workspace:^"

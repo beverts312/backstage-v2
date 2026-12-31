@@ -55,6 +55,9 @@ security:
 sensors:
   admins:
     - group:default/home
+smartHome:
+  admins:
+    - group:default/home
 temporal:
   admins:
     - group:default/platform
@@ -212,6 +215,23 @@ global:
   Readers are the users and groups listed under `sensors.readers`. With neither
   setting, everything is denied, even to signed-in users: motion shows whether
   someone is home. Live updates only go to the same users and groups.
+
+- `smart-home.*`, for the devices of every vendor. Each role is a list of users and groups
+  in `smartHome.access`:
+
+  | permission                                                                               | admin | also allowed                                         | anyone else |
+  | ---------------------------------------------------------------------------------------- | ----- | ---------------------------------------------------- | ----------- |
+  | `smart-home.light.read`, `smart-home.switch.read`, `smart-home.thermostat.read`          | allow | any signed-in user                                   | deny        |
+  | `smart-home.light.control`, `smart-home.switch.control`, `smart-home.thermostat.control` | allow | `light`, `switch` or `thermostat`, in `.controllers` | deny        |
+  | `smart-home.sensor.read`                                                                 | allow | `sensor.readers`                                     | deny        |
+  | `smart-home.camera.read`                                                                 | allow | `camera.readers`                                     | deny        |
+  | `smart-home.camera.view`                                                                 | allow | `camera.viewers`                                     | deny        |
+  | any other                                                                                | deny  |                                                      | deny        |
+
+  No role includes another: `camera.readers` see events but no video, and
+  `camera.viewers` the other way around. Without any of these settings, nobody can control
+  anything, or see sensors and cameras. Nothing checks these permissions until the vendors'
+  plugins move to the smart home plugin (#561).
 
 - `storage.*`:
 

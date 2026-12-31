@@ -86,6 +86,7 @@ import {
 } from '@beverts312/backstage-plugin-ubiquiti-common';
 import { ringPermissions } from '@beverts312/backstage-plugin-ring-common';
 import { sensorsPermissions } from '@beverts312/backstage-plugin-sensors-common';
+import { smartHomePermissions } from '@beverts312/backstage-plugin-smart-home-common';
 import { AppPermissionPolicy } from './AppPermissionPolicy';
 
 const ADMINS = 'group:default/admins';
@@ -622,6 +623,89 @@ describe('sensors rules', () => {
     ['only other plugins have admins', { hue: { admins: [ADMINS, READERS] } }],
   ])('denies everyone when %s', async (_, config) => {
     expect(await decide(config)).toEqual([DENY, DENY, DENY, DENY]);
+  });
+});
+
+describe('smart home rules', () => {
+  const TEAM = 'group:default/team-a';
+  const { ALLOW, DENY } = AuthorizeResult;
+  const later = createPermission({
+    name: 'smart-home.lock.open',
+    attributes: {},
+  });
+  const everyone = [
+    'smart-home.light.read',
+    'smart-home.switch.read',
+    'smart-home.thermostat.read',
+  ];
+  /** What a user may do. */
+  const getAllowed = async (config: object, user?: PolicyQueryUser) => {
+    const policy = createPolicy(config);
+    const names = [];
+    for (const permission of [...smartHomePermissions, later]) {
+      const { result } = await policy.handle({ permission }, user);
+      expect([ALLOW, DENY]).toContain(result);
+      if (result === ALLOW) {
+        names.push(permission.name);
+      }
+    }
+    return names;
+  };
+
+  it.each([
+    ['light', 'controllers', 'smart-home.light.control'],
+    ['switch', 'controllers', 'smart-home.switch.control'],
+    ['thermostat', 'controllers', 'smart-home.thermostat.control'],
+    ['sensor', 'readers', 'smart-home.sensor.read'],
+    ['camera', 'readers', 'smart-home.camera.read'],
+    ['camera', 'viewers', 'smart-home.camera.view'],
+  ])('gives %s %s only %s', async (capability, role, name) => {
+    const config = {
+      smartHome: {
+        admins: [ADMINS],
+        access: { [capability]: { [role]: [TEAM] } },
+      },
+    };
+    expect(await getAllowed(config, admin)).toEqual(
+      smartHomePermissions.map(permission => permission.name),
+    );
+    expect((await getAllowed(config, teamMember)).sort()).toEqual(
+      [...everyone, name].sort(),
+    );
+    expect(await getAllowed(config, alice)).toEqual(everyone);
+    expect(await getAllowed(config)).toEqual([]);
+  });
+
+  it.each([
+    ['nothing is configured', {}],
+    [
+      'every list is empty',
+      {
+        smartHome: {
+          admins: [],
+          access: {
+            light: { controllers: [] },
+            switch: { controllers: [] },
+            thermostat: { controllers: [] },
+            sensor: { readers: [] },
+            camera: { readers: [], viewers: [] },
+          },
+        },
+      },
+    ],
+    [
+      "only the vendors' plugins have admins and readers",
+      {
+        hue: { admins: [ADMINS, TEAM] },
+        ring: { admins: [ADMINS], readers: [TEAM] },
+        sensors: { admins: [ADMINS], readers: [TEAM] },
+      },
+    ],
+  ])('only shows what everyone may see when %s', async (_, config) => {
+    for (const user of [admin, teamMember, alice]) {
+      expect(await getAllowed(config, user)).toEqual(everyone);
+    }
+    expect(await getAllowed(config)).toEqual([]);
   });
 });
 

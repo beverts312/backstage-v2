@@ -24,6 +24,7 @@ import { placesPolicy } from './placesPolicy';
 import { ringPolicy } from './ringPolicy';
 import { securityPolicy } from './securityPolicy';
 import { sensorsPolicy } from './sensorsPolicy';
+import { SMART_HOME_ACCESS_KEYS, smartHomePolicy } from './smartHomePolicy';
 import { storagePolicy } from './storagePolicy';
 import { temporalPolicy } from './temporalPolicy';
 import { ubiquitiPolicy } from './ubiquitiPolicy';
@@ -31,6 +32,7 @@ import { ubiquitiPolicy } from './ubiquitiPolicy';
 /** The settings with admins that aren't `<plugin>.admins`. */
 const ADMINS_KEYS: Record<string, string | undefined> = {
   devtools: 'devTools.admins',
+  'smart-home': 'smartHome.admins',
   storage: 'global.storage.admin',
 };
 
@@ -51,11 +53,17 @@ export interface PolicyContext {
   ownershipEntityRefs(): Promise<string[]>;
   /**
    * Whether the user is in one of the groups in `<plugin>.admins`, or for
-   * storage, `global.storage.admin`, and for devtools, `devTools.admins`.
+   * storage, `global.storage.admin`, for devtools, `devTools.admins`, and for
+   * smart-home, `smartHome.admins`.
    */
   isAdmin(plugin: string): Promise<boolean>;
   /** Whether the user is in one of the groups in `<plugin>.readers`. */
   isReader(plugin: string): Promise<boolean>;
+  /**
+   * Whether the user is in one of the groups in a setting, by its full key. Only
+   * for those that `AppPermissionPolicy` reads; nobody is in any other.
+   */
+  isListedIn(key: string): Promise<boolean>;
 }
 
 /**
@@ -84,6 +92,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
     ring: ringPolicy,
     security: securityPolicy,
     sensors: sensorsPolicy,
+    'smart-home': smartHomePolicy,
     storage: storagePolicy,
     temporal: temporalPolicy,
     ubiquiti: ubiquitiPolicy,
@@ -99,6 +108,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
         'sensors.readers',
         'temporal.readers',
         'ubiquiti.readers',
+        ...SMART_HOME_ACCESS_KEYS,
       ].map(key => [key, config.getOptionalStringArray(key) ?? []]),
     );
   }
@@ -139,6 +149,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
       ownershipEntityRefs,
       isAdmin: plugin => isIn(adminsKey(plugin)),
       isReader: plugin => isIn(`${plugin}.readers`),
+      isListedIn: isIn,
     };
   }
 }

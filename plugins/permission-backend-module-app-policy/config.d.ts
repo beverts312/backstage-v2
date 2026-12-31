@@ -126,6 +126,53 @@ export interface Config {
      */
     admins?: string[];
   };
+  smartHome?: {
+    /**
+     * User or group entity refs whose members may see and control every smart home
+     * device, with what sensors measure and the video of cameras.
+     */
+    admins?: string[];
+    /**
+     * Who else may do what, for the devices of every vendor. Anyone signed in may see
+     * lights, switches and thermostats.
+     */
+    access?: {
+      light?: {
+        /** User or group entity refs whose members may control lights. */
+        controllers?: string[];
+      };
+      switch?: {
+        /**
+         * User or group entity refs whose members may switch plugs, outlets and
+         * switches, except the protected ones.
+         */
+        controllers?: string[];
+      };
+      thermostat?: {
+        /** User or group entity refs whose members may control thermostats. */
+        controllers?: string[];
+      };
+      sensor?: {
+        /**
+         * User or group entity refs whose members may see what sensors measure.
+         * Motion shows when someone is home.
+         */
+        readers?: string[];
+      };
+      camera?: {
+        /**
+         * User or group entity refs whose members may see whether cameras are online,
+         * and their events. Those show when someone is home.
+         */
+        readers?: string[];
+        /**
+         * User or group entity refs whose members may see snapshots and live video.
+         * To see events too, they also have to be readers.
+         */
+        viewers?: string[];
+      };
+    };
+  };
   temporal?: {
     /**
      * User or group entity refs whose members may see Temporal namespaces,

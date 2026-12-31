@@ -405,6 +405,21 @@ sensors:
   # someone is home.
   readers: []
   admins: [group:default/admins]
+smartHome:
+  # Users and groups who may see and control every smart home device, with video.
+  # Nothing uses this and `access` yet, until the plugins of each vendor move to it (#561).
+  # Those still have their own settings, such as `hue.admins`.
+  admins: [group:default/admins]
+  # Who else may do what, whoever makes the device. Anyone signed in may see lights,
+  # switches and thermostats.
+  access:
+    light: { controllers: [] }
+    switch: { controllers: [] }
+    thermostat: { controllers: [] }
+    # Motion shows whether someone is home, and so do the events of cameras.
+    sensor: { readers: [] }
+    # Viewers may see snapshots and live video, and readers only events.
+    camera: { readers: [], viewers: [] }
 temporal:
   # Users and groups who may browse Temporal in Backstage.
   readers: []
