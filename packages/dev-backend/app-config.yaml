@@ -66,6 +66,10 @@ catalog:
       target: ./examples/cloud-resources.yaml
       rules:
         - allow: [Resource]
+    - type: file
+      target: ./examples/cloud-import/entities/**/*.yaml
+      rules:
+        - allow: [Resource]
     # examples/places.yaml, which the places plugin can change there.
     - type: url
       target: https://github.example/example/catalog/blob/main/places/*.{yaml,yml}

@@ -1,0 +1,15 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: example-sandbox-resizer
+  annotations:
+    cloud-resources.beverts312.io/managed-by: importer
+    cloud-resources.beverts312.io/source: example
+spec:
+  type: container-service
+  owner: group:default/platform
+  vendor: google
+  externalId: run.googleapis.com/projects/example-sandbox/locations/us-central1/services/resizer
+  account: google-example-sandbox
+  region: us-central1
+  image: us-docker.pkg.dev/example-sandbox/apps/resizer

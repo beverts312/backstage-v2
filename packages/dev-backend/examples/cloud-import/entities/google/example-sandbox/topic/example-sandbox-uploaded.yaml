@@ -1,0 +1,16 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: example-sandbox-uploaded
+  annotations:
+    cloud-resources.beverts312.io/managed-by: importer
+    cloud-resources.beverts312.io/source: example
+spec:
+  type: topic
+  owner: group:default/platform
+  vendor: google
+  externalId: pubsub.googleapis.com/projects/example-sandbox/topics/uploaded
+  account: google-example-sandbox
+  region: us-central1
+  subscribers:
+    - example-sandbox-resizer

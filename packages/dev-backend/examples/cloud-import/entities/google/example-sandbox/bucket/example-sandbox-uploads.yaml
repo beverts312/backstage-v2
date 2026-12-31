@@ -1,0 +1,20 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: example-sandbox-uploads
+  description: Pictures that people upload, before they are resized.
+  annotations:
+    cloud-resources.beverts312.io/managed-by: importer
+    cloud-resources.beverts312.io/source: example
+spec:
+  type: bucket
+  owner: group:default/platform
+  environment: staging
+  # A person added the system, the description and this comment.
+  system: developer-portal
+  vendor: google
+  externalId: example-sandbox-uploads-bucket
+  account: google-example-sandbox
+  region: us-central1
+  versioning: true
+  encryptionKey: example-sandbox-uploads-key

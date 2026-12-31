@@ -1,0 +1,9 @@
+# The config of the example import. See the README of packages/dev-backend.
+name: example
+repo: { owner: example, name: catalog, path: entities }
+defaults: { owner: 'group:default/platform' }
+mapping:
+  owner: { tag: team, prefix: 'group:default/' }
+  environment: { tag: env }
+sources:
+  - vendor: google
