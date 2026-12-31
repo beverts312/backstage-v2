@@ -44,15 +44,15 @@ also not by calling the plugin directly. Three things to know:
 Decided on 2026-12-30, for [#496](https://github.com/beverts312/backstage-v2/issues/496), from the
 code of the installed versions and the log of the first agent on production.
 
-| Question                       | Answer                                                                                                                   |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| Which tool was used, and when? | Yes: `tool-execution` of `mcp-actions`, once when it starts and once when it `succeeded` or `failed`                     |
-| For which user?                | Yes: `actor.actorId` in that event                                                                                       |
-| By which client?               | Only what it says itself, in `actor.userAgent`, such as `claude-code/2.1.358 (cli)`. The token doesn't say who it is for |
-| What did it change?            | In the event of the plugin: `state-change` of Hue, Govee, Kasa and Nest has the user, the device and the change          |
-| Was it denied?                 | Yes: both events are `failed`, with the error                                                                            |
-| What did it read?              | Only the tool, not what it asked for or got                                                                              |
-| Which clients were approved?   | Not in the log, but in the table `oauth_authorization_sessions` of the auth plugin                                       |
+| Question                       | Answer                                                                                                                                                            |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Which tool was used, and when? | Yes: `tool-execution` of `mcp-actions`, once when it starts and once when it `succeeded` or `failed`                                                              |
+| For which user?                | Yes: `actor.actorId` in that event                                                                                                                                |
+| By which client?               | Only what it says itself, in `actor.userAgent`, such as `claude-code/2.1.358 (cli)`. The token doesn't say who it is for                                          |
+| What did it change?            | In the event of the plugin: `state-change` of Hue, Govee, Kasa and Nest has the user, the device and the change                                                   |
+| Was it denied?                 | Yes: both events are `failed`, with the error                                                                                                                     |
+| What did it read?              | Only the tool, not what it asked for or got. Inputs and results of Temporal runs are an exception: `workflow-payload-read` of `temporal` has the user and the run |
+| Which clients were approved?   | Not in the log, but in the table `oauth_authorization_sessions` of the auth plugin                                                                                |
 
 The two events of one call have no ID in common. **Match them by user, tool and time**: the event of the
 plugin is between the start and the end of that of the MCP server. In the event of a device plugin, the

@@ -57,7 +57,7 @@ What templates may do is separate. That is in
 - **Schedules**: triggering one starts its workflow with all of its worker's
   access, such as to cloud accounts or repositories.
 - **Audit events**: every request for payloads, and every pause, unpause and
-  trigger, is one, also if it is refused. Browsing without payloads is not.
+  trigger, is one, also if it is refused, and also from an [action](#templates-and-ai-agents). Browsing without payloads is not.
 - **Not possible**: starting, cancelling or signalling workflows, changing
   schedules in other ways, and raw Temporal queries.
 
@@ -131,6 +131,49 @@ Schedules can't be created, changed or deleted here.
 The spec is in `src/schema/openapi.yaml`. After changing it, run `yarn generate`
 to update the server types here and the client in
 `@beverts312/backstage-plugin-temporal-common`.
+
+## Templates and AI agents
+
+These actions are in Backstage's actions registry. Software templates and MCP
+clients can use them once `temporal` is a plugin source:
+
+```yaml
+backend:
+  actions:
+    pluginSources:
+      - temporal
+```
+
+| Action                               | Permission                       | Input                                                         |
+| ------------------------------------ | -------------------------------- | ------------------------------------------------------------- |
+| `temporal:list-namespaces`           | `temporal.namespace.read`        |                                                               |
+| `temporal:list-workflow-runs`        | `temporal.workflow.read`         | `namespace`, and the filters, `limit` and `cursor` of the API |
+| `temporal:get-workflow-run`          | `temporal.workflow.read`         | `namespace`, `workflowId`, `runId`                            |
+| `temporal:get-workflow-run-payloads` | `temporal.workflow.payload.read` | `namespace`, `workflowId`, `runId`                            |
+| `temporal:list-schedules`            | `temporal.schedule.read`         | `namespace`, `limit`, `cursor`                                |
+| `temporal:get-schedule`              | `temporal.schedule.read`         | `namespace`, `scheduleId`                                     |
+
+- They only read, and return the same as the [API](#api). They run as the user who
+  started the template or signed in to the MCP client, with the same permissions.
+- **Only `get-workflow-run-payloads` returns inputs and results**, which can have secrets in
+  them. It is only for users, not static tokens, and every use is an audit event, also a
+  refused one, with the user in its metadata. An AI agent sends what it reads to its model,
+  and a template can show it in its output. To switch only this action off:
+
+  ```yaml
+  backend:
+    actions:
+      filter:
+        exclude:
+          - id: temporal:get-workflow-run-payloads
+  ```
+
+- Error messages and notes on schedules are text from elsewhere, which an AI agent reads
+  too.
+
+[hue-backend](../hue-backend/README.md#from-an-mcp-client) explains how to
+connect an MCP client. The tools have a dot in their name, such as
+`temporal.list-workflow-runs`.
 
 ## Development
 

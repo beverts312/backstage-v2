@@ -71,7 +71,8 @@ app:
 - **Open in Temporal** goes to Temporal's own UI, where Backstage's permissions
   don't apply.
 
-More is in [temporal-backend](../temporal-backend/README.md#security).
+More is in [temporal-backend](../temporal-backend/README.md#security), which also has
+[actions](../temporal-backend/README.md#templates-and-ai-agents) for templates and AI agents.
 
 ## Development
 

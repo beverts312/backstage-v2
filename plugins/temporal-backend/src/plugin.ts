@@ -2,12 +2,15 @@ import {
   coreServices,
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
+import { actionsRegistryServiceRef } from '@backstage/backend-plugin-api/alpha';
 import {
   TEMPORAL_PLUGIN_ID,
   temporalPermissions,
 } from '@beverts312/backstage-plugin-temporal-common';
 import { temporalClientServiceRef } from '@beverts312/backstage-plugin-temporal-node';
+import { registerTemporalActions } from './actions';
 import { createRouter } from './router';
+import { TemporalController } from './TemporalController';
 
 /**
  * Backend plugin to browse the Temporal clusters in `temporal.connections`.
@@ -19,7 +22,9 @@ export const temporalPlugin = createBackendPlugin({
   register(env) {
     env.registerInit({
       deps: {
+        actionsRegistry: actionsRegistryServiceRef,
         auditor: coreServices.auditor,
+        auth: coreServices.auth,
         httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
         logger: coreServices.logger,
@@ -27,9 +32,14 @@ export const temporalPlugin = createBackendPlugin({
         permissionsRegistry: coreServices.permissionsRegistry,
         temporal: temporalClientServiceRef,
       },
-      async init({ httpRouter, permissionsRegistry, ...options }) {
+      async init(deps) {
+        const { actionsRegistry, httpAuth, httpRouter, permissionsRegistry } =
+          deps;
         permissionsRegistry.addPermissions(temporalPermissions);
-        httpRouter.use(await createRouter(options));
+
+        const controller = new TemporalController(deps);
+        registerTemporalActions({ actionsRegistry, controller });
+        httpRouter.use(await createRouter({ controller, httpAuth }));
         httpRouter.addAuthPolicy({ path: '/health', allow: 'unauthenticated' });
       },
     });

@@ -10,6 +10,7 @@ backend:
       - kasa
       - nest
       - scaffolder
+      - temporal
 
 integrations:
   # Replaces the root config's, so nothing here can write to a real repo. This
