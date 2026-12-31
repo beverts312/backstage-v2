@@ -70,6 +70,7 @@
     "@beverts312/backstage-plugin-contacts-backend": "workspace:^",
     "@beverts312/backstage-plugin-gcs-backend": "workspace:^",
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^",
+    "@beverts312/backstage-plugin-maps-backend": "workspace:^",
     "@beverts312/backstage-plugin-media-backend": "workspace:^",
     "@beverts312/backstage-plugin-pages-backend": "workspace:^",
     "@beverts312/backstage-plugin-places-backend": "workspace:^",

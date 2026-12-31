@@ -1,0 +1,99 @@
+# @beverts312/backstage-plugin-maps-backend
+
+Finds where the buildings and contacts in the Backstage catalog are, with Google's Geocoding API,
+and keeps that for up to 28 days. It is for a page with all of them on one map, which the
+[maps plugin](../maps/README.md) will get. Its maps on entity pages don't need this.
+
+## Installation
+
+```sh
+# From your root directory
+yarn --cwd packages/backend add @beverts312/backstage-plugin-maps-backend
+```
+
+```ts
+// packages/backend/src/index.ts
+backend.add(import('@beverts312/backstage-plugin-maps-backend'));
+```
+
+## Configuration
+
+```yaml
+# app-config.yaml
+maps:
+  geocoding:
+    # Without it, nothing is sent to Google, and nothing has a position.
+    apiKey: ${MAPS_GEOCODING_API_KEY}
+  contacts:
+    # Whether to include contacts. Off by default.
+    enabled: false
+```
+
+Make a key as in the [maps README](../maps/README.md#keys). It must not be the key for the Embed
+or JavaScript API, which everyone who opens the app can read.
+
+## What is sent to Google
+
+The addresses of buildings and, if they are on, the locations of contacts. The names aren't sent,
+and neither is who asked. Unlike with maps on entity pages, one request to the API sends **all**
+that the user may see and that aren't in the cache.
+
+## Who can see what
+
+It reads the catalog as the signed-in user, so they only get what they may see there. Someone who
+may not see contacts isn't told that there are any. **Without a permission policy that hides them,
+everyone sees every contact**; see the
+[contacts module](../catalog-backend-module-contacts/README.md).
+
+It takes no addresses from the browser, so nobody can use your key to look up others. Services
+can't use it, only users.
+
+## API
+
+`GET /api/maps/locations`
+
+```json
+{
+  "items": [
+    {
+      "entityRef": "user:contacts/jane-example",
+      "type": "contact",
+      "title": "Jane Example",
+      "address": "Denver, CO",
+      "position": {
+        "latitude": 39.7392358,
+        "longitude": -104.990251,
+        "precision": "city"
+      }
+    }
+  ]
+}
+```
+
+`address` is the text in the catalog. There is no `position` if Google doesn't find it or can't be
+asked. `maps-common` has a client.
+
+| Precision | What Google found                                    |
+| --------- | ---------------------------------------------------- |
+| `address` | A street address, building or business               |
+| `city`    | A city, or a part of one: a postcode, area or street |
+| `region`  | A state, county or other region                      |
+| `country` | A country, or something that isn't known here        |
+
+What is between two of them has the wider one, so nothing seems more exact than it is.
+
+## The cache
+
+Google's [terms](https://cloud.google.com/maps-platform/terms/maps-service-terms) allow coordinates
+to be kept for 30 days. The database has them, the precision above and a hash of the address, but
+not the address itself or anything else that Google answers. The terms don't mention a precision that
+is worked out from the answer, so check for yourself whether you are fine with keeping that.
+
+Entries aren't used after 28 days, and a task deletes them within 6 hours. A changed address is
+looked up again. One that failed, such as while Google can't be reached, is tried again the next time.
+
+The log says how many addresses failed and why, but not which.
+
+## Development
+
+After a change to `src/schema/openapi.yaml`, run `yarn generate` here.

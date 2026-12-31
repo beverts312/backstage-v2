@@ -356,6 +356,7 @@ devTools:
     # The plugins to choose from on the Scheduled Tasks tab: those that have tasks.
     plugins:
       - catalog
+      - maps
       - media
       - notifications
       - pages
@@ -369,6 +370,9 @@ devTools:
 # maps:
 #   embed:
 #     apiKey: ${MAPS_EMBED_API_KEY}
+#   # Finds the coordinates of buildings and contacts, in the backend.
+#   geocoding:
+#     apiKey: ${MAPS_GEOCODING_API_KEY}
 #   # Whether to show contacts too, which sends their locations to Google.
 #   contacts:
 #     enabled: false

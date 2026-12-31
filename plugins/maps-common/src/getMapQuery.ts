@@ -11,6 +11,8 @@ import {
 /**
  * The address of a building or the location of a contact, which is all that Google gets to
  * know about it. `undefined` for anything that isn't shown on a map.
+ *
+ * @public
  */
 export function getMapQuery(
   entity: Entity,

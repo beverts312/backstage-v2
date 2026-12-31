@@ -28,7 +28,9 @@
     "role": "frontend-plugin",
     "pluginId": "maps",
     "pluginPackages": [
-      "@beverts312/backstage-plugin-maps"
+      "@beverts312/backstage-plugin-maps",
+      "@beverts312/backstage-plugin-maps-backend",
+      "@beverts312/backstage-plugin-maps-common"
     ]
   },
   "sideEffects": false,
@@ -46,8 +48,7 @@
     "@backstage/frontend-plugin-api": "^1.0.0",
     "@backstage/plugin-catalog-react": "^4.0.0",
     "@backstage/ui": "^0.20.0",
-    "@beverts312/backstage-plugin-contacts-common": "workspace:^",
-    "@beverts312/backstage-plugin-places-common": "workspace:^"
+    "@beverts312/backstage-plugin-maps-common": "workspace:^"
   },
   "peerDependencies": {
     "react": "^18.0.0",
@@ -55,7 +56,6 @@
   },
   "devDependencies": {
     "@backstage/cli": "^0.36.8",
-    "@backstage/config-loader": "^1.11.5",
     "@backstage/frontend-dev-utils": "^1.0.0",
     "@backstage/frontend-test-utils": "^1.0.0",
     "@backstage/plugin-app-react": "^0.3.0",

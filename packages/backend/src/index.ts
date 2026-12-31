@@ -73,6 +73,9 @@ backend.add(
 );
 backend.add(import('@beverts312/backstage-plugin-contacts-backend'));
 
+// Finds where buildings and contacts are, for the map; see plugins/maps-backend
+backend.add(import('@beverts312/backstage-plugin-maps-backend'));
+
 // Adds media assets (the MediaAsset kind); see plugins/catalog-backend-module-media
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-media'),

@@ -1,6 +1,6 @@
 import { Entity } from '@backstage/catalog-model';
 import { ConfigApi } from '@backstage/frontend-plugin-api';
-import { getMapQuery } from './getMapQuery';
+import { getMapQuery } from '@beverts312/backstage-plugin-maps-common';
 
 /** The map of an entity, or `undefined` if it has none or the config doesn't allow it. */
 export function getEmbeddedMap(entity: Entity, config: ConfigApi) {

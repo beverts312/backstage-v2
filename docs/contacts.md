@@ -189,7 +189,18 @@ temporal workflow list --query "WorkflowType = 'findProfilesWorkflow'" --limit 1
 Searches that you started in another way, such as with the `temporal` command, don't say whom they were for.
 Look for those in the Temporal UI.
 
-### 4. Delete logs and backups
+### 4. Delete where they are
+
+If contacts are on maps and there is a key for geocoding, the database has the coordinates of their
+location for up to 28 days. It doesn't say whose they are. To delete those of everyone now, which
+Backstage then looks up again:
+
+```sh
+docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env exec -T postgres \
+  psql -U backstage -d backstage_plugin_maps -c 'DELETE FROM positions'
+```
+
+### 5. Delete logs and backups
 
 - **Audit events** in `deploy/logs/audit-*.jsonl` and the log of the container have the name of the contact, but no
   details. They also show who saw or changed what, so decide whether you need them.

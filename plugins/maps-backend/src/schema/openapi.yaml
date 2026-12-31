@@ -1,0 +1,133 @@
+openapi: 3.0.3
+info:
+  title: maps
+  version: '1'
+  description: >-
+    The maps plugin API: where the buildings and contacts in the catalog are.
+  license:
+    name: UNLICENSED
+servers:
+  - url: /
+tags:
+  - name: Locations
+paths:
+  /health:
+    get:
+      operationId: GetHealth
+      summary: Liveness check. Does not require authentication.
+      security: []
+      responses:
+        '200':
+          description: The plugin is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+  /locations:
+    get:
+      operationId: ListLocations
+      tags: [Locations]
+      summary: >-
+        List the buildings and contacts with an address or location, and where
+        they are.
+      description: >-
+        Only those that the user may see. Contacts are left out unless
+        `maps.contacts.enabled` is on. Only for users, not for services.
+      responses:
+        '200':
+          description: The locations, by title.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationList'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+components:
+  responses:
+    ErrorResponse:
+      description: An error response from the backend.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [error, request, response]
+      properties:
+        error:
+          type: object
+          required: [name, message]
+          properties:
+            name:
+              type: string
+            message:
+              type: string
+            stack:
+              type: string
+            code:
+              type: string
+        request:
+          type: object
+          required: [method, url]
+          properties:
+            method:
+              type: string
+            url:
+              type: string
+        response:
+          type: object
+          required: [statusCode]
+          properties:
+            statusCode:
+              type: number
+    LocationList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Location'
+    Location:
+      type: object
+      additionalProperties: false
+      required: [entityRef, type, title, address]
+      properties:
+        entityRef:
+          type: string
+        type:
+          type: string
+          enum: [building, contact]
+        title:
+          type: string
+        address:
+          type: string
+          description: The address or location, as it is in the catalog.
+        position:
+          $ref: '#/components/schemas/Position'
+    Position:
+      type: object
+      description: >-
+        Where Google says that it is. It is left out if it wasn't found, or
+        couldn't be looked up.
+      additionalProperties: false
+      required: [latitude, longitude, precision]
+      properties:
+        latitude:
+          type: number
+        longitude:
+          type: number
+        precision:
+          type: string
+          enum: [address, city, region, country]
+          description: >-
+            How exact the position is. For all but `address`, it is only
+            somewhere in the middle of an area.

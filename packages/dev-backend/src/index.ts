@@ -62,6 +62,7 @@ backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-contacts'),
 );
 backend.add(import('@beverts312/backstage-plugin-contacts-backend'));
+backend.add(import('@beverts312/backstage-plugin-maps-backend'));
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-media'),
 );

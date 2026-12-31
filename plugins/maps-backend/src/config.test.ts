@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { resolve } from 'node:path';
 import { loadConfigSchema } from '@backstage/config-loader';
 
@@ -12,7 +11,9 @@ describe('config schema', () => {
   it('keeps the geocoding key from the browser', async () => {
     const schema = await loadConfigSchema({
       dependencies: [],
-      packagePaths: [resolve(__dirname, '../package.json')],
+      packagePaths: ['maps', 'maps-backend', 'maps-common'].map(name =>
+        resolve(__dirname, `../../${name}/package.json`),
+      ),
     });
     const config = {
       maps: { ...maps, geocoding: { apiKey: 'geocoding-key' } },

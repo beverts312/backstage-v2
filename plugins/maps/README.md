@@ -35,7 +35,7 @@ maps:
   javascript:
     apiKey: ${MAPS_JAVASCRIPT_API_KEY}
     mapId: ${MAPS_MAP_ID}
-  # Not used yet: finds the coordinates of addresses, in the backend.
+  # Finds the coordinates of addresses. Only for the backend plugin, maps-backend.
   geocoding:
     apiKey: ${MAPS_GEOCODING_API_KEY}
   # Whether to show contacts too, which sends their locations to Google. Off by default.
@@ -50,6 +50,9 @@ Whenever a map loads, the browser sends Google:
 - the address or location, but not the name of the building or contact;
 - the URL of your app, but not of the page; and
 - what every request has, such as the IP address of the viewer.
+
+The [backend plugin](../maps-backend/README.md#what-is-sent-to-google) sends addresses too, if you
+add it and give it a key.
 
 These can be home addresses, so `maps.contacts.enabled` is off by default. With it on, everyone who
 may see a contact with a location also sends that location to Google by opening the contact's page.

@@ -1,0 +1,52 @@
+{
+  "name": "@beverts312/backstage-plugin-maps-common",
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "description": "What the maps plugins for Backstage share: types, the API client, and what is shown on a map",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "publishConfig": {
+    "access": "public",
+    "main": "dist/index.cjs.js",
+    "module": "dist/index.esm.js",
+    "types": "dist/index.d.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/beverts312/backstage-v2",
+    "directory": "plugins/maps-common"
+  },
+  "backstage": {
+    "role": "common-library",
+    "pluginId": "maps",
+    "pluginPackages": [
+      "@beverts312/backstage-plugin-maps",
+      "@beverts312/backstage-plugin-maps-backend",
+      "@beverts312/backstage-plugin-maps-common"
+    ]
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "backstage-cli package build",
+    "lint": "backstage-cli package lint",
+    "test": "backstage-cli package test",
+    "clean": "backstage-cli package clean",
+    "prepack": "backstage-cli package prepack",
+    "postpack": "backstage-cli package postpack"
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.36.8"
+  },
+  "files": [
+    "dist",
+    "config.d.ts"
+  ],
+  "configSchema": "config.d.ts",
+  "dependencies": {
+    "@backstage/catalog-model": "^1.10.3",
+    "@beverts312/backstage-plugin-contacts-common": "workspace:^",
+    "@beverts312/backstage-plugin-places-common": "workspace:^",
+    "cross-fetch": "^4.1.0",
+    "uri-template": "^2.0.0"
+  }
+}

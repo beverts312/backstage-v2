@@ -32,26 +32,5 @@ export interface Config {
        */
       mapId: string;
     };
-
-    /**
-     * Finds the coordinates of addresses, in the backend.
-     */
-    geocoding?: {
-      /**
-       * A key for the Geocoding API. It can't be limited to the URL of the app, so it must never
-       * reach the browser.
-       * @visibility secret
-       */
-      apiKey: string;
-    };
-
-    contacts?: {
-      /**
-       * Whether to show contacts on maps, which sends their locations to Google. The default is
-       * `false`.
-       * @visibility frontend
-       */
-      enabled?: boolean;
-    };
   };
 }
