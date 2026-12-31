@@ -2,7 +2,7 @@ import { X509Certificate } from 'crypto';
 import { Config } from '@backstage/config';
 import { InputError } from '@backstage/errors';
 
-/** One entry of `ubiquiti.consoles`. */
+/** How to connect to a console: one entry of `ubiquiti.consoles`. @public */
 export interface UbiquitiConsoleConfig {
   name: string;
   /** The base URL, without a trailing slash. */
@@ -48,6 +48,14 @@ function readCertificate(certificate: string, path: string): string {
   }
 }
 
+function readApiKey(value: string, path: string): string {
+  const apiKey = value.trim();
+  if (!/^[\x21-\x7e]+$/.test(apiKey)) {
+    throw new InputError(`Invalid config at ${path}: not an API key`);
+  }
+  return apiKey;
+}
+
 /** Reads and checks `ubiquiti.consoles`; a bad config stops the backend. */
 export function readUbiquitiConfig(config: Config): UbiquitiConsoleConfig[] {
   const consoles = (
@@ -61,17 +69,13 @@ export function readUbiquitiConfig(config: Config): UbiquitiConsoleConfig[] {
       );
     }
     const certificate = entry.getOptionalString('certificate');
-    const apiKey = entry.getString('apiKey').trim();
-    if (!/^[\x21-\x7e]+$/.test(apiKey)) {
-      throw new InputError(`Invalid config at ${path}.apiKey: not an API key`);
-    }
     return {
       name,
       url: readUrl(entry.getString('host'), `${path}.host`),
       ...(certificate && {
         certificate: readCertificate(certificate, `${path}.certificate`),
       }),
-      apiKey,
+      apiKey: readApiKey(entry.getString('apiKey'), `${path}.apiKey`),
     };
   });
   const names = consoles.map(({ name }) => name);
@@ -82,4 +86,29 @@ export function readUbiquitiConfig(config: Config): UbiquitiConsoleConfig[] {
     );
   }
   return consoles;
+}
+
+/**
+ * Gets how to connect to the console with this name in `ubiquiti.consoles`, or
+ * `undefined` if there is none. For a `UbiquitiConsoleConnection`.
+ *
+ * @public
+ */
+export function readUbiquitiConsoleConfig(
+  config: Config,
+  name: string,
+  options: {
+    /** Used instead of the console's own, for another UniFi application. */
+    apiKey?: {
+      value: string;
+      /** Where it is in config, for the error if it isn't an API key. */
+      path: string;
+    };
+  } = {},
+): UbiquitiConsoleConfig | undefined {
+  const found = readUbiquitiConfig(config).find(entry => entry.name === name);
+  const { apiKey } = options;
+  return found && apiKey
+    ? { ...found, apiKey: readApiKey(apiKey.value, apiKey.path) }
+    : found;
 }

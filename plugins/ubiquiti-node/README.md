@@ -34,6 +34,38 @@ home and what they own, so a plugin that shows it has to check that itself.
 | `ServiceUnavailableError` | the console is offline, or refuses the API key      |
 | `NotFoundError`           | there is no such console in config, or no such site |
 
+## Other UniFi applications
+
+A console can run more than UniFi Network. `UbiquitiConsoleConnection` reads the
+API of any of them, with the same check of the certificate, timeouts, retries
+and errors:
+
+```ts
+import {
+  readUbiquitiConsoleConfig,
+  UbiquitiConsoleConnection,
+} from '@beverts312/backstage-plugin-ubiquiti-node';
+
+const settings = readUbiquitiConsoleConfig(config, 'home'); // by its name in config
+if (!settings) throw new Error('No such console');
+const connection = new UbiquitiConsoleConnection(settings);
+
+const api = '/proxy/protect/integration/v1';
+await connection.getJson(`${api}/cameras`);
+await connection.getBinary(`${api}/cameras/${id}/snapshot`, {
+  accept: 'image/jpeg',
+  maxBytes: 10_000_000,
+});
+const socket = await connection.openWebSocket(`${api}/subscribe/devices`, {
+  onMessage: text => {},
+  onClose: () => {}, // it was lost: this doesn't reconnect by itself
+});
+```
+
+`settings` has the API key, so never log it. If the application needs a key of
+its own, give it to `readUbiquitiConsoleConfig` as `apiKey`. Call `close` when
+done, which also closes the WebSockets.
+
 ## Connecting a console
 
 ```yaml

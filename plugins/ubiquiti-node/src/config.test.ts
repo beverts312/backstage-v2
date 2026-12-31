@@ -1,6 +1,6 @@
 import { ConfigReader } from '@backstage/config';
 import { issueCertificate } from './__testUtils__/certificates';
-import { readUbiquitiConfig } from './config';
+import { readUbiquitiConfig, readUbiquitiConsoleConfig } from './config';
 
 const { cert } = issueCertificate('unifi.local');
 const home = {
@@ -51,5 +51,31 @@ describe('readUbiquitiConfig', () => {
 
   it('rejects two consoles with one name', () => {
     expect(() => read(home, home)).toThrow(/listed twice/);
+  });
+});
+
+describe('readUbiquitiConsoleConfig', () => {
+  const config = new ConfigReader({ ubiquiti: { consoles: [home] } });
+
+  it('finds a console by its name', () => {
+    expect(readUbiquitiConsoleConfig(config, 'home')).toEqual(read(home)[0]);
+    expect(readUbiquitiConsoleConfig(config, 'cabin')).toBeUndefined();
+    expect(
+      readUbiquitiConsoleConfig(new ConfigReader({}), 'home'),
+    ).toBeUndefined();
+  });
+
+  it('can use another API key', () => {
+    const path = 'protect.consoles[0].apiKey';
+    expect(
+      readUbiquitiConsoleConfig(config, 'home', {
+        apiKey: { value: 'other\n', path },
+      }),
+    ).toEqual({ ...read(home)[0], apiKey: 'other' });
+    expect(() =>
+      readUbiquitiConsoleConfig(config, 'home', {
+        apiKey: { value: 'two\nlines', path },
+      }),
+    ).toThrow(/protect.consoles\[0\].apiKey: not an API key$/);
   });
 });

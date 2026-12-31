@@ -1,10 +1,6 @@
-import http from 'http';
-import https from 'https';
-import tls from 'tls';
-import { X509Certificate } from 'crypto';
-import { setTimeout as sleep } from 'timers/promises';
-import { NotFoundError, ServiceUnavailableError } from '@backstage/errors';
+import { NotFoundError } from '@backstage/errors';
 import { UbiquitiConsoleConfig } from './config';
+import { UbiquitiConsoleConnection } from './UbiquitiConsoleConnection';
 
 /** What the UniFi Network API answers, as far as it is used here. */
 export interface ApiSite {
@@ -38,11 +34,8 @@ interface ApiPage<T> {
 }
 
 const BASE_PATH = '/proxy/network/integration/v1';
-const REQUEST_TIMEOUT_MS = 10_000;
 /** The most the API allows. */
 const PAGE_SIZE = 200;
-const MAX_RETRIES = 3;
-const MAX_WAIT_MS = 10_000;
 
 /**
  * Reads the UniFi Network API of one console. A site that is gone is a
@@ -50,40 +43,13 @@ const MAX_WAIT_MS = 10_000;
  * includes the API key.
  */
 export class NetworkApi {
-  private readonly agent: http.Agent;
-  private readonly lib: typeof http | typeof https;
-  private readonly retryMs: number;
+  private readonly connection: UbiquitiConsoleConnection;
 
   constructor(
     private readonly config: UbiquitiConsoleConfig,
     options: { retryMs?: number } = {},
   ) {
-    this.retryMs = options.retryMs ?? 1_000;
-    const { certificate } = config;
-    if (config.url.startsWith('http:')) {
-      this.lib = http;
-      this.agent = new http.Agent({ keepAlive: true });
-    } else if (certificate) {
-      const { fingerprint256 } = new X509Certificate(certificate);
-      this.lib = https;
-      this.agent = new https.Agent({
-        keepAlive: true,
-        ca: certificate,
-        // Trust exactly this certificate, even if it was issued by a CA that
-        // is not given.
-        allowPartialTrustChain: true,
-        // A console's own certificate does not name its address, but being
-        // that very certificate is proof enough. One issued by a given CA
-        // still has to be for this host.
-        checkServerIdentity: (host, peer) =>
-          peer.fingerprint256 === fingerprint256
-            ? undefined
-            : tls.checkServerIdentity(host, peer),
-      });
-    } else {
-      this.lib = https;
-      this.agent = new https.Agent({ keepAlive: true });
-    }
+    this.connection = new UbiquitiConsoleConnection(config, options);
   }
 
   async getVersion(): Promise<string> {
@@ -91,7 +57,9 @@ export class NetworkApi {
       applicationVersion?: unknown;
     }>('/info');
     if (typeof applicationVersion !== 'string') {
-      throw this.unavailable('the answer was not what a UniFi console sends');
+      throw this.connection.unavailable(
+        'the answer was not what a UniFi console sends',
+      );
     }
     return applicationVersion;
   }
@@ -109,7 +77,7 @@ export class NetworkApi {
   }
 
   close() {
-    this.agent.destroy();
+    this.connection.close();
   }
 
   private async getAll<T extends { id: string }>(path: string): Promise<T[]> {
@@ -121,7 +89,9 @@ export class NetworkApi {
         `${path}?offset=${offset}&limit=${PAGE_SIZE}`,
       );
       if (!Array.isArray(page.data) || typeof page.totalCount !== 'number') {
-        throw this.unavailable('the answer was not what a UniFi console sends');
+        throw this.connection.unavailable(
+          'the answer was not what a UniFi console sends',
+        );
       }
       page.data.forEach(item => items.set(item.id, item));
       offset += page.data.length;
@@ -129,109 +99,26 @@ export class NetworkApi {
         return [...items.values()];
       }
       if (page.data.length === 0) {
-        throw this.unavailable('it gave an incomplete list');
+        throw this.connection.unavailable('it gave an incomplete list');
       }
     }
   }
 
-  private async get<T>(path: string): Promise<T> {
-    for (let attempt = 0; ; attempt++) {
-      let response;
-      try {
-        response = await this.send(path);
-      } catch (error) {
-        throw this.unavailable(describeError(error as Error));
+  private async get<T extends object>(path: string): Promise<T> {
+    try {
+      return await this.connection.getJson<T>(`${BASE_PATH}${path}`);
+    } catch (error) {
+      if (!(error instanceof NotFoundError)) {
+        throw error;
       }
-      const { status, body, retryAfter } = response;
-      if (status === 429 && attempt < MAX_RETRIES) {
-        await sleep(
-          Math.min(retryAfter ?? this.retryMs * 2 ** attempt, MAX_WAIT_MS),
-        );
-        continue;
-      }
-      if (status === 404 && path.startsWith('/sites/')) {
+      if (path.startsWith('/sites/')) {
         throw new NotFoundError(
           `The UniFi console '${this.config.name}' no longer has this site`,
         );
       }
-      if (status !== 200) {
-        throw this.unavailable(describeStatus(status));
-      }
-      try {
-        const json = JSON.parse(body);
-        if (json && typeof json === 'object') {
-          return json;
-        }
-      } catch {
-        // reported below
-      }
-      throw this.unavailable('the answer was not what a UniFi console sends');
+      throw this.connection.unavailable(
+        'it has no UniFi Network API; check `host` in config',
+      );
     }
   }
-
-  private send(
-    path: string,
-  ): Promise<{ status: number; body: string; retryAfter?: number }> {
-    return new Promise((resolve, reject) => {
-      const request = this.lib.request(
-        `${this.config.url}${BASE_PATH}${path}`,
-        {
-          agent: this.agent,
-          headers: {
-            accept: 'application/json',
-            'x-api-key': this.config.apiKey,
-          },
-        },
-      );
-      const timer = setTimeout(
-        () => request.destroy(new Error('timed out')),
-        REQUEST_TIMEOUT_MS,
-      );
-      request.on('close', () => clearTimeout(timer));
-      request.on('error', reject);
-      request.on('response', response => {
-        const chunks: Buffer[] = [];
-        response.on('error', reject);
-        response.on('data', chunk => chunks.push(chunk));
-        response.on('end', () => {
-          const seconds = Number(response.headers['retry-after'] || NaN);
-          resolve({
-            status: response.statusCode ?? 0,
-            body: Buffer.concat(chunks).toString('utf8'),
-            ...(seconds >= 0 && { retryAfter: seconds * 1000 }),
-          });
-        });
-      });
-      request.end();
-    });
-  }
-
-  private unavailable(reason: string) {
-    return new ServiceUnavailableError(
-      `Could not read the UniFi console '${this.config.name}': ${reason}`,
-    );
-  }
-}
-
-function describeStatus(status: number): string {
-  if (status === 401 || status === 403) {
-    return 'it refused the API key';
-  }
-  if (status === 404) {
-    return 'it has no UniFi Network API; check `host` in config';
-  }
-  return status === 429
-    ? 'it is getting too many requests'
-    : `it answered with status ${status}`;
-}
-
-function describeError(error: Error & { code?: string }): string {
-  return [
-    'DEPTH_ZERO_SELF_SIGNED_CERT',
-    'SELF_SIGNED_CERT_IN_CHAIN',
-    'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
-    'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
-  ].includes(error.code ?? '')
-    ? 'its certificate is not trusted; check `certificate` in config'
-    : error.message || error.code || 'the connection failed';
 }
