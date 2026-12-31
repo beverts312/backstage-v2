@@ -12,11 +12,6 @@ export const UNKNOWN = 'Unknown';
  */
 const VENDORS: { prefix: string; name: string; annotations: string[] }[] = [
   {
-    prefix: 'nest-',
-    name: 'Nest',
-    annotations: ['nest.beverts312.io/device-id'],
-  },
-  {
     prefix: 'kasa-',
     name: 'Kasa',
     annotations: ['kasa.beverts312.io/device'],

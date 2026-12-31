@@ -7,7 +7,6 @@ const traits = recorded.devices[0].traits as ApiTraits;
 describe('mapping', () => {
   it('reads the recorded thermostat', () => {
     expect(toThermostat('id', traits, 'Example room')).toEqual({
-      type: 'thermostat',
       deviceId: 'id',
       name: 'Example room',
       room: 'Example room',
@@ -31,7 +30,6 @@ describe('mapping', () => {
     const named = { ...traits, [TRAITS.info]: { customName: ' Hallway ' } };
     expect(toThermostat('id', named, 'Example room').name).toBe('Hallway');
     expect(toThermostat('id', {}, undefined)).toEqual({
-      type: 'thermostat',
       deviceId: 'id',
       name: 'Nest thermostat',
       scale: 'celsius',

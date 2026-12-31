@@ -1,11 +1,8 @@
-import {
-  NestMode,
-  NestState,
-  NestThermostat,
-} from '@beverts312/backstage-plugin-nest-common';
+import { ThermostatMode } from '@beverts312/backstage-plugin-smart-home-common';
 import { ApiTraits, TRAITS } from './google';
+import { NestState, NestThermostat } from './types';
 
-const MODES: Record<string, NestMode> = {
+const MODES: Record<string, ThermostatMode> = {
   HEAT: 'heat',
   COOL: 'cool',
   HEATCOOL: 'heat-cool',
@@ -18,12 +15,12 @@ const HVAC: Record<string, NestState['hvac']> = {
 };
 export const ECO_ON = 'MANUAL_ECO';
 
-export const usesHeat = (mode?: NestMode) =>
+export const usesHeat = (mode?: ThermostatMode) =>
   mode === 'heat' || mode === 'heat-cool';
-export const usesCool = (mode?: NestMode) =>
+export const usesCool = (mode?: ThermostatMode) =>
   mode === 'cool' || mode === 'heat-cool';
 
-export const toApiMode = (mode: NestMode) =>
+export const toApiMode = (mode: ThermostatMode) =>
   Object.keys(MODES).find(key => MODES[key] === mode)!;
 
 const number = (value: unknown) =>
@@ -46,7 +43,6 @@ export function toThermostat(
 ): Omit<NestThermostat, 'limits'> {
   const customName = traits[TRAITS.info]?.customName;
   return {
-    type: 'thermostat',
     deviceId,
     // The name in the app can be empty.
     name:

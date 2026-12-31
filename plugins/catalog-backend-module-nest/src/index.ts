@@ -5,4 +5,4 @@
  */
 
 export { catalogModuleNest as default } from './module';
-export { NestEntityProvider } from './NestEntityProvider';
+export { createNestEntityProvider } from './createNestEntityProvider';

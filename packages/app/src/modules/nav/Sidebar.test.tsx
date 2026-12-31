@@ -16,7 +16,6 @@ import glossaryPlugin from '@beverts312/backstage-plugin-glossary';
 import kasaPlugin from '@beverts312/backstage-plugin-kasa';
 import lightsPlugin from '@beverts312/backstage-plugin-lights';
 import mediaPlugin from '@beverts312/backstage-plugin-media';
-import nestPlugin from '@beverts312/backstage-plugin-nest';
 import pagesPlugin from '@beverts312/backstage-plugin-pages';
 import rssPlugin from '@beverts312/backstage-plugin-rss';
 import smartHomePlugin from '@beverts312/backstage-plugin-smart-home';
@@ -35,7 +34,7 @@ const SECTIONS = {
     'Repos',
   ],
   Media: ['Assets', 'Storage', 'Workflows'],
-  'Plugin Dev': ['Calendar', 'Glossary', 'Kasa', 'Nest', 'News', 'Pages'],
+  'Plugin Dev': ['Calendar', 'Glossary', 'Kasa', 'News', 'Pages'],
 };
 
 const findToggle = (name: string) =>
@@ -61,7 +60,6 @@ async function renderSidebar({ signIn = true } = {}) {
       kasaPlugin,
       lightsPlugin,
       mediaPlugin,
-      nestPlugin,
       pagesPlugin,
       rssPlugin,
       smartHomePlugin,

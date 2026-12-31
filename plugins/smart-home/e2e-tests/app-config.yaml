@@ -14,6 +14,10 @@ backend:
 govee:
   apiUrl: http://localhost:7024/fixtures/govee
 
+# The fake Nest account, likewise.
+nest:
+  apiUrl: http://localhost:7024/fixtures/nest
+
 # The fake Hue bridge, likewise.
 hue:
   bridges:

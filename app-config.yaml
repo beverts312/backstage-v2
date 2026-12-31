@@ -103,7 +103,6 @@ backend:
       - catalog
       - kasa
       - media
-      - nest
       - scaffolder
       - smart-home
       - temporal
@@ -365,9 +364,6 @@ media:
 kasa:
   # Users and groups who may control Kasa devices, except protected ones.
   admins: [group:default/admins]
-nest:
-  # Users and groups who may control Nest thermostats.
-  admins: [group:default/admins]
 places:
   # Users and groups who may say in which place something is, and change where
   # places and things are and how big they are.
@@ -397,8 +393,8 @@ sensors:
 smartHome:
   # Users and groups who may see and control every smart home device, with video.
   # This and `access` are only for vendors that have moved to the smart home plugin (#561), which
-  # are Govee and Philips Hue so far. Until then, the others have their own settings, such as
-  # `nest.admins`.
+  # are Govee, Nest and Philips Hue so far. Until then, the others have their own settings, such as
+  # `kasa.admins`.
   admins: [group:default/admins]
   # Who else may do what, whoever makes the device. Anyone signed in may see lights,
   # switches and thermostats.

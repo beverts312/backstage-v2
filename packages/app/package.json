@@ -59,7 +59,6 @@
     "@beverts312/backstage-plugin-kasa": "workspace:^",
     "@beverts312/backstage-plugin-lights": "workspace:^",
     "@beverts312/backstage-plugin-media": "workspace:^",
-    "@beverts312/backstage-plugin-nest": "workspace:^",
     "@beverts312/backstage-plugin-pages": "workspace:^",
     "@beverts312/backstage-plugin-places": "workspace:^",
     "@beverts312/backstage-plugin-ring": "workspace:^",

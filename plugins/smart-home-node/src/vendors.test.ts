@@ -1,84 +1,10 @@
 /**
- * Sketches of the vendors that fit the contract least easily, to find out before they move
- * to it whether it is wide enough. Their real modules replace this.
+ * A sketch of the vendor that fits the contract least easily, to find out before it moves to
+ * it whether it is wide enough. Its real module replaces this.
  */
-import type {
-  NestState,
-  NestThermostat,
-} from '@beverts312/backstage-plugin-nest-common';
-import type { NestService } from '@beverts312/backstage-plugin-nest-node';
 import type { RingDevice } from '@beverts312/backstage-plugin-ring-common';
 import type { RingService } from '@beverts312/backstage-plugin-ring-node';
-import { DeviceState } from '@beverts312/backstage-plugin-smart-home-common';
 import { DeviceProvider } from './types';
-
-const toNestState = ({ reachable, ...thermostat }: NestState): DeviceState => ({
-  reachable,
-  thermostat,
-});
-
-function createNestProvider(nest: NestService): DeviceProvider {
-  return {
-    id: 'nest',
-    title: 'Nest',
-    getStatus: () => (nest.isConfigured() ? 'ok' : 'not-configured'),
-    listDevices: async () =>
-      (await nest.listDevices()).map(
-        ({ deviceId, name, room, scale, modes, eco, limits }) => ({
-          deviceId,
-          name,
-          type: 'thermostat',
-          capabilities: {
-            thermostat: { scale, modes, eco, limits },
-            sensor: { measures: ['temperature', 'humidity'] },
-          },
-          roomHint: room,
-        }),
-      ),
-    getStates: async ids =>
-      new Map(
-        await Promise.all(
-          ids.map(
-            async id => [id, toNestState(await nest.getState(id))] as const,
-          ),
-        ),
-      ),
-    async setState(id, change) {
-      if (!('thermostat' in change)) {
-        throw new Error('Not a thermostat change');
-      }
-      return toNestState(await nest.setState(id, change.thermostat));
-    },
-    readings: {
-      getKnownReadings: async () =>
-        new Map(
-          (await nest.getKnownStates()).map(
-            ({ deviceId, observedAt, state }) => {
-              const { reachable, temperatureCelsius: value } = state;
-              const isKnown = observedAt && value !== undefined;
-              return [
-                deviceId,
-                {
-                  reachable,
-                  readings: isKnown
-                    ? { temperature: { value, observedAt } }
-                    : {},
-                },
-              ];
-            },
-          ),
-        ),
-    },
-    subscribe: listener =>
-      nest.subscribe(event =>
-        listener(
-          event.type === 'state'
-            ? { ...event, capabilities: ['thermostat', 'sensor'] }
-            : event,
-        ),
-      ),
-  };
-}
 
 function createRingProvider(ring: RingService): DeviceProvider {
   return {
@@ -138,36 +64,6 @@ function createRingProvider(ring: RingService): DeviceProvider {
 }
 
 describe('the shared types', () => {
-  it('fit a thermostat that is also a sensor', async () => {
-    const thermostat: NestThermostat = {
-      type: 'thermostat',
-      deviceId: 'a',
-      name: 'Hallway',
-      room: 'Hall',
-      scale: 'fahrenheit',
-      modes: ['heat', 'off'],
-      eco: true,
-      limits: { minCelsius: 10, maxCelsius: 30 },
-    };
-    const state: NestState = { reachable: true, mode: 'heat', heatCelsius: 20 };
-    const setState = jest.fn(async (_id, change) => ({ ...state, ...change }));
-    const provider = createNestProvider({
-      listDevices: async () => [thermostat],
-      setState,
-    } as Partial<NestService> as NestService);
-
-    const [device] = await provider.listDevices();
-    expect(Object.keys(device.capabilities)).toEqual(['thermostat', 'sensor']);
-    expect(device.roomHint).toBe('Hall');
-    await expect(
-      provider.setState!('a', { thermostat: { heatCelsius: 21 } }),
-    ).resolves.toEqual({
-      reachable: true,
-      thermostat: { mode: 'heat', heatCelsius: 21 },
-    });
-    expect(setState).toHaveBeenCalledWith('a', { heatCelsius: 21 });
-  });
-
   it('fit a doorbell with live video, and that nothing can be set on', async () => {
     const doorbell: RingDevice = {
       type: 'doorbell',

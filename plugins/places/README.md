@@ -54,7 +54,6 @@ Other plugins add live data and controls to it, in 2D and 3D:
 | [kasa](../kasa/README.md)             | A switch for each outlet, and the brightness of dimmers |
 | [smart-home](../smart-home/README.md) | Everything that a `Device` can do, whoever makes it     |
 | [ring](../ring/README.md)             | The last snapshot, and live video                       |
-| [nest](../nest/README.md)             | The readings, temperature, mode and eco of a thermostat |
 | [sensors](../sensors/README.md)       | All readings of a sensor                                |
 | [ubiquiti](../ubiquiti/README.md)     | The live status of a router, switch or access point     |
 
@@ -72,7 +71,7 @@ room panel, or controls to the overlay.
 **Type** and **Vendor**, above the plan, choose which things show, in 2D, in 3D and in the
 list. **Hide all** leaves only the rooms, and choosing a type or vendor then shows just that.
 **Show all** brings everything back. The choice is in the URL, so it can be bookmarked, and
-stays on another floor. The vendor is known for `Device` entities, Nest, Kasa and Ubiquiti
+stays on another floor. The vendor is known for `Device` entities, Kasa and Ubiquiti
 devices, and for every `Device` that has a `spec.vendor`. For anything else, put it on the entity:
 
 ```yaml

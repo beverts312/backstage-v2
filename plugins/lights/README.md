@@ -5,7 +5,7 @@ new frontend system.
 
 The page is at `/devices`. It has the devices of each plugin that adds them, with their
 controls. The
-[kasa](../kasa/README.md) and [nest](../nest/README.md) plugins add theirs when they
+[kasa](../kasa/README.md) plugin adds its own when they
 are installed. There is no backend: each plugin keeps its own, with its own permissions.
 
 ## Grouping and filtering
@@ -41,7 +41,6 @@ These plugins also have pages of their own. To have only this one:
 app:
   extensions:
     - page:kasa: false
-    - page:nest: false
 ```
 
 To leave out a brand, turn off its extension, such as `devices:kasa: false`.
@@ -92,5 +91,5 @@ In apps without the lights plugin, the devices are not used.
 ## Development
 
 Run `yarn start` in [`packages/dev-backend`](../../packages/dev-backend/README.md),
-which has a fake Nest account and Kasa devices, and
+which has fake Kasa devices, and
 `yarn start` here. Sign in as Ada to control devices, and open `/devices`.

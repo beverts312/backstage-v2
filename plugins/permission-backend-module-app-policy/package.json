@@ -45,7 +45,6 @@
     "@beverts312/backstage-plugin-glossary-common": "workspace:^",
     "@beverts312/backstage-plugin-kasa-common": "workspace:^",
     "@beverts312/backstage-plugin-media-common": "workspace:^",
-    "@beverts312/backstage-plugin-nest-common": "workspace:^",
     "@beverts312/backstage-plugin-pages-backend": "workspace:^",
     "@beverts312/backstage-plugin-pages-common": "workspace:^",
     "@beverts312/backstage-plugin-ring-common": "workspace:^",

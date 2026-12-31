@@ -30,7 +30,6 @@
   },
   "dependencies": {
     "@backstage/backend-plugin-api": "^1.12.0",
-    "@beverts312/backstage-plugin-nest-common": "workspace:^",
     "@beverts312/backstage-plugin-nest-node": "workspace:^",
     "@beverts312/backstage-plugin-sensors-common": "workspace:^",
     "@beverts312/backstage-plugin-sensors-node": "workspace:^"

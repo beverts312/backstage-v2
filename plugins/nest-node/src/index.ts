@@ -6,5 +6,11 @@
 export { nestServiceRef } from './serviceRef';
 export { createNestService } from './createNestService';
 export { NestCommandError, NestRateLimitError } from './errors';
-export type { NestKnownState, NestService } from './types';
-export type { NestEvent } from '@beverts312/backstage-plugin-nest-common';
+export { NEST_PROVIDER_ID, toNestDevice } from './toDevice';
+export type {
+  NestEvent,
+  NestKnownState,
+  NestService,
+  NestState,
+  NestThermostat,
+} from './types';

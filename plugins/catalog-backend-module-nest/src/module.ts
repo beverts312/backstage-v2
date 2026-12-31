@@ -4,8 +4,8 @@ import {
 } from '@backstage/backend-plugin-api';
 import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
 import { nestServiceRef } from '@beverts312/backstage-plugin-nest-node';
-import { readNestCatalogConfig } from './config';
-import { NestEntityProvider } from './NestEntityProvider';
+import { readDeviceCatalogConfig } from '@beverts312/backstage-plugin-smart-home-node';
+import { createNestEntityProvider } from './createNestEntityProvider';
 
 /**
  * Adds the thermostats of the account in `nest` to the catalog.
@@ -26,11 +26,14 @@ export const catalogModuleNest = createBackendModule({
         scheduler: coreServices.scheduler,
       },
       async init({ catalog, config, nest, lifecycle, logger, scheduler }) {
-        const { owner, schedule } = readNestCatalogConfig(config);
+        const { owner, schedule } = readDeviceCatalogConfig(
+          config,
+          'nest.catalog',
+        );
         if (!nest.isConfigured()) {
           return;
         }
-        const provider = new NestEntityProvider({
+        const provider = createNestEntityProvider({
           nest,
           logger,
           owner,

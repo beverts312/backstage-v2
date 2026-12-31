@@ -1,12 +1,10 @@
 import { mockServices } from '@backstage/backend-test-utils';
-import {
-  NestEvent,
-  NestStateChange,
-} from '@beverts312/backstage-plugin-nest-common';
+import { ThermostatChange } from '@beverts312/backstage-plugin-smart-home-common';
 import recordedEvent from '../../docs/official-api/event-target-changed.json';
 import recordedList from '../../docs/official-api/devices-list.json';
 import { NestHome } from '../NestHome';
 import { FAKE_NEST, FakeNest, FakeNestOptions } from '../testUtils';
+import { NestEvent } from '../types';
 
 const { heatCool, heatOnly, offline, camera } = FAKE_NEST;
 const SETPOINT = 'ThermostatTemperatureSetpoint';
@@ -235,7 +233,7 @@ describe('FakeNest', () => {
 
     it('does what is asked', async () => {
       await connect();
-      const change: NestStateChange = {
+      const change: ThermostatChange = {
         mode: 'heat',
         heatCelsius: 21,
       };

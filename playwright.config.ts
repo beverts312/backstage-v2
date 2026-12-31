@@ -124,27 +124,6 @@ const KASA_SERVERS = [
   },
 ];
 
-/** The nest plugin's, likewise, with its own fake account. */
-const NEST_PROJECT = '@beverts312/backstage-plugin-nest';
-const NEST_E2E_CONFIG = '../../plugins/nest/e2e-tests/app-config.yaml';
-const NEST_APP_URL = 'http://localhost:3011';
-
-/** Needs no credentials or other servers, so CI starts it too. */
-const NEST_SERVERS = [
-  {
-    command: `yarn workspace dev-backend start --config ${NEST_E2E_CONFIG}`,
-    port: 7018,
-    reuseExistingServer: true,
-    timeout: 120_000,
-  },
-  {
-    command: `yarn workspace ${NEST_PROJECT} start --config e2e-tests/app-config.yaml`,
-    url: NEST_APP_URL,
-    reuseExistingServer: true,
-    timeout: 120_000,
-  },
-];
-
 /** The ring plugin's, likewise, with its own fake account. */
 const RING_PROJECT = '@beverts312/backstage-plugin-ring';
 const RING_E2E_CONFIG = '../../plugins/ring/e2e-tests/app-config.yaml';
@@ -281,7 +260,7 @@ const TEMPORAL_SERVERS = [
 ];
 
 /**
- * `E2E_ONLY=cloud-resources`, `kasa`, `media`, `nest`, `places`, `ring`, `security`,
+ * `E2E_ONLY=cloud-resources`, `kasa`, `media`, `places`, `ring`, `security`,
  * `sensors`, `smart-home`, `temporal` or `ubiquiti` starts only what that plugin's tests need, e.g. in CI. Run them
  * with `--project` and the plugin's package name.
  */
@@ -293,8 +272,6 @@ function webServers<T>(all: T[]) {
       return KASA_SERVERS;
     case 'media':
       return MEDIA_SERVERS;
-    case 'nest':
-      return NEST_SERVERS;
     case 'places':
       return PLACES_SERVERS;
     case 'ring':
@@ -324,7 +301,6 @@ const DEV_APP_URLS: Record<string, string> = {
   [PAGES_PROJECT]: process.env.PLAYWRIGHT_PAGES_URL ?? PAGES_APP_URL,
   [KASA_PROJECT]: process.env.PLAYWRIGHT_KASA_URL ?? KASA_APP_URL,
   [MEDIA_PROJECT]: process.env.PLAYWRIGHT_MEDIA_URL ?? MEDIA_APP_URL,
-  [NEST_PROJECT]: process.env.PLAYWRIGHT_NEST_URL ?? NEST_APP_URL,
   [PLACES_PROJECT]: process.env.PLAYWRIGHT_PLACES_URL ?? PLACES_APP_URL,
   [RING_PROJECT]: process.env.PLAYWRIGHT_RING_URL ?? RING_APP_URL,
   [SECURITY_PROJECT]: process.env.PLAYWRIGHT_SECURITY_URL ?? SECURITY_APP_URL,
@@ -410,7 +386,6 @@ export default defineConfig({
     ...CLOUD_RESOURCES_SERVERS,
     ...KASA_SERVERS,
     ...MEDIA_SERVERS,
-    ...NEST_SERVERS,
     ...PLACES_SERVERS,
     ...RING_SERVERS,
     ...SECURITY_SERVERS,

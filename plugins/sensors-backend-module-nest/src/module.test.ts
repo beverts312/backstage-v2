@@ -24,10 +24,10 @@ import { sensorsModuleNest } from './module';
 const { heatCool, heatOnly, offline } = FAKE_NEST;
 
 const entity = (name: string, id: string): Entity => ({
-  apiVersion: 'backstage.io/v1alpha1',
-  kind: 'Resource',
+  apiVersion: 'smart-home.beverts312.io/v1alpha1',
+  kind: 'Device',
   metadata: { name, annotations: { 'sensors.beverts312.io/id': id } },
-  spec: { type: 'nest-thermostat', measures: ['temperature', 'humidity'] },
+  spec: { type: 'thermostat', measures: ['temperature', 'humidity'] },
 });
 const entities = [
   entity('living-room', `nest/${heatCool}`),
@@ -101,7 +101,7 @@ describe('sensorsModuleNest', () => {
       const { body } = await request(server)
         .post('/api/sensors/sensors/by-refs')
         .set('Authorization', mockCredentials.user.header())
-        .send({ entityRefs: [`resource:default/${name}`] });
+        .send({ entityRefs: [`device:default/${name}`] });
       return body.items[0];
     };
     return { get, publish };

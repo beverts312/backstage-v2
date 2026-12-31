@@ -10,13 +10,15 @@ import {
 import { CatalogService } from '@backstage/plugin-catalog-node';
 import {
   DEVICE_KIND,
-  DeviceChange,
   DeviceItem,
   DeviceProblem,
+  fahrenheitToCelsius,
   isDevice,
-  normalizeDeviceChange,
+  TemperatureUnit,
+  ThermostatMode,
 } from '@beverts312/backstage-plugin-smart-home-common';
 import { DeviceController } from './DeviceController';
+import { checkRequest, DeviceChangeRequest } from './temperature';
 
 const MAX_TARGETS = 50;
 
@@ -63,6 +65,46 @@ async function findTargets(
   }));
 }
 
+interface ThermostatInput {
+  mode?: ThermostatMode;
+  eco?: boolean;
+  temperature?: number;
+  heat?: number;
+  cool?: number;
+  unit?: TemperatureUnit;
+}
+
+/** The same in Celsius, or an `InputError` if it isn't clear what is meant. */
+function readThermostat(input: ThermostatInput) {
+  const { mode, eco, temperature, heat, cool, unit } = input;
+  if ([temperature, heat, cool].some(each => each !== undefined) && !unit) {
+    // 20 °C is a warm room, and 20 °F is a frozen one.
+    throw new InputError('Set unit to celsius or fahrenheit');
+  }
+  if (heat !== undefined && cool !== undefined && heat >= cool) {
+    throw new InputError('cool must be higher than heat');
+  }
+  const inCelsius = (value: number | undefined) =>
+    value !== undefined && unit === 'fahrenheit'
+      ? fahrenheitToCelsius(value)
+      : value;
+  const change = Object.fromEntries(
+    Object.entries({
+      mode,
+      eco,
+      temperatureCelsius: inCelsius(temperature),
+      heatCelsius: inCelsius(heat),
+      coolCelsius: inCelsius(cool),
+    }).filter(([, value]) => value !== undefined),
+  );
+  if (!Object.keys(change).length) {
+    throw new InputError(
+      'Nothing to change: set mode, eco, temperature, or heat and cool',
+    );
+  }
+  return change;
+}
+
 type Outcome = { target: Target } & (
   | { item: DeviceItem }
   | { errorName: string; message: string }
@@ -102,6 +144,9 @@ function toOutput(outcomes: Outcome[]) {
         target: target.ref,
         name: target.name,
         state: item.state!,
+        ...(item.capabilities?.thermostat && {
+          displayUnit: item.capabilities.thermostat.scale,
+        }),
       })),
     },
   };
@@ -197,22 +242,53 @@ export function registerSmartHomeActions(options: {
           thermostat: z
             .object({
               mode: z.enum(['heat', 'cool', 'heat-cool', 'off']).optional(),
-              eco: z.boolean().optional(),
-              heatCelsius: z.number().optional().describe('Heats below this'),
-              coolCelsius: z.number().optional().describe('Cools above this'),
+              eco: z
+                .boolean()
+                .optional()
+                .describe(
+                  'Whether to save energy, with temperatures that are set in the app of the vendor',
+                ),
+              temperature: z
+                .number()
+                .optional()
+                .describe(
+                  'What to heat to in the mode heat, or cool to in the mode cool. Needs unit',
+                ),
+              heat: z
+                .number()
+                .optional()
+                .describe(
+                  'What to heat to, for the mode heat-cool. Needs unit. Not together with temperature',
+                ),
+              cool: z
+                .number()
+                .optional()
+                .describe(
+                  'What to cool to, for the mode heat-cool. Needs unit, and must be higher than heat. Not together with temperature',
+                ),
+              unit: z
+                .enum(['celsius', 'fahrenheit'])
+                .optional()
+                .describe(
+                  'The unit of temperature, heat and cool. Required with any of them',
+                ),
             })
             .optional()
-            .describe('For devices with the capability thermostat'),
+            .describe(
+              'For devices with the capability thermostat. This heats or cools a real home. A temperature can only be set in a mode that uses it and not in eco, but the mode can be set, or eco turned off, together with it',
+            ),
         }),
       output: z => z.object({ results: resultsSchema(z) }),
     },
     action: async ({ input, credentials }) => {
-      const { targets: refs, ...parts } = input;
-      const change = normalizeDeviceChange(
-        Object.fromEntries(
-          Object.entries(parts).filter(([, value]) => value !== undefined),
-        ) as DeviceChange,
-      );
+      const { targets: refs, thermostat, ...parts } = input;
+      const change = Object.fromEntries(
+        Object.entries({
+          ...parts,
+          thermostat: thermostat && readThermostat(thermostat),
+        }).filter(([, value]) => value !== undefined),
+      ) as DeviceChangeRequest;
+      checkRequest(change);
       const targets = await findTargets(catalog, refs, credentials);
       if (
         'switch' in change &&
@@ -266,6 +342,12 @@ function resultsSchema(z: Zod) {
       z.object({
         target: z.string().describe('The entity ref'),
         name: z.string().describe('The title of the entity, or its name'),
+        displayUnit: z
+          .enum(['celsius', 'fahrenheit'])
+          .optional()
+          .describe(
+            'What a thermostat shows. Temperatures in the state are in Celsius',
+          ),
         state: z.object({
           reachable: z
             .boolean()

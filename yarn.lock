@@ -5596,9 +5596,10 @@ __metadata:
     "@backstage/config": "npm:^1.3.11"
     "@backstage/errors": "npm:^1.4.0"
     "@backstage/plugin-catalog-node": "npm:^3.0.0"
-    "@beverts312/backstage-plugin-nest-common": "workspace:^"
     "@beverts312/backstage-plugin-nest-node": "workspace:^"
     "@beverts312/backstage-plugin-sensors-common": "workspace:^"
+    "@beverts312/backstage-plugin-smart-home-common": "workspace:^"
+    "@beverts312/backstage-plugin-smart-home-node": "workspace:^"
   languageName: unknown
   linkType: soft
 
@@ -6167,7 +6168,6 @@ __metadata:
     "@backstage/ui": "npm:^0.20.0"
     "@beverts312/backstage-plugin-kasa": "workspace:^"
     "@beverts312/backstage-plugin-lights-react": "workspace:^"
-    "@beverts312/backstage-plugin-nest": "workspace:^"
     "@beverts312/backstage-plugin-places-common": "workspace:^"
     "@remixicon/react": "npm:^4.6.0"
     "@testing-library/dom": "npm:^10.0.0"
@@ -6311,44 +6311,6 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@beverts312/backstage-plugin-nest-backend@workspace:^, @beverts312/backstage-plugin-nest-backend@workspace:plugins/nest-backend":
-  version: 0.0.0-use.local
-  resolution: "@beverts312/backstage-plugin-nest-backend@workspace:plugins/nest-backend"
-  dependencies:
-    "@backstage/backend-openapi-utils": "npm:^0.7.4"
-    "@backstage/backend-plugin-api": "npm:^1.12.0"
-    "@backstage/backend-test-utils": "npm:^1.12.0"
-    "@backstage/catalog-model": "npm:^1.10.3"
-    "@backstage/cli": "npm:^0.36.8"
-    "@backstage/config": "npm:^1.3.11"
-    "@backstage/errors": "npm:^1.4.0"
-    "@backstage/plugin-catalog-node": "npm:^3.0.0"
-    "@backstage/plugin-permission-common": "npm:^0.9.13"
-    "@backstage/plugin-signals-node": "npm:^0.2.7"
-    "@backstage/repo-tools": "npm:^0.19.3"
-    "@beverts312/backstage-plugin-nest-common": "workspace:^"
-    "@beverts312/backstage-plugin-nest-node": "workspace:^"
-    "@types/express": "npm:^4.17.6"
-    "@types/supertest": "npm:^7.0.0"
-    express: "npm:^4.14.0"
-    supertest: "npm:^7.0.0"
-    yaml: "npm:^2.0.0"
-  languageName: unknown
-  linkType: soft
-
-"@beverts312/backstage-plugin-nest-common@workspace:^, @beverts312/backstage-plugin-nest-common@workspace:plugins/nest-common":
-  version: 0.0.0-use.local
-  resolution: "@beverts312/backstage-plugin-nest-common@workspace:plugins/nest-common"
-  dependencies:
-    "@backstage/catalog-model": "npm:^1.10.3"
-    "@backstage/cli": "npm:^0.36.8"
-    "@backstage/errors": "npm:^1.4.0"
-    "@backstage/plugin-permission-common": "npm:^0.9.13"
-    cross-fetch: "npm:^4.1.0"
-    uri-template: "npm:^2.0.0"
-  languageName: unknown
-  linkType: soft
-
 "@beverts312/backstage-plugin-nest-node@workspace:^, @beverts312/backstage-plugin-nest-node@workspace:plugins/nest-node":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-nest-node@workspace:plugins/nest-node"
@@ -6358,45 +6320,8 @@ __metadata:
     "@backstage/cli": "npm:^0.36.8"
     "@backstage/config": "npm:^1.3.11"
     "@backstage/errors": "npm:^1.4.0"
-    "@beverts312/backstage-plugin-nest-common": "workspace:^"
+    "@beverts312/backstage-plugin-smart-home-common": "workspace:^"
     google-auth-library: "npm:^9.15.1"
-  languageName: unknown
-  linkType: soft
-
-"@beverts312/backstage-plugin-nest@workspace:^, @beverts312/backstage-plugin-nest@workspace:plugins/nest":
-  version: 0.0.0-use.local
-  resolution: "@beverts312/backstage-plugin-nest@workspace:plugins/nest"
-  dependencies:
-    "@backstage/catalog-model": "npm:^1.10.3"
-    "@backstage/cli": "npm:^0.36.8"
-    "@backstage/core-components": "npm:^0.18.16"
-    "@backstage/errors": "npm:^1.4.0"
-    "@backstage/frontend-dev-utils": "npm:^1.0.0"
-    "@backstage/frontend-plugin-api": "npm:^1.0.0"
-    "@backstage/frontend-test-utils": "npm:^1.0.0"
-    "@backstage/plugin-app-react": "npm:^0.3.0"
-    "@backstage/plugin-catalog": "npm:^2.1.0"
-    "@backstage/plugin-catalog-react": "npm:^4.0.0"
-    "@backstage/plugin-permission-common": "npm:^0.9.13"
-    "@backstage/plugin-permission-react": "npm:^0.5.7"
-    "@backstage/plugin-scaffolder": "npm:^1.41.0"
-    "@backstage/plugin-signals": "npm:^0.0.37"
-    "@backstage/plugin-signals-react": "npm:^0.0.28"
-    "@backstage/ui": "npm:^0.20.0"
-    "@beverts312/backstage-plugin-lights-react": "workspace:^"
-    "@beverts312/backstage-plugin-live-reload-react": "workspace:^"
-    "@beverts312/backstage-plugin-nest-common": "workspace:^"
-    "@beverts312/backstage-plugin-places-react": "workspace:^"
-    "@playwright/test": "npm:^1.32.3"
-    "@remixicon/react": "npm:^4.6.0"
-    "@testing-library/dom": "npm:^10.0.0"
-    "@testing-library/jest-dom": "npm:^6.0.0"
-    "@testing-library/react": "npm:^16.0.0"
-    "@testing-library/user-event": "npm:^14.0.0"
-    react: "npm:^18.0.0"
-    swr: "npm:^2.0.0"
-  peerDependencies:
-    react: ^18.0.0
   languageName: unknown
   linkType: soft
 
@@ -6993,7 +6918,6 @@ __metadata:
     "@backstage/plugin-catalog-node": "npm:^3.0.0"
     "@backstage/plugin-permission-common": "npm:^0.9.13"
     "@backstage/plugin-signals-node": "npm:^0.2.7"
-    "@beverts312/backstage-plugin-nest-common": "workspace:^"
     "@beverts312/backstage-plugin-nest-node": "workspace:^"
     "@beverts312/backstage-plugin-sensors-backend": "workspace:^"
     "@beverts312/backstage-plugin-sensors-common": "workspace:^"
@@ -7134,6 +7058,21 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-smart-home-backend-module-nest@workspace:^, @beverts312/backstage-plugin-smart-home-backend-module-nest@workspace:plugins/smart-home-backend-module-nest":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-smart-home-backend-module-nest@workspace:plugins/smart-home-backend-module-nest"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config": "npm:^1.3.11"
+    "@backstage/errors": "npm:^1.4.0"
+    "@beverts312/backstage-plugin-nest-node": "workspace:^"
+    "@beverts312/backstage-plugin-smart-home-common": "workspace:^"
+    "@beverts312/backstage-plugin-smart-home-node": "workspace:^"
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-smart-home-backend@workspace:^, @beverts312/backstage-plugin-smart-home-backend@workspace:plugins/smart-home-backend":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-smart-home-backend@workspace:plugins/smart-home-backend"
@@ -7186,8 +7125,6 @@ __metadata:
     "@backstage/errors": "npm:^1.4.0"
     "@backstage/plugin-catalog-node": "npm:^3.0.0"
     "@backstage/types": "npm:^1.2.2"
-    "@beverts312/backstage-plugin-nest-common": "workspace:^"
-    "@beverts312/backstage-plugin-nest-node": "workspace:^"
     "@beverts312/backstage-plugin-ring-common": "workspace:^"
     "@beverts312/backstage-plugin-ring-node": "workspace:^"
     "@beverts312/backstage-plugin-smart-home-common": "workspace:^"
@@ -8941,7 +8878,6 @@ __metadata:
     "@beverts312/backstage-plugin-glossary-common": "workspace:^"
     "@beverts312/backstage-plugin-kasa-common": "workspace:^"
     "@beverts312/backstage-plugin-media-common": "workspace:^"
-    "@beverts312/backstage-plugin-nest-common": "workspace:^"
     "@beverts312/backstage-plugin-pages-backend": "workspace:^"
     "@beverts312/backstage-plugin-pages-common": "workspace:^"
     "@beverts312/backstage-plugin-places-common": "workspace:^"
@@ -17848,7 +17784,6 @@ __metadata:
     "@beverts312/backstage-plugin-kasa": "workspace:^"
     "@beverts312/backstage-plugin-lights": "workspace:^"
     "@beverts312/backstage-plugin-media": "workspace:^"
-    "@beverts312/backstage-plugin-nest": "workspace:^"
     "@beverts312/backstage-plugin-pages": "workspace:^"
     "@beverts312/backstage-plugin-places": "workspace:^"
     "@beverts312/backstage-plugin-ring": "workspace:^"
@@ -18521,7 +18456,6 @@ __metadata:
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^"
     "@beverts312/backstage-plugin-kasa-backend": "workspace:^"
     "@beverts312/backstage-plugin-media-backend": "workspace:^"
-    "@beverts312/backstage-plugin-nest-backend": "workspace:^"
     "@beverts312/backstage-plugin-pages-backend": "workspace:^"
     "@beverts312/backstage-plugin-places-backend": "workspace:^"
     "@beverts312/backstage-plugin-ring-backend": "workspace:^"
@@ -18538,6 +18472,7 @@ __metadata:
     "@beverts312/backstage-plugin-smart-home-backend": "workspace:^"
     "@beverts312/backstage-plugin-smart-home-backend-module-govee": "workspace:^"
     "@beverts312/backstage-plugin-smart-home-backend-module-hue": "workspace:^"
+    "@beverts312/backstage-plugin-smart-home-backend-module-nest": "workspace:^"
     "@beverts312/backstage-plugin-storage-backend": "workspace:^"
     "@beverts312/backstage-plugin-temporal-backend": "workspace:^"
     "@beverts312/backstage-plugin-ubiquiti-backend": "workspace:^"
@@ -21284,7 +21219,6 @@ __metadata:
     "@beverts312/backstage-plugin-kasa-node": "workspace:^"
     "@beverts312/backstage-plugin-media-backend": "workspace:^"
     "@beverts312/backstage-plugin-media-common": "workspace:^"
-    "@beverts312/backstage-plugin-nest-backend": "workspace:^"
     "@beverts312/backstage-plugin-nest-node": "workspace:^"
     "@beverts312/backstage-plugin-pages-backend": "workspace:^"
     "@beverts312/backstage-plugin-pages-common": "workspace:^"
@@ -21308,6 +21242,7 @@ __metadata:
     "@beverts312/backstage-plugin-smart-home-backend": "workspace:^"
     "@beverts312/backstage-plugin-smart-home-backend-module-govee": "workspace:^"
     "@beverts312/backstage-plugin-smart-home-backend-module-hue": "workspace:^"
+    "@beverts312/backstage-plugin-smart-home-backend-module-nest": "workspace:^"
     "@beverts312/backstage-plugin-smart-home-common": "workspace:^"
     "@beverts312/backstage-plugin-smart-home-node": "workspace:^"
     "@beverts312/backstage-plugin-storage-backend": "workspace:^"

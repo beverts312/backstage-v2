@@ -27,10 +27,10 @@ env.registerInit({
 ```
 
 **The service does not check permissions.** A plugin that lets users change
-thermostats has to do that itself, with the permissions in `nest-common`.
+thermostats has to do that itself, or use the
+[smart home plugin](../smart-home-backend-module-nest/README.md), which does.
 
-- Temperatures are in Celsius. `nest-common` converts them to what a thermostat
-  shows.
+- Temperatures are in Celsius. `scale` is the unit that the thermostat shows.
 - A temperature can only be set in a mode that uses it, and not in eco. One change
   can do all of it: `{ eco: false, mode: 'heat', heatCelsius: 20 }`.
 - In `heat-cool`, setting one temperature keeps the other. When the same change
@@ -53,6 +53,134 @@ thermostats has to do that itself, with the permissions in `nest-common`.
 
 ## Connecting an account
 
+First install the
+[smart home plugin](../smart-home-backend-module-nest/README.md#installation), which shows the thermostats.
+
+Most of this is in Google's consoles. You need:
+
+- A thermostat that works with a **Google account**. Google does not support old Nest
+  accounts here.
+- **The personal Google account that owns the home**, such as one at gmail.com. Google
+  does not accept Google Workspace accounts for Device Access.
+- **US$5.** Google documents a one-time fee for each account, which it does not refund.
+
+There are two kinds of project, each with an ID of its own: a _Google Cloud project_,
+and a _Device Access project_. The Google Cloud project can be in another account, such
+as one of your organization.
+
+### Google Cloud
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a project,
+   or choose one.
+2. Open **Google Auth Platform** and set up the app. For the audience, choose
+   **External**. Then choose **Publish app**, so that the status is **In production**.
+   **In "Testing", the sign-in stops working after 7 days.** You don't need to have the
+   app verified for your own home.
+3. Under **Clients**, create one of the type **Web application**, with
+   `https://www.google.com` as an authorized redirect URI. Keep its ID and secret.
+4. Run this in [Cloud Shell](https://shell.cloud.google.com/), with your project's ID
+   in the first line. It turns on the APIs, and makes a topic for Google to tell about
+   changes, a subscription for Backstage to read them, and a key to do that:
+
+   ```sh
+   PROJECT=your-google-cloud-project
+
+   gcloud config set project "$PROJECT"
+   gcloud services enable smartdevicemanagement.googleapis.com pubsub.googleapis.com
+   gcloud pubsub topics create nest-events
+   gcloud pubsub topics add-iam-policy-binding nest-events \
+     --member=group:sdm-publisher@googlegroups.com --role=roles/pubsub.publisher
+   gcloud pubsub subscriptions create nest-backstage \
+     --topic=nest-events --expiration-period=never
+   gcloud iam service-accounts create nest-events
+   gcloud pubsub subscriptions add-iam-policy-binding nest-backstage \
+     --member="serviceAccount:nest-events@$PROJECT.iam.gserviceaccount.com" \
+     --role=roles/pubsub.subscriber
+   gcloud iam service-accounts keys create nest-events.json \
+     --iam-account="nest-events@$PROJECT.iam.gserviceaccount.com"
+   ```
+
+   Download `nest-events.json`, and delete it from Cloud Shell. If the last command is
+   refused, your organization does not allow such keys. You can go on without events:
+   changes made on the thermostat then take up to 30 seconds to show.
+
+### Device Access
+
+5. Open the
+   [Device Access Console](https://console.nest.google.com/device-access/), **signed in
+   to the personal account that owns the home**. This can't be changed later. Accept the
+   terms, and pay the fee if it asks for it.
+6. Create a project with the client ID from step 3. Enable events, with the topic
+   `projects/<Google Cloud project>/topics/nest-events`. Keep the project ID that you
+   get, which looks like `32c4c2bc-fe0d-461b-b51c-f3885afff2f0`. The level "Sandbox" is
+   enough for your own home.
+
+### Sign in
+
+7. Run this script from this repository, on your own computer. It needs Node 20 or later:
+
+   ```sh
+   node plugins/nest-node/scripts/sign-in.mjs
+   ```
+
+   It asks for the project ID, client ID and secret, and gives you a link. Open it with
+   the same personal account, and allow access to the home and its thermostats. When
+   Google says that it hasn't verified the app, which is your own, choose **Advanced**
+   and go on. You end on google.com: paste the whole address of that page in the script.
+
+   The script lists your thermostats, which Google also needs before it sends events, and
+   prints the settings for the next step.
+
+**These settings give access to your thermostats, and any cameras you allowed, so keep
+them out of git.** To take the access away, remove it from the
+[connections of your Google account](https://myaccount.google.com/connections).
+
+### Configure Backstage
+
+Set what the script printed in the backend's environment, put `nest-events.json` where
+the backend can read it, and add this to the config:
+
+```yaml
+nest:
+  projectId: ${NEST_PROJECT_ID}
+  clientId: ${NEST_CLIENT_ID}
+  clientSecret: ${NEST_CLIENT_SECRET}
+  refreshToken: ${NEST_REFRESH_TOKEN}
+  # Leave this out if you have no key for events.
+  events:
+    subscription: projects/<Google Cloud project>/subscriptions/nest-backstage
+    keyFile: local/nest-events.json
+  # Who owns the entities.
+  catalog:
+    owner: group:default/home
+  # The lowest and highest temperature that can be set through Backstage.
+  limits:
+    minCelsius: 10
+    maxCelsius: 30
+```
+
+Who may control thermostats is up to `smart-home.thermostat.control`. In this repository, those are
+[`smartHome.admins` and `smartHome.access.thermostat.controllers`](../permission-backend-module-app-policy/README.md).
+
+With this repository's Docker setup,
+[the settings, config and key go in `deploy/`](#with-docker).
+
+Restart the backend. The thermostats are at `/smart-home`, and in the catalog as devices.
+If something is wrong:
+
+| You see                         | Because                                                                                                                                                                                                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| "No access to partner"          | the Device Access project is in an account that does not own the home. Make it again in the one that does                                                                                                                                                    |
+| "Access denied" at Google       | the app is still in "Testing". Publish it, as in step 2                                                                                                                                                                                                      |
+| no thermostats, and no error    | one of the first four settings is not in the config the backend uses. If they come from the environment, check that the backend gets them                                                                                                                    |
+| "Nest is not available"         | Google can't be reached, or refuses the sign-in. The backend log says which                                                                                                                                                                                  |
+| it stops working after 7 days   | the app was in "Testing" when you signed in. Publish it, and sign in again                                                                                                                                                                                   |
+| changes take a while to show    | events don't come in. The backend log says why. If it only says "Waiting for the first Nest event", change something on the thermostat. If that doesn't help, check that Device Access has the topic of your subscription, and that Google may publish to it |
+| the controls are disabled       | you may not control thermostats, or this one is offline                                                                                                                                                                                                      |
+| your temperature sensors aren't | Google's official API does not have them. A thermostat gives the temperature of the sensor that is active, and doesn't say which that is. [Why there is no other way](docs/sensors.md)                                                                       |
+
+### Settings
+
 ```yaml
 nest:
   projectId: ${NEST_PROJECT_ID} # from the Device Access Console
@@ -67,8 +195,7 @@ nest:
     maxCelsius: 30
 ```
 
-The [guide of the Nest plugin](../nest/README.md#2-connect-your-account) has the
-steps to get these. Without the first four, the plugin does nothing. A bad config stops the
+The steps above say how to get these. Without the first four, there are no thermostats. A bad config stops the
 backend from starting.
 
 `events` is optional. With it, changes made elsewhere show within seconds. Without
@@ -99,8 +226,6 @@ nest:
   events:
     subscription: projects/<Google Cloud project>/subscriptions/nest-backstage
     keyFile: local/nest-events.json
-  admins:
-    - group:default/home
 ```
 
 ```sh

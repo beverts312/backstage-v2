@@ -36,7 +36,7 @@ other fields that Google sends, such as which device it is about.
 ## Setting it up
 
 This is how it was done here. To do it yourself, follow the
-[guide of the Nest plugin](../../nest/README.md#2-connect-your-account).
+[guide to connect an account](../README.md#connecting-an-account).
 
 1. **Google Cloud project:** enable the Smart Device Management API and the
    Pub/Sub API. It can belong to an organization.

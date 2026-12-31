@@ -1,4 +1,4 @@
-import { NestStateChange } from '@beverts312/backstage-plugin-nest-common';
+import { ThermostatChange } from '@beverts312/backstage-plugin-smart-home-common';
 import recorded from '../docs/official-api/devices-list.json';
 import { ApiTraits, TRAITS } from './google';
 import { toThermostat } from './mapping';
@@ -19,7 +19,7 @@ const ECO: ApiTraits = {
   [TRAITS.setpoint]: {},
 };
 
-const plan = (change: NestStateChange, traits = recordedTraits) =>
+const plan = (change: ThermostatChange, traits = recordedTraits) =>
   planChange(change, toThermostat('id', traits, 'Hall'), traits, {
     minCelsius: 10,
     maxCelsius: 30,
@@ -66,7 +66,7 @@ describe('planChange', () => {
     expect(plan({ eco: false, mode: 'heat-cool' })).toEqual([]);
   });
 
-  it.each<[string, NestStateChange, ApiTraits, RegExp]>([
+  it.each<[string, ThermostatChange, ApiTraits, RegExp]>([
     ['in eco', { heatCelsius: 20 }, ECO, /is in eco. Set eco to false/],
     ['with eco', { eco: true, heatCelsius: 20 }, HEAT, /is in eco/],
     ['when off', { heatCelsius: 20 }, OFF, /in the mode off/],

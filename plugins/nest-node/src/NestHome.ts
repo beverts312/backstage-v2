@@ -1,19 +1,14 @@
 import { setTimeout as sleep } from 'timers/promises';
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { NotFoundError } from '@backstage/errors';
-import {
-  NestEvent,
-  NestState,
-  NestStateChange,
-  NestThermostat,
-} from '@beverts312/backstage-plugin-nest-common';
+import { ThermostatChange } from '@beverts312/backstage-plugin-smart-home-common';
 import { NestConfig } from './config';
 import { stopped } from './errors';
 import { ApiDevice, ApiEvent, deviceIdOf, THERMOSTAT_TYPE } from './google';
 import { GoogleClient } from './GoogleClient';
 import { DEFAULT_LIMITS, NestLimits } from './limits';
 import { Thermostat } from './Thermostat';
-import { NestKnownState } from './types';
+import { NestEvent, NestKnownState, NestState, NestThermostat } from './types';
 import { WindowLimiter } from './WindowLimiter';
 
 /** The thermostats of one Google account, and a copy of what they report. */
@@ -100,7 +95,7 @@ export class NestHome {
 
   async setState(
     deviceId: string,
-    change: NestStateChange,
+    change: ThermostatChange,
   ): Promise<NestState> {
     return (await this.find(deviceId)).setState(change);
   }

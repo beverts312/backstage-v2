@@ -57,7 +57,7 @@ export const EXAMPLE_LAYOUTS: Record<string, PlaceLayout> = {
     items: [
       item('sofa', [9, 10], { size: { width: 7, depth: 3 } }),
       item('device:govee-light-aabbccddeeff0001', [9, 1, 3]),
-      item('nest-thermostat-e28aca15ff7e', [17.5, 5, 5]),
+      item('device:nest-thermostat-e28aca15ff7e', [17.5, 5, 5]),
       item('living-room-sensor', [2, 12]),
       item('living-room-climate-sensor', [15.5, 2, 5]),
       item('example-kasa-dimmer', [11, 13.5, 4]),
@@ -104,7 +104,7 @@ export const EXAMPLE_LAYOUTS: Record<string, PlaceLayout> = {
     openings: [window([6, 0], [12, 0]), door([13, 14], [16, 14])],
     items: [
       item('bed', [9, 4], { size: { width: 6, depth: 7 } }),
-      item('nest-thermostat-b543f3bea8c8', [17.5, 11, 5]),
+      item('device:nest-thermostat-b543f3bea8c8', [17.5, 11, 5]),
       item('bedroom-sensor', [2, 12]),
     ],
   },

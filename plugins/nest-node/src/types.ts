@@ -1,9 +1,45 @@
 import {
-  NestEvent,
-  NestState,
-  NestStateChange,
-  NestThermostat,
-} from '@beverts312/backstage-plugin-nest-common';
+  ThermostatCapabilities,
+  ThermostatChange,
+  ThermostatState,
+} from '@beverts312/backstage-plugin-smart-home-common';
+
+/**
+ * A thermostat. This says what it is, not how warm it is.
+ *
+ * @public
+ */
+export interface NestThermostat extends ThermostatCapabilities {
+  /** Google's ID. It is long, and upper and lower case matter. */
+  deviceId: string;
+  /** The name given in the app, or else the room. */
+  name: string;
+  /** The room it is in, by its name in the app. */
+  room?: string;
+}
+
+/**
+ * What a thermostat last reported. What it did not report is left out. With Nest
+ * Temperature Sensors, the temperature is from the one that is active.
+ *
+ * @public
+ */
+export interface NestState extends ThermostatState {
+  /** Whether it is online. If not, the rest can be old. */
+  reachable: boolean;
+}
+
+/**
+ * Something that is different from what was known:
+ *
+ * - `state`: the state of these thermostats
+ * - `devices`: a thermostat was added, removed, renamed or moved
+ *
+ * @public
+ */
+export type NestEvent =
+  | { type: 'state'; deviceIds: string[] }
+  | { type: 'devices' };
 
 /**
  * What is known of a thermostat, and since when.
@@ -55,7 +91,7 @@ export interface NestService {
    * A change that is still waiting is merged with a later one for the same
    * thermostat.
    */
-  setState(deviceId: string, change: NestStateChange): Promise<NestState>;
+  setState(deviceId: string, change: ThermostatChange): Promise<NestState>;
 
   /**
    * Calls `listener` when something is different, also when that was done

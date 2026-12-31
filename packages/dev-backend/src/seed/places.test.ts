@@ -214,13 +214,13 @@ describe('places seed data', () => {
         .replaceAll(':', '')
         .toLocaleLowerCase('en-US')}`,
       ...[
-        ['nest-thermostat', FAKE_NEST.heatCool],
-        ['nest-thermostat', FAKE_NEST.heatOnly],
-        ['ring-doorbell', FAKE_RING.doorbell],
-        ['ring-camera', FAKE_RING.batteryCamera],
+        ['device', 'nest-thermostat', FAKE_NEST.heatCool],
+        ['device', 'nest-thermostat', FAKE_NEST.heatOnly],
+        ['resource', 'ring-doorbell', FAKE_RING.doorbell],
+        ['resource', 'ring-camera', FAKE_RING.batteryCamera],
       ].map(
-        ([type, id]) =>
-          `resource:default/${type}-${createHash('sha256')
+        ([kind, type, id]) =>
+          `${kind}:default/${type}-${createHash('sha256')
             .update(id)
             .digest('hex')
             .slice(0, 12)}`,

@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 // Signs in to a Google account with Nest thermostats, and prints the settings
-// for the backend. See "Connect your account" in plugins/nest/README.md.
+// for the backend. See "Connecting an account" in plugins/nest-node/README.md.
 //
 //   node plugins/nest-node/scripts/sign-in.mjs
 

@@ -1,10 +1,9 @@
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { Config } from '@backstage/config';
 import { NotFoundError } from '@backstage/errors';
-import { NestEvent } from '@beverts312/backstage-plugin-nest-common';
 import { readNestConfig } from './config';
 import { NestHome } from './NestHome';
-import { NestService } from './types';
+import { NestEvent, NestService } from './types';
 
 /**
  * Uses the Google account in `nest`. Plugins should use `nestServiceRef`,

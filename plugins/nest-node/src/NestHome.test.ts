@@ -1,5 +1,4 @@
 import { mockServices } from '@backstage/backend-test-utils';
-import { NestEvent } from '@beverts312/backstage-plugin-nest-common';
 import {
   DEVICE_ID,
   deviceName,
@@ -12,6 +11,7 @@ import {
 import { ApiTraits, TRAITS } from './google';
 import { NestLimits } from './limits';
 import { NestHome } from './NestHome';
+import { NestEvent } from './types';
 
 /** An event about the thermostat, some time from now. */
 const eventOf = (traits: ApiTraits, inMs = 0) => ({

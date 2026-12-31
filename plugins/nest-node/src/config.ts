@@ -1,6 +1,6 @@
 import { Config } from '@backstage/config';
 import { InputError } from '@backstage/errors';
-import { NestTemperatureLimits } from '@beverts312/backstage-plugin-nest-common';
+import { ThermostatCapabilities } from '@beverts312/backstage-plugin-smart-home-common';
 
 export interface NestConfig {
   projectId: string;
@@ -8,7 +8,7 @@ export interface NestConfig {
   clientSecret: string;
   refreshToken: string;
   events?: { subscription: string; keyFile?: string };
-  limits: NestTemperatureLimits;
+  limits: ThermostatCapabilities['limits'];
   /** The base URL of a fake Google, without a trailing slash. */
   apiUrl?: string;
 }
@@ -49,7 +49,7 @@ function readUrl(value: string): string {
   return `${url.origin}${url.pathname}`.replace(/\/+$/, '');
 }
 
-function readLimits(config: Config): NestTemperatureLimits {
+function readLimits(config: Config): ThermostatCapabilities['limits'] {
   const minCelsius = config.getOptionalNumber('nest.limits.minCelsius') ?? 10;
   const maxCelsius = config.getOptionalNumber('nest.limits.maxCelsius') ?? 30;
   if (!(minCelsius < maxCelsius)) {

@@ -51,7 +51,7 @@ spec:
     # In the Govee account.
     - ref: device:govee-light-aabbccddeeff0001
     # In the Nest account.
-    - ref: nest-thermostat-e28aca15ff7e
+    - ref: device:nest-thermostat-e28aca15ff7e
     # Two sensors, which don't measure the same.
     - ref: living-room-sensor
     - ref: living-room-climate-sensor
@@ -130,7 +130,7 @@ spec:
   contents:
     - ref: bed
     # In the Nest account.
-    - ref: nest-thermostat-b543f3bea8c8
+    - ref: device:nest-thermostat-b543f3bea8c8
     # Can't be reached.
     - ref: bedroom-sensor
 ---

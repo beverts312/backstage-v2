@@ -84,16 +84,6 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
-  name: nest-admins
-  title: Nest admins
-  description: Listed under `nest.admins`, so they may control thermostats.
-spec:
-  type: team
-  children: []
----
-apiVersion: backstage.io/v1alpha1
-kind: Group
-metadata:
   name: ring-admins
   title: Ring admins
   description: Listed under `ring.admins`, so they may see and export recordings.
@@ -244,7 +234,6 @@ spec:
       pages-admins,
       kasa-admins,
       media-admins,
-      nest-admins,
       places-admins,
       ring-admins,
       security-admins,

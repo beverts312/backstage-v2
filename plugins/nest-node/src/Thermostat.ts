@@ -1,17 +1,16 @@
 import { isDeepStrictEqual } from 'util';
 import {
-  mergeNestStateChanges,
-  NestTemperatureLimits,
-  NestState,
-  NestStateChange,
-  NestThermostat,
-  normalizeNestStateChange,
-} from '@beverts312/backstage-plugin-nest-common';
+  mergeThermostatChanges,
+  normalizeThermostatChange,
+  ThermostatCapabilities,
+  ThermostatChange,
+} from '@beverts312/backstage-plugin-smart-home-common';
 import { ApiDevice, ApiTraits, deviceIdOf } from './google';
 import { GoogleClient } from './GoogleClient';
 import { toState, toThermostat } from './mapping';
 import { planChange } from './plan';
 import { WindowLimiter } from './WindowLimiter';
+import { NestState, NestThermostat } from './types';
 
 interface Waiter {
   resolve(): void;
@@ -28,8 +27,8 @@ export class Thermostat {
   >();
   private room?: string;
   private confirmedAt?: number;
-  private sending?: NestStateChange;
-  private waiting?: { change: NestStateChange; waiters: Waiter[] };
+  private sending?: ThermostatChange;
+  private waiting?: { change: ThermostatChange; waiters: Waiter[] };
   /** What listeners were last told about. */
   private known: { thermostat: NestThermostat; state: NestState };
 
@@ -39,7 +38,7 @@ export class Thermostat {
     at: number,
     private readonly options: {
       client: GoogleClient;
-      limits: NestTemperatureLimits;
+      limits: ThermostatCapabilities['limits'];
       limiter: WindowLimiter;
       accountLimiter: WindowLimiter;
       /** Called when something is not what it was. */
@@ -113,13 +112,13 @@ export class Thermostat {
     }
   }
 
-  async setState(input: NestStateChange): Promise<NestState> {
-    const change = mergeNestStateChanges(
+  async setState(input: ThermostatChange): Promise<NestState> {
+    const change = mergeThermostatChanges(
       this.waiting?.change,
-      normalizeNestStateChange(input),
+      normalizeThermostatChange(input),
     );
     // Only this caller should get the error if it is not possible.
-    this.plan(mergeNestStateChanges(this.sending, change));
+    this.plan(mergeThermostatChanges(this.sending, change));
     await new Promise<void>((resolve, reject) => {
       this.waiting = {
         change,
@@ -188,7 +187,7 @@ export class Thermostat {
     this.publish();
   }
 
-  private plan(change: NestStateChange) {
+  private plan(change: ThermostatChange) {
     return planChange(
       change,
       this.thermostat,

@@ -32,9 +32,6 @@
     "role": "node-library",
     "pluginId": "nest",
     "pluginPackages": [
-      "@beverts312/backstage-plugin-nest",
-      "@beverts312/backstage-plugin-nest-backend",
-      "@beverts312/backstage-plugin-nest-common",
       "@beverts312/backstage-plugin-nest-node"
     ]
   },
@@ -50,7 +47,7 @@
     "@backstage/backend-plugin-api": "^1.12.0",
     "@backstage/config": "^1.3.11",
     "@backstage/errors": "^1.4.0",
-    "@beverts312/backstage-plugin-nest-common": "workspace:^",
+    "@beverts312/backstage-plugin-smart-home-common": "workspace:^",
     "google-auth-library": "^9.15.1"
   },
   "devDependencies": {

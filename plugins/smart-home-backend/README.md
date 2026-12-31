@@ -25,6 +25,7 @@ backend.add(import('@beverts312/backstage-plugin-smart-home-backend'));
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | Govee       | [smart-home-backend-module-govee](../smart-home-backend-module-govee/README.md), [catalog-backend-module-govee](../catalog-backend-module-govee/README.md) | [govee-node](../govee-node/README.md#connecting-an-account) |
 | Philips Hue | [smart-home-backend-module-hue](../smart-home-backend-module-hue/README.md), [catalog-backend-module-hue](../catalog-backend-module-hue/README.md)         | [hue-node](../hue-node/README.md#connecting-a-bridge)       |
+| Nest        | [smart-home-backend-module-nest](../smart-home-backend-module-nest/README.md), [catalog-backend-module-nest](../catalog-backend-module-nest/README.md)     | [nest-node](../nest-node/README.md#connecting-an-account)   |
 
 More follow in [#561](https://github.com/beverts312/backstage-v2/issues/561). To write one, see
 [smart-home-node](../smart-home-node/README.md).
@@ -102,6 +103,17 @@ steps:
       targets: [device:default/desk-lamp, device:default/shelf-strip]
       light: { brightness: 40 }
 ```
+
+For thermostats, give a `temperature` with its `unit`, and it heats or cools to that, whichever the mode does:
+
+```yaml
+thermostat: { mode: heat, temperature: 68, unit: fahrenheit }
+```
+
+- **`unit` is required with any temperature**: `celsius` or `fahrenheit`. The state in the results is in Celsius,
+  and `displayUnit` is what the thermostat shows.
+- In the mode `heat-cool`, set `heat` and `cool` instead.
+- A temperature can't be set in eco, or while it is off. `eco: false` or a `mode` can be set together with it.
 
 Nothing is changed if a target isn't a device. After that, every target is tried, and if some fail,
 the error also says which did work.

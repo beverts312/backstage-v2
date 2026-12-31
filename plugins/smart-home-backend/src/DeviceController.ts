@@ -49,6 +49,12 @@ import {
 import { LiveSessions } from './LiveSessions';
 import { isProtectedFrom, withProtection } from './protection';
 import { ProviderConnection } from './ProviderConnection';
+import {
+  checkRequest,
+  DeviceChangeRequest,
+  hasTemperature,
+  toDeviceChange,
+} from './temperature';
 
 type AuditorRequest = Parameters<AuditorService['createEvent']>[0]['request'];
 type User = BackstageCredentials<BackstageUserPrincipal>;
@@ -174,15 +180,15 @@ export class DeviceController {
   async change(
     credentials: BackstageCredentials,
     entityRef: string,
-    change: DeviceChange,
+    change: DeviceChangeRequest,
     request?: AuditorRequest,
   ): Promise<DeviceItem> {
     return this.audited(
       credentials,
       { eventId: 'state-change', entityRef, request, meta: { change } },
       async user => {
-        const normalized = normalizeDeviceChange(change);
-        const capability = Object.keys(normalized)[0] as ControllableCapability;
+        checkRequest(change);
+        const capability = Object.keys(change)[0] as ControllableCapability;
         await this.authorize(
           user,
           DEVICE_CONTROL_PERMISSIONS[capability],
@@ -195,6 +201,9 @@ export class DeviceController {
             `'${entityRef}' has no ${capability} to control`,
           );
         }
+        const normalized = normalizeDeviceChange(
+          await this.resolve(found, change),
+        );
         if (isProtectedFrom(spec.protected, normalized)) {
           throw new NotAllowedError(
             `'${entityRef}' is protected, so it can't be switched`,
@@ -209,6 +218,25 @@ export class DeviceController {
         };
       },
     );
+  }
+
+  /** One temperature depends on the mode that the thermostat has now. */
+  private async resolve(
+    { device, provider }: FoundDevice,
+    change: DeviceChangeRequest,
+  ): Promise<DeviceChange> {
+    if (!hasTemperature(change)) {
+      return change;
+    }
+    const { deviceId, name } = device;
+    if (change.thermostat.mode !== undefined) {
+      return toDeviceChange(change, { name });
+    }
+    const state = (await provider.getStates([deviceId])).get(deviceId);
+    if (state instanceof Error) {
+      throw state;
+    }
+    return toDeviceChange(change, { name, mode: state?.thermostat?.mode });
   }
 
   /** Has no image if the camera has none. */

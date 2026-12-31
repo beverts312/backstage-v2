@@ -4,13 +4,12 @@ Adds the thermostats of your Nest account to the Backstage catalog.
 
 ## Installation
 
-```ts
-// packages/backend/src/index.ts
-backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-nest'));
-```
+The catalog needs [catalog-backend-module-smart-home](../catalog-backend-module-smart-home/README.md)
+for `Device` entities. Install this together with
+[smart-home-backend-module-nest](../smart-home-backend-module-nest/README.md#installation), which
+connects them.
 
-[nest-node](../nest-node/README.md) explains how to connect an account. Without one,
-the module does nothing.
+Without an account, the module does nothing.
 
 ## Configuration
 
@@ -29,35 +28,38 @@ nest:
 
 ## Entities
 
-Each thermostat is a `Resource` of type `nest-thermostat`:
+Each thermostat is a [`Device`](../smart-home-common/README.md):
 
 ```yaml
-kind: Resource
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
 metadata:
   name: nest-thermostat-3f9a1c22b7e0 # a hash of the device ID
   title: Hallway # the name in the app, or else its room
   description: Nest thermostat
   annotations:
-    nest.beverts312.io/device-id: <Google's device ID>
     sensors.beverts312.io/id: nest/<Google's device ID>
 spec:
-  type: nest-thermostat
+  type: thermostat
   owner: group:default/home
+  provider: nest
+  deviceId: <Google's device ID>
+  vendor: Nest
+  capabilities: [thermostat, sensor]
   measures: [temperature, humidity]
 ```
 
-The last annotation and `measures` are for the
-[sensors plugin](../sensors-backend-module-nest/README.md), which shows what a thermostat
-measures in its room. Without that plugin, they do nothing.
+The annotation is for the [sensors plugin](../sensors-backend-module-nest/README.md), which shows what
+a thermostat measures in its room. Without that plugin, it does nothing.
 
 Renaming a thermostat in the app changes the title, and never the entity ref.
 Entities don't have the temperature or anything else that a thermostat reports, so
 using it does not change them.
 
-To put a thermostat in a room of the [places](../places/README.md) plugin, use **Set** on
-its page, which needs [places-backend](../places-backend/README.md), or list it in the
-`contents` of the room. The annotation for that can't be used, as the entities
-are generated.
+To put thermostats in rooms of the [places](../places/README.md) plugin, use
+[the page of the smart home plugin](../smart-home/README.md#putting-devices-in-rooms). It suggests the one
+with the name of the room in the app. You can also list them in the `contents` of the room, as
+`device:nest-thermostat-3f9a1c22b7e0`. The annotation for that can't be used, as the entities are generated.
 
 Nest Temperature Sensors have no entities, as Google's official API does not give
 them. See [the decision](../nest-node/docs/sensors.md).

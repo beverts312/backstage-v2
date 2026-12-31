@@ -16,8 +16,8 @@ const users = [
   {
     ref: 'user:default/admin',
     name: 'Ada Admin',
-    groups: ['group:default/kasa-admins', 'group:default/nest-admins'],
-    role: 'Kasa and Nest admin: may control devices.',
+    groups: ['group:default/kasa-admins'],
+    role: 'Kasa admin: may control devices.',
   },
   {
     ref: 'user:default/alice',

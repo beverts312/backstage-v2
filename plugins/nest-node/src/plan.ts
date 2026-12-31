@@ -1,9 +1,8 @@
 import { InputError } from '@backstage/errors';
 import {
-  NestTemperatureLimits,
-  NestStateChange,
-  NestThermostat,
-} from '@beverts312/backstage-plugin-nest-common';
+  ThermostatCapabilities,
+  ThermostatChange,
+} from '@beverts312/backstage-plugin-smart-home-common';
 import { ApiCommand, ApiTraits, TRAITS } from './google';
 import {
   ECO_ON,
@@ -13,6 +12,7 @@ import {
   usesCool,
   usesHeat,
 } from './mapping';
+import { NestThermostat } from './types';
 
 /** A command, and what it makes of the traits it changes. */
 export interface PlannedCommand extends ApiCommand {
@@ -29,10 +29,10 @@ const TOLERANCE = 0.05;
  * the thermostat can't do what is asked, or it is outside the limits.
  */
 export function planChange(
-  change: NestStateChange,
+  change: ThermostatChange,
   thermostat: Omit<NestThermostat, 'limits'>,
   traits: ApiTraits,
-  limits: NestTemperatureLimits,
+  limits: ThermostatCapabilities['limits'],
 ): PlannedCommand[] {
   const { name } = thermostat;
   const state = toState(traits);

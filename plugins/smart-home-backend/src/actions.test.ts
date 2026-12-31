@@ -1,4 +1,5 @@
 import { mockCredentials } from '@backstage/backend-test-utils';
+import { ThermostatMode } from '@beverts312/backstage-plugin-smart-home-common';
 import {
   createFakeProvider,
   startSmartHome,
@@ -15,13 +16,34 @@ const plug = {
   device: { type: 'plug' as const, capabilities: { switch: {} } },
   state: { reachable: true, switch: { on: false, protected: false } },
 };
+const thermostatIn = (mode?: ThermostatMode) => ({
+  device: {
+    type: 'thermostat' as const,
+    capabilities: {
+      thermostat: {
+        scale: 'fahrenheit' as const,
+        modes: ['heat', 'cool', 'heat-cool', 'off'] as ThermostatMode[],
+        eco: true,
+        limits: { minCelsius: 10, maxCelsius: 30 },
+      },
+    },
+  },
+  state: { reachable: true, thermostat: { ...(mode && { mode }) } },
+});
 
 describe('smart home actions', () => {
   async function start() {
+    const nest = createFakeProvider('nest', {
+      heat: thermostatIn('heat'),
+      cool: thermostatIn('cool'),
+      both: thermostatIn('heat-cool'),
+      off: thermostatIn('off'),
+      unknown: thermostatIn(),
+    });
     const hue = createFakeProvider('hue', { lamp });
     const govee = createFakeProvider('govee', { lamp });
     const kasa = createFakeProvider('kasa', { plug });
-    const all = [hue, govee, kasa];
+    const all = [hue, govee, kasa, nest];
     const context = await startSmartHome({
       entities: [
         ...all.flatMap(({ entities }) => entities),
@@ -41,7 +63,7 @@ describe('smart home actions', () => {
           credentials: mockCredentials.user(`user:default/${user}`),
         })
       ).output as any;
-    return { ...context, govee, hue, invoke, kasa };
+    return { ...context, govee, hue, invoke, kasa, nest };
   }
 
   it('only runs get-state in a dry run', async () => {
@@ -125,6 +147,87 @@ describe('smart home actions', () => {
     const { audit, invoke } = await start();
     await expect(invoke('set-state', input)).rejects.toThrow();
     expect(audit).toEqual([]);
+  });
+
+  describe('with a temperature', () => {
+    const targets = ['nest-heat', 'nest-cool'];
+
+    it('heats or cools to it, by the mode of each', async () => {
+      const { invoke, nest } = await start();
+      const { results } = await invoke('set-state', {
+        targets,
+        thermostat: { temperature: 68, unit: 'fahrenheit' },
+      });
+      expect(jest.mocked(nest.provider.setState).mock.calls).toEqual([
+        ['heat', { thermostat: { heatCelsius: 20 } }],
+        ['cool', { thermostat: { coolCelsius: 20 } }],
+      ]);
+      expect(results[0]).toEqual({
+        target: 'device:default/nest-heat',
+        name: 'heat',
+        displayUnit: 'fahrenheit',
+        state: {
+          reachable: true,
+          thermostat: { mode: 'heat', heatCelsius: 20 },
+        },
+      });
+    });
+
+    it('uses the mode that is set with it, without asking', async () => {
+      const { invoke, nest } = await start();
+      await invoke('set-state', {
+        targets: ['nest-off'],
+        thermostat: {
+          eco: false,
+          mode: 'cool',
+          temperature: 24,
+          unit: 'celsius',
+        },
+      });
+      expect(nest.getStates).not.toHaveBeenCalled();
+      expect(nest.provider.setState).toHaveBeenCalledWith('off', {
+        thermostat: { eco: false, mode: 'cool', coolCelsius: 24 },
+      });
+    });
+
+    it('sets both for one that heats and cools', async () => {
+      const { invoke, nest } = await start();
+      await invoke('set-state', {
+        targets: ['nest-both'],
+        thermostat: { heat: 50, cool: 77, unit: 'fahrenheit' },
+      });
+      expect(nest.provider.setState).toHaveBeenCalledWith('both', {
+        thermostat: { heatCelsius: 10, coolCelsius: 25 },
+      });
+    });
+
+    it.each([
+      ['both', /both heats and cools\. Set heat and cool/],
+      ['off', /off is off\. Set a mode too/],
+      ['unknown', /mode of unknown is not known/],
+    ])('says what to do for one whose mode is %s', async (name, message) => {
+      const { invoke, nest } = await start();
+      await expect(
+        invoke('set-state', {
+          targets: [`nest-${name}`],
+          thermostat: { temperature: 20, unit: 'celsius' },
+        }),
+      ).rejects.toThrow(message);
+      expect(nest.provider.setState).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [{ temperature: 20 }, 'Set unit to celsius or fahrenheit'],
+      [{ temperature: 20, heat: 19, unit: 'celsius' }, /but not both/],
+      [{ heat: 25, cool: 20, unit: 'celsius' }, 'cool must be higher'],
+      [{ unit: 'celsius' }, 'Nothing to change'],
+    ])('refuses %j before it changes any', async (thermostat, message) => {
+      const { invoke, nest } = await start();
+      await expect(
+        invoke('set-state', { targets, thermostat }),
+      ).rejects.toThrow(message);
+      expect(nest.provider.setState).not.toHaveBeenCalled();
+    });
   });
 
   it('refuses those who may not', async () => {

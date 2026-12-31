@@ -32,11 +32,6 @@ import {
   kasaStateReadPermission,
 } from '@beverts312/backstage-plugin-kasa-common';
 import {
-  nestPermissions,
-  nestStateControlPermission,
-  nestStateReadPermission,
-} from '@beverts312/backstage-plugin-nest-common';
-import {
   pagesPageCreatePermission,
   pagesPageDeletePermission,
   pagesPageManageAccessPermission,
@@ -278,18 +273,11 @@ describe('glossary rules', () => {
 
 describe.each([
   {
-    plugin: 'nest',
-    read: nestStateReadPermission,
-    control: nestStateControlPermission,
-    all: nestPermissions,
-    otherPlugin: 'kasa',
-  },
-  {
     plugin: 'kasa',
     read: kasaStateReadPermission,
     control: kasaStateControlPermission,
     all: kasaPermissions,
-    otherPlugin: 'nest',
+    otherPlugin: 'places',
   },
 ])('$plugin rules', ({ plugin, read, control, all, otherPlugin }) => {
   const ALLOW = { result: AuthorizeResult.ALLOW };
@@ -931,7 +919,7 @@ describe('places rules', () => {
       });
     }
     await expect(
-      createPolicy({ nest: { admins: [ADMINS] } }).handle(
+      createPolicy({ kasa: { admins: [ADMINS] } }).handle(
         { permission },
         admin,
       ),

@@ -568,7 +568,7 @@ test.describe('places', () => {
 
 test.describe('setting the place', () => {
   // In the fake Nest account, and in no place.
-  const THERMOSTAT = '/catalog/default/resource/nest-thermostat-1e5f34887de0';
+  const THERMOSTAT = '/catalog/default/device/nest-thermostat-1e5f34887de0';
 
   test('an admin puts a thermostat in a room, and takes it out', async ({
     page,
@@ -601,7 +601,7 @@ test.describe('setting the place', () => {
 
   test('others can only see where things are', async ({ page }) => {
     await actAs(page, 'bob');
-    await page.goto('/catalog/default/resource/nest-thermostat-e28aca15ff7e');
+    await page.goto('/catalog/default/device/nest-thermostat-e28aca15ff7e');
     await expect(page.getByText('Located in')).toBeVisible();
     await expect(
       plan(page, 'Example house, Ground floor, Living room'),

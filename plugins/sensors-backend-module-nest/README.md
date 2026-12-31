@@ -30,13 +30,13 @@ else to configure.
 
 The same temperatures can be seen in two places, with a permission for each:
 
-| Where                             | Permission             | Who has it in this repository                     |
-| --------------------------------- | ---------------------- | ------------------------------------------------- |
-| The Nest plugin                   | `nest.state.read`      | Everyone who is signed in                         |
-| The sensors plugin and its layers | `sensors.reading.read` | Members of `sensors.readers` and `sensors.admins` |
+| Where                             | Permission                   | Who has it in this repository                     |
+| --------------------------------- | ---------------------------- | ------------------------------------------------- |
+| The smart home plugin             | `smart-home.thermostat.read` | Everyone who is signed in                         |
+| The sensors plugin and its layers | `sensors.reading.read`       | Members of `sensors.readers` and `sensors.admins` |
 
 So taking someone out of `sensors.readers` doesn't hide the temperature of a thermostat
-from them. Change your permission policy for `nest.state.read` if it should.
+from them. Change your permission policy for `smart-home.thermostat.read` if it should.
 
 ## What to know about the readings
 
@@ -44,9 +44,9 @@ from them. Change your permission policy for `nest.state.read` if it should.
   that is. With a Nest Temperature Sensor in another room, the room of the thermostat
   shows the temperature of that other room. Google's API
   [doesn't have those sensors](../nest-node/docs/sensors.md).
-- **It costs no requests to Google.** Readings are what the Nest plugins know already.
+- **It costs no requests to Google.** Readings are what is known already.
   With `nest.events`, a change shows within seconds. Without, it shows when someone
-  opens a page of the Nest plugin, or when the catalog looks for thermostats, every 10
+  opens a page with thermostats, or when the catalog looks for thermostats, every 10
   minutes by default. Only if nobody asks for an hour, or the last reading failed, does
   this module ask.
 - **A thermostat that stays the same doesn't become stale** while it is online, as its

@@ -8,4 +8,3 @@ app:
           path: /catalog
     # The same devices are on /devices.
     - page:kasa: false
-    - page:nest: false

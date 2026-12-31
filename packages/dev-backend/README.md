@@ -10,18 +10,18 @@ yarn start   # in this directory; listens on http://localhost:7007
 ```
 
 Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`,
-`plugins/media`, `plugins/rss`, `plugins/nest`, `plugins/sensors`, `plugins/security`, `plugins/smart-home`, `plugins/storage`, `plugins/temporal`, `plugins/ubiquiti` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
+`plugins/media`, `plugins/rss`, `plugins/sensors`, `plugins/security`, `plugins/smart-home`, `plugins/storage`, `plugins/temporal`, `plugins/ubiquiti` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
 `plugins/places` has a dev app too, without users to pick.
 
 ## Users
 
 `examples/org.yaml` is loaded into the catalog:
 
-| User                 | Groups                                                                                                                                                                                                                                                                  | In the glossary                                 | In the calendar                                    | In pages                                                             | With Nest and Kasa                                        | With UniFi networks                                            | With sensors                                   | With contacts                                         |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------- |
-| `user:default/admin` | `glossary-admins`, `calendar-admins`, `contacts-admins`, `pages-admins`, `places-admins`, `ring-admins`, `kasa-admins`, `media-admins`, `nest-admins`, `security-admins`, `sensors-admins`, `smart-home-admins`, `storage-admins`, `temporal-admins`, `ubiquiti-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             | an admin (`nest.admins`, `kasa.admins`), may control them | an admin (`ubiquiti.admins`), may also import and associate    | an admin (`sensors.admins`), may see readings  | an admin (`contacts.admins`), may see and change them |
-| `user:default/alice` | `sre`, `contacts-readers`, `ring-readers`, `sensors-readers`, `smart-home-readers`, `temporal-readers`, `ubiquiti-readers`                                                                                                                                              | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | may only see them                                         | a reader (`ubiquiti.readers`), may see live status and clients | a reader (`sensors.readers`), may see readings | a reader (`contacts.readers`), may see them           |
-| `user:default/bob`   | none                                                                                                                                                                                                                                                                    | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                                         | may only see what is in the catalog                            | may only see what is in the catalog            | can't see that there are any                          |
+| User                 | Groups                                                                                                                                                                                                                                                   | In the glossary                                 | In the calendar                                    | In pages                                                             | With Kasa                                  | With UniFi networks                                            | With sensors                                   | With contacts                                         |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------- |
+| `user:default/admin` | `glossary-admins`, `calendar-admins`, `contacts-admins`, `pages-admins`, `places-admins`, `ring-admins`, `kasa-admins`, `media-admins`, `security-admins`, `sensors-admins`, `smart-home-admins`, `storage-admins`, `temporal-admins`, `ubiquiti-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             | an admin (`kasa.admins`), may control them | an admin (`ubiquiti.admins`), may also import and associate    | an admin (`sensors.admins`), may see readings  | an admin (`contacts.admins`), may see and change them |
+| `user:default/alice` | `sre`, `contacts-readers`, `ring-readers`, `sensors-readers`, `smart-home-readers`, `temporal-readers`, `ubiquiti-readers`                                                                                                                               | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | may only see them                          | a reader (`ubiquiti.readers`), may see live status and clients | a reader (`sensors.readers`), may see readings | a reader (`contacts.readers`), may see them           |
+| `user:default/bob`   | none                                                                                                                                                                                                                                                     | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see them                          | may only see what is in the catalog                            | may only see what is in the catalog            | can't see that there are any                          |
 
 `examples/catalog.yaml` adds the `developer-portal`, `payments` and `storefront`
 systems and their components, and the `status-page` component. Some example
@@ -274,15 +274,14 @@ A fake of Google's APIs for Nest runs at `/fixtures/nest`, and is the account in
 when the backend does.
 
 Its thermostats are in the catalog, such as
-`/catalog/default/resource/nest-thermostat-b543f3bea8c8`. To control
-them, run `yarn start` in `plugins/nest` and open `/nest`. The
-`set-nest-thermostats` template, at `/create` there, sets several at once. The API is at
-`/api/nest`. This sets the one upstairs to 21.5 °C, as the admin:
+`/catalog/default/device/nest-thermostat-b543f3bea8c8`. To control
+them, run `yarn start` in `plugins/smart-home` and open `/smart-home?vendor=Nest`. The
+`set-thermostats` template, at `/create` there, sets several at once. This sets the one upstairs to 21.5 °C, as the admin:
 
 ```sh
 curl -X PATCH -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/admin"}' \
-  -H 'Content-Type: application/json' -d '{"heatCelsius":21.5}' \
-  http://localhost:7007/api/nest/thermostats/FAKE_Bedroom_AbCdEfGhIjKlMnOpQrStUvWxYz-0123456789
+  -H 'Content-Type: application/json' -d '{"thermostat":{"heatCelsius":21.5}}' \
+  http://localhost:7007/api/smart-home/devices/default/nest-thermostat-b543f3bea8c8
 ```
 
 MCP clients can set it too. This is what one would send for the same:
@@ -290,7 +289,7 @@ MCP clients can set it too. This is what one would send for the same:
 ```sh
 curl -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/admin"}' \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"nest.set-state","arguments":{"targets":["nest-thermostat-b543f3bea8c8"],"temperature":21.5,"unit":"celsius"}}}' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"smart-home.set-state","arguments":{"targets":["nest-thermostat-b543f3bea8c8"],"thermostat":{"temperature":21.5,"unit":"celsius"}}}}' \
   http://localhost:7007/api/mcp-actions/v1
 ```
 
@@ -380,7 +379,7 @@ curl -X PATCH -H 'Content-Type: application/json' \
 
 ## Fake smart home devices
 
-The smart home plugin has the [fake Hue bridge](#fake-hue-bridge) and [Govee account](#fake-govee-account), and more vendors follow. For
+The smart home plugin has the [fake Hue bridge](#fake-hue-bridge), [Nest account](#fake-nest-account) and [Govee account](#fake-govee-account), and more vendors follow. For
 what these don't have, there are fake devices of two made-up vendors, Example and Sample. They are in
 `examples/smart-home.yaml`, most of them in the example cabin:
 

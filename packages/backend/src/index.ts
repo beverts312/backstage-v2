@@ -144,10 +144,6 @@ backend.add(import('@beverts312/backstage-plugin-media-backend'));
 // kasa plugin: TP-Link Kasa devices; see plugins/kasa-backend
 backend.add(import('@beverts312/backstage-plugin-kasa-backend'));
 
-// nest plugin: Nest thermostats; see plugins/nest-backend
-backend.add(import('@beverts312/backstage-plugin-nest-backend'));
-backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-nest'));
-
 // ring plugin: links the Ring account; see plugins/ring-backend
 backend.add(import('@beverts312/backstage-plugin-ring-backend'));
 backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-ring'));
@@ -170,6 +166,12 @@ backend.add(
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-govee'),
 );
+
+// Nest thermostats, likewise; see plugins/nest-node
+backend.add(
+  import('@beverts312/backstage-plugin-smart-home-backend-module-nest'),
+);
+backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-nest'));
 
 // Philips Hue devices, likewise; see plugins/hue-node
 backend.add(

@@ -34,9 +34,6 @@ kasa:
 media:
   admins:
     - group:default/admins
-nest:
-  admins:
-    - group:default/home
 places:
   admins:
     - group:default/home
@@ -156,15 +153,14 @@ global:
   routes for them, `/api/<plugin>/.backstage/scheduler/v1/tasks`, don't check permissions,
   so any signed-in user can list, trigger and cancel tasks there.
 
-- `nest.*` and `kasa.*`:
+- `kasa.*`:
 
-  | permission                                 | admin | signed-in user | no user |
-  | ------------------------------------------ | ----- | -------------- | ------- |
-  | `nest.state.read`, `kasa.state.read`       | allow | allow          | deny    |
-  | `nest.state.control`, `kasa.state.control` | allow | deny           | deny    |
+  | permission           | admin | signed-in user | no user |
+  | -------------------- | ----- | -------------- | ------- |
+  | `kasa.state.read`    | allow | allow          | deny    |
+  | `kasa.state.control` | allow | deny           | deny    |
 
-  Each has its own admins. Without them, nobody can control those
-  thermostats or devices. Nobody can switch the devices in
+  Without admins, nobody can control those devices. Nobody can switch the devices in
   [`kasa.beverts312.io/protected`](../kasa-backend/README.md#protecting-devices), not even admins. The
   state of all these can hint at whether someone is home, so think
   about who can sign in.

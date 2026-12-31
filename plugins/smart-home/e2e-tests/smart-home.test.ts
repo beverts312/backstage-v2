@@ -207,7 +207,10 @@ test.describe('smart home', () => {
       await expect(dialog).toBeHidden({ timeout: 30_000 });
       await expect(tile(page, 'Fan')).toBeHidden();
 
-      // The other one, where its vendor says.
+      // The other one, where its vendor says. Another vendor has a suggestion too.
+      await page.getByRole('button', { name: /Vendor$/ }).click();
+      await page.getByRole('option', { name: 'Sample' }).click();
+      await page.keyboard.press('Escape');
       await group.getByRole('button', { name: 'Accept 1 suggestion' }).click();
       await expect(tile(page, 'String lights')).toBeHidden({ timeout: 30_000 });
       await page.getByRole('button', { name: 'Clear filters' }).click();

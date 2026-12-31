@@ -16,7 +16,6 @@ import { devToolsPolicy } from './devToolsPolicy';
 import { glossaryPolicy } from './glossaryPolicy';
 import { kasaPolicy } from './kasaPolicy';
 import { mediaPolicy } from './mediaPolicy';
-import { nestPolicy } from './nestPolicy';
 import { pagesPolicy } from './pagesPolicy';
 import { placesPolicy } from './placesPolicy';
 import { ringPolicy } from './ringPolicy';
@@ -84,7 +83,6 @@ export class AppPermissionPolicy implements PermissionPolicy {
     scaffolder: scaffolderPolicy,
     kasa: kasaPolicy,
     media: mediaPolicy,
-    nest: nestPolicy,
     ring: ringPolicy,
     security: securityPolicy,
     sensors: sensorsPolicy,

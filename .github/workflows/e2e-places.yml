@@ -13,7 +13,6 @@ on:
       - 'packages/dev-backend/examples/places.yaml'
       - 'packages/dev-backend/src/seed/githubFixtures.ts'
       # They put a thermostat of the Nest account in a room.
-      - 'plugins/nest-common/**'
       - 'plugins/nest-node/**'
       - 'plugins/catalog-backend-module-nest/**'
       - 'packages/dev-backend/src/seed/nestFixtures.ts'

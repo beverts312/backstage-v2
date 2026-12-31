@@ -11,7 +11,6 @@ import { SignalClient } from '@backstage/plugin-signals';
 import signalsPlugin from '@backstage/plugin-signals/alpha';
 import { signalApiRef } from '@backstage/plugin-signals-react';
 import kasaPlugin from '@beverts312/backstage-plugin-kasa';
-import nestPlugin from '@beverts312/backstage-plugin-nest';
 
 import plugin from '../src';
 
@@ -55,15 +54,13 @@ const devSignals = createFrontendModule({
   ],
 });
 
-// Run `yarn start` in packages/dev-backend alongside: it has a fake
-// Nest account and Kasa devices, entities for them, and mock
-// users. Open /devices.
+// Run `yarn start` in packages/dev-backend alongside: it has fake
+// Kasa devices, entities for them, and mock users. Open /devices.
 createDevApp({
   features: [
     plugin,
     catalogPlugin,
     kasaPlugin,
-    nestPlugin,
     signalsPlugin,
     devSignals,
     devSignIn,

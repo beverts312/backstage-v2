@@ -7,7 +7,6 @@ backend:
       - catalog
       - kasa
       - media
-      - nest
       - scaffolder
       - smart-home
       - temporal
@@ -99,7 +98,7 @@ catalog:
       rules:
         - allow: [Template]
     - type: file
-      target: ./examples/nest-template.yaml
+      target: ./examples/thermostats-template.yaml
       rules:
         - allow: [Template]
     - type: file
@@ -269,10 +268,8 @@ media:
 
 # A fake Google account, served by packages/dev-backend itself (src/seed/nestFixtures.ts).
 nest:
-  admins:
-    - group:default/nest-admins
   catalog:
-    owner: group:default/nest-admins
+    owner: group:default/smart-home-admins
   projectId: fake-project
   clientId: fake-client-id
   clientSecret: fake-client-secret

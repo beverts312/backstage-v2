@@ -1826,7 +1826,7 @@ describe('setting the place', () => {
   const allow = async () => ({ result: AuthorizeResult.ALLOW });
   const thermostat: Entity = {
     ...resource('thermostat', 'Hallway'),
-    spec: { type: 'nest-thermostat' },
+    spec: { type: 'thermostat' },
   };
 
   it('puts a device in its first place, and waits for the catalog', async () => {
@@ -1903,7 +1903,7 @@ describe('setting the place', () => {
   it('offers it for devices that are in no place', () => {
     const ofType = (type: string) => ({ ...thermostat, spec: { type } });
     for (const type of [
-      'nest-thermostat',
+      'thermostat',
       'kasa-light',
       'power-strip',
       'ubiquiti-router',
