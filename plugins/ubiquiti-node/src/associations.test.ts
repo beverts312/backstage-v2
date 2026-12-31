@@ -32,14 +32,14 @@ describe('readUbiquitiAssociations', () => {
   it("reads a site's file, with full refs and normal MAC addresses", async () => {
     const associations = await read({
       [PATH]: `${SITE}entities:
-  - ref: resource:default/hue-bridge-home
+  - ref: device:default/hue-bridge-home
     clientMac: '00-00-5E-00-53-02'
   - ref: Component:NAS
 `,
     });
     expect(associations.forSite(HOME)).toEqual([
       {
-        ref: 'resource:default/hue-bridge-home',
+        ref: 'device:default/hue-bridge-home',
         clientMac: '00:00:5e:00:53:02',
       },
       { ref: 'component:default/nas' },

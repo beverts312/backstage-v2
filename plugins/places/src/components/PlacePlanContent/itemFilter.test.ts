@@ -19,7 +19,7 @@ const item = (
 
 describe('getItemType', () => {
   it('is without the vendor, or else the kind', () => {
-    expect(getItemType(item('hue-light'))).toBe('Light');
+    expect(getItemType(item('kasa-light'))).toBe('Light');
     expect(getItemType(item('ubiquiti-access-point'))).toBe('Access point');
     expect(getItemType(item('ring-doorbell'))).toBe('Doorbell');
     expect(getItemType(item('power-strip'))).toBe('Power strip');
@@ -30,7 +30,7 @@ describe('getItemType', () => {
 
 describe('getItemVendor', () => {
   it('is by annotation, or else by type', () => {
-    expect(getItemVendor(item('hue-light'))).toBe('Philips Hue');
+    expect(getItemVendor(item('kasa-light'))).toBe('Kasa');
     expect(getItemVendor(item('ring-camera'))).toBe('Ring');
     expect(
       getItemVendor(item('plug', { 'kasa.beverts312.io/device': 'true' })),
@@ -58,7 +58,7 @@ describe('getItemVendor', () => {
 
 describe('isShown', () => {
   const shown = (filter: Partial<ItemFilter>) =>
-    isShown(item('hue-light'), {
+    isShown(item('kasa-light'), {
       types: [],
       vendors: [],
       isNone: false,
@@ -69,7 +69,7 @@ describe('isShown', () => {
     expect(shown({})).toBe(true);
     expect(shown({ types: ['Light', 'Sensor'] })).toBe(true);
     expect(shown({ types: ['Sensor'] })).toBe(false);
-    expect(shown({ types: ['Light'], vendors: ['Philips Hue'] })).toBe(true);
+    expect(shown({ types: ['Light'], vendors: ['Kasa'] })).toBe(true);
     expect(shown({ types: ['Light'], vendors: ['Govee'] })).toBe(false);
     expect(shown({ types: ['Light'], isNone: true })).toBe(false);
   });

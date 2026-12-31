@@ -1,5 +1,5 @@
-import { HueStateChange } from '@beverts312/backstage-plugin-hue-common';
-import { mergeLightStateChanges } from '@beverts312/backstage-plugin-lights-common';
+import { mergeLightStateChanges } from '@beverts312/backstage-plugin-smart-home-common';
+import { HueStateChange } from './types';
 
 /** The bridge had too many requests; the command should be sent again. */
 export class TooManyRequestsError extends Error {}

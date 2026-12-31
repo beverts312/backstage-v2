@@ -48,13 +48,6 @@ export interface Config {
      */
     admins?: string[];
   };
-  hue?: {
-    /**
-     * User or group entity refs whose members may control Philips Hue lights.
-     * Every signed-in user may see their state.
-     */
-    admins?: string[];
-  };
   kasa?: {
     /**
      * User or group entity refs whose members may control Kasa devices, except

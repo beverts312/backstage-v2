@@ -1,4 +1,4 @@
-import { HueGamut, HueXy } from '@beverts312/backstage-plugin-hue-common';
+import { HueGamut, HueXy } from './color';
 
 /*
  * The parts of the Hue bridge's API (CLIP v2) that are used here. See
@@ -22,6 +22,8 @@ export interface ClipDevice extends ClipResource {
     model_id: string;
     manufacturer_name: string;
     product_name: string;
+    /** What it is, such as `plug` or `sultan_bulb`. */
+    product_archetype?: string;
   };
   metadata: { name: string };
   services: ClipRef[];

@@ -4,8 +4,8 @@ import {
 } from '@backstage/backend-plugin-api';
 import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
 import { hueServiceRef } from '@beverts312/backstage-plugin-hue-node';
-import { readHueCatalogConfig } from './config';
-import { HueEntityProvider } from './HueEntityProvider';
+import { readDeviceCatalogConfig } from '@beverts312/backstage-plugin-smart-home-node';
+import { createHueEntityProvider } from './createHueEntityProvider';
 
 /**
  * Adds what is on the bridges in `hue.bridges` to the catalog.
@@ -26,9 +26,14 @@ export const catalogModuleHue = createBackendModule({
         scheduler: coreServices.scheduler,
       },
       async init({ catalog, config, hue, lifecycle, logger, scheduler }) {
-        const { owner, schedule } = readHueCatalogConfig(config);
+        const { owner, schedule } = readDeviceCatalogConfig(
+          config,
+          'hue.catalog',
+          // Bridges tell of changes, so this only finds what was missed.
+          { defaultFrequency: { minutes: 30 } },
+        );
         for (const { name } of hue.listBridges()) {
-          const provider = new HueEntityProvider({
+          const provider = createHueEntityProvider({
             bridge: name,
             hue,
             logger,

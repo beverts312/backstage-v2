@@ -141,10 +141,6 @@ backend.add(import('@beverts312/backstage-plugin-storage-backend'));
 // media plugin: serves the files of media assets; see plugins/media-backend
 backend.add(import('@beverts312/backstage-plugin-media-backend'));
 
-// hue plugin: Philips Hue lights; see plugins/hue-backend
-backend.add(import('@beverts312/backstage-plugin-hue-backend'));
-backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-hue'));
-
 // kasa plugin: TP-Link Kasa devices; see plugins/kasa-backend
 backend.add(import('@beverts312/backstage-plugin-kasa-backend'));
 
@@ -174,6 +170,12 @@ backend.add(
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-govee'),
 );
+
+// Philips Hue devices, likewise; see plugins/hue-node
+backend.add(
+  import('@beverts312/backstage-plugin-smart-home-backend-module-hue'),
+);
+backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-hue'));
 
 // temporal plugin: browse Temporal clusters; see plugins/temporal-backend
 backend.add(import('@beverts312/backstage-plugin-temporal-backend'));

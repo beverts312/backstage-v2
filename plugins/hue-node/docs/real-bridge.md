@@ -5,6 +5,10 @@
 - **Setup:** the production deployment, in Docker on a Mac at home, with one
   Philips Hue bridge on the same network
 
+Since then, Hue has moved to the [smart home plugin](../../smart-home/README.md), so `hue.admins` and the
+actions `hue:…` below are now `smartHome.admins` and `smart-home:…`. The connection to the bridge is the
+same.
+
 The plugins were built against a fake bridge. This is what was decided about
 real ones, and what was checked with one.
 

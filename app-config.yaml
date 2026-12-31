@@ -27,9 +27,6 @@ app:
         config:
           path: /overview?
 
-    # Their lights are on the lights plugin's page, /devices.
-    - page:hue: false
-
     # Off until floor plans have a "Devices" layer, with everything but sensors.
     - plan-layer:kasa/devices: false
 
@@ -104,7 +101,6 @@ backend:
     pluginSources:
       - auth
       - catalog
-      - hue
       - kasa
       - media
       - nest
@@ -341,9 +337,6 @@ devTools:
       - scaffolder
       - search
       - security
-hue:
-  # Users and groups who may control Philips Hue lights.
-  admins: [group:default/admins]
 media:
   # Users and groups who may see and manage every media asset, whatever the asset
   # itself says. To import entities or dry-run templates takes this and access to
@@ -403,8 +396,9 @@ sensors:
   admins: [group:default/admins]
 smartHome:
   # Users and groups who may see and control every smart home device, with video.
-  # This and `access` are only for vendors that have moved to the smart home plugin (#561), which is
-  # Govee so far. Until then, the others have their own settings, such as `hue.admins`.
+  # This and `access` are only for vendors that have moved to the smart home plugin (#561), which
+  # are Govee and Philips Hue so far. Until then, the others have their own settings, such as
+  # `nest.admins`.
   admins: [group:default/admins]
   # Who else may do what, whoever makes the device. Anyone signed in may see lights,
   # switches and thermostats.

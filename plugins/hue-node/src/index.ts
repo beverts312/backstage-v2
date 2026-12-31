@@ -6,5 +6,15 @@
 export { hueServiceRef } from './serviceRef';
 export { createHueService } from './createHueService';
 export { HueCommandError } from './errors';
-export type { HueBridgeStatus, HueService } from './types';
-export type { HueEvent } from '@beverts312/backstage-plugin-hue-common';
+export { HUE_PROVIDER_ID, parseHueDeviceId, toHueDevice } from './toDevice';
+export type {
+  HueBridgeStatus,
+  HueCapabilities,
+  HueEvent,
+  HueResource,
+  HueResourceType,
+  HueService,
+  HueState,
+  HueStateChange,
+  HueTargetRef,
+} from './types';

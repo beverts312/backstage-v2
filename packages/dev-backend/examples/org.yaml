@@ -54,16 +54,6 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
-  name: hue-admins
-  title: Hue admins
-  description: Listed under `hue.admins`, so they may control lights.
-spec:
-  type: team
-  children: []
----
-apiVersion: backstage.io/v1alpha1
-kind: Group
-metadata:
   name: media-admins
   title: Media admins
   description: Listed under `media.admins`, so they may see and manage every media asset.
@@ -252,7 +242,6 @@ spec:
       calendar-admins,
       contacts-admins,
       pages-admins,
-      hue-admins,
       kasa-admins,
       media-admins,
       nest-admins,

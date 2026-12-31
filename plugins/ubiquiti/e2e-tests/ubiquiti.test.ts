@@ -185,10 +185,10 @@ test.describe('ubiquiti', () => {
     await signInAs(page, 'Ada Admin', SITE);
     await page.getByRole('button', { name: 'Associate entities' }).click();
     const dialog = page.getByRole('dialog');
-    // One with a file in the catalog repo, and one from the Hue plugin.
+    // One with a file in the catalog repo, and one from the Hue module.
     for (const [text, ref] of [
       ['media', 'resource:default/media-player'],
-      ['bridge', 'resource:default/hue-bridge-home'],
+      ['bridge', 'device:default/hue-bridge-home'],
     ]) {
       await dialog.getByRole('searchbox').fill(text);
       await dialog.getByRole('checkbox', { name: ref }).press('Space');
@@ -202,7 +202,7 @@ test.describe('ubiquiti', () => {
     ]);
     await openAndMerge(page, dialog);
     await expectSoon(page, removeButton(page, 'Media player'));
-    // The bridge that was imported, and the one from the Hue plugin.
+    // The bridge that was imported, and the one from the Hue module.
     await expect(async () => {
       await page.reload();
       await expect(removeButton(page, 'Hue Bridge')).toHaveCount(2, {

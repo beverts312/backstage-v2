@@ -1,11 +1,4 @@
 import {
-  HueCapabilities,
-  HueResource,
-  HueState,
-  mirekToKelvin,
-  xyToHex,
-} from '@beverts312/backstage-plugin-hue-common';
-import {
   ClipConnectivity,
   ClipDevice,
   ClipEvent,
@@ -15,6 +8,8 @@ import {
   ClipResource,
   mergeClip,
 } from './clip';
+import { mirekToKelvin, xyToHex } from './color';
+import { HueCapabilities, HueResource, HueState } from './types';
 
 /** What can be controlled for a light, room or zone. */
 export interface Controls {
@@ -62,6 +57,17 @@ function combineCapabilities(
   };
 }
 
+/**
+ * To a bridge, a smart plug is a light. One that can be dimmed is used as a light, so
+ * only the others are something else.
+ */
+const isPlug = (
+  { product_data: product }: ClipDevice,
+  capabilities: HueCapabilities,
+) =>
+  !capabilities.brightness &&
+  (product.product_archetype === 'plug' || /plug/i.test(product.product_name));
+
 /** A copy of what is on a bridge, in the bridge's terms, and views of it. */
 export class BridgeStore {
   private resources = new Map<string, ClipResource>();
@@ -88,10 +94,18 @@ export class BridgeStore {
   }
 
   listResources(): HueResource[] {
+    const rooms = new Map(
+      [...this.resources.values()]
+        .filter(({ type }) => type === 'room')
+        .flatMap(room => {
+          const { children, metadata } = room as ClipGroup;
+          return children.map(({ rid }) => [rid, metadata.name] as const);
+        }),
+    );
     return [...this.resources.values()].flatMap(resource => {
       switch (resource.type) {
         case 'device':
-          return [this.toDevice(resource as ClipDevice)];
+          return [this.toDevice(resource as ClipDevice, rooms)];
         case 'room':
         case 'zone':
           return [this.toGroup(resource as ClipGroup)];
@@ -171,14 +185,22 @@ export class BridgeStore {
     return states;
   }
 
-  private toDevice(device: ClipDevice): HueResource {
+  private toDevice(
+    device: ClipDevice,
+    rooms: Map<string, string>,
+  ): HueResource {
     const capabilities = this.getControls(device.id)?.capabilities;
-    const isBridge = device.services.some(({ rtype }) => rtype === 'bridge');
-    const deviceType = capabilities ? 'light' : 'accessory';
+    const room = rooms.get(device.id);
+    let type: HueResource['type'] = 'accessory';
+    if (device.services.some(({ rtype }) => rtype === 'bridge')) {
+      type = 'bridge';
+    } else if (capabilities) {
+      type = isPlug(device, capabilities) ? 'plug' : 'light';
+    }
     return {
       bridge: this.bridge,
       resourceId: device.id,
-      type: isBridge ? 'bridge' : deviceType,
+      type,
       name: device.metadata.name,
       product: {
         name: device.product_data.product_name,
@@ -186,6 +208,7 @@ export class BridgeStore {
         manufacturer: device.product_data.manufacturer_name,
       },
       ...(capabilities ? { capabilities } : {}),
+      ...(room ? { room } : {}),
     };
   }
 
@@ -215,12 +238,12 @@ export class BridgeStore {
     });
   }
 
-  private isReachable(id: string): boolean {
+  /** A room or zone is if any of its lights is, or if it has none. */
+  isReachable(id: string): boolean {
     const resource = this.resources.get(id)!;
     if (resource.type !== 'device') {
-      return this.groupLights(resource as ClipGroup).some(light =>
-        this.isReachable(light),
-      );
+      const lights = this.groupLights(resource as ClipGroup);
+      return !lights.length || lights.some(light => this.isReachable(light));
     }
     return this.services<ClipConnectivity>(
       resource,

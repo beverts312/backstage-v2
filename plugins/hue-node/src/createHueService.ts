@@ -1,13 +1,9 @@
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { Config } from '@backstage/config';
 import { NotFoundError } from '@backstage/errors';
-import {
-  HueEvent,
-  HueTargetRef,
-} from '@beverts312/backstage-plugin-hue-common';
 import { readHueConfig } from './config';
 import { HueBridge } from './HueBridge';
-import { HueService } from './types';
+import { HueEvent, HueService, HueTargetRef } from './types';
 
 /**
  * Connects to the bridges in `hue.bridges`. Plugins should use
@@ -53,6 +49,8 @@ export function createHueService(options: {
     listResources: async name => find(name).listResources(),
     getState: async (target: HueTargetRef) =>
       find(target.bridge).getState(target.resourceId),
+    isReachable: async target =>
+      find(target.bridge).isReachable(target.resourceId),
     setState: async (target, change) =>
       find(target.bridge).setState(target.resourceId, change),
     subscribe(listener) {

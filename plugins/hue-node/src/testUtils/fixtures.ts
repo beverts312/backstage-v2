@@ -53,6 +53,7 @@ function device(options: {
   name: string;
   product: string;
   model: string;
+  archetype?: string;
   light?: LightState;
   reachable?: boolean;
   service?: string;
@@ -89,6 +90,7 @@ function device(options: {
         model_id: model,
         manufacturer_name: 'Signify Netherlands B.V.',
         product_name: product,
+        product_archetype: options.archetype ?? 'unknown_archetype',
       },
       metadata: { name },
       services: services.map(s => ({ rid: s.id, rtype: s.type })),
@@ -128,6 +130,7 @@ export const fakePlug = (n: number, name: string) =>
     name,
     product: 'Hue smart plug',
     model: 'LOM001',
+    archetype: 'plug',
     light: { on: { on: false } },
   });
 

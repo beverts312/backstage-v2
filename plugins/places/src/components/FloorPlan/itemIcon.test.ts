@@ -14,8 +14,8 @@ import {
 import { getItemIcon } from './itemIcon';
 
 it.each([
-  ['resource:default/x', 'hue-light', RiLightbulbLine],
-  ['resource:default/x', 'hue-accessory', RiRemoteControlLine],
+  ['resource:default/x', 'kasa-light', RiLightbulbLine],
+  ['resource:default/x', 'accessory', RiRemoteControlLine],
   ['resource:default/x', 'dimmer', RiRemoteControlLine],
   ['resource:default/x', 'outlet', RiPlugLine],
   ['resource:default/x', 'power-strip', RiPlugLine],

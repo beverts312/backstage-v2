@@ -80,7 +80,7 @@ the audit events and applies step 1.
 ```
 
 For what a call changed, look for the event of the plugin at the same time and of the same user,
-such as `state-change` of `hue`. [AI agents](ai-agents.md#what-the-audit-log-shows) has what is and isn't in there.
+such as `state-change` of `smart-home`. [AI agents](ai-agents.md#what-the-audit-log-shows) has what is and isn't in there.
 
 This lists the clients that asked for access, and who answered:
 

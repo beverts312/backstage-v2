@@ -23,7 +23,7 @@ export const FAKE_UNIFI = {
   /** An access point without power. */
   gardenAccessPoint: id('de', 4),
   cabinRouter: id('de', 5),
-  /** Wired: the fake Hue bridge of the Hue plugins, by its MAC address. */
+  /** Wired: the fake Hue bridge of hue-node, by its MAC address. */
   hueBridge: id('c1', 1),
   /** Wired. */
   mediaPlayer: id('c1', 2),

@@ -12,11 +12,6 @@ export const UNKNOWN = 'Unknown';
  */
 const VENDORS: { prefix: string; name: string; annotations: string[] }[] = [
   {
-    prefix: 'hue-',
-    name: 'Philips Hue',
-    annotations: ['hue.beverts312.io/resource-id'],
-  },
-  {
     prefix: 'nest-',
     name: 'Nest',
     annotations: ['nest.beverts312.io/device-id'],
@@ -38,7 +33,7 @@ const VENDORS: { prefix: string; name: string; annotations: string[] }[] = [
   },
 ];
 
-/** `hue-light` as `Hue light`. */
+/** `kasa-dimmer` as `Kasa dimmer`. */
 export function toTitle(type: string): string {
   const words = type.replace(/[-_]+/g, ' ').trim();
   return words.charAt(0).toLocaleUpperCase() + words.slice(1);

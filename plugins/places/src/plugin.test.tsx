@@ -647,7 +647,7 @@ describe('filter', () => {
   it('is by vendor, and stays on another floor and in a room', async () => {
     open();
     const inList = await list();
-    await choose('Vendor', 'Philips Hue');
+    await choose('Vendor', 'Kasa');
     expect(inList.getByRole('link', { name: 'Lamp' })).toBeVisible();
     expect(inList.queryByText('Printer')).toBeNull();
     expect(inList.queryByText('gone')).toBeNull();
@@ -734,7 +734,7 @@ describe('item overlay', () => {
   const overlay = () => screen.findByRole('dialog', { name: 'Lamp' });
   const wait = (ms: number) =>
     act(() => new Promise(resolve => setTimeout(resolve, ms)));
-  const isLight = ({ type }: PlanLayerItem) => type === 'hue-light';
+  const isLight = ({ type }: PlanLayerItem) => type === 'kasa-light';
 
   it('has the name, type, room and page, and gives focus back', async () => {
     render(planContent, building);
@@ -1904,7 +1904,7 @@ describe('setting the place', () => {
     const ofType = (type: string) => ({ ...thermostat, spec: { type } });
     for (const type of [
       'nest-thermostat',
-      'hue-light',
+      'kasa-light',
       'power-strip',
       'ubiquiti-router',
       'ubiquiti-switch',
@@ -1917,7 +1917,7 @@ describe('setting the place', () => {
     for (const type of [
       'storage-bucket',
       'network',
-      'hue-room',
+      'light-room',
       'website',
       'ubiquiti-site',
     ]) {

@@ -22,7 +22,7 @@ import { UbiquitiEntityProvider } from './UbiquitiEntityProvider';
 const SITE = 'resource:default/ubiquiti-site-home-default';
 const SWITCH = 'ubiquiti-switch-00005e005302';
 const FILE = 'ubiquiti-associations/home-default.yaml';
-const HUE = 'resource:default/hue-bridge-home';
+const HUE = 'device:default/hue-bridge-home';
 const NAS = 'component:default/nas';
 const listing = (...refs: string[]) =>
   JSON.stringify({ site: SITE, entities: refs.map(ref => ({ ref })) });

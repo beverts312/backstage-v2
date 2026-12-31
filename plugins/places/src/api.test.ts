@@ -56,14 +56,14 @@ describe('getBuildingContents', () => {
       {
         ref: 'resource:default/lamp',
         title: 'Lamp',
-        type: 'hue-light',
+        type: 'kasa-light',
         href: '/resource:default/lamp',
         position: { x: 1, y: 1 },
       },
       {
         ref: 'resource:default/printer',
         title: 'Printer',
-        type: 'hue-light',
+        type: 'kasa-light',
         href: '/resource:default/printer',
       },
     ]);

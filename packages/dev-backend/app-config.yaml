@@ -5,7 +5,6 @@ backend:
     # The root config's, without auth, which this backend doesn't have.
     pluginSources:
       - catalog
-      - hue
       - kasa
       - media
       - nest
@@ -88,11 +87,7 @@ catalog:
       rules:
         - allow: [MediaAsset]
     - type: file
-      target: ./examples/hue-template.yaml
-      rules:
-        - allow: [Template]
-    - type: file
-      target: ./examples/hue-signal-template.yaml
+      target: ./examples/lights-signal-template.yaml
       rules:
         - allow: [Template]
     - type: file
@@ -224,10 +219,8 @@ govee:
   apiUrl: http://localhost:7007/fixtures/govee
 
 hue:
-  admins:
-    - group:default/hue-admins
   catalog:
-    owner: group:default/hue-admins
+    owner: group:default/smart-home-admins
   # A fake bridge, served by packages/dev-backend itself (src/seed/hueFixtures.ts).
   bridges:
     - name: home

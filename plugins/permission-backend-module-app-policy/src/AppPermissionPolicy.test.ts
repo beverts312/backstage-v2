@@ -27,11 +27,6 @@ import {
   glossaryTermUpdatePermission,
 } from '@beverts312/backstage-plugin-glossary-common';
 import {
-  huePermissions,
-  hueStateControlPermission,
-  hueStateReadPermission,
-} from '@beverts312/backstage-plugin-hue-common';
-import {
   kasaPermissions,
   kasaStateControlPermission,
   kasaStateReadPermission,
@@ -283,18 +278,11 @@ describe('glossary rules', () => {
 
 describe.each([
   {
-    plugin: 'hue',
-    read: hueStateReadPermission,
-    control: hueStateControlPermission,
-    all: huePermissions,
-    otherPlugin: 'kasa',
-  },
-  {
     plugin: 'nest',
     read: nestStateReadPermission,
     control: nestStateControlPermission,
     all: nestPermissions,
-    otherPlugin: 'hue',
+    otherPlugin: 'kasa',
   },
   {
     plugin: 'kasa',
@@ -509,7 +497,7 @@ describe('temporal rules', () => {
 
   it.each([
     ['nothing is configured', {}],
-    ['only other plugins have admins', { hue: { admins: [ADMINS, READERS] } }],
+    ['only other plugins have admins', { kasa: { admins: [ADMINS, READERS] } }],
   ])('denies everyone everything when %s', async (_, config) => {
     for (const permission of temporalPermissions) {
       expect(await decide(permission, createPolicy(config))).toEqual([
@@ -573,7 +561,7 @@ describe('ubiquiti rules', () => {
   it.each([
     ['nothing is configured', {}],
     ['both lists are empty', { ubiquiti: { readers: [], admins: [] } }],
-    ['only other plugins have admins', { hue: { admins: [ADMINS, READERS] } }],
+    ['only other plugins have admins', { kasa: { admins: [ADMINS, READERS] } }],
   ])('denies everyone everything when %s', async (_, config) => {
     for (const permission of ubiquitiPermissions) {
       expect(await decide(permission, createPolicy(config))).toEqual({
@@ -608,7 +596,7 @@ describe('sensors rules', () => {
   it.each([
     ['nothing is configured', {}],
     ['both lists are empty', { sensors: { readers: [], admins: [] } }],
-    ['only other plugins have admins', { hue: { admins: [ADMINS, READERS] } }],
+    ['only other plugins have admins', { kasa: { admins: [ADMINS, READERS] } }],
   ])('denies everyone when %s', async (_, config) => {
     expect(await decide(config)).toEqual([DENY, DENY, DENY, DENY]);
   });
@@ -684,7 +672,7 @@ describe('smart home rules', () => {
     [
       "only the vendors' plugins have admins and readers",
       {
-        hue: { admins: [ADMINS, TEAM] },
+        kasa: { admins: [ADMINS, TEAM] },
         ring: { admins: [ADMINS], readers: [TEAM] },
         sensors: { admins: [ADMINS], readers: [TEAM] },
       },

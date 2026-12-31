@@ -349,6 +349,8 @@ export class DeviceController {
       ),
     );
 
+    const partial = await this.findPartial([...read.values()], lists);
+
     return new Map(
       [...parsed].map(([given, ref]): [string, Lookup] => {
         if (ref === undefined) {
@@ -366,16 +368,49 @@ export class DeviceController {
           return [given, problem('unavailable', devices.message)];
         }
         const device = devices.get(each.spec.deviceId);
+        if (device) {
+          return [given, { entityRef: ref, ...each, device }];
+        }
+        const { title } = each.provider;
         return [
           given,
-          device
-            ? { entityRef: ref, ...each, device }
-            : problem(
-                'unknown-device',
-                `${each.provider.title} has no device for '${ref}'`,
-              ),
+          partial.has(each.provider)
+            ? problem(
+                'unavailable',
+                `Some devices of ${title} can't be reached, and '${ref}' isn't among the others`,
+              )
+            : problem('unknown-device', `${title} has no device for '${ref}'`),
         ];
       }),
+    );
+  }
+
+  /**
+   * The providers that don't have all of these devices, and can't reach some now. One that
+   * is missing may still be there.
+   */
+  private async findPartial(
+    wanted: (Pick<FoundDevice, 'provider' | 'spec'> | object)[],
+    lists: Map<ProviderConnection, Map<string, DeviceDescription> | Error>,
+  ): Promise<Set<ProviderConnection>> {
+    const incomplete = new Set<ProviderConnection>();
+    for (const each of wanted) {
+      if ('provider' in each) {
+        const devices = lists.get(each.provider);
+        if (devices instanceof Map && !devices.has(each.spec.deviceId)) {
+          incomplete.add(each.provider);
+        }
+      }
+    }
+    const infos = await Promise.all(
+      [...incomplete].map(
+        async provider => [provider, await provider.getInfo()] as const,
+      ),
+    );
+    return new Set(
+      infos.flatMap(([provider, { status }]) =>
+        status === 'partial' ? provider : [],
+      ),
     );
   }
 

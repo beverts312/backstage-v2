@@ -6,4 +6,4 @@
  */
 
 export { catalogModuleHue as default } from './module';
-export { HueEntityProvider } from './HueEntityProvider';
+export { createHueEntityProvider } from './createHueEntityProvider';

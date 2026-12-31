@@ -1,26 +1,28 @@
+import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import {
-  ANNOTATION_LOCATION,
-  ANNOTATION_ORIGIN_LOCATION,
-  Entity,
-  stringifyEntityRef,
-} from '@backstage/catalog-model';
-import {
-  HUE_BRIDGE_ANNOTATION,
-  HUE_RESOURCE_ID_ANNOTATION,
+  HUE_PROVIDER_ID,
   HueResource,
-} from '@beverts312/backstage-plugin-hue-common';
+  toHueDevice,
+} from '@beverts312/backstage-plugin-hue-node';
+import { DEVICE_KIND } from '@beverts312/backstage-plugin-smart-home-common';
+import { createDeviceEntity } from '@beverts312/backstage-plugin-smart-home-node';
 
 /**
  * From the Hue ID, so that it stays the same when something is renamed. The
  * last part of an ID is 48 random bits, which is plenty to tell them apart.
+ * A plug has the name of a light, as that is what it is to a bridge.
  */
-const nameOf = ({ bridge, resourceId, type }: HueResource) =>
-  type === 'bridge'
-    ? `hue-bridge-${bridge}`
-    : `hue-${type}-${resourceId.split('-').pop()}`;
+function nameOf({ bridge, resourceId, type }: HueResource): string {
+  if (type === 'bridge') {
+    return `hue-bridge-${bridge}`;
+  }
+  return `hue-${type === 'plug' ? 'light' : type}-${resourceId
+    .split('-')
+    .pop()}`;
+}
 
 const refOf = (resource: HueResource) =>
-  stringifyEntityRef({ kind: 'Resource', name: nameOf(resource) });
+  stringifyEntityRef({ kind: DEVICE_KIND, name: nameOf(resource) });
 
 function dependenciesOf(resource: HueResource, all: HueResource[]) {
   if (resource.type === 'bridge') {
@@ -39,30 +41,16 @@ function dependenciesOf(resource: HueResource, all: HueResource[]) {
  */
 export function toEntities(resources: HueResource[], owner: string): Entity[] {
   return resources.map(resource => {
-    const { bridge, resourceId, type, name, product } = resource;
-    const location = `hue:${bridge}`;
-    const dependsOn = dependenciesOf(resource, resources).map(refOf).sort();
-    return {
-      apiVersion: 'backstage.io/v1alpha1',
-      kind: 'Resource',
-      metadata: {
-        name: nameOf(resource),
-        title: name.trim() || nameOf(resource),
-        ...(product
-          ? { description: `${product.name} (${product.modelId})` }
-          : {}),
-        annotations: {
-          [ANNOTATION_LOCATION]: location,
-          [ANNOTATION_ORIGIN_LOCATION]: location,
-          [HUE_BRIDGE_ANNOTATION]: bridge,
-          [HUE_RESOURCE_ID_ANNOTATION]: resourceId,
-        },
-      },
-      spec: {
-        type: `hue-${type}`,
-        owner,
-        ...(dependsOn.length ? { dependsOn } : {}),
-      },
-    };
+    const { bridge, product } = resource;
+    return createDeviceEntity({
+      entityName: nameOf(resource),
+      provider: HUE_PROVIDER_ID,
+      vendor: 'Philips Hue',
+      device: toHueDevice(resource),
+      owner,
+      location: `hue:${bridge}`,
+      ...(product && { description: `${product.name} (${product.modelId})` }),
+      dependsOn: dependenciesOf(resource, resources).map(refOf),
+    });
   });
 }

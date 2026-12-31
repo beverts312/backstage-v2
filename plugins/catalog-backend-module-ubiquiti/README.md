@@ -80,7 +80,7 @@ ones from another plugin. It is `<console>-<site>.yaml` in `associationsPath`:
 # ubiquiti-associations/home-default.yaml
 site: resource:default/ubiquiti-site-home-default
 entities:
-  - ref: resource:default/hue-bridge-home
+  - ref: device:default/hue-bridge-home
     clientMac: '00:00:5e:00:53:02' # optional: the client it is in UniFi
 ```
 

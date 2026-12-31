@@ -72,7 +72,7 @@ spec:
   contents:
     - ref: fridge
     # A smart plug on the Hue bridge.
-    - ref: hue-light-000000000004
+    - ref: device:hue-light-000000000004
     - ref: kitchen-motion-sensor
 ---
 apiVersion: places.beverts312.io/v1alpha1
@@ -106,9 +106,9 @@ spec:
   contents:
     - ref: desk
     # The next three are on the Hue bridge.
-    - ref: hue-light-000000000002
-    - ref: hue-light-000000000003
-    - ref: hue-accessory-000000000006
+    - ref: device:hue-light-000000000002
+    - ref: device:hue-light-000000000003
+    - ref: device:hue-accessory-000000000006
     # Also says that it is here itself. It is only here once.
     - ref: nas
     # Has three outlets.
@@ -169,7 +169,7 @@ spec:
   owner: group:default/platform
   parent: example-house
   contents:
-    - ref: hue-light-000000000005
+    - ref: device:hue-light-000000000005
     # Is offline.
     - ref: example-kasa-offline
 ---

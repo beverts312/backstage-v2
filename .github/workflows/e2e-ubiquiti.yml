@@ -16,7 +16,6 @@ on:
       - 'packages/dev-backend/examples/ubiquiti-associations.yaml'
       - 'packages/dev-backend/examples/catalog-repo.yaml'
       # The tests associate the Hue bridge with a site.
-      - 'plugins/hue-common/**'
       - 'plugins/hue-node/**'
       - 'plugins/catalog-backend-module-hue/**'
       - 'plugins/lights-common/**'

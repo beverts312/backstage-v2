@@ -42,13 +42,13 @@ export const office = room('office', 'Office', rectangle(0, 14, 11, 10), {
       size: { width: 5, depth: 2.5 },
       rotation: 90,
     }),
-    item('desk-lamp', 'Desk lamp', 'hue-light', {
+    item('desk-lamp', 'Desk lamp', 'light', {
       position: { x: 1.5, y: 3.5 },
     }),
-    item('ceiling-light', 'Ceiling light', 'hue-light', {
+    item('ceiling-light', 'Ceiling light', 'light', {
       position: { x: 5.5, y: 5 },
     }),
-    item('switch', 'Office switch', 'hue-accessory', {
+    item('switch', 'Office switch', 'accessory', {
       position: { x: 10.5, y: 2 },
     }),
     item('nas', 'NAS', 'server', { position: { x: 9.5, y: 9 } }),
@@ -88,7 +88,7 @@ export const groundFloor: FloorPlanProps = {
             position: { x: 11, y: 2 },
             size: { width: 3, depth: 3 },
           }),
-          item('coffee-plug', 'Coffee maker', 'hue-light', {
+          item('coffee-plug', 'Coffee maker', 'plug', {
             position: { x: 12, y: 8 },
           }),
         ],
@@ -108,7 +108,7 @@ export const groundFloor: FloorPlanProps = {
     {
       ref: 'place:default/garage',
       title: 'Garage',
-      items: [item('garage-light', 'Garage light', 'hue-light')],
+      items: [item('garage-light', 'Garage light', 'light')],
     },
   ],
   items: [

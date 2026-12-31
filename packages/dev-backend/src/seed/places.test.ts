@@ -208,10 +208,8 @@ describe('places seed data', () => {
         FAKE_HUE.whiteLight,
         FAKE_HUE.plug,
         FAKE_HUE.unreachableLight,
-      ].map(id => `resource:default/hue-light-${id.split('-').pop()}`),
-      `resource:default/hue-accessory-${FAKE_HUE.dimmerSwitch
-        .split('-')
-        .pop()}`,
+      ].map(id => `device:default/hue-light-${id.split('-').pop()}`),
+      `device:default/hue-accessory-${FAKE_HUE.dimmerSwitch.split('-').pop()}`,
       `device:default/govee-light-${FAKE_GOVEE.colorLight
         .replaceAll(':', '')
         .toLocaleLowerCase('en-US')}`,

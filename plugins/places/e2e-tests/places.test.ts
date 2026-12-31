@@ -352,7 +352,7 @@ test.describe('places', () => {
     await plan(page, 'Office')
       .getByRole('link', { name: 'Desk lamp, in Office' })
       .dblclick();
-    await expect(page).toHaveURL(/resource\/hue-light-000000000002/);
+    await expect(page).toHaveURL(/device\/hue-light-000000000002/);
 
     await expect(page.getByText('Located in', { exact: true })).toBeVisible();
     const location = plan(page, 'Example house, Ground floor, Office');

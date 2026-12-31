@@ -7,6 +7,5 @@ app:
         config:
           path: /catalog
     # The same devices are on /devices.
-    - page:hue: false
     - page:kasa: false
     - page:nest: false

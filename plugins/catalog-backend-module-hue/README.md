@@ -1,18 +1,16 @@
 # catalog-backend-module-hue
 
 Adds what is on your Philips Hue bridges to the Backstage catalog: the bridge,
-lights, accessories, rooms and zones.
+lights, plugs, accessories, rooms and zones.
 
 ## Installation
 
-```ts
-// packages/backend/src/index.ts
-backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-hue'));
-```
+The catalog needs [catalog-backend-module-smart-home](../catalog-backend-module-smart-home/README.md)
+for `Device` entities. Install this together with
+[smart-home-backend-module-hue](../smart-home-backend-module-hue/README.md#installation), which
+connects them.
 
-[hue-node](../hue-node/README.md#connecting-a-bridge) explains how to connect a
-bridge. Without one, the module does nothing. To control the lights on their
-entity pages, add the [hue](../hue/README.md) plugin.
+Without a bridge, the module does nothing.
 
 ## Configuration
 
@@ -31,21 +29,42 @@ hue:
 
 ## Entities
 
-All of them are of kind `Resource`:
+All of them are a [`Device`](../smart-home-common/README.md):
 
-| `spec.type`            | What it is                                      | Name                  | Depends on |
-| ---------------------- | ----------------------------------------------- | --------------------- | ---------- |
-| `hue-bridge`           | The bridge                                      | `hue-bridge-<bridge>` |            |
-| `hue-light`            | Anything that can be switched, also smart plugs | `hue-light-<id>`      | its bridge |
-| `hue-accessory`        | Any other device, such as a switch or sensor    | `hue-accessory-<id>`  | its bridge |
-| `hue-room`, `hue-zone` | A room or zone                                  | `hue-room-<id>`, …    | its lights |
+```yaml
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
+metadata:
+  name: hue-light-1a2b3c4d5e6f # from the Hue ID
+  title: Desk lamp # from the Hue app
+  description: Hue color lamp (LCA001)
+spec:
+  type: light
+  owner: group:default/home
+  provider: hue
+  deviceId: home/00000000-0000-4000-8000-1a2b3c4d5e6f # the bridge, and the Hue ID
+  vendor: Philips Hue
+  model: LCA001
+  capabilities: [light]
+  dependsOn: [device:default/hue-bridge-home]
+```
+
+| `spec.type`   | What it is                                             | Name                             | Capabilities | Depends on |
+| ------------- | ------------------------------------------------------ | -------------------------------- | ------------ | ---------- |
+| `bridge`      | The bridge                                             | `hue-bridge-<bridge>`            |              |            |
+| `light`       | A light                                                | `hue-light-<id>`                 | `light`      | its bridge |
+| `plug`        | A smart plug that can't be dimmed                      | `hue-light-<id>`                 | `switch`     | its bridge |
+| `accessory`   | Any other device, such as a wall switch                | `hue-accessory-<id>`             |              | its bridge |
+| `light-group` | A room or zone. Without lights, it can't be controlled | `hue-room-<id>`, `hue-zone-<id>` | `light`      | its lights |
 
 `<bridge>` is its name in `hue.bridges`, and `<id>` the last part of the Hue ID.
-The title is the name in the Hue app. Renaming something there changes the
-title, and never the entity ref.
+Renaming something in the Hue app changes the title, and never the entity ref.
+Entities don't say whether a light is on, so using lights does not change them.
 
-Entities don't say whether a light is on. That is live, from the
-[hue-backend](../hue-backend/README.md) API.
+To put devices in rooms of the [places](../places/README.md) plugin, use
+[the page of the smart home plugin](../smart-home/README.md#putting-devices-in-rooms). It suggests the one
+with the name of the room in the Hue app. You can also list them in the `contents` of the room, as
+`device:hue-light-1a2b3c4d5e6f`. The annotation for that can't be used, as the entities are generated.
 
 ## When entities change
 

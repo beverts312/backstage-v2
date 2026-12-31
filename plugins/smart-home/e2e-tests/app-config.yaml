@@ -14,6 +14,14 @@ backend:
 govee:
   apiUrl: http://localhost:7024/fixtures/govee
 
+# The fake Hue bridge, likewise.
+hue:
+  bridges:
+    - name: home
+      host: http://localhost:7024/fixtures/hue
+      bridgeId: ecb5fafffe000001
+      applicationKey: fake-application-key
+
 # The fake GitHub, which has the example cabin.
 integrations:
   github:

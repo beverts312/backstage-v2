@@ -5,7 +5,7 @@ import { LazyPlan3D } from '../src/components/Plan3D/LazyPlan3D';
 import { Model3D } from '../src/components/Plan3D/model';
 
 const highlighted: string[] = [];
-const TYPES = ['hue-light', 'sensor', 'printer', 'server', 'furniture'];
+const TYPES = ['light', 'sensor', 'printer', 'server', 'furniture'];
 
 const rooms = Array.from({ length: 50 }, (_, i): FloorPlanRoom => {
   const [x, y] = [(i % 5) * 5, Math.floor((i % 25) / 5) * 6];

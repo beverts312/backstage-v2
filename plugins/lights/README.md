@@ -4,7 +4,7 @@ One page with the smart home devices of all plugins in Backstage. Built on the
 new frontend system.
 
 The page is at `/devices`. It has the devices of each plugin that adds them, with their
-controls. The [hue](../hue/README.md),
+controls. The
 [kasa](../kasa/README.md) and [nest](../nest/README.md) plugins add theirs when they
 are installed. There is no backend: each plugin keeps its own, with its own permissions.
 
@@ -17,9 +17,9 @@ match. The choices are in the URL, so a view can be bookmarked, such as
 
 - **Room** is the room or outdoor place that the entity of the device is in, with the
   [places](../places/README.md) plugin. If the catalog doesn't say, it is the room in the
-  Hue or Google Home app. Rooms of the same name are one room. If two buildings each have
+  Google Home app. Rooms of the same name are one room. If two buildings each have
   a "Hall", their names have the building too.
-- **Type** is, for example, light, light group (a Hue room or zone), plug, power strip,
+- **Type** is, for example, light, light group, plug, power strip,
   switch, dimmer or thermostat. It is unknown for a Kasa device that hasn't answered yet.
 - **State** is on, off or offline. A thermostat is on in any mode but off, and a power
   strip if any of its outlets is.
@@ -40,7 +40,6 @@ These plugins also have pages of their own. To have only this one:
 ```yaml
 app:
   extensions:
-    - page:hue: false
     - page:kasa: false
     - page:nest: false
 ```
@@ -93,5 +92,5 @@ In apps without the lights plugin, the devices are not used.
 ## Development
 
 Run `yarn start` in [`packages/dev-backend`](../../packages/dev-backend/README.md),
-which has a fake Hue bridge, a Nest account and Kasa devices, and
+which has a fake Nest account and Kasa devices, and
 `yarn start` here. Sign in as Ada to control devices, and open `/devices`.

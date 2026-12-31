@@ -1,5 +1,5 @@
-import { HueStateChange } from '@beverts312/backstage-plugin-hue-common';
 import { CommandQueue, TooManyRequestsError } from './CommandQueue';
+import { HueStateChange } from './types';
 
 const LIMITS = {
   commandIntervalMs: 100,

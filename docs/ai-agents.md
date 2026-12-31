@@ -53,8 +53,7 @@ A tool has the name of its action, with a dot instead of the colon.
 | `scaffolder.execute-template` ⚠️                                                                       | Runs a software template                                       | Everyone                                                                       |
 | `scaffolder.dry-run-template`                                                                          | Tries a template                                               | Those with access to contacts who are also in `media.admins`                   |
 | `scaffolder.list-scaffolder-actions`, `-tasks`, `get-scaffolder-task-logs`                             | Shows what templates can do, and what they did                 | Everyone                                                                       |
-| `hue.get-state`, and the same of `kasa`, `nest`                                                        | Reads the state of up to 50 devices                            | Everyone                                                                       |
-| `hue.set-state`                                                                                        | Changes up to 50 lights                                        | `hue.admins`                                                                   |
+| `kasa.get-state`, `nest.get-state`                                                                     | Reads the state of up to 50 devices                            | Everyone                                                                       |
 | `kasa.set-state` ⚠️, `nest.set-state` ⚠️                                                               | Changes up to 50 plugs and switches, or thermostats            | `kasa.admins`, `nest.admins`                                                   |
 | `smart-home.get-state`                                                                                 | Reads the state of up to 50 devices of any vendor              | Everyone. What sensors and cameras do is left out for those who may not see it |
 | `smart-home.set-state` ⚠️                                                                              | Changes up to 50 lights, switches or thermostats of any vendor | `smartHome.admins`, and the `controllers` in `smartHome.access`                |
@@ -65,9 +64,8 @@ A tool has the name of its action, with a dot instead of the colon.
 
 - **⚠️ is marked as destructive**, so that clients ask first. Whether they do is up to them.
 - The [permission policy](../plugins/permission-backend-module-app-policy/README.md) decides who may do
-  what. Lists such as `hue.admins` are in the config.
+  what. Lists such as `kasa.admins` are in the config.
 - The backends have the inputs and limits:
-  [hue](../plugins/hue-backend/README.md#templates-and-ai-agents),
   [kasa](../plugins/kasa-backend/README.md#templates-and-ai-agents),
   [nest](../plugins/nest-backend/README.md#templates-and-ai-agents),
   [smart-home](../plugins/smart-home-backend/README.md#templates-and-ai-agents),
@@ -89,7 +87,7 @@ backend:
   actions:
     filter:
       exclude:
-        - id: 'hue:set-state'
+        - id: 'smart-home:set-state'
         - id: 'scaffolder:*'
 ```
 
@@ -97,7 +95,7 @@ Apply it with `./deploy/deploy-local.sh --recreate`. The action is then neither 
 also not by calling the plugin directly. Three things to know:
 
 - **Software templates lose it too**, as they use the same actions.
-- **The API that is behind an action stays.** Without `hue:set-state`, someone who may control lights
+- **The API that is behind an action stays.** Without `smart-home:set-state`, someone who may control lights
   still can in the UI, and so can a client that calls that API with their token. To
   prevent that, take the permission away from the user.
 - `mcpActions.servers` is no off switch, as the server at `/v1` still offers everything.
@@ -112,7 +110,7 @@ code of the installed versions and the log of the first agent on production.
 | Which tool was used, and when? | Yes: `tool-execution` of `mcp-actions`, once when it starts and once when it `succeeded` or `failed`                                                              |
 | For which user?                | Yes: `actor.actorId` in that event                                                                                                                                |
 | By which client?               | Only what it says itself, in `actor.userAgent`, such as `claude-code/2.1.358 (cli)`. The token doesn't say who it is for                                          |
-| What did it change?            | In the event of the plugin: `state-change` of Hue, Kasa, Nest and the smart home plugin has the user, the device and the change                                   |
+| What did it change?            | In the event of the plugin: `state-change` of Kasa, Nest and the smart home plugin has the user, the device and the change                                        |
 | Was it denied?                 | Yes: both events are `failed`, with the error                                                                                                                     |
 | What did it read?              | Only the tool, not what it asked for or got. Inputs and results of Temporal runs are an exception: `workflow-payload-read` of `temporal` has the user and the run |
 | Which clients were approved?   | Not in the log, but in the table `oauth_authorization_sessions` of the auth plugin                                                                                |

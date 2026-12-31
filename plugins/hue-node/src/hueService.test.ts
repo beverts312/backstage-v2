@@ -3,15 +3,11 @@ import {
   mockServices,
   ServiceFactoryTester,
 } from '@backstage/backend-test-utils';
-import {
-  HueEvent,
-  HueTargetRef,
-} from '@beverts312/backstage-plugin-hue-common';
 import { createHueService } from './createHueService';
 import { hueServiceRef } from './serviceRef';
 import { FAKE_HUE, FakeHueBridge, RunningFakeHueBridge } from './testUtils';
 import { issueCertificate } from './__testUtils__/certificates';
-import { HueService } from './types';
+import { HueEvent, HueService, HueTargetRef } from './types';
 
 const target = (resourceId: string): HueTargetRef => ({
   bridge: 'home',
@@ -111,7 +107,7 @@ describe('HueService', () => {
       [FAKE_HUE.bridge, 'bridge', 'Hue Bridge'],
       [FAKE_HUE.colorLight, 'light', 'Desk lamp'],
       [FAKE_HUE.whiteLight, 'light', 'Ceiling light'],
-      [FAKE_HUE.plug, 'light', 'Coffee machine'],
+      [FAKE_HUE.plug, 'plug', 'Coffee machine'],
       [FAKE_HUE.unreachableLight, 'light', 'Garage light'],
       [FAKE_HUE.dimmerSwitch, 'accessory', 'Office switch'],
       [FAKE_HUE.room, 'room', 'Office'],
@@ -128,6 +124,8 @@ describe('HueService', () => {
       color: false,
     });
     expect(find(FAKE_HUE.dimmerSwitch).capabilities).toBeUndefined();
+    expect(find(FAKE_HUE.dimmerSwitch).room).toBe('Office');
+    expect(find(FAKE_HUE.plug)).not.toHaveProperty('room');
     expect(find(FAKE_HUE.room)).toMatchObject({
       lights: [FAKE_HUE.colorLight, FAKE_HUE.whiteLight],
       capabilities: { brightness: true, color: true, temperature },
@@ -310,6 +308,15 @@ describe('HueService', () => {
     fake.setReachable(FAKE_HUE.whiteLight, false);
     await eventually(async () =>
       expect((await hue.getState(WHITE)).reachable).toBe(false),
+    );
+    await expect(hue.isReachable(WHITE)).resolves.toBe(false);
+    // Another light in it still is.
+    await expect(hue.isReachable(ROOM)).resolves.toBe(true);
+    await expect(hue.isReachable(target(FAKE_HUE.dimmerSwitch))).resolves.toBe(
+      true,
+    );
+    await expect(hue.isReachable(target('nope'))).rejects.toThrow(
+      /nothing with the ID 'nope'/,
     );
 
     fake.removeDevice(FAKE_HUE.colorLight);

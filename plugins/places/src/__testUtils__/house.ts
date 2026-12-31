@@ -23,7 +23,7 @@ export const resource = (name: string, title?: string): Entity => ({
   apiVersion: 'backstage.io/v1alpha1',
   kind: 'Resource',
   metadata: { name, title },
-  spec: { type: 'hue-light', owner: 'home' },
+  spec: { type: 'kasa-light', owner: 'home' },
 });
 
 /** Adds relations between places and what is in them, as the backend does. */

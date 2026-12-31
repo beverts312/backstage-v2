@@ -63,27 +63,6 @@ const PAGES_PROJECT = '@beverts312/backstage-plugin-pages';
 const PAGES_E2E_CONFIG = '../../plugins/pages/e2e-tests/app-config.yaml';
 const PAGES_APP_URL = 'http://localhost:3005';
 
-/** The hue plugin's, likewise, with its own dev backend and fake bridge. */
-const HUE_PROJECT = '@beverts312/backstage-plugin-hue';
-const HUE_E2E_CONFIG = '../../plugins/hue/e2e-tests/app-config.yaml';
-const HUE_APP_URL = 'http://localhost:3006';
-
-/** Needs no credentials or other servers, so CI starts it too. */
-const HUE_SERVERS = [
-  {
-    command: `yarn workspace dev-backend start --config ${HUE_E2E_CONFIG}`,
-    port: 7013,
-    reuseExistingServer: true,
-    timeout: 120_000,
-  },
-  {
-    command: `yarn workspace ${HUE_PROJECT} start --config e2e-tests/app-config.yaml`,
-    url: HUE_APP_URL,
-    reuseExistingServer: true,
-    timeout: 120_000,
-  },
-];
-
 /** The places plugin's, likewise, with its own dev backend. */
 const PLACES_PROJECT = '@beverts312/backstage-plugin-places';
 const PLACES_E2E_CONFIG = '../../plugins/places/e2e-tests/app-config.yaml';
@@ -302,7 +281,7 @@ const TEMPORAL_SERVERS = [
 ];
 
 /**
- * `E2E_ONLY=cloud-resources`, `hue`, `kasa`, `media`, `nest`, `places`, `ring`, `security`,
+ * `E2E_ONLY=cloud-resources`, `kasa`, `media`, `nest`, `places`, `ring`, `security`,
  * `sensors`, `smart-home`, `temporal` or `ubiquiti` starts only what that plugin's tests need, e.g. in CI. Run them
  * with `--project` and the plugin's package name.
  */
@@ -310,8 +289,6 @@ function webServers<T>(all: T[]) {
   switch (process.env.E2E_ONLY) {
     case 'cloud-resources':
       return CLOUD_RESOURCES_SERVERS;
-    case 'hue':
-      return HUE_SERVERS;
     case 'kasa':
       return KASA_SERVERS;
     case 'media':
@@ -345,7 +322,6 @@ const DEV_APP_URLS: Record<string, string> = {
   [CLOUD_RESOURCES_PROJECT]:
     process.env.PLAYWRIGHT_CLOUD_RESOURCES_URL ?? CLOUD_RESOURCES_APP_URL,
   [PAGES_PROJECT]: process.env.PLAYWRIGHT_PAGES_URL ?? PAGES_APP_URL,
-  [HUE_PROJECT]: process.env.PLAYWRIGHT_HUE_URL ?? HUE_APP_URL,
   [KASA_PROJECT]: process.env.PLAYWRIGHT_KASA_URL ?? KASA_APP_URL,
   [MEDIA_PROJECT]: process.env.PLAYWRIGHT_MEDIA_URL ?? MEDIA_APP_URL,
   [NEST_PROJECT]: process.env.PLAYWRIGHT_NEST_URL ?? NEST_APP_URL,
@@ -432,7 +408,6 @@ export default defineConfig({
       timeout: 120_000,
     },
     ...CLOUD_RESOURCES_SERVERS,
-    ...HUE_SERVERS,
     ...KASA_SERVERS,
     ...MEDIA_SERVERS,
     ...NEST_SERVERS,

@@ -75,10 +75,8 @@
     ],
     [
       "@beverts312/backstage-plugin-catalog-backend-module-hue",
-      "@beverts312/backstage-plugin-hue",
-      "@beverts312/backstage-plugin-hue-backend",
-      "@beverts312/backstage-plugin-hue-common",
-      "@beverts312/backstage-plugin-hue-node"
+      "@beverts312/backstage-plugin-hue-node",
+      "@beverts312/backstage-plugin-smart-home-backend-module-hue"
     ],
     [
       "@beverts312/backstage-plugin-catalog-backend-module-govee",

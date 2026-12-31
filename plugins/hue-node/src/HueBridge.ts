@@ -6,22 +6,21 @@ import {
   NotFoundError,
   ServiceUnavailableError,
 } from '@backstage/errors';
+import { normalizeLightStateChange } from '@beverts312/backstage-plugin-smart-home-common';
+import { BridgeStore, Controls } from './BridgeStore';
+import { ClipEvent, ClipLight, ClipLightUpdate } from './clip';
+import { ClipClient } from './ClipClient';
+import { hexToXy, kelvinToMirek } from './color';
+import { CommandQueue, TooManyRequestsError } from './CommandQueue';
+import { HueBridgeConfig } from './config';
+import { HueCommandError } from './errors';
 import {
-  hexToXy,
+  HueBridgeStatus,
   HueEvent,
   HueResource,
   HueState,
   HueStateChange,
-  kelvinToMirek,
-  normalizeHueStateChange,
-} from '@beverts312/backstage-plugin-hue-common';
-import { BridgeStore, Controls } from './BridgeStore';
-import { ClipEvent, ClipLight, ClipLightUpdate } from './clip';
-import { ClipClient } from './ClipClient';
-import { CommandQueue, TooManyRequestsError } from './CommandQueue';
-import { HueBridgeConfig } from './config';
-import { HueCommandError } from './errors';
-import { HueBridgeStatus } from './types';
+} from './types';
 
 const CONNECT_WAIT_MS = 5_000;
 const MIN_RETRY_MS = 1_000;
@@ -122,8 +121,18 @@ export class HueBridge {
     return this.store.getState(id)!;
   }
 
+  async isReachable(id: string): Promise<boolean> {
+    await this.ready();
+    if (!this.store.getResource(id)) {
+      throw new NotFoundError(
+        `Hue bridge '${this.config.name}' has nothing with the ID '${id}'`,
+      );
+    }
+    return this.store.isReachable(id);
+  }
+
   async setState(id: string, input: HueStateChange): Promise<HueState> {
-    const change = normalizeHueStateChange(input);
+    const change = normalizeLightStateChange(input);
     await this.ready();
     const { services, group, capabilities } = this.controls(id);
     const { name } = this.store.getResource(id)!;

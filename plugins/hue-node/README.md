@@ -2,7 +2,9 @@
 
 A node library for backend plugins that use Philips Hue lights. It gives a
 plugin a service, `hueServiceRef`, for the bridges in the app config. All
-plugins share one connection to each bridge, over the local network.
+plugins share one connection to each bridge, over the local network. To see and control them in
+Backstage, install
+[smart-home-backend-module-hue](../smart-home-backend-module-hue/README.md), which uses this.
 
 ## Using it
 
@@ -26,6 +28,7 @@ env.registerInit({
 **The service does not check permissions.** A plugin that lets users change
 lights has to do that itself.
 
+- A smart plug has the type `plug`, unless it can be dimmed. Then it is a `light`.
 - Rooms and zones are changed with a single command. Their state has no color
   or temperature, as each light can have its own.
 - Temperatures and colors a light cannot show become the closest one it can.

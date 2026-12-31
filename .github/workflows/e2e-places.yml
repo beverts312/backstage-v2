@@ -18,7 +18,6 @@ on:
       - 'plugins/catalog-backend-module-nest/**'
       - 'packages/dev-backend/src/seed/nestFixtures.ts'
       # The tests open a lamp on the Hue bridge that is in the example house.
-      - 'plugins/hue-common/**'
       - 'plugins/hue-node/**'
       - 'plugins/catalog-backend-module-hue/**'
       - 'plugins/lights-common/**'

@@ -196,6 +196,30 @@ describe('smartHomePlugin', () => {
       );
     });
 
+    it('does not say that a device is gone while some cannot be reached', async () => {
+      const hue = createFakeProvider('hue', { lamp });
+      const [entity] = hue.entities;
+      const gone = {
+        ...entity,
+        metadata: { ...entity.metadata, name: 'gone' },
+        spec: { ...entity.spec, deviceId: 'gone' },
+      };
+      const getStatus = jest.fn(() => 'partial' as const);
+      const { getAll } = await startSmartHome({
+        entities: [entity, gone],
+        providers: [{ ...hue.provider, getStatus }],
+      });
+      expect((await getAll('guest', ['hue-lamp']))[0].state).toBeDefined();
+      expect(getStatus).not.toHaveBeenCalled();
+      const [found, missing] = await getAll('guest', ['hue-lamp', 'gone']);
+      expect(found.problem).toBeUndefined();
+      expect(missing.problem).toEqual({
+        reason: 'unavailable',
+        message:
+          "Some devices of Fake hue can't be reached, and 'device:default/gone' isn't among the others",
+      });
+    });
+
     it('leaves out what the caller may not see', async () => {
       const ring = createFakeProvider('ring', { doorbell });
       const { getAll } = await startSmartHome({

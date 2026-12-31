@@ -56,7 +56,7 @@ const devSignals = createFrontendModule({
 });
 
 // Run `yarn start` in packages/dev-backend alongside: it has fake devices of two made-up
-// vendors, a fake Govee account, and mock users. Open /smart-home, or one of them, such as
+// vendors, a fake Hue bridge and Govee account, and mock users. Open /smart-home, or one of them, such as
 // /catalog/default/device/example-doorbell. They are in the cabin at
 // /catalog/default/place/example-cabin/plan.
 createDevApp({
