@@ -148,7 +148,11 @@
       "@beverts312/backstage-plugin-sensors-common",
       "@beverts312/backstage-plugin-sensors-node"
     ],
-    ["@beverts312/backstage-plugin-smart-home-common"]
+    [
+      "@beverts312/backstage-plugin-catalog-backend-module-smart-home",
+      "@beverts312/backstage-plugin-smart-home-common",
+      "@beverts312/backstage-plugin-smart-home-node"
+    ]
   ],
   "linked": [],
   "updateInternalDependencies": "patch",

@@ -58,6 +58,11 @@ backend.add(
 );
 backend.add(import('@beverts312/backstage-plugin-places-backend'));
 
+// Adds smart home devices (the Device kind); see plugins/catalog-backend-module-smart-home
+backend.add(
+  import('@beverts312/backstage-plugin-catalog-backend-module-smart-home'),
+);
+
 // Checks contacts, and relates them to each other; see plugins/catalog-backend-module-contacts
 backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-contacts'),

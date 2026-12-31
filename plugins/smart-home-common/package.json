@@ -20,7 +20,8 @@
     "role": "common-library",
     "pluginId": "smart-home",
     "pluginPackages": [
-      "@beverts312/backstage-plugin-smart-home-common"
+      "@beverts312/backstage-plugin-smart-home-common",
+      "@beverts312/backstage-plugin-smart-home-node"
     ]
   },
   "sideEffects": false,

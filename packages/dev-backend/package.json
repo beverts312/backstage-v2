@@ -46,6 +46,7 @@
     "@beverts312/backstage-plugin-catalog-backend-module-nest": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-places": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-ring": "workspace:^",
+    "@beverts312/backstage-plugin-catalog-backend-module-smart-home": "workspace:^",
     "@beverts312/backstage-plugin-catalog-backend-module-ubiquiti": "workspace:^",
     "@beverts312/backstage-plugin-catalog-repo-node": "workspace:^",
     "@beverts312/backstage-plugin-cloud-resources-common": "workspace:^",

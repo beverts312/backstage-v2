@@ -55,6 +55,9 @@ backend.add(
 backend.add(import('@beverts312/backstage-plugin-places-backend'));
 backend.add(placesSeedModule);
 backend.add(
+  import('@beverts312/backstage-plugin-catalog-backend-module-smart-home'),
+);
+backend.add(
   import('@beverts312/backstage-plugin-catalog-backend-module-contacts'),
 );
 backend.add(import('@beverts312/backstage-plugin-contacts-backend'));
