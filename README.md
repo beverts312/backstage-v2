@@ -138,6 +138,23 @@ Temporal in Backstage.
 [terraform](terraform/README.md) manages cloud resources from their entity YAML in
 the catalog. So far it covers Cloud Storage buckets.
 
+## Software templates
+
+The templates under Create are in two places, and both are in `catalog.locations` in
+`app-config.yaml`:
+
+- [`templates/`](templates) in this repo, for those that belong with code here. So far that is
+  [`new-bucket`](templates/new-bucket/template.yaml), whose rules are those of
+  [the Terraform module](terraform/modules/gcs-bucket/README.md).
+- `templates/` in the [catalog repo](https://github.com/beverts312/catalog), for the others.
+
+Each has a folder with a `template.yaml`. This repo is public, so keep the names of projects, buckets
+and people out of the ones here.
+
+Backstage reads them from `main`, about every 3 hours. Two templates can't have the same name: it keeps
+the one that it knew first. `packages/backend/src/newBucketTemplate.test.ts` does a dry run of
+`new-bucket`, which writes the files but opens no pull request.
+
 ## Documentation
 
 [docs](docs/index.md) has guides to this repo. With the READMEs, they are published

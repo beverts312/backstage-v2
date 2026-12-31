@@ -1,0 +1,74 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: ${{ values.entityName | dump }}
+{% if values.description %}
+  description: ${{ values.description | dump }}
+{% endif %}
+  annotations:
+    cloud-resources.beverts312.io/terraform: managed
+spec:
+  type: bucket
+  owner: ${{ values.owner | dump }}
+{% if values.system %}
+  system: ${{ values.system | dump }}
+{% endif %}
+  vendor: google
+  externalId: ${{ values.name | dump }}
+  account: ${{ values.account | dump }}
+  region: ${{ values.region }}
+  versioning: ${{ 'true' if values.versioning else 'false' }}
+  publicAccess: ${{ 'true' if values.publicAccess else 'false' }}
+  storageClass: ${{ values.storageClass }}
+{% if values.labels and values.labels.length %}
+  labels:
+{% for label in values.labels %}
+    ${{ label.key | dump }}: ${{ label.value | dump }}
+{% endfor %}
+{% endif %}
+{% if values.lifecycleRules and values.lifecycleRules.length %}
+  lifecycleRules:
+{% for rule in values.lifecycleRules %}
+    - action: ${{ rule.action }}
+{% if rule.storageClass and rule.action == 'set-storage-class' %}
+      storageClass: ${{ rule.storageClass }}
+{% endif %}
+{% if rule.ageDays %}
+      ageDays: ${{ rule.ageDays }}
+{% endif %}
+{% if rule.noncurrentDays and rule.action != 'abort-multipart-upload' %}
+      noncurrentDays: ${{ rule.noncurrentDays }}
+{% endif %}
+{% if rule.newerVersions and rule.action != 'abort-multipart-upload' %}
+      newerVersions: ${{ rule.newerVersions }}
+{% endif %}
+{% if rule.prefixes and rule.prefixes.length %}
+      prefixes:
+{% for prefix in rule.prefixes %}
+        - ${{ prefix | dump }}
+{% endfor %}
+{% endif %}
+{% endfor %}
+{% endif %}
+{% if values.cors and values.cors.length %}
+  cors:
+{% for rule in values.cors %}
+    - origins:
+{% for origin in rule.origins %}
+        - ${{ origin | dump }}
+{% endfor %}
+      methods:
+{% for method in rule.methods %}
+        - ${{ method }}
+{% endfor %}
+{% if rule.responseHeaders and rule.responseHeaders.length %}
+      responseHeaders:
+{% for header in rule.responseHeaders %}
+        - ${{ header | dump }}
+{% endfor %}
+{% endif %}
+{% if rule.maxAgeSeconds or rule.maxAgeSeconds == 0 %}
+      maxAgeSeconds: ${{ rule.maxAgeSeconds }}
+{% endif %}
+{% endfor %}
+{% endif %}
