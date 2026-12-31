@@ -152,7 +152,10 @@ Each has a folder with a `template.yaml`. This repo is public, so keep the names
 and people out of the ones here.
 
 Backstage reads them from `main`, about every 3 hours. Two templates can't have the same name: it keeps
-the one that it knew first. `packages/backend/src/newBucketTemplate.test.ts` does a dry run of
+the one that it knew first. When that one is removed, the other only appears once its file changes. So to
+move a template, wait until the old one is gone from Backstage before you add the new one.
+
+`packages/backend/src/newBucketTemplate.test.ts` does a dry run of
 `new-bucket`, which writes the files but opens no pull request.
 
 ## Documentation
