@@ -137,7 +137,18 @@ cors:
 ```
 
 The importers don't set these fields, and keep what you write in them.
-[`terraform/`](../../../terraform/README.md) can apply them to Cloud Storage.
+[`terraform/`](../../../terraform/README.md) can apply them to Cloud Storage and S3.
+
+S3 can't do all of this. Terraform rejects these for a bucket with vendor `aws`, but the
+catalog takes them:
+
+- `storageClass` on the bucket, as S3 has no default class. Use a `set-storage-class` rule.
+- `ageDays` in the same rule as `noncurrentDays` or `newerVersions`, and `newerVersions`
+  without `noncurrentDays`.
+- `*` in `responseHeaders`. On S3, these are also the headers that a page may send.
+
+With versioning on, `delete` with `ageDays` only adds a delete marker on S3. The
+[module's README](../../../terraform/modules/s3-bucket/README.md#lifecycle-rules) has the details.
 
 A `dns-record` holds every value a name has for one record type, so a domain's
 `MX` records are one resource. `values[]` is what the record says, and

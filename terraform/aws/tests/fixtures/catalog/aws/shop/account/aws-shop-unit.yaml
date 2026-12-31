@@ -1,0 +1,10 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: aws-shop-unit
+spec:
+  type: account
+  owner: group:default/platform
+  vendor: aws
+  externalId: ou-abcd-11112222
+  accountId: ou-abcd-11112222

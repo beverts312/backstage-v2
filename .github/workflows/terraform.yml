@@ -1,0 +1,55 @@
+name: Terraform
+
+# Checks the modules without credentials. Nothing is planned or applied here: the
+# catalog repo does that, with these modules pinned to a commit.
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/terraform.yml
+      - terraform/**
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/terraform.yml
+      - terraform/**
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test ${{ matrix.root }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        root: [terraform, terraform/aws]
+    defaults:
+      run:
+        working-directory: ${{ matrix.root }}
+    env:
+      TF_IN_AUTOMATION: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.15.6
+
+      - name: Check the format
+        run: terraform fmt -check -diff -recursive
+
+      - name: Initialize
+        run: terraform init -input=false -backend=false -lockfile=readonly
+
+      - name: Validate
+        run: terraform validate
+
+      - name: Test
+        run: terraform test
