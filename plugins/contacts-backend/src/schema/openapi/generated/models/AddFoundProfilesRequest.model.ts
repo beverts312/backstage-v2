@@ -9,7 +9,7 @@
  */
 export interface AddFoundProfilesRequest {
   /**
-   * The `url` of results of this search.
+   * The `url` of results of this search. That is at most 5 usernames on each of the 41 sites.
    */
   urls: Array<string>;
 }

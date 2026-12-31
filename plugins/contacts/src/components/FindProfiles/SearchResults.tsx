@@ -49,7 +49,13 @@ export function SearchResults(props: {
   );
   const withStatus = (status: ProfileSearchResult['status']) =>
     results.filter(result => result.status === status);
-  const found = withStatus('found');
+  const found = withStatus('found').map(result => ({
+    ...result,
+    url: result.url ?? '',
+    isSaved: links.some(link => isSameProfile(link.url, result.url ?? '')),
+  }));
+  const unsaved = found.filter(({ isSaved }) => !isSaved).map(({ url }) => url);
+  const isAll = unsaved.every(url => chosen.includes(url));
   return (
     <Flex direction="column" gap="4">
       {found.length === 0 ? (
@@ -62,6 +68,16 @@ export function SearchResults(props: {
           description="A match only means that the username is taken there. Open each one, and check that it is the right person."
         />
       )}
+      {onChoose && unsaved.length > 1 && (
+        <Checkbox
+          isSelected={isAll}
+          isIndeterminate={!isAll && chosen.length > 0}
+          isDisabled={props.isDisabled}
+          onChange={() => onChoose(isAll ? [] : unsaved)}
+        >
+          Select all ({unsaved.length})
+        </Checkbox>
+      )}
       {found.length > 0 && (
         <ul
           aria-label="Found profiles"
@@ -73,8 +89,7 @@ export function SearchResults(props: {
             padding: 0,
           }}
         >
-          {found.map(({ site, username, url = '' }) => {
-            const isSaved = links.some(link => isSameProfile(link.url, url));
+          {found.map(({ site, username, url, isSaved }) => {
             return (
               <li key={url}>
                 <Flex align="start" gap="2">

@@ -606,7 +606,7 @@ export const spec = {
           },
           profiles: {
             type: 'array',
-            maxItems: 100,
+            maxItems: 500,
             description: 'The links with `type: social`.',
             items: {
               $ref: '#/components/schemas/ContactProfile',
@@ -803,8 +803,9 @@ export const spec = {
           urls: {
             type: 'array',
             minItems: 1,
-            maxItems: 100,
-            description: 'The `url` of results of this search.',
+            maxItems: 205,
+            description:
+              'The `url` of results of this search. That is at most 5 usernames on each of the 41 sites.',
             items: {
               type: 'string',
               maxLength: 2000,

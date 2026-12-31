@@ -70,12 +70,13 @@ can add contacts, as this repo's app does, wrap its item in `RequirePermission`.
 
 Those with the permission `contacts.profiles.search` have a **Find profiles** button on
 the details card of each contact. It suggests usernames: the known ones, the start of
-the email address, and those in the social profiles that are there. The search looks for
+the email address, those in the social profiles that are there, and guesses from the
+name such as `jane.example` and `jexample`. The search looks for
 the chosen ones on about 40 sites, and goes on if the page is closed or loaded again.
 
 **A match only means that the username is taken there, by anyone.** So nothing is ticked
-in advance, and nothing is saved until someone ticks a profile and adds it, which also
-needs `contacts.contact.write`. It is then a link of the contact, and its username is one
+in advance, and nothing is saved until someone ticks profiles, one by one or all at once, and adds them, which also
+needs `contacts.contact.write`. Each is then a link of the contact, and its username is one
 of the known ones. Sites that couldn't be checked are apart from those without a match.
 
 It needs Temporal and a worker, as

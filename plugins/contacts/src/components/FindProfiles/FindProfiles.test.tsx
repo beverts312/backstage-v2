@@ -139,6 +139,9 @@ describe('FindProfiles', () => {
     const known = await screen.findByRole('checkbox', { name: username });
     expect(known).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'jane.e' })).not.toBeChecked();
+    expect(
+      screen.getByRole('checkbox', { name: 'jane.example' }),
+    ).not.toBeChecked();
 
     await userEvent.click(known);
     await click('Search');
@@ -207,6 +210,34 @@ describe('FindProfiles', () => {
       GITLAB,
     ]);
     await waitFor(() => expect(refresh).toHaveBeenCalled(), { timeout: 4000 });
+  }, 30000);
+
+  it('ticks everything that is not saved at once', async () => {
+    const other = 'https://vimeo.com/janeexample';
+    contactsApi.getLatestProfileSearch.mockResolvedValue({
+      ...DONE,
+      results: [
+        ...DONE.results.slice(0, 3),
+        { username, site: 'Vimeo', status: 'found', url: other },
+      ],
+    });
+    contactsApi.addFoundProfiles.mockResolvedValue({});
+    await open();
+    const all = await screen.findByRole('checkbox', { name: 'Select all (2)' });
+    const gitlab = screen.getByRole('checkbox', { name: /^GitLab/ });
+    expect(all).not.toBeChecked();
+    await userEvent.click(all);
+    expect(gitlab).toBeChecked();
+    await userEvent.click(all);
+    expect(gitlab).not.toBeChecked();
+    await userEvent.click(gitlab);
+    expect(all).toBePartiallyChecked();
+    await userEvent.click(all);
+    await click('Add selected');
+    expect(contactsApi.addFoundProfiles).toHaveBeenCalledWith('jane', '1', [
+      GITLAB,
+      other,
+    ]);
   }, 30000);
 
   it('only shows results to those who may not change contacts', async () => {

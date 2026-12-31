@@ -26,7 +26,9 @@ export function UsernamesForm(props: {
   entity: Entity;
   onSubmit: (usernames: string[]) => void;
 }) {
-  const [{ known, others }] = useState(() => suggestUsernames(props.entity));
+  const [{ known, others, guesses }] = useState(() =>
+    suggestUsernames(props.entity),
+  );
   const [chosen, setChosen] = useState(known.slice(0, MAX_SEARCH_USERNAMES));
   const [typed, setTyped] = useState('');
   const [isChecked, setIsChecked] = useState(false);
@@ -40,7 +42,10 @@ export function UsernamesForm(props: {
     ]),
   ];
   const problem = problemOf(usernames);
-  const suggestions = [...known, ...others];
+  const suggestions = [
+    { title: 'Suggested', names: [...known, ...others] },
+    { title: 'Guesses from their name', names: guesses },
+  ].filter(({ names }) => names.length > 0);
   return (
     <form
       id={props.id}
@@ -57,14 +62,16 @@ export function UsernamesForm(props: {
           Looks for these usernames on social sites. The sites see the
           usernames, but not whom they are for.
         </Text>
-        {suggestions.length > 0 && (
+        {suggestions.map(({ title, names }) => (
           <Flex
+            key={title}
             direction="column"
             gap="2"
             role="group"
-            aria-label="Suggested usernames"
+            aria-label={title}
           >
-            {suggestions.map(name => (
+            <Text weight="bold">{title}</Text>
+            {names.map(name => (
               <Checkbox
                 key={name}
                 isSelected={chosen.includes(name)}
@@ -80,7 +87,7 @@ export function UsernamesForm(props: {
               </Checkbox>
             ))}
           </Flex>
-        )}
+        ))}
         <TextField
           label={suggestions.length > 0 ? 'Other usernames' : 'Usernames'}
           description="With commas between them"

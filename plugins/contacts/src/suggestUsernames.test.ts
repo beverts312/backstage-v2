@@ -1,6 +1,11 @@
 import { suggestUsernames } from './suggestUsernames';
 
-const suggest = (email?: string, usernames?: string[], urls: string[] = []) =>
+const suggest = (
+  email?: string,
+  usernames?: string[],
+  urls: string[] = [],
+  displayName?: string,
+) =>
   suggestUsernames({
     apiVersion: 'backstage.io/v1alpha1',
     kind: 'User',
@@ -12,7 +17,11 @@ const suggest = (email?: string, usernames?: string[], urls: string[] = []) =>
         { url: 'https://example.com/blog' },
       ],
     },
-    spec: { profile: { email }, memberOf: [], details: { usernames } },
+    spec: {
+      profile: { email, displayName },
+      memberOf: [],
+      details: { usernames },
+    },
   });
 
 describe('suggestUsernames', () => {
@@ -32,6 +41,7 @@ describe('suggestUsernames', () => {
     ).toEqual({
       known: ['janeexample'],
       others: ['jane.example', 'jane_x', 'janewrites', 'janesky', 'janeblog'],
+      guesses: [],
     });
   });
 
@@ -43,6 +53,40 @@ describe('suggestUsernames', () => {
         'https://example.com/a%20b',
         'https://example.com/%E0%A4%A',
       ]),
-    ).toEqual({ known: [], others: [] });
+    ).toEqual({ known: [], others: [], guesses: [] });
+  });
+
+  it.each([
+    [
+      'Jane Example',
+      [
+        ...['jane.example', 'j.example', 'janeexample', 'jexample'],
+        ...['jane_example', 'janee'],
+      ],
+    ],
+    [
+      "Zoë Mary O'Brien-Smith",
+      [
+        ...['zoe.obriensmith', 'z.obriensmith', 'zoeobriensmith'],
+        ...['zobriensmith', 'zoe_obriensmith', 'zoeo'],
+      ],
+    ],
+    ['Cher', ['cher']],
+    ['', []],
+  ])('guesses from the name %s', (displayName, guesses) => {
+    expect(suggest(undefined, undefined, [], displayName).guesses).toEqual(
+      guesses,
+    );
+  });
+
+  it('has no guess that is suggested already', () => {
+    const { known, others, guesses } = suggest(
+      'jane.example@example.com',
+      ['JaneExample'],
+      [],
+      'Jane Example',
+    );
+    expect([known, others]).toEqual([['JaneExample'], ['jane.example']]);
+    expect(guesses).toEqual(['j.example', 'jexample', 'jane_example', 'janee']);
   });
 });
