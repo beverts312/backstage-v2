@@ -67,6 +67,7 @@ function toInfo(path: string, stats: BigIntStats): FolderFile {
   return {
     path,
     size: Number(stats.size),
+    // temporal/media-worker makes the same, to tell whether it has the same file.
     etag: `${stats.mtimeNs.toString(16)}-${stats.size.toString(16)}`,
     updated: new Date(Number(stats.mtimeMs)),
   };

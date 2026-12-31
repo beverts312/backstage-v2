@@ -120,7 +120,8 @@ services:
 
   # Makes proxies and thumbnails of media assets, and reads their metadata. Only with
   # COMPOSE_PROFILES=media; see "Media worker" in README.md. It opens files from
-  # anywhere, so its only credential is for the assets that it is working on.
+  # anywhere, so its only credential is for the assets that it is working on. With
+  # MEDIA_FOLDER, it can also read everything in that folder, but not change it.
   media-worker:
     profiles: [media]
     build:
@@ -144,6 +145,9 @@ services:
       MEDIA_MAX_OUTPUT_GB: ${MEDIA_MAX_OUTPUT_GB:-10}
     volumes:
       - media-work:/work
+      # At the same paths as in deploy/docker-compose.prod.yml, or they aren't used.
+      - ${MEDIA_FOLDER:-no-media}:/media:ro
+      - ${MEDIA_FOLDER_DOS:-no-media}:/media-dos:ro
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -178,4 +182,6 @@ services:
 
 volumes:
   media-work:
+  # Stays empty. It is for when there is no MEDIA_FOLDER or MEDIA_FOLDER_DOS.
+  no-media:
   postgres-data:

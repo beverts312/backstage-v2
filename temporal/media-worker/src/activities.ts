@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { mkdir, readdir, rm, stat, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -14,6 +14,7 @@ import { Context } from '@temporalio/activity';
 import { ApplicationFailure } from '@temporalio/common';
 import { BackstageRun } from './BackstageRun';
 import { MediaError, run, SAFE_INPUT, safeImageInput } from './ffmpeg';
+import { findLocal, readLocal } from './localFile';
 import { Extracted, fromExif, fromProbe } from './metadata';
 import { SourceServer } from './SourceServer';
 
@@ -24,7 +25,7 @@ export const HEARTBEAT_INTERVAL_MS = 5_000;
 const THUMBNAIL_SIZE = 640;
 const VIDEO_PROXY_SIZE = 1280;
 const IMAGE_PROXY_SIZE = 2048;
-/** Images are copied to the disk first. */
+/** Images are copied to the disk first, unless they are on this machine. */
 const MAX_IMAGE_BYTES = 1e9;
 
 export interface ActivityOptions {
@@ -109,6 +110,10 @@ interface Job {
   source: MediaFile;
   size: number;
   etag: string;
+  /** Where the source is on this machine, if it is. */
+  local?: string;
+  /** Reads all of the source, or a range of it, which includes both ends. */
+  read: (range?: { start: number; end: number }) => Promise<Readable>;
   signal: AbortSignal;
   /** Gives a path in the work folder. The file is deleted when the activity ends. */
   temp: (extension?: string) => string;
@@ -146,11 +151,23 @@ export function createActivities(options: ActivityOptions) {
       if (!size) {
         throw new MediaError('The file is empty');
       }
+      const source = info.files[index];
+      const local =
+        info.sourceFolder === undefined
+          ? undefined
+          : await findLocal(info.sourceFolder, source.path, etag);
+      context.log.info(
+        local ? 'Reading the file in place' : 'Reading the file from Backstage',
+      );
+      const read: Job['read'] = range =>
+        local
+          ? readLocal(local, etag, range)
+          : backstage.read(index, etag, range);
       const exec: Job['exec'] = (command, args) =>
         run(command, args, { signal, timeoutMs });
       await work({
-        ...{ backstage, info, index, size, etag, signal, exec },
-        source: info.files[index],
+        ...{ backstage, info, index, source, size, etag, local, read },
+        ...{ signal, exec },
         temp: (extension = '') => {
           const path = join(
             workDir,
@@ -160,9 +177,7 @@ export function createActivities(options: ActivityOptions) {
           return path;
         },
         streaming: async use => {
-          const server = await SourceServer.start(size, range =>
-            backstage.read(index, etag, range),
-          );
+          const server = await SourceServer.start(size, read);
           try {
             return await use([...SAFE_INPUT, '-i', server.url]);
           } catch (error) {
@@ -184,12 +199,18 @@ export function createActivities(options: ActivityOptions) {
     }
   }
 
-  async function download({ backstage, index, size, etag, temp }: Job) {
+  /** Gives a path without anything from the file's own name, for the programs. */
+  async function toDisk({ backstage, index, size, etag, local, temp }: Job) {
     if (size > MAX_IMAGE_BYTES) {
       throw new MediaError('The image is too big');
     }
     const path = temp();
-    await backstage.download(index, etag, path);
+    if (local) {
+      // Deleting this leaves the file itself.
+      await symlink(local, path);
+    } else {
+      await backstage.download(index, etag, path);
+    }
     return path;
   }
 
@@ -223,7 +244,7 @@ export function createActivities(options: ActivityOptions) {
 
   /** The arguments to read an image, and the filters to show it as it should be. */
   async function openImage(job: Job): Promise<[string[], string[]]> {
-    let path = await download(job);
+    let path = await toDisk(job);
     let { mimeType } = job.source;
     let turn: string[] = [];
     if (mimeType === 'image/heic' || mimeType === 'image/avif') {
@@ -355,8 +376,8 @@ export function createActivities(options: ActivityOptions) {
 
     async extractMetadata(input: MediaWorkflowInput): Promise<void> {
       await withSource(input, async job => {
-        const { backstage, etag, index, info, size, source } = job;
-        const copy = info.type === 'image' ? await download(job) : undefined;
+        const { backstage, info, size, source } = job;
+        const copy = info.type === 'image' ? await toDisk(job) : undefined;
         const found = copy
           ? fromExif(await readExif(job, copy))
           : await job.streaming(from => probe(job, from));
@@ -368,7 +389,8 @@ export function createActivities(options: ActivityOptions) {
         // Last, as it takes the longest, so a broken file fails before it.
         const sha256 = await hashOf(
           job,
-          copy ? createReadStream(copy) : await backstage.read(index, etag),
+          // A copy is all here already, and can't change.
+          copy && !job.local ? createReadStream(copy) : await job.read(),
         );
         const { file, metadata, ...rest } = found;
         const { store, path } = source;

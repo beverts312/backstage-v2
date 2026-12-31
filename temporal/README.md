@@ -157,6 +157,22 @@ through Backstage, and only those of an asset while a workflow is running for it
 
 `.env.example` has limits for its time, size, processors and memory.
 
+### Read files of a NAS in place
+
+If `deploy/.env` has `MEDIA_FOLDER` or `MEDIA_FOLDER_DOS`, set the same in `temporal/.env`, and run
+`docker compose up -d` here. The worker then reads those files itself, which is faster for big ones.
+Results still go through Backstage.
+
+- The log of the worker says `Reading the file in place`, or `Reading the file from Backstage`.
+- It only uses a file with the same path, size and time as in Backstage. Otherwise, and for buckets, it
+  reads through Backstage.
+- On another machine, mount the NAS there too. If its times differ, as they can between SMB and NFS, it
+  reads through Backstage.
+
+> **The worker can then read everything in those folders**, and not only the assets that it works on. It
+> opens files from anywhere with ffmpeg and exiftool, so a hole in one of them could expose the rest. It
+> can't change anything there.
+
 Update Backstage before the worker. An older Backstage refuses metadata that it doesn't know, and the
 workflow then fails.
 

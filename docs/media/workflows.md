@@ -59,6 +59,8 @@ deleted and a new one gets its name, the new one also shows the old runs.
 1. Set up [Temporal](../../temporal/README.md) and its
    [media worker](../../temporal/README.md#media-worker). The worker needs no access to your buckets,
    as it reads and writes files through Backstage.
+   For files on a NAS, it can
+   [read them in place](../../temporal/README.md#read-files-of-a-nas-in-place), which is faster.
 2. Set the [default buckets](storage-locations.md#default-buckets).
 3. Files over 100 MB, such as proxies of long videos, need a higher limit. This is also the limit for
    uploads in the storage browser:

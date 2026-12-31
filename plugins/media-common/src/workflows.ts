@@ -86,6 +86,11 @@ export interface MediaRunInfo {
    * The best file to make others from. Undefined if there is none, such as for an SVG.
    */
   source?: number;
+  /**
+   * The absolute path in Backstage of the folder that has `source`, for workers that mount
+   * the same one. Undefined if it is in a bucket.
+   */
+  sourceFolder?: string;
 }
 
 /** What a worker found out about the source of an asset. @public */

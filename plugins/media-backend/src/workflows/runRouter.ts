@@ -108,11 +108,18 @@ export function createRunRouter(options: {
   router.get('/runs/:run', async (req, res) => {
     const { run, spec } = await findRun(req);
     const { type, duration, files } = spec;
+    const source = findSource(type, files);
+    // If the store can't be used, reading the file says so.
+    const store =
+      source === undefined
+        ? undefined
+        : await stores.store(files[source].store).catch(() => undefined);
     const body: MediaRunInfo = {
       asset: run.assetRef,
       workflow: run.workflow,
       ...{ type, duration, files },
-      source: findSource(type, files),
+      source,
+      sourceFolder: store?.root,
     };
     res.json(body);
   });

@@ -820,6 +820,7 @@ describe('/runs', () => {
       ...{ asset: 'mediaasset:default/beach', workflow: 'proxy' },
       ...{ type: 'video', source: 0, files: [{ path: 'beach.mov' }] },
     });
+    expect((await worker('get')).body).not.toHaveProperty('sourceFolder');
     const part = await worker('get', '/files/0').set('Range', 'bytes=2-4');
     expect(part.status).toBe(206);
     expect(part.body.toString()).toBe('234');
@@ -833,6 +834,16 @@ describe('/runs', () => {
     expect((await request(server).get(`/api/media/runs/${id}`)).status).toBe(
       401,
     );
+  });
+
+  it('says which folder the source is in', async () => {
+    const file = { role: 'original', path: 'a.mov', mimeType: 'video/mp4' };
+    const { run, worker } = await start({
+      media: { stores: [{ name: 'nas', type: 'file', root: '/not/here' }] },
+      spec: { files: [{ ...file, store: 'nas' }] },
+    });
+    await run('proxy');
+    expect((await worker('get')).body.sourceFolder).toBe('/not/here');
   });
 
   it('gives nothing for a run that ended or that Backstage did not start', async () => {

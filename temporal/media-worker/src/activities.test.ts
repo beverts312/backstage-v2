@@ -1,6 +1,15 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { createServer, Server } from 'node:http';
 import { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -8,6 +17,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { MockActivityEnvironment } from '@temporalio/testing';
 import { createActivities } from './activities';
+import { findLocal, readLocal } from './localFile';
 
 /** With the programs of the worker's image. CI installs them. */
 const exec = promisify(execFile);
@@ -24,7 +34,11 @@ let source: {
   etag?: string;
   /** What it gives without a range, if that isn't all of it. */
   cut?: Buffer;
+  /** Where Backstage has it, if that isn't a bucket. */
+  sourceFolder?: string;
 };
+/** How often the worker read the file from Backstage. */
+let reads: number;
 let uploads: Array<{ url: URL; type?: string; body: Buffer }>;
 let metadata: any;
 let refuse: { status: number; message: string } | undefined;
@@ -42,17 +56,21 @@ beforeAll(async () => {
     }
     const path = url.pathname.replace('/api/media/runs/the-run', '');
     if (path === '') {
-      const { type, mimeType } = source;
+      const { type, mimeType, sourceFolder } = source;
       const file = { role: 'original', store: 'raw', path: 'a', mimeType };
-      res.end(JSON.stringify({ type, files: [file], source: 0 }));
+      res.end(JSON.stringify({ type, files: [file], source: 0, sourceFolder }));
     } else if (path === '/files/0') {
       const all = source.body;
+      if (req.method === 'GET') reads++;
       const [, from, to] =
         /^bytes=(\d+)-(\d+)$/.exec(req.headers.range ?? '') ?? [];
       const whole = (req.method === 'GET' && source.cut) || all;
       const part = from ? all.subarray(Number(from), Number(to) + 1) : whole;
       res.writeHead(from ? 206 : 200, {
-        ETag: (req.method === 'GET' && source.etag) || '"1"',
+        ETag:
+          source.sourceFolder || req.method === 'GET'
+            ? source.etag ?? '"1"'
+            : '"1"',
         'Content-Length': part.length,
       });
       res.end(req.method === 'HEAD' ? undefined : part);
@@ -75,6 +93,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   uploads = [];
+  reads = 0;
   metadata = undefined;
   refuse = undefined;
 });
@@ -316,6 +335,74 @@ describe('video and audio', () => {
     });
     expect(metadata.duration).toBeCloseTo(3, 0);
     await expect(run('makeProxy')).rejects.toThrow('only for images and video');
+  });
+});
+
+describe('files on this machine', () => {
+  const VIDEO = '-f lavfi -i testsrc=s=320x240:d=1 -c:v libx264';
+
+  const etagOf = async (path: string) => {
+    const { mtimeNs, size } = await stat(path, { bigint: true });
+    return `"${mtimeNs.toString(16)}-${size.toString(16)}"`;
+  };
+
+  /** Has the source in a folder too, as the file `a`. */
+  async function mount() {
+    const sourceFolder = await mkdtemp(join(folder, 'nas-'));
+    const path = join(sourceFolder, 'a');
+    await writeFile(path, source.body);
+    Object.assign(source, { sourceFolder, etag: await etagOf(path) });
+    return path;
+  }
+
+  it.each([
+    ['image', 'image/jpeg', 'n.jpg', HALVES],
+    ['video', 'video/mp4', 'n.mp4', VIDEO],
+  ])('reads an %s in place', async (type, mimeType, file, args) => {
+    await make(file, type, mimeType, args);
+    const path = await mount();
+    await run('makeThumbnail');
+    expect(uploads).toHaveLength(1);
+    await run('extractMetadata');
+    expect(metadata.file.sha256).toBe(sha256(source.body));
+    expect(reads).toBe(0);
+    expect(await readFile(path)).toEqual(source.body);
+  });
+
+  it('asks Backstage if it has another file', async () => {
+    await make('o.jpg', 'image', 'image/jpeg', HALVES);
+    await writeFile(await mount(), 'another');
+    await run('makeThumbnail');
+    expect(uploads).toHaveLength(1);
+    expect(reads).toBe(1);
+  });
+
+  it('only finds the same file, and not through symlinks', async () => {
+    const root = await mkdtemp(join(folder, 'nas-'));
+    await mkdir(join(root, 'real'));
+    const path = join(root, 'real', 'a');
+    await writeFile(path, 'hello');
+    await symlink(join(root, 'real'), join(root, 'linked'));
+    await symlink(path, join(root, 'b'));
+    const etag = await etagOf(path);
+    expect(await findLocal(root, 'real/a', etag)).toMatch(/real\/a$/);
+    for (const other of ['real/gone', 'real', 'linked/a', 'b']) {
+      expect(await findLocal(root, other, etag)).toBeUndefined();
+    }
+    expect(await findLocal(root, 'real/a', '"1"')).toBeUndefined();
+    expect(await findLocal(join(root, 'no'), 'a', etag)).toBeUndefined();
+  });
+
+  it('reads ranges, and stops if the file changes', async () => {
+    const path = join(folder, 'changing');
+    await writeFile(path, '0123456789');
+    const etag = await etagOf(path);
+    const part = await readLocal(path, etag, { start: 2, end: 4 });
+    expect(Buffer.concat(await part.toArray()).toString()).toBe('234');
+    await writeFile(path, 'changed');
+    await expect(readLocal(path, etag)).rejects.toThrow(
+      'changed in the meantime',
+    );
   });
 });
 
