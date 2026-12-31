@@ -299,8 +299,7 @@ backend:
   your own does, `allow` says who may run it.
 - To find assets, agents use the catalog. An asset that the user can't see looks the same as none.
 
-[hue-backend](../hue-backend/README.md#from-an-mcp-client) explains how to connect an MCP client.
-The tools have a dot in their name, such as `media.run-asset-workflow`.
+[AI agents](../../docs/ai-agents.md) has how to connect an MCP client. The tools have a dot in their name, such as `media.run-asset-workflow`.
 
 ## Safety
 

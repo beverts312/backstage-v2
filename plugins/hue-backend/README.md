@@ -117,8 +117,8 @@ auth:
 The client then opens Backstage, where you approve it, and can do what you can.
 **That goes for every action in `pluginSources`, not only lights**, so think about
 it before you turn it on for a Backstage that is on the internet. In this
-repository it is on in production only, for Claude on the user's own computer.
-[Backstage's documentation](https://backstage.io/docs/ai/mcp-actions) has how to
+repository it is on in production only, for Claude on the user's own computer; see
+[AI agents](../../docs/ai-agents.md). [Backstage's documentation](https://backstage.io/docs/ai/mcp-actions) has how to
 limit the clients, and how to set them up.
 
 With a static token, a client can see lights but not change them.

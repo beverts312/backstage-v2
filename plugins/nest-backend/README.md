@@ -119,8 +119,7 @@ steps:
   MCP clients are told.
 - A dry run of a template skips `nest:set-state`.
 
-[hue-backend](../hue-backend/README.md#from-an-mcp-client) explains how to connect an
-MCP client. The tools are `nest.get-state` and `nest.set-state`.
+[AI agents](../../docs/ai-agents.md) has how to connect an MCP client. The tools are `nest.get-state` and `nest.set-state`.
 
 ## Live updates
 

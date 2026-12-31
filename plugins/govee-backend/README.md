@@ -103,8 +103,7 @@ steps:
   has it, and MCP clients are told.
 - A dry run of a template skips `govee:set-state`.
 
-[hue-backend](../hue-backend/README.md#from-an-mcp-client) explains how to
-connect an MCP client. The tools are `govee.get-state` and `govee.set-state`.
+[AI agents](../../docs/ai-agents.md) has how to connect an MCP client. The tools are `govee.get-state` and `govee.set-state`.
 
 ## Live updates
 

@@ -171,8 +171,7 @@ backend:
 - Error messages and notes on schedules are text from elsewhere, which an AI agent reads
   too.
 
-[hue-backend](../hue-backend/README.md#from-an-mcp-client) explains how to
-connect an MCP client. The tools have a dot in their name, such as
+[AI agents](../../docs/ai-agents.md) has how to connect an MCP client. The tools have a dot in their name, such as
 `temporal.list-workflow-runs`.
 
 ## Development

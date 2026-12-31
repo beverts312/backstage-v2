@@ -7,14 +7,75 @@ development.
 
 If an agent did something wrong, follow the [steps in Deployment](deployment.md#if-an-ai-agent-did-something-wrong).
 
+## Connect a client
+
+In [Claude Code](https://code.claude.com/docs/en/mcp), with the public address of Backstage:
+
+1. Add the server. `--scope user` makes it available in all your projects:
+
+   ```sh
+   claude mcp add --transport http --scope user backstage https://<backstage>/api/mcp-actions/v1
+   ```
+
+2. Run `/mcp` in Claude Code, choose **backstage**, and then **Authenticate**.
+3. Sign in to Backstage in the browser that opens, and approve the client.
+4. Ask "who am I in Backstage?" to check it.
+
+After an hour, do steps 2 and 3 again. If new tools are missing after a deploy, reconnect in `/mcp`.
+
+Claude on the web can't connect, as it doesn't run on your computer. Neither can clients
+other than Claude's, until `auth.clientIdMetadataDocuments` in `app-config.production.yaml` allows them.
+
 ## What an agent can do
 
 It gets the actions of the plugins in `backend.actions.pluginSources`, with the permissions of the
 user. An access token works for an hour, and then the user has to approve the client again.
 
+Every tool is listed for everyone, except `scaffolder.dry-run-template`. Those that a user may not use
+fail when they are called.
+
 **The token isn't limited to those actions.** It is a normal token of that user, so a client that
 wants to can call every API of Backstage with it. Approve only clients that you trust as much as
 yourself.
+
+### Tools
+
+A tool has the name of its action, with a dot instead of the colon.
+
+| Tool                                                                                                   | Does                                                        | Who can use it                                                      |
+| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------- |
+| `auth.who-am-i`                                                                                        | Says who is signed in                                       | Everyone                                                            |
+| `catalog.query-catalog-entities`, `get-catalog-entity`                                                 | Finds and reads entities                                    | Everyone, for what they may see                                     |
+| `catalog.get-catalog-model-description`                                                                | Describes the kinds of entities                             | Everyone                                                            |
+| `catalog.refresh-catalog-entity`                                                                       | Reads an entity from its source again                       | Everyone, for what they may see. For contacts, only admins          |
+| `catalog.register-entity`, `validate-entity`                                                           | Adds entities by URL, or checks some                        | Those with access to contacts who are also in `media.admins`        |
+| `catalog.unregister-entity` ⚠️                                                                         | Removes a registered location, with all its entities        | Everyone, for any location, also one with contacts or media assets  |
+| `scaffolder.execute-template` ⚠️                                                                       | Runs a software template                                    | Everyone                                                            |
+| `scaffolder.dry-run-template`                                                                          | Tries a template                                            | Those with access to contacts who are also in `media.admins`        |
+| `scaffolder.list-scaffolder-actions`, `-tasks`, `get-scaffolder-task-logs`                             | Shows what templates can do, and what they did              | Everyone                                                            |
+| `hue.get-state`, and the same of `govee`, `kasa`, `nest`                                               | Reads the state of up to 50 devices                         | Everyone                                                            |
+| `hue.set-state`, `govee.set-state`                                                                     | Changes up to 50 lights                                     | `hue.admins`, `govee.admins`                                        |
+| `kasa.set-state` ⚠️, `nest.set-state` ⚠️                                                               | Changes up to 50 plugs and switches, or thermostats         | `kasa.admins`, `nest.admins`                                        |
+| `temporal.list-namespaces`, `list-workflow-runs`, `get-workflow-run`, `list-schedules`, `get-schedule` | Shows how runs and schedules went                           | `temporal.readers`, `temporal.admins`                               |
+| `temporal.get-workflow-run-payloads`                                                                   | Reads the input and result of a run, which can have secrets | `temporal.admins`                                                   |
+| `media.list-asset-workflows`                                                                           | Shows the workflows of an asset, and how the last run went  | Editors of the asset. For others, it is empty                       |
+| `media.run-asset-workflow`                                                                             | Runs a workflow on up to 50 assets                          | Editors of the asset, unless `allow` of the workflow says otherwise |
+
+- **⚠️ is marked as destructive**, so that clients ask first. Whether they do is up to them.
+- The [permission policy](../plugins/permission-backend-module-app-policy/README.md) decides who may do
+  what. Lists such as `hue.admins` are in the config.
+- The backends have the inputs and limits:
+  [hue](../plugins/hue-backend/README.md#templates-and-ai-agents),
+  [govee](../plugins/govee-backend/README.md#templates-and-ai-agents),
+  [kasa](../plugins/kasa-backend/README.md#templates-and-ai-agents),
+  [nest](../plugins/nest-backend/README.md#templates-and-ai-agents),
+  [temporal](../plugins/temporal-backend/README.md#templates-and-ai-agents) and
+  [media](../plugins/media-backend/README.md#templates-and-ai-agents).
+- Agents can't trigger schedules or start other Temporal workflows. A template can start those that
+  `temporal.scaffolder.allow` has, and an agent can run that template.
+
+`mcpActions.instructions` in `app-config.yaml` tells every client how the tools fit together, such as
+to find devices in the catalog first. Update the table when an action is added.
 
 ## Switching an action off
 
