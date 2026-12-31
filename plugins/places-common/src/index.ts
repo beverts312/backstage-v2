@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 
+export * from './address';
 export * from './constants';
 export * from './entity';
 export * from './geometry';

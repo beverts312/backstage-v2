@@ -33,6 +33,7 @@
   },
   "sideEffects": false,
   "scripts": {
+    "start": "backstage-cli package start --config ../../app-config.yaml --config dev/app-config.yaml",
     "build": "backstage-cli package build",
     "lint": "backstage-cli package lint",
     "test": "backstage-cli package test",
@@ -41,16 +42,31 @@
     "postpack": "backstage-cli package postpack"
   },
   "dependencies": {
-    "@backstage/frontend-plugin-api": "^1.0.0"
+    "@backstage/catalog-model": "^1.10.3",
+    "@backstage/frontend-plugin-api": "^1.0.0",
+    "@backstage/plugin-catalog-react": "^4.0.0",
+    "@backstage/ui": "^0.20.0",
+    "@beverts312/backstage-plugin-contacts-common": "workspace:^",
+    "@beverts312/backstage-plugin-places-common": "workspace:^"
   },
   "peerDependencies": {
-    "react": "^18.0.0"
+    "react": "^18.0.0",
+    "react-router-dom": "^6.30.2"
   },
   "devDependencies": {
     "@backstage/cli": "^0.36.8",
     "@backstage/config-loader": "^1.11.5",
+    "@backstage/frontend-dev-utils": "^1.0.0",
+    "@backstage/frontend-test-utils": "^1.0.0",
+    "@backstage/plugin-app-react": "^0.3.0",
+    "@backstage/plugin-catalog": "^2.1.0",
+    "@beverts312/backstage-plugin-contacts": "workspace:^",
+    "@beverts312/backstage-plugin-places": "workspace:^",
+    "@testing-library/dom": "^10.0.0",
     "@testing-library/jest-dom": "^6.0.0",
-    "react": "^18.0.0"
+    "@testing-library/react": "^16.0.0",
+    "react": "^18.0.0",
+    "react-router-dom": "^6.30.2"
   },
   "files": [
     "config.d.ts",

@@ -88,8 +88,9 @@ The list beside a plan also has what isn't on the plan. Something a place lists 
 the catalog shows as such, and so does a room on a floor that its building
 doesn't have.
 
-"Open map" goes to Google Maps with the address. Nothing is sent there before
-it is clicked.
+"Open map" goes to Google Maps with the address. This plugin sends nothing there before
+it is clicked. The [maps plugin](../maps/README.md) does, if you add it and give it a key: it
+shows a map on the page of a building, and sends the address whenever that map loads.
 
 ## Installation
 
