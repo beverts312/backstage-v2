@@ -9,4 +9,18 @@
  */
 export interface DevicesByRefsRequest {
   entityRefs: Array<string>;
+  /**
+   * Only give these. Vendors aren\'t asked for the others, and a device without any of them has neither a state nor a problem.
+   */
+  capabilities?: Array<DevicesByRefsRequestCapabilitiesEnum>;
 }
+
+/**
+ * @public
+ */
+export type DevicesByRefsRequestCapabilitiesEnum =
+  | 'light'
+  | 'switch'
+  | 'thermostat'
+  | 'sensor'
+  | 'camera';

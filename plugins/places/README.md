@@ -52,7 +52,6 @@ Other plugins add live data and controls to it, in 2D and 3D:
 | Plugin                                | In the overlay                                      |
 | ------------------------------------- | --------------------------------------------------- |
 | [smart-home](../smart-home/README.md) | Everything that a `Device` can do, whoever makes it |
-| [sensors](../sensors/README.md)       | All readings of a sensor                            |
 | [ubiquiti](../ubiquiti/README.md)     | The live status of a router, switch or access point |
 
 It closes with Escape, or when the plan is used again. With the keyboard, Enter on something in
@@ -61,7 +60,7 @@ the 2D plan opens it. In the list, everything still links to its page.
 Other plugins can add **layers** to the Floor plan tab: live data that shows on
 its rooms and items, and in the list. With any installed, a switch above the plan
 turns one on, and `?layer=<id>` in the URL opens it. The
-[sensors plugin](../sensors/README.md#on-floor-plans) has some for temperature, humidity,
+[smart home plugin](../smart-home/README.md#on-floor-plans) has some for temperature, humidity,
 light and motion.
 See [places-react](../places-react/README.md) for how to add one, a section to the
 room panel, or controls to the overlay.

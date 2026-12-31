@@ -40,9 +40,6 @@ ring:
 security:
   admins:
     - group:default/security
-sensors:
-  admins:
-    - group:default/home
 smartHome:
   admins:
     - group:default/home
@@ -173,16 +170,6 @@ global:
   come from access tokens, which Backstage checks without asking this policy;
   see [security-backend](../security-backend/README.md#permissions).
 
-- `sensors.*`:
-
-  | permission             | admin | reader | anyone else |
-  | ---------------------- | ----- | ------ | ----------- |
-  | `sensors.reading.read` | allow | allow  | deny        |
-
-  Readers are the users and groups listed under `sensors.readers`. With neither
-  setting, everything is denied, even to signed-in users: motion shows whether
-  someone is home. Live updates only go to the same users and groups.
-
 - `smart-home.*`, for the devices of every vendor. Each role is a list of users and groups
   in `smartHome.access`:
 
@@ -197,8 +184,8 @@ global:
 
   No role includes another: `camera.readers` see events but no video, and
   `camera.viewers` the other way around. Without any of these settings, nobody can control
-  anything, or see sensors and cameras. They are only for devices whose vendor has moved to the
-  smart home plugin, which none has yet (#561).
+  anything, or see sensors and cameras: motion shows whether someone is home. Live updates of
+  those only go to the same users and groups.
 
 - `storage.*`:
 

@@ -8,7 +8,7 @@ import { DeviceProblem } from '../models/DeviceProblem.model';
 import { DeviceState } from '../models/DeviceState.model';
 
 /**
- * Has a state, a problem, or both.
+ * Has a state, a problem, or both. Or neither, if it can\'t do what was asked for.
  * @public
  */
 export interface DeviceItem {
@@ -22,5 +22,9 @@ export interface DeviceItem {
    */
   roomHint?: string;
   state?: DeviceState;
+  /**
+   * With what a sensor measures: how old a reading may be, in milliseconds. An older one no longer says how it is now.
+   */
+  staleAfterMs?: number;
   problem?: DeviceProblem;
 }

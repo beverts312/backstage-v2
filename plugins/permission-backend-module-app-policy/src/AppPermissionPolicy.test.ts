@@ -65,7 +65,6 @@ import {
   ubiquitiPermissions,
 } from '@beverts312/backstage-plugin-ubiquiti-common';
 import { ringPermissions } from '@beverts312/backstage-plugin-ring-common';
-import { sensorsPermissions } from '@beverts312/backstage-plugin-sensors-common';
 import { smartHomePermissions } from '@beverts312/backstage-plugin-smart-home-common';
 import { AppPermissionPolicy } from './AppPermissionPolicy';
 
@@ -510,34 +509,6 @@ describe('ubiquiti rules', () => {
   });
 });
 
-describe('sensors rules', () => {
-  const READERS = 'group:default/team-a';
-  const { ALLOW, DENY } = AuthorizeResult;
-  const decide = async (config: object) =>
-    Promise.all(
-      [admin, teamMember, alice, undefined].flatMap(user =>
-        sensorsPermissions.map(
-          async permission =>
-            (await createPolicy(config).handle({ permission }, user)).result,
-        ),
-      ),
-    );
-
-  it('lets admins and readers see readings, and nobody else', async () => {
-    expect(
-      await decide({ sensors: { readers: [READERS], admins: [ADMINS] } }),
-    ).toEqual([ALLOW, ALLOW, DENY, DENY]);
-  });
-
-  it.each([
-    ['nothing is configured', {}],
-    ['both lists are empty', { sensors: { readers: [], admins: [] } }],
-    ['only other plugins have admins', { ring: { admins: [ADMINS, READERS] } }],
-  ])('denies everyone when %s', async (_, config) => {
-    expect(await decide(config)).toEqual([DENY, DENY, DENY, DENY]);
-  });
-});
-
 describe('smart home rules', () => {
   const TEAM = 'group:default/team-a';
   const { ALLOW, DENY } = AuthorizeResult;
@@ -609,7 +580,7 @@ describe('smart home rules', () => {
       "only the vendors' plugins have admins and readers",
       {
         ring: { admins: [ADMINS], readers: [TEAM] },
-        sensors: { admins: [ADMINS], readers: [TEAM] },
+        ubiquiti: { admins: [ADMINS], readers: [TEAM] },
       },
     ],
   ])('only shows what everyone may see when %s', async (_, config) => {
@@ -664,7 +635,7 @@ describe('ring rules', () => {
     ['the list is empty', { ring: { admins: [] } }],
     [
       'only other plugins have admins',
-      { smartHome: { admins: [ADMINS] }, sensors: { admins: [ADMINS] } },
+      { smartHome: { admins: [ADMINS] }, ubiquiti: { admins: [ADMINS] } },
     ],
   ])('denies everyone when %s', async (_, config) => {
     expect(await decide(config)).toEqual({

@@ -19,7 +19,6 @@ import { pagesPolicy } from './pagesPolicy';
 import { placesPolicy } from './placesPolicy';
 import { ringPolicy } from './ringPolicy';
 import { securityPolicy } from './securityPolicy';
-import { sensorsPolicy } from './sensorsPolicy';
 import { SMART_HOME_ACCESS_KEYS, smartHomePolicy } from './smartHomePolicy';
 import { storagePolicy } from './storagePolicy';
 import { temporalPolicy } from './temporalPolicy';
@@ -83,7 +82,6 @@ export class AppPermissionPolicy implements PermissionPolicy {
     media: mediaPolicy,
     ring: ringPolicy,
     security: securityPolicy,
-    sensors: sensorsPolicy,
     'smart-home': smartHomePolicy,
     storage: storagePolicy,
     temporal: temporalPolicy,
@@ -96,7 +94,6 @@ export class AppPermissionPolicy implements PermissionPolicy {
         ...Object.keys(this.plugins).map(adminsKey),
         'contacts.readers',
         'security.readers',
-        'sensors.readers',
         'temporal.readers',
         'ubiquiti.readers',
         ...SMART_HOME_ACCESS_KEYS,

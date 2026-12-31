@@ -63,7 +63,6 @@
     "@beverts312/backstage-plugin-rss": "workspace:^",
     "@beverts312/backstage-plugin-scaffolder-temporal": "workspace:^",
     "@beverts312/backstage-plugin-security": "workspace:^",
-    "@beverts312/backstage-plugin-sensors": "workspace:^",
     "@beverts312/backstage-plugin-smart-home": "workspace:^",
     "@beverts312/backstage-plugin-smart-home-common": "workspace:^",
     "@beverts312/backstage-plugin-storage": "workspace:^",

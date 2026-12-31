@@ -198,6 +198,7 @@ function Controls(props: DeviceControlsProps) {
       <SensorReadings
         measures={capabilities.sensor!.measures}
         readings={state.sensor ?? {}}
+        staleAfterMs={device?.staleAfterMs}
         defaultTemperatureUnit={capabilities.thermostat?.scale}
       />
     ),

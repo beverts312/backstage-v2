@@ -155,12 +155,8 @@ backend.add(
 backend.add(unifiFixturesPlugin);
 backend.add(githubFixturesPlugin);
 
-backend.add(import('@beverts312/backstage-plugin-sensors-backend'));
-backend.add(import('@beverts312/backstage-plugin-sensors-backend-module-nest'));
-backend.add(import('@beverts312/backstage-plugin-sensors-backend-module-ring'));
-backend.add(sensorsFixturesModule);
-
 backend.add(import('@beverts312/backstage-plugin-smart-home-backend'));
 backend.add(smartHomeFixturesModule);
+backend.add(sensorsFixturesModule);
 
 backend.start();

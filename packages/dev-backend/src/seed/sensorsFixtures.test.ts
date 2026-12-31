@@ -1,4 +1,4 @@
-import { FakeSensorProvider } from '@beverts312/backstage-plugin-sensors-node/testUtils';
+import { FakeSensorProvider } from '@beverts312/backstage-plugin-smart-home-node/testUtils';
 import express from 'express';
 import request from 'supertest';
 import {
@@ -16,7 +16,9 @@ describe('sensors fixtures', () => {
       .send({ temperature: 30, reachable: true })
       .expect(200);
     expect(body.readings.temperature.value).toBe(30);
-    expect((await provider.getStates()).get('porch')).toMatchObject({
+    expect(
+      (await provider.readings.getKnownReadings()).get('porch'),
+    ).toMatchObject({
       readings: { temperature: { value: 30 }, light: { value: 400 } },
     });
   });

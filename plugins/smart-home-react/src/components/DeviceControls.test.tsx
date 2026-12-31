@@ -601,6 +601,36 @@ describe('DeviceControls', () => {
       expect(screen.queryByText('Online')).not.toBeInTheDocument();
     });
 
+    it('says which are stale, also while the backend is away', async () => {
+      const [old, recent] = [72, 1].map(hours =>
+        new Date(Date.now() - hours * 60 * 60_000).toISOString(),
+      );
+      const { backend, signal } = await render({
+        ...item,
+        staleAfterMs: 2 * 60 * 60_000,
+        capabilities: { sensor: { measures: ['temperature', 'leak'] } },
+        state: {
+          reachable: true,
+          sensor: {
+            temperature: { value: 20, observedAt: recent },
+            // Nobody knows whether it is still dry.
+            leak: { detected: false, observedAt: old },
+          },
+        },
+      });
+      const valueOf = (term: string) =>
+        screen.getByText(term).closest('dt')!.nextElementSibling;
+      await screen.findByText('20.0 °C');
+      expect(valueOf('Leak')).toHaveTextContent(
+        'NoneStale, observed 3 days ago',
+      );
+      expect(valueOf('Temperature')).not.toHaveTextContent('Stale');
+      backend.loadError = await failure(503, 'Acme is not available');
+      await signal(stateOf('1'));
+      await screen.findByText('Acme is not available');
+      expect(valueOf('Leak')).toHaveTextContent('Stale');
+    });
+
     it('says why there are only those from before', async () => {
       await render({
         ...offline(item),

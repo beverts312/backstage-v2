@@ -52,6 +52,12 @@ describe('SmartHomeClient', () => {
     expect(calls()).toHaveLength(2);
     expect(await client.getDevices([])).toEqual([]);
     expect(calls()).toHaveLength(2);
+    await client.getDevices(['device:default/a'], { capabilities: ['sensor'] });
+    expect(calls()[2]).toEqual([
+      'POST',
+      '/devices/by-refs',
+      { entityRefs: ['device:default/a'], capabilities: ['sensor'] },
+    ]);
   });
 
   it('asks for devices of one provider together', async () => {

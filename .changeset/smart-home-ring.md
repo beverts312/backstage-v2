@@ -5,7 +5,6 @@
 '@beverts312/backstage-plugin-ring-backend': minor
 '@beverts312/backstage-plugin-ring-common': minor
 '@beverts312/backstage-plugin-ring-node': minor
-'@beverts312/backstage-plugin-sensors-backend-module-ring': patch
 '@beverts312/backstage-plugin-smart-home-node': patch
 '@beverts312/backstage-plugin-smart-home': patch
 '@beverts312/backstage-plugin-places': patch

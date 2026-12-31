@@ -1,5 +1,6 @@
 import { createApiRef } from '@backstage/frontend-plugin-api';
 import {
+  DeviceCapability,
   DeviceChange,
   DeviceItem,
   DeviceProviderInfo,
@@ -25,8 +26,16 @@ export interface SmartHomeApi {
     options?: { provider?: string },
   ): Promise<DeviceItem>;
 
-  /** In the same order. One without a state has a problem that says why. */
-  getDevices(entityRefs: string[]): Promise<DeviceItem[]>;
+  /**
+   * In the same order. One without a state has a problem that says why.
+   *
+   * With `capabilities`, only these are given, and vendors aren't asked for the rest, such
+   * as for pages with only readings. A device with none of them has no problem either.
+   */
+  getDevices(
+    entityRefs: string[],
+    options?: { capabilities?: DeviceCapability[] },
+  ): Promise<DeviceItem[]>;
 
   /** Gives the device with its new state. */
   changeDevice(entityRef: string, change: DeviceChange): Promise<DeviceItem>;

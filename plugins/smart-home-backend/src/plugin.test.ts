@@ -233,6 +233,7 @@ describe('smartHomePlugin', () => {
       expect(forSensors).toEqual({
         entityRef: 'device:default/ring-doorbell',
         capabilities: { sensor: { measures: ['motion'] } },
+        staleAfterMs: 2 * 60 * 60_000,
         state: { reachable: true, sensor: doorbell.state.sensor },
       });
 
@@ -699,6 +700,111 @@ describe('smartHomePlugin', () => {
       expect(acme.getStates.mock.calls).toEqual([[['lamp']]]);
       const [forGuest] = await getAll('guest', ['nest-thermostat']);
       expect(forGuest.state).toEqual(thermostat.state);
+    });
+
+    it('only gives what is asked for, and asks vendors for nothing else', async () => {
+      const readings = {
+        getKnownReadings: async () => new Map([['thermostat', warm]]),
+      };
+      const nest = createFakeProvider('nest', { thermostat }, { readings });
+      const hue = createFakeProvider('hue', { lamp, bridge });
+      const [lampEntity] = hue.entities;
+      const [thermostatEntity] = nest.entities;
+      const gone = (name: string, entity: typeof lampEntity) => ({
+        ...entity,
+        metadata: { ...entity.metadata, name },
+        spec: { ...entity.spec, provider: 'gone' },
+      });
+      const { app } = await startSmartHome({
+        entities: [
+          ...nest.entities,
+          ...hue.entities,
+          gone('old-lamp', lampEntity),
+          gone('old-thermostat', thermostatEntity),
+        ],
+        providers: [nest.provider, hue.provider],
+        smartHome: { staleAfter: { minutes: 90 } },
+      });
+      const ask = async (user: string, capabilities: string[]) => {
+        const { body } = await app
+          .post('/api/smart-home/devices/by-refs')
+          .set('Authorization', as(user))
+          .send({
+            entityRefs: [
+              'nest-thermostat',
+              'hue-lamp',
+              'hue-bridge',
+              'old-lamp',
+              'old-thermostat',
+            ].map(name => `device:default/${name}`),
+            capabilities,
+          })
+          .expect(200);
+        return body.items.map(({ entityRef, ...item }: any) => item);
+      };
+      expect(await ask('sensors', ['sensor'])).toEqual([
+        {
+          capabilities: { sensor: thermostat.device.capabilities.sensor },
+          staleAfterMs: 90 * 60_000,
+          state: {
+            reachable: true,
+            sensor: { temperature: warm.readings.temperature },
+          },
+        },
+        {},
+        {},
+        // Not the problem of someone who asks for sensors.
+        {},
+        { problem: expect.objectContaining({ reason: 'no-provider' }) },
+      ]);
+      expect(nest.getStates).not.toHaveBeenCalled();
+      expect(hue.getStates).not.toHaveBeenCalled();
+
+      const [forGuest] = await ask('guest', ['sensor']);
+      expect(forGuest).toEqual({
+        problem: expect.objectContaining({ reason: 'not-allowed' }),
+      });
+      await app
+        .post('/api/smart-home/devices/by-refs')
+        .set('Authorization', as('admin'))
+        .send({ entityRefs: [], capabilities: ['lock'] })
+        .expect(400);
+    });
+
+    it('leaves out diagnostics if it was not asked for everything', async () => {
+      const diagnostics = { batteryPercent: 50 };
+      const acme = createFakeProvider('acme', {
+        cam: {
+          device: {
+            type: 'camera',
+            capabilities: {
+              sensor: { measures: ['temperature'] },
+              camera: { live: false },
+            },
+          },
+          state: {
+            reachable: true,
+            sensor: warm.readings,
+            camera: {},
+            diagnostics,
+          },
+        },
+      });
+      const { app } = await startSmartHome({
+        entities: acme.entities,
+        providers: [acme.provider],
+      });
+      const ask = async (more: object) =>
+        (
+          await app
+            .post('/api/smart-home/devices/by-refs')
+            .set('Authorization', as('admin'))
+            .send({ entityRefs: ['device:default/acme-cam'], ...more })
+            .expect(200)
+        ).body.items[0].state;
+      expect(await ask({})).toMatchObject({ diagnostics });
+      const state = await ask({ capabilities: ['sensor'] });
+      expect(Object.keys(state).sort()).toEqual(['reachable', 'sensor']);
     });
 
     it('still gives the last readings if the rest fails', async () => {

@@ -38,8 +38,6 @@ metadata:
   name: ring-doorbell-3f9a1c22b7e0 # with a hash of the device ID
   title: Front door # the name in the Ring app
   description: Ring doorbell
-  annotations:
-    sensors.beverts312.io/id: ring/<Ring's device ID>
 spec:
   type: doorbell # or camera
   owner: group:default/home
@@ -50,7 +48,6 @@ spec:
   measures: [motion]
 ```
 
-The annotation is for [sensors-backend-module-ring](../sensors-backend-module-ring/README.md), which shows motion.
 The catalog needs [catalog-backend-module-smart-home](../catalog-backend-module-smart-home/README.md) to accept them.
 
 **Everyone who can read the catalog sees these**, so they have the name of each device, but not

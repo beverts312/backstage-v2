@@ -94,26 +94,6 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
-  name: sensors-admins
-  title: Sensors admins
-  description: Listed under `sensors.admins`, so they may see readings.
-spec:
-  type: team
-  children: []
----
-apiVersion: backstage.io/v1alpha1
-kind: Group
-metadata:
-  name: sensors-readers
-  title: Sensors readers
-  description: Listed under `sensors.readers`, so they may see readings.
-spec:
-  type: team
-  children: []
----
-apiVersion: backstage.io/v1alpha1
-kind: Group
-metadata:
   name: smart-home-admins
   title: Smart home admins
   description: Listed under `smartHome.admins`, so they may see and control every device.
@@ -216,7 +196,6 @@ spec:
       places-admins,
       ring-admins,
       security-admins,
-      sensors-admins,
       smart-home-admins,
       storage-admins,
       temporal-admins,
@@ -234,7 +213,6 @@ spec:
     [
       sre,
       contacts-readers,
-      sensors-readers,
       smart-home-readers,
       temporal-readers,
       ubiquiti-readers,

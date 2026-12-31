@@ -27,8 +27,9 @@ backend.add(import('@beverts312/backstage-plugin-smart-home-backend'));
 | Philips Hue  | [smart-home-backend-module-hue](../smart-home-backend-module-hue/README.md), [catalog-backend-module-hue](../catalog-backend-module-hue/README.md)         | [hue-node](../hue-node/README.md#connecting-a-bridge)       |
 | Nest         | [smart-home-backend-module-nest](../smart-home-backend-module-nest/README.md), [catalog-backend-module-nest](../catalog-backend-module-nest/README.md)     | [nest-node](../nest-node/README.md#connecting-an-account)   |
 | TP-Link Kasa | [smart-home-backend-module-kasa](../smart-home-backend-module-kasa/README.md); the entities are your own                                                   | [kasa-node](../kasa-node/README.md#connecting-your-devices) |
+| Ring         | [smart-home-backend-module-ring](../smart-home-backend-module-ring/README.md), [catalog-backend-module-ring](../catalog-backend-module-ring/README.md)     | [ring-backend](../ring-backend/README.md)                   |
 
-More follow in [#561](https://github.com/beverts312/backstage-v2/issues/561). To write one, see
+To write one, see
 [smart-home-node](../smart-home-node/README.md).
 
 ## Permissions
@@ -55,7 +56,12 @@ smartHome:
   access:
     sensor: { readers: [] }
     camera: { readers: [] }
+  # When a reading is too old to say how it is now. This is the default.
+  staleAfter: { hours: 2 }
 ```
+
+Make `staleAfter` longer than your vendors take to confirm a reading: Ring's can be an hour old when they
+arrive.
 
 ## API
 
@@ -70,6 +76,12 @@ All paths start with `/api/smart-home`. A device is a `Device` entity, by its na
 | `POST /devices/{namespace}/{name}/live`    | Starts live video, over WebRTC      |
 | `DELETE /live/{id}`                        | Ends it                             |
 | `GET /providers`                           | The vendors, and whether each works |
+
+With `capabilities` in the body of `by-refs`, such as `["sensor"]`, only these are in the answer, and vendors are
+asked for nothing else. A device with none of them has neither a state nor a problem.
+
+A device with readings has `staleAfterMs`. Stale readings are included: `isStale` and `summarizeRoom` in
+[smart-home-common](../smart-home-common/README.md#rooms) take it.
 
 With `by-refs`, a device without a state has a `problem` instead, and doesn't fail the rest:
 
@@ -144,3 +156,6 @@ Each has the entity, the user and whether it worked, also if it was refused.
 When something changes, there is a `SmartHomeEvent` on the signals channel `smart-home`. It says which
 devices and capabilities changed, but not how: get that from the API. Those about sensors and
 cameras only go to the lists in the config above, and all others to everyone who is signed in.
+
+There is none when a reading is only confirmed, unless it was stale. So a page that stays open also has to
+ask now and then, or what it shows becomes stale.

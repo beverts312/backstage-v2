@@ -1,6 +1,10 @@
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { durationToMilliseconds } from '@backstage/types';
-import { SensorReadings } from '@beverts312/backstage-plugin-smart-home-common';
+import {
+  isStale,
+  MEASURES,
+  SensorReadings,
+} from '@beverts312/backstage-plugin-smart-home-common';
 import {
   DeviceProvider,
   DeviceReadings,
@@ -45,12 +49,32 @@ const valuesOf = (readings: SensorReadings) =>
     readings.leak?.lastDetectedAt,
   ]);
 
-/** Whether anyone would see the difference. Not if a reading was only confirmed. */
-const differs = (a?: DeviceReadings, b?: DeviceReadings) =>
-  !a || !b
-    ? a !== b
-    : a.reachable !== b.reachable ||
-      valuesOf(a.readings) !== valuesOf(b.readings);
+/**
+ * Whether anyone would see the difference. Not if a reading was only confirmed, as most
+ * are by every poll, unless it was stale until then.
+ */
+function differs(
+  a: DeviceReadings | undefined,
+  b: DeviceReadings | undefined,
+  staleAfterMs: number,
+): boolean {
+  if (!a || !b) {
+    return a !== b;
+  }
+  const isFreshAgain = MEASURES.some(measure => {
+    const [before, after] = [a.readings[measure], b.readings[measure]];
+    return (
+      before &&
+      after &&
+      isStale(before, { staleAfterMs }) !== isStale(after, { staleAfterMs })
+    );
+  });
+  return (
+    isFreshAgain ||
+    a.reachable !== b.reachable ||
+    valuesOf(a.readings) !== valuesOf(b.readings)
+  );
+}
 
 /** So that a provider that keeps changing its own objects changes none here. */
 const copy = (all: Readings) =>
@@ -81,6 +105,7 @@ export class ReadingsPoller {
       id: string;
       source: DeviceReadingsSource;
       logger: LoggerService;
+      staleAfterMs: number;
       /** Gets the provider's own IDs of what is different. */
       onChange: (deviceIds: string[]) => void;
     },
@@ -174,7 +199,7 @@ export class ReadingsPoller {
     const previous = this.known;
     this.known = next;
     const changed = [...new Set([...previous.keys(), ...next.keys()])].filter(
-      id => differs(previous.get(id), next.get(id)),
+      id => differs(previous.get(id), next.get(id), this.options.staleAfterMs),
     );
     if (changed.length) {
       this.options.onChange(changed);

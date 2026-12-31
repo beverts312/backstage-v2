@@ -74,7 +74,7 @@ catalog:
     - type: url
       target: https://github.example/example/catalog/blob/main/places/*.{yaml,yml}
       rules:
-        - allow: [Place, Resource]
+        - allow: [Place, Resource, Device]
     - type: file
       target: ./examples/kasa.yaml
       rules:
@@ -307,17 +307,9 @@ security:
   admins:
     - group:default/security-admins
 
-# Their readings are from fake sensors (src/seed/sensorsFixtures.ts).
-sensors:
-  readers:
-    - group:default/sensors-readers
-    # Whom the sensors plugin's dev app gets signals as (its dev/index.tsx).
-    - user:default/mock
-  admins:
-    - group:default/sensors-admins
-
 # The devices of two made-up vendors, in examples/smart-home.yaml. Their fakes are in
-# packages/dev-backend itself (src/seed/smartHomeFixtures.ts).
+# packages/dev-backend itself (src/seed/smartHomeFixtures.ts), like the sensors in
+# examples/places.yaml (src/seed/sensorsFixtures.ts).
 smartHome:
   admins:
     - group:default/smart-home-admins

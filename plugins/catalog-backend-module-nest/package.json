@@ -33,7 +33,6 @@
     "@backstage/catalog-model": "^1.10.3",
     "@backstage/plugin-catalog-node": "^3.0.0",
     "@beverts312/backstage-plugin-nest-node": "workspace:^",
-    "@beverts312/backstage-plugin-sensors-common": "workspace:^",
     "@beverts312/backstage-plugin-smart-home-node": "workspace:^"
   },
   "devDependencies": {

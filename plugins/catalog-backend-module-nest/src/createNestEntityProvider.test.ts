@@ -114,7 +114,6 @@ describe('createNestEntityProvider', () => {
           annotations: {
             'backstage.io/managed-by-location': 'nest:google',
             'backstage.io/managed-by-origin-location': 'nest:google',
-            'sensors.beverts312.io/id': `nest/${FAKE_NEST.heatOnly}`,
           },
         },
         spec: {

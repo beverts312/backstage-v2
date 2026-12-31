@@ -5,10 +5,6 @@ import {
 } from '@beverts312/backstage-plugin-ring-common';
 import { toRingDeviceDescription } from '@beverts312/backstage-plugin-ring-node';
 import {
-  SENSOR_ID_ANNOTATION,
-  stringifySensorId,
-} from '@beverts312/backstage-plugin-sensors-common';
-import {
   createDeviceEntity,
   toDeviceEntityName,
 } from '@beverts312/backstage-plugin-smart-home-node';
@@ -29,12 +25,5 @@ export function toEntity(device: RingDevice, owner: string): Entity {
     owner,
     location: 'ring:account',
     description: `Ring ${type}`,
-    annotations: {
-      // For `sensors-backend-module-ring`, until the smart home plugin replaces it.
-      [SENSOR_ID_ANNOTATION]: stringifySensorId({
-        provider: RING_PROVIDER_ID,
-        id: deviceId,
-      }),
-    },
   });
 }

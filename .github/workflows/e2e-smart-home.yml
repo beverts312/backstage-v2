@@ -31,6 +31,7 @@ on:
       - 'packages/dev-backend/src/seed/nestFixtures.ts'
       - 'packages/dev-backend/src/seed/ringFixtures.ts'
       - 'packages/dev-backend/src/seed/unifiFixtures.ts'
+      - 'packages/dev-backend/src/seed/sensorsFixtures.ts'
       - 'packages/dev-backend/src/seed/smartHomeFixtures.ts'
       - 'packages/dev-backend/examples/kasa.yaml'
       - 'packages/dev-backend/examples/lights-*.yaml'

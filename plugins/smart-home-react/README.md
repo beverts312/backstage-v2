@@ -26,6 +26,8 @@ It needs an API for `smartHomeApiRef`, which the [smart-home](../smart-home/READ
   look, so say that once for the list.
 - **Snapshots and live video only when someone asks**, as each is in the audit log. Live video
   stops after 5 minutes, and when the page is hidden.
+- **When a reading is stale**, which means that it no longer says how it is now. Each has its own time, as
+  sensors on batteries report them separately.
 - **How the device itself is doing**, such as its battery and signal, if the user may see all of it.
 
 `LightControls`, `SwitchControls`, `ThermostatControls`, `SensorReadings`, `CameraView`, `DeviceHealth`

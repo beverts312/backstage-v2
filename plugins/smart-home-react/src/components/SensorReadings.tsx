@@ -1,22 +1,15 @@
-import { configApiRef, useApi } from '@backstage/frontend-plugin-api';
 import { Flex, Text } from '@backstage/ui';
 import {
   formatReading,
+  isStale,
   Measure,
   MEASURES,
   SensorReadings as Readings,
   TemperatureUnit,
 } from '@beverts312/backstage-plugin-smart-home-common';
+import { MEASURE_LABELS } from '../labels';
+import { useTemperatureUnit } from '../useTemperatureUnit';
 import { Time } from './Time';
-
-const LABELS: Record<Measure, string> = {
-  temperature: 'Temperature',
-  humidity: 'Humidity',
-  light: 'Light',
-  motion: 'Motion',
-  contact: 'Contact',
-  leak: 'Leak',
-};
 
 function valueOf(
   measure: Measure,
@@ -61,17 +54,13 @@ export function SensorReadings(props: {
   /** Also shown while there is no reading yet. */
   measures: Measure[];
   readings: Readings;
+  /** How old a reading may be. An older one is shown as stale. */
+  staleAfterMs?: number;
   /** Used if `smartHome.temperatureUnit` isn't set. `celsius` by default. */
   defaultTemperatureUnit?: TemperatureUnit;
 }) {
-  const { measures, readings, defaultTemperatureUnit = 'celsius' } = props;
-  const configured = useApi(configApiRef).getOptionalString(
-    'smartHome.temperatureUnit',
-  );
-  const temperatureUnit =
-    configured === 'celsius' || configured === 'fahrenheit'
-      ? configured
-      : defaultTemperatureUnit;
+  const { measures, readings, staleAfterMs } = props;
+  const temperatureUnit = useTemperatureUnit(props.defaultTemperatureUnit);
   return (
     <dl
       style={{
@@ -85,19 +74,30 @@ export function SensorReadings(props: {
         measure => readings[measure] || measures.includes(measure),
       ).map(measure => {
         const reading = readings[measure];
+        const stale =
+          reading !== undefined &&
+          staleAfterMs !== undefined &&
+          isStale(reading, { staleAfterMs });
         return (
           <div key={measure} style={{ display: 'contents' }}>
             <dt>
-              <Text color="secondary">{LABELS[measure]}</Text>
+              <Text color="secondary">{MEASURE_LABELS[measure]}</Text>
             </dt>
             <dd style={{ margin: 0 }}>
               {reading ? (
                 <Flex direction="column" gap="0.5">
-                  <Text variant="body-large">
+                  <Text
+                    variant="body-large"
+                    color={stale ? 'secondary' : 'primary'}
+                  >
                     {valueOf(measure, readings, temperatureUnit)}
                   </Text>
-                  <Text variant="body-small" color="secondary">
-                    Observed <Time at={reading.observedAt} />
+                  <Text
+                    variant="body-small"
+                    color={stale ? 'warning' : 'secondary'}
+                  >
+                    {stale ? 'Stale, observed ' : 'Observed '}
+                    <Time at={reading.observedAt} />
                   </Text>
                 </Flex>
               ) : (

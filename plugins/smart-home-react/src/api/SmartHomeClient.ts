@@ -3,6 +3,7 @@ import { ResponseError } from '@backstage/errors';
 import { DiscoveryApi, FetchApi } from '@backstage/frontend-plugin-api';
 import {
   DefaultApiClient,
+  DeviceCapability,
   DeviceChange,
   DeviceItem,
   DeviceProblem,
@@ -113,7 +114,10 @@ export class SmartHomeClient implements SmartHomeApi {
     return batch.items;
   }
 
-  async getDevices(entityRefs: string[]): Promise<DeviceItem[]> {
+  async getDevices(
+    entityRefs: string[],
+    { capabilities }: { capabilities?: DeviceCapability[] } = {},
+  ): Promise<DeviceItem[]> {
     const parts: string[][] = [];
     for (let i = 0; i < entityRefs.length; i += MAX_DEVICES_PER_REQUEST) {
       parts.push(entityRefs.slice(i, i + MAX_DEVICES_PER_REQUEST));
@@ -121,7 +125,9 @@ export class SmartHomeClient implements SmartHomeApi {
     const responses = await Promise.all(
       parts.map(async part =>
         read(
-          await this.client.getDevicesByRefs({ body: { entityRefs: part } }),
+          await this.client.getDevicesByRefs({
+            body: { entityRefs: part, capabilities },
+          }),
         ),
       ),
     );

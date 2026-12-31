@@ -58,8 +58,8 @@ export const EXAMPLE_LAYOUTS: Record<string, PlaceLayout> = {
       item('sofa', [9, 10], { size: { width: 7, depth: 3 } }),
       item('device:govee-light-aabbccddeeff0001', [9, 1, 3]),
       item('device:nest-thermostat-e28aca15ff7e', [17.5, 5, 5]),
-      item('living-room-sensor', [2, 12]),
-      item('living-room-climate-sensor', [15.5, 2, 5]),
+      item('device:living-room-sensor', [2, 12]),
+      item('device:living-room-climate-sensor', [15.5, 2, 5]),
       item('device:example-kasa-dimmer', [11, 13.5, 4]),
     ],
   },
@@ -74,16 +74,16 @@ export const EXAMPLE_LAYOUTS: Record<string, PlaceLayout> = {
     items: [
       item('fridge', [11, 2], { size: { width: 3, depth: 3 } }),
       item('device:hue-light-000000000004', [12, 8, 4]),
-      item('kitchen-motion-sensor', [11, 22, 7.5]),
+      item('device:kitchen-motion-sensor', [11, 22, 7.5]),
     ],
   },
   'example-house-hall': {
     outline: rectangle(11, 14, 6, 10),
     openings: [door([12.5, 24], [15.5, 24])],
     items: [
-      item('front-door-sensor', [4.5, 9.5, 7]),
+      item('device:front-door-sensor', [4.5, 9.5, 7]),
       item('device:ring-doorbell-b980a7b36897', [2, 9.5, 4]),
-      item('water-leak-sensor', [0.5, 0.5]),
+      item('device:water-leak-sensor', [0.5, 0.5]),
     ],
   },
   'example-house-office': {
@@ -96,7 +96,7 @@ export const EXAMPLE_LAYOUTS: Record<string, PlaceLayout> = {
       item('device:hue-accessory-000000000006', [10.5, 2, 4]),
       item('nas', [9.5, 9]),
       item('device:example-kasa-strip', [5, 1]),
-      item('office-sensor', [1.5, 9]),
+      item('device:office-sensor', [1.5, 9]),
     ],
   },
   'example-house-bedroom': {
@@ -105,7 +105,7 @@ export const EXAMPLE_LAYOUTS: Record<string, PlaceLayout> = {
     items: [
       item('bed', [9, 4], { size: { width: 6, depth: 7 } }),
       item('device:nest-thermostat-b543f3bea8c8', [17.5, 11, 5]),
-      item('bedroom-sensor', [2, 12]),
+      item('device:bedroom-sensor', [2, 12]),
     ],
   },
   'example-house-bathroom': {
@@ -122,7 +122,7 @@ export const EXAMPLE_LAYOUTS: Record<string, PlaceLayout> = {
   'example-house-back-yard': {
     outline: rectangle(-10, 24, 50, 30),
     items: [
-      item('back-yard-sensor', [8, 12, 4]),
+      item('device:back-yard-sensor', [8, 12, 4]),
       item('device:ring-camera-96a41dd59c86', [30, 2, 8]),
       item('grill', [34, 6], { size: { width: 5, depth: 2 } }),
     ],

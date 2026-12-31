@@ -2,7 +2,6 @@
 '@beverts312/backstage-plugin-smart-home-backend-module-nest': minor
 '@beverts312/backstage-plugin-catalog-backend-module-nest': minor
 '@beverts312/backstage-plugin-nest-node': minor
-'@beverts312/backstage-plugin-sensors-backend-module-nest': patch
 '@beverts312/backstage-plugin-smart-home': patch
 '@beverts312/backstage-plugin-smart-home-backend': minor
 '@beverts312/backstage-plugin-places': patch

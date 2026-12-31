@@ -32,7 +32,8 @@ export async function createRouter(options: {
 
   router.post('/devices/by-refs', async (req, res) => {
     const credentials = await httpAuth.credentials(req);
-    res.json(await controller.getAll(credentials, req.body.entityRefs));
+    const { capabilities, entityRefs } = req.body;
+    res.json(await controller.getAll(credentials, entityRefs, capabilities));
   });
 
   router.get('/devices/:namespace/:name', async (req, res) => {

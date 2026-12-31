@@ -792,7 +792,8 @@ export const spec = {
       DeviceItem: {
         type: 'object',
         additionalProperties: false,
-        description: 'Has a state, a problem, or both.',
+        description:
+          "Has a state, a problem, or both. Or neither, if it can't do what was asked for.",
         required: ['entityRef'],
         properties: {
           entityRef: {
@@ -810,6 +811,11 @@ export const spec = {
           state: {
             $ref: '#/components/schemas/DeviceState',
           },
+          staleAfterMs: {
+            type: 'number',
+            description:
+              'With what a sensor measures: how old a reading may be, in milliseconds. An older one no longer says how it is now.',
+          },
           problem: {
             $ref: '#/components/schemas/DeviceProblem',
           },
@@ -825,6 +831,16 @@ export const spec = {
             maxItems: 200,
             items: {
               type: 'string',
+            },
+          },
+          capabilities: {
+            type: 'array',
+            minItems: 1,
+            description:
+              "Only give these. Vendors aren't asked for the others, and a device without any of them has neither a state nor a problem.",
+            items: {
+              type: 'string',
+              enum: ['light', 'switch', 'thermostat', 'sensor', 'camera'],
             },
           },
         },

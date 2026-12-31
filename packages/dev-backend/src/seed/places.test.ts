@@ -21,15 +21,12 @@ import { FAKE_GOVEE } from '@beverts312/backstage-plugin-govee-node/testUtils';
 import { FAKE_HUE } from '@beverts312/backstage-plugin-hue-node/testUtils';
 import { FAKE_NEST } from '@beverts312/backstage-plugin-nest-node/testUtils';
 import { FAKE_RING } from '@beverts312/backstage-plugin-ring-node/testUtils';
-import {
-  getMeasures,
-  getSensorId,
-  isSensor,
-} from '@beverts312/backstage-plugin-sensors-common';
-import { FakeSensorProvider } from '@beverts312/backstage-plugin-sensors-node/testUtils';
+import { getDeviceSpec } from '@beverts312/backstage-plugin-smart-home-common';
+import { FakeSensorProvider } from '@beverts312/backstage-plugin-smart-home-node/testUtils';
 import { createHash } from 'crypto';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import { parse } from 'yaml';
 import { EXAMPLE_LAYOUTS } from './placesData';
 import { EXAMPLE_SENSORS } from './sensorsFixtures';
 
@@ -141,18 +138,39 @@ describe('places seed data', () => {
     }
   });
 
+  it('only has kinds that the catalog takes from this file', () => {
+    const { catalog } = parse(
+      readFileSync(resolve(__dirname, '../../app-config.yaml'), 'utf8'),
+    );
+    const { rules } = catalog.locations.find(({ target }: any) =>
+      target.includes('/places/'),
+    );
+    expect(rules[0].allow).toEqual(
+      expect.arrayContaining([...new Set(entities.map(({ kind }) => kind))]),
+    );
+  });
+
   it('has every fake sensor in a place, with what it measures', async () => {
-    const states = await new FakeSensorProvider({
+    const known = await new FakeSensorProvider({
       sensors: EXAMPLE_SENSORS,
-    }).getStates();
-    const sensors = entities.filter(isSensor);
+    }).listDevices();
+    const sensors = entities.filter(({ spec }) => spec?.provider === 'fake');
     expect(
       Object.fromEntries(
-        sensors.map(entity => [getSensorId(entity)!.id, getMeasures(entity)]),
+        sensors.map(entity => {
+          const result = getDeviceSpec(entity);
+          if (!result?.success) {
+            throw new Error(`Not a device: ${stringifyEntityRef(entity)}`);
+          }
+          return [result.data.deviceId, result.data.measures];
+        }),
       ),
     ).toEqual(
       Object.fromEntries(
-        [...states].map(([id, { readings }]) => [id, Object.keys(readings)]),
+        known.map(({ deviceId, capabilities }) => [
+          deviceId,
+          capabilities.sensor!.measures,
+        ]),
       ),
     );
     const refs = new Set(sensors.map(entity => stringifyEntityRef(entity)));

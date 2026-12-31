@@ -66,8 +66,16 @@ interface FoundDevice {
   provider: ProviderConnection;
   /** What it can do is only taken from here, and never from the entity. */
   device: DeviceDescription;
+  /** Whether it can do more, which the caller didn't ask for. */
+  isPart?: boolean;
 }
-type Lookup = FoundDevice | { problem: DeviceProblem };
+type Lookup =
+  | FoundDevice
+  | {
+      problem: DeviceProblem;
+      /** What the entity says, if there is one that is valid. */
+      spec?: DeviceSpec;
+    };
 
 const problem = (reason: DeviceProblem['reason'], message: string) => ({
   problem: { reason, message },
@@ -115,6 +123,27 @@ const pick = <T extends object>(object: T, keys: readonly string[]) =>
     ),
   ) as Partial<T>;
 
+/** Leaves out what wasn't asked for. `undefined` if the device has none of it. */
+function narrow(found: Lookup, wanted: DeviceCapability[]): Lookup | undefined {
+  if ('problem' in found) {
+    // Not the problem of a lamp to someone who asked for sensors.
+    return found.spec &&
+      !found.spec.capabilities.some(each => wanted.includes(each))
+      ? undefined
+      : found;
+  }
+  const { device } = found;
+  const capabilities = pick(device.capabilities, wanted);
+  const count = Object.keys(capabilities).length;
+  return count
+    ? {
+        ...found,
+        device: { ...device, capabilities },
+        isPart: count < capabilitiesOf(found).length,
+      }
+    : undefined;
+}
+
 /**
  * What callers may do with devices: the providers, with permission checks and an audit
  * trail. Everything that acts for someone goes through this.
@@ -128,6 +157,7 @@ export class DeviceController {
       live: LiveSessions;
       permissions: PermissionsService;
       providers: ReadonlyMap<string, ProviderConnection>;
+      staleAfterMs: number;
     },
   ) {}
 
@@ -141,24 +171,39 @@ export class DeviceController {
     return { items: items.sort((a, b) => a.title.localeCompare(b.title)) };
   }
 
-  /** The devices in the same order. One that can't be had doesn't fail the rest. */
+  /**
+   * The devices in the same order. One that can't be had doesn't fail the rest.
+   *
+   * @param wanted - Only gives these, and asks vendors for nothing else. All by default.
+   */
   async getAll(
     credentials: BackstageCredentials,
     entityRefs: string[],
+    wanted?: DeviceCapability[],
   ): Promise<DevicesByRefsResponse> {
     const readable = await this.getReadable(credentials);
-    const found = await this.lookUp(credentials, entityRefs);
+    const found = new Map(
+      [...(await this.lookUp(credentials, entityRefs))].flatMap(
+        ([entityRef, each]) => {
+          const narrowed = wanted ? narrow(each, wanted) : each;
+          return narrowed ? [[entityRef, narrowed] as const] : [];
+        },
+      ),
+    );
     const states = await this.getStates(
       [...found.values()].flatMap(each => ('problem' in each ? [] : each)),
       readable,
     );
     return {
       items: entityRefs.map(entityRef => {
-        const each = found.get(entityRef)!;
+        const each = found.get(entityRef);
+        if (!each) {
+          return { entityRef };
+        }
         return {
           entityRef,
           ...('problem' in each
-            ? each
+            ? { problem: each.problem }
             : this.toItem(each, readable, states.get(each.provider))),
         };
       }),
@@ -391,9 +436,10 @@ export class DeviceController {
         if ('problem' in each) {
           return [given, each];
         }
+        const { spec } = each;
         const devices = lists.get(each.provider)!;
         if (devices instanceof Error) {
-          return [given, problem('unavailable', devices.message)];
+          return [given, { spec, ...problem('unavailable', devices.message) }];
         }
         const device = devices.get(each.spec.deviceId);
         if (device) {
@@ -402,12 +448,18 @@ export class DeviceController {
         const { title } = each.provider;
         return [
           given,
-          partial.has(each.provider)
-            ? problem(
-                'unavailable',
-                `Some devices of ${title} can't be reached, and '${ref}' isn't among the others`,
-              )
-            : problem('unknown-device', `${title} has no device for '${ref}'`),
+          {
+            spec,
+            ...(partial.has(each.provider)
+              ? problem(
+                  'unavailable',
+                  `Some devices of ${title} can't be reached, and '${ref}' isn't among the others`,
+                )
+              : problem(
+                  'unknown-device',
+                  `${title} has no device for '${ref}'`,
+                )),
+          },
         ];
       }),
     );
@@ -445,7 +497,9 @@ export class DeviceController {
   private readEntity(
     ref: string,
     entity: Entity | undefined,
-  ): Pick<FoundDevice, 'provider' | 'spec'> | { problem: DeviceProblem } {
+  ):
+    | Pick<FoundDevice, 'provider' | 'spec'>
+    | { problem: DeviceProblem; spec?: DeviceSpec } {
     if (!entity) {
       return problem('not-found', `There is no entity '${ref}'`);
     }
@@ -459,10 +513,13 @@ export class DeviceController {
     const provider = this.options.providers.get(parsed.data.provider);
     return provider
       ? { provider, spec: parsed.data }
-      : problem(
-          'no-provider',
-          `The provider '${parsed.data.provider}' of '${ref}' is not installed`,
-        );
+      : {
+          spec: parsed.data,
+          ...problem(
+            'no-provider',
+            `The provider '${parsed.data.provider}' of '${ref}' is not installed`,
+          ),
+        };
   }
 
   private async find(
@@ -522,7 +579,7 @@ export class DeviceController {
     readable: Set<DeviceCapability>,
     states?: ReadonlyMap<string, DeviceState | Error> | Error,
   ): Omit<DeviceItem, 'entityRef'> {
-    const { device, entityRef, provider, spec } = found;
+    const { device, entityRef, isPart, provider, spec } = found;
     const all = capabilitiesOf(found);
     const visible = all.filter(each => readable.has(each));
     if (all.length && !visible.length) {
@@ -580,8 +637,10 @@ export class DeviceController {
         }),
         // It is about all of the device, such as when a camera was last online.
         ...(given?.diagnostics &&
+          !isPart &&
           visible.length === all.length && { diagnostics: given.diagnostics }),
       },
+      ...(readings && { staleAfterMs: this.options.staleAfterMs }),
       ...failed,
     };
   }

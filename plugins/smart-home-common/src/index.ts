@@ -18,6 +18,7 @@ export * from './light';
 export * from './lightChange';
 export * from './permissions';
 export * from './sensor';
+export * from './summary';
 export * from './switch';
 export * from './thermostat';
 export { DefaultApiClient } from './schema/openapi';

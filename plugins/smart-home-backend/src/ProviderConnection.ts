@@ -40,6 +40,8 @@ const PUBLIC_ERRORS = [
 export interface ConnectionOptions {
   logger: LoggerService;
   signals: SmartHomeSignals;
+  /** How old a reading may be. */
+  staleAfterMs: number;
   timeouts?: ProviderTimeouts;
 }
 
@@ -68,6 +70,7 @@ export class ProviderConnection {
         id,
         source: readings,
         logger: options.logger,
+        staleAfterMs: options.staleAfterMs,
         onChange: deviceIds => this.sendState(deviceIds, ['sensor']),
       });
   }

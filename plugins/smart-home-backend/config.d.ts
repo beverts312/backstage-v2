@@ -9,6 +9,11 @@ export interface Config {
      * else, or something happens at a camera.
      */
     admins?: string[];
+    /**
+     * How old a reading of a sensor may be before it is stale, so no longer says how it is
+     * now. Longer than vendors take to confirm readings. 2 hours by default.
+     */
+    staleAfter?: import('@backstage/types').HumanDuration | string;
     access?: {
       sensor?: {
         /**

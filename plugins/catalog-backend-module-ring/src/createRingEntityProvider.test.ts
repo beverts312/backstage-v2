@@ -111,7 +111,6 @@ describe('createRingEntityProvider', () => {
           annotations: {
             'backstage.io/managed-by-location': 'ring:account',
             'backstage.io/managed-by-origin-location': 'ring:account',
-            'sensors.beverts312.io/id': `ring/${FAKE_RING.doorbell}`,
           },
         },
         spec: {

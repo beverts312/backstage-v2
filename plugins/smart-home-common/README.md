@@ -50,6 +50,40 @@ Its errors name the field, and a field that isn't known is an error too.
 A light shows either a color or white of some temperature, so a change can't set
 both. Setting anything but `on` turns it on, and turning it off ignores the rest.
 
+## Readings
+
+| Measure       | Value                                                                      |
+| ------------- | -------------------------------------------------------------------------- |
+| `temperature` | °C                                                                         |
+| `humidity`    | Relative, from 0 to 100                                                    |
+| `light`       | lux                                                                        |
+| `motion`      | `detected`, whether there is any now, and `lastDetectedAt`, if it is known |
+| `contact`     | `open`, for a door, window or such, and `lastChangedAt`, if it is known    |
+| `leak`        | `detected`, whether there is one now, and `lastDetectedAt`, if it is known |
+
+Each is optional and has its own `observedAt`: when it was last known to be right,
+so when it was measured or later confirmed. `isStale` says whether that is too long ago.
+
+`formatReading` writes a value with its unit, in °C or °F. For vendors that give
+°F, there is `fahrenheitToCelsius`.
+
+## Rooms
+
+`summarizeRoom` says what the sensors in a room measure together, so that every
+view agrees:
+
+- **Temperature, humidity and light** are the mean.
+- **Motion** is detected if any sensor detects it. `lastDetectedAt` is the latest.
+- **Contact** is open if anything is. `openCount` says how many of `count` are.
+- **A leak** is detected if any sensor detects it, as motion is.
+- **Stale readings**, older than a limit you give, are left out. `count` and
+  `staleCount` say how many there are of each.
+- **A measure that no sensor has a reading of** is left out. So a room without
+  sensors has an empty summary, and one with only stale readings doesn't.
+
+If all readings of a measure are stale, its summary has only the counts. Show that as
+unknown, and never as closed or dry.
+
 ## Permissions
 
 By capability, and for the devices of every vendor:

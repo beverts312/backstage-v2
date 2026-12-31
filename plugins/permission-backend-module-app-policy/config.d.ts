@@ -81,17 +81,6 @@ export interface Config {
      */
     admins?: string[];
   };
-  sensors?: {
-    /**
-     * User or group entity refs whose members may see what sensors measure.
-     */
-    readers?: string[];
-    /**
-     * User or group entity refs whose members may too, and will be allowed what
-     * is added later.
-     */
-    admins?: string[];
-  };
   smartHome?: {
     /**
      * User or group entity refs whose members may see and control every smart home

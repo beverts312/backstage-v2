@@ -11,6 +11,7 @@ import {
 } from '@beverts312/backstage-plugin-smart-home-common';
 import { smartHomeExtensionPoint } from '@beverts312/backstage-plugin-smart-home-node';
 import { registerSmartHomeActions } from './actions';
+import { readStaleAfterMs } from './config';
 import { DeviceController } from './DeviceController';
 import { LiveSessions } from './LiveSessions';
 import { ProviderRegistry } from './ProviderConnection';
@@ -51,12 +52,19 @@ export const smartHomePlugin = createBackendPlugin({
           deps;
         deps.permissionsRegistry.addPermissions(smartHomePermissions);
 
+        const staleAfterMs = readStaleAfterMs(deps.config);
         const providers = registry.connect({
+          staleAfterMs,
           logger: deps.logger,
           signals: createSmartHomeSignals(deps),
         });
         const live = new LiveSessions();
-        const controller = new DeviceController({ ...deps, live, providers });
+        const controller = new DeviceController({
+          ...deps,
+          live,
+          providers,
+          staleAfterMs,
+        });
         registerSmartHomeActions({ actionsRegistry, catalog, controller });
         httpRouter.use(await createRouter({ controller, httpAuth }));
         httpRouter.addAuthPolicy({ path: '/health', allow: 'unauthenticated' });

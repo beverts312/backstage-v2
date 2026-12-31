@@ -15,6 +15,7 @@ describe('ProviderConnection', () => {
       {
         logger,
         signals: { sendDevices: jest.fn(), sendState: jest.fn() },
+        staleAfterMs: 60_000,
         timeouts: { readMs: 20, changeMs: 20 },
       },
     );

@@ -84,7 +84,7 @@ this isn't a reading of what they forbid.
 - **The active sensor** is what a thermostat reports, so its room is covered. The API
   doesn't say which one it is.
 - **Sensors of another make** can go in the
-  [sensors plugin](../../sensors-node/README.md), if they have an official or local API.
+  [smart home plugin](../../smart-home-node/docs/sensors.md), if they have an official or local API.
   Google has said that the Learning Thermostat (4th gen) in the US and Canada will also
   [work with Matter sensors](https://www.matteralpha.com/news/you-ll-soon-be-able-to-use-your-matter-temperature-sensors-with-the-nest-learning-thermostat),
   so one sensor could serve both. Reading them here would need a Matter controller.

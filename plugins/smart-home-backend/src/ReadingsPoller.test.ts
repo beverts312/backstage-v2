@@ -29,6 +29,7 @@ describe('ReadingsPoller', () => {
       source: { getKnownReadings, ...source },
       logger,
       onChange,
+      staleAfterMs: 60 * MINUTE,
     });
     poller.start();
     return jest.advanceTimersByTimeAsync(0);
@@ -74,6 +75,16 @@ describe('ReadingsPoller', () => {
     set(false);
     expect(onChange).not.toHaveBeenCalled();
     set(true);
+    expect(onChange.mock.calls).toEqual([[['a']]]);
+  });
+
+  it('tells when a stale reading is confirmed', async () => {
+    await start();
+    onChange.mockClear();
+    const old = states;
+    await jest.advanceTimersByTimeAsync(90 * MINUTE);
+    states = new Map(old).set('a', warm(20));
+    await jest.advanceTimersByTimeAsync(MINUTE);
     expect(onChange.mock.calls).toEqual([[['a']]]);
   });
 

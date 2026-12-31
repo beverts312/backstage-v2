@@ -10,18 +10,18 @@ yarn start   # in this directory; listens on http://localhost:7007
 ```
 
 Then run `yarn start` in `plugins/glossary`, `plugins/calendar`, `plugins/pages`,
-`plugins/media`, `plugins/rss`, `plugins/sensors`, `plugins/security`, `plugins/smart-home`, `plugins/storage`, `plugins/temporal`, `plugins/ubiquiti` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
+`plugins/media`, `plugins/rss`, `plugins/security`, `plugins/smart-home`, `plugins/storage`, `plugins/temporal`, `plugins/ubiquiti` or `plugins/cloud-resources` for that plugin's dev app, which lets you pick one of these users.
 `plugins/places` has a dev app too, without users to pick.
 
 ## Users
 
 `examples/org.yaml` is loaded into the catalog:
 
-| User                 | Groups                                                                                                                                                                                                                                    | In the glossary                                 | In the calendar                                    | In pages                                                             | With UniFi networks                                            | With sensors                                   | With contacts                                         |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------- |
-| `user:default/admin` | `glossary-admins`, `calendar-admins`, `contacts-admins`, `pages-admins`, `places-admins`, `ring-admins`, `media-admins`, `security-admins`, `sensors-admins`, `smart-home-admins`, `storage-admins`, `temporal-admins`, `ubiquiti-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             | an admin (`ubiquiti.admins`), may also import and associate    | an admin (`sensors.admins`), may see readings  | an admin (`contacts.admins`), may see and change them |
-| `user:default/alice` | `sre`, `contacts-readers`, `sensors-readers`, `smart-home-readers`, `temporal-readers`, `ubiquiti-readers`                                                                                                                                | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | a reader (`ubiquiti.readers`), may see live status and clients | a reader (`sensors.readers`), may see readings | a reader (`contacts.readers`), may see them           |
-| `user:default/bob`   | none                                                                                                                                                                                                                                      | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see what is in the catalog                            | may only see what is in the catalog            | can't see that there are any                          |
+| User                 | Groups                                                                                                                                                                                                                  | In the glossary                                 | In the calendar                                    | In pages                                                             | With UniFi networks                                            | With sensors                                    | With contacts                                         |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------- |
+| `user:default/admin` | `glossary-admins`, `calendar-admins`, `contacts-admins`, `pages-admins`, `places-admins`, `ring-admins`, `media-admins`, `security-admins`, `smart-home-admins`, `storage-admins`, `temporal-admins`, `ubiquiti-admins` | an admin (`glossary.admins`)                    | an admin (`calendar.admins`), may manage any event | an admin (`pages.admins`), may do anything with any page             | an admin (`ubiquiti.admins`), may also import and associate    | an admin (`smartHome.admins`), may see readings | an admin (`contacts.admins`), may see and change them |
+| `user:default/alice` | `sre`, `contacts-readers`, `smart-home-readers`, `temporal-readers`, `ubiquiti-readers`                                                                                                                                 | owns the SRE terms, so may edit and review them | may only see events                                | owns the SRE pages and `status-page`'s, so may edit and publish them | a reader (`ubiquiti.readers`), may see live status and clients | a reader (`smartHome.access`), may see readings | a reader (`contacts.readers`), may see them           |
+| `user:default/bob`   | none                                                                                                                                                                                                                    | may only suggest changes                        | may only see events                                | reads public pages and those shared with him; may create his own     | may only see what is in the catalog                            | may only see what is in the catalog             | can't see that there are any                          |
 
 `examples/catalog.yaml` adds the `developer-portal`, `payments` and `storefront`
 systems and their components, and the `status-page` component. Some example
@@ -358,7 +358,7 @@ curl -H 'Authorization: Bearer fake-access-token-1' -H 'Hardware_Id: test' \
 
 ## Fake sensors
 
-The sensors plugin has fake sensors, whose readings change every five seconds. They
+The smart home plugin has fake sensors, whose readings change every five seconds. They
 are in the places of `examples/places.yaml`:
 
 | Sensor                       | ID            | Where             | Measures                                                   |
@@ -376,12 +376,12 @@ are in the places of `examples/places.yaml`:
 
 The thermostats of the [fake Nest account](#fake-nest-account) are sensors too, in the
 living room and the bedroom. The other rooms have none. The admin and Alice may see readings, and Bob may not.
-To see their readings, run `yarn start` in `plugins/sensors` and open one, such as
-`/catalog/default/resource/living-room-sensor`. The API is at `/api/sensors`:
+To see their readings, run `yarn start` in `plugins/smart-home` and open one, such as
+`/catalog/default/device/living-room-sensor`. The API is at `/api/smart-home`:
 
 ```sh
 curl -H 'Authorization: Bearer mock-user-token:{"sub":"user:default/alice"}' \
-  http://localhost:7007/api/sensors/sensors/resource/default/living-room-sensor
+  http://localhost:7007/api/smart-home/devices/default/living-room-sensor
 ```
 
 To set what a sensor measures, or make it unreachable, use its ID. It then stops
@@ -395,7 +395,7 @@ curl -X PATCH -H 'Content-Type: application/json' \
 
 ## Fake smart home devices
 
-The smart home plugin has the [fake Hue bridge](#fake-hue-bridge), [Nest account](#fake-nest-account), [Kasa devices](#fake-kasa-devices) and [Govee account](#fake-govee-account), and more vendors follow. For
+The smart home plugin has the [fake Hue bridge](#fake-hue-bridge), [Nest account](#fake-nest-account), [Kasa devices](#fake-kasa-devices) [Govee account](#fake-govee-account), [Ring account](#fake-ring) and [sensors](#fake-sensors). For
 what these don't have, there are fake devices of two made-up vendors, Example and Sample. They are in
 `examples/smart-home.yaml`, most of them in the example cabin:
 

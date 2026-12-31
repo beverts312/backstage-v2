@@ -54,6 +54,49 @@ What there is depends on what the device can do and what the user may see. See
 [smart-home-react](../smart-home-react/README.md), which has the controls, and the settings for the
 temperature unit and live video.
 
+## Sensors
+
+![The readings of a sensor on its entity page](https://raw.githubusercontent.com/beverts312/backstage-v2/main/plugins/smart-home/docs/sensor-card.png)
+
+- **"Stale"** means that a reading is older than the backend's
+  [`smartHome.staleAfter`](../smart-home-backend/README.md#permissions), so it no longer says how it is now.
+- **If the sensor can't be reached**, it says so and shows the last readings.
+- **Doors and windows** are open or closed, and since when. **This isn't an alarm:** don't rely on it to
+  notice a water leak.
+
+**Motion shows whether someone is home**, and light can too. So think of who can sign in to your Backstage
+before you let them see readings. Users with `smart-home.sensor.read` do. Everyone else who can read the
+catalog sees which sensors there are and where, but no readings, and no layers on the floor plan. The
+[backend's README](../smart-home-backend/README.md#permissions) has more on this.
+
+### On floor plans
+
+With the [places](../places/README.md) plugin, the floor plan of a building or room has a layer each for
+temperature, humidity, light and motion, for users who may see readings. Its colors and values are live,
+also for rooms that nobody measured. Doors and leaks are only on the card for now.
+
+![The temperature layer on a floor plan, with the readings of a room](https://raw.githubusercontent.com/beverts312/backstage-v2/main/plugins/smart-home/docs/sensor-plan.png)
+
+The layers are the same in 3D, and with **All floors** they show on every floor at once.
+[What is known of a floor](../places/README.md#3d) decides whether it is in 3D, 2D or tiles, and each has
+the same readings.
+
+![The temperatures of a house and its back yard in 3D](https://raw.githubusercontent.com/beverts312/backstage-v2/main/plugins/smart-home/docs/sensor-plan-3d.png)
+
+- **A room** has the mean of its sensors, or motion if any of them detects it. Stale readings are left out.
+- **A room with only stale readings** is gray and says so. **One without a sensor** for that measure has no
+  color or value.
+- **A yard** works as a room does. A sensor that is in a building but in no room shows its own reading, and
+  counts for no room.
+- **A color means the same on every floor and day.** Most of a scale is for what is usual indoors, so that
+  rooms differ, and its ends are for outdoors. The legend says what the middle is.
+- **Motion** is now, in the last 15 minutes, or not.
+
+Selecting a room opens a panel that also has all four measures, and what each sensor behind them says.
+
+To open a plan with a layer, link to
+`/catalog/default/place/<building>/plan?layer=smart-home/temperature`.
+
 ## Installation
 
 Set up the [backend](../smart-home-backend/README.md#install) first.
@@ -66,12 +109,14 @@ yarn --cwd packages/app add @beverts312/backstage-plugin-smart-home
 Apps that use package discovery (`app.packages: all`) pick up the plugin
 automatically.
 
-| Extension                           |                         |
-| ----------------------------------- | ----------------------- |
-| `page:smart-home`                   | The page                |
-| `entity-card:smart-home/controls`   | Controls on entity page |
-| `item-controls:smart-home/controls` | Controls on floor plans |
-| `api:smart-home`                    | `smartHomeApiRef`       |
+| Extension                           |                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------- |
+| `page:smart-home`                   | The page                                                            |
+| `entity-card:smart-home/controls`   | Controls on entity page                                             |
+| `item-controls:smart-home/controls` | Controls on floor plans                                             |
+| `plan-layer:smart-home/…`           | Layers on floor plans: `temperature`, `humidity`, `light`, `motion` |
+| `room-section:smart-home/readings`  | Readings in the panel of a room                                     |
+| `api:smart-home`                    | `smartHomeApiRef`                                                   |
 
 ## From the pages of the old plugins
 
@@ -103,7 +148,7 @@ app:
 ## Development
 
 Run `yarn start` in [`packages/dev-backend`](../../packages/dev-backend/README.md#fake-smart-home-devices),
-which has fake devices of two made-up vendors, a fake Hue bridge, fake Kasa devices, and fake Nest and Govee accounts, and then here. Open `/smart-home`.
+which has fake devices of two made-up vendors, fake sensors, a fake Hue bridge, fake Kasa devices, and fake Nest and Govee accounts, and then here. Open `/smart-home`.
 
 The e2e tests start both on ports of their own:
 

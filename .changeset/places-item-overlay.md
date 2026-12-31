@@ -2,7 +2,6 @@
 '@beverts312/backstage-plugin-places': minor
 '@beverts312/backstage-plugin-places-react': minor
 '@beverts312/backstage-plugin-ring': minor
-'@beverts312/backstage-plugin-sensors': minor
 '@beverts312/backstage-plugin-ubiquiti': minor
 ---
 

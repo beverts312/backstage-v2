@@ -89,6 +89,7 @@ function whatStays(
     entityRef,
     capabilities,
     state: { reachable: state.reachable, sensor: state.sensor },
+    ...(device?.staleAfterMs && { staleAfterMs: device.staleAfterMs }),
   };
 }
 

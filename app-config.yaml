@@ -396,11 +396,6 @@ security:
   readers: []
   # Users and groups who may also manage policies and approve exemptions.
   admins: [group:default/admins]
-sensors:
-  # Users and groups who may see what sensors measure. Motion shows whether
-  # someone is home.
-  readers: []
-  admins: [group:default/admins]
 smartHome:
   # Users and groups who may see and control every smart home device, with video.
   admins: [group:default/admins]

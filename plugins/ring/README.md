@@ -209,9 +209,8 @@ Choose **Watch live** on the page of a doorbell or camera, on `/smart-home` or o
 ## On the floor plan
 
 With the [places](../places/README.md) plugin, clicking a device on a floor plan opens an overlay with its last
-event, and buttons for its last snapshot and live video. With
-[sensors-backend-module-ring](../sensors-backend-module-ring/README.md), motion shows in its room, for those who may
-see [sensors](../sensors/README.md#who-may-see-readings).
+event, and buttons for its last snapshot and live video. Motion
+also shows in its room, for those who may see [sensors](../smart-home/README.md#sensors).
 
 ## Development
 

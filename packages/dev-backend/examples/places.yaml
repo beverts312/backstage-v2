@@ -53,8 +53,8 @@ spec:
     # In the Nest account.
     - ref: device:nest-thermostat-e28aca15ff7e
     # Two sensors, which don't measure the same.
-    - ref: living-room-sensor
-    - ref: living-room-climate-sensor
+    - ref: device:living-room-sensor
+    - ref: device:living-room-climate-sensor
     # The Kasa devices are in examples/kasa.yaml.
     - ref: device:example-kasa-dimmer
 ---
@@ -73,7 +73,7 @@ spec:
     - ref: fridge
     # A smart plug on the Hue bridge.
     - ref: device:hue-light-000000000004
-    - ref: kitchen-motion-sensor
+    - ref: device:kitchen-motion-sensor
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -87,10 +87,10 @@ spec:
   floor: ground
   contents:
     # Floor plans don't show what these two measure yet.
-    - ref: front-door-sensor
+    - ref: device:front-door-sensor
     # In the Ring account.
     - ref: device:ring-doorbell-b980a7b36897
-    - ref: water-leak-sensor
+    - ref: device:water-leak-sensor
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -114,7 +114,7 @@ spec:
     # Has three outlets.
     - ref: device:example-kasa-strip
     # Its readings are three days old.
-    - ref: office-sensor
+    - ref: device:office-sensor
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -132,7 +132,7 @@ spec:
     # In the Nest account.
     - ref: device:nest-thermostat-b543f3bea8c8
     # Can't be reached.
-    - ref: bedroom-sensor
+    - ref: device:bedroom-sensor
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -186,7 +186,7 @@ spec:
   parent: example-house
   floor: ground
   contents:
-    - ref: back-yard-sensor
+    - ref: device:back-yard-sensor
     # In the Ring account.
     - ref: device:ring-camera-96a41dd59c86
     - ref: grill
@@ -204,7 +204,7 @@ spec:
   parent: example-house
   floor: ground
   contents:
-    - ref: front-yard-sensor
+    - ref: device:front-yard-sensor
     - ref: device:example-kasa-switch
 ---
 # Nobody has measured any of it, so its rooms show as tiles.
@@ -249,7 +249,7 @@ spec:
   parent: example-cabin
   floor: ground
   contents:
-    - ref: porch-sensor
+    - ref: device:porch-sensor
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -419,28 +419,32 @@ spec:
   type: furniture
   owner: group:default/platform
 ---
-apiVersion: backstage.io/v1alpha1
-kind: Resource
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
 metadata:
   name: back-yard-sensor
   title: Back yard sensor
-  annotations:
-    sensors.beverts312.io/id: fake/back-yard
 spec:
   type: sensor
   owner: group:default/platform
+  provider: fake
+  deviceId: back-yard
+  vendor: Example
+  capabilities: [sensor]
   measures: [temperature, humidity, light, motion]
 ---
-apiVersion: backstage.io/v1alpha1
-kind: Resource
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
 metadata:
   name: front-yard-sensor
   title: Front yard sensor
-  annotations:
-    sensors.beverts312.io/id: fake/front-yard
 spec:
   type: sensor
   owner: group:default/platform
+  provider: fake
+  deviceId: front-yard
+  vendor: Example
+  capabilities: [sensor]
   measures: [motion]
 ---
 apiVersion: backstage.io/v1alpha1
@@ -452,98 +456,114 @@ spec:
   type: appliance
   owner: group:default/platform
 ---
-apiVersion: backstage.io/v1alpha1
-kind: Resource
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
 metadata:
   name: living-room-sensor
   title: Living room sensor
-  annotations:
-    sensors.beverts312.io/id: fake/all
 spec:
   type: sensor
   owner: group:default/platform
+  provider: fake
+  deviceId: all
+  vendor: Example
+  capabilities: [sensor]
   measures: [temperature, humidity, light, motion]
 ---
-apiVersion: backstage.io/v1alpha1
-kind: Resource
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
 metadata:
   name: living-room-climate-sensor
   title: Living room climate sensor
-  annotations:
-    sensors.beverts312.io/id: fake/climate
 spec:
   type: sensor
   owner: group:default/platform
+  provider: fake
+  deviceId: climate
+  vendor: Example
+  capabilities: [sensor]
   measures: [temperature, humidity]
 ---
-apiVersion: backstage.io/v1alpha1
-kind: Resource
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
 metadata:
   name: kitchen-motion-sensor
   title: Kitchen motion sensor
-  annotations:
-    sensors.beverts312.io/id: fake/motion
 spec:
   type: sensor
   owner: group:default/platform
+  provider: fake
+  deviceId: motion
+  vendor: Example
+  capabilities: [sensor]
   measures: [motion]
 ---
-apiVersion: backstage.io/v1alpha1
-kind: Resource
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
 metadata:
   name: front-door-sensor
   title: Front door sensor
-  annotations:
-    sensors.beverts312.io/id: fake/contact
 spec:
   type: sensor
   owner: group:default/platform
+  provider: fake
+  deviceId: contact
+  vendor: Example
+  capabilities: [sensor]
   measures: [contact]
 ---
-apiVersion: backstage.io/v1alpha1
-kind: Resource
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
 metadata:
   name: water-leak-sensor
   title: Water leak sensor
-  annotations:
-    sensors.beverts312.io/id: fake/leak
 spec:
   type: sensor
   owner: group:default/platform
+  provider: fake
+  deviceId: leak
+  vendor: Example
+  capabilities: [sensor]
   measures: [leak]
 ---
-apiVersion: backstage.io/v1alpha1
-kind: Resource
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
 metadata:
   name: office-sensor
   title: Office sensor
-  annotations:
-    sensors.beverts312.io/id: fake/stale
 spec:
   type: sensor
   owner: group:default/platform
+  provider: fake
+  deviceId: stale
+  vendor: Example
+  capabilities: [sensor]
   measures: [temperature, humidity]
 ---
-apiVersion: backstage.io/v1alpha1
-kind: Resource
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
 metadata:
   name: bedroom-sensor
   title: Bedroom sensor
-  annotations:
-    sensors.beverts312.io/id: fake/unreachable
 spec:
   type: sensor
   owner: group:default/platform
+  provider: fake
+  deviceId: unreachable
+  vendor: Example
+  capabilities: [sensor]
   measures: [temperature, humidity]
 ---
-apiVersion: backstage.io/v1alpha1
-kind: Resource
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
 metadata:
   name: porch-sensor
   title: Porch sensor
-  annotations:
-    sensors.beverts312.io/id: fake/porch
 spec:
   type: sensor
   owner: group:default/platform
+  provider: fake
+  deviceId: porch
+  vendor: Example
+  capabilities: [sensor]
   measures: [temperature, light]
