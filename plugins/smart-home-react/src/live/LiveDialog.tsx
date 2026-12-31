@@ -172,7 +172,11 @@ export function LiveDialog(props: {
             </Text>
           )}
           {error && !(error instanceof LiveConnectionError) && (
-            <DeviceError error={error} title="Could not show live video" />
+            <DeviceError
+              error={error}
+              title="Could not show live video"
+              isFollowed={false}
+            />
           )}
           {hasBattery && (
             <Text variant="body-small" color="secondary">

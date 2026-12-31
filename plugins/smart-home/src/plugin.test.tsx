@@ -1,4 +1,5 @@
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
+import { ResponseError } from '@backstage/errors';
 import {
   mockApis,
   renderInTestApp,
@@ -106,19 +107,23 @@ function createApis(
     catalogApi?: object;
     denied?: string[];
     entities?: Entity[];
+    getDevice?: (ref: string) => Promise<DeviceItem>;
     providers?: DeviceProviderInfo[];
     placesApi?: object;
   } = {},
 ) {
   const { denied = [], entities = [ALL, LAMP, LOST, OFFICE] } = options;
   const api = {
-    getDevice: jest.fn(async (ref: string) => {
-      const item = ITEMS[ref];
-      if (!item.state) {
-        throw new Error(item.problem!.message);
-      }
-      return item;
-    }),
+    getDevice: jest.fn(
+      options.getDevice ??
+        (async (ref: string) => {
+          const item = ITEMS[ref];
+          if (!item.state) {
+            throw new Error(item.problem!.message);
+          }
+          return item;
+        }),
+    ),
     getDevices: jest.fn(async (refs: string[]) => {
       if (refs.includes('device:default/lost')) {
         throw new Error('Other is slow');
@@ -460,6 +465,7 @@ const renderWith = (element: JSX.Element, options = {}) => {
       {/* Permissions are cached, so give each test its own cache. */}
       <SWRConfig value={{ provider: () => new Map() }}>{element}</SWRConfig>
     </TestApiProvider>,
+    { mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef } },
   );
 };
 
@@ -492,6 +498,59 @@ describe('the entity card', () => {
     );
     await expectEveryCapability(document.body);
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('has the devices of a recorder, also for who may not see its state', async () => {
+    const recorder = entity('recorder', 'Recorder', {
+      type: 'recorder',
+      capabilities: [],
+      model: 'Model 1',
+    });
+    recorder.relations = [
+      { type: 'dependencyOf', targetRef: 'device:default/lamp' },
+      { type: 'dependencyOf', targetRef: 'component:default/website' },
+      { type: 'dependsOn', targetRef: 'device:default/lost' },
+    ];
+    const denied = await ResponseError.fromResponse(
+      new Response(
+        JSON.stringify({
+          error: { name: 'E', message: 'Not allowed' },
+          response: { statusCode: 403 },
+        }),
+        { status: 403, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+    await renderWith(
+      <EntityProvider entity={recorder}>
+        <DeviceControlsCard />
+      </EntityProvider>,
+      {
+        getDevice: async () => {
+          throw denied;
+        },
+      },
+    );
+    expect(await screen.findByText('Not allowed')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText('Model 1')).toBeInTheDocument();
+    const list = within(screen.getByRole('list', { name: 'Its devices' }));
+    expect(
+      list.getAllByRole('link').map(link => link.getAttribute('href')),
+    ).toEqual([expect.stringMatching(/device\/lamp$/)]);
+  });
+
+  it('has none for what others only belong to, such as a group', async () => {
+    const lamp = {
+      ...LAMP,
+      relations: [{ type: 'dependencyOf', targetRef: 'device:default/all' }],
+    };
+    await renderWith(
+      <EntityProvider entity={lamp}>
+        <DeviceControlsCard />
+      </EntityProvider>,
+    );
+    expect(await screen.findByText('Device ID')).toBeInTheDocument();
+    expect(screen.queryByText('Its devices')).toBeNull();
   });
 
   it("says why an entity isn't valid", async () => {

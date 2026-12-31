@@ -23,6 +23,7 @@ import {
   within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ReactNode, useState } from 'react';
 import { SWRConfig } from 'swr';
 import { installFakeWebRtc } from '../__testUtils__/webRtc';
 import { smartHomeApiRef } from '../api';
@@ -164,6 +165,13 @@ async function render(
     emit = onMessage;
     return { unsubscribe: () => {} };
   });
+  let setShown: (isShown: boolean) => void;
+  /** Like a page that can be left. */
+  function Page({ children }: { children: ReactNode }) {
+    const [isShown, set] = useState(true);
+    setShown = set;
+    return <>{isShown && children}</>;
+  }
   await renderInTestApp(
     <TestApiProvider
       apis={[
@@ -180,18 +188,20 @@ async function render(
     >
       {/* Permissions are cached, so give each test its own cache. */}
       <SWRConfig value={{ provider: () => new Map() }}>
-        <DeviceControls
-          entityRef={REF}
-          name="Thing"
-          spec={{
-            provider: 'acme',
-            deviceId: '1',
-            type: 'accessory',
-            protected: false,
-            ...options.spec,
-          }}
-          {...options.props}
-        />
+        <Page>
+          <DeviceControls
+            entityRef={REF}
+            name="Thing"
+            spec={{
+              provider: 'acme',
+              deviceId: '1',
+              type: 'accessory',
+              protected: false,
+              ...options.spec,
+            }}
+            {...options.props}
+          />
+        </Page>
       </SWRConfig>
     </TestApiProvider>,
   );
@@ -200,6 +210,8 @@ async function render(
     backend,
     subscribe,
     sent: () => api.changeDevice.mock.calls.map(([, change]) => change),
+    leave: () => act(async () => setShown(false)),
+    comeBack: () => act(async () => setShown(true)),
     signal: (event: SmartHomeEvent) => act(async () => emit(event)),
   };
 }
@@ -659,7 +671,9 @@ describe('DeviceControls', () => {
       expect(api.getSnapshot).not.toHaveBeenCalled();
       await press('Show last snapshot');
       expect(
-        await screen.findByRole('img', { name: /^Snapshot from .*2026/ }),
+        await screen.findByRole('img', {
+          name: /^Snapshot of Thing from .*2026/,
+        }),
       ).toHaveAttribute('src', 'data:image/jpeg;base64,AAAA');
       expect(api.getSnapshot.mock.calls).toEqual([[REF]]);
       api.getSnapshot.mockResolvedValueOnce({});
@@ -733,7 +747,38 @@ describe('DeviceControls', () => {
       await render(device({ camera: { live: false } }, {}));
       await screen.findByRole('button', { name: 'Show last snapshot' });
       expect(screen.queryByRole('button', { name: 'Watch live' })).toBeNull();
-      expect(screen.getByText('No recent event is known.')).toBeVisible();
+    });
+
+    it('says that it is offline, and tries again when asked', async () => {
+      const { api } = await render(device({ camera: { live: false } }, {}));
+      api.getSnapshot.mockRejectedValueOnce(
+        await failure(503, 'The camera is offline'),
+      );
+      await press('Show last snapshot');
+      expect(await screen.findByText('The camera is offline')).toBeVisible();
+      // Unlike the state, nothing gets this again.
+      expect(screen.getByText('Try again later.')).toBeVisible();
+      expect(screen.queryByRole('img', { name: /Snapshot/ })).toBeNull();
+      await press('Look for a newer snapshot');
+      expect(
+        await screen.findByRole('img', { name: /^Snapshot of Thing/ }),
+      ).toBeVisible();
+      expect(screen.queryByText('The camera is offline')).toBeNull();
+    });
+
+    it('works by keyboard, and forgets the image when it is left', async () => {
+      const { api, leave, comeBack } = await render(DOORBELL);
+      (
+        await screen.findByRole('button', { name: 'Show last snapshot' })
+      ).focus();
+      await userEvent.keyboard('{Enter}');
+      await screen.findByRole('img', { name: /^Snapshot/ });
+      await leave();
+      expect(document.body.innerHTML).not.toContain('AAAA');
+      await comeBack();
+      await screen.findByRole('button', { name: 'Show last snapshot' });
+      expect(document.body.innerHTML).not.toContain('AAAA');
+      expect(api.getSnapshot).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -755,6 +800,17 @@ describe('DeviceControls', () => {
       expect(screen.getByText('80%')).toBeInTheDocument();
       expect(screen.getByText('1.0.3')).toBeInTheDocument();
       expect(screen.getByText(/opened or moved/)).toBeInTheDocument();
+    });
+
+    it.each([
+      ['Door', 'door'],
+      ['Window', 'window'],
+      ['Garage door', 'garage-door'],
+    ] as const)('says that it is mounted on a %s', async (text, mountedOn) => {
+      const diagnostics = { mountedOn };
+      await render({ ...PLUG, state: { ...PLUG.state!, diagnostics } });
+      expect(await screen.findByText('Mounted on')).toBeInTheDocument();
+      expect(screen.getByText(text)).toBeInTheDocument();
     });
 
     it('is all there is of a bridge', async () => {

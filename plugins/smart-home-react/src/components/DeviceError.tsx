@@ -14,8 +14,10 @@ export function DeviceError(props: {
   error: Error;
   /** For when nothing else is known. */
   title?: string;
+  /** Whether it goes away by itself, as with `useDevice`. The default is `true`. */
+  isFollowed?: boolean;
 }) {
-  const { error, title = 'Could not get the state' } = props;
+  const { error, isFollowed = true, title = 'Could not get the state' } = props;
   const message = messageOf(error);
   switch (ResponseError.is(error) ? error.statusCode : undefined) {
     case 403:
@@ -47,7 +49,11 @@ export function DeviceError(props: {
           icon
           role="status"
           title={message}
-          description="This page updates when it is back."
+          description={
+            isFollowed
+              ? 'This page updates when it is back.'
+              : 'Try again later.'
+          }
         />
       );
     default:

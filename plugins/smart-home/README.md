@@ -5,7 +5,8 @@ entity pages and floor plans. Built on the new frontend system.
 
 It shows the `Device` entities of the catalog, with their state from the
 [smart home backend](../smart-home-backend/README.md#vendors). Vendors are connected there, so a new
-one needs nothing here. These are Philips Hue, Nest, Govee, TP-Link Kasa and Ring.
+one needs nothing here. These are Philips Hue, Nest, Govee, TP-Link Kasa,
+Ring and UniFi Protect.
 
 ## The page
 
@@ -47,7 +48,9 @@ in one on their entity page.
 
 ## Entity pages and floor plans
 
-Every `Device` has a card with its controls, its ID, and its Bluetooth MAC address if that is known. With the places plugin, clicking a device on a floor plan
+Every `Device` has a card with its controls, its model and ID, and its Bluetooth MAC address if that is known.
+That of a bridge or recorder also has the devices that are connected through it. What is from the catalog is
+shown to everyone who can read it, also without the permission to see the state. With the places plugin, clicking a device on a floor plan
 also shows them.
 
 What there is depends on what the device can do and what the user may see. See

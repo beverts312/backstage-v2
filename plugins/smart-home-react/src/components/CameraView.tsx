@@ -16,7 +16,7 @@ import { Time } from './Time';
 const EVENTS = { motion: 'Motion', ding: 'Doorbell press' };
 
 /** **Each time it is mounted is in the audit log**, so only when someone asks. */
-function Snapshot({ entityRef }: { entityRef: string }) {
+function Snapshot({ entityRef, name }: { entityRef: string; name: string }) {
   const api = useApi(smartHomeApiRef);
   const [{ error, result }, setState] = useState<{
     result?: SnapshotResult;
@@ -35,7 +35,13 @@ function Snapshot({ entityRef }: { entityRef: string }) {
   }, [api, entityRef]);
 
   if (error) {
-    return <DeviceError error={error} title="Could not get the snapshot" />;
+    return (
+      <DeviceError
+        error={error}
+        title="Could not get the snapshot"
+        isFollowed={false}
+      />
+    );
   }
   if (!result) {
     return (
@@ -60,8 +66,8 @@ function Snapshot({ entityRef }: { entityRef: string }) {
         src={`data:${contentType};base64,${data}`}
         alt={
           takenAt
-            ? `Snapshot from ${new Date(takenAt).toLocaleString()}`
-            : 'Snapshot'
+            ? `Snapshot of ${name} from ${new Date(takenAt).toLocaleString()}`
+            : `Snapshot of ${name}`
         }
         style={{ width: '100%', height: 'auto', borderRadius: 4 }}
       />
@@ -82,7 +88,7 @@ function Snapshot({ entityRef }: { entityRef: string }) {
  */
 export function CameraView(props: {
   entityRef: string;
-  /** What to call it above live video. */
+  /** What to call it, above live video and in the text for an image. */
   name: string;
   capabilities: CameraCapabilities;
   state?: CameraState;
@@ -95,18 +101,17 @@ export function CameraView(props: {
   const last = state?.lastEvent;
   return (
     <Flex direction="column" gap="3">
-      <Text>
-        {last ? (
-          <>
-            {EVENTS[last.kind]} <Time at={last.at} />
-          </>
-        ) : (
-          'No recent event is known.'
-        )}
-      </Text>
+      {/* Not that there was none, as some vendors only tell of motion in readings. */}
+      {last && (
+        <Text>
+          {EVENTS[last.kind]} <Time at={last.at} />
+        </Text>
+      )}
       {permission.allowed && (
         <>
-          {snapshots > 0 && <Snapshot key={snapshots} entityRef={entityRef} />}
+          {snapshots > 0 && (
+            <Snapshot key={snapshots} entityRef={entityRef} name={name} />
+          )}
           <Flex gap="2" style={{ flexWrap: 'wrap' }}>
             {capabilities.live && (
               <Button variant="secondary" onPress={() => setWatching(true)}>

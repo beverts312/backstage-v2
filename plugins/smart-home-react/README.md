@@ -25,10 +25,11 @@ It needs an API for `smartHomeApiRef`, which the [smart-home](../smart-home/READ
   while the device is offline. With `variant="compact"`, for lists, they don't say that the user may only
   look, so say that once for the list.
 - **Snapshots and live video only when someone asks**, as each is in the audit log. Live video
-  stops after 5 minutes, and when the page is hidden.
+  stops after 5 minutes, and when the page is hidden. A snapshot isn't kept after the page is left.
 - **When a reading is stale**, which means that it no longer says how it is now. Each has its own time, as
   sensors on batteries report them separately.
-- **How the device itself is doing**, such as its battery and signal, if the user may see all of it.
+- **How the device itself is doing**, such as its battery and signal, whether someone
+  tampered with it and what it is mounted on, if the user may see all of it.
 
 `LightControls`, `SwitchControls`, `ThermostatControls`, `SensorReadings`, `CameraView`, `DeviceHealth`
 and `DeviceError` can also be used by themselves. Except for `CameraView`, they check no

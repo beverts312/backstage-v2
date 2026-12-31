@@ -1,6 +1,15 @@
 import { Alert, Flex, Text } from '@backstage/ui';
-import { DeviceState } from '@beverts312/backstage-plugin-smart-home-common';
+import {
+  DeviceDiagnostics,
+  DeviceState,
+} from '@beverts312/backstage-plugin-smart-home-common';
 import { Time } from './Time';
+
+const MOUNTS: Record<NonNullable<DeviceDiagnostics['mountedOn']>, string> = {
+  door: 'Door',
+  window: 'Window',
+  'garage-door': 'Garage door',
+};
 
 function describeSignal(dbm: number): string {
   // Below this, commands start to get lost.
@@ -21,8 +30,14 @@ export function DeviceHealth(props: {
   variant?: 'full' | 'compact';
 }) {
   const { diagnostics = {}, reachable } = props.state;
-  const { batteryPercent, firmware, hardware, lastSeenAt, signalDbm } =
-    diagnostics;
+  const {
+    batteryPercent,
+    firmware,
+    hardware,
+    lastSeenAt,
+    mountedOn,
+    signalDbm,
+  } = diagnostics;
   const isFull = props.variant !== 'compact';
   const rows = [
     { label: 'Status', value: isFull && (reachable ? 'Online' : 'Offline') },
@@ -40,6 +55,7 @@ export function DeviceHealth(props: {
         signalDbm !== undefined &&
         `${describeSignal(signalDbm)} (${signalDbm} dBm)`,
     },
+    { label: 'Mounted on', value: isFull && mountedOn && MOUNTS[mountedOn] },
     { label: 'Hardware', value: isFull && hardware },
     { label: 'Firmware', value: isFull && firmware },
   ].filter(({ value }) => value);
