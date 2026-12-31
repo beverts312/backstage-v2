@@ -173,6 +173,15 @@ async function start(options: { media?: object } = {}) {
   };
 }
 
+it('has an OpenAPI spec for the catalog', async () => {
+  const { server } = await start();
+  const res = await request(server)
+    .get('/api/media/openapi.json')
+    .set('Authorization', mockCredentials.service.header());
+  expect(res.status).toBe(200);
+  expect(res.body.info.title).toBe('media');
+});
+
 describe('who may load a file', () => {
   it('is a signed-in user, by token or cookie, and as themselves', async () => {
     const { server, url, getEntityByRef } = await start();

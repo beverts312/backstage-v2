@@ -12,3 +12,24 @@ spec:
   owner: user:bailey
   system: core-infra
   lifecycle: experimental
+  providesApis:
+    # The entities are made by packages/backend/src/backstageApis.ts
+    - calendar-api
+    - catalog-api
+    - contacts-api
+    - gcs-api
+    - glossary-api
+    - media-api
+    - notifications-api
+    - pages-api
+    - places-api
+    - ring-api
+    - rss-api
+    - s3-api
+    - scaffolder-api
+    - search-api
+    - security-api
+    - smart-home-api
+    - storage-api
+    - temporal-api
+    - ubiquiti-api

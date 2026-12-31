@@ -7,6 +7,7 @@
  */
 
 import { createBackend } from '@backstage/backend-defaults';
+import { catalogModuleBackstageApis } from './backstageApis';
 
 const backend = createBackend();
 
@@ -43,6 +44,9 @@ backend.add(import('@backstage/plugin-catalog-backend-module-github'));
 
 // See https://backstage.io/docs/features/software-catalog/configuration#subscribing-to-catalog-errors
 backend.add(import('@backstage/plugin-catalog-backend-module-logs'));
+
+// Adds an API entity for each plugin that serves an OpenAPI spec
+backend.add(catalogModuleBackstageApis);
 
 // Lists the entities that failed to process or are pending, on a tab of DevTools
 backend.add(import('@backstage/plugin-catalog-backend-module-unprocessed'));

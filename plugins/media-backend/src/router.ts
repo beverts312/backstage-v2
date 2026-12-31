@@ -14,6 +14,7 @@ import express from 'express';
 import Router from 'express-promise-router';
 import { createFileSender } from './fileSender';
 import { canShow, fileNameOf, mustStream } from './headers';
+import { spec as openApiSpec } from './openapi';
 
 export interface RouterOptions {
   catalog: CatalogService;
@@ -64,6 +65,10 @@ export function createRouter(options: RouterOptions): express.Router {
   }
 
   const { hidingDetails, stream } = createFileSender(logger);
+
+  router.get('/openapi.json', (_req, res) => {
+    res.json(openApiSpec);
+  });
 
   // Express answers HEAD with this too.
   router.get('/assets/:namespace/:name/files/:index', async (req, res) => {

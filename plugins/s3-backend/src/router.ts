@@ -9,6 +9,7 @@ import {
   contentSecurityPolicy,
   contentTypeOf,
 } from './headers';
+import { spec as openApiSpec } from './openapi';
 
 export interface RouterOptions {
   s3: S3Service;
@@ -49,6 +50,10 @@ export function createRouter(options: RouterOptions): express.Router {
   const served = new Map(
     config.buckets.filter(b => b.http !== 'none').map(b => [b.name, b]),
   );
+
+  router.get('/openapi.json', (_req, res) => {
+    res.json(openApiSpec);
+  });
 
   router.get(
     ['/buckets/:bucket/objects', '/buckets/:bucket/objects/*'],

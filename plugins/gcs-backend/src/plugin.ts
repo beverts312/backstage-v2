@@ -27,11 +27,12 @@ export const gcsPlugin = createBackendPlugin({
       async init({ config, httpRouter, logger, gcs }) {
         const gcsConfig = readGcsConfig(config);
         const exposed = gcsConfig.buckets.filter(b => b.http !== 'none');
+        // Also if there are none, as it has the OpenAPI spec.
+        httpRouter.use(createRouter({ gcs, config: gcsConfig, logger }));
         if (exposed.length === 0) {
           logger.info('No GCS bucket is served over HTTP');
           return;
         }
-        httpRouter.use(createRouter({ gcs, config: gcsConfig, logger }));
         for (const bucket of exposed) {
           if (bucket.http === 'public') {
             logger.warn(

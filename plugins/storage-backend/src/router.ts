@@ -48,6 +48,7 @@ import { PassThrough } from 'stream';
 import { pipeline } from 'stream/promises';
 import { TooLargeError, toUserError } from './errors';
 import { ObjectSource, toObjectSource } from './folderObjects';
+import { spec as openApiSpec } from './openapi';
 
 const PAGE_SIZE = 200;
 /** Providers only update the sizes once a day. */
@@ -262,6 +263,10 @@ export function createRouter(options: RouterOptions): express.Router {
     }
     await event.success();
   }
+
+  router.get('/openapi.json', (_req, res) => {
+    res.json(openApiSpec);
+  });
 
   router.get('/buckets/:namespace/:name/objects', async (req, res) => {
     const credentials = await authorize(req, storageObjectReadPermission);
