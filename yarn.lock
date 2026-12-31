@@ -6073,6 +6073,20 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@beverts312/backstage-plugin-maps@workspace:^, @beverts312/backstage-plugin-maps@workspace:plugins/maps":
+  version: 0.0.0-use.local
+  resolution: "@beverts312/backstage-plugin-maps@workspace:plugins/maps"
+  dependencies:
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config-loader": "npm:^1.11.5"
+    "@backstage/frontend-plugin-api": "npm:^1.0.0"
+    "@testing-library/jest-dom": "npm:^6.0.0"
+    react: "npm:^18.0.0"
+  peerDependencies:
+    react: ^18.0.0
+  languageName: unknown
+  linkType: soft
+
 "@beverts312/backstage-plugin-media-backend@workspace:^, @beverts312/backstage-plugin-media-backend@workspace:plugins/media-backend":
   version: 0.0.0-use.local
   resolution: "@beverts312/backstage-plugin-media-backend@workspace:plugins/media-backend"
@@ -17572,6 +17586,7 @@ __metadata:
     "@beverts312/backstage-plugin-contacts": "workspace:^"
     "@beverts312/backstage-plugin-contacts-common": "workspace:^"
     "@beverts312/backstage-plugin-glossary": "workspace:^"
+    "@beverts312/backstage-plugin-maps": "workspace:^"
     "@beverts312/backstage-plugin-media": "workspace:^"
     "@beverts312/backstage-plugin-pages": "workspace:^"
     "@beverts312/backstage-plugin-places": "workspace:^"
