@@ -9,6 +9,7 @@ nav:
   - Home: index.md
   - Architecture: architecture.md
   - Deployment: deployment.md
+  - AI agents: ai-agents.md
   - TechDocs: techdocs.md
   - Entities from a bucket: bucket-catalog.md
   - Browsing buckets: storage-browser.md

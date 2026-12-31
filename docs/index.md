@@ -7,6 +7,8 @@ plugins it is built from. The code is in
 - [Architecture](architecture.md): the parts of the repo, and how they fit
   together.
 - [Deployment](deployment.md): how production runs, and how to update it.
+- [AI agents](ai-agents.md): what agents may do, what the audit log shows of it, and how to
+  limit them.
 - [TechDocs](techdocs.md): how these docs are published, and how to add the docs
   of another project.
 - [Entities from a bucket](bucket-catalog.md): how the catalog reads YAML files in

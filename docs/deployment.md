@@ -36,6 +36,67 @@ After changing only `deploy/.env` or a file in `deploy/local`, skip the build:
 `app-config.yaml` and `app-config.production.yaml` are part of the image, so changes to them
 need a build.
 
+## Audit events
+
+Who changed what is in the log of the Backstage container. Docker deletes that log with the
+container, so `deploy-local.sh` first saves the audit events in it to `deploy/logs/audit-<time>.jsonl`.
+Git ignores that folder. The files have personal data in them, and nothing removes old ones.
+If you recreate the container in another way, such as with `docker compose down`, they are lost.
+
+## If an AI agent did something wrong
+
+An agent has the access of the user who approved it; see [AI agents](ai-agents.md). Run these
+from the root of the checkout. To stop it at once, start with steps 1 and 2.
+
+**1. Turn signing in off**, so that it can't be approved again. In
+`deploy/local/app-config.local.yaml`:
+
+```yaml
+auth:
+  clientIdMetadataDocuments:
+    enabled: false
+```
+
+**2. End the access that it has.** Step 1 alone doesn't: an access token works for up to an hour,
+and can't be revoked. This makes **all** tokens of users invalid, so everyone has to reload
+Backstage in their browser. They stay signed in with Google.
+
+```sh
+compose() { docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env "$@"; }
+compose stop backstage
+compose exec -T postgres psql -U backstage -d backstage_plugin_auth -c 'DELETE FROM signing_keys'
+./deploy/deploy-local.sh --recreate
+```
+
+Backstage has to be stopped for it, as it keeps the keys in memory. The last command also saves
+the audit events and applies step 1.
+
+**3. Find out what it did.** This lists the tools that agents used, for whom, and how it went:
+
+```sh
+{ cat deploy/logs/audit-*.jsonl; docker logs deploy-backstage-1 2>&1 | grep '"isAuditEvent":true'; } |
+  jq -r 'select(.eventId == "tool-execution" and .status != "initiated")
+    | [.timestamp, .actor.actorId, .actor.userAgent, .meta.toolName, .status] | @tsv'
+```
+
+For what a call changed, look for the event of the plugin at the same time and of the same user,
+such as `state-change` of `hue`. [AI agents](ai-agents.md#what-the-audit-log-shows) has what is and isn't in there.
+
+This lists the clients that asked for access, and who answered:
+
+```sh
+compose exec -T postgres psql -U backstage -d backstage_plugin_auth -c \
+  'SELECT client_id, user_entity_ref, status, expires_at FROM oauth_authorization_sessions ORDER BY expires_at DESC'
+```
+
+`expires_at` is an hour after it asked.
+
+**4. Undo it**, by hand. Nothing does that for you.
+
+**5. Turn signing in on again**, by removing what step 1 added. If one action was the problem,
+[switch it off](ai-agents.md#switching-an-action-off) first. Apply it with
+`./deploy/deploy-local.sh --recreate`.
+
 ## Backups
 
 Most of what Backstage shows comes from git and other systems, and is read again. What is

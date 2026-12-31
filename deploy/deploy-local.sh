@@ -13,6 +13,8 @@
 # restored. The newest images are kept, and older ones that this script built are
 # removed. It doesn't start if Docker has too little free space, as a full disk
 # also stops the databases.
+#
+# The log goes away with the container, so its audit events are saved in logs/ first.
 set -euo pipefail
 
 deploy_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -50,6 +52,33 @@ wait_until_ready() {
   done
 }
 
+# Writes the audit events of a container to a file, if it has any.
+save_audit_events() {
+  local container="$1" file="$2"
+  (
+    # They have personal data in them.
+    umask 077
+    mkdir -p "$(dirname "$file")"
+    # grep fails if there are none, which is fine.
+    docker logs "$container" 2>&1 |
+      { grep -a '"isAuditEvent":true' || [[ $? -eq 1 ]]; } >"$file"
+  ) || { rm -f "$file"; return 1; }
+  [[ -s $file ]] || rm -f "$file"
+}
+
+# Stops Backstage first, so that nothing is missed. Starts it again if they can't be saved.
+stop_and_save_audit_events() {
+  local container
+  container="$(compose ps -aq backstage)"
+  [[ -n $container ]] || return 0
+  compose stop backstage
+  if ! save_audit_events "$container" \
+    "$deploy_dir/logs/audit-$(date +%Y%m%d-%H%M%S).jsonl"; then
+    compose start backstage || true
+    die "the audit events couldn't be saved, so nothing was changed"
+  fi
+}
+
 # Docker can have a disk of its own, so this asks from within a container.
 check_free_space() {
   local free_kb
@@ -84,6 +113,7 @@ docker info >/dev/null 2>&1 || die "Docker isn't running"
 
 if $recreate; then
   log "Recreating the Backstage container"
+  stop_and_save_audit_events
   if ! { compose up -d --force-recreate backstage && wait_until_ready; }; then
     compose logs --tail 50 backstage >&2 || true
     die "Backstage didn't become ready; production may be down"
@@ -113,6 +143,7 @@ yarn build:backend
 docker build . -f packages/backend/Dockerfile --tag "$image"
 
 log "Restarting with $image"
+stop_and_save_audit_events
 if ! { BACKSTAGE_IMAGE="$image" compose up -d && wait_until_ready; }; then
   compose logs --tail 50 backstage >&2 || true
   log "$image didn't become ready; restoring the previous image" >&2
