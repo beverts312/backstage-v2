@@ -1,10 +1,9 @@
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { Config } from '@backstage/config';
 import { NotFoundError } from '@backstage/errors';
-import { GoveeEvent } from '@beverts312/backstage-plugin-govee-common';
 import { readGoveeConfig } from './config';
 import { GoveeCloud } from './GoveeCloud';
-import { GoveeService } from './types';
+import { GoveeEvent, GoveeService } from './types';
 
 /**
  * Uses the Govee account in `govee`. Plugins should use `goveeServiceRef`,

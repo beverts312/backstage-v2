@@ -15,7 +15,10 @@ export interface GoveeLimits {
   requestTimeoutMs: number;
   /** The first wait after a 429 that does not say how long; it doubles. */
   retryMs: number;
-  /** A longer wait than this is an error instead. */
+  /**
+   * When a request would wait longer than this in all, it is an error instead. The
+   * smart home backend gives up after 10 seconds, without saying that it was this.
+   */
   maxRetryMs: number;
   /** How long to leave Govee alone when it keeps sending 429. */
   pauseMs: number;
@@ -37,6 +40,6 @@ export const DEFAULT_LIMITS: GoveeLimits = {
   statesPerDay: 8_000,
   requestTimeoutMs: 15_000,
   retryMs: 1_000,
-  maxRetryMs: 10_000,
+  maxRetryMs: 8_000,
   pauseMs: 60_000,
 };

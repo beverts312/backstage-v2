@@ -64,16 +64,6 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
-  name: govee-admins
-  title: Govee admins
-  description: Listed under `govee.admins`, so they may control lights.
-spec:
-  type: team
-  children: []
----
-apiVersion: backstage.io/v1alpha1
-kind: Group
-metadata:
   name: media-admins
   title: Media admins
   description: Listed under `media.admins`, so they may see and manage every media asset.
@@ -263,7 +253,6 @@ spec:
       contacts-admins,
       pages-admins,
       hue-admins,
-      govee-admins,
       kasa-admins,
       media-admins,
       nest-admins,

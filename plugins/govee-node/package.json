@@ -32,9 +32,6 @@
     "role": "node-library",
     "pluginId": "govee",
     "pluginPackages": [
-      "@beverts312/backstage-plugin-govee",
-      "@beverts312/backstage-plugin-govee-backend",
-      "@beverts312/backstage-plugin-govee-common",
       "@beverts312/backstage-plugin-govee-node"
     ]
   },
@@ -50,8 +47,7 @@
     "@backstage/backend-plugin-api": "^1.12.0",
     "@backstage/config": "^1.3.11",
     "@backstage/errors": "^1.4.0",
-    "@beverts312/backstage-plugin-govee-common": "workspace:^",
-    "@beverts312/backstage-plugin-lights-common": "workspace:^"
+    "@beverts312/backstage-plugin-smart-home-common": "workspace:^"
   },
   "devDependencies": {
     "@backstage/backend-test-utils": "^1.12.0",

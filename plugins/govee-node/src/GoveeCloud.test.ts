@@ -1,5 +1,5 @@
 import { mockServices } from '@backstage/backend-test-utils';
-import { GoveeEvent } from '@beverts312/backstage-plugin-govee-common';
+import { GoveeEvent } from './types';
 import { StubGovee } from './__testUtils__/StubGovee';
 import { GoveeCloud } from './GoveeCloud';
 import { GoveeLimits } from './limits';

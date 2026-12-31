@@ -5,7 +5,6 @@ backend:
     # The root config's, without auth, which this backend doesn't have.
     pluginSources:
       - catalog
-      - govee
       - hue
       - kasa
       - media
@@ -97,7 +96,7 @@ catalog:
       rules:
         - allow: [Template]
     - type: file
-      target: ./examples/govee-template.yaml
+      target: ./examples/lights-template.yaml
       rules:
         - allow: [Template]
     - type: file
@@ -218,10 +217,8 @@ search:
         initialDelay: { seconds: 3 }
 
 govee:
-  admins:
-    - group:default/govee-admins
   catalog:
-    owner: group:default/govee-admins
+    owner: group:default/smart-home-admins
   # A fake account, served by packages/dev-backend itself (src/seed/goveeFixtures.ts).
   apiKey: fake-api-key
   apiUrl: http://localhost:7007/fixtures/govee

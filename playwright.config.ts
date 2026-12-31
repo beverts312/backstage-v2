@@ -124,27 +124,6 @@ const UBIQUITI_SERVERS = [
   },
 ];
 
-/** The govee plugin's, likewise, with its own fake account. */
-const GOVEE_PROJECT = '@beverts312/backstage-plugin-govee';
-const GOVEE_E2E_CONFIG = '../../plugins/govee/e2e-tests/app-config.yaml';
-const GOVEE_APP_URL = 'http://localhost:3009';
-
-/** Needs no credentials or other servers, so CI starts it too. */
-const GOVEE_SERVERS = [
-  {
-    command: `yarn workspace dev-backend start --config ${GOVEE_E2E_CONFIG}`,
-    port: 7016,
-    reuseExistingServer: true,
-    timeout: 120_000,
-  },
-  {
-    command: `yarn workspace ${GOVEE_PROJECT} start --config e2e-tests/app-config.yaml`,
-    url: GOVEE_APP_URL,
-    reuseExistingServer: true,
-    timeout: 120_000,
-  },
-];
-
 /** The kasa plugin's, likewise, with its own fake devices. */
 const KASA_PROJECT = '@beverts312/backstage-plugin-kasa';
 const KASA_E2E_CONFIG = '../../plugins/kasa/e2e-tests/app-config.yaml';
@@ -323,7 +302,7 @@ const TEMPORAL_SERVERS = [
 ];
 
 /**
- * `E2E_ONLY=cloud-resources`, `hue`, `govee`, `kasa`, `media`, `nest`, `places`, `ring`, `security`,
+ * `E2E_ONLY=cloud-resources`, `hue`, `kasa`, `media`, `nest`, `places`, `ring`, `security`,
  * `sensors`, `smart-home`, `temporal` or `ubiquiti` starts only what that plugin's tests need, e.g. in CI. Run them
  * with `--project` and the plugin's package name.
  */
@@ -333,8 +312,6 @@ function webServers<T>(all: T[]) {
       return CLOUD_RESOURCES_SERVERS;
     case 'hue':
       return HUE_SERVERS;
-    case 'govee':
-      return GOVEE_SERVERS;
     case 'kasa':
       return KASA_SERVERS;
     case 'media':
@@ -369,7 +346,6 @@ const DEV_APP_URLS: Record<string, string> = {
     process.env.PLAYWRIGHT_CLOUD_RESOURCES_URL ?? CLOUD_RESOURCES_APP_URL,
   [PAGES_PROJECT]: process.env.PLAYWRIGHT_PAGES_URL ?? PAGES_APP_URL,
   [HUE_PROJECT]: process.env.PLAYWRIGHT_HUE_URL ?? HUE_APP_URL,
-  [GOVEE_PROJECT]: process.env.PLAYWRIGHT_GOVEE_URL ?? GOVEE_APP_URL,
   [KASA_PROJECT]: process.env.PLAYWRIGHT_KASA_URL ?? KASA_APP_URL,
   [MEDIA_PROJECT]: process.env.PLAYWRIGHT_MEDIA_URL ?? MEDIA_APP_URL,
   [NEST_PROJECT]: process.env.PLAYWRIGHT_NEST_URL ?? NEST_APP_URL,
@@ -457,7 +433,6 @@ export default defineConfig({
     },
     ...CLOUD_RESOURCES_SERVERS,
     ...HUE_SERVERS,
-    ...GOVEE_SERVERS,
     ...KASA_SERVERS,
     ...MEDIA_SERVERS,
     ...NEST_SERVERS,

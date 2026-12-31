@@ -5,4 +5,4 @@
  */
 
 export { catalogModuleGovee as default } from './module';
-export { GoveeEntityProvider } from './GoveeEntityProvider';
+export { createGoveeEntityProvider } from './createGoveeEntityProvider';

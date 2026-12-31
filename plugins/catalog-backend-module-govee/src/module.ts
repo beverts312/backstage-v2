@@ -4,8 +4,8 @@ import {
 } from '@backstage/backend-plugin-api';
 import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
 import { goveeServiceRef } from '@beverts312/backstage-plugin-govee-node';
-import { readGoveeCatalogConfig } from './config';
-import { GoveeEntityProvider } from './GoveeEntityProvider';
+import { readDeviceCatalogConfig } from '@beverts312/backstage-plugin-smart-home-node';
+import { createGoveeEntityProvider } from './createGoveeEntityProvider';
 
 /**
  * Adds the lights of the account in `govee` to the catalog.
@@ -26,11 +26,16 @@ export const catalogModuleGovee = createBackendModule({
         scheduler: coreServices.scheduler,
       },
       async init({ catalog, config, govee, lifecycle, logger, scheduler }) {
-        const { owner, schedule } = readGoveeCatalogConfig(config);
+        const { owner, schedule } = readDeviceCatalogConfig(
+          config,
+          'govee.catalog',
+          // Each time takes a request of those that Govee allows in a day.
+          { defaultFrequency: { minutes: 30 } },
+        );
         if (!govee.isConfigured()) {
           return;
         }
-        const provider = new GoveeEntityProvider({
+        const provider = createGoveeEntityProvider({
           govee,
           logger,
           owner,

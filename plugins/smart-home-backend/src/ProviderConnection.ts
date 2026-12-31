@@ -121,8 +121,24 @@ export class ProviderConnection {
 
   async getStates(
     deviceIds: string[],
-  ): Promise<ReadonlyMap<string, DeviceState>> {
-    return this.call('get states', () => this.provider.getStates(deviceIds));
+  ): Promise<ReadonlyMap<string, DeviceState | Error>> {
+    const states = await this.call('get states', () =>
+      this.provider.getStates(deviceIds),
+    );
+    // Once for each reason, as all devices often have the same.
+    const reasons = new Map<string, Error>();
+    return new Map(
+      [...states].map(([deviceId, state]): [string, DeviceState | Error] => {
+        if (!(state instanceof Error)) {
+          return [deviceId, state];
+        }
+        const reason = `${state.name}: ${state.message}`;
+        const error =
+          reasons.get(reason) ?? this.toPublic('get some states', state);
+        reasons.set(reason, error);
+        return [deviceId, error];
+      }),
+    );
   }
 
   /** Whether readings are followed all the time, and so are with `getReadings`. */
@@ -224,13 +240,17 @@ export class ProviderConnection {
         options.onLate,
       );
     } catch (error) {
-      if (PUBLIC_ERRORS.includes((error as Error)?.name)) {
-        throw error;
-      }
-      this.warn(`could not ${what}`, error);
-      // Without the reason, which can have an address.
-      throw new ServiceUnavailableError(`${this.title} is not available`);
+      throw this.toPublic(what, error);
     }
+  }
+
+  private toPublic(what: string, error: unknown): Error {
+    if (PUBLIC_ERRORS.includes((error as Error)?.name)) {
+      return error as Error;
+    }
+    this.warn(`could not ${what}`, error);
+    // Without the reason, which can have an address.
+    return new ServiceUnavailableError(`${this.title} is not available`);
   }
 
   private warn(what: string, error: unknown) {

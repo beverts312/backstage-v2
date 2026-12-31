@@ -28,7 +28,6 @@ app:
           path: /overview?
 
     # Their lights are on the lights plugin's page, /devices.
-    - page:govee: false
     - page:hue: false
 
     # Off until floor plans have a "Devices" layer, with everything but sensors.
@@ -105,7 +104,6 @@ backend:
     pluginSources:
       - auth
       - catalog
-      - govee
       - hue
       - kasa
       - media
@@ -343,9 +341,6 @@ devTools:
       - scaffolder
       - search
       - security
-govee:
-  # Users and groups who may control Govee lights.
-  admins: [group:default/admins]
 hue:
   # Users and groups who may control Philips Hue lights.
   admins: [group:default/admins]
@@ -408,8 +403,8 @@ sensors:
   admins: [group:default/admins]
 smartHome:
   # Users and groups who may see and control every smart home device, with video.
-  # This and `access` are only for vendors that have moved to the smart home plugin, which none
-  # has yet (#561). Until then, they have their own settings, such as `hue.admins`.
+  # This and `access` are only for vendors that have moved to the smart home plugin (#561), which is
+  # Govee so far. Until then, the others have their own settings, such as `hue.admins`.
   admins: [group:default/admins]
   # Who else may do what, whoever makes the device. Anyone signed in may see lights,
   # switches and thermostats.

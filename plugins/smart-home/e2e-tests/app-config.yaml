@@ -10,6 +10,10 @@ backend:
   cors:
     origin: http://localhost:3017
 
+# The fake Govee account, which is served by the dev backend itself.
+govee:
+  apiUrl: http://localhost:7024/fixtures/govee
+
 # The fake GitHub, which has the example cabin.
 integrations:
   github:

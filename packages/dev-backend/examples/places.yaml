@@ -49,7 +49,7 @@ spec:
   contents:
     - ref: sofa
     # In the Govee account.
-    - ref: govee-light-aabbccddeeff0001
+    - ref: device:govee-light-aabbccddeeff0001
     # In the Nest account.
     - ref: nest-thermostat-e28aca15ff7e
     # Two sensors, which don't measure the same.

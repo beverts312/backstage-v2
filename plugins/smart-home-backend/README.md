@@ -1,9 +1,7 @@
 # smart-home-backend
 
 One API to see and control the smart home devices in the catalog, whoever makes them. Modules
-connect it to vendors. None are published yet: they are being built in
-[#561](https://github.com/beverts312/backstage-v2/issues/561). To write one, see
-[smart-home-node](../smart-home-node/README.md). The page with the devices is in
+connect it to [vendors](#vendors). The page with the devices is in
 [smart-home](../smart-home/README.md).
 
 ## Install
@@ -20,6 +18,15 @@ backend.add(
 );
 backend.add(import('@beverts312/backstage-plugin-smart-home-backend'));
 ```
+
+## Vendors
+
+| Vendor | Modules                                                                                                                                                    | Connect it                                                  |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Govee  | [smart-home-backend-module-govee](../smart-home-backend-module-govee/README.md), [catalog-backend-module-govee](../catalog-backend-module-govee/README.md) | [govee-node](../govee-node/README.md#connecting-an-account) |
+
+More follow in [#561](https://github.com/beverts312/backstage-v2/issues/561). To write one, see
+[smart-home-node](../smart-home-node/README.md).
 
 ## Permissions
 

@@ -8,6 +8,15 @@ export const DEVICE_API_VERSION = 'smart-home.beverts312.io/v1alpha1';
 export const DEVICE_KIND = 'Device';
 
 /**
+ * Annotation with the Bluetooth address of a device, to tell it apart from others, such
+ * as `CC:DD:EE:FF:00:01`.
+ *
+ * @public
+ */
+export const BLUETOOTH_MAC_ANNOTATION =
+  'smart-home.beverts312.io/bluetooth-mac';
+
+/**
  * What a device can be, as its `spec.type`. This is only what to call it: what it
  * can do is in its capabilities.
  *

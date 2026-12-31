@@ -4,7 +4,7 @@ One page with the smart home devices of all plugins in Backstage. Built on the
 new frontend system.
 
 The page is at `/devices`. It has the devices of each plugin that adds them, with their
-controls. The [hue](../hue/README.md), [govee](../govee/README.md),
+controls. The [hue](../hue/README.md),
 [kasa](../kasa/README.md) and [nest](../nest/README.md) plugins add theirs when they
 are installed. There is no backend: each plugin keeps its own, with its own permissions.
 
@@ -41,12 +41,11 @@ These plugins also have pages of their own. To have only this one:
 app:
   extensions:
     - page:hue: false
-    - page:govee: false
     - page:kasa: false
     - page:nest: false
 ```
 
-To leave out a brand, turn off its extension, such as `devices:govee: false`.
+To leave out a brand, turn off its extension, such as `devices:kasa: false`.
 
 ## Adding devices
 
@@ -94,5 +93,5 @@ In apps without the lights plugin, the devices are not used.
 ## Development
 
 Run `yarn start` in [`packages/dev-backend`](../../packages/dev-backend/README.md),
-which has a fake Hue bridge, Govee and Nest accounts and Kasa devices, and
+which has a fake Hue bridge, a Nest account and Kasa devices, and
 `yarn start` here. Sign in as Ada to control devices, and open `/devices`.

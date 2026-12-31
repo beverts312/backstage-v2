@@ -15,6 +15,18 @@ describe('readDeviceCatalogConfig', () => {
     });
   });
 
+  it('asks less often for a vendor that needs it', () => {
+    const { schedule } = readDeviceCatalogConfig(
+      new ConfigReader({}),
+      'acme.catalog',
+      { defaultFrequency: { minutes: 30 } },
+    );
+    expect(schedule).toEqual({
+      frequency: { minutes: 30 },
+      timeout: { minutes: 1 },
+    });
+  });
+
   it('reads the owner and schedule', () => {
     expect(
       read({

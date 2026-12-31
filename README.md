@@ -70,18 +70,14 @@ yarn start
   from the pages of buckets. See
   [docs/media](docs/media/index.md) to set it up, [plugins/media](plugins/media/README.md),
   and the [field reference](plugins/media-common/README.md#fields).
-- **Devices** (`/devices`): the Philips Hue, Govee, Kasa and Nest devices on one
+- **Devices** (`/devices`): the Philips Hue, Kasa and Nest devices on one
   page, to group by room, type or brand, and to filter. See [plugins/lights](plugins/lights/README.md), and
   [plugins/hue](plugins/hue/README.md) to set up Hue.
 - **Smart home** (`/smart-home`): the devices of every vendor that uses the `Device` kind, by room, type,
-  vendor or state. None does yet, so it is empty until they move to it
-  ([#561](https://github.com/beverts312/backstage-v2/issues/561)). See
-  [plugins/smart-home](plugins/smart-home/README.md).
-- **Govee**: see and control Govee lights from Backstage, software
-  templates and AI agents, through Govee's cloud. Add users or groups to
-  `govee.admins` in `app-config.yaml` to let them control the lights. See
-  [plugins/govee](plugins/govee/README.md), which has a guide from getting an API
-  key to a template that sets your lights.
+  vendor or state. So far that is
+  Govee, and the others follow in [#561](https://github.com/beverts312/backstage-v2/issues/561). See
+  [plugins/smart-home](plugins/smart-home/README.md), and
+  [plugins/govee-node](plugins/govee-node/README.md) to connect a Govee account.
 - **Nest** (`/nest`): see your Nest thermostats, and set their temperature, mode
   and eco from Backstage, software templates and AI agents, through Google's
   official API. Add users or groups to `nest.admins` in `app-config.yaml` to let
@@ -184,7 +180,7 @@ The plugins are published to npm and versioned separately from the app:
 | Temporal               | `@beverts312/backstage-plugin-temporal`, `@beverts312/backstage-plugin-temporal-backend`, `@beverts312/backstage-plugin-temporal-common`, `@beverts312/backstage-plugin-temporal-node`, `@beverts312/backstage-plugin-scaffolder-backend-module-temporal`, `@beverts312/backstage-plugin-scaffolder-temporal` |
 | RSS Feeds              | `@beverts312/backstage-plugin-rss`, `@beverts312/backstage-plugin-rss-backend`, `@beverts312/backstage-plugin-rss-common`                                                                                                                                                                                     |
 | Philips Hue            | `@beverts312/backstage-plugin-hue`, `@beverts312/backstage-plugin-hue-backend`, `@beverts312/backstage-plugin-hue-common`, `@beverts312/backstage-plugin-hue-node`, `@beverts312/backstage-plugin-catalog-backend-module-hue`                                                                                 |
-| Govee                  | `@beverts312/backstage-plugin-govee`, `@beverts312/backstage-plugin-govee-backend`, `@beverts312/backstage-plugin-govee-common`, `@beverts312/backstage-plugin-govee-node`, `@beverts312/backstage-plugin-catalog-backend-module-govee`                                                                       |
+| Govee                  | `@beverts312/backstage-plugin-smart-home-backend-module-govee`, `@beverts312/backstage-plugin-catalog-backend-module-govee`, `@beverts312/backstage-plugin-govee-node`                                                                                                                                        |
 | Nest                   | `@beverts312/backstage-plugin-nest`, `@beverts312/backstage-plugin-nest-backend`, `@beverts312/backstage-plugin-nest-common`, `@beverts312/backstage-plugin-nest-node`, `@beverts312/backstage-plugin-catalog-backend-module-nest`, `@beverts312/backstage-plugin-sensors-backend-module-nest`                |
 | Kasa                   | `@beverts312/backstage-plugin-kasa`, `@beverts312/backstage-plugin-kasa-backend`, `@beverts312/backstage-plugin-kasa-common`, `@beverts312/backstage-plugin-kasa-node`                                                                                                                                        |
 | Ring                   | `@beverts312/backstage-plugin-ring`, `@beverts312/backstage-plugin-ring-backend`, `@beverts312/backstage-plugin-ring-common`, `@beverts312/backstage-plugin-ring-node`, `@beverts312/backstage-plugin-catalog-backend-module-ring`, `@beverts312/backstage-plugin-sensors-backend-module-ring`                |
@@ -214,7 +210,7 @@ of those that depend on them. Run the same tests locally with
 `yarn test --since origin/main`. On `main`, and when a pull request changes the
 root `package.json`, the Yarn setup or `ci.yml`, CI runs all unit tests.
 
-CI runs the e2e tests of the cloud-resources, hue, govee, kasa, media, nest, places, security, sensors, temporal and ubiquiti plugins only on pull requests, and only when
+CI runs the e2e tests of the cloud-resources, hue, kasa, media, nest, places, security, sensors, smart-home, temporal and ubiquiti plugins only on pull requests, and only when
 files of that plugin, the workspace packages it needs or its fixtures change.
 These are the `paths` in `.github/workflows/e2e-<plugin>.yml`: add to them when
 a plugin gets another workspace dependency. Changes to shared files, such as

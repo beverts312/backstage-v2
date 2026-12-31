@@ -7,6 +7,7 @@ import {
 } from '@backstage/frontend-plugin-api';
 import { SignInPageBlueprint } from '@backstage/plugin-app-react';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
+import scaffolderPlugin from '@backstage/plugin-scaffolder/alpha';
 import { SignalClient } from '@backstage/plugin-signals';
 import signalsPlugin from '@backstage/plugin-signals/alpha';
 import { signalApiRef } from '@backstage/plugin-signals-react';
@@ -32,7 +33,7 @@ const devSignIn = createFrontendModule({
 /**
  * Signals send the user's token as a WebSocket subprotocol, and browsers refuse
  * the characters in the users' mock tokens there. So this connects as the
- * default mock user, which gets the same Kasa signals: they go to everyone.
+ * default mock user, which gets the same signals: they go to everyone.
  */
 const devSignals = createFrontendModule({
   pluginId: 'signals',
@@ -55,7 +56,7 @@ const devSignals = createFrontendModule({
 });
 
 // Run `yarn start` in packages/dev-backend alongside: it has fake devices of two made-up
-// vendors, and mock users. Open /smart-home, or one of them, such as
+// vendors, a fake Govee account, and mock users. Open /smart-home, or one of them, such as
 // /catalog/default/device/example-doorbell. They are in the cabin at
 // /catalog/default/place/example-cabin/plan.
 createDevApp({
@@ -63,6 +64,7 @@ createDevApp({
     plugin,
     catalogPlugin,
     placesPlugin,
+    scaffolderPlugin,
     signalsPlugin,
     devSignals,
     devSignIn,

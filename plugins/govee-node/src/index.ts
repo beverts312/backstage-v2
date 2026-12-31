@@ -6,5 +6,13 @@
 export { goveeServiceRef } from './serviceRef';
 export { createGoveeService } from './createGoveeService';
 export { GoveeCommandError, GoveeRateLimitError } from './errors';
-export type { GoveeService } from './types';
-export type { GoveeEvent } from '@beverts312/backstage-plugin-govee-common';
+export { getGoveeBluetoothMac } from './bluetoothMac';
+export { GOVEE_PROVIDER_ID, toGoveeDevice } from './toDevice';
+export type {
+  GoveeCapabilities,
+  GoveeEvent,
+  GoveeLight,
+  GoveeService,
+  GoveeState,
+  GoveeStateChange,
+} from './types';

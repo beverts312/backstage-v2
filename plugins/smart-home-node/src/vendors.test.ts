@@ -186,7 +186,9 @@ describe('the shared types', () => {
       camera: { live: true, hasBattery: true },
       sensor: { measures: ['motion'] },
     });
-    expect((await provider.getStates(['b'])).get('b')?.reachable).toBe(false);
+    expect((await provider.getStates(['b'])).get('b')).toMatchObject({
+      reachable: false,
+    });
     await expect(provider.camera!.live!.start('b', 'offer')).resolves.toEqual({
       answer: 'sdp',
       session: 'secret',

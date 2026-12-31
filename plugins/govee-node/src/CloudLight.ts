@@ -1,15 +1,11 @@
 import { isDeepStrictEqual } from 'util';
 import { InputError } from '@backstage/errors';
-import {
-  GoveeLight,
-  GoveeState,
-  GoveeStateChange,
-} from '@beverts312/backstage-plugin-govee-common';
+import { GoveeLight, GoveeState, GoveeStateChange } from './types';
 import {
   applyLightStateChange,
   mergeLightStateChanges,
   normalizeLightStateChange,
-} from '@beverts312/backstage-plugin-lights-common';
+} from '@beverts312/backstage-plugin-smart-home-common';
 import { ApiDevice, CloudApi } from './CloudApi';
 import { toCommands, toLight, toPossible, toState } from './mapping';
 import { TokenBucket } from './TokenBucket';

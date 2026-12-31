@@ -1,4 +1,4 @@
-import { stringifyEntityRef } from '@backstage/catalog-model';
+import { parseEntityRef, stringifyEntityRef } from '@backstage/catalog-model';
 import {
   ItemLayout,
   Opening,
@@ -25,7 +25,7 @@ const item = (
   [x, y, z]: [x: number, y: number, z?: number],
   more: Partial<ItemLayout> = {},
 ): ItemLayout => ({
-  ref: stringifyEntityRef({ kind: 'resource', name }),
+  ref: stringifyEntityRef(parseEntityRef(name, { defaultKind: 'resource' })),
   position: { x, y, ...(z !== undefined && { z }) },
   ...more,
 });
@@ -56,7 +56,7 @@ export const EXAMPLE_LAYOUTS: Record<string, PlaceLayout> = {
     ],
     items: [
       item('sofa', [9, 10], { size: { width: 7, depth: 3 } }),
-      item('govee-light-aabbccddeeff0001', [9, 1, 3]),
+      item('device:govee-light-aabbccddeeff0001', [9, 1, 3]),
       item('nest-thermostat-e28aca15ff7e', [17.5, 5, 5]),
       item('living-room-sensor', [2, 12]),
       item('living-room-climate-sensor', [15.5, 2, 5]),

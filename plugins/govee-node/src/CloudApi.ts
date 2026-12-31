@@ -121,6 +121,7 @@ export class CloudApi {
     path: string,
     payload?: object,
   ): Promise<any> {
+    let waited = 0;
     for (let attempt = 1; ; attempt++) {
       const pause = this.pausedUntil - performance.now();
       if (pause > 0) {
@@ -141,7 +142,8 @@ export class CloudApi {
       const code = status === 200 ? answer?.code : status;
       if (code === 429) {
         const wait = retryAfterMs ?? this.limits.retryMs * 2 ** (attempt - 1);
-        if (attempt < MAX_ATTEMPTS && wait <= this.limits.maxRetryMs) {
+        waited += wait;
+        if (attempt < MAX_ATTEMPTS && waited <= this.limits.maxRetryMs) {
           await sleep(wait, undefined, { signal: this.signal }).catch(() => {
             throw stopped();
           });

@@ -4,7 +4,7 @@ apiVersion: smart-home.beverts312.io/v1alpha1
 kind: Device
 metadata:
   name: example-lamp
-  title: Reading lamp
+  title: Floor lamp
   annotations:
     places.beverts312.io/located-in: example-cabin-den
 spec:

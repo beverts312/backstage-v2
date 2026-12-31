@@ -9,6 +9,18 @@ const BACKEND = 'http://localhost:7024';
 
 /** Signs in through the dev app's user picker, in this page's own tab. */
 async function signInTo(page: Page, name: string, path: string) {
+  await page.addInitScript(() => {
+    // The dev server covers the page for this harmless notice of the browser.
+    window.addEventListener(
+      'error',
+      event => {
+        if (event.message.startsWith('ResizeObserver loop')) {
+          event.stopImmediatePropagation();
+        }
+      },
+      true,
+    );
+  });
   await page.goto(path);
   await page.getByRole('button', { name: `Sign in as ${name}` }).click();
 }
@@ -25,7 +37,7 @@ async function setDevice(request: APIRequestContext, id: string, data: object) {
 const tile = (page: Page, name: string) =>
   page.getByRole('group', { name, exact: true });
 const lampSwitch = (page: Page) =>
-  tile(page, 'Reading lamp').getByRole('switch', { name: 'On' });
+  tile(page, 'Floor lamp').getByRole('switch', { name: 'On' });
 
 // Under the 30 seconds after which the state is refreshed anyway, so these only
 // pass if signals work.
@@ -43,7 +55,7 @@ test.describe('smart home', () => {
   test('the page has all devices, also without a state', async ({ page }) => {
     await signInTo(page, 'Ada Admin', '/smart-home');
     const den = page.getByRole('region', { name: 'Den' });
-    for (const name of ['Reading lamp', 'Media strip', 'Den thermostat']) {
+    for (const name of ['Floor lamp', 'Media strip', 'Den thermostat']) {
       await expect(den.getByRole('group', { name, exact: true })).toBeVisible();
     }
     await expect(
@@ -65,7 +77,7 @@ test.describe('smart home', () => {
     request,
   }) => {
     await signInTo(page, 'Ada Admin', '/smart-home');
-    await expect(tile(page, 'Reading lamp')).toBeVisible();
+    await expect(tile(page, 'Floor lamp')).toBeVisible();
     await page.getByRole('button', { name: /Vendor$/ }).click();
     await page.getByRole('option', { name: 'Example' }).click();
     await page.keyboard.press('Escape');
@@ -78,7 +90,7 @@ test.describe('smart home', () => {
     ).toBeVisible();
     await expect(tile(page, 'Cabin doorbell')).toHaveCount(0);
     await setDevice(request, 'lamp', { light: { on: false } });
-    await expect(tile(page, 'Reading lamp')).toHaveCount(0, live);
+    await expect(tile(page, 'Floor lamp')).toHaveCount(0, live);
   });
 
   test('a change shows for others, who may only look', async ({
@@ -132,12 +144,13 @@ test.describe('smart home', () => {
       '/catalog/default/place/example-cabin/plan?vendor=Example',
     );
     await page
-      .getByRole('link', { name: 'Reading lamp, in Den' })
+      .getByRole('link', { name: 'Floor lamp, in Den' })
       .first()
       .click();
-    const overlay = page.getByRole('dialog', { name: 'Reading lamp' });
+    const overlay = page.getByRole('dialog', { name: 'Floor lamp' });
     const toggle = overlay.getByRole('switch', { name: 'On' });
     await expect(toggle).toBeChecked();
+    await expect(toggle).toBeEnabled();
     await toggle.focus();
     await page.keyboard.press('Space');
     await expect(toggle).not.toBeChecked();

@@ -145,12 +145,6 @@ backend.add(import('@beverts312/backstage-plugin-media-backend'));
 backend.add(import('@beverts312/backstage-plugin-hue-backend'));
 backend.add(import('@beverts312/backstage-plugin-catalog-backend-module-hue'));
 
-// govee plugin: Govee lights; see plugins/govee-backend
-backend.add(import('@beverts312/backstage-plugin-govee-backend'));
-backend.add(
-  import('@beverts312/backstage-plugin-catalog-backend-module-govee'),
-);
-
 // kasa plugin: TP-Link Kasa devices; see plugins/kasa-backend
 backend.add(import('@beverts312/backstage-plugin-kasa-backend'));
 
@@ -172,6 +166,14 @@ backend.add(import('@beverts312/backstage-plugin-sensors-backend-module-ring'));
 
 // smart home plugin: the devices of every vendor; see plugins/smart-home-backend
 backend.add(import('@beverts312/backstage-plugin-smart-home-backend'));
+
+// Govee lights, for the smart home plugin; see plugins/govee-node
+backend.add(
+  import('@beverts312/backstage-plugin-smart-home-backend-module-govee'),
+);
+backend.add(
+  import('@beverts312/backstage-plugin-catalog-backend-module-govee'),
+);
 
 // temporal plugin: browse Temporal clusters; see plugins/temporal-backend
 backend.add(import('@beverts312/backstage-plugin-temporal-backend'));

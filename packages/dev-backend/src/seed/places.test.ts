@@ -212,7 +212,7 @@ describe('places seed data', () => {
       `resource:default/hue-accessory-${FAKE_HUE.dimmerSwitch
         .split('-')
         .pop()}`,
-      `resource:default/govee-light-${FAKE_GOVEE.colorLight
+      `device:default/govee-light-${FAKE_GOVEE.colorLight
         .replaceAll(':', '')
         .toLocaleLowerCase('en-US')}`,
       ...[

@@ -34,7 +34,7 @@ export const smartHomeModuleAcme = createBackendModule({
 | ------------- | -------------------------------------------------------------------------------------------------- |
 | `getStatus`   | Whether it works. Must not ask the vendor each time                                                |
 | `listDevices` | All devices and what they can do. Called for every request, so keep the answer for a while         |
-| `getStates`   | Only called when someone looks. Leave out a device whose state can't be had                        |
+| `getStates`   | Only called when someone looks. Give an error for a device whose state can't be had                |
 | `setState`    | Optional. Makes a change to one capability, and gives the new state                                |
 | `camera`      | Optional. Snapshots, and live video if there is any                                                |
 | `readings`    | Optional, for sensors. **The only part that is asked for all the time**, once every `pollInterval` |

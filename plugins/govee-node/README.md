@@ -2,7 +2,8 @@
 
 A node library for backend plugins that use Govee lights. It gives a plugin a
 service, `goveeServiceRef`, for the lights of the Govee account in the app
-config. All plugins share what is known about them.
+config. All plugins share what is known about them. To use lights in Backstage, install
+[smart-home-backend-module-govee](../smart-home-backend-module-govee/README.md), which uses this.
 
 It uses Govee's cloud, so a light has to be on Wi-Fi and in the Govee Home app.
 
@@ -75,8 +76,6 @@ put the config in `deploy/local/`, which git ignores:
 # deploy/local/app-config.local.yaml
 govee:
   apiKey: ${GOVEE_API_KEY}
-  admins:
-    - group:default/home
 ```
 
 ```sh
@@ -100,7 +99,7 @@ Govee limits how often it can be asked. This library stays within that:
 - A light gets at most 2 commands a second, after a burst of 6. Each thing that
   is set, such as the color and the brightness, is a command.
 - When Govee has had too many requests, it is asked again after the time it
-  gives. If that is more than 10 seconds, requests fail until then.
+  gives. If that is more than 8 seconds in all, requests fail until then.
 
 Run a single backend instance. Each one counts only its own requests.
 

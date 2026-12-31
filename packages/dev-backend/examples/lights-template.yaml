@@ -1,0 +1,55 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: set-lights
+  title: Set lights
+  description: Turn lights of any vendor on or off, and set how bright they are
+spec:
+  owner: group:default/smart-home-admins
+  type: smart-home
+  parameters:
+    - title: Lights
+      required: [targets]
+      properties:
+        targets:
+          title: Lights
+          type: array
+          ui:field: MultiEntityPicker
+          ui:options:
+            allowArbitraryValues: false
+            catalogFilter:
+              - kind: Device
+                spec.capabilities: light
+        'on':
+          title: Turn on
+          type: boolean
+          default: true
+      dependencies:
+        'on':
+          oneOf:
+            - properties:
+                'on': { const: false }
+            - properties:
+                'on': { const: true }
+                brightness:
+                  title: Brightness (%)
+                  description: Leave empty to keep it as it is
+                  type: number
+                  minimum: 1
+                  maximum: 100
+  steps:
+    - id: set
+      name: Set the lights
+      action: smart-home:set-state
+      input:
+        targets: ${{ parameters.targets }}
+        light:
+          on: ${{ parameters.on }}
+          brightness: ${{ parameters.brightness }}
+  output:
+    text:
+      - title: Done
+        content: |
+          {% for result in steps.set.output.results %}
+          - ${{ result.name }} is ${{ "on" if result.state.light.on else "off" }}
+          {% endfor %}

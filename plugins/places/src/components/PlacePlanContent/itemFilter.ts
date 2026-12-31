@@ -17,11 +17,6 @@ const VENDORS: { prefix: string; name: string; annotations: string[] }[] = [
     annotations: ['hue.beverts312.io/resource-id'],
   },
   {
-    prefix: 'govee-',
-    name: 'Govee',
-    annotations: ['govee.beverts312.io/device-id'],
-  },
-  {
     prefix: 'nest-',
     name: 'Nest',
     annotations: ['nest.beverts312.io/device-id'],

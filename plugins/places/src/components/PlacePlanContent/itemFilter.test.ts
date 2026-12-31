@@ -20,7 +20,6 @@ const item = (
 describe('getItemType', () => {
   it('is without the vendor, or else the kind', () => {
     expect(getItemType(item('hue-light'))).toBe('Light');
-    expect(getItemType(item('govee-light'))).toBe('Light');
     expect(getItemType(item('ubiquiti-access-point'))).toBe('Access point');
     expect(getItemType(item('ring-doorbell'))).toBe('Doorbell');
     expect(getItemType(item('power-strip'))).toBe('Power strip');

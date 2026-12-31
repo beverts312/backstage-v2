@@ -126,7 +126,7 @@ export function createExampleProviders(): FakeSmartHomeProvider[] {
       title: 'Example',
       devices: {
         lamp: {
-          name: 'Reading lamp',
+          name: 'Floor lamp',
           type: 'light',
           model: 'Glow 2',
           capabilities: {

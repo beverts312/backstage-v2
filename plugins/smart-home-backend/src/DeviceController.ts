@@ -431,7 +431,7 @@ export class DeviceController {
     found: FoundDevice[],
     readable: Set<DeviceCapability>,
   ): Promise<
-    Map<ProviderConnection, ReadonlyMap<string, DeviceState> | Error>
+    Map<ProviderConnection, ReadonlyMap<string, DeviceState | Error> | Error>
   > {
     const wanted = new Map<ProviderConnection, Set<string>>();
     for (const each of found) {
@@ -457,7 +457,7 @@ export class DeviceController {
   private toItem(
     found: FoundDevice,
     readable: Set<DeviceCapability>,
-    states?: ReadonlyMap<string, DeviceState> | Error,
+    states?: ReadonlyMap<string, DeviceState | Error> | Error,
   ): Omit<DeviceItem, 'entityRef'> {
     const { device, entityRef, provider, spec } = found;
     const all = capabilitiesOf(found);
@@ -469,8 +469,9 @@ export class DeviceController {
       );
     }
     const capabilities: DeviceCapabilities = pick(device.capabilities, visible);
-    const given =
-      states instanceof Error ? undefined : states?.get(device.deviceId);
+    const answer =
+      states instanceof Error ? states : states?.get(device.deviceId);
+    const given = answer instanceof Error ? undefined : answer;
     const known =
       capabilities.sensor && provider.hasReadings
         ? provider.getReadings(device.deviceId)
@@ -478,8 +479,8 @@ export class DeviceController {
 
     const isAsked = needsState(found, readable);
     let failed: { problem?: DeviceProblem } = {};
-    if (isAsked && states instanceof Error) {
-      failed = problem('unavailable', states.message);
+    if (isAsked && answer instanceof Error) {
+      failed = problem('unavailable', answer.message);
     } else if (isAsked ? !given : !known) {
       failed = problem(
         'unavailable',

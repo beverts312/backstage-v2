@@ -10,7 +10,6 @@ import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import { SignalClient } from '@backstage/plugin-signals';
 import signalsPlugin from '@backstage/plugin-signals/alpha';
 import { signalApiRef } from '@backstage/plugin-signals-react';
-import goveePlugin from '@beverts312/backstage-plugin-govee';
 import huePlugin from '@beverts312/backstage-plugin-hue';
 import kasaPlugin from '@beverts312/backstage-plugin-kasa';
 import nestPlugin from '@beverts312/backstage-plugin-nest';
@@ -58,13 +57,12 @@ const devSignals = createFrontendModule({
 });
 
 // Run `yarn start` in packages/dev-backend alongside: it has a fake Hue
-// bridge, Govee and Nest accounts and Kasa devices, entities for them, and mock
+// bridge, a Nest account and Kasa devices, entities for them, and mock
 // users. Open /devices.
 createDevApp({
   features: [
     plugin,
     catalogPlugin,
-    goveePlugin,
     huePlugin,
     kasaPlugin,
     nestPlugin,

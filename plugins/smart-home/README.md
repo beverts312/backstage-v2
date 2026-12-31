@@ -4,10 +4,10 @@ One page with the smart home devices of every vendor in Backstage, and their con
 entity pages and floor plans. Built on the new frontend system.
 
 It shows the `Device` entities of the catalog, with their state from the
-[smart home backend](../smart-home-backend/README.md). Vendors are connected there, so a new one
-needs nothing here. None are published yet: they are being built in
-[#561](https://github.com/beverts312/backstage-v2/issues/561). Until then, the devices of Hue,
-Govee, Kasa and Nest are on the page of the [lights](../lights/README.md) plugin.
+[smart home backend](../smart-home-backend/README.md#vendors). Vendors are connected there, so a new
+one needs nothing here. So far that is Govee. The others follow in
+[#561](https://github.com/beverts312/backstage-v2/issues/561): until then, the devices of Hue, Kasa
+and Nest are on the page of the [lights](../lights/README.md) plugin.
 
 ## The page
 
@@ -29,7 +29,7 @@ If a vendor can't be reached or isn't set up, that is above the devices.
 
 ## Entity pages and floor plans
 
-Every `Device` has a card with its controls. With the places plugin, clicking a device on a floor plan
+Every `Device` has a card with its controls, its ID, and its Bluetooth MAC address if that is known. With the places plugin, clicking a device on a floor plan
 also shows them.
 
 What there is depends on what the device can do and what the user may see. See
@@ -58,7 +58,7 @@ automatically.
 ## Development
 
 Run `yarn start` in [`packages/dev-backend`](../../packages/dev-backend/README.md#fake-smart-home-devices),
-which has fake devices of two made-up vendors, and then here. Open `/smart-home`.
+which has fake devices of two made-up vendors and a fake Govee account, and then here. Open `/smart-home`.
 
 The e2e tests start both on ports of their own:
 

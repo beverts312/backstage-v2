@@ -120,11 +120,15 @@ export interface DeviceProvider {
 
   /**
    * The state of some devices, only when someone asks for it. It may be from a cache.
-   * Leave out a device whose state can't be had, and throw if that is so for all.
+   *
+   * For a device whose state can't be had, give the error, which users see like those that
+   * are thrown, or leave it out if there is no reason. Throw if it is the same for all.
    *
    * With `readings`, the part `sensor` is not used.
    */
-  getStates(deviceIds: string[]): Promise<ReadonlyMap<string, DeviceState>>;
+  getStates(
+    deviceIds: string[],
+  ): Promise<ReadonlyMap<string, DeviceState | Error>>;
 
   /**
    * Makes a change that `normalizeDeviceChange` accepts, to a device with that capability,

@@ -1,11 +1,6 @@
-import {
-  GoveeLight,
-  goveeRgbToHex,
-  GoveeState,
-  GoveeStateChange,
-  hexToGoveeRgb,
-} from '@beverts312/backstage-plugin-govee-common';
 import { ApiCapabilityState, ApiCommand, ApiDevice } from './CloudApi';
+import { goveeRgbToHex, hexToGoveeRgb } from './color';
+import { GoveeLight, GoveeState, GoveeStateChange } from './types';
 
 const LIGHT_TYPE = 'devices.types.light';
 const ONLINE_TYPE = 'devices.capabilities.online';

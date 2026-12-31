@@ -1,12 +1,7 @@
 import { isDeepStrictEqual } from 'util';
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { NotFoundError } from '@backstage/errors';
-import {
-  GoveeEvent,
-  GoveeLight,
-  GoveeState,
-  GoveeStateChange,
-} from '@beverts312/backstage-plugin-govee-common';
+import { GoveeEvent, GoveeLight, GoveeState, GoveeStateChange } from './types';
 import { CloudApi } from './CloudApi';
 import { CloudLight } from './CloudLight';
 import { GoveeConfig } from './config';

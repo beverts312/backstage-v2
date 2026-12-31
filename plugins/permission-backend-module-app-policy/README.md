@@ -31,9 +31,6 @@ devTools:
 hue:
   admins:
     - group:default/home
-govee:
-  admins:
-    - group:default/home
 kasa:
   admins:
     - group:default/home
@@ -162,12 +159,12 @@ global:
   routes for them, `/api/<plugin>/.backstage/scheduler/v1/tasks`, don't check permissions,
   so any signed-in user can list, trigger and cancel tasks there.
 
-- `hue.*`, `govee.*`, `nest.*` and `kasa.*`:
+- `hue.*`, `nest.*` and `kasa.*`:
 
-  | permission                                                                             | admin | signed-in user | no user |
-  | -------------------------------------------------------------------------------------- | ----- | -------------- | ------- |
-  | `hue.state.read`, `govee.state.read`, `nest.state.read`, `kasa.state.read`             | allow | allow          | deny    |
-  | `hue.state.control`, `govee.state.control`, `nest.state.control`, `kasa.state.control` | allow | deny           | deny    |
+  | permission                                                      | admin | signed-in user | no user |
+  | --------------------------------------------------------------- | ----- | -------------- | ------- |
+  | `hue.state.read`, `nest.state.read`, `kasa.state.read`          | allow | allow          | deny    |
+  | `hue.state.control`, `nest.state.control`, `kasa.state.control` | allow | deny           | deny    |
 
   Each has its own admins. Without them, nobody can control those
   lights, thermostats or devices. Nobody can switch the devices in

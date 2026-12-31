@@ -18,11 +18,10 @@ const users = [
     name: 'Ada Admin',
     groups: [
       'group:default/hue-admins',
-      'group:default/govee-admins',
       'group:default/kasa-admins',
       'group:default/nest-admins',
     ],
-    role: 'Hue, Govee, Kasa and Nest admin: may control devices.',
+    role: 'Hue, Kasa and Nest admin: may control devices.',
   },
   {
     ref: 'user:default/alice',
@@ -86,7 +85,7 @@ export function DevSignInPage({ onSignInSuccess }: SignInPageProps) {
     <Container my="8">
       <Flex direction="column" gap="4">
         <Text as="h1" variant="title-medium">
-          Sign in to the Govee dev app
+          Sign in to the lights dev app
         </Text>
         <Text color="secondary">
           These are the users of the dev backend (packages/dev-backend). Any

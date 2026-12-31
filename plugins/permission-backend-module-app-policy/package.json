@@ -43,7 +43,6 @@
     "@beverts312/backstage-plugin-contacts-common": "workspace:^",
     "@beverts312/backstage-plugin-glossary-backend": "workspace:^",
     "@beverts312/backstage-plugin-glossary-common": "workspace:^",
-    "@beverts312/backstage-plugin-govee-common": "workspace:^",
     "@beverts312/backstage-plugin-hue-common": "workspace:^",
     "@beverts312/backstage-plugin-kasa-common": "workspace:^",
     "@beverts312/backstage-plugin-media-common": "workspace:^",

@@ -4,15 +4,12 @@ Adds the lights of your Govee account to the Backstage catalog.
 
 ## Installation
 
-```ts
-// packages/backend/src/index.ts
-backend.add(
-  import('@beverts312/backstage-plugin-catalog-backend-module-govee'),
-);
-```
+The catalog needs [catalog-backend-module-smart-home](../catalog-backend-module-smart-home/README.md)
+for `Device` entities. Install this together with
+[smart-home-backend-module-govee](../smart-home-backend-module-govee/README.md#installation), which
+connects the lights.
 
-[govee-node](../govee-node/README.md#connecting-an-account) explains how to
-connect an account. Without one, the module does nothing.
+Without an account, the module does nothing.
 
 ## Configuration
 
@@ -31,29 +28,37 @@ govee:
 
 ## Entities
 
-Each light is a `Resource` of type `govee-light`:
+Each light is a [`Device`](../smart-home-common/README.md):
 
 ```yaml
-kind: Resource
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
 metadata:
   name: govee-light-aabbccddeeff0011 # from the device ID
   title: TV backlight # from the Govee Home app
   description: Govee H6199
   annotations:
-    govee.beverts312.io/device-id: AA:BB:CC:DD:EE:FF:00:11
-    govee.beverts312.io/model: H6199
+    smart-home.beverts312.io/bluetooth-mac: CC:DD:EE:FF:00:11
 spec:
-  type: govee-light
+  type: light
   owner: group:default/home
+  provider: govee
+  deviceId: AA:BB:CC:DD:EE:FF:00:11
+  vendor: Govee
+  model: H6199
+  capabilities: [light]
 ```
+
+The Bluetooth address is the last six bytes of the device ID. Govee doesn't document that, so it may
+not hold for every model. The Wi-Fi address, which your router shows, is another one that Govee
+doesn't tell.
 
 Renaming a light in the app changes the title, and never the entity ref.
 Entities don't say whether a light is on, so using lights does not change them.
 
-To put a light in a room of the [places](../places/README.md) plugin, choose the room
-[on the page of the light](../places/README.md#putting-a-device-in-a-room), or list it in
-the `contents` of the room. The annotation for that can't be used, as the
-entities are generated.
+To put a light in a room of the [places](../places/README.md) plugin, list it in the `contents` of the
+room, as `device:govee-light-aabbccddeeff0011`. The annotation for that can't be used, as the entities
+are generated.
 
 ## When entities change
 

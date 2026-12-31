@@ -27,11 +27,6 @@ import {
   glossaryTermUpdatePermission,
 } from '@beverts312/backstage-plugin-glossary-common';
 import {
-  goveePermissions,
-  goveeStateControlPermission,
-  goveeStateReadPermission,
-} from '@beverts312/backstage-plugin-govee-common';
-import {
   huePermissions,
   hueStateControlPermission,
   hueStateReadPermission,
@@ -292,21 +287,14 @@ describe.each([
     read: hueStateReadPermission,
     control: hueStateControlPermission,
     all: huePermissions,
-    otherPlugin: 'govee',
-  },
-  {
-    plugin: 'govee',
-    read: goveeStateReadPermission,
-    control: goveeStateControlPermission,
-    all: goveePermissions,
-    otherPlugin: 'hue',
+    otherPlugin: 'kasa',
   },
   {
     plugin: 'nest',
     read: nestStateReadPermission,
     control: nestStateControlPermission,
     all: nestPermissions,
-    otherPlugin: 'govee',
+    otherPlugin: 'hue',
   },
   {
     plugin: 'kasa',
