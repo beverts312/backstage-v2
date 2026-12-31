@@ -118,7 +118,29 @@ automatically.
 | `room-section:smart-home/readings`  | Readings in the panel of a room                                     |
 | `api:smart-home`                    | `smartHomeApiRef`                                                   |
 
-## From the pages of the old plugins
+## Switching from the old plugins
+
+This plugin replaces those for lights, sensors, Hue, Govee, Nest and Kasa, and the devices of Ring. Nothing is
+converted: devices are imported again, and get new entity refs, such as `device:default/…` instead of
+`resource:default/…`.
+
+1. **Replace the packages.** Remove `lights*`, `sensors*`, and `<vendor>`, `<vendor>-backend` and
+   `<vendor>-common` of Hue, Govee, Nest and Kasa. Install this plugin, its backend and
+   [the modules of your vendors](../smart-home-backend/README.md#vendors). How the vendors are connected
+   stays the same.
+2. **Set who may do what.** The lists of the old plugins, such as `kasa.admins`, `ring.readers` and
+   `sensors.readers`, are no longer used. Give your policy a rule for
+   [the new permissions](../smart-home-backend/README.md#permissions), and set `smartHome.admins` and
+   `smartHome.access`. They are for all vendors, so who may control Hue lights also may Govee's.
+3. **Allow the kind `Device`** in the `rules` of the catalog locations that have devices.
+4. **Change the entities that you wrote by hand**: all of [Kasa](../kasa-node/README.md#from-the-old-kasa-plugin),
+   and sensors. Those of the other vendors replace themselves when the catalog next reads them.
+5. **[Put the devices in rooms](#putting-devices-in-rooms)** and on the floor plans again, and take the old
+   refs out of the `contents` of your places.
+6. **Change templates, agents and links.** `smart-home:set-state` replaces `hue:set-state` and the like. Links
+   to a floor plan with a layer have `?layer=smart-home/temperature`.
+
+### Old pages
 
 The plugins for lights, Hue, Govee, Nest and Kasa had pages of their own. To make old links lead here, with the
 devices they were for, add redirects to the app config:

@@ -1,7 +1,7 @@
 # Sensors of a vendor
 
 How to give the readings of a vendor's sensors to the smart home plugin, and what some vendors
-offer. The rest of a provider is in the [README](../README.md#connect-to-a-vendor).
+offer. The rest of a provider is in the [README](../README.md#adding-a-vendor).
 
 ## Giving readings
 

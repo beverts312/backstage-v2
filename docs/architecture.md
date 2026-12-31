@@ -23,6 +23,20 @@ A feature is usually split into several packages, named after their role:
 - `<host>-backend-module-<name>`: adds the feature to another plugin's backend,
   such as the catalog, search or the scaffolder.
 
+## Smart home
+
+Lights, switches, thermostats, sensors and cameras of every vendor share one frontend, API and set of
+permissions, and are `Device` entities in the catalog. For each vendor there is only:
+
+- `<vendor>-node`: the connection to its devices or cloud, with its limits.
+- `smart-home-backend-module-<vendor>`: tells the smart home backend what its devices do, and changes them.
+- `catalog-backend-module-<vendor>`: adds its devices to the catalog. Kasa has none, as its entities are
+  written by hand.
+
+What a user may do depends on what a device can do, and not on its vendor. Ring also has plugins of its own,
+for its account, events and exports. To add a vendor, follow
+[the guide](../plugins/smart-home-node/README.md#adding-a-vendor).
+
 ## Where data comes from
 
 - **Catalog:** entities are in the private `beverts312/catalog` repo, and in the
