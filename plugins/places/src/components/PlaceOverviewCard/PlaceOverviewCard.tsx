@@ -19,6 +19,7 @@ import {
   OutdoorSpec,
   Point,
   RoomSpec,
+  addressLines,
   getPlaceSpec,
 } from '@beverts312/backstage-plugin-places-common';
 import { ReactNode } from 'react';
@@ -27,7 +28,7 @@ import { getParts, getRoomWithBuilding, measure } from '../../api';
 import { placesApiRef } from '@beverts312/backstage-plugin-places-react';
 import { InvalidPlace } from '../InvalidPlace';
 import { LayoutError } from '../LayoutError';
-import { addressLines, formatArea, mapUrl } from './format';
+import { formatArea, mapUrl } from './format';
 
 /** Label and value. Those without a value are left out. */
 type Row = [label: string, value: ReactNode];

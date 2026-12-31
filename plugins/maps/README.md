@@ -1,10 +1,15 @@
 # @beverts312/backstage-plugin-maps
 
-Shows where things in the Backstage catalog are, on Google Maps.
+Shows a map from Google on the pages of [buildings](../places/README.md) and
+[contacts](../contacts/README.md) in the Backstage catalog.
 
-So far it only has the configuration. Maps on the pages of
-[buildings](../places/README.md) and [contacts](../contacts/README.md) come next, and then a page
-with all of them.
+- **Buildings** are shown by their `spec.address`. Rooms and yards have no map, as they are where
+  their building is.
+- **Contacts** are shown by their `spec.details.location`, if you
+  [turn that on](#what-is-sent-to-google). It can be a full address, a city, a state or a country.
+  Users who can sign in have no map.
+
+Without an address or location, there is no card.
 
 ## Installation
 
@@ -37,6 +42,17 @@ maps:
   contacts:
     enabled: false
 ```
+
+### What is sent to Google
+
+Whenever a map loads, the browser sends Google:
+
+- the address or location, but not the name of the building or contact;
+- the URL of your app, but not of the page; and
+- what every request has, such as the IP address of the viewer.
+
+These can be home addresses, so `maps.contacts.enabled` is off by default. With it on, everyone who
+may see a contact with a location also sends that location to Google by opening the contact's page.
 
 ### Keys
 
@@ -80,3 +96,25 @@ backend:
 
 This is for the whole app, and lets its pages have frames from `www.google.com`. It doesn't let
 Google's scripts run in the app itself. If you already have `frame-src`, add the host to it.
+
+## The card
+
+The card is `entity-card:maps/location`, which can be configured or turned off under
+`app.extensions`. This puts it below the address or location that it shows:
+
+```yaml
+# app-config.yaml
+app:
+  extensions:
+    - entity-card:places/overview
+    - entity-card:contacts/details
+    - entity-card:maps/location
+```
+
+If the map shows the wrong place, write a fuller address or location, such as `Georgia, US`
+instead of `Georgia`.
+
+## Development
+
+Run `yarn start` in `packages/dev-backend`, and then here. It has made-up buildings and contacts.
+For real maps, put a key in `app-config.local.yaml` in the root folder, which git ignores.

@@ -71,6 +71,23 @@ the contact see it on their page.
 Each change is a commit. You can also write the files yourself. The
 [field reference](../plugins/contacts-common/README.md#fields) has every field.
 
+## Showing them on a map
+
+The page of a contact can have a map of their location, which can be anything from a full address
+to a country. This is off by default, as it **sends the location to Google** whenever someone sees
+the map. Google doesn't get the contact's name.
+
+To turn it on, make a key as in the [maps README](../plugins/maps/README.md#keys), and add this to
+`deploy/local/app-config.local.yaml`:
+
+```yaml
+maps:
+  embed:
+    apiKey: <the key>
+  contacts:
+    enabled: true
+```
+
 ## Searching for social profiles
 
 This looks for usernames on about 40 sites. It needs the

@@ -68,6 +68,10 @@ app:
     # Where a device is, and the button to set that, are above the relations.
     - entity-card:places/set-place
     - entity-card:places/located-in
+    # The map is below the address or location that it shows.
+    - entity-card:places/overview
+    - entity-card:contacts/details
+    - entity-card:maps/location
     # The media assets that a place or person is in.
     - entity-card:media/related
     - entity-card:catalog-graph/relations:
