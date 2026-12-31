@@ -77,6 +77,9 @@ The page of a contact can have a map of their location, which can be anything fr
 to a country. This is off by default, as it **sends the location to Google** whenever someone sees
 the map. Google doesn't get the contact's name.
 
+Write `Springfield, IL` instead of `Springfield`, and `United States` instead of `US`, or the map
+[can show a business](../plugins/maps/README.md#writing-a-location) with that name.
+
 To turn it on, make a key as in the [maps README](../plugins/maps/README.md#keys), and add this to
 `deploy/local/app-config.local.yaml`:
 

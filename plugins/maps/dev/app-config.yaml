@@ -1,5 +1,6 @@
 # Layered over the root app-config.yaml by `yarn start` in this package. For real maps, put
-# `maps.embed.apiKey` in app-config.local.yaml in the root folder.
+# `maps.embed.apiKey` in app-config.local.yaml in the root folder, and add
+# `--config ../../app-config.local.yaml`.
 
 app:
   # Replaces the root list, which configures plugins the dev app leaves out.

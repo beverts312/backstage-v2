@@ -111,10 +111,22 @@ app:
     - entity-card:maps/location
 ```
 
-If the map shows the wrong place, write a fuller address or location, such as `Georgia, US`
-instead of `Georgia`.
+## Writing a location
+
+Google picks a zoom that fits what it finds: a whole country, state or city, or the block around
+a street address. If the text is vague, it can find a business or landmark instead, and show that
+as if it were exact. So write enough to find only one place:
+
+| Instead of    | Write                               | As Google may find         |
+| ------------- | ----------------------------------- | -------------------------- |
+| `US`          | `United States` or `USA`            | A branch of US Bank        |
+| `Springfield` | `Springfield, IL`                   | A museum in another state  |
+| `Georgia`     | `Georgia, US` or `Tbilisi, Georgia` | The state, not the country |
+
+`US` is fine after a city or state, as in `Denver, CO, US`.
 
 ## Development
 
 Run `yarn start` in `packages/dev-backend`, and then here. It has made-up buildings and contacts.
-For real maps, put a key in `app-config.local.yaml` in the root folder, which git ignores.
+For real maps, put a key that allows `http://localhost:3000` in `app-config.local.yaml` in the root
+folder, which git ignores, and run `yarn start --config ../../app-config.local.yaml` here.
