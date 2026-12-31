@@ -54,7 +54,7 @@ describe('LayoutStore', () => {
       const won = both[0].status === 'fulfilled' ? 3 : 4;
       expect(await heights()).toEqual({ [OFFICE]: [2, won], [HALL]: [2, won] });
 
-      await store.removeItem(LAMP.ref, HALL, 'user:a');
+      await store.removeMoved(new Map([[LAMP.ref, HALL]]), 'user:a');
       const [hall, office] = (await store.get([HALL, OFFICE])).sort((a, b) =>
         a.placeRef.localeCompare(b.placeRef),
       );

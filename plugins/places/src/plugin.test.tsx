@@ -1,4 +1,4 @@
-import { Entity } from '@backstage/catalog-model';
+import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { createFrontendPlugin } from '@backstage/frontend-plugin-api';
 import { renderTestApp } from '@backstage/frontend-test-utils';
 import {
@@ -16,12 +16,14 @@ import { Button, Dialog, DialogHeader } from '@backstage/ui';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
+  getPlaceOptions,
   ItemControlsBlueprint,
   ItemControlsProps,
   PlanLayerBlueprint,
   PlanLayerItem,
   PlanLayerData,
   PlanLayerInput,
+  placesApiRef,
   RoomSectionBlueprint,
   RoomSectionProps,
   UsePlanLayer,
@@ -35,10 +37,9 @@ import {
   resource,
   split,
 } from './__testUtils__/house';
-import { getPlaceOptions, isInPlace, isUnplacedDevice } from './api';
+import { isInPlace, isUnplacedDevice } from './api';
 import { hasWebGL } from './components/Plan3D/webgl';
 import type { Plan3DProps } from './components/Plan3D/Plan3D';
-import { placesApiRef } from './client';
 import {
   floorPlanPage,
   locatedInCard,
@@ -101,7 +102,7 @@ function render(
     catalogApi?: any;
     route?: string;
     authorize?: (request: unknown) => Promise<{ result: AuthorizeResult }>;
-    setPlace?: jest.Mock;
+    setPlaces?: jest.Mock;
     placesApi?: ReturnType<typeof layoutsOf>;
     layers?: ReturnType<typeof layer>[];
     sections?: ReturnType<typeof section>[];
@@ -127,7 +128,7 @@ function render(
         placesApiRef,
         {
           ...(options.placesApi ?? layoutsOf()),
-          ...(options.setPlace && { setPlace: options.setPlace }),
+          ...(options.setPlaces && { setPlaces: options.setPlaces }),
         },
       ],
       ...(options.authorize
@@ -1831,7 +1832,7 @@ describe('setting the place', () => {
   it('puts a device in its first place, and waits for the catalog', async () => {
     const user = userEvent.setup();
     let entities: Entity[] = [...house(), thermostat];
-    const setPlace = jest.fn(async () => {
+    const setPlaces = jest.fn(async () => {
       entities = relate(entities, [
         ['resource:default/thermostat', 'place:default/bedroom'],
       ]);
@@ -1843,11 +1844,14 @@ describe('setting the place', () => {
     }) as typeof setPlaceCard;
     render(card, thermostat, {
       authorize: allow,
-      setPlace,
+      setPlaces,
       catalogApi: catalogApiMock.mock({
         getEntities: async () => ({ items: entities }),
-        getEntityByRef: async () =>
-          entities.find(({ metadata }) => metadata.name === 'thermostat'),
+        getEntitiesByRefs: async ({ entityRefs }) => ({
+          items: entityRefs.map(ref =>
+            entities.find(entity => stringifyEntityRef(entity) === ref),
+          ),
+        }),
       }),
     });
     expect(await screen.findByText('Not in a place yet')).toBeVisible();
@@ -1864,10 +1868,12 @@ describe('setting the place', () => {
       await screen.findByRole('option', { name: 'My house › up › Bedroom' }),
     );
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(setPlace).toHaveBeenCalledWith(
-      'resource:default/thermostat',
-      'place:default/bedroom',
-    );
+    expect(setPlaces).toHaveBeenCalledWith([
+      {
+        entityRef: 'resource:default/thermostat',
+        placeRef: 'place:default/bedroom',
+      },
+    ]);
     expect(await screen.findByRole('status')).toHaveTextContent('Saved');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), {
       timeout: 4000,
@@ -1876,8 +1882,8 @@ describe('setting the place', () => {
 
   it('takes something out of its place, and says why it could not', async () => {
     const user = userEvent.setup();
-    const setPlace = jest.fn().mockRejectedValue(new Error('No repo'));
-    render(locatedInCard, find('lamp'), { authorize: allow, setPlace });
+    const setPlaces = jest.fn().mockRejectedValue(new Error('No repo'));
+    render(locatedInCard, find('lamp'), { authorize: allow, setPlaces });
     await user.click(
       await screen.findByRole('button', { name: 'Change place' }),
     );
@@ -1888,7 +1894,9 @@ describe('setting the place', () => {
     );
     expect(screen.getByText(/takes it out of where it is/)).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(setPlace).toHaveBeenCalledWith('resource:default/lamp', undefined);
+    expect(setPlaces).toHaveBeenCalledWith([
+      { entityRef: 'resource:default/lamp' },
+    ]);
     expect(await screen.findByRole('alert')).toHaveTextContent('No repo');
   });
 
@@ -1896,7 +1904,7 @@ describe('setting the place', () => {
     const ofType = (type: string) => ({ ...thermostat, spec: { type } });
     for (const type of [
       'nest-thermostat',
-      'govee-light',
+      'hue-light',
       'power-strip',
       'ubiquiti-router',
       'ubiquiti-switch',
@@ -1916,6 +1924,12 @@ describe('setting the place', () => {
       expect(isUnplacedDevice(ofType(type))).toBe(false);
     }
     expect(isUnplacedDevice(find('lamp'))).toBe(false);
+    // All of its own kind are, also those of a type that nobody thought of.
+    const device = { ...ofType('robot'), kind: 'Device' };
+    expect(isUnplacedDevice(device)).toBe(true);
+    expect(
+      isUnplacedDevice({ ...device, relations: find('lamp').relations }),
+    ).toBe(false);
   });
 
   it('names places with their building and floor', async () => {

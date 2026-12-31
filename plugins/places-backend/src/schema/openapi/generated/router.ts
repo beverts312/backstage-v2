@@ -92,6 +92,42 @@ export const spec = {
         },
       },
     },
+    '/placements': {
+      put: {
+        operationId: 'SetPlacements',
+        tags: ['Placement'],
+        summary:
+          'Do the same for several entities, in one commit. It does all of them or none.',
+        description:
+          "If some can't be put in their place, the message says which and why.",
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                $ref: '#/components/schemas/Placements',
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description:
+              'The change was committed, or there was nothing to change.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/PlacementChange',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
     '/layouts': {
       put: {
         operationId: 'SaveLayouts',
@@ -355,6 +391,22 @@ export const spec = {
             maxLength: 300,
             description:
               'The full ref of the place. Without it, the entity is taken out of every place.',
+          },
+        },
+      },
+      Placements: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['placements'],
+        properties: {
+          placements: {
+            type: 'array',
+            minItems: 1,
+            maxItems: 1000,
+            items: {
+              $ref: '#/components/schemas/Placement',
+            },
+            description: 'Each entity once.',
           },
         },
       },

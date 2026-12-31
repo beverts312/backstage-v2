@@ -1,5 +1,5 @@
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
-import { InputError, NotFoundError } from '@backstage/errors';
+import { InputError } from '@backstage/errors';
 import {
   FileChange,
   RepoFile,
@@ -23,59 +23,63 @@ function getPlaces(content: string): Entity[] {
   });
 }
 
+/** By the ref of what is moved, the place to put it in, or none. */
+export type Placements = ReadonlyMap<string, string | undefined>;
+
 /**
- * What to change in the files so that something is only in `placeRef`, or in no
- * place without it. If a place already has it, its position there stays.
+ * What to change in the files so that each of the `placements` is only in its place, or in
+ * none. If a place already has it, its position there stays.
  *
- * A file or place with a mistake is left alone, unless it is `placeRef` itself.
+ * A file or place with a mistake is left alone.
  *
- * @param options.onSkip - Gets why a file or place was left alone.
+ * @param onSkip - Gets why a file or place was left alone.
  */
 export function editPlacements(
   files: RepoFile[],
-  options: {
-    entityRef: string;
-    placeRef?: string;
-    onSkip: (message: string) => void;
-  },
-): { changes: FileChange[]; placeRefs: Set<string> } {
-  const { entityRef, placeRef, onSkip } = options;
-  /** Every place in the files. */
-  const placeRefs = new Set<string>();
+  placements: Placements,
+  onSkip: (message: string) => void,
+): {
+  changes: FileChange[];
+  /** Every place in the files, with the mistake in it if there is one. */
+  places: Map<string, string | undefined>;
+} {
+  const places = new Map<string, string | undefined>();
   const changes = files.flatMap(({ path, content }): FileChange[] => {
-    let places: Entity[];
+    let inFile: Entity[];
     try {
-      places = getPlaces(content);
+      inFile = getPlaces(content);
     } catch (error) {
       onSkip(`${path}: ${(error as Error).message}`);
       return [];
     }
     let edited = content;
-    for (const place of places) {
-      const ref = stringifyEntityRef(place);
-      const isTarget = ref === placeRef;
+    for (const place of inFile) {
+      const placeRef = stringifyEntityRef(place);
       const parsed = getPlaceSpec(place)!;
-      placeRefs.add(ref);
       if (!parsed.success) {
-        const message = `${ref} has a mistake: ${parsed.errors.join('; ')}`;
-        if (isTarget) {
-          throw new InputError(message);
-        }
-        onSkip(`${path}: ${message}`);
+        const mistake = `${placeRef} has a mistake: ${parsed.errors.join(
+          '; ',
+        )}`;
+        places.set(placeRef, mistake);
+        onSkip(`${path}: ${mistake}`);
         continue;
       }
+      places.set(placeRef, undefined);
       // As written, in the same order as what was parsed.
       const written = (place.spec?.contents ?? []) as object[];
-      const isIt = (_: object, i: number) =>
-        parsed.data.contents[i].ref === entityRef;
-      const has = written.some(isIt);
-      if (has === isTarget) {
+      const refs = parsed.data.contents.map(({ ref }) => ref);
+      const kept = written.filter(
+        (_, i) =>
+          !placements.has(refs[i]) || placements.get(refs[i]) === placeRef,
+      );
+      const added = [...placements]
+        .filter(([ref, target]) => target === placeRef && !refs.includes(ref))
+        .map(([ref]) => ({ ref }));
+      if (kept.length === written.length && !added.length) {
         continue;
       }
       const { contents: _, ...spec } = place.spec!;
-      const contents = isTarget
-        ? [...written, { ref: entityRef }]
-        : written.filter((item, i) => !isIt(item, i));
+      const contents = [...kept, ...added];
       const { kind, metadata } = place;
       edited = updateEntityInYaml(
         edited,
@@ -89,8 +93,5 @@ export function editPlacements(
     }
     return edited === content ? [] : [{ path, content: edited }];
   });
-  if (placeRef && !placeRefs.has(placeRef)) {
-    throw new NotFoundError(`${placeRef} is not in the catalog repo`);
-  }
-  return { changes, placeRefs };
+  return { changes, places };
 }

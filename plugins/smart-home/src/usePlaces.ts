@@ -15,7 +15,8 @@ import {
   isRoom,
   PLACE_KIND,
 } from '@beverts312/backstage-plugin-places-common';
-import useAsync from 'react-use/lib/useAsync';
+import useAsyncRetry from 'react-use/lib/useAsyncRetry';
+import { Places } from './listing';
 
 const titleOf = (entity: Entity) =>
   entityPresentationSnapshot(entity).primaryTitle;
@@ -26,10 +27,10 @@ const targetsOf = (entity: Entity, relation: string) =>
     .map(({ targetRef }) => targetRef);
 
 /**
- * The titles of the rooms and outdoor places that entities are in, by the ref
- * of the entity. Those with the same title also have the one of their building.
+ * Where entities are. The names of rooms and outdoor places are their titles, and those with
+ * the same title also have the one of their building.
  */
-export function toPlacesOf(places: Entity[]): Map<string, string[]> {
+export function toPlaces(places: Entity[]): Places {
   const buildings = new Map(
     places
       .filter(isBuilding)
@@ -41,7 +42,7 @@ export function toPlacesOf(places: Entity[]): Map<string, string[]> {
     const key = titleOf(room).toLocaleLowerCase();
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
-  const placesOf = new Map<string, string[]>();
+  const namesOf = new Map<string, string[]>();
   for (const room of rooms) {
     const title = titleOf(room);
     const building = targetsOf(room, RELATION_PART_OF)
@@ -50,16 +51,29 @@ export function toPlacesOf(places: Entity[]): Map<string, string[]> {
     const isShared = counts.get(title.toLocaleLowerCase())! > 1;
     const name = isShared && building ? `${title} (${building})` : title;
     for (const ref of targetsOf(room, RELATION_HAS_PART)) {
-      placesOf.set(ref, [...new Set([...(placesOf.get(ref) ?? []), name])]);
+      namesOf.set(ref, [...new Set([...(namesOf.get(ref) ?? []), name])]);
     }
   }
-  return placesOf;
+  const refsOf = new Map<string, string[]>();
+  for (const place of places) {
+    for (const ref of targetsOf(place, RELATION_HAS_PART)) {
+      refsOf.set(ref, [...(refsOf.get(ref) ?? []), stringifyEntityRef(place)]);
+    }
+  }
+  return {
+    namesOf,
+    refsOf,
+    rooms: rooms.map(room => ({
+      ref: stringifyEntityRef(room),
+      title: titleOf(room),
+    })),
+  };
 }
 
 /** Where entities are, by the places of the places plugin. */
 export function usePlaces() {
   const catalogApi = useApi(catalogApiRef);
-  const { value, error, loading } = useAsync(async () => {
+  const { value, error, loading, retry } = useAsyncRetry(async () => {
     const { items } = await catalogApi.getEntities({
       filter: { kind: PLACE_KIND },
       fields: [
@@ -72,7 +86,8 @@ export function usePlaces() {
         'relations',
       ],
     });
-    return toPlacesOf(items);
+    return toPlaces(items);
   }, [catalogApi]);
-  return { placesOf: value, error, isLoading: loading };
+  // While it loads again, what there was before stays.
+  return { places: value, error, isLoading: loading && !value, reload: retry };
 }

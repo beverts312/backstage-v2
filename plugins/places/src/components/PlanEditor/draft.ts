@@ -9,7 +9,7 @@ import {
   isPointInPolygon,
   roomToFloor,
 } from '@beverts312/backstage-plugin-places-common';
-import { VersionedLayout } from '../../client';
+import { VersionedLayout } from '@beverts312/backstage-plugin-places-react';
 import { FloorPlanItem, FloorPlanProps, FloorPlanRoom } from '../FloorPlan';
 import {
   Reshape,

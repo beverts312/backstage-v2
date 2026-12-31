@@ -802,6 +802,11 @@ export const spec = {
           capabilities: {
             $ref: '#/components/schemas/DeviceCapabilities',
           },
+          roomHint: {
+            type: 'string',
+            description:
+              "The room it is in, by its name in the vendor's app. Only a suggestion.",
+          },
           state: {
             $ref: '#/components/schemas/DeviceState',
           },

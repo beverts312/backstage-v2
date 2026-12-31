@@ -157,4 +157,94 @@ test.describe('smart home', () => {
     await overlay.getByRole('link', { name: 'Open page' }).click();
     await expect(page).toHaveURL(/default\/device\/example-lamp/);
   });
+
+  test.describe('rooms', () => {
+    /** In no room, as other runs may have put them in one. */
+    async function takeOut(request: APIRequestContext) {
+      const response = await request.put(`${BACKEND}/api/places/placements`, {
+        headers: {
+          authorization: 'Bearer mock-user-token:{"sub":"user:default/admin"}',
+        },
+        data: {
+          placements: ['string-lights', 'reading-light', 'fan'].map(name => ({
+            entityRef: `device:default/sample-${name}`,
+          })),
+        },
+      });
+      expect(response.ok()).toBe(true);
+    }
+    test.beforeEach(({ request }) => takeOut(request));
+    test.afterEach(({ request }) => takeOut(request));
+
+    test('an admin puts devices in rooms, and on the plan', async ({
+      page,
+    }) => {
+      test.setTimeout(120_000);
+      await signInTo(page, 'Ada Admin', '/smart-home');
+      const group = page.getByRole('region', { name: 'No room' });
+      await expect(async () => {
+        await page.reload();
+        await expect(group.getByText('Suggested room: Porch')).toBeVisible();
+        await expect(tile(page, 'Fan')).toContainText('at Sample: Upstairs');
+      }).toPass({ timeout: 40_000 });
+      await page.getByRole('button', { name: 'Set rooms' }).click();
+      await expect(page.getByRole('region', { name: 'Den' })).toBeHidden();
+      await expect(tile(page, 'Example bridge')).toBeHidden();
+
+      // Several in one room, which is on the plan.
+      await group.getByText('Select', { exact: true }).first().waitFor();
+      for (const name of ['Fan', 'Reading light']) {
+        await tile(page, name).getByText('Select', { exact: true }).click();
+      }
+      await group.getByRole('button', { name: 'Set room of 2' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Where are these 2?' });
+      await dialog.getByRole('button', { name: /Choose a place/ }).click();
+      await page.getByPlaceholder('Search places').fill('hall');
+      await page
+        .getByRole('option', { name: 'Example house › Ground floor › Hall' })
+        .click();
+      await dialog.getByRole('button', { name: 'Save' }).click();
+      await expect(dialog).toBeHidden({ timeout: 30_000 });
+      await expect(tile(page, 'Fan')).toBeHidden();
+
+      // The other one, where its vendor says.
+      await group.getByRole('button', { name: 'Accept 1 suggestion' }).click();
+      await expect(tile(page, 'String lights')).toBeHidden({ timeout: 30_000 });
+      await page.getByRole('button', { name: 'Clear filters' }).click();
+      await expect(
+        page
+          .getByRole('region', { name: 'Porch' })
+          .getByRole('group', { name: 'String lights', exact: true }),
+      ).toBeVisible();
+      const hall = page.getByRole('region', { name: 'Hall' });
+      await expect(
+        hall.getByRole('group', { name: 'Reading light', exact: true }),
+      ).toBeVisible();
+
+      await page.goto('/catalog/default/place/example-house/plan?view=2d');
+      await page.getByRole('button', { name: 'Edit', exact: true }).click();
+      const plan = page.getByRole('button', { name: 'Fan, in Hall' });
+      await expect(plan).toHaveCount(0);
+      const target = await page
+        .getByRole('button', { name: /, in Hall$/ })
+        .first()
+        .boundingBox();
+      const item = page
+        .getByRole('list', { name: 'In Hall' })
+        .getByRole('button', { name: 'Fan' });
+      await item.hover();
+      await page.mouse.down();
+      await page.mouse.move(target!.x + 2, target!.y + 2, { steps: 8 });
+      await page.mouse.up();
+      await expect(plan).toBeVisible();
+    });
+
+    test('others only see which devices are in none', async ({ page }) => {
+      await signInTo(page, 'Bob Reader', '/smart-home');
+      await expect(page.getByRole('region', { name: 'No room' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Set room/ })).toHaveCount(
+        0,
+      );
+    });
+  });
 });

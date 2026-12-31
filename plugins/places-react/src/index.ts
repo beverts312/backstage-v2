@@ -1,9 +1,20 @@
 /**
- * Lets plugins show live data on the floor plans of the places plugin.
+ * Lets plugins show live data on the floor plans of the places plugin, and put things in
+ * places.
  *
  * @packageDocumentation
  */
 
+export { PlacesClient, placesApiRef } from './client';
+export type { PlacesApi, VersionedLayout } from './client';
+export { getPlaceOptions, placesOf } from './placeOptions';
+export {
+  SetPlaceDialog,
+  SetPlaceStatus,
+  useCanSetPlaces,
+  useSetPlaces,
+} from './SetPlace';
+export type { SetPlaces, SetPlacesState, ThingToPlace } from './SetPlace';
 export { PlanLayerBlueprint, planLayerDataRef } from './PlanLayerBlueprint';
 export type {
   PlanLayer,

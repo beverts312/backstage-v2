@@ -28,7 +28,7 @@ import {
   useState,
 } from 'react';
 import useAsyncFn from 'react-use/lib/useAsyncFn';
-import { placesApiRef } from '../../client';
+import { placesApiRef } from '@beverts312/backstage-plugin-places-react';
 import { Switch } from '../PlacePlanContent/Switch';
 import { BuildingForm } from './BuildingForm';
 import {

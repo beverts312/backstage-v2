@@ -1,6 +1,6 @@
 # places-react
 
-Lets a plugin show live data on the floor plans of the
+Lets a plugin put things [in places](#putting-things-in-places), and show live data on the floor plans of the
 [places plugin](../places/README.md), as a **layer** that users switch on.
 
 A layer says what to show of each room and item, and not how. The plan and the
@@ -132,6 +132,32 @@ It is rendered when the overlay opens, and not for a double click, which goes to
 If several plugins have something for an item, all of it shows. The `permission` is optional,
 and only for show: your backend has to check it too. If it throws, the rest of the overlay
 still works.
+
+## Putting things in places
+
+`useSetPlaces` puts one or more entities in a place, in one commit, and waits until the catalog
+shows it. `SetPlaceDialog` lets the user choose the place:
+
+```tsx
+const canSetPlaces = useCanSetPlaces();
+const placing = useSetPlaces(() => {
+  setIsOpen(false);
+  reload();
+});
+
+{
+  isOpen && (
+    <SetPlaceDialog
+      things={[{ entityRef, title: 'Lamp', placeRefs: [] }]}
+      placing={placing}
+      onClose={() => setIsOpen(false)}
+    />
+  );
+}
+```
+
+`useCanSetPlaces` is false without the permission `places.placement.write`, and without the places
+plugin or its backend, so yours works without them. `placesApiRef` is the API behind it.
 
 ## Data
 

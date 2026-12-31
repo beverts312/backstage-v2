@@ -9,7 +9,10 @@ import {
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { house, layoutsOf, split } from '../../__testUtils__/house';
-import { VersionedLayout, placesApiRef } from '../../client';
+import {
+  VersionedLayout,
+  placesApiRef,
+} from '@beverts312/backstage-plugin-places-react';
 import { planContent, planExtensionsApi } from '../../plugin';
 import { LEAVE_MESSAGE } from './useUnsavedChangesGuard';
 

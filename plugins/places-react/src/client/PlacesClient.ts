@@ -2,6 +2,7 @@ import { ResponseError } from '@backstage/errors';
 import { DiscoveryApi, FetchApi } from '@backstage/frontend-plugin-api';
 import {
   DefaultApiClient,
+  Placement,
   StoredLayout,
   TypedResponse,
 } from '@beverts312/backstage-plugin-places-common';
@@ -31,10 +32,12 @@ export class PlacesClient implements PlacesApi {
     this.client = new DefaultApiClient(options);
   }
 
-  async setPlace(entityRef: string, placeRef?: string) {
-    return read(
-      await this.client.setPlacement({ body: { entityRef, placeRef } }),
-    );
+  async hasBackend() {
+    return (await this.client.getHealth({})).ok;
+  }
+
+  async setPlaces(placements: Placement[]) {
+    return read(await this.client.setPlacements({ body: { placements } }));
   }
 
   async getLayouts(placeRefs: string[]) {

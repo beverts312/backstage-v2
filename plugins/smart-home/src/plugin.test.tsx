@@ -1,4 +1,4 @@
-import { Entity } from '@backstage/catalog-model';
+import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import {
   mockApis,
   renderInTestApp,
@@ -17,6 +17,7 @@ import {
   DeviceProviderInfo,
   DeviceSpec,
 } from '@beverts312/backstage-plugin-smart-home-common';
+import { placesApiRef } from '@beverts312/backstage-plugin-places-react';
 import { smartHomeApiRef } from '@beverts312/backstage-plugin-smart-home-react';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -24,7 +25,7 @@ import { SWRConfig } from 'swr';
 import { DeviceControlsCard } from './components/DeviceControlsCard';
 import { DeviceItemControls } from './components/DeviceItemControls';
 import { ReadOnlyNote } from './components/ReadOnlyNote';
-import { toListing } from './listing';
+import { NO_PLACES, toListing } from './listing';
 import { isDeviceItem } from './planItem';
 import { smartHomePlugin } from './plugin';
 
@@ -61,7 +62,7 @@ const OFFICE: Entity = {
   apiVersion: 'places.beverts312.io/v1alpha1',
   kind: 'Place',
   metadata: { name: 'office', title: 'Office' },
-  spec: { type: 'room' },
+  spec: { type: 'room', owner: 'home', parent: 'house' },
   relations: [{ type: 'hasPart', targetRef: 'device:default/lamp' }],
 };
 
@@ -106,6 +107,7 @@ function createApis(
     denied?: string[];
     entities?: Entity[];
     providers?: DeviceProviderInfo[];
+    placesApi?: object;
   } = {},
 ) {
   const { denied = [], entities = [ALL, LAMP, LOST, OFFICE] } = options;
@@ -133,6 +135,9 @@ function createApis(
         catalogApiRef,
         (options.catalogApi as any) ?? catalogApiMock({ entities }),
       ],
+      ...(options.placesApi
+        ? [[placesApiRef, options.placesApi as any] as const]
+        : []),
       mockApis.permission({
         authorize: ({ permission }) =>
           denied.includes(permission.name)
@@ -157,7 +162,7 @@ function renderPage(
   return api;
 }
 
-const NAMES = ['Everything', 'Lamp', 'Lost'];
+const NAMES = ['Everything', 'Hub', 'Lamp', 'Lost'];
 const tiles = (element: HTMLElement = document.body) =>
   within(element)
     .queryAllByRole('group')
@@ -312,6 +317,142 @@ describe('the page', () => {
   });
 });
 
+describe('putting devices in rooms', () => {
+  const OFFICE_REF = 'place:default/office';
+  const refs = ['device:default/all', 'device:default/lost'];
+  const HUB = entity('hub', 'Hub', { type: 'bridge', capabilities: [] });
+
+  function setUp(options: Parameters<typeof createApis>[0] = {}) {
+    let entities = [ALL, LAMP, LOST, HUB, OFFICE];
+    const place = (placed: string[]) => {
+      const relate = (type: string, targets: string[]) =>
+        targets.map(targetRef => ({ type, targetRef }));
+      entities = entities.map(each => {
+        const ref = stringifyEntityRef(each);
+        if (ref === OFFICE_REF) {
+          return {
+            ...each,
+            relations: [...each.relations!, ...relate('hasPart', placed)],
+          };
+        }
+        return placed.includes(ref)
+          ? { ...each, relations: relate('partOf', [OFFICE_REF]) }
+          : each;
+      });
+    };
+    const placesApi = {
+      hasBackend: jest.fn(async () => true),
+      setPlaces: jest.fn(async (placements: { entityRef: string }[]) => {
+        place(placements.map(({ entityRef }) => entityRef));
+        return { commitUrl: 'https://github.example/commit/1' };
+      }),
+    };
+    const now = () => catalogApiMock({ entities });
+    renderPage('/smart-home', {
+      placesApi,
+      catalogApi: {
+        getEntities: (query: any) => now().getEntities(query),
+        getEntitiesByRefs: (query: any) => now().getEntitiesByRefs(query),
+      },
+      ...options,
+    });
+    return { placesApi };
+  }
+
+  beforeEach(() => {
+    ITEMS['device:default/all'].roomHint = 'office';
+    ITEMS['device:default/hub'] = {
+      entityRef: 'device:default/hub',
+      capabilities: {},
+      state: { reachable: true },
+    };
+  });
+  afterEach(() => {
+    delete ITEMS['device:default/all'].roomHint;
+    delete ITEMS['device:default/hub'];
+  });
+
+  it('puts several in one at once, and shows them there', async () => {
+    const user = userEvent.setup();
+    const { placesApi } = setUp();
+    // The bridge isn't counted.
+    expect(
+      await screen.findByText('2 devices are in no room.'),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Set rooms' }));
+    await waitFor(() =>
+      expect(groups()).toEqual([['No room', 'Everything', 'Lost']]),
+    );
+    await user.click(screen.getByRole('checkbox', { name: 'Select all' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Set room of 2 selected' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Where are these 2?',
+    });
+    expect(within(dialog).getByText('Everything, Lost')).toBeInTheDocument();
+    await user.click(
+      await within(dialog).findByRole('button', { name: /Choose a place/ }),
+    );
+    await user.click(await screen.findByRole('option', { name: /Office/ }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(placesApi.setPlaces.mock.calls).toEqual([
+      [refs.map(entityRef => ({ entityRef, placeRef: OFFICE_REF }))],
+    ]);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), {
+      timeout: 4000,
+    });
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await waitFor(() =>
+      expect(groups()).toEqual([
+        ['Office', 'Everything', 'Lamp', 'Lost'],
+        ['Groups and bridges', 'Hub'],
+      ]),
+    );
+  });
+
+  it('accepts what vendors suggest only when asked, and says why it failed', async () => {
+    const user = userEvent.setup();
+    const { placesApi } = setUp();
+    const tile = within(await findTile('Everything'));
+    expect(await tile.findByText('Suggested room: Office')).toBeInTheDocument();
+    expect(placesApi.setPlaces).not.toHaveBeenCalled();
+    placesApi.setPlaces.mockRejectedValueOnce(new Error('No repo'));
+    await user.click(
+      screen.getByRole('button', { name: 'Accept 1 suggestion' }),
+    );
+    expect(await screen.findByText('No repo')).toBeInTheDocument();
+    expect(placesApi.setPlaces.mock.calls).toEqual([
+      [[{ entityRef: refs[0], placeRef: OFFICE_REF }]],
+    ]);
+    // For one device, it is chosen already.
+    await user.click(
+      tile.getByRole('button', { name: 'Set room of Everything' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Where is Everything?',
+    });
+    expect(
+      await within(dialog).findByRole('button', { name: /Office/ }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  it.each([
+    ['the places plugin', { placesApi: undefined }],
+    ['the places backend', { placesApi: { hasBackend: async () => false } }],
+  ])('offers nothing without %s', async (_, options) => {
+    setUp(options);
+    await findTile('Everything');
+    await waitFor(() => expect(groups()).toHaveLength(3));
+    // It would be there by now.
+    await new Promise(resolve => setTimeout(resolve, 100));
+    expect(screen.queryByText(/in no room/)).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: 'Select all' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Set room/ })).toBeNull();
+  });
+});
+
 const renderWith = (element: JSX.Element, options = {}) => {
   const { apis } = createApis(options);
   return renderInTestApp(
@@ -330,7 +471,7 @@ it('says once what the user can only see', async () => {
       spec: each.spec as unknown as DeviceSpec,
     })),
     new Map(),
-    new Map(),
+    NO_PLACES,
   );
   await renderWith(<ReadOnlyNote devices={devices} />, {
     denied: ['smart-home.light.control', 'smart-home.switch.control'],

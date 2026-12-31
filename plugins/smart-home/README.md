@@ -27,6 +27,26 @@ match. The choices are in the URL, so a view can be bookmarked, such as
 
 If a vendor can't be reached or isn't set up, that is above the devices.
 
+## Putting devices in rooms
+
+Those who have `places.placement.write` can put devices in rooms and outdoor places here, with the
+places plugin and [its backend](../places-backend/README.md). If any are in no room, **Set rooms** above
+the devices shows only those:
+
+- **Several at once:** select them, and then **Set room of … selected**. That is one commit in the repo of
+  the catalog.
+- **One:** **Set room** on the device.
+- **As the vendor says:** if a vendor tells the room of a device, and exactly one room or outdoor place
+  has that title, it is suggested, unless the device is in a place already. **Accept all** puts each device in the one suggested for it. Nothing is
+  put anywhere before that.
+
+If one of them can't be, it says which and why, and none is. The devices are in their rooms once the
+catalog has read the commit, which takes a few seconds. After that, they can be
+[dragged to their spot](../places/README.md#things) on the floor plan.
+
+Bridges and light groups hardly need a room, so they are in a group of their own. They can still be put
+in one on their entity page.
+
 ## Entity pages and floor plans
 
 Every `Device` has a card with its controls, its ID, and its Bluetooth MAC address if that is known. With the places plugin, clicking a device on a floor plan

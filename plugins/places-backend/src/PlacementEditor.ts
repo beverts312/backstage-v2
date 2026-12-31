@@ -1,12 +1,9 @@
 import { LoggerService } from '@backstage/backend-plugin-api';
-import {
-  Entity,
-  RELATION_PART_OF,
-  stringifyEntityRef,
-} from '@backstage/catalog-model';
+import { Entity, RELATION_PART_OF } from '@backstage/catalog-model';
 import {
   ConflictError,
   InputError,
+  NotFoundError,
   NotImplementedError,
   ServiceUnavailableError,
 } from '@backstage/errors';
@@ -30,6 +27,15 @@ import { editPlacements } from './placements';
 /** How often to try when something else in the repo changes at the same time. */
 const ATTEMPTS = 4;
 
+/** What to put where. */
+export interface Placement {
+  entityRef: string;
+  /** As it is in the catalog, if it is there. */
+  entity?: Entity;
+  /** Without it, it is in no place after. */
+  placeRef?: string;
+}
+
 interface Snapshot {
   client: GithubClient;
   sha: string;
@@ -37,8 +43,8 @@ interface Snapshot {
 }
 
 /**
- * Changes which place in the catalog repo lists something, with a commit for each
- * change. Does not check permissions.
+ * Changes which places in the catalog repo list things, with a commit for each change.
+ * Does not check permissions.
  */
 export class PlacementEditor {
   private readonly withBlobCache = createBlobCache();
@@ -62,37 +68,25 @@ export class PlacementEditor {
   }
 
   /**
-   * Puts an entity in a place, and takes it out of all others. Without
-   * `placeRef`, it is in none after.
-   *
-   * @param entity - As it is in the catalog.
+   * Puts each entity in its place, and takes it out of all others, in one commit.
+   * If one of them can't be, it changes nothing, and the error says which and why.
    */
-  async setPlace(
-    entity: Entity,
-    placeRef: string | undefined,
+  async setPlaces(
+    placements: Placement[],
     user: string,
   ): Promise<{ commitUrl?: string }> {
     const { logger } = this.options;
     const { repo } = this;
-    if (isPlace(entity)) {
-      throw new InputError(
-        "A place can't be put in another. A room has its building in spec.parent",
-      );
-    }
-    checkAnnotation(entity, placeRef);
-    const entityRef = stringifyEntityRef(entity);
-    const title = placeRef
-      ? `Put ${entityRef} in ${placeRef}`
-      : `Take ${entityRef} out of its place`;
+    const byRef = new Map(
+      placements.map(({ entityRef, placeRef }) => [entityRef, placeRef]),
+    );
 
     for (let attempt = 1; ; attempt++) {
       const { client, sha, files } = await this.read();
-      const { changes, placeRefs } = editPlacements(files, {
-        entityRef,
-        placeRef,
-        onSkip: message => logger.warn(`Left alone: ${message}`),
-      });
-      checkOtherPlaces(entity, placeRef, placeRefs);
+      const { changes, places } = editPlacements(files, byRef, message =>
+        logger.warn(`Left alone: ${message}`),
+      );
+      checkAll(placements, places);
       if (!changes.length) {
         return {};
       }
@@ -103,7 +97,7 @@ export class PlacementEditor {
             repo,
             baseSha: sha,
             changes,
-            message: `${title}\n\nBy ${user} in Backstage.`,
+            message: `${describe(placements)}\n\nBy ${user} in Backstage.`,
             logger,
           }),
         );
@@ -150,36 +144,90 @@ export class PlacementEditor {
   }
 }
 
-/** Its own annotation would keep it where it is, whatever places list. */
-function checkAnnotation(entity: Entity, placeRef: string | undefined) {
-  let locatedIn: string | undefined;
-  try {
-    locatedIn = getLocatedIn(entity);
-  } catch {
-    return; // It puts it nowhere. The catalog shows what is wrong.
+/** For the commit. */
+function describe(placements: Placement[]): string {
+  const lines = placements.map(({ entityRef, placeRef }) =>
+    placeRef
+      ? `Put ${entityRef} in ${placeRef}`
+      : `Take ${entityRef} out of its place`,
+  );
+  return lines.length === 1
+    ? lines[0]
+    : [
+        `Change where ${lines.length} things are`,
+        '',
+        ...lines.map(line => `- ${line}`),
+      ].join('\n');
+}
+
+/** Throws one error for all that can't be done. */
+function checkAll(
+  placements: Placement[],
+  places: ReadonlyMap<string, string | undefined>,
+) {
+  const errors = placements.flatMap(placement => {
+    try {
+      check(placement, places);
+      return [];
+    } catch (error) {
+      return [error as Error];
+    }
+  });
+  if (errors.length) {
+    const message = errors.map(error => error.message).join('. ');
+    throw errors.every(error => error instanceof NotFoundError)
+      ? new NotFoundError(message)
+      : new InputError(message);
   }
-  if (locatedIn && locatedIn !== placeRef) {
+}
+
+/** @param places - Those in the repo, with the mistakes in them. */
+function check(
+  { entity, entityRef, placeRef }: Placement,
+  places: ReadonlyMap<string, string | undefined>,
+) {
+  if (!entity) {
+    throw new NotFoundError(`${entityRef} is not in the catalog`);
+  }
+  if (isPlace(entity)) {
     throw new InputError(
-      `This says itself that it is in ${locatedIn}. Change its annotation ${LOCATED_IN_ANNOTATION} instead`,
+      `${entityRef} can't be put in another place. A room has its building in spec.parent`,
+    );
+  }
+  // Its own annotation would keep it where it is, whatever places list.
+  const annotated = getAnnotated(entity);
+  if (annotated && annotated !== placeRef) {
+    throw new InputError(
+      `${entityRef} says itself that it is in ${annotated}. Change its annotation ${LOCATED_IN_ANNOTATION} instead`,
+    );
+  }
+  if (placeRef && !places.has(placeRef)) {
+    throw new NotFoundError(
+      `${entityRef} can't be put in ${placeRef}, which is not in the catalog repo`,
+    );
+  }
+  const mistake = placeRef && places.get(placeRef);
+  if (mistake) {
+    throw new InputError(`${entityRef} can't be put there: ${mistake}`);
+  }
+  // Those that are kept somewhere else would still list it.
+  const elsewhere = (entity.relations ?? [])
+    .filter(({ type }) => type === RELATION_PART_OF)
+    .map(({ targetRef }) => targetRef)
+    .find(
+      ref => ref.startsWith('place:') && ref !== placeRef && !places.has(ref),
+    );
+  if (elsewhere) {
+    throw new InputError(
+      `${entityRef} is in ${elsewhere}, which is not in the catalog repo. Take it out there first`,
     );
   }
 }
 
-/** Those that are kept somewhere else would still list it. */
-function checkOtherPlaces(
-  entity: Entity,
-  placeRef: string | undefined,
-  inRepo: Set<string>,
-) {
-  const locatedIn = (entity.relations ?? [])
-    .filter(({ type }) => type === RELATION_PART_OF)
-    .map(({ targetRef }) => targetRef)
-    .find(
-      ref => ref.startsWith('place:') && ref !== placeRef && !inRepo.has(ref),
-    );
-  if (locatedIn) {
-    throw new InputError(
-      `This is in ${locatedIn}, which is not in the catalog repo. Take it out there first`,
-    );
+function getAnnotated(entity: Entity): string | undefined {
+  try {
+    return getLocatedIn(entity);
+  } catch {
+    return undefined; // It puts it nowhere. The catalog shows what is wrong.
   }
 }

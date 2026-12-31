@@ -78,7 +78,11 @@ const thermostat = {
   state: { reachable: true, thermostat: { mode: 'heat' as const } },
 };
 const bridge = {
-  device: { type: 'bridge' as const, capabilities: {} },
+  device: {
+    type: 'bridge' as const,
+    capabilities: {},
+    roomHint: 'Hall',
+  },
   state: { reachable: true, diagnostics: { firmware: '9' } },
 };
 const warm: DeviceReadings = {
@@ -138,6 +142,7 @@ describe('smartHomePlugin', () => {
         {
           entityRef: entityRefs[2],
           capabilities: {},
+          roomHint: 'Hall',
           state: bridge.state,
         },
       ]);

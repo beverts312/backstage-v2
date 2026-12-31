@@ -18,7 +18,7 @@ import {
 import { Fragment } from 'react';
 import useAsync from 'react-use/lib/useAsync';
 import { EntityLocation, getLocations } from '../../api';
-import { placesApiRef } from '../../client';
+import { placesApiRef } from '@beverts312/backstage-plugin-places-react';
 import { FloorPlan } from '../FloorPlan';
 import { LayoutError } from '../LayoutError';
 import { SetPlaceButton } from '../SetPlace';

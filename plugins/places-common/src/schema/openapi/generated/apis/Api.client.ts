@@ -18,6 +18,7 @@ import { SavedLayouts } from '../models/SavedLayouts.model';
 import { StoredLayouts } from '../models/StoredLayouts.model';
 import { Placement } from '../models/Placement.model';
 import { PlacementChange } from '../models/PlacementChange.model';
+import { Placements } from '../models/Placements.model';
 
 /**
  * Wraps the Response type to convey a type on the json call.
@@ -83,6 +84,12 @@ export type SaveLayouts = {
  */
 export type SetPlacement = {
   body: Placement;
+};
+/**
+ * @public
+ */
+export type SetPlacements = {
+  body: Placements;
 };
 
 /**
@@ -266,6 +273,32 @@ export class DefaultApiClient {
     const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
 
     const uriTemplate = `/placement`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'PUT',
+      body: JSON.stringify(request.body),
+    });
+  }
+
+  /**
+   * If some can\'t be put in their place, the message says which and why.
+   * Do the same for several entities, in one commit. It does all of them or none.
+   * @param placements -
+   */
+  public async setPlacements(
+    // @ts-ignore
+    request: SetPlacements,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<PlacementChange>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/placements`;
 
     const uri = parser.parse(uriTemplate).expand({});
 

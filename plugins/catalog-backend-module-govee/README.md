@@ -56,9 +56,10 @@ doesn't tell.
 Renaming a light in the app changes the title, and never the entity ref.
 Entities don't say whether a light is on, so using lights does not change them.
 
-To put a light in a room of the [places](../places/README.md) plugin, list it in the `contents` of the
-room, as `device:govee-light-aabbccddeeff0011`. The annotation for that can't be used, as the entities
-are generated.
+To put lights in rooms of the [places](../places/README.md) plugin, use
+[the page of the smart home plugin](../smart-home/README.md#putting-devices-in-rooms), or list them in the
+`contents` of the room, as `device:govee-light-aabbccddeeff0011`. The annotation for that can't be used,
+as the entities are generated. Govee doesn't tell in which room a light is, so there are no suggestions.
 
 ## When entities change
 

@@ -104,7 +104,9 @@ plan shows and restores them.
 - Comments and the order of fields stay. Spacing in a file that changes may not.
 - Only files directly in the folder are changed. One with a mistake is left alone.
 - The catalog reads the folder again right away.
-- An audit event `placement-update` says who tried what.
+- Several things can be put in places at once. That is still one commit, and nothing is changed if
+  one of them can't be.
+- An audit event `placement-update` says who tried what, for each thing.
 
 It refuses to move something that has the annotation `places.beverts312.io/located-in`, or
 is in a place that is not in the repo, as it would still be there as well.
@@ -117,6 +119,7 @@ generated from it: run `yarn generate` after a change.
 | Method and path                              | Does                                                                                                                                                                                                                                 |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `PUT /placement`                             | Puts `entityRef` in `placeRef`, or in no place without `placeRef`                                                                                                                                                                    |
+| `PUT /placements`                            | The same for each of `placements`, in one commit. All or none: if some can't be, the message says which and why                                                                                                                      |
 | `POST /layouts/query`                        | The layouts of the places in `placeRefs`, with their versions. Leaves out those that have none or that the caller can't read                                                                                                         |
 | `PUT /layouts`                               | Saves the layouts of one or more places, all or none. Each has the `version` that it is a change of, or 0 for the first. 409 if there is a newer one. An audit event `layouts-update` says for which places, without what is in them |
 | `GET /layouts/history?buildingRef=`          | The saves that changed a building or its rooms and outdoor places, the newest first, 50 at a time. `before` is the ID of the last one, for the next page                                                                             |

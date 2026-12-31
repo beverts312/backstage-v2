@@ -12,7 +12,7 @@ import {
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { house, layoutsOf, split } from '../../__testUtils__/house';
-import { placesApiRef } from '../../client';
+import { placesApiRef } from '@beverts312/backstage-plugin-places-react';
 import { planContent, planExtensionsApi } from '../../plugin';
 
 const HOUSE = 'place:default/house';

@@ -108,3 +108,31 @@ spec:
   deviceId: string-lights
   vendor: Sample
   capabilities: [light]
+---
+# In no room, and its vendor says which it is.
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
+metadata:
+  name: sample-reading-light
+  title: Reading light
+spec:
+  type: light
+  owner: group:default/smart-home-admins
+  provider: sample
+  deviceId: reading-light
+  vendor: Sample
+  capabilities: [light]
+---
+# In no room, and its vendor calls it something else.
+apiVersion: smart-home.beverts312.io/v1alpha1
+kind: Device
+metadata:
+  name: sample-fan
+  title: Fan
+spec:
+  type: plug
+  owner: group:default/smart-home-admins
+  provider: sample
+  deviceId: fan
+  vendor: Sample
+  capabilities: [switch]

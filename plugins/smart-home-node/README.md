@@ -30,15 +30,15 @@ export const smartHomeModuleAcme = createBackendModule({
 });
 ```
 
-| Member        |                                                                                                    |
-| ------------- | -------------------------------------------------------------------------------------------------- |
-| `getStatus`   | Whether it works. Must not ask the vendor each time                                                |
-| `listDevices` | All devices and what they can do. Called for every request, so keep the answer for a while         |
-| `getStates`   | Only called when someone looks. Give an error for a device whose state can't be had                |
-| `setState`    | Optional. Makes a change to one capability, and gives the new state                                |
-| `camera`      | Optional. Snapshots, and live video if there is any                                                |
-| `readings`    | Optional, for sensors. **The only part that is asked for all the time**, once every `pollInterval` |
-| `subscribe`   | Optional. Tells of changes, also of those made with `setState`                                     |
+| Member        |                                                                                                                                                                                                            |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getStatus`   | Whether it works. Must not ask the vendor each time                                                                                                                                                        |
+| `listDevices` | All devices and what they can do, and optionally in which room, as `roomHint`, to [suggest it](../smart-home/README.md#putting-devices-in-rooms). Called for every request, so keep the answer for a while |
+| `getStates`   | Only called when someone looks. Give an error for a device whose state can't be had                                                                                                                        |
+| `setState`    | Optional. Makes a change to one capability, and gives the new state                                                                                                                                        |
+| `camera`      | Optional. Snapshots, and live video if there is any                                                                                                                                                        |
+| `readings`    | Optional, for sensors. **The only part that is asked for all the time**, once every `pollInterval`                                                                                                         |
+| `subscribe`   | Optional. Tells of changes, also of those made with `setState`                                                                                                                                             |
 
 - **The provider doesn't check permissions.** The backend does, by the capabilities in
   `listDevices`. So a device has to list each one that its state says something about.

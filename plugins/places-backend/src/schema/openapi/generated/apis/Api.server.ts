@@ -64,12 +64,20 @@ export type SaveLayouts = {
 };
 import { Placement } from '../models/Placement.model';
 import { PlacementChange } from '../models/PlacementChange.model';
+import { Placements } from '../models/Placements.model';
 
 /**
  * @public
  */
 export type SetPlacement = {
   body: Placement;
+  response: PlacementChange | Error;
+};
+/**
+ * @public
+ */
+export type SetPlacements = {
+  body: Placements;
   response: PlacementChange | Error;
 };
 
@@ -87,4 +95,6 @@ export type EndpointMap = {
   '#put|/layouts': SaveLayouts;
 
   '#put|/placement': SetPlacement;
+
+  '#put|/placements': SetPlacements;
 };

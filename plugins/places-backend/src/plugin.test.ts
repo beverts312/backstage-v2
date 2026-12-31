@@ -85,6 +85,7 @@ describe('placesPlugin', () => {
     logger.child.mockReturnValue(logger);
     const entities = [
       resource('thermostat'),
+      resource('spare'),
       resource('annotated', {
         metadata: {
           name: 'annotated',
@@ -261,6 +262,94 @@ describe('placesPlugin', () => {
     expect(head()).toBe(before);
     expect(refreshed).toEqual([]);
     expect(audit).toEqual([expect.objectContaining({ entityRef, placeRef })]);
+  });
+
+  describe('several at once', () => {
+    const LAMP = 'resource:default/annotated';
+    const putAll = (app: any, ...placements: object[]) =>
+      request(app).put('/api/places/placements').send({ placements });
+
+    it('puts them in their places, in one commit', async () => {
+      const { save, query, audit, refreshed, server: app } = await start();
+      const placeRef = 'place:default/hall';
+      await save({
+        placeRef: 'place:default/office',
+        version: 0,
+        layout: { items: [{ ref: THERMOSTAT, position: { x: 1, y: 2 } }] },
+      });
+      const before = github.commits.size;
+      const { status, body } = await putAll(
+        app,
+        { entityRef: THERMOSTAT, placeRef },
+        { entityRef: LAMP, placeRef: 'place:default/office' },
+        { entityRef: 'resource:default/spare' },
+      );
+      expect([status, Object.keys(body)]).toEqual([200, ['commitUrl']]);
+      expect(github.commits.size).toBe(before + 1);
+      expect(github.commits.get(head())!.message).toBe(
+        [
+          'Change where 3 things are',
+          '',
+          `- Put ${THERMOSTAT} in ${placeRef}`,
+          `- Put ${LAMP} in place:default/office`,
+          '- Take resource:default/spare out of its place',
+          '',
+          'By user:default/mock in Backstage.',
+        ].join('\n'),
+      );
+      const [, office, hall] = file('home').split('---');
+      expect(office).toContain('- ref: lamp');
+      expect(office).toContain(`- ref: ${LAMP}`);
+      expect(office).not.toContain('thermostat');
+      expect(hall).toContain(`- ref: ${THERMOSTAT}`);
+      expect(file('garage')).not.toMatch(/thermostat/i);
+      expect((await query('place:default/office'))[0].layout.items).toEqual([]);
+      expect(refreshed).toHaveLength(1);
+      expect(audit.slice(1)).toEqual(
+        [
+          { entityRef: THERMOSTAT, placeRef },
+          { entityRef: LAMP, placeRef: 'place:default/office' },
+          { entityRef: 'resource:default/spare', placeRef: undefined },
+        ].map(meta => ({
+          id: 'placement-update',
+          ...meta,
+          commitUrl: body.commitUrl,
+        })),
+      );
+    });
+
+    it('says which it could not, and changes nothing', async () => {
+      const { audit, server: app } = await start();
+      const before = head();
+      const placeRef = 'place:default/hall';
+      const refused = await putAll(
+        app,
+        { entityRef: THERMOSTAT, placeRef },
+        { entityRef: LAMP, placeRef },
+        { entityRef: 'resource:default/nothing', placeRef },
+      );
+      expect(refused.status).toBe(400);
+      const { message } = refused.body.error;
+      expect(message).toContain(`${LAMP} says itself that it is in`);
+      expect(message).toContain('resource:default/nothing is not in the cat');
+      expect(message).not.toContain(THERMOSTAT);
+      expect(audit).toHaveLength(3);
+      expect(audit.every(({ error }) => error)).toBe(true);
+
+      const twice = await putAll(
+        app,
+        { entityRef: THERMOSTAT, placeRef },
+        { entityRef: 'Resource:Default/Thermostat' },
+      );
+      expect(twice.status).toBe(400);
+      expect((await putAll(app)).status).toBe(400);
+      const denied = await start({ allow: false });
+      expect(
+        (await putAll(denied.server, { entityRef: THERMOSTAT, placeRef }))
+          .status,
+      ).toBe(403);
+      expect(head()).toBe(before);
+    });
   });
 
   it('needs the permission, and a repo', async () => {

@@ -6,5 +6,11 @@
 
 export { placesPlugin as default } from './plugin';
 export * from './components';
-export { PlacesClient, placesApiRef } from './client';
-export type { PlacesApi, VersionedLayout } from './client';
+export {
+  PlacesClient,
+  placesApiRef,
+} from '@beverts312/backstage-plugin-places-react';
+export type {
+  PlacesApi,
+  VersionedLayout,
+} from '@beverts312/backstage-plugin-places-react';

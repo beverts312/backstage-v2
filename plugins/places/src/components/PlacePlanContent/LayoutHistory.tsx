@@ -23,7 +23,7 @@ import { ChangeEvent, useRef, useState } from 'react';
 import useAsync from 'react-use/lib/useAsync';
 import useAsyncFn from 'react-use/lib/useAsyncFn';
 import { BuildingContents, importLayoutFile } from '../../api';
-import { placesApiRef } from '../../client';
+import { placesApiRef } from '@beverts312/backstage-plugin-places-react';
 
 /** The backend's own message, rather than that a request failed. */
 const messageOf = (error: Error) =>

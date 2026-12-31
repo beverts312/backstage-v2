@@ -17,6 +17,10 @@ export interface DeviceItem {
    */
   entityRef: string;
   capabilities?: DeviceCapabilities;
+  /**
+   * The room it is in, by its name in the vendor\'s app. Only a suggestion.
+   */
+  roomHint?: string;
   state?: DeviceState;
   problem?: DeviceProblem;
 }

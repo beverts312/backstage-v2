@@ -22,6 +22,16 @@ describe('PlacesClient', () => {
     expect(sent.flatMap(({ placeRefs }) => placeRefs)).toEqual(refs);
   });
 
+  it('knows whether there is a places backend', async () => {
+    const has = (status: number) =>
+      new PlacesClient({
+        discoveryApi,
+        fetchApi: { fetch: answer(status, {}) },
+      }).hasBackend();
+    expect(await has(200)).toBe(true);
+    expect(await has(404)).toBe(false);
+  });
+
   it('has no layouts without a places backend, and fails for other reasons', async () => {
     const get = (status: number) =>
       new PlacesClient({

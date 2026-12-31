@@ -23,6 +23,8 @@ import {
   LayoutsQuery,
   parsePlaceLayout,
   PLACE_KIND,
+  Placement,
+  PlacementChange,
   placesLayoutWritePermission,
   placesPlacementWritePermission,
   StoredLayouts,
@@ -166,14 +168,21 @@ export async function createRouter(
     res.json({ status: 'ok' });
   });
 
-  router.put('/placement', async (req, res) => {
-    const request = req as express.Request;
-    const event = await auditor.createEvent({
-      eventId: 'placement-update',
-      severityLevel: 'medium',
-      request,
-      meta: { ...req.body },
-    });
+  /** All or none of them, with an audit event for each. */
+  async function setPlaces(
+    request: express.Request,
+    placements: Placement[],
+  ): Promise<PlacementChange> {
+    const events = await Promise.all(
+      placements.map(({ entityRef, placeRef }) =>
+        auditor.createEvent({
+          eventId: 'placement-update',
+          severityLevel: 'medium',
+          request,
+          meta: { entityRef, placeRef },
+        }),
+      ),
+    );
     try {
       const credentials = await authorizeUser(
         request,
@@ -181,19 +190,34 @@ export async function createRouter(
       );
       const user = credentials.principal.userEntityRef;
       const { repo } = editor;
-      const entityRef = parseRef(req.body.entityRef);
-      const placeRef = req.body.placeRef && parseRef(req.body.placeRef);
-      const entity = await catalog.getEntityByRef(entityRef, { credentials });
-      if (!entity) {
-        throw new NotFoundError(`${entityRef} is not in the catalog`);
+      const byRef = new Map(
+        placements.map(({ entityRef, placeRef }) => [
+          parseRef(entityRef),
+          placeRef === undefined ? undefined : parseRef(placeRef),
+        ]),
+      );
+      if (byRef.size < placements.length) {
+        throw new InputError('Something is there more than once');
       }
-      const { commitUrl } = await editor.setPlace(entity, placeRef, user);
+      const entityRefs = [...byRef.keys()];
+      const { items } = await catalog.getEntitiesByRefs(
+        { entityRefs },
+        { credentials },
+      );
+      const { commitUrl } = await editor.setPlaces(
+        entityRefs.map((entityRef, i) => ({
+          entityRef,
+          entity: items[i],
+          placeRef: byRef.get(entityRef),
+        })),
+        user,
+      );
       try {
-        await layouts.removeItem(entityRef, placeRef, user);
+        await layouts.removeMoved(byRef, user);
       } catch (error) {
-        // It was moved. A position where it no longer is does nothing.
+        // They were moved. A position where something no longer is does nothing.
         logger.warn(
-          `Could not remove the old position of ${entityRef}: ${
+          `Could not remove the old positions of ${entityRefs.join(', ')}: ${
             (error as Error).message
           }`,
         );
@@ -201,12 +225,24 @@ export async function createRouter(
       if (commitUrl) {
         await refresher.refresh(repo);
       }
-      await event.success({ meta: { commitUrl } });
-      res.json({ commitUrl });
+      await Promise.all(
+        events.map(event => event.success({ meta: { commitUrl } })),
+      );
+      return { commitUrl };
     } catch (error) {
-      await event.fail({ error: error as Error });
+      await Promise.all(
+        events.map(event => event.fail({ error: error as Error })),
+      );
       throw error;
     }
+  }
+
+  router.put('/placement', async (req, res) => {
+    res.json(await setPlaces(req as express.Request, [req.body]));
+  });
+
+  router.put('/placements', async (req, res) => {
+    res.json(await setPlaces(req as express.Request, req.body.placements));
   });
 
   router.post('/layouts/query', async (req, res) => {

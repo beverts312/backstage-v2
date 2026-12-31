@@ -141,24 +141,25 @@ export class LayoutStore {
     });
   }
 
-  /** Forgets where something was in every place but `placeRef`. */
-  async removeItem(
-    itemRef: string,
-    placeRef: string | undefined,
+  /** Forgets where things were in every place but the one that each is in now. */
+  async removeMoved(
+    placements: ReadonlyMap<string, string | undefined>,
     user: string,
   ): Promise<void> {
+    const isMoved = (itemRef: string, placeRef: string) =>
+      placements.has(itemRef) && placements.get(itemRef) !== placeRef;
     // Rarely done, and there are not that many places.
     const changes = toLayouts(await this.knex<Row>(TABLE).select())
-      .filter(
-        stored =>
-          stored.placeRef !== placeRef &&
-          stored.layout.items?.some(({ ref }) => ref === itemRef),
+      .filter(({ layout, placeRef }) =>
+        layout.items?.some(({ ref }) => isMoved(ref, placeRef)),
       )
       .map(({ layout, ...stored }) => ({
         ...stored,
         layout: {
           ...layout,
-          items: layout.items?.filter(({ ref }) => ref !== itemRef),
+          items: layout.items?.filter(
+            ({ ref }) => !isMoved(ref, stored.placeRef),
+          ),
         },
       }));
     await this.save(changes, user, { kind: 'move' });

@@ -228,9 +228,25 @@ export function createExampleProviders(): FakeSmartHomeProvider[] {
         'string-lights': {
           name: 'String lights',
           type: 'light',
+          roomHint: 'Porch',
           capabilities: {
             light: { brightness: true, color: false },
           },
+        },
+        'reading-light': {
+          name: 'Reading light',
+          type: 'light',
+          roomHint: 'sleeping loft',
+          capabilities: { light: { brightness: false, color: false } },
+          state: { reachable: true, light: { on: false } },
+        },
+        fan: {
+          name: 'Fan',
+          type: 'plug',
+          // No place is called that.
+          roomHint: 'Upstairs',
+          capabilities: { switch: {} },
+          state: { reachable: true, switch: { on: false, protected: false } },
         },
       },
     }),

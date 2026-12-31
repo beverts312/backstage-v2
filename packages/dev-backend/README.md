@@ -383,15 +383,17 @@ The smart home plugin has the [fake Govee account](#fake-govee-account), and mor
 what these don't have, there are fake devices of two made-up vendors, Example and Sample. They are in
 `examples/smart-home.yaml`, most of them in the example cabin:
 
-| Device                 | ID                     | Has                                                    |
-| ---------------------- | ---------------------- | ------------------------------------------------------ |
-| `example-lamp`         | `example/lamp`         | brightness, color and white                            |
-| `example-strip`        | `example/strip`        | two outlets, of which the router's is protected        |
-| `example-thermostat`   | `example/thermostat`   | heating and cooling, with readings                     |
-| `example-doorbell`     | `example/doorbell`     | a camera with a snapshot and no live video, and motion |
-| `example-bridge`       | `example/bridge`       | nothing but whether it is online                       |
-| `sample-heater-plug`   | `sample/heater-plug`   | a switch, but it is offline                            |
-| `sample-string-lights` | `sample/string-lights` | a light whose state isn't known                        |
+| Device                 | ID                     | Has                                                       |
+| ---------------------- | ---------------------- | --------------------------------------------------------- |
+| `example-lamp`         | `example/lamp`         | brightness, color and white                               |
+| `example-strip`        | `example/strip`        | two outlets, of which the router's is protected           |
+| `example-thermostat`   | `example/thermostat`   | heating and cooling, with readings                        |
+| `example-doorbell`     | `example/doorbell`     | a camera with a snapshot and no live video, and motion    |
+| `example-bridge`       | `example/bridge`       | nothing but whether it is online                          |
+| `sample-heater-plug`   | `sample/heater-plug`   | a switch, but it is offline                               |
+| `sample-string-lights` | `sample/string-lights` | a light whose state isn't known                           |
+| `sample-reading-light` | `sample/reading-light` | a light in no room, whose vendor says which it is         |
+| `sample-fan`           | `sample/fan`           | a switch in no room, whose vendor has another name for it |
 
 The admin may see and control all of them. Alice may also see sensors and the events of cameras, and Bob
 only lights, switches and thermostats.

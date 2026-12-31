@@ -1,12 +1,41 @@
 import {
   DeviceItem,
   DeviceSpec,
+  DeviceType,
 } from '@beverts312/backstage-plugin-smart-home-common';
 
 /** For devices that are in no known room. */
 export const NO_ROOM = 'No room';
+/**
+ * For devices that are in no room, and hardly need one: a bridge does nothing itself, and
+ * the lights of a group are in rooms.
+ */
+export const NEEDS_NO_ROOM = 'Groups and bridges';
 /** For a vendor or state that isn't known. */
 export const UNKNOWN = 'Unknown';
+
+const ROOMLESS_TYPES: DeviceType[] = ['bridge', 'light-group'];
+
+/** A room or outdoor place that devices can be put in. */
+export interface Room {
+  ref: string;
+  title: string;
+}
+
+/** Where things are. */
+export interface Places {
+  /** The names of the rooms of entities, by ref. */
+  namesOf: ReadonlyMap<string, string[]>;
+  /** Every place that entities are in, by ref. Also buildings. */
+  refsOf: ReadonlyMap<string, string[]>;
+  rooms: Room[];
+}
+
+export const NO_PLACES: Places = {
+  namesOf: new Map(),
+  refsOf: new Map(),
+  rooms: [],
+};
 
 /** A device in the catalog. */
 export interface CatalogDevice {
@@ -19,8 +48,15 @@ export interface CatalogDevice {
 export interface ListedDevice extends CatalogDevice {
   /** Its state when the list was last loaded, if that is known. */
   item?: DeviceItem;
-  /** At least one, which can be {@link NO_ROOM}. */
+  /** At least one, which can be {@link NO_ROOM} or {@link NEEDS_NO_ROOM}. */
   rooms: string[];
+  /** The refs of the places that it is in. */
+  placeRefs: string[];
+  /**
+   * The room that its vendor says it is in. Not if it is in any place here, such as only in
+   * the building, as it would lose its position there.
+   */
+  suggested?: Room;
   type: string;
   vendor: string;
   state: string;
@@ -66,11 +102,13 @@ export interface DeviceGroup {
 const compare = (a: string, b: string) =>
   a.localeCompare(b, undefined, { numeric: true });
 
-const isFallback = (value: string) => value === NO_ROOM || value === UNKNOWN;
+/** In the order to show them, after all others. */
+const FALLBACKS = [NEEDS_NO_ROOM, NO_ROOM, UNKNOWN];
+export const isFallback = (value: string) => FALLBACKS.includes(value);
 
 /** By name, and what isn't known last. */
 const compareValues = (a: string, b: string) =>
-  Number(isFallback(a)) - Number(isFallback(b)) || compare(a, b);
+  FALLBACKS.indexOf(a) - FALLBACKS.indexOf(b) || compare(a, b);
 
 /** `power-strip` as `Power strip`. */
 function toTitle(type: string): string {
@@ -105,26 +143,44 @@ export function stateOf(item: DeviceItem | undefined): string {
     : 'Online';
 }
 
+/** Only if exactly one room has that title. Otherwise the user has to choose. */
+function findRoom(rooms: Room[], hint: string | undefined): Room | undefined {
+  const normalize = (title: string) => title.trim().toLocaleLowerCase();
+  const found = hint
+    ? rooms.filter(({ title }) => normalize(title) === normalize(hint))
+    : [];
+  return found.length === 1 ? found[0] : undefined;
+}
+
 /**
  * The devices with what they are grouped and filtered by, by name.
  *
  * @param items - Their states, by ref. One without is still listed.
- * @param placesOf - The rooms of entities, by ref.
  */
 export function toListing(
   devices: CatalogDevice[],
   items: ReadonlyMap<string, DeviceItem>,
-  placesOf: ReadonlyMap<string, string[]>,
+  places: Places,
 ): ListedDevice[] {
   return devices
     .map(device => {
-      const item = items.get(device.entityRef);
+      const { entityRef, spec } = device;
+      const item = items.get(entityRef);
+      const rooms = places.namesOf.get(entityRef);
+      const placeRefs = places.refsOf.get(entityRef) ?? [];
+      const noRoom = ROOMLESS_TYPES.includes(spec.type)
+        ? NEEDS_NO_ROOM
+        : NO_ROOM;
       return {
         ...device,
         item,
-        rooms: placesOf.get(device.entityRef) ?? [NO_ROOM],
-        type: toTitle(device.spec.type),
-        vendor: device.spec.vendor ?? UNKNOWN,
+        rooms: rooms ?? [noRoom],
+        placeRefs,
+        suggested: placeRefs.length
+          ? undefined
+          : findRoom(places.rooms, item?.roomHint),
+        type: toTitle(spec.type),
+        vendor: spec.vendor ?? UNKNOWN,
         state: stateOf(item),
       };
     })

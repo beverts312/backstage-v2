@@ -22,6 +22,7 @@ export type {
   LayoutsQuery,
   Placement,
   PlacementChange,
+  Placements,
   SavedLayout,
   SavedLayouts,
   StoredLayout,

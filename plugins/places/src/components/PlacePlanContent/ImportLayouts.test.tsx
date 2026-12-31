@@ -8,7 +8,7 @@ import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { screen, waitFor } from '@testing-library/react';
 import { house, layoutsOf } from '../../__testUtils__/house';
-import { placesApiRef } from '../../client';
+import { placesApiRef } from '@beverts312/backstage-plugin-places-react';
 import { planContent, planExtensionsApi } from '../../plugin';
 
 // In a file of its own, as answers about permissions are cached between tests.

@@ -1,10 +1,6 @@
-import { Entity } from '@backstage/catalog-model';
 import { ResponseError } from '@backstage/errors';
 import { useApi } from '@backstage/frontend-plugin-api';
-import {
-  catalogApiRef,
-  entityPresentationSnapshot,
-} from '@backstage/plugin-catalog-react';
+import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import {
   Alert,
   Button,
@@ -19,8 +15,8 @@ import {
 } from '@backstage/ui';
 import { useState } from 'react';
 import useAsync from 'react-use/lib/useAsync';
-import { getPlaceOptions, placesOf } from '../../api';
-import { SetPlaceState, useSetPlace } from './useSetPlace';
+import { getPlaceOptions } from '../placeOptions';
+import { SetPlaces, SetPlacesState } from './useSetPlaces';
 
 /** Not an entity ref, so never that of a place. */
 const NOWHERE = 'none';
@@ -29,7 +25,8 @@ const NOWHERE = 'none';
 const messageOf = (error: Error) =>
   ResponseError.is(error) ? error.cause.message : error.message;
 
-function Status({ state }: { state: SetPlaceState }) {
+/** How saving goes. Shows nothing before that. @public */
+export function SetPlaceStatus({ state }: { state: SetPlacesState }) {
   if (state.status === 'failed') {
     return (
       <Alert
@@ -50,7 +47,7 @@ function Status({ state }: { state: SetPlaceState }) {
         title="Saved"
         description={
           state.status === 'waiting'
-            ? 'Waiting for the catalog to show it. You can close this.'
+            ? 'Waiting for the catalog to show it.'
             : "The catalog doesn't show it yet, but will later."
         }
       />
@@ -59,19 +56,38 @@ function Status({ state }: { state: SetPlaceState }) {
   return null;
 }
 
-/** Chooses the place that something is in. Mount it when it opens. */
+/** @public */
+export interface ThingToPlace {
+  entityRef: string;
+  title: string;
+  /** Where it is now. */
+  placeRefs: string[];
+}
+
+/**
+ * Chooses the place that one or more things are in. Mount it when it opens, and unmount it
+ * once `placing` is done.
+ *
+ * @public
+ */
 export function SetPlaceDialog(props: {
-  entity: Entity;
+  things: ThingToPlace[];
+  /** From `useSetPlaces`, which goes on if this closes before the catalog has it. */
+  placing: SetPlaces;
+  /** The ref of the place to choose at first, if they are in none. */
+  suggested?: string;
   onClose: () => void;
-  /** Once the catalog has the change. */
-  onChanged: () => void;
 }) {
-  const { entity, onClose, onChanged } = props;
+  const { things, placing, suggested, onClose } = props;
+  const { state, setPlaces } = placing;
   const catalogApi = useApi(catalogApiRef);
-  const { state, setPlace } = useSetPlace(entity, onChanged);
-  const current = [...new Set(placesOf(entity))];
+  const current = [...new Set(things.flatMap(({ placeRefs }) => placeRefs))];
+  /** Where all of them are, and nowhere else. */
+  const common = things.every(({ placeRefs }) => placeRefs.length === 1)
+    ? current
+    : [];
   const [chosen, setChosen] = useState(
-    current.length === 1 ? current[0] : undefined,
+    common.length === 1 ? common[0] : suggested,
   );
   const { value: places, error } = useAsync(
     () => getPlaceOptions(catalogApi),
@@ -79,15 +95,20 @@ export function SetPlaceDialog(props: {
   );
   const isSaving = state.status === 'saving';
   const isSaved = state.status === 'waiting' || state.status === 'late';
-  const isSame = current.length === 1 && chosen === current[0];
+  const isSame = common.length === 1 && chosen === common[0];
 
   return (
     <Dialog isOpen onOpenChange={isOpen => !isOpen && onClose()} width={480}>
       <DialogHeader>
-        Where is {entityPresentationSnapshot(entity).primaryTitle}?
+        {things.length === 1
+          ? `Where is ${things[0].title}?`
+          : `Where are these ${things.length}?`}
       </DialogHeader>
       <DialogBody>
         <Flex direction="column" gap="4">
+          {things.length > 1 && (
+            <Text>{things.map(({ title }) => title).join(', ')}</Text>
+          )}
           {error && (
             <Alert
               status="danger"
@@ -131,7 +152,8 @@ export function SetPlaceDialog(props: {
               with its position on the floor plan there.
             </Text>
           )}
-          <Status state={state} />
+          <SetPlaceStatus state={state} />
+          {state.status === 'waiting' && <Text>You can close this.</Text>}
         </Flex>
       </DialogBody>
       <DialogFooter>
@@ -142,7 +164,14 @@ export function SetPlaceDialog(props: {
           <Button
             isDisabled={!places || !chosen || isSame}
             isPending={isSaving}
-            onPress={() => setPlace(chosen === NOWHERE ? undefined : chosen)}
+            onPress={() =>
+              setPlaces(
+                things.map(({ entityRef }) => ({
+                  entityRef,
+                  ...(chosen !== NOWHERE && { placeRef: chosen }),
+                })),
+              )
+            }
           >
             Save
           </Button>

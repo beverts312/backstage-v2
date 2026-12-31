@@ -27,7 +27,7 @@ import {
   getRoomContents,
   getRoomWithBuilding,
 } from '../../api';
-import { placesApiRef } from '../../client';
+import { placesApiRef } from '@beverts312/backstage-plugin-places-react';
 import { PlanExtensions, planExtensionsApiRef } from '../../planExtensions';
 import { FullScreenArea } from '../FullScreen';
 import { InvalidPlace } from '../InvalidPlace';

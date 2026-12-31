@@ -19,10 +19,11 @@ import {
   itemControlsDataRef,
   planLayerDataRef,
   roomSectionDataRef,
+  PlacesClient,
+  placesApiRef,
 } from '@beverts312/backstage-plugin-places-react';
 import { RiMap2Line } from '@remixicon/react';
 import { isInPlace, isUnplacedDevice } from './api';
-import { PlacesClient, placesApiRef } from './client';
 import { planExtensionsApiRef } from './planExtensions';
 import { rootRouteRef } from './routes';
 

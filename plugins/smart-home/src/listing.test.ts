@@ -10,6 +10,7 @@ import {
   Grouping,
   isGrouping,
   NO_FILTERS,
+  NO_PLACES,
   optionsOf,
   stateOf,
   toListing,
@@ -41,6 +42,7 @@ const LISTING = toListing(
     device('Hall', { type: 'thermostat' }),
     device('Strip', { type: 'power-strip', vendor: 'Other' }),
     device('Mystery', { type: 'accessory', vendor: undefined }),
+    device('Hub', { type: 'bridge' }),
   ],
   new Map(
     [
@@ -52,10 +54,13 @@ const LISTING = toListing(
       }),
     ].map(each => [each.entityRef, each]),
   ),
-  new Map([
-    [refOf('Lamp 10'), ['Living room']],
-    [refOf('Strip'), ['Office', 'Attic']],
-  ]),
+  {
+    ...NO_PLACES,
+    namesOf: new Map([
+      [refOf('Lamp 10'), ['Living room']],
+      [refOf('Strip'), ['Office', 'Attic']],
+    ]),
+  },
 );
 
 const group = (grouping: Grouping) =>
@@ -72,6 +77,7 @@ describe('groupDevices', () => {
         ['Attic', 'Strip'],
         ['Living room', 'Lamp 10'],
         ['Office', 'Strip'],
+        ['Groups and bridges', 'Hub'],
         ['No room', 'Hall', 'Lamp 2', 'Mystery'],
       ],
     ],
@@ -79,6 +85,7 @@ describe('groupDevices', () => {
       'type',
       [
         ['Accessory', 'Mystery'],
+        ['Bridge', 'Hub'],
         ['Light', 'Lamp 2', 'Lamp 10'],
         ['Power strip', 'Strip'],
         ['Thermostat', 'Hall'],
@@ -87,7 +94,7 @@ describe('groupDevices', () => {
     [
       'vendor',
       [
-        ['Acme', 'Hall', 'Lamp 2', 'Lamp 10'],
+        ['Acme', 'Hall', 'Hub', 'Lamp 2', 'Lamp 10'],
         ['Other', 'Strip'],
         ['Unknown', 'Mystery'],
       ],
@@ -98,18 +105,43 @@ describe('groupDevices', () => {
         ['Off', 'Hall'],
         ['Offline', 'Lamp 2'],
         ['On', 'Lamp 10', 'Strip'],
-        ['Unknown', 'Mystery'],
+        ['Unknown', 'Hub', 'Mystery'],
       ],
     ],
-    ['none', [['', 'Hall', 'Lamp 2', 'Lamp 10', 'Mystery', 'Strip']]],
+    ['none', [['', 'Hall', 'Hub', 'Lamp 2', 'Lamp 10', 'Mystery', 'Strip']]],
   ])('groups by %s', (grouping, expected) => {
     expect(isGrouping(grouping)).toBe(true);
     expect(group(grouping)).toEqual(expected);
   });
 });
 
+it.each([
+  [' hall ', undefined, 'place:default/hall'],
+  // The user has to choose.
+  ['Bath', undefined, undefined],
+  ['Upstairs', undefined, undefined],
+  [undefined, undefined, undefined],
+  // It is in a place already.
+  ['Hall', ['place:default/house'], undefined],
+])('suggests a room for %j', (roomHint, refs, expected) => {
+  const [listed] = toListing(
+    [device('Lamp', {})],
+    new Map([[refOf('Lamp'), { ...item('Lamp', {}), roomHint }]]),
+    {
+      ...NO_PLACES,
+      refsOf: new Map(refs && [[refOf('Lamp'), refs]]),
+      rooms: [
+        { ref: 'place:default/hall', title: 'Hall' },
+        { ref: 'place:default/bath', title: 'Bath' },
+        { ref: 'place:default/cabin-bath', title: 'bath' },
+      ],
+    },
+  );
+  expect(listed.suggested?.ref).toBe(expected);
+});
+
 it.each<[Partial<Filters>, string[]]>([
-  [{}, ['Hall', 'Lamp 2', 'Lamp 10', 'Mystery', 'Strip']],
+  [{}, ['Hall', 'Hub', 'Lamp 2', 'Lamp 10', 'Mystery', 'Strip']],
   [{ name: ' LAMP ' }, ['Lamp 2', 'Lamp 10']],
   [{ name: 'monitor' }, ['Strip']],
   [{ room: ['No room', 'Attic'] }, ['Hall', 'Lamp 2', 'Mystery', 'Strip']],

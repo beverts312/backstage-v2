@@ -3,7 +3,10 @@ import {
   getPlaceSpec,
   getSpecLayout,
 } from '@beverts312/backstage-plugin-places-common';
-import { PlacesApi, VersionedLayout } from '../client';
+import {
+  PlacesApi,
+  VersionedLayout,
+} from '@beverts312/backstage-plugin-places-react';
 
 export const place = (
   name: string,
@@ -124,7 +127,11 @@ export const house = () =>
 
 /** A places API with these layouts. */
 export const layoutsOf = (layouts: VersionedLayout[] = []) => ({
-  setPlace: jest.fn<ReturnType<PlacesApi['setPlace']>, [string, string?]>(),
+  hasBackend: jest.fn(async () => true),
+  setPlaces: jest.fn<
+    ReturnType<PlacesApi['setPlaces']>,
+    Parameters<PlacesApi['setPlaces']>
+  >(),
   getLayouts: jest.fn(async (refs: string[]) =>
     layouts.filter(({ placeRef }) => refs.includes(placeRef)),
   ),

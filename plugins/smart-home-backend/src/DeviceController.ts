@@ -469,6 +469,8 @@ export class DeviceController {
       );
     }
     const capabilities: DeviceCapabilities = pick(device.capabilities, visible);
+    const { roomHint } = device;
+    const about = { capabilities, ...(roomHint && { roomHint }) };
     const answer =
       states instanceof Error ? states : states?.get(device.deviceId);
     const given = answer instanceof Error ? undefined : answer;
@@ -488,7 +490,7 @@ export class DeviceController {
       );
     }
     if (!given && !known) {
-      return { capabilities, ...failed };
+      return { ...about, ...failed };
     }
 
     const parts = given ? pick(given, visible) : {};
@@ -497,7 +499,7 @@ export class DeviceController {
     }
     const readings = known?.readings ?? parts.sensor;
     return {
-      capabilities,
+      ...about,
       state: {
         // By its readings, if it is only a sensor to the caller.
         reachable: given?.reachable ?? (!isAsked && known!.reachable),

@@ -24,7 +24,7 @@ import {
 import { ReactNode } from 'react';
 import useAsync from 'react-use/lib/useAsync';
 import { getParts, getRoomWithBuilding, measure } from '../../api';
-import { placesApiRef } from '../../client';
+import { placesApiRef } from '@beverts312/backstage-plugin-places-react';
 import { InvalidPlace } from '../InvalidPlace';
 import { LayoutError } from '../LayoutError';
 import { addressLines, formatArea, mapUrl } from './format';

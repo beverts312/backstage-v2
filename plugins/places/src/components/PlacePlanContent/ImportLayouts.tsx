@@ -3,7 +3,10 @@ import { usePermission } from '@backstage/plugin-permission-react';
 import { Alert, Button } from '@backstage/ui';
 import { placesLayoutWritePermission } from '@beverts312/backstage-plugin-places-common';
 import useAsyncFn from 'react-use/lib/useAsyncFn';
-import { placesApiRef, VersionedLayout } from '../../client';
+import {
+  placesApiRef,
+  VersionedLayout,
+} from '@beverts312/backstage-plugin-places-react';
 
 /**
  * Copies measurements from the catalog to the places backend, for those who may.

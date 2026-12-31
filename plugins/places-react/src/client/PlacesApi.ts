@@ -3,6 +3,7 @@ import {
   LayoutHistory,
   LayoutSave,
   PlaceLayout,
+  Placement,
   PlacementChange,
 } from '@beverts312/backstage-plugin-places-common';
 
@@ -21,11 +22,15 @@ export interface VersionedLayout {
  * @public
  */
 export interface PlacesApi {
+  /** Whether there is a places backend, which is optional. */
+  hasBackend(): Promise<boolean>;
+
   /**
-   * Puts an entity in a place, and takes it out of any other. Without `placeRef`,
-   * it is in none after. Needs `places.placement.write`.
+   * Puts each entity in a place, and takes it out of any other. Without `placeRef`, it
+   * is in none after. It does all of them in one commit, or none. Needs
+   * `places.placement.write`.
    */
-  setPlace(entityRef: string, placeRef?: string): Promise<PlacementChange>;
+  setPlaces(placements: Placement[]): Promise<PlacementChange>;
 
   /**
    * The layouts of places. Those that have none are left out, which are all if
