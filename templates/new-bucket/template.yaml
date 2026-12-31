@@ -4,8 +4,8 @@ metadata:
   name: new-bucket
   title: New Google Cloud Storage bucket
   description: >-
-    Opens a pull request that adds a bucket to the catalog. Terraform creates the
-    bucket when it is merged.
+    Opens a pull request in the catalog repo that adds a Google Cloud Storage bucket.
+    Terraform creates the bucket when it is merged.
   tags:
     - google
     - terraform
