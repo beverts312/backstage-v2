@@ -57,6 +57,18 @@ auth:
             - resolver: emailLocalPartMatchingUserEntityName
               allowedDomains:
                 - ${AUTH_GOOGLE_ALLOWED_DOMAIN}
+  # Lets MCP clients sign in as a user, who approves them in Backstage. They can then use every
+  # action in `backend.actions.pluginSources` with the permissions of that user.
+  clientIdMetadataDocuments:
+    enabled: true
+    # Backstage's own CLI is allowed too, whatever is here.
+    allowedClientIdPatterns:
+      - 'https://claude.ai/*'
+    # Only clients that run on the user's own computer. `:*` is any port, or none.
+    allowedRedirectUriPatterns:
+      - 'http://localhost:*/*'
+      - 'http://127.0.0.1:*/*'
+      - 'http://[::1]:*/*'
 
 # Off in production: the Temporal worker imports cloud resources instead; see
 # temporal/README.md. Backstage's own importer (planned in

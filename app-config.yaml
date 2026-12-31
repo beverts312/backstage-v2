@@ -156,18 +156,19 @@ auth:
             - resolver: emailLocalPartMatchingUserEntityName
               allowedDomains:
                 - ${AUTH_GOOGLE_ALLOWED_DOMAIN}
+  # Lets MCP clients sign in as a user. Off for development; production turns it on, in
+  # app-config.production.yaml.
   # see https://backstage.io/docs/ai/mcp-actions#client-id-metadata-documents
-  # to learn more about client id metadata documents
   clientIdMetadataDocuments:
     enabled: false
-    # Optional: restrict which `client_id` URLs are allowed (defaults to ['*'])
+    # Optional: restrict which `client_id` URLs are allowed. This replaces the defaults, which
+    # are the clients of Claude, VS Code, Codex and Cursor. Backstage's own CLI is always allowed.
     # allowedClientIdPatterns:
     #   - 'https://example.com/*'
-    #   - 'https://*.trusted-domain.com/*'
-    # Optional: restrict which redirect URIs are allowed (defaults to ['*'])
+    # Optional: restrict which redirect URIs are allowed (defaults to loopback addresses, with
+    # any port and path)
     # allowedRedirectUriPatterns:
-    #   - 'http://localhost:*'
-    #   - 'https://*.example.com/*'
+    #   - 'http://localhost:*/*'
 
 scaffolder:
   # see https://backstage.io/docs/features/software-templates/configuration for software template options
