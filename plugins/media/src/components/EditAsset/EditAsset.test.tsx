@@ -17,11 +17,11 @@ import { SWRConfig } from 'swr';
 import { mediaApiRef } from '../../api';
 import { EditAssetButton } from './EditAssetButton';
 
-const entity = (etag: string): Entity => ({
+const entity = (etag: string, spec: object = {}): Entity => ({
   apiVersion: 'media.beverts312.io/v1alpha1',
   kind: 'MediaAsset',
   metadata: { name: 'film', namespace: 'default', title: 'Shown title', etag },
-  spec: {},
+  spec: spec as Entity['spec'],
 });
 const other = (kind: string, name: string, title: string): Entity => ({
   apiVersion: 'x/v1',
@@ -68,7 +68,10 @@ beforeEach(() => {
     .mockResolvedValue(entity('2'));
 });
 
-const render = (result: AuthorizeResult = AuthorizeResult.ALLOW) =>
+const render = (
+  result: AuthorizeResult = AuthorizeResult.ALLOW,
+  spec: object = {},
+) =>
   renderInTestApp(
     <SWRConfig value={{ provider: () => new Map() }}>
       <TestApiProvider
@@ -90,7 +93,7 @@ const render = (result: AuthorizeResult = AuthorizeResult.ALLOW) =>
         ]}
       >
         <AsyncEntityProvider
-          entity={entity('1')}
+          entity={entity('1', spec)}
           loading={false}
           refresh={refresh}
         >
@@ -160,6 +163,7 @@ describe('EditAssetButton', () => {
       {
         details: { title: 'New title', tags: ['drone', 'sea'] },
         relatedTo: [],
+        location: null,
         sharing: {
           owner: 'group:default/studio',
           access: {
@@ -212,6 +216,70 @@ describe('EditAssetButton', () => {
       'user:people/hidden',
       'place:default/cabin',
     ]);
+  });
+
+  it('sets a location, and refuses what is none', async () => {
+    await render();
+    await openForm();
+    for (const wrong of ['Denver', '39.7', '91, 0', '0, 181', '1, 2, 3']) {
+      await type('Location', wrong);
+      await click('Save');
+      expect(textbox('Location')).toHaveFocus();
+      expect(textbox('Location')).toHaveAccessibleDescription(/Must be a lat/);
+    }
+    expect(mediaApi.updateAsset).not.toHaveBeenCalled();
+    await type('Location', ' 0, -104.9903 ');
+    await click('Save');
+    expect(mediaApi.updateAsset.mock.calls[0][2].location).toEqual({
+      latitude: 0,
+      longitude: -104.9903,
+    });
+  }, 20_000);
+
+  it('keeps a location that was set by hand, and says what the file has', async () => {
+    mediaApi.getEditInfo.mockResolvedValue({
+      ...INFO,
+      location: { latitude: 1e-7, longitude: 2 },
+    });
+    await render(AuthorizeResult.ALLOW, {
+      type: 'image',
+      owner: 'group:default/studio',
+      files: [
+        { role: 'original', store: 'nas', path: 'a', mimeType: 'image/png' },
+      ],
+      metadata: { location: { latitude: 3, longitude: -4, altitude: 5 } },
+    });
+    await openForm();
+    expect(textbox('Location')).toHaveValue('1e-7, 2');
+    expect(screen.getByText(/The file says 3° N, 4° W/)).toHaveTextContent(
+      /doesn't hide/,
+    );
+    await click('Save');
+    expect(mediaApi.updateAsset.mock.calls[0][2].location).toEqual({
+      latitude: 1e-7,
+      longitude: 2,
+    });
+  });
+
+  it('can take out the location that was set by hand', async () => {
+    mediaApi.getEditInfo.mockResolvedValue({
+      ...INFO,
+      location: { latitude: 1, longitude: 2 },
+    });
+    await render(AuthorizeResult.ALLOW, {
+      type: 'image',
+      owner: 'group:default/studio',
+      files: [
+        { role: 'original', store: 'nas', path: 'a', mimeType: 'image/png' },
+      ],
+      metadata: { location: { latitude: 3, longitude: -4 } },
+    });
+    await openForm();
+    await click('Use the location from the file');
+    expect(textbox('Location')).toHaveValue('');
+    expect(textbox('Location')).toHaveAttribute('placeholder', '3, -4');
+    await click('Save');
+    expect(mediaApi.updateAsset.mock.calls[0][2].location).toBeNull();
   });
 
   it('closes at once if nothing is different', async () => {

@@ -104,13 +104,13 @@ Each run has its asset, how it went and who started it. With the
 
 ## Cards on the asset's page
 
-| Extension                     | Shows                                                                                                                                                                            |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entity-card:media/player`    | A player for audio and video, with captions, or the image. Audio has its thumbnail as cover.                                                                                     |
-| `entity-card:media/files`     | Every file, with its role, format, size, store and SHA-256, to download. Links to the bucket or file system if it is in the catalog, and to other assets with the same original. |
-| `entity-card:media/details`   | When it was made, how long it is, and who can view, edit and manage it. Editors can change that.                                                                                 |
-| `entity-card:media/metadata`  | The camera, dimensions, exposure, color, tags, credits, location and so on, once the workflow for it has run. The location links to OpenStreetMap.                               |
-| `entity-card:media/workflows` | The [workflows](../media-backend/README.md#workflows) that you can run on the asset, and how the last run of each went.                                                          |
+| Extension                     | Shows                                                                                                                                                                                                            |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entity-card:media/player`    | A player for audio and video, with captions, or the image. Audio has its thumbnail as cover.                                                                                                                     |
+| `entity-card:media/files`     | Every file, with its role, format, size, store and SHA-256, to download. Links to the bucket or file system if it is in the catalog, and to other assets with the same original.                                 |
+| `entity-card:media/details`   | When it was made, how long it is, and who can view, edit and manage it. Editors can change that.                                                                                                                 |
+| `entity-card:media/metadata`  | The camera, dimensions, exposure, color, tags, credits, location and so on, once the workflow for it has run. The location links to OpenStreetMap, and can be [set by hand](../media-common/README.md#location). |
+| `entity-card:media/workflows` | The [workflows](../media-backend/README.md#workflows) that you can run on the asset, and how the last run of each went.                                                                                          |
 
 The tab **Workflow history**, `entity-content:media/workflow-history`, has every run of a workflow on
 the asset, with how it went and who started it. Only editors see the runs, and others see a note.
@@ -164,10 +164,14 @@ Those who may edit an asset have **Edit** in the details card. It changes the as
 in [`media.catalogRepo`](../media-backend/README.md#editing-assets) with a commit, or in the
 default entity bucket. If the YAML is somewhere else, it says where.
 
-| Who                  | Can change                                                     |
-| -------------------- | -------------------------------------------------------------- |
-| Editors              | The title, description, tags, system and what it is related to |
-| Admins and the owner | Also the owner, and who can view, edit and manage it           |
+| Who                  | Can change                                                               |
+| -------------------- | ------------------------------------------------------------------------ |
+| Editors              | The title, description, tags, system, location and what it is related to |
+| Admins and the owner | Also the owner, and who can view, edit and manage it                     |
+
+The **location** is a latitude and longitude, such as `39.7392, -104.9903`, which is how Google Maps
+copies them. It goes before the location from the file, and if you leave it empty, that one is used.
+It [doesn't hide the location from the file](../media-common/README.md#location).
 
 If someone else changed the same asset in the meantime, nothing is saved, and what you
 typed stays in the form. The page shows a change as soon as the catalog has it, normally

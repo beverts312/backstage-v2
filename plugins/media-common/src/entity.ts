@@ -12,6 +12,7 @@ import {
   MediaCollectionEntity,
   MediaCollectionSpec,
   MediaFile,
+  MediaLocation,
 } from './types';
 
 /** Whether an entity is a `MediaAsset`. Its `spec` may be invalid. @public */
@@ -111,6 +112,22 @@ export function getMediaCollectionSpec(
  */
 export function isRestricted(spec: Pick<MediaAssetSpec, 'access'>): boolean {
   return spec.access?.readers !== undefined;
+}
+
+/**
+ * Where an asset was recorded: the location that someone set by hand, or else the one from
+ * its file. Returns `undefined` if neither is known.
+ *
+ * @public
+ */
+export function getMediaAssetLocation(
+  spec: Pick<MediaAssetSpec, 'location' | 'metadata'>,
+): { location: MediaLocation; isSetByHand: boolean } | undefined {
+  if (spec.location) {
+    return { location: spec.location, isSetByHand: true };
+  }
+  const location = spec.metadata?.location;
+  return location && { location, isSetByHand: false };
 }
 
 /** From the best to play to the last resort. */

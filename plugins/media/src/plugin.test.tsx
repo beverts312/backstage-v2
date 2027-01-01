@@ -1,4 +1,6 @@
-import { mediaPlugin } from './plugin';
+import { createExtensionTester } from '@backstage/frontend-test-utils';
+import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
+import { mediaPlugin, metadataCard } from './plugin';
 
 describe('mediaPlugin', () => {
   it('has a page', () => {
@@ -38,5 +40,23 @@ describe('mediaPlugin', () => {
         mediaPlugin.getExtension(`entity-card:media/${name}`),
       ).not.toThrow();
     }
+  });
+
+  it.each([
+    [{}, false],
+    [{ metadata: { camera: 'x' } }, true],
+    [{ location: { latitude: 0, longitude: 0 } }, true],
+  ])('has the metadata card for an asset with %j: %s', (spec, isShown) => {
+    const filter = createExtensionTester(metadataCard).get(
+      EntityCardBlueprint.dataRefs.filterFunction,
+    );
+    expect(
+      filter?.({
+        apiVersion: 'media.beverts312.io/v1alpha1',
+        kind: 'MediaAsset',
+        metadata: { name: 'beach' },
+        spec,
+      }),
+    ).toBe(isShown);
   });
 });

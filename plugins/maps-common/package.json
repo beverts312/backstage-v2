@@ -45,6 +45,7 @@
   "dependencies": {
     "@backstage/catalog-model": "^1.10.3",
     "@beverts312/backstage-plugin-contacts-common": "workspace:^",
+    "@beverts312/backstage-plugin-media-common": "workspace:^",
     "@beverts312/backstage-plugin-places-common": "workspace:^",
     "cross-fetch": "^4.1.0",
     "uri-template": "^2.0.0"

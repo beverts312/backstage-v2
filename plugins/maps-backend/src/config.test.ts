@@ -5,6 +5,7 @@ const maps = {
   embed: { apiKey: 'embed-key' },
   javascript: { mapId: 'map-id' },
   people: { enabled: true },
+  media: { enabled: true },
 };
 
 describe('config schema', () => {

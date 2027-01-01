@@ -1163,6 +1163,31 @@ describe('/runs', () => {
     }
   });
 
+  it('keeps a location that was set by hand', async () => {
+    const { put, run, text, worker } = await start();
+    const location = { latitude: 39.7392, longitude: -104.9903 };
+    await put(
+      'library',
+      'assets/beach/asset.yaml',
+      `${YAML}  location: ${JSON.stringify(location)}\n`,
+    );
+    await run('metadata');
+    const file = { store: RAW, path: 'beach.mov' };
+    for (const metadata of [
+      { location: { latitude: 1.5, longitude: -2 } },
+      { lens: 'x' },
+    ]) {
+      const { status } = await worker('put', '/metadata').send({
+        file,
+        metadata,
+      });
+      expect(status).toBe(204);
+      const { spec } = parse(await text('assets/beach/asset.yaml'));
+      expect(spec).toMatchObject({ location });
+      expect(spec.metadata).toEqual(metadata);
+    }
+  });
+
   it('takes results of several workflows at once', async () => {
     const { run, temporal, text, worker } = await start();
     const ids = [];

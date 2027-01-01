@@ -55,6 +55,9 @@ describe('parseMediaAssetChange', () => {
     ],
     [{ relatedTo: ['house'] }, 'relatedTo.0'],
     [{ relatedTo: 'place:house' }, 'relatedTo'],
+    [{ location: { latitude: 91, longitude: 0 } }, 'location.latitude'],
+    [{ location: { latitude: 1 } }, 'location.longitude'],
+    [{ location: '1, 2' }, 'location'],
     [{ files: [] }, ''],
     [undefined, ''],
   ])('refuses %j', (input, path) => {
@@ -63,6 +66,17 @@ describe('parseMediaAssetChange', () => {
       problems: [{ path, message: expect.any(String) }],
     });
   });
+});
+
+it('takes a location, or null to take it out, but not for an import', () => {
+  const location = { latitude: 0, longitude: -104.9903 };
+  for (const input of [{ location }, { location: null }, {}]) {
+    expect(parseMediaAssetChange(input)).toEqual({
+      success: true,
+      data: input,
+    });
+  }
+  expect(parseMediaImportFields({ location }).success).toBe(false);
 });
 
 it('counts the owner as an admin, once', () => {

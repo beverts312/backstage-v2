@@ -28,8 +28,26 @@ const user = (namespace: string, details: object): Entity => ({
 });
 const person = user('people', { location: 'Denver, CO' });
 
+const asset = (spec: object): Entity => ({
+  apiVersion: 'media.beverts312.io/v1alpha1',
+  kind: 'MediaAsset',
+  metadata: { name: 'secret-beach', title: 'Secret beach' },
+  spec: {
+    type: 'image',
+    owner: 'studio',
+    files: [
+      { role: 'original', store: 'nas', path: 'a', mimeType: 'image/png' },
+    ],
+    ...spec,
+  } as Entity['spec'],
+});
+const photo = asset({
+  metadata: { location: { latitude: 0, longitude: -104.9903 } },
+});
+
 const embed = { apiKey: 'test-key' };
 const people = { enabled: true };
+const media = { enabled: true };
 
 /** Another card shows when the page has rendered. */
 const other = EntityCardBlueprint.make({
@@ -87,7 +105,20 @@ describe('map card', () => {
     });
   });
 
+  it('shows an asset if that is on, and sends only its coordinates', async () => {
+    const map = await findMap(photo, { embed, media });
+    expect(map).toHaveAttribute('title', 'Map of 0, -104.9903');
+    expect(Object.fromEntries(new URL(map!.src).searchParams)).toEqual({
+      key: 'test-key',
+      q: '0, -104.9903',
+    });
+  });
+
   it.each([
+    ['an asset by default', photo, { embed, people }],
+    ['an asset if that is off', photo, { embed, media: { enabled: false } }],
+    ['an asset without a key', photo, { media }],
+    ['an asset without a location', asset({}), { embed, media }],
     ['a building without any config', building, undefined],
     ['a building without a key', building, { people }],
     [
