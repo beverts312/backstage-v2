@@ -19,6 +19,10 @@ backend.add(
 backend.add(import('@beverts312/backstage-plugin-smart-home-backend'));
 ```
 
+Signals are for live updates. Leave out the first line if your backend has it already, as it can only be added once, and
+otherwise add `@backstage/plugin-signals-backend` to the backend's packages too. The app needs
+`@backstage/plugin-signals`. Without these, pages update every 30 seconds.
+
 ## Vendors
 
 | Vendor        | Modules                                                                                                                                                            | Connect it                                                     |
@@ -64,7 +68,7 @@ smartHome:
   admins: [group:default/admins]
   access:
     sensor: { readers: [] }
-    camera: { readers: [] }
+    camera: { readers: [] } # with this repository's policy, also `viewers`, for images
   # When a reading is too old to say how it is now. This is the default.
   staleAfter: { hours: 2 }
 ```
