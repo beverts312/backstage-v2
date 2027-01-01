@@ -1249,6 +1249,30 @@ spec:
   media:
     store: storefront
 ---
+# To import from, with settings of its own for what workflows make of its files.
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: storefront-shoots
+  description: Photos from product shoots, before they are edited.
+spec:
+  type: bucket
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-storefront
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:s3:::example-storefront-shoots'
+  versioning: false
+  publicAccess: false
+  encryptionKey: storefront-key
+  media:
+    workflows:
+      # Nobody has to know where the studio is.
+      metadata: { automatic: false }
+    thumbnails: { bucket: storefront-media, path: previews }
+    proxies: { bucket: prod-assets }
+---
 apiVersion: backstage.io/v1alpha1
 kind: Resource
 metadata:

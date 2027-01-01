@@ -19,7 +19,8 @@ Each row can also do what is in the rows above it:
 | `spec.access.editors`                              | Change its title, tags and so on, and run workflows |
 | The owner, `spec.access.admins` and `media.admins` | Change its owner and who has access                 |
 
-**Whoever can view an asset can also download all of its files**, also the original.
+**Whoever can view an asset can also download all of its files**, also the original. They also see where it was
+taken, if the file says so and [metadata](workflows.md) was extracted, which happens by itself for imported files.
 
 Set it when you import or edit an asset, or in its YAML:
 
@@ -64,7 +65,7 @@ media:
 ## Who can run workflows
 
 Editors of the asset. [`allow`](workflows.md#limit-them-or-turn-one-off) can limit a workflow to some of
-them. Links from a run to Temporal are for those in `temporal.readers` and `temporal.admins`.
+them, but not [automatic runs](workflows.md#run-them-automatically). Those are in the name of who imported the file. Links from a run to Temporal are for those in `temporal.readers` and `temporal.admins`.
 
 ## Permission names
 
@@ -94,4 +95,5 @@ example policy, and what else it has to deny.
 - **The default entity bucket:** whoever can write to it can add assets with any file, and decide who sees
   them.
 - **The entities of buckets:** whoever can change `aws/` and `google/` in the catalog repo decides which
-  buckets are media stores, and Backstage can often open all of them.
+  buckets are media stores, and Backstage can often open all of them. They also decide
+  [where thumbnails and proxies go](storage-locations.md#settings-for-workflows).

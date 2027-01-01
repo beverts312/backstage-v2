@@ -17,3 +17,11 @@ integrations:
     - host: github.example
       apiBaseUrl: http://localhost:7021/fixtures/github
       token: fake-token
+
+# Nothing listens there, so imports never start workflows in a Temporal on this
+# machine, such as the one of temporal/docker-compose.yml.
+temporal:
+  connections:
+    - name: local
+      address: localhost:1
+      namespaces: [default]

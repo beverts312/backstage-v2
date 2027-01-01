@@ -1,7 +1,8 @@
 # Workflows
 
 A workflow makes something from the files of an asset, such as a smaller copy that browsers can play.
-Workflows run in [Temporal](../../temporal/README.md), and only when someone starts them.
+Workflows run in [Temporal](../../temporal/README.md): by themselves on
+[imported files](#run-them-automatically), or when someone [starts them](#run-them).
 
 | Workflow           | ID          | For                     | Does                                                                                                                            |
 | ------------------ | ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -11,7 +12,8 @@ Workflows run in [Temporal](../../temporal/README.md), and only when someone sta
 
 > **Extract metadata adds where a photo or video was taken**, if the file says so. Everyone who can see the
 > asset sees that. The copies don't have it, but the original does. The same goes for names, copyright,
-> keywords and descriptions in the file.
+> keywords and descriptions in the file. It runs on imported files by itself, unless you
+> [turn that off](#run-them-automatically), for all files or for a storage location.
 
 **Extract metadata** reads all of the original for its checksum, so it takes a while for big videos. With
 the checksum you can:
@@ -31,17 +33,48 @@ HEIC and AVIF work. Of DNG there is only metadata, and SVG has no workflows.
 - **On its page**, in the card **Workflows**.
 - **For several assets at once:** tick them at `/media`, and choose **Run workflow**. Each asset gets a
   run of its own.
-- **When you [import files](index.md#import-files)**. They start once the catalog has the new asset.
+- **When you [import files](index.md#import-files)**, those that aren't automatic. They start once the catalog has
+  the new asset.
 - **With an [AI agent](../ai-agents.md)**, such as "make thumbnails for the photos that have none", for up
   to 50 assets at a time. Templates can use the
   [same action](../../plugins/media-backend/README.md#templates-and-ai-agents).
 
 The files go to `assets/<name>/` in the [default buckets](storage-locations.md#default-buckets) for
-proxies and thumbnails, and into the YAML of the asset. To run one again replaces only what it made
-before. An asset has at most one run of each workflow at a time.
+proxies and thumbnails, or in [those of the storage location](storage-locations.md#settings-for-workflows), and
+into the YAML of the asset. To run one again replaces only what it made before, also if that is in another
+bucket. The old file then stays there. An asset has at most one run of each workflow at a time.
 
 The asset has to be in the namespace `default`, and its YAML where Backstage can change it: the
 default entity bucket, or the catalog repo.
+
+## Run them automatically
+
+In this app, all three run by themselves on each file that someone imports, also if the browser is closed
+at once. They start within about a minute after the catalog has the asset. To turn one off, or on for your
+own workflows:
+
+```yaml
+media:
+  workflows:
+    metadata: { automatic: false }
+```
+
+A [storage location](storage-locations.md#settings-for-workflows) can have its own setting, such as to keep it
+secret where the photos in one bucket were taken:
+
+```yaml
+spec:
+  media:
+    workflows:
+      metadata: { automatic: false }
+```
+
+- **Only imports start them.** For assets that are there already, or whose YAML you write yourself, use
+  **Run workflow** at `/media`.
+- `allow` doesn't limit automatic runs. `enabled: false` turns a workflow off everywhere.
+- If Temporal can't be reached, Backstage tries again for a day.
+- The media worker does one job at a time by default, so a big import takes a while. A run ends after 48 hours,
+  with the time that it waits.
 
 ## See how they went
 
