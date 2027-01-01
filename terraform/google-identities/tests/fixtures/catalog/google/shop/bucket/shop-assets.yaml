@@ -1,0 +1,11 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shop-assets
+spec:
+  type: bucket
+  owner: group:default/platform
+  vendor: google
+  externalId: example-shop-assets
+  account: google-shop
+  region: us-central1

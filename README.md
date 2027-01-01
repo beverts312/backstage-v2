@@ -150,10 +150,14 @@ the catalog. So far it covers Cloud Storage buckets.
 The templates under Create are in two places, and both are in `catalog.locations` in
 `app-config.yaml`:
 
-- [`templates/`](templates) in this repo, for those that belong with code here. So far that is
-  [`new-bucket`](templates/new-bucket/template.yaml), whose rules are those of
-  the Terraform modules for [Cloud Storage](terraform/modules/gcs-bucket/README.md) and
-  [S3](terraform/modules/s3-bucket/README.md).
+- [`templates/`](templates) in this repo, for those that belong with code here. So far those are two
+  whose rules are those of Terraform modules:
+  - [`new-bucket`](templates/new-bucket/template.yaml), for
+    [Cloud Storage](terraform/modules/gcs-bucket/README.md) and
+    [S3](terraform/modules/s3-bucket/README.md)
+  - [`new-identity`](templates/new-identity/template.yaml), for
+    [Google service accounts](terraform/modules/google-service-account/README.md). The project that
+    holds them has to be `resource:default/google-identities` in the catalog.
 - `templates/` in the [catalog repo](https://github.com/beverts312/catalog), for the others.
 
 Each has a folder with a `template.yaml`. This repo is public, so keep the names of projects, buckets
@@ -163,10 +167,10 @@ Backstage reads them from `main`, about every 3 hours. Two templates can't have 
 the one that it knew first. When that one is removed, the other only appears once its file changes. So to
 move a template, wait until the old one is gone from Backstage before you add the new one.
 
-`packages/backend/src/newBucketTemplate.test.ts` does a dry run of
-`new-bucket`, which writes the files but opens no pull request. It compares them with
-`terraform/tests/fixtures/new-bucket` and `terraform/aws/tests/fixtures/new-bucket`, which Terraform's
-tests run through the modules.
+`newBucketTemplate.test.ts` and `newIdentityTemplate.test.ts` in `packages/backend/src` do dry runs,
+which write the files but open no pull request. They compare them with the fixtures `new-bucket` in
+`terraform/tests` and `terraform/aws/tests`, and `new-identity` in `terraform/google-identities/tests`,
+which Terraform's tests run through the modules.
 
 ## Documentation
 

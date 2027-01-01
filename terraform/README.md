@@ -1,18 +1,22 @@
 # Terraform
 
 Manages cloud resources from the entity YAML in the catalog: the same file that
-describes a resource in Backstage says how it is set up. So far it covers buckets:
+describes a resource in Backstage says how it is set up. So far it covers buckets, and
+identities on Google Cloud:
 
-| Folder       | Manages                                                                                                |
-| ------------ | ------------------------------------------------------------------------------------------------------ |
-| this one     | Cloud Storage buckets of any Google project, with [`modules/gcs-bucket`](modules/gcs-bucket/README.md) |
-| [`aws`](aws) | S3 buckets of one AWS account per run, with [`modules/s3-bucket`](modules/s3-bucket/README.md)         |
+| Folder                                   | Manages                                                                                                |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| this one                                 | Cloud Storage buckets of any Google project, with [`modules/gcs-bucket`](modules/gcs-bucket/README.md) |
+| [`aws`](aws)                             | S3 buckets of one AWS account per run, with [`modules/s3-bucket`](modules/s3-bucket/README.md)         |
+| [`google-identities`](google-identities) | Service accounts, with [`modules/google-service-account`](modules/google-service-account/README.md)    |
 
-They are separate, so that neither needs the other's credentials. Nothing is managed
+They are separate, so that none needs the credentials of another. The one for identities can
+change who has access, which the others can't. Nothing is managed
 until you list its files.
 
 The [`new-bucket` template](../templates/new-bucket/template.yaml) writes entities for buckets in
-both clouds. Its form has the same rules as the modules, so change them together.
+both clouds, and [`new-identity`](../templates/new-identity/template.yaml) those for Google service
+accounts. Their forms have the same rules as the modules, so change them together.
 
 ## Usage
 
@@ -54,6 +58,58 @@ terraform apply
 
 Each file must have one entity, as the importer writes them. A bucket's project or
 AWS account is the `accountId` of its `account`.
+
+## Identities
+
+`google-identities` takes other variables:
+
+```hcl
+catalog_path           = "../../../catalog"
+account                = "google-my-identities"
+resource_accounts      = ["google-my-project"]
+excluded_buckets       = ["my-tfstate"]
+workload_identity_pool = "projects/123456789012/locations/global/workloadIdentityPools/github"
+identity_files         = ["google/my-identities/identity/my-identities-orders-api.yaml"]
+```
+
+| Variable                 | Meaning                                                                                                   |
+| ------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `account`                | Entity of the project that holds the identities. **Nothing else may be in it**, see below.                |
+| `resource_accounts`      | Entities of the projects with buckets and secrets that identities can get access to. Default: none.       |
+| `excluded_buckets`       | Names of buckets that no identity can get access to. Put the one with your state here.                    |
+| `workload_identity_pool` | For GitHub Actions. [What it needs](modules/google-service-account/README.md#the-workload-identity-pool). |
+| `identity_files`         | Globs of the identity entities to manage. Default: none.                                                  |
+| `reference_files`        | Globs of what they refer to. Default: the accounts, buckets, identities and secrets in `google/*/`.       |
+
+They have a project of their own because Google can limit which roles an account may grant, but not on
+which service accounts. Whoever applies this could open up every other service account in the
+project, so keep the accounts that run Terraform out of it too.
+
+### Deleting an identity
+
+A cloud deletes an identity that is in use without a word. So removing the file or its
+annotation fails the plan. To delete one:
+
+1. Change its annotation to `cloud-resources.beverts312.io/terraform: delete`, and take it out of
+   the `trustedBy` of others. Apply that.
+2. Remove the file.
+
+Google can restore it for 30 days, with `gcloud iam service-accounts undelete`. One that is made
+again with the same name is a new account, without the access that others gave to the old one.
+
+### Managing a service account that exists
+
+It has to be in the project for identities. Import it with the first plan:
+
+```hcl
+import {
+  to = module.google_service_account["default/my-identities-orders-api"].google_service_account.this
+  id = "projects/my-identities/serviceAccounts/orders-api@my-identities.iam.gserviceaccount.com"
+}
+```
+
+Its grants need no import: adding one that exists changes nothing. Grants that the entity doesn't
+have stay, and the plan doesn't show them.
 
 ## Managing a bucket that exists
 
@@ -134,7 +190,7 @@ Leave out buckets that cloud services and tools create, such as `gcf-v2-sources-
 
 ## Tests
 
-These need no credentials. Run them here and in `aws`, as
+These need no credentials. Run them here, in `aws` and in `google-identities`, as
 [CI](../.github/workflows/terraform.yml) does:
 
 ```sh

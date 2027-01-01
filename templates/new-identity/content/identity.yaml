@@ -1,0 +1,42 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: ${{ values.entityName | dump }}
+{% if values.description %}
+  description: ${{ values.description | dump }}
+{% endif %}
+  annotations:
+    cloud-resources.beverts312.io/terraform: managed
+spec:
+  type: identity
+  owner: ${{ values.owner | dump }}
+{% if values.system %}
+  system: ${{ values.system | dump }}
+{% endif %}
+  vendor: google
+  externalId: ${{ values.email | dump }}
+  account: ${{ values.account | dump }}
+  principal: ${{ values.email | dump }}
+  principalType: service-account
+{% if (values.repos and values.repos.length) or (values.identities and values.identities.length) %}
+  trustedBy:
+{% for entry in values.repos %}
+    - github: ${{ entry.repo | dump }}
+{# The form can keep the branch of the choice that was left. #}
+{% if entry.branches == 'any' %}
+      anyBranch: true
+{% else %}
+      branch: ${{ entry.branch | dump }}
+{% endif %}
+{% endfor %}
+{% for identity in values.identities %}
+    - identity: ${{ identity | dump }}
+{% endfor %}
+{% endif %}
+{% if values.access and values.access.length %}
+  access:
+{% for entry in values.access %}
+    - resource: ${{ entry.resource | dump }}
+      level: ${{ entry.level }}
+{% endfor %}
+{% endif %}

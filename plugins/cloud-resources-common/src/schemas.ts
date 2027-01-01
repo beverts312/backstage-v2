@@ -107,6 +107,54 @@ const corsRuleSchema = z.object({
   maxAgeSeconds: count.optional(),
 });
 
+// Strict, and no wildcards: an entry that says something else than was meant could
+// let in more. Not trimmed, as Terraform reads the same file.
+const trustSchema = z
+  .strictObject({
+    github: z
+      .string()
+      .regex(/^[\w-]+\/[\w.-]+$/, 'Must be a repo, as owner/name')
+      .optional(),
+    branch: z
+      .string()
+      .regex(
+        /^(?!refs\/)[^\s*?[\\~^:]+$/,
+        'Must be the name of one branch, without refs/heads/ or wildcards',
+      )
+      .optional(),
+    anyBranch: z.literal(true, 'Must be true, or left out').optional(),
+    identity: entityRefSchema.optional(),
+    service: z
+      .string()
+      .regex(
+        /^[a-z0-9-]+(\.[a-z0-9-]+)*\.amazonaws\.com(\.cn)?$/,
+        'Must be an AWS service, such as lambda.amazonaws.com',
+      )
+      .optional(),
+  })
+  .superRefine((entry, ctx) => {
+    const issue = (message: string) =>
+      ctx.addIssue({ code: 'custom', message });
+    const kinds = [entry.github, entry.identity, entry.service];
+    if (kinds.filter(kind => kind !== undefined).length !== 1) {
+      issue('Needs exactly one of github, identity and service');
+      return;
+    }
+    const branches = [entry.branch, entry.anyBranch];
+    const set = branches.filter(value => value !== undefined).length;
+    if (entry.github !== undefined && set !== 1) {
+      issue('github needs either branch, or anyBranch: true');
+    }
+    if (entry.github === undefined && set > 0) {
+      issue('branch and anyBranch are only for github');
+    }
+  });
+
+const accessSchema = z.strictObject({
+  resource: entityRefSchema,
+  level: z.enum(['read', 'write', 'admin']),
+});
+
 /**
  * The fields of every cloud resource type. All are optional.
  *
@@ -235,6 +283,43 @@ export const cloudResourceSchemas = {
     principalType: z
       .enum(['role', 'service-account', 'managed-identity'])
       .optional(),
+    trustedBy: z.array(trustSchema).optional(),
+    access: z.array(accessSchema).optional(),
+  }).superRefine((spec, ctx) => {
+    spec.trustedBy?.forEach((entry, index) => {
+      if (entry.service !== undefined && spec.vendor?.toLowerCase() !== 'aws') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['trustedBy', index, 'service'],
+          message: 'Only for identities with vendor aws',
+        });
+      }
+    });
+    const seen = new Set<string>();
+    spec.access?.forEach(({ resource: ref }, index) => {
+      if (seen.has(ref)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['access', index, 'resource'],
+          message: `${ref} is listed twice`,
+        });
+      }
+      seen.add(ref);
+    });
+    // Only with the fields above, which say what the identity should be. Without
+    // them, an entity describes what there is, and was valid before.
+    if (
+      (spec.trustedBy || spec.access) &&
+      spec.principal !== undefined &&
+      spec.externalId !== undefined &&
+      spec.principal !== spec.externalId
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['principal'],
+        message: 'Must be the same as externalId, or left out',
+      });
+    }
   }),
   gateway: resource({
     gatewayType: z.enum(['internet', 'nat', 'vpn', 'transit']).optional(),

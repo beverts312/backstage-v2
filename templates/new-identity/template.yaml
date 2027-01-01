@@ -1,0 +1,309 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: new-identity
+  title: New identity
+  description: >-
+    Opens a pull request in the catalog repo that adds a Google service account, with who may
+    act as it and what it can access. Nobody needs a key. Once the pull request is merged,
+    someone applies it with Terraform.
+  tags:
+    - google
+    - terraform
+  links:
+    - url: https://github.com/beverts312/catalog/blob/main/docs/terraform.md
+      title: How Terraform manages resources
+      icon: docs
+spec:
+  owner: user:bailey
+  type: resource
+
+  # The same rules as in ../../terraform/modules/google-service-account/variables.tf.
+  parameters:
+    - title: Identity
+      required:
+        - name
+        - owner
+      properties:
+        name:
+          title: Name
+          type: string
+          description: >-
+            What will use it, such as orders-api. It can't be changed later. 6 to 30
+            lower-case letters, digits and dashes, starting with a letter.
+          minLength: 6
+          maxLength: 30
+          pattern: '^[a-z][a-z0-9\-]*[a-z0-9]$'
+          ui:autofocus: true
+          ui:placeholder: orders-api
+        owner:
+          title: Owner
+          type: string
+          ui:field: OwnerPicker
+          ui:options:
+            # Not the people in people/, who can't sign in.
+            catalogFilter:
+              kind: [Group, User]
+              metadata.namespace: default
+            allowArbitraryValues: false
+        system:
+          title: System
+          type: string
+          description: What the identity is part of.
+          ui:field: EntityPicker
+          ui:options:
+            catalogFilter:
+              kind: System
+            allowArbitraryValues: false
+        description:
+          title: Description
+          type: string
+          description: What the identity is for.
+          ui:widget: textarea
+
+    - title: Who may act as it
+      description: >-
+        Whoever you add gets all the access of the identity. With nobody here, only workloads in
+        Google Cloud can use it, by running as it.
+      properties:
+        repos:
+          title: GitHub repos
+          type: array
+          description: Their GitHub Actions can sign in as the identity, without a key.
+          items:
+            type: object
+            required: [repo, branches]
+            properties:
+              repo:
+                title: Repo
+                type: string
+                description: >-
+                  As owner/name, with upper and lower case as GitHub shows them. The owner has to
+                  be one that the sign-in is set up for.
+                pattern: '^[A-Za-z0-9_\-]+\/[A-Za-z0-9_.\-]+$'
+                ui:placeholder: example/orders
+              branches:
+                title: Which branches
+                type: string
+                default: one
+                enum: [one, any]
+                enumNames:
+                  - One branch
+                  - Any branch, and pull requests
+                ui:widget: radio
+            dependencies:
+              branches:
+                oneOf:
+                  - required: [branch]
+                    properties:
+                      branches:
+                        enum: [one]
+                      branch:
+                        title: Branch
+                        type: string
+                        description: Only workflows that run on this branch can sign in.
+                        default: main
+                        # No wildcards, and not refs/heads/main.
+                        pattern: '^(?!refs\/)[^\s*?\[\\~^:]+$'
+                  - required: [confirmAnyBranch]
+                    properties:
+                      branches:
+                        enum: [any]
+                      confirmAnyBranch:
+                        title: Everyone who can push to the repo may use this identity
+                        type: boolean
+                        description: >-
+                          **Warning:** this also lets in code that nobody has reviewed, from any
+                          branch or pull request.
+                        enum: [true]
+        identities:
+          title: Other identities
+          type: array
+          description: Service accounts that can act as this one.
+          uniqueItems: true
+          items:
+            type: string
+            ui:field: EntityPicker
+            ui:options:
+              catalogFilter:
+                kind: Resource
+                spec.type: identity
+                spec.vendor: google
+              defaultKind: Resource
+              defaultNamespace: default
+              allowArbitraryValues: false
+
+    - title: What it can access
+      description: >-
+        With nothing here, the identity can't do anything until someone gives it access in
+        another way.
+      properties:
+        access:
+          title: Buckets and secrets
+          type: array
+          description: >-
+            Add each only once. Terraform can only give access to what is in a project that is
+            [set up for it](https://github.com/beverts312/catalog/blob/main/docs/terraform.md), and never
+            to the bucket with its own state. For others, the pull request fails.
+          items:
+            type: object
+            required: [resource, level]
+            properties:
+              resource:
+                title: Bucket or secret
+                type: string
+                ui:field: EntityPicker
+                ui:options:
+                  catalogFilter:
+                    kind: Resource
+                    spec.type: [bucket, secret]
+                    spec.vendor: google
+                  defaultKind: Resource
+                  defaultNamespace: default
+                  allowArbitraryValues: false
+              level:
+                title: Level
+                type: string
+                default: read
+                enum: [read, write, admin]
+                enumNames:
+                  - 'Read: list and read objects, or read the value of a secret'
+                  - 'Write: also change and delete objects, or add versions of a secret without reading them'
+                  - 'Admin: also change the settings of a bucket, or read a secret and delete its versions'
+                ui:widget: radio
+            dependencies:
+              level:
+                oneOf:
+                  - properties:
+                      level:
+                        enum: [read]
+                  - required: [confirmWrite]
+                    properties:
+                      level:
+                        enum: [write]
+                      confirmWrite:
+                        title: It may change what is in there
+                        type: boolean
+                        description: >-
+                          **Warning:** in a bucket, this lets it replace and delete every object.
+                        enum: [true]
+                  - required: [confirmAdmin]
+                    properties:
+                      level:
+                        enum: [admin]
+                      confirmAdmin:
+                        title: It may do everything except change who has access
+                        type: boolean
+                        description: >-
+                          **Warning:** this lets it delete every object and turn off the settings that
+                          protect them, or destroy every version of a secret. Most workloads only
+                          need read or write.
+                        enum: [true]
+
+  steps:
+    # The project that holds the identities. It always has this name in the catalog.
+    - id: account
+      name: Look up the project for identities
+      action: catalog:fetch
+      input:
+        entityRef: resource:default/google-identities
+
+    # Named as the importer does: <project>-<name>. That is 61 characters at most.
+    - id: existing
+      name: Look for an identity with this name
+      action: catalog:fetch
+      input:
+        entityRef: resource:default/${{ steps.account.output.entity.spec.accountId }}-${{ parameters.name }}
+        optional: true
+
+    # No action only fails, so this looks for something that isn't there.
+    - id: taken
+      name: Stop if the catalog already has it
+      if: ${{ steps.existing.output.entity }}
+      action: catalog:fetch
+      input:
+        entityRef: resource:another-name-is-needed/${{ parameters.name }}
+
+    - id: entity
+      name: Write the entity
+      action: fetch:template:file
+      input:
+        url: ./content/identity.yaml
+        targetPath: google/${{ steps.account.output.entity.spec.accountId }}/identity/${{ steps.account.output.entity.spec.accountId }}-${{ parameters.name }}.yaml
+        trimBlocks: true
+        lstripBlocks: true
+        values:
+          entityName: ${{ steps.account.output.entity.spec.accountId }}-${{ parameters.name }}
+          email: ${{ parameters.name }}@${{ steps.account.output.entity.spec.accountId }}.iam.gserviceaccount.com
+          account: ${{ steps.account.output.entity.metadata.name }}
+          owner: ${{ parameters.owner }}
+          system: ${{ parameters.system }}
+          description: ${{ parameters.description }}
+          repos: ${{ parameters.repos }}
+          identities: ${{ parameters.identities }}
+          access: ${{ parameters.access }}
+
+    - id: pull-request
+      name: Open the pull request
+      action: publish:github:pull-request
+      input:
+        repoUrl: github.com?owner=beverts312&repo=catalog
+        targetBranchName: main
+        branchName: new-identity/${{ parameters.name }}
+        title: 'feat(google): add the ${{ parameters.name }} identity'
+        description: |
+          Adds the service account `${{ parameters.name }}@${{ steps.account.output.entity.spec.accountId }}.iam.gserviceaccount.com`.
+          Requested by `${{ user.ref }}` with the `new-identity` template in Backstage.
+
+          **Who may act as it**
+          {% for entry in parameters.repos %}
+          - GitHub Actions of `${{ entry.repo }}`, {% if entry.branches == 'any' %}on **any branch, and for pull requests**{% else %}only on the branch `${{ entry.branch }}`{% endif %}
+          {%- endfor %}
+          {%- for identity in parameters.identities %}
+          - The identity `${{ identity }}`
+          {%- endfor %}
+          {%- if not (parameters.repos and parameters.repos.length) and not (parameters.identities and parameters.identities.length) %}
+          - Nobody. Only workloads in Google Cloud that run as it.
+          {%- endif %}
+
+          **What it can access**
+          {% for entry in parameters.access %}
+          - **${{ entry.level }}** on `${{ entry.resource }}`
+          {%- endfor %}
+          {%- if not (parameters.access and parameters.access.length) %}
+          - Nothing yet.
+          {%- endif %}
+
+          Check that both lists are what you want, and that the Terraform plan says the same: it
+          should add one service account and a grant for each line above, and change or destroy nothing.
+
+          **Merging doesn't create it.** Someone has to
+          [apply it](https://github.com/beverts312/catalog/blob/main/docs/terraform.md) after the merge.
+
+  output:
+    links:
+      - title: Pull request
+        icon: github
+        url: ${{ steps['pull-request'].output.remoteUrl }}
+    text:
+      - title: Next steps
+        content: |
+          1. Check the plan on the [pull request](${{ steps['pull-request'].output.remoteUrl }}), and merge it.
+          2. Have someone [apply it](https://github.com/beverts312/catalog/blob/main/docs/terraform.md). Until then, the identity doesn't exist.
+          {% if parameters.repos and parameters.repos.length %}
+          3. Sign in with it in a GitHub workflow:
+
+          ```yaml
+          permissions:
+            contents: read
+            id-token: write
+          steps:
+            - uses: google-github-actions/auth@v3
+              with:
+                service_account: ${{ parameters.name }}@${{ steps.account.output.entity.spec.accountId }}.iam.gserviceaccount.com
+                # From the docs that are linked above.
+                workload_identity_provider: projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>
+          ```
+          {% else %}
+          3. Run a workload as it: choose `${{ parameters.name }}@${{ steps.account.output.entity.spec.accountId }}.iam.gserviceaccount.com` as its service account when you deploy it.
+          {% endif %}

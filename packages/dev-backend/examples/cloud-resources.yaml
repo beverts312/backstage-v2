@@ -368,6 +368,13 @@ spec:
   externalId: 'arn:aws:iam::123456789012:role/order-handler'
   principal: 'arn:aws:iam::123456789012:role/order-handler'
   principalType: role
+  trustedBy:
+    - service: lambda.amazonaws.com
+  access:
+    - resource: resource:default/prod-assets
+      level: read
+    - resource: resource:default/orders-db-password
+      level: read
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource

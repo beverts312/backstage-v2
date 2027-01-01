@@ -76,7 +76,7 @@ Reference fields are shown as `ref`; the relation they produce is in
 | `load-balancer`     | ALB/NLB, Cloud Load Balancing                                                                       | `scheme` (`external` \| `internal`), `layer` (`l4` \| `l7`), `dnsName`, `targets[]` (refs), `subnets[]` (refs)                                 |
 | `secret`            | Secrets Manager, Secret Manager, Vault                                                              | `rotation` (`enabled`, `interval`), `encryptionKey` (ref → key)                                                                                |
 | `key`               | KMS, Cloud KMS, Key Vault key                                                                       | `purpose` (`encrypt` \| `sign` \| `mac`), `protection` (`software` \| `hsm`), `rotation` (`enabled`, `interval`)                               |
-| `identity`          | IAM role, service account, managed identity                                                         | `principal`, `principalType` (`role` \| `service-account` \| `managed-identity`)                                                               |
+| `identity`          | IAM role, service account, managed identity                                                         | `principal`, `principalType` (`role` \| `service-account` \| `managed-identity`), `trustedBy[]`, `access[]` (see below)                        |
 | `gateway`           | Internet / NAT / VPN / Transit Gateway, Cloud NAT, Cloud VPN, Azure NAT / VPN gateway               | `gatewayType` (`internet` \| `nat` \| `vpn` \| `transit`), `networks[]` (refs → network), `subnet` (ref), `publicIps[]`                        |
 | `firewall`          | Security group, VPC firewall rule, network security group, Cloudflare WAF                           | `rules[]` (see below), `appliesTo[]` (refs)                                                                                                    |
 | `private-endpoint`  | VPC endpoint (PrivateLink), Private Service Connect, Azure private endpoint                         | `service` (ref), `subnet` (ref), `dnsName`                                                                                                     |
@@ -149,6 +149,60 @@ catalog takes them:
 
 With versioning on, `delete` with `ageDays` only adds a delete marker on S3. The
 [module's README](../../../terraform/modules/s3-bucket/README.md#lifecycle-rules) has the details.
+
+An `identity` can say who may act as it, in `trustedBy[]`, and what it can access, in
+`access[]`. Each entry of `trustedBy` has one of:
+
+- `github`: a repo, as `owner/name`, whose GitHub Actions may act as the identity. It needs
+  a `branch`, or `anyBranch: true` to let in every branch, and pull requests with them.
+- `identity`: a reference to another identity
+- `service`: an AWS service, such as `lambda.amazonaws.com`. Only with vendor `aws`.
+
+Each entry of `access` has a `resource`, which is a reference, and a `level`:
+
+| Level   | `bucket`                                    | `secret`                                |
+| ------- | ------------------------------------------- | --------------------------------------- |
+| `read`  | List and read objects                       | Read the value                          |
+| `write` | `read`, and add, replace and delete objects | Add versions, but **not** read them     |
+| `admin` | `write`, and change the bucket's settings   | `read` and `write`, and manage versions |
+
+No level lets an identity change who has access.
+
+```yaml
+# Google Cloud
+vendor: google
+externalId: orders-api@example-identities.iam.gserviceaccount.com
+principalType: service-account
+trustedBy:
+  - github: example/orders
+    branch: main
+  - identity: resource:default/shop-deployer
+access:
+  - resource: resource:default/shop-assets
+    level: read
+```
+
+```yaml
+# AWS
+vendor: aws
+externalId: arn:aws:iam::123456789012:role/catalog/orders-api
+principalType: role
+trustedBy:
+  - service: lambda.amazonaws.com
+access:
+  - resource: resource:default/shop-orders
+    level: write
+```
+
+- As in lifecycle rules, an unknown key in an entry is an error. So are wildcards, and a
+  resource that is listed twice.
+- Write references in full, with the kind and namespace.
+- The catalog doesn't check what a reference points to, so it takes `access` to a type that
+  has no levels, such as a queue.
+- With either field, `principal` must be the same as `externalId`, or left out.
+- The importers don't set these fields, and keep what you write in them.
+  [`terraform/`](../../../terraform/README.md#identities) can apply them on Google Cloud. Access that
+  was granted elsewhere isn't shown.
 
 A `dns-record` holds every value a name has for one record type, so a domain's
 `MX` records are one resource. `values[]` is what the record says, and

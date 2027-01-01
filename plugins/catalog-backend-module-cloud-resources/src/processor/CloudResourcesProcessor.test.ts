@@ -212,6 +212,27 @@ describe('CloudResourcesProcessor', () => {
       expect(errors[0].message).toMatch(/spec\.visibility/);
     });
 
+    it('says which entry of an identity is wrong', async () => {
+      const { relations, errors } = await run(
+        resource({
+          type: 'identity',
+          vendor: 'google',
+          account: 'google-shop',
+          trustedBy: [
+            { github: 'example/orders', branch: 'main' },
+            { github: 'example/orders' },
+          ],
+          access: [{ resource: 'assets', level: 'owner' }],
+        }),
+      );
+      expect(relations).toEqual([]);
+      expect(errors).toHaveLength(1);
+      expect(errors[0].message).toContain(
+        'spec.trustedBy.1: github needs either branch, or anyBranch: true',
+      );
+      expect(errors[0].message).toContain('spec.access.0.level: ');
+    });
+
     it('lists every problem', async () => {
       const { errors } = await run(
         resource({ type: 'cache', engine: 'mongo', region: '' }),
