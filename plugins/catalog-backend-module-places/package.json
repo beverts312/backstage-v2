@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-catalog-backend-module-places",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "Apache-2.0",
   "description": "Adds buildings, rooms and outdoor places, and what is in them, to the Backstage catalog",
   "main": "src/index.ts",

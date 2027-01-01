@@ -1,5 +1,20 @@
 # @beverts312/backstage-plugin-smart-home-backend
 
+## 0.2.0
+
+### Minor Changes
+
+- [`a4814d8`](https://github.com/beverts312/backstage-v2/commit/a4814d883b94e9d5fcc49adc2b24836f472e8746) Thanks [@beverts312](https://github.com/beverts312)! - Something that is only a sensor has its diagnostics, such as its battery, also if its provider has `readings`. There is a new one, `mountedOn`.
+
+- [`c02644a`](https://github.com/beverts312/backstage-v2/commit/c02644af401e7ad3bc370e717142f13680305adc) Thanks [@beverts312](https://github.com/beverts312)! - Everyone who asks for a snapshot of the same camera within 5 seconds gets the same image, so many at once are one request to the vendor. Each is still checked and in the audit log. What isn't an image, or is over 20 MB, isn't passed on. A `DeviceError` can have the status 503, for a device that is offline.
+
+### Patch Changes
+
+- [`6c3f0db`](https://github.com/beverts312/backstage-v2/commit/6c3f0db613d361774e81db43d214663c6d5c8161) Thanks [@beverts312](https://github.com/beverts312)! - The state of a device of the type `recorder` takes `smart-home.camera.read`. Before, everyone who may see lights could see it.
+- Updated dependencies [[`b1ff8fb`](https://github.com/beverts312/backstage-v2/commit/b1ff8fb3fa1bbeffbd551729b18fda54587e8b44), [`6c3f0db`](https://github.com/beverts312/backstage-v2/commit/6c3f0db613d361774e81db43d214663c6d5c8161), [`a4814d8`](https://github.com/beverts312/backstage-v2/commit/a4814d883b94e9d5fcc49adc2b24836f472e8746), [`c02644a`](https://github.com/beverts312/backstage-v2/commit/c02644af401e7ad3bc370e717142f13680305adc)]:
+  - @beverts312/backstage-plugin-smart-home-node@0.2.0
+  - @beverts312/backstage-plugin-smart-home-common@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

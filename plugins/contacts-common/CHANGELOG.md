@@ -1,5 +1,22 @@
 # @beverts312/backstage-plugin-contacts-common
 
+## 0.2.0
+
+### Minor Changes
+
+- [#595](https://github.com/beverts312/backstage-v2/pull/595) [`dd06a2c`](https://github.com/beverts312/backstage-v2/commit/dd06a2c4d8c34a0f234bcb2e9df158592ec0960e) Thanks [@beverts312](https://github.com/beverts312)! - Find the social profiles of a contact from their page. **Find profiles** searches social sites for the usernames
+  you choose, and you pick which results to add. It needs the permission `contacts.profiles.search`, a connection in
+  `temporal.connections` and the Sherlock worker. Without those, the button says why it is off.
+
+  `ContactsApi` has new methods for this, so other implementations of it need them too.
+
+### Patch Changes
+
+- [`b54f726`](https://github.com/beverts312/backstage-v2/commit/b54f72621a04e21b77981781ca3ffa34feec034a) Thanks [@beverts312](https://github.com/beverts312)! - Link to the new guide to contacts, which also says how to remove someone completely.
+
+- [`cdf0641`](https://github.com/beverts312/backstage-v2/commit/cdf064137478a9e7e6a56dfd8f61d62521217b4f) Thanks [@beverts312](https://github.com/beverts312)! - **Find profiles** also suggests usernames from the contact's name, such as `jane.example` and `jexample`, and can
+  select all the results at once. A contact can have up to 500 social profiles, instead of 100.
+
 ## 0.1.0
 
 ### Minor Changes

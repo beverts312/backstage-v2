@@ -1,5 +1,16 @@
 # @beverts312/backstage-plugin-ring
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [[`91409a1`](https://github.com/beverts312/backstage-v2/commit/91409a1ab7ef0584dccfdd7de23b2658623d328b), [`1a671aa`](https://github.com/beverts312/backstage-v2/commit/1a671aaaae2a328099c4a4b0e1b3ea5b4d0153f4), [`52f4dc3`](https://github.com/beverts312/backstage-v2/commit/52f4dc3d5dc6139398b1219e41ce16de2ed9f527), [`a4814d8`](https://github.com/beverts312/backstage-v2/commit/a4814d883b94e9d5fcc49adc2b24836f472e8746), [`1a671aa`](https://github.com/beverts312/backstage-v2/commit/1a671aaaae2a328099c4a4b0e1b3ea5b4d0153f4)]:
+  - @beverts312/backstage-plugin-media@0.4.0
+  - @beverts312/backstage-plugin-media-common@0.4.0
+  - @beverts312/backstage-plugin-smart-home-common@0.2.0
+  - @beverts312/backstage-plugin-storage-common@0.4.0
+  - @beverts312/backstage-plugin-ring-common@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes

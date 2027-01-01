@@ -1,5 +1,28 @@
 # @beverts312/backstage-plugin-smart-home
 
+## 0.2.0
+
+### Minor Changes
+
+- [`3caa494`](https://github.com/beverts312/backstage-v2/commit/3caa49423b5d4b110994121301534b2ae848e1d7) Thanks [@beverts312](https://github.com/beverts312)! - The card of a device has its model and what a sensor is mounted on, and that of a bridge or recorder has its devices. The text for a snapshot has the name of the camera. If there is no snapshot or live video as the device is offline, it no longer says that the page updates.
+
+- [`79cb111`](https://github.com/beverts312/backstage-v2/commit/79cb1118b2bdd6741c0c6e5a772e46fe65d10b73) Thanks [@beverts312](https://github.com/beverts312)! - The page has a filter for devices that need attention: those that are offline, low on battery, or that someone tampered with.
+
+- [`7c8616e`](https://github.com/beverts312/backstage-v2/commit/7c8616ebfebd3f09e4997ae42721f2cc24cafd3a) Thanks [@beverts312](https://github.com/beverts312)! - Floor plans have two more layers: open doors and windows, and leaks. They are also in the panel of a room. A
+  sensor that can't be read is shown as unknown, and a room is only closed or dry if that is known of all its
+  sensors.
+
+  A layer can have a `filter`, and is then only offered in buildings and rooms with something it is about. The
+  layers for what sensors measure use that. Items on a plan have the `measures` of their entity.
+
+### Patch Changes
+
+- Updated dependencies [[`3caa494`](https://github.com/beverts312/backstage-v2/commit/3caa49423b5d4b110994121301534b2ae848e1d7), [`5d03940`](https://github.com/beverts312/backstage-v2/commit/5d039405af026adedb863eaf145e8560d40495a1), [`7c8616e`](https://github.com/beverts312/backstage-v2/commit/7c8616ebfebd3f09e4997ae42721f2cc24cafd3a), [`a4814d8`](https://github.com/beverts312/backstage-v2/commit/a4814d883b94e9d5fcc49adc2b24836f472e8746)]:
+  - @beverts312/backstage-plugin-smart-home-react@0.2.0
+  - @beverts312/backstage-plugin-places-common@0.5.0
+  - @beverts312/backstage-plugin-places-react@0.5.0
+  - @beverts312/backstage-plugin-smart-home-common@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

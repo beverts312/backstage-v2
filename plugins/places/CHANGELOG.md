@@ -1,5 +1,23 @@
 # @beverts312/backstage-plugin-places
 
+## 0.5.0
+
+### Minor Changes
+
+- [`7c8616e`](https://github.com/beverts312/backstage-v2/commit/7c8616ebfebd3f09e4997ae42721f2cc24cafd3a) Thanks [@beverts312](https://github.com/beverts312)! - Floor plans have two more layers: open doors and windows, and leaks. They are also in the panel of a room. A
+  sensor that can't be read is shown as unknown, and a room is only closed or dry if that is known of all its
+  sensors.
+
+  A layer can have a `filter`, and is then only offered in buildings and rooms with something it is about. The
+  layers for what sensors measure use that. Items on a plan have the `measures` of their entity.
+
+### Patch Changes
+
+- [`5d03940`](https://github.com/beverts312/backstage-v2/commit/5d039405af026adedb863eaf145e8560d40495a1) Thanks [@beverts312](https://github.com/beverts312)! - Export `addressLines` from places-common, which writes an address as on an envelope.
+- Updated dependencies [[`5d03940`](https://github.com/beverts312/backstage-v2/commit/5d039405af026adedb863eaf145e8560d40495a1), [`7c8616e`](https://github.com/beverts312/backstage-v2/commit/7c8616ebfebd3f09e4997ae42721f2cc24cafd3a)]:
+  - @beverts312/backstage-plugin-places-common@0.5.0
+  - @beverts312/backstage-plugin-places-react@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes

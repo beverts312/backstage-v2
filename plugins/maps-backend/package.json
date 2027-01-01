@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-maps-backend",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "Backend that finds where the buildings and contacts in your Backstage catalog are, with Google",
   "main": "src/index.ts",

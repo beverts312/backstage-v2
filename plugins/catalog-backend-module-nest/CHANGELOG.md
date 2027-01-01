@@ -1,5 +1,13 @@
 # @beverts312/backstage-plugin-catalog-backend-module-nest
 
+## 0.4.1
+
+### Patch Changes
+
+- Updated dependencies [[`b1ff8fb`](https://github.com/beverts312/backstage-v2/commit/b1ff8fb3fa1bbeffbd551729b18fda54587e8b44), [`6c3f0db`](https://github.com/beverts312/backstage-v2/commit/6c3f0db613d361774e81db43d214663c6d5c8161), [`c02644a`](https://github.com/beverts312/backstage-v2/commit/c02644af401e7ad3bc370e717142f13680305adc)]:
+  - @beverts312/backstage-plugin-smart-home-node@0.2.0
+  - @beverts312/backstage-plugin-nest-node@0.4.1
+
 ## 0.4.0
 
 ### Minor Changes

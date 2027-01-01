@@ -1,5 +1,15 @@
 # @beverts312/backstage-plugin-ubiquiti-backend
 
+## 0.4.0
+
+### Patch Changes
+
+- Updated dependencies [[`5d03940`](https://github.com/beverts312/backstage-v2/commit/5d039405af026adedb863eaf145e8560d40495a1), [`a4814d8`](https://github.com/beverts312/backstage-v2/commit/a4814d883b94e9d5fcc49adc2b24836f472e8746), [`97703c6`](https://github.com/beverts312/backstage-v2/commit/97703c6dc7d8396b49fbdbfc7e9fc1414923b759), [`666218d`](https://github.com/beverts312/backstage-v2/commit/666218d35262c9e0b4b8d4e2f6c17666dee6e00b)]:
+  - @beverts312/backstage-plugin-places-common@0.5.0
+  - @beverts312/backstage-plugin-smart-home-common@0.2.0
+  - @beverts312/backstage-plugin-ubiquiti-node@0.4.0
+  - @beverts312/backstage-plugin-ubiquiti-common@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes

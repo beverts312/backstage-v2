@@ -1,5 +1,12 @@
 # @beverts312/backstage-plugin-places-backend
 
+## 0.5.0
+
+### Patch Changes
+
+- Updated dependencies [[`5d03940`](https://github.com/beverts312/backstage-v2/commit/5d039405af026adedb863eaf145e8560d40495a1)]:
+  - @beverts312/backstage-plugin-places-common@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes

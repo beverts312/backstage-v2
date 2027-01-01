@@ -1,5 +1,14 @@
 # @beverts312/backstage-plugin-ubiquiti
 
+## 0.4.0
+
+### Patch Changes
+
+- Updated dependencies [[`5d03940`](https://github.com/beverts312/backstage-v2/commit/5d039405af026adedb863eaf145e8560d40495a1), [`7c8616e`](https://github.com/beverts312/backstage-v2/commit/7c8616ebfebd3f09e4997ae42721f2cc24cafd3a)]:
+  - @beverts312/backstage-plugin-places-common@0.5.0
+  - @beverts312/backstage-plugin-places-react@0.5.0
+  - @beverts312/backstage-plugin-ubiquiti-common@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes

@@ -1,5 +1,20 @@
 # @beverts312/backstage-plugin-media-node
 
+## 0.4.0
+
+### Minor Changes
+
+- [#612](https://github.com/beverts312/backstage-v2/pull/612) [`1a671aa`](https://github.com/beverts312/backstage-v2/commit/1a671aaaae2a328099c4a4b0e1b3ea5b4d0153f4) Thanks [@beverts312](https://github.com/beverts312)! - Folders have their `root`, to tell whether two stores are in the same place.
+
+### Patch Changes
+
+- Updated dependencies [[`1a671aa`](https://github.com/beverts312/backstage-v2/commit/1a671aaaae2a328099c4a4b0e1b3ea5b4d0153f4), [`1a671aa`](https://github.com/beverts312/backstage-v2/commit/1a671aaaae2a328099c4a4b0e1b3ea5b4d0153f4), [`52f4dc3`](https://github.com/beverts312/backstage-v2/commit/52f4dc3d5dc6139398b1219e41ce16de2ed9f527), [`1a671aa`](https://github.com/beverts312/backstage-v2/commit/1a671aaaae2a328099c4a4b0e1b3ea5b4d0153f4)]:
+  - @beverts312/backstage-plugin-storage-node@0.4.0
+  - @beverts312/backstage-plugin-media-common@0.4.0
+  - @beverts312/backstage-plugin-storage-common@0.4.0
+  - @beverts312/backstage-plugin-gcs-node@0.3.0
+  - @beverts312/backstage-plugin-s3-node@0.3.0
+
 ## 0.3.0
 
 ### Minor Changes

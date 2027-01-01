@@ -1,5 +1,18 @@
 # @beverts312/backstage-plugin-storage-backend
 
+## 0.4.0
+
+### Minor Changes
+
+- [#592](https://github.com/beverts312/backstage-v2/pull/592) [`51b057e`](https://github.com/beverts312/backstage-v2/commit/51b057e655aef18e207b5cc20fe5476092b10615) Thanks [@beverts312](https://github.com/beverts312)! - Serve an OpenAPI spec at `/openapi.json`, so the API can be added to the catalog.
+
+### Patch Changes
+
+- [#612](https://github.com/beverts312/backstage-v2/pull/612) [`1a671aa`](https://github.com/beverts312/backstage-v2/commit/1a671aaaae2a328099c4a4b0e1b3ea5b4d0153f4) Thanks [@beverts312](https://github.com/beverts312)! - Add `isHidden` and `hasHiddenPart`, which tell the files that a NAS or Mac keeps for itself.
+- Updated dependencies [[`1a671aa`](https://github.com/beverts312/backstage-v2/commit/1a671aaaae2a328099c4a4b0e1b3ea5b4d0153f4), [`52f4dc3`](https://github.com/beverts312/backstage-v2/commit/52f4dc3d5dc6139398b1219e41ce16de2ed9f527), [`1a671aa`](https://github.com/beverts312/backstage-v2/commit/1a671aaaae2a328099c4a4b0e1b3ea5b4d0153f4)]:
+  - @beverts312/backstage-plugin-storage-node@0.4.0
+  - @beverts312/backstage-plugin-storage-common@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes
