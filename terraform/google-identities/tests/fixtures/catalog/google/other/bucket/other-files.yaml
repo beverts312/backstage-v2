@@ -1,0 +1,11 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: other-files
+spec:
+  type: bucket
+  owner: group:default/platform
+  vendor: google
+  externalId: example-other-files
+  account: google-other
+  region: us-central1

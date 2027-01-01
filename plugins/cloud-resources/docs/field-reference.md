@@ -200,8 +200,9 @@ access:
 - The catalog doesn't check what a reference points to, so it takes `access` to a type that
   has no levels, such as a queue.
 - With either field, `principal` must be the same as `externalId`, or left out.
-- The importers don't set these fields, and keep what you write in them. The fields say what
-  access is meant to be: nothing grants it yet, and access from elsewhere isn't shown.
+- The importers don't set these fields, and keep what you write in them.
+  [`terraform/`](../../../terraform/README.md#identities) can apply them on Google Cloud. Access that
+  was granted elsewhere isn't shown.
 
 A `dns-record` holds every value a name has for one record type, so a domain's
 `MX` records are one resource. `values[]` is what the record says, and
