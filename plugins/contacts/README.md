@@ -62,6 +62,10 @@ of each person to change or delete it. Others see neither.
 
 A new relationship in the form is with whoever is signed in, until someone else is chosen.
 
+To add the same relationship to several people, press **Select people**, tick them, and press **Add relationships…**. Say
+what each of them is, and to whom, which is you at first. They stay ticked while you search for others. It is one change for
+all of them, and isn't for the type `other`.
+
 A change is saved to the repo or bucket that the people are in, and shows once the catalog has read it, which normally takes a
 few seconds and up to half a minute after a delete. If someone else changed the person while the
 form was open, it says so, and keeps what you typed until you load the person again.

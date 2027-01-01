@@ -11,6 +11,7 @@ import { pluginId } from '../pluginId';
 import * as parser from 'uri-template';
 import { GetHealth200Response } from '../models/GetHealth200Response.model';
 import { AddFoundProfilesRequest } from '../models/AddFoundProfilesRequest.model';
+import { AddRelationshipsRequest } from '../models/AddRelationshipsRequest.model';
 import { CreatePersonRequest } from '../models/CreatePersonRequest.model';
 import { LatestProfileSearch } from '../models/LatestProfileSearch.model';
 import { MergePeopleRequest } from '../models/MergePeopleRequest.model';
@@ -18,6 +19,7 @@ import { Person } from '../models/Person.model';
 import { PersonChange } from '../models/PersonChange.model';
 import { ProfileSearch } from '../models/ProfileSearch.model';
 import { ProfileSearchStatus } from '../models/ProfileSearchStatus.model';
+import { RelationshipsChange } from '../models/RelationshipsChange.model';
 import { StartProfileSearchRequest } from '../models/StartProfileSearchRequest.model';
 import { UpdatePersonRequest } from '../models/UpdatePersonRequest.model';
 
@@ -51,6 +53,12 @@ export type AddFoundProfiles = {
     id: string;
   };
   body: AddFoundProfilesRequest;
+};
+/**
+ * @public
+ */
+export type AddRelationships = {
+  body: AddRelationshipsRequest;
 };
 /**
  * @public
@@ -192,6 +200,31 @@ export class DefaultApiClient {
       name: request.path.name,
       id: request.path.id,
     });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
+    });
+  }
+
+  /**
+   * Give several people the same relationship with someone, all or none. Those who already have it stay as they are.
+   * @param addRelationshipsRequest -
+   */
+  public async addRelationships(
+    // @ts-ignore
+    request: AddRelationships,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<RelationshipsChange>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/relationships`;
+
+    const uri = parser.parse(uriTemplate).expand({});
 
     return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
       headers: {

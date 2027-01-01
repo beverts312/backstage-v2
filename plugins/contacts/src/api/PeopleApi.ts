@@ -5,6 +5,7 @@ import {
   PersonInput,
   ProfileSearch,
   ProfileSearchStatus,
+  Relationship,
 } from '@beverts312/backstage-plugin-contacts-common';
 
 /**
@@ -38,6 +39,14 @@ export interface PeopleApi {
     other: { name: string; version: string },
     fields: PersonInput,
   ): Promise<PersonChange>;
+  /**
+   * Gives several people the same relationship with someone, all or none. Those
+   * who already have it stay as they are. Not for the type `other`.
+   */
+  addRelationships(
+    names: string[],
+    relationship: Pick<Relationship, 'type' | 'target'>,
+  ): Promise<{ isChanged: boolean; commitUrl?: string }>;
   /** Whether profiles can be searched for now. */
   getProfileSearchStatus(): Promise<ProfileSearchStatus>;
   startProfileSearch(name: string, usernames: string[]): Promise<ProfileSearch>;

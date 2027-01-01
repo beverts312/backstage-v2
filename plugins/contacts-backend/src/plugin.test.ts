@@ -345,6 +345,70 @@ describe('peoplePlugin', () => {
       );
     });
 
+    it('is added for several people at once', async () => {
+      const { app, audit } = await start();
+      await app.post(URL).send({
+        name: 'kim',
+        fields: { ...FIELDS, relationships: [] },
+      });
+      const before = github.commits.size;
+      const add = (body: object) =>
+        app.post('/api/people/relationships').send(body);
+      const body = { people: ['sam', 'kim'], type: 'parent', target: jane };
+      const added = await add(body);
+      expect(added.status).toBe(200);
+      expect(added.body).toEqual({
+        isChanged: true,
+        commitUrl: expect.stringContaining('/commit/'),
+      });
+      expect(github.commits.size).toBe(before + 1);
+      expect(headMessage()).toMatch(/^Add relationships to 2 people\n/);
+      expect(audit.at(-1)).toEqual({
+        id: 'person-add-relationships',
+        people: [sam, 'user:people/kim'],
+        commitUrl: added.body.commitUrl,
+      });
+      for (const name of ['sam', 'kim']) {
+        expect(await relationshipsOf(app, name)).toEqual([
+          { type: 'parent', target: jane },
+        ]);
+      }
+      expect(await relationshipsOf(app, 'jane')).toEqual([
+        { type: 'spouse', target: 'user:people/john' },
+        { type: 'child', target: sam },
+        { type: 'child', target: 'user:people/kim' },
+      ]);
+
+      expect((await add(body)).body).toEqual({ isChanged: false });
+      // With someone who can sign in, it is only in the files of the people.
+      const alex = 'user:default/sam';
+      await add({ people: ['jane'], type: 'friend', target: alex });
+      expect((await relationshipsOf(app, 'jane')).at(-1).target).toBe(alex);
+      expect(github.filesOn('main')['users/alex.yaml']).toBe(
+        SAM.replace('people', 'default'),
+      );
+    });
+
+    it('is added for all of several people, or none', async () => {
+      const { app } = await start();
+      const add = async (changes: object) =>
+        (
+          await app.post('/api/people/relationships').send({
+            people: ['sam', 'jane'],
+            type: 'friend',
+            target: 'user:default/alice',
+            ...changes,
+          })
+        ).status;
+      expect(await add({ people: ['sam', 'nobody'] })).toBe(404);
+      expect(await add({ target: 'user:people/nobody' })).toBe(404);
+      expect(await add({ target: jane })).toBe(400);
+      expect(await add({ target: 'group:default/all' })).toBe(400);
+      expect(await add({ type: 'other' })).toBe(400);
+      expect(await add({ people: [] })).toBe(400);
+      expect(github.commits.size).toBe(1);
+    });
+
     it('works for two in the same file', async () => {
       github = new FakeGithub({
         'people/all.yaml': [JANE, SAM].join('---\n'),
@@ -583,10 +647,15 @@ spec:
         otherVersion: 'x',
         fields: FIELDS,
       }),
+      await app.post('/api/people/relationships').send({
+        people: ['sam'],
+        type: 'friend',
+        target: 'user:people/jane',
+      }),
     ];
-    expect(responses.map(({ status }) => status)).toEqual(Array(6).fill(403));
+    expect(responses.map(({ status }) => status)).toEqual(Array(7).fill(403));
     expect(audit.map(({ error }) => error.name)).toEqual(
-      Array(4).fill('NotAllowedError'),
+      Array(5).fill('NotAllowedError'),
     );
     expect(github.calls).toEqual([]);
   });

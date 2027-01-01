@@ -1,6 +1,7 @@
 //
 
 export * from '../models/AddFoundProfilesRequest.model';
+export * from '../models/AddRelationshipsRequest.model';
 export * from '../models/CreatePersonRequest.model';
 export * from '../models/ErrorError.model';
 export * from '../models/ErrorRequest.model';
@@ -20,5 +21,6 @@ export * from '../models/ProfileSearch.model';
 export * from '../models/ProfileSearchProgress.model';
 export * from '../models/ProfileSearchResult.model';
 export * from '../models/ProfileSearchStatus.model';
+export * from '../models/RelationshipsChange.model';
 export * from '../models/StartProfileSearchRequest.model';
 export * from '../models/UpdatePersonRequest.model';

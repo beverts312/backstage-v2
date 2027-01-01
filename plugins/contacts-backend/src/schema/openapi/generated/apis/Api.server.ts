@@ -13,6 +13,7 @@ export type GetHealth = {
   response: GetHealth200Response;
 };
 import { AddFoundProfilesRequest } from '../models/AddFoundProfilesRequest.model';
+import { AddRelationshipsRequest } from '../models/AddRelationshipsRequest.model';
 import { CreatePersonRequest } from '../models/CreatePersonRequest.model';
 import { LatestProfileSearch } from '../models/LatestProfileSearch.model';
 import { MergePeopleRequest } from '../models/MergePeopleRequest.model';
@@ -20,6 +21,7 @@ import { Person } from '../models/Person.model';
 import { PersonChange } from '../models/PersonChange.model';
 import { ProfileSearch } from '../models/ProfileSearch.model';
 import { ProfileSearchStatus } from '../models/ProfileSearchStatus.model';
+import { RelationshipsChange } from '../models/RelationshipsChange.model';
 import { StartProfileSearchRequest } from '../models/StartProfileSearchRequest.model';
 import { UpdatePersonRequest } from '../models/UpdatePersonRequest.model';
 
@@ -33,6 +35,13 @@ export type AddFoundProfiles = {
   };
   body: AddFoundProfilesRequest;
   response: PersonChange | Error;
+};
+/**
+ * @public
+ */
+export type AddRelationships = {
+  body: AddRelationshipsRequest;
+  response: RelationshipsChange | Error;
 };
 /**
  * @public
@@ -132,6 +141,8 @@ export type EndpointMap = {
   '#get|/health': GetHealth;
 
   '#post|/people/{name}/profile-searches/{id}/profiles': AddFoundProfiles;
+
+  '#post|/relationships': AddRelationships;
 
   '#post|/people/{name}/profile-searches/{id}/cancel': CancelProfileSearch;
 

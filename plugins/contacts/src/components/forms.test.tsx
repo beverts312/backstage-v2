@@ -46,6 +46,7 @@ const peopleApi = {
   updatePerson: jest.fn(),
   deletePerson: jest.fn(),
   mergePeople: jest.fn(),
+  addRelationships: jest.fn(),
 };
 const catalogApi = {
   getEntities: jest.fn(),
@@ -69,6 +70,7 @@ beforeEach(() => {
   peopleApi.updatePerson.mockResolvedValue(change);
   peopleApi.deletePerson.mockResolvedValue(change);
   peopleApi.mergePeople.mockResolvedValue(change);
+  peopleApi.addRelationships.mockResolvedValue(change);
 });
 
 const render = (
@@ -163,6 +165,61 @@ describe('PeopleTab', () => {
     expect(names()).toEqual(['Kim Example', 'Sam Sample']);
     await userEvent.click(screen.getByRole('option', { name: 'Friend' }));
     expect(names()).toEqual(['Kim Example']);
+  });
+
+  it('adds a relationship to several people', async () => {
+    const relations = [
+      { type: 'personParent', targetRef: 'user:default/alice' },
+    ];
+    catalogApi.getEntities.mockResolvedValue({ items: [SAM, JANE, ALICE] });
+    catalogApi.getEntitiesByRefs.mockResolvedValue({
+      items: [
+        { ...JANE, relations },
+        { ...SAM, relations },
+      ],
+    });
+    await render(<PeopleTab />);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Select people' }),
+    );
+    const add = () =>
+      screen.getByRole('button', { name: /^Add relationships/ });
+    expect(add()).toBeDisabled();
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Select Jane Example' }),
+    );
+    // Those who are selected stay so when the search hides them.
+    await userEvent.type(screen.getByLabelText('Search people'), 'sam');
+    expect(
+      screen.getByText('1 selected, 1 of them not shown'),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Select all shown (1)' }),
+    );
+    await userEvent.click(add());
+
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).getByText('Jane Example, Sam Sample'),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: /What each of them is/ }),
+    );
+    await userEvent.click(await screen.findByRole('option', { name: 'Child' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled(),
+    );
+    await click('Add');
+    // They are the children of Alice, so she is their parent.
+    expect(peopleApi.addRelationships).toHaveBeenCalledWith(['jane', 'sam'], {
+      type: 'parent',
+      target: 'user:default/alice',
+    });
+    await waitFor(
+      () => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      { timeout: 4000 },
+    );
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
   it('adds a person, after what is wrong is put right', async () => {

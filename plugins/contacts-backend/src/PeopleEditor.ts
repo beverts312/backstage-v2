@@ -163,6 +163,81 @@ export class PeopleEditor {
     });
   }
 
+  /**
+   * Gives several people the same relationship with someone, who gets the other
+   * side of each. Needs no version, like `addProfiles`. All or nothing.
+   */
+  async addRelationships(
+    names: string[],
+    added: Pick<Relationship, 'type' | 'target'>,
+    user: string,
+  ) {
+    // By their refs, so that nobody is there twice.
+    const people = new Map(
+      names.map(name => [stringifyEntityRef(entityOf(name)), name]),
+    );
+    const title = `Add relationships to ${people.size} ${
+      people.size === 1 ? 'person' : 'people'
+    }`;
+    // Checks it, and gives the whole ref of the target.
+    const [relationship] = [...people.values()].map(
+      name =>
+        check(
+          {
+            displayName: name,
+            details: { phones: [], usernames: [] },
+            profiles: [],
+            relationships: [added],
+          },
+          name,
+        ).relationships[0],
+    );
+    const { type, target } = relationship;
+    return this.change(title, user, ({ files }) => {
+      const missing = new Set(people.keys());
+      if (isPersonRef(target)) {
+        missing.add(target);
+      }
+      const changes = files.map(({ path, content }) => {
+        let edited = content;
+        for (const ref of this.peopleIn({ path, content })) {
+          const key = stringifyEntityRef(ref);
+          const name = people.get(key);
+          missing.delete(key);
+          if (name !== undefined) {
+            const raw = getEntityFromYaml(edited, ref)!;
+            const fields = fieldsOf(raw, name);
+            const isThere = fields.relationships.some(
+              r => r.type === type && r.target === target,
+            );
+            if (!isThere) {
+              const relationships = [...fields.relationships, relationship];
+              edited = updateEntityInYaml(
+                edited,
+                ref,
+                withFields(raw, check({ ...fields, relationships }, name)),
+              );
+            }
+          } else if (key === target) {
+            const raw = [...people.keys()].reduce(
+              (entity, self) =>
+                withInverses(entity, self, [{ after: relationship }]),
+              getEntityFromYaml(edited, ref)!,
+            );
+            edited = updateEntityInYaml(edited, ref, raw);
+          }
+        }
+        return { path, content: edited };
+      });
+      if (missing.size > 0) {
+        throw new NotFoundError(
+          `There is no file with ${[...missing].join(', ')}`,
+        );
+      }
+      return changes;
+    });
+  }
+
   async delete(name: string, version: string, user: string) {
     return this.change(`Delete person ${name}`, user, snapshot => {
       const { path, content } = this.findVersion(snapshot, name, version);
@@ -374,6 +449,15 @@ function entityOf(name: string) {
     throw noSuchPerson();
   }
   return parseEntityRef(getPersonRef(name));
+}
+
+/** Says who it is if the file has a mistake, for a change to several people. */
+function fieldsOf(raw: Parameters<typeof fromEntity>[0], name: string) {
+  try {
+    return fromEntity(raw);
+  } catch (error) {
+    throw new ConflictError(`${name}: ${(error as Error).message}`);
+  }
 }
 
 /** None if the file has a mistake, which doesn't keep anyone from deleting it. */

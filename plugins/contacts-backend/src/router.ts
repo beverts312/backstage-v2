@@ -76,7 +76,8 @@ export async function createRouter(
   async function audited<T>(
     eventId: string,
     req: express.Request,
-    name: string,
+    /** One person, or all of several. */
+    name: string | string[],
     action: () => Promise<{ result: T; meta?: { commitUrl?: string } }>,
     more?: { mergedPerson: string },
   ): Promise<T> {
@@ -84,7 +85,12 @@ export async function createRouter(
       eventId,
       severityLevel: 'medium',
       request: req,
-      meta: { person: getPersonRef(name), ...more },
+      meta: {
+        ...(Array.isArray(name)
+          ? { people: name.map(getPersonRef) }
+          : { person: getPersonRef(name) }),
+        ...more,
+      },
     });
     try {
       const { result, meta } = await action();
@@ -132,6 +138,29 @@ export async function createRouter(
       user => editor.create(name, fields, user),
     );
     res.status(201).json(result);
+  });
+
+  router.post('/relationships', async (req, res) => {
+    const { people, type, target } = req.body;
+    const request = req as express.Request;
+    const result = await audited(
+      'person-add-relationships',
+      request,
+      people,
+      async () => {
+        const credentials = await authorize(
+          request,
+          peoplePersonWritePermission,
+        );
+        const { isChanged, commitUrl } = await editor.addRelationships(
+          people,
+          { type, target },
+          credentials.principal.userEntityRef,
+        );
+        return { result: { isChanged, commitUrl }, meta: { commitUrl } };
+      },
+    );
+    res.json(result);
   });
 
   router.get('/people/:name', async (req, res) => {

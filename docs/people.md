@@ -125,6 +125,9 @@ suggests who may be the same, and moves everything to the one that you keep, als
 To change only whom someone has relationships with, press **Edit** on the card **Relationships** of their page. One that
 is only on the other person's page, such as one of the type **Other**, is changed there, and the form has a link to it.
 
+To add the same relationship to several people, such as your colleagues, press **Select people** on **People**, tick them,
+and press **Add relationships…**.
+
 The list on **People** can show only those who are something to you, such as your family, or those
 who have no relationship with you yet (**Not set**).
 

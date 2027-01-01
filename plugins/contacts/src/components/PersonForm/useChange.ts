@@ -39,7 +39,10 @@ export function useChange() {
     /** Gives whether there was something to change. */
     save: () => Promise<{ isChanged: boolean }>;
     /** Gets it as the catalog has it now, and had it before the change. */
-    isDone: (now: Entity | undefined, before: Entity | undefined) => boolean;
+    isDone: (
+      now: Entity | undefined,
+      before: Entity | undefined,
+    ) => boolean | Promise<boolean>;
     onDone: () => void;
   }) {
     const { entityRef, save, isDone, onDone } = options;
@@ -64,7 +67,7 @@ export function useChange() {
         return;
       }
       try {
-        if (isDone(await catalogApi.getEntityByRef(entityRef), before)) {
+        if (await isDone(await catalogApi.getEntityByRef(entityRef), before)) {
           onDone();
           return;
         }

@@ -12,6 +12,7 @@ import {
   Button,
   Card,
   CardBody,
+  Checkbox,
   Flex,
   SearchField,
   Skeleton,
@@ -29,6 +30,7 @@ import { useNavigate } from 'react-router-dom';
 import useAsync from 'react-use/esm/useAsync';
 import { nameOf } from '../nameOf';
 import { getTypesToUser } from '../relationshipGraph';
+import { AddRelationshipsDialog } from './AddRelationships';
 import { MergePeopleButton } from './MergePeople';
 import { AddPersonDialog } from './PersonForm';
 import {
@@ -47,11 +49,61 @@ function summaryOf(entity: Entity) {
   return [title, company, location].filter(Boolean).join(' · ');
 }
 
+/** How many are selected, and what to do with them. */
+function SelectionBar(props: {
+  selected: string[];
+  /** The refs of those that the filters leave. */
+  shown: string[];
+  onSelect: (selected: string[]) => void;
+  onCancel: () => void;
+  onAdd: () => void;
+}) {
+  const { selected, shown, onSelect } = props;
+  const hidden = selected.filter(ref => !shown.includes(ref));
+  const isAll = shown.length > 0 && shown.every(ref => selected.includes(ref));
+  return (
+    <Flex
+      role="group"
+      aria-label="Selection"
+      gap="3"
+      align="center"
+      style={{ flexWrap: 'wrap' }}
+    >
+      <Checkbox
+        isSelected={isAll}
+        isIndeterminate={!isAll && selected.length > hidden.length}
+        isDisabled={shown.length === 0}
+        onChange={() => onSelect(isAll ? hidden : [...hidden, ...shown])}
+      >
+        Select all shown ({shown.length})
+      </Checkbox>
+      <Text color="secondary" role="status">
+        {selected.length} selected
+        {hidden.length > 0 && `, ${hidden.length} of them not shown`}
+      </Text>
+      <Button
+        size="small"
+        isDisabled={selected.length === 0}
+        onPress={props.onAdd}
+      >
+        Add relationships…
+      </Button>
+      <Button size="small" variant="secondary" onPress={props.onCancel}>
+        Cancel
+      </Button>
+    </Flex>
+  );
+}
+
 function PersonList(props: {
   people: Entity[];
   typesToUser: Map<string, RelationshipType[]>;
+  /** The refs of those who are selected, while the user does that. */
+  selected?: string[];
+  onSelect: (selected?: string[]) => void;
+  onAdd: () => void;
 }) {
-  const { people, typesToUser } = props;
+  const { people, typesToUser, selected, onSelect } = props;
   const { filters, setFilters } = useRelationshipFilters('list');
   const toUser: ToUser[] = filters.withNotSet
     ? [...filters.toUser, NOT_SET]
@@ -84,6 +136,15 @@ function PersonList(props: {
           onChange={types => setFilters({ toUser: types })}
         />
       </Flex>
+      {selected && (
+        <SelectionBar
+          selected={selected}
+          shown={shown.map(person => stringifyEntityRef(person))}
+          onSelect={onSelect}
+          onCancel={() => onSelect(undefined)}
+          onAdd={props.onAdd}
+        />
+      )}
       {shown.length === 0 && (
         <Text color="secondary">No person matches that.</Text>
       )}
@@ -102,15 +163,31 @@ function PersonList(props: {
           <li key={person.metadata.name}>
             <Card style={{ height: '100%' }}>
               <CardBody>
-                <Flex direction="column" gap="1">
-                  <Text weight="bold">
-                    <EntityRefLink entityRef={person} hideIcon>
-                      {nameOf(person)}
-                    </EntityRefLink>
-                  </Text>
-                  <Text variant="body-small" color="secondary">
-                    {summaryOf(person)}
-                  </Text>
+                <Flex gap="3" align="start">
+                  {selected && (
+                    <Checkbox
+                      aria-label={`Select ${nameOf(person)}`}
+                      isSelected={selected.includes(stringifyEntityRef(person))}
+                      onChange={isSelected => {
+                        const ref = stringifyEntityRef(person);
+                        onSelect(
+                          isSelected
+                            ? [...selected, ref]
+                            : selected.filter(other => other !== ref),
+                        );
+                      }}
+                    />
+                  )}
+                  <Flex direction="column" gap="1" style={{ minWidth: 0 }}>
+                    <Text weight="bold">
+                      <EntityRefLink entityRef={person} hideIcon>
+                        {nameOf(person)}
+                      </EntityRefLink>
+                    </Text>
+                    <Text variant="body-small" color="secondary">
+                      {summaryOf(person)}
+                    </Text>
+                  </Flex>
                 </Flex>
               </CardBody>
             </Card>
@@ -128,6 +205,10 @@ export function PeopleTab() {
   const navigate = useNavigate();
   const linkTo = useEntityRefLink();
   const [isAdding, setIsAdding] = useState(false);
+  const [selected, setSelected] = useState<string[]>();
+  const [isRelating, setIsRelating] = useState(false);
+  // Counts how often it changed, to get the people again.
+  const [changes, setChanges] = useState(0);
   const { allowed } = usePermission({
     permission: peoplePersonWritePermission,
   });
@@ -142,7 +223,7 @@ export function PeopleTab() {
       people: items.sort((a, b) => nameOf(a).localeCompare(nameOf(b))),
       typesToUser: getTypesToUser(userEntityRef, items),
     };
-  }, [catalogApi, identityApi]);
+  }, [catalogApi, identityApi, changes]);
 
   let content = (
     <div role="status" aria-label="Loading">
@@ -164,20 +245,45 @@ export function PeopleTab() {
       <Text color="secondary">There are no people that you may see.</Text>
     );
   } else if (value) {
-    content = <PersonList {...value} />;
+    content = (
+      <PersonList
+        {...value}
+        selected={selected}
+        onSelect={setSelected}
+        onAdd={() => setIsRelating(true)}
+      />
+    );
   }
 
   return (
     <Content>
       <Flex direction="column" gap="4">
         {allowed && (
-          <Flex gap="2">
+          <Flex gap="2" style={{ flexWrap: 'wrap' }}>
             <Button onPress={() => setIsAdding(true)}>Add person</Button>
             <MergePeopleButton />
+            {!selected && Boolean(value?.people.length) && (
+              <Button variant="secondary" onPress={() => setSelected([])}>
+                Select people
+              </Button>
+            )}
           </Flex>
         )}
         {content}
       </Flex>
+      {isRelating && selected && value && (
+        <AddRelationshipsDialog
+          people={value.people.filter(person =>
+            selected.includes(stringifyEntityRef(person)),
+          )}
+          onClose={() => setIsRelating(false)}
+          onAdded={() => {
+            setIsRelating(false);
+            setSelected(undefined);
+            setChanges(count => count + 1);
+          }}
+        />
+      )}
       {isAdding && (
         <AddPersonDialog
           onClose={() => setIsAdding(false)}

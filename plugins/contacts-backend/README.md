@@ -107,7 +107,8 @@ everyone who is signed in.
   right in one direction, and never for users who can sign in, as everyone would see the person's name there.
 - The catalog reads the folder again right away.
 - An audit event says who tried what with which person, and never the details:
-  `person-create`, `person-update`, `person-delete`, `person-merge` or `person-add-profiles`.
+  `person-create`, `person-update`, `person-delete`, `person-merge`,
+  `person-add-relationships` or `person-add-profiles`.
 
 A merge gives one person the fields in the request, and the other one's labels, links and so on. It deletes the other
 one, and changes the relationships that anyone has with them, all or nothing. If either changed since it was read, it
@@ -155,6 +156,7 @@ that is generated from it: run `yarn generate` after a change.
 | `GET /people/{name}`                                 | The fields of a person in their file, and `version`   |
 | `PUT /people/{name}`                                 | Change it, if it still has that `version`             |
 | `DELETE /people/{name}?version=`                     | Delete it, if it still has that `version`             |
+| `POST /relationships`                                | Give several people the same relationship             |
 | `POST /people/{name}/merge`                          | Combine it with another person, who is deleted        |
 | `GET /profile-search`                                | Whether profiles can be searched for, and if not, why |
 | `POST /people/{name}/profile-searches`               | Search for usernames                                  |

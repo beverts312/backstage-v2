@@ -87,6 +87,39 @@ export const spec = {
         },
       },
     },
+    '/relationships': {
+      post: {
+        operationId: 'AddRelationships',
+        tags: ['People'],
+        summary:
+          'Give several people the same relationship with someone, all or none. Those who already have it stay as they are.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                $ref: '#/components/schemas/AddRelationshipsRequest',
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'They all have it.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/RelationshipsChange',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
     '/people/{name}': {
       parameters: [
         {
@@ -727,6 +760,57 @@ export const spec = {
           },
           fields: {
             $ref: '#/components/schemas/PersonFields',
+          },
+        },
+      },
+      AddRelationshipsRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['people', 'type', 'target'],
+        properties: {
+          people: {
+            type: 'array',
+            minItems: 1,
+            maxItems: 500,
+            description: 'The `metadata.name` of each person.',
+            items: {
+              type: 'string',
+              maxLength: 63,
+            },
+          },
+          type: {
+            type: 'string',
+            description:
+              'What the target is to each of them. Not `other`, which needs a label.',
+            enum: [
+              'spouse',
+              'parent',
+              'child',
+              'sibling',
+              'cousin',
+              'friend',
+              'colleague',
+            ],
+          },
+          target: {
+            type: 'string',
+            maxLength: 300,
+            description: 'The ref of a user.',
+          },
+        },
+      },
+      RelationshipsChange: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['isChanged'],
+        properties: {
+          isChanged: {
+            type: 'boolean',
+            description: 'Whether there was something to change.',
+          },
+          commitUrl: {
+            type: 'string',
+            description: 'The commit, if they are in a repo.',
           },
         },
       },

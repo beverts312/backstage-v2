@@ -192,6 +192,61 @@ test.describe('people', () => {
     await expect(page.getByRole('link', { name: `Pat ${id}` })).toBeVisible();
   });
 
+  test('an admin adds a relationship to several people', async ({
+    page,
+    request,
+  }) => {
+    const id = Date.now().toString(36);
+    const admin = as(request, 'admin');
+    for (const name of ['ana', 'ben', 'cy']) {
+      const added = await admin.post('/people/people', {
+        name: `${name}-${id}`,
+        fields: {
+          displayName: `${name} ${id}`,
+          details: { phones: [], usernames: [] },
+          profiles: [],
+          relationships: [],
+        },
+      });
+      expect(added.status()).toBe(201);
+    }
+    const entity = (name: string) =>
+      admin.get(`/catalog/entities/by-name/user/people/${name}-${id}`);
+    await expect.poll(async () => (await entity('cy')).status()).toBe(200);
+
+    await signInAs(page, 'Ada Admin', '/people');
+    await button(page, 'Select people').click();
+    await page.getByLabel('Search people').fill(id);
+    // The box itself is hidden behind what is drawn.
+    for (const name of ['ana', 'ben']) {
+      await page
+        .getByRole('checkbox', { name: `Select ${name} ${id}` })
+        .click({ force: true });
+    }
+    await expect(page.getByText('2 selected')).toBeVisible();
+    await button(page, 'Add relationships…').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: /What each of them is/ }).click();
+    await page.getByRole('option', { name: 'Child' }).click();
+    await dialog.getByRole('combobox', { name: /To whom/ }).fill(`cy ${id}`);
+    await page.getByRole('option', { name: `cy ${id}` }).click();
+    await button(page, 'Add').click();
+    await expect(dialog).toBeHidden({ timeout: 60_000 });
+
+    const relationships = async (name: string) =>
+      (await (await admin.get(`/people/people/${name}-${id}`)).json()).fields
+        .relationships;
+    const cy = { type: 'parent', target: `user:people/cy-${id}` };
+    expect(await relationships('ana')).toEqual([cy]);
+    expect(await relationships('ben')).toEqual([cy]);
+    expect(await relationships('cy')).toEqual(
+      ['ana', 'ben'].map(name => ({
+        type: 'child',
+        target: `user:people/${name}-${id}`,
+      })),
+    );
+  });
+
   test('a reader sees whom they know in a graph', async ({ page }) => {
     await signInAs(page, 'Alice Owner', '/people');
     await expect(page).toHaveURL(/\/people\/list$/);
