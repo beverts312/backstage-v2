@@ -27,6 +27,19 @@ const person: Entity = {
     details: { location: 'Secretville' },
   },
 };
+const asset = (name: string, spec: object): Entity => ({
+  apiVersion: 'media.beverts312.io/v1alpha1',
+  kind: 'MediaAsset',
+  metadata: { name, namespace: 'default', title: `The ${name}` },
+  spec: {
+    type: 'image',
+    owner: 'group:default/studio',
+    files: [
+      { role: 'original', store: 'nas', path: name, mimeType: 'image/png' },
+    ],
+    ...spec,
+  } as Entity['spec'],
+});
 const others: Entity[] = [
   { ...building('room', 'x'), spec: { type: 'room', parent: 'house' } },
   {
@@ -229,6 +242,108 @@ describe('maps plugin', () => {
     expect(body.items).toHaveLength(30);
     expect(asked.length).toBeLessThanOrEqual(5);
     expect(logs()).toContain('Could not look up 30 addresses');
+  });
+
+  describe('/media', () => {
+    const SUMMER = 'mediacollection:default/summer';
+    const byHand = { latitude: 0, longitude: -104.9903 };
+    const fromFile = { latitude: -33.9, longitude: 151.2, altitude: 5 };
+    const entities = [
+      asset('pier', { metadata: { location: fromFile } }),
+      asset('beach', { location: byHand, relatedTo: [SUMMER] }),
+      asset('cabin', {
+        location: byHand,
+        metadata: { location: fromFile },
+        relatedTo: ['place:default/cabin', SUMMER],
+      }),
+      asset('nowhere', { metadata: { camera: 'x' }, relatedTo: [SUMMER] }),
+      building('house', 'Denver'),
+    ];
+    const maps = { media: { enabled: true } };
+    const listMedia = (server: Parameters<typeof request>[0], query = '') =>
+      request(server)
+        .get(`/api/maps/media${query}`)
+        .set('Authorization', mockCredentials.user.header());
+
+    it('lists assets with a location, and first the one set by hand', async () => {
+      const { server, getEntities } = await start({ entities, maps });
+      const { status, body } = await listMedia(server);
+      expect(status).toBe(200);
+      expect(body).toEqual({
+        items: [
+          {
+            entityRef: 'mediaasset:default/beach',
+            title: 'The beach',
+            ...byHand,
+          },
+          {
+            entityRef: 'mediaasset:default/cabin',
+            title: 'The cabin',
+            ...byHand,
+          },
+          {
+            entityRef: 'mediaasset:default/pier',
+            title: 'The pier',
+            ...{ latitude: -33.9, longitude: 151.2 },
+          },
+        ],
+      });
+      // The catalog hides what they may not see.
+      expect(getEntities.mock.calls[0][1]).toEqual({
+        credentials: expect.objectContaining({
+          principal: mockCredentials.user().principal,
+        }),
+      });
+      // It has positions already, so Google isn't needed.
+      expect(asked).toEqual([]);
+    });
+
+    it('can have only those related to an entity', async () => {
+      const { server } = await start({ entities, maps });
+      const refsOf = async (ref: string) =>
+        (await listMedia(server, `?relatedTo=${ref}`)).body.items.map(
+          (item: any) => item.entityRef,
+        );
+      for (const ref of [
+        SUMMER,
+        encodeURIComponent(SUMMER),
+        'MediaCollection:Summer',
+      ]) {
+        expect(await refsOf(ref)).toEqual([
+          'mediaasset:default/beach',
+          'mediaasset:default/cabin',
+        ]);
+      }
+      expect(await refsOf('mediacollection:default/none')).toEqual([]);
+    });
+
+    it.each(['summer', '', 'a:b/c/d:e', 'a:b&relatedTo=c:d'])(
+      'refuses relatedTo=%s',
+      async ref => {
+        const { server, getEntities } = await start({ entities, maps });
+        const { status } = await listMedia(server, `?relatedTo=${ref}`);
+        expect(status).toBe(400);
+        expect(getEntities).not.toHaveBeenCalled();
+      },
+    );
+
+    it('is empty by default, and does not ask the catalog', async () => {
+      const { server, getEntities } = await start({ entities });
+      expect((await listMedia(server)).body).toEqual({ items: [] });
+      expect(getEntities).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['nobody', mockCredentials.none.header(), 401],
+      ['services', mockCredentials.service.header(), 403],
+    ])('refuses %s', async (_, header, status) => {
+      const { server, getEntities } = await start({ entities, maps });
+      await request(server)
+        .get('/api/maps/media')
+        .set('Authorization', header)
+        .expect(status);
+      expect(getEntities).not.toHaveBeenCalled();
+    });
   });
 
   it('works without a key, and sends nothing', async () => {

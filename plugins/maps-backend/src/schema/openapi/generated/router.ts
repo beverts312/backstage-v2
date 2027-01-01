@@ -12,7 +12,7 @@ export const spec = {
     title: 'maps',
     version: '1',
     description:
-      'The maps plugin API: where the buildings and people in the catalog are.',
+      'The maps plugin API: where the buildings and people in the catalog are, and where media assets were recorded.',
     license: {
       name: 'UNLICENSED',
     },
@@ -25,6 +25,9 @@ export const spec = {
   tags: [
     {
       name: 'Locations',
+    },
+    {
+      name: 'Media',
     },
   ],
   paths: {
@@ -70,6 +73,44 @@ export const spec = {
               'application/json': {
                 schema: {
                   $ref: '#/components/schemas/LocationList',
+                },
+              },
+            },
+          },
+          default: {
+            $ref: '#/components/responses/ErrorResponse',
+          },
+        },
+      },
+    },
+    '/media': {
+      get: {
+        operationId: 'ListMedia',
+        tags: ['Media'],
+        summary:
+          'List the media assets with a location, and where they were recorded.',
+        description:
+          'Only those that the user may see. It is empty unless `maps.media.enabled` is on. Only for users, not for services.',
+        parameters: [
+          {
+            name: 'relatedTo',
+            in: 'query',
+            description:
+              'Only assets that are related to this entity, such as `mediacollection:default/summer-2026`.',
+            required: false,
+            allowReserved: true,
+            schema: {
+              type: 'string',
+            },
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'The assets, by title.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/LocatedMediaList',
                 },
               },
             },
@@ -174,6 +215,40 @@ export const spec = {
           },
           position: {
             $ref: '#/components/schemas/Position',
+          },
+        },
+      },
+      LocatedMediaList: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['items'],
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              $ref: '#/components/schemas/LocatedMedia',
+            },
+          },
+        },
+      },
+      LocatedMedia: {
+        type: 'object',
+        description:
+          'A media asset, with the location that was set by hand, or else the one from its file. In degrees.',
+        additionalProperties: false,
+        required: ['entityRef', 'title', 'latitude', 'longitude'],
+        properties: {
+          entityRef: {
+            type: 'string',
+          },
+          title: {
+            type: 'string',
+          },
+          latitude: {
+            type: 'number',
+          },
+          longitude: {
+            type: 'number',
           },
         },
       },
