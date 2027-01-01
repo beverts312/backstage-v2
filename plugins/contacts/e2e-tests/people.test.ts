@@ -131,6 +131,69 @@ test.describe('people', () => {
     );
   });
 
+  test('an admin merges two who are the same', async ({ page, request }) => {
+    const id = Date.now().toString(36);
+    const admin = as(request, 'admin');
+    const add = async (name: string, more: object, relationships = [{}]) => {
+      const { details, ...fields } = more as any;
+      const added = await admin.post('/people/people', {
+        name: `${name}-${id}`,
+        fields: {
+          displayName: `Lee ${id}`,
+          details: { phones: [], usernames: [], ...details },
+          profiles: [],
+          relationships: relationships.filter(r => 'type' in r),
+          ...fields,
+        },
+      });
+      expect(added.status()).toBe(201);
+    };
+    await add('lee', { details: { location: 'Springfield' } });
+    await add('leigh', {
+      email: 'lee@example.com',
+      details: { location: 'Shelbyville' },
+    });
+    await add('pat', { displayName: `Pat ${id}` }, [
+      { type: 'friend', target: `user:people/leigh-${id}` },
+    ]);
+    const entity = (name: string) =>
+      admin.get(`/catalog/entities/by-name/user/people/${name}-${id}`);
+    await expect.poll(async () => (await entity('pat')).status()).toBe(200);
+
+    await signInAs(page, 'Ada Admin', `/catalog/people/user/lee-${id}`);
+    await button(page, 'Merge with another person').click();
+    await page
+      .getByRole('listitem')
+      .filter({ hasText: 'Same name' })
+      .getByRole('button')
+      .click();
+    await page.getByText('Shelbyville', { exact: true }).click();
+    await button(page, 'Merge').click();
+    await expect(page.getByRole('dialog')).toBeHidden({ timeout: 60_000 });
+    expect((await entity('leigh')).status()).toBe(404);
+    // The one with more in it was suggested to be kept, or the page's own.
+    await expect(page).toHaveURL(new RegExp(`/lee-${id}$`));
+    await expect(page.getByText('lee@example.com')).toBeVisible();
+    await expect(page.getByText('Shelbyville')).toBeVisible();
+    await expect(page.getByRole('link', { name: `Pat ${id}` })).toBeVisible();
+  });
+
+  test('a reader sees whom they know in a graph', async ({ page }) => {
+    await signInAs(page, 'Alice Owner', '/people');
+    await expect(page).toHaveURL(/\/people\/list$/);
+    await page.getByRole('tab', { name: 'Relationships' }).click();
+    await expect(page).toHaveURL(/\/people\/relationships$/);
+    const graph = page.getByLabel('Relationship graph');
+    // Jane has Alice as a friend, and only John knows Sam.
+    for (const name of ['Alice Owner (you)', 'Jane Example', 'sam-sample']) {
+      await expect(graph.getByRole('link', { name })).toBeVisible();
+    }
+    await expect(graph.getByText('Friend', { exact: true })).toBeVisible();
+    await expect(graph.getByText('climbing partner')).toBeVisible();
+    await graph.getByRole('link', { name: 'Jane Example' }).click();
+    await expect(page).toHaveURL(/\/catalog\/people\/user\/jane-example$/);
+  });
+
   test('someone without access finds no person', async ({ page, request }) => {
     const [admin, bob] = [as(request, 'admin'), as(request, 'bob')];
     const entity = '/catalog/entities/by-name/user/people/jane-example';
@@ -160,6 +223,10 @@ test.describe('people', () => {
       page.getByText('There are no people that you may see.'),
     ).toBeVisible();
     await expect(button(page, 'Add person')).toBeHidden();
+    await page.goto('/people/relationships');
+    await expect(
+      page.getByText('There are no relationships of yours that you may see.'),
+    ).toBeVisible();
     await page.goto('/home');
     // Once it has loaded. Alice may be on it, as everyone can see her birthday.
     await expect(

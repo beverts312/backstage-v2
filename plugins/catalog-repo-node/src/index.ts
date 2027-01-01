@@ -11,6 +11,7 @@ export { setEntityAnnotations } from './annotations';
 export {
   entityToYaml,
   getEntityFromYaml,
+  getEntityRefsFromYaml,
   removeEntityFromYaml,
   updateEntityInYaml,
 } from './entities';

@@ -27,6 +27,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAsync from 'react-use/esm/useAsync';
 import { nameOf } from '../nameOf';
+import { MergePeopleButton } from './MergePeople';
 import { AddPersonDialog } from './PersonForm';
 
 /** Their job and where they live. */
@@ -92,7 +93,7 @@ function PersonList({ people }: { people: Entity[] }) {
 }
 
 /** The people that the user may see, and a form to add one. */
-export function PeoplePage() {
+export function PeopleTab() {
   const catalogApi = useApi(catalogApiRef);
   const navigate = useNavigate();
   const linkTo = useEntityRefLink();
@@ -134,9 +135,10 @@ export function PeoplePage() {
     <Content>
       <Flex direction="column" gap="4">
         {allowed && (
-          <div>
+          <Flex gap="2">
             <Button onPress={() => setIsAdding(true)}>Add person</Button>
-          </div>
+            <MergePeopleButton />
+          </Flex>
         )}
         {content}
       </Flex>

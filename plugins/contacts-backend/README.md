@@ -61,7 +61,11 @@ everyone who is signed in.
   A commit to anything else in the repo doesn't matter.
 - The catalog reads the folder again right away.
 - An audit event says who tried what with which person, and never the details:
-  `person-create`, `person-update`, `person-delete` or `person-add-profiles`.
+  `person-create`, `person-update`, `person-delete`, `person-merge` or `person-add-profiles`.
+
+A merge gives one person the fields in the request, and the other one's labels, links and so on. It deletes the other
+one, and changes the relationships that anyone has with them, in one commit. If either changed since it was read, it
+is refused with a 409.
 
 A person whose file has a mistake can't be changed here, as that could lose what
 someone wrote. The error says which field it is.
@@ -104,6 +108,7 @@ that is generated from it: run `yarn generate` after a change.
 | `GET /people/{name}`                                 | The fields of a person in the repo, and `version`     |
 | `PUT /people/{name}`                                 | Change it, if it still has that `version`             |
 | `DELETE /people/{name}?version=`                     | Delete it, if it still has that `version`             |
+| `POST /people/{name}/merge`                          | Combine it with another person, who is deleted        |
 | `GET /profile-search`                                | Whether profiles can be searched for, and if not, why |
 | `POST /people/{name}/profile-searches`               | Search for usernames                                  |
 | `GET /people/{name}/profile-searches/latest`         | The latest search that Temporal has                   |

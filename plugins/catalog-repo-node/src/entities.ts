@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from 'util';
 import {
   CompoundEntityRef,
   DEFAULT_NAMESPACE,
+  parseEntityRef,
   stringifyEntityRef,
 } from '@backstage/catalog-model';
 import { InputError, NotFoundError } from '@backstage/errors';
@@ -226,6 +227,19 @@ export function getEntityFromYaml(
     }
     throw error;
   }
+}
+
+/**
+ * The refs of the entities in a YAML file, in lower case. Leaves out what has no
+ * kind or name. Throws an `InputError` if the file isn't valid YAML.
+ *
+ * @public
+ */
+export function getEntityRefsFromYaml(content: string): CompoundEntityRef[] {
+  return parse(content).flatMap(doc => {
+    const ref = refOf(doc.toJS());
+    return ref ? [parseEntityRef(ref)] : [];
+  });
 }
 
 /**

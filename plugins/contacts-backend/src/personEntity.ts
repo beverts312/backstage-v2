@@ -1,9 +1,14 @@
-import { Entity } from '@backstage/catalog-model';
+import {
+  Entity,
+  parseEntityRef,
+  stringifyEntityRef,
+} from '@backstage/catalog-model';
 import { ConflictError } from '@backstage/errors';
 import {
   PEOPLE_NAMESPACE,
   PersonInput,
   getPersonSpec,
+  joinLabels,
   parsePersonInput,
   SOCIAL_LINK_TYPE,
 } from '@beverts312/backstage-plugin-contacts-common';
@@ -120,6 +125,84 @@ export function withFields(raw: JsonObject, input: PersonInput): JsonObject {
       relationships: unlessEmpty(relationships),
     }),
   };
+}
+
+/**
+ * The entity with what isn't in the fields of a person from another one: links
+ * that aren't social profiles, labels, and so on. Its own go first.
+ */
+export function withExtras(raw: JsonObject, other: JsonObject): JsonObject {
+  const [own, more]: JsonObject[] = [raw.metadata, other.metadata];
+  const links: JsonObject[] = own.links ?? [];
+  const merged = (key: string) => unlessEmpty({ ...more[key], ...own[key] });
+  return {
+    ...raw,
+    metadata: replace(own, {
+      title: own.title ?? more.title,
+      description: own.description ?? more.description,
+      labels: merged('labels'),
+      annotations: merged('annotations'),
+      tags: unlessEmpty([
+        ...new Set<string>([...(own.tags ?? []), ...(more.tags ?? [])]),
+      ]),
+      links: unlessEmpty([
+        ...links,
+        ...(more.links ?? []).filter(
+          (link: JsonObject) =>
+            !isSocial(link) && !links.some(({ url }) => url === link.url),
+        ),
+      ]),
+    }),
+  };
+}
+
+/**
+ * The entity with relationships with `to` instead of `from`. If it has the same
+ * one with both, one is left. Doesn't need the rest of it to be right.
+ */
+export function withTarget(
+  raw: JsonObject,
+  from: string,
+  to: string,
+): JsonObject {
+  const old = raw.spec?.relationships;
+  if (!Array.isArray(old)) {
+    return raw;
+  }
+  const refOf = (relationship: JsonObject) => {
+    try {
+      return stringifyEntityRef(
+        parseEntityRef(relationship.target, {
+          defaultKind: 'user',
+          defaultNamespace: PEOPLE_NAMESPACE,
+        }),
+      );
+    } catch {
+      return undefined;
+    }
+  };
+  if (!old.some(relationship => refOf(relationship) === from)) {
+    return raw;
+  }
+  const relationships: JsonObject[] = [];
+  for (const relationship of old) {
+    const isMoved = refOf(relationship) === from;
+    const target = isMoved ? to : refOf(relationship);
+    const same = relationships.findIndex(
+      r => r.type === relationship.type && refOf(r) === target,
+    );
+    if (target !== to || same < 0) {
+      relationships.push(
+        isMoved ? { ...relationship, target: to } : relationship,
+      );
+    } else if (relationship.label) {
+      relationships[same] = {
+        ...relationships[same],
+        label: joinLabels(relationships[same].label, relationship.label),
+      };
+    }
+  }
+  return { ...raw, spec: { ...raw.spec, relationships } };
 }
 
 /** The entity of a new person. */

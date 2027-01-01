@@ -80,12 +80,13 @@ export async function createRouter(
     req: express.Request,
     name: string,
     action: () => Promise<{ result: T; meta?: { commitUrl?: string } }>,
+    more?: { mergedPerson: string },
   ): Promise<T> {
     const event = await auditor.createEvent({
       eventId,
       severityLevel: 'medium',
       request: req,
-      meta: { person: getPersonRef(name) },
+      meta: { person: getPersonRef(name), ...more },
     });
     try {
       const { result, meta } = await action();
@@ -106,8 +107,9 @@ export async function createRouter(
     getUser = async () =>
       (await authorize(req, peoplePersonWritePermission)).principal
         .userEntityRef,
+    more?: { mergedPerson: string },
   ) {
-    return audited(eventId, req, name, async () => {
+    const run = async () => {
       const { commitUrl } = await action(await getUser());
       if (commitUrl) {
         await refresher.refresh(editor.repo);
@@ -116,7 +118,8 @@ export async function createRouter(
         result: { entityRef: getPersonRef(name), commitUrl },
         meta: { commitUrl },
       };
-    });
+    };
+    return audited(eventId, req, name, run, more);
   }
 
   router.get('/health', (_req, res) => {
@@ -162,6 +165,27 @@ export async function createRouter(
       req as unknown as express.Request,
       name,
       user => editor.delete(name, version, user),
+    );
+    res.json(result);
+  });
+
+  router.post('/people/:name/merge', async (req, res) => {
+    const { name } = req.params;
+    const { version, other, otherVersion, fields } = req.body;
+    const result = await change(
+      'person-merge',
+      req as unknown as express.Request,
+      name,
+      user =>
+        editor.merge(
+          name,
+          version,
+          { name: other, version: otherVersion },
+          fields,
+          user,
+        ),
+      undefined,
+      { mergedPerson: getPersonRef(other) },
     );
     res.json(result);
   });

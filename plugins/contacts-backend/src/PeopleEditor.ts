@@ -1,6 +1,10 @@
 import { createHash } from 'crypto';
 import { LoggerService } from '@backstage/backend-plugin-api';
-import { parseEntityRef } from '@backstage/catalog-model';
+import {
+  CompoundEntityRef,
+  parseEntityRef,
+  stringifyEntityRef,
+} from '@backstage/catalog-model';
 import {
   ConflictError,
   InputError,
@@ -14,6 +18,7 @@ import {
   createBlobCache,
   createGithubClient,
   entityToYaml,
+  getEntityRefsFromYaml,
   FileChange,
   getEntityFromYaml,
   GithubClient,
@@ -27,12 +32,19 @@ import {
   PersonInput,
   getPersonRef,
   isPersonName,
+  isPersonRef,
   isSameProfile,
   parsePersonInput,
   SocialProfile,
 } from '@beverts312/backstage-plugin-contacts-common';
 import { PeopleRepo } from './config';
-import { fromEntity, newEntity, withFields } from './personEntity';
+import {
+  fromEntity,
+  newEntity,
+  withExtras,
+  withFields,
+  withTarget,
+} from './personEntity';
 
 /** How often to try when something else in the repo changes at the same time. */
 const ATTEMPTS = 4;
@@ -158,6 +170,64 @@ export class PeopleEditor {
     });
   }
 
+  /**
+   * Gives a person the fields of both, and deletes the other one. Relationships
+   * of anyone with the other one are then with this one. All in one commit, so
+   * that nothing is lost if it fails.
+   */
+  async merge(
+    name: string,
+    version: string,
+    other: { name: string; version: string },
+    input: unknown,
+    user: string,
+  ) {
+    const [ref, otherRef] = [entityOf(name), entityOf(other.name)];
+    const [self, old] = [ref, otherRef].map(r => stringifyEntityRef(r));
+    if (self === old) {
+      throw new InputError('Must be two different people');
+    }
+    const person = check(input, name);
+    if (person.relationships.some(({ target }) => target === old)) {
+      throw new InputError(
+        'relationships: Must not be with the person who is merged',
+      );
+    }
+    const title = `Merge person ${other.name} into ${name}`;
+    return this.change(title, user, snapshot => {
+      // Throws unless both are there, as they were seen.
+      this.findVersion(snapshot, name, version);
+      const otherFile = this.findVersion(snapshot, other.name, other.version);
+      const otherRaw = getEntityFromYaml(otherFile.content, otherRef)!;
+
+      const changes: FileChange[] = [];
+      for (const { path, content } of snapshot.files) {
+        let edited: string | null = content;
+        for (const entityRef of this.peopleIn({ path, content })) {
+          const key = stringifyEntityRef(entityRef);
+          if (key !== old) {
+            const raw = getEntityFromYaml(edited, entityRef)!;
+            edited = updateEntityInYaml(
+              edited,
+              entityRef,
+              key === self
+                ? withExtras(withFields(raw, person), otherRaw)
+                : withTarget(raw, old, self),
+            );
+          }
+        }
+        // Last, as there may be nothing left of the file.
+        if (path === otherFile.path) {
+          edited = removeEntityFromYaml(edited, otherRef);
+        }
+        if (edited !== content) {
+          changes.push({ path, content: edited });
+        }
+      }
+      return changes;
+    });
+  }
+
   /** Throws if there is no repo to change. */
   get repo(): PeopleRepo {
     if (!this.options.repo) {
@@ -169,23 +239,27 @@ export class PeopleEditor {
   }
 
   /**
-   * Commits a change to a file, if it is one. If the repo has a new commit by then,
+   * Commits changes to files, if there are any. If the repo has a new commit by then,
    * it starts again from that, and `edit` sees whether the person is still the
    * same.
    */
   private async change(
     title: string,
     user: string,
-    edit: (snapshot: Snapshot) => FileChange,
+    edit: (snapshot: Snapshot) => FileChange | FileChange[],
   ): Promise<{ commitUrl?: string }> {
     for (let attempt = 1; ; attempt++) {
       const snapshot = await this.read();
-      const change = edit(snapshot);
-      const isSame = snapshot.files.some(
-        ({ path, content }) =>
-          path === change.path && content === change.content,
-      );
-      if (isSame) {
+      const changes = [edit(snapshot)]
+        .flat()
+        .filter(
+          change =>
+            !snapshot.files.some(
+              ({ path, content }) =>
+                path === change.path && content === change.content,
+            ),
+        );
+      if (changes.length === 0) {
         return {};
       }
       try {
@@ -194,7 +268,7 @@ export class PeopleEditor {
             client: snapshot.client,
             repo: this.repo,
             baseSha: snapshot.sha,
-            changes: [change],
+            changes,
             // Never what changed, as that is personal.
             message: `${title}\n\nBy ${user} in Backstage.`,
             logger: this.options.logger,
@@ -224,6 +298,20 @@ export class PeopleEditor {
         !path.slice(repo.path.length + 1).includes('/');
       return { client, sha, files: files.filter(isDirect) };
     });
+  }
+
+  /** The people in a file. None if it can't be read, as in `find`. */
+  private peopleIn({ path, content }: RepoFile): CompoundEntityRef[] {
+    try {
+      return getEntityRefsFromYaml(content).filter(ref =>
+        isPersonRef(stringifyEntityRef(ref)),
+      );
+    } catch (error) {
+      this.options.logger.warn(
+        `Could not read ${path}: ${(error as Error).message}`,
+      );
+      return [];
+    }
   }
 
   /** The file that a person is in, which can have any name. */

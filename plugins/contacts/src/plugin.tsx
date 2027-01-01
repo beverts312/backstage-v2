@@ -4,6 +4,7 @@ import {
   discoveryApiRef,
   fetchApiRef,
   PageBlueprint,
+  SubPageBlueprint,
 } from '@backstage/frontend-plugin-api';
 import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import { HomePageWidgetBlueprint } from '@backstage/plugin-home-react/alpha';
@@ -24,14 +25,36 @@ export const peopleApi = ApiBlueprint.make({
     }),
 });
 
-/** The people that the user may see, and a form to add one. */
+/** Has a tab for each of the sub-pages. */
 export const peoplePage = PageBlueprint.make({
   params: {
     path: '/people',
     title: 'People',
     icon: <RiTeamLine size={20} />,
     routeRef: rootRouteRef,
-    loader: () => import('./components').then(m => <m.PeoplePage />),
+  },
+});
+
+/**
+ * The people that the user may see, and a form to add one. The first tab, so
+ * `/people` leads here.
+ */
+export const listTab = SubPageBlueprint.make({
+  name: 'list',
+  params: {
+    path: 'list',
+    title: 'People',
+    loader: () => import('./components').then(m => <m.PeopleTab />),
+  },
+});
+
+/** A graph of whom the user knows, and whom those know. */
+export const relationshipsTab = SubPageBlueprint.make({
+  name: 'relationships',
+  params: {
+    path: 'relationships',
+    title: 'Relationships',
+    loader: () => import('./components').then(m => <m.RelationshipsTab />),
   },
 });
 
@@ -105,6 +128,8 @@ export const peoplePlugin = createFrontendPlugin({
   extensions: [
     peopleApi,
     peoplePage,
+    listTab,
+    relationshipsTab,
     detailsCard,
     profilesCard,
     relationshipsCard,

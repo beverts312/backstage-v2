@@ -1,5 +1,6 @@
 import { Entity } from '@backstage/catalog-model';
 import { ResponseError } from '@backstage/errors';
+import { identityApiRef } from '@backstage/frontend-plugin-api';
 import {
   renderInTestApp,
   TestApiProvider,
@@ -16,7 +17,7 @@ import userEvent from '@testing-library/user-event';
 import { ReactElement } from 'react';
 import { SWRConfig } from 'swr';
 import { peopleApiRef } from '../api';
-import { PeoplePage } from './PeoplePage';
+import { PeopleTab } from './PeopleTab';
 import { EditPersonButton } from './EditPersonButton';
 
 const person = (name: string, displayName: string, details = {}): Entity => ({
@@ -27,6 +28,10 @@ const person = (name: string, displayName: string, details = {}): Entity => ({
 });
 const JANE = person('jane', 'Jane Example', { location: 'Springfield' });
 const SAM = person('sam', 'Sam Sample', { title: 'Baker' });
+const ALICE: Entity = {
+  ...person('alice', 'Alice Owner'),
+  metadata: { namespace: 'default', name: 'alice' },
+};
 const FIELDS = {
   displayName: 'Jane Example',
   details: { location: 'Springfield', phones: [], usernames: ['jane'] },
@@ -39,6 +44,7 @@ const peopleApi = {
   createPerson: jest.fn(),
   updatePerson: jest.fn(),
   deletePerson: jest.fn(),
+  mergePeople: jest.fn(),
 };
 const catalogApi = { getEntities: jest.fn(), getEntityByRef: jest.fn() };
 const refresh = jest.fn();
@@ -56,6 +62,7 @@ beforeEach(() => {
   peopleApi.createPerson.mockResolvedValue(change);
   peopleApi.updatePerson.mockResolvedValue(change);
   peopleApi.deletePerson.mockResolvedValue(change);
+  peopleApi.mergePeople.mockResolvedValue(change);
 });
 
 const render = (
@@ -68,6 +75,14 @@ const render = (
         apis={[
           [catalogApiRef, catalogApi as any],
           [peopleApiRef, peopleApi as any],
+          [
+            identityApiRef,
+            {
+              getBackstageIdentity: async () => ({
+                userEntityRef: 'user:default/alice',
+              }),
+            } as any,
+          ],
           [permissionApiRef, { authorize: async () => ({ result } as any) }],
         ]}
       >
@@ -96,9 +111,9 @@ async function conflict() {
   } as any);
 }
 
-describe('PeoplePage', () => {
+describe('PeopleTab', () => {
   it('lists people by name, and finds them', async () => {
-    await render(<PeoplePage />, AuthorizeResult.DENY);
+    await render(<PeopleTab />, AuthorizeResult.DENY);
     const names = () =>
       within(screen.getByRole('list', { name: 'People' }))
         .queryAllByRole('link')
@@ -115,7 +130,7 @@ describe('PeoplePage', () => {
     catalogApi.getEntityByRef
       .mockResolvedValueOnce(undefined)
       .mockResolvedValue(person('zoe-sample', 'Zoë Sample'));
-    await render(<PeoplePage />);
+    await render(<PeopleTab />);
     await userEvent.click(
       await screen.findByRole('button', { name: 'Add person' }),
     );
@@ -150,6 +165,98 @@ describe('PeoplePage', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), {
       timeout: 4000,
     });
+  }, 30000);
+});
+
+describe('Merge duplicates', () => {
+  const JANIE = person('janie', 'Jane Example');
+  const EMPTY_FIELDS = {
+    displayName: 'Jane Example',
+    details: { phones: [], usernames: [] },
+    profiles: [],
+    relationships: [],
+  };
+
+  it('merges two who were suggested, with what was chosen', async () => {
+    catalogApi.getEntities.mockImplementation(async ({ filter }: any) => ({
+      items: 'spec.relatedTo' in filter ? [] : [SAM, JANE, JANIE],
+    }));
+    peopleApi.getPerson.mockImplementation(async (name: string) => ({
+      name,
+      version: `v-${name}`,
+      url: '',
+      fields:
+        name === 'jane'
+          ? FIELDS
+          : {
+              ...EMPTY_FIELDS,
+              details: {
+                location: 'Shelbyville',
+                phones: [{ number: '555-0123' }],
+                usernames: [],
+              },
+            },
+    }));
+    catalogApi.getEntityByRef
+      .mockResolvedValueOnce(JANIE)
+      .mockResolvedValue(undefined);
+    await render(<PeopleTab />);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Merge duplicates' }),
+    );
+    expect(await screen.findByText('Same name')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Merge' })).toBeDisabled();
+    await click('Choose jane and janie');
+    await userEvent.click(
+      await screen.findByRole('radio', { name: 'Shelbyville' }),
+    );
+    await click('Merge');
+    expect(peopleApi.mergePeople).toHaveBeenCalledWith(
+      'jane',
+      'v-jane',
+      { name: 'janie', version: 'v-janie' },
+      {
+        ...FIELDS,
+        details: {
+          ...FIELDS.details,
+          location: 'Shelbyville',
+          phones: [{ number: '555-0123' }],
+        },
+      },
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), {
+      timeout: 4000,
+    });
+  }, 30000);
+
+  it('says what else names the one who goes, and lets them swap', async () => {
+    const holiday = { ...SAM, kind: 'Asset', metadata: { name: 'holiday' } };
+    catalogApi.getEntities.mockImplementation(async ({ filter }: any) => {
+      const related = filter['spec.relatedTo'];
+      if (!related) {
+        return { items: [JANE, JANIE] };
+      }
+      return { items: related === 'user:people/janie' ? [holiday] : [] };
+    });
+    peopleApi.getPerson.mockImplementation(async (name: string) => ({
+      name,
+      version: 'v1',
+      url: '',
+      fields: EMPTY_FIELDS,
+    }));
+    await render(<PeopleTab />);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Merge duplicates' }),
+    );
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Choose jane and janie' }),
+    );
+    expect(
+      await screen.findByText(/^These are related to janie/),
+    ).toBeInTheDocument();
+    await click('Keep the other one instead');
+    expect(await screen.findByText(/jane is deleted/)).toBeInTheDocument();
+    expect(screen.queryByText(/^These are related to/)).toBeNull();
   }, 30000);
 });
 
@@ -196,6 +303,39 @@ describe('EditPersonButton', () => {
     expect(refresh).not.toHaveBeenCalled();
     await waitFor(() => expect(refresh).toHaveBeenCalled(), { timeout: 4000 });
     expect(screen.queryByRole('dialog')).toBeNull();
+  }, 30000);
+
+  it('adds a relationship with the user, unless there is one', async () => {
+    catalogApi.getEntities.mockResolvedValue({ items: [ALICE, SAM, JANE] });
+    await open();
+    await click('Add relationship');
+    await click('Add relationship');
+    await click('Save');
+    // The second new one has nobody yet.
+    expect(
+      await screen.findAllByText('Choose someone from the list'),
+    ).toHaveLength(1);
+    // Closes its list, which opened with the focus.
+    await userEvent.keyboard('{Escape}');
+    await click('Remove relationship 3');
+    await click('Save');
+    expect(peopleApi.updatePerson).toHaveBeenCalledWith('jane', 'v1', {
+      ...FIELDS,
+      relationships: [
+        ...FIELDS.relationships,
+        { type: 'friend', target: 'user:default/alice' },
+      ],
+    });
+  }, 30000);
+
+  it('adds a relationship with nobody if the user is not in the catalog', async () => {
+    await open();
+    await click('Add relationship');
+    await click('Save');
+    expect(
+      await screen.findByText('Choose someone from the list'),
+    ).toBeInTheDocument();
+    expect(peopleApi.updatePerson).not.toHaveBeenCalled();
   }, 30000);
 
   it('keeps what was typed after a conflict, until told to load again', async () => {

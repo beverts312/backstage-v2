@@ -53,6 +53,25 @@ export class PeopleClient implements PeopleApi {
     );
   }
 
+  async mergePeople(
+    name: string,
+    version: string,
+    other: { name: string; version: string },
+    fields: PersonInput,
+  ) {
+    return bodyOf(
+      await this.client.mergePeople({
+        path: { name },
+        body: {
+          version,
+          other: other.name,
+          otherVersion: other.version,
+          fields,
+        },
+      }),
+    );
+  }
+
   async getProfileSearchStatus() {
     return bodyOf(await this.client.getProfileSearchStatus({}));
   }

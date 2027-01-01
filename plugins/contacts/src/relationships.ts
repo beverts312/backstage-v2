@@ -9,7 +9,8 @@ import {
   RelationshipType,
 } from '@beverts312/backstage-plugin-contacts-common';
 
-const TYPES = Object.keys(RELATIONSHIP_RELATIONS) as RelationshipType[];
+/** In the order to show them. */
+export const TYPES = Object.keys(RELATIONSHIP_RELATIONS) as RelationshipType[];
 
 /** Someone that the user of the page has a relationship with. */
 export interface RelatedPerson {
@@ -92,14 +93,18 @@ async function ofOther(entity: Entity, catalogApi: CatalogApi) {
 }
 
 /** Whom an entity has the relation of a type to. */
-function getTargets(entity: Entity, type: RelationshipType) {
+export function getTargets(entity: Entity, type: RelationshipType) {
   return (entity.relations ?? [])
     .filter(relation => relation.type === RELATIONSHIP_RELATIONS[type])
     .map(relation => relation.targetRef);
 }
 
 /** The label of `other`, which isn't in the relation. */
-function getOtherLabel(entity: Entity, type: RelationshipType, target: string) {
+export function getOtherLabel(
+  entity: Entity,
+  type: RelationshipType,
+  target: string,
+) {
   const person = type === 'other' ? getPersonSpec(entity) : undefined;
   return person?.success
     ? person.data.relationships.find(

@@ -27,6 +27,17 @@ export interface PeopleApi {
     fields: PersonInput,
   ): Promise<PersonChange>;
   deletePerson(name: string, version: string): Promise<PersonChange>;
+  /**
+   * Gives a person these fields, and deletes the other one. Relationships that
+   * anyone has with the other one are then with this one. Fails with status 409
+   * if either changed since it had its `version`.
+   */
+  mergePeople(
+    name: string,
+    version: string,
+    other: { name: string; version: string },
+    fields: PersonInput,
+  ): Promise<PersonChange>;
   /** Whether profiles can be searched for now. */
   getProfileSearchStatus(): Promise<ProfileSearchStatus>;
   startProfileSearch(name: string, usernames: string[]): Promise<ProfileSearch>;
