@@ -9,15 +9,38 @@ import {
 } from '@backstage/plugin-catalog-node';
 import { EventsService } from '@backstage/plugin-events-node';
 import {
+  MEDIA_ASSET_KIND,
+  MEDIA_COLLECTION_KIND,
+} from '@beverts312/backstage-plugin-media-common';
+import {
+  createMediaCollectionLocation,
   createMediaEntityLocation,
+  getMediaCollectionPath,
   getMediaEntityPath,
+  MEDIA_COLLECTIONS_FOLDER,
   MEDIA_ENTITIES_CHANGED_TOPIC,
   MEDIA_ENTITIES_FOLDER,
   MediaFileInfo,
   MediaStore,
   MediaStoresService,
 } from '@beverts312/backstage-plugin-media-node';
-import { parseAsset } from './parseAsset';
+import { parseMediaEntity } from './parseMediaEntity';
+
+/** What the bucket has, each in a folder of its own. */
+const PLACES = [
+  {
+    kind: MEDIA_ASSET_KIND,
+    folder: MEDIA_ENTITIES_FOLDER,
+    getPath: getMediaEntityPath,
+    getLocation: createMediaEntityLocation,
+  },
+  {
+    kind: MEDIA_COLLECTION_KIND,
+    folder: MEDIA_COLLECTIONS_FOLDER,
+    getPath: getMediaCollectionPath,
+    getLocation: createMediaCollectionLocation,
+  },
+] as const;
 
 /** Far more than an asset needs. A bigger file is treated as broken. */
 const MAX_BYTES = 1024 * 1024;
@@ -27,8 +50,15 @@ const CONCURRENCY = 5;
 const START_ATTEMPTS = 12;
 const START_RETRY_MS = 5_000;
 
+/** A file in the bucket that should have an entity. */
+interface EntityFile {
+  info: MediaFileInfo;
+  name: string;
+  place: (typeof PLACES)[number];
+}
+
 /** What is known of a file, as of one version of it. */
-interface KnownAsset {
+interface KnownEntity {
   etag: string;
   /** From its last good version. Without one, undefined. */
   entity?: Entity;
@@ -40,15 +70,15 @@ const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
 /**
- * Provides the assets whose YAML is in the default entity bucket, each in a folder with
- * its name. Nothing else in the bucket is read.
+ * Provides the assets and collections whose YAML is in the default entity bucket, each in
+ * a folder with its name. Nothing else in the bucket is read.
  */
 export class EntityBucketProvider implements EntityProvider {
   private readonly logger: LoggerService;
   private connection?: EntityProviderConnection;
   private last: Promise<void> = Promise.resolve();
-  /** By the name of the asset. */
-  private readonly known = new Map<string, KnownAsset>();
+  /** By the path of the file, as an asset and a collection can have the same name. */
+  private readonly known = new Map<string, KnownEntity>();
   /** Whether this process has replaced all entities at least once. */
   private hasReplaced = false;
   /** What the log says already. */
@@ -92,7 +122,7 @@ export class EntityBucketProvider implements EntityProvider {
 
   /**
    * Makes the catalog match the bucket. A broken file keeps its last good version. If the
-   * bucket or a file can't be read, this throws and all assets stay as they are.
+   * bucket or a file can't be read, this throws and all entities stay as they are.
    */
   sync(signal?: AbortSignal): Promise<void> {
     // One at a time, so an older one never replaces a newer one.
@@ -122,7 +152,7 @@ export class EntityBucketProvider implements EntityProvider {
 
   private logError(error: unknown) {
     this.logger.error(
-      `Could not read the assets in ${
+      `Could not read the assets and collections in ${
         this.options.bucket
       }, so they stay as they are: ${messageOf(error)}`,
     );
@@ -138,21 +168,21 @@ export class EntityBucketProvider implements EntityProvider {
     }
     const files = await this.list(store, signal);
     await this.update(store, files, signal);
-    for (const name of this.known.keys()) {
-      if (!files.has(name)) {
-        this.known.delete(name);
+    for (const path of this.known.keys()) {
+      if (!files.has(path)) {
+        this.known.delete(path);
       }
     }
 
-    const assets = [...this.known.values()];
+    const known = [...this.known.values()];
     const locationKey = this.getProviderName();
-    const deferred = assets.flatMap(({ entity }) =>
+    const deferred = known.flatMap(({ entity }) =>
       entity ? [{ entity, locationKey }] : [],
     );
     signal?.throwIfAborted();
     // From before this process, the catalog may have a good version of a file that is
     // broken now, so nothing can be removed until all have been replaced once.
-    if (this.hasReplaced || assets.every(({ entity }) => entity)) {
+    if (this.hasReplaced || known.every(({ entity }) => entity)) {
       await this.connection!.applyMutation({
         type: 'full',
         entities: deferred,
@@ -168,53 +198,53 @@ export class EntityBucketProvider implements EntityProvider {
     this.report(deferred.length);
   }
 
-  /** The YAML files, by the name of the asset. */
+  /** The YAML files, by their path. */
   private async list(store: MediaStore, signal?: AbortSignal) {
-    const files = new Map<string, MediaFileInfo>();
-    let pageToken: string | undefined;
-    do {
-      signal?.throwIfAborted();
-      const page = await store.list({
-        folder: MEDIA_ENTITIES_FOLDER,
-        recursive: true,
-        pageToken,
-      });
-      for (const file of page.files) {
-        const name = file.path.split('/')[1];
-        if (file.path === getMediaEntityPath(name)) {
-          files.set(name, file);
+    const files = new Map<string, EntityFile>();
+    for (const place of PLACES) {
+      let pageToken: string | undefined;
+      do {
+        signal?.throwIfAborted();
+        const page = await store.list({
+          folder: place.folder,
+          recursive: true,
+          pageToken,
+        });
+        for (const info of page.files) {
+          const name = info.path.split('/')[1];
+          if (info.path === place.getPath(name)) {
+            files.set(info.path, { info, name, place });
+          }
         }
-      }
-      pageToken = page.nextPageToken;
-    } while (pageToken);
+        pageToken = page.nextPageToken;
+      } while (pageToken);
+    }
     return files;
   }
 
   /** Reads the files that have changed. */
   private async update(
     store: MediaStore,
-    files: Map<string, MediaFileInfo>,
+    files: Map<string, EntityFile>,
     signal?: AbortSignal,
   ) {
-    const changed = [...files].filter(
-      ([name, { etag }]) => this.known.get(name)?.etag !== etag,
+    const changed = [...files.values()].filter(
+      ({ info }) => this.known.get(info.path)?.etag !== info.etag,
     );
     while (changed.length) {
       signal?.throwIfAborted();
       await Promise.all(
-        changed
-          .splice(0, CONCURRENCY)
-          .map(([name, file]) => this.read(store, name, file)),
+        changed.splice(0, CONCURRENCY).map(file => this.read(store, file)),
       );
     }
   }
 
-  private async read(store: MediaStore, name: string, file: MediaFileInfo) {
-    const { etag, path, size } = file;
-    const before = this.known.get(name)?.entity;
+  private async read(store: MediaStore, { info, name, place }: EntityFile) {
+    const { etag, path, size } = info;
+    const before = this.known.get(path)?.entity;
     if (size > MAX_BYTES) {
       const problem = `It has more than ${MAX_BYTES} bytes`;
-      this.known.set(name, { etag, entity: before, problem });
+      this.known.set(path, { etag, entity: before, problem });
       return;
     }
     const chunks: Buffer[] = [];
@@ -224,31 +254,34 @@ export class EntityBucketProvider implements EntityProvider {
       }
     } catch (error) {
       if ((error as Error).name === 'NotFoundError') {
-        this.known.delete(name); // Since it was listed.
+        this.known.delete(path); // Since it was listed.
         return;
       }
       throw error;
     }
     try {
-      const entity = parseAsset(Buffer.concat(chunks).toString('utf8'), {
+      const entity = parseMediaEntity(Buffer.concat(chunks).toString('utf8'), {
+        kind: place.kind,
         name,
-        location: createMediaEntityLocation(this.options.bucket, name),
+        location: place.getLocation(this.options.bucket, name),
       });
-      this.known.set(name, { etag, entity });
+      this.known.set(path, { etag, entity });
     } catch (error) {
       const problem = messageOf(error);
-      this.known.set(name, { etag, entity: before, problem });
+      this.known.set(path, { etag, entity: before, problem });
     }
   }
 
   /** Says what is new, so that the log doesn't repeat itself every few minutes. */
   private report(count: number) {
     const { bucket } = this.options;
-    const lines = new Set([`${count} assets are from ${bucket}`]);
-    for (const [name, { entity, problem }] of this.known) {
+    const lines = new Set([
+      `${count} assets and collections are from ${bucket}`,
+    ]);
+    for (const [path, { entity, problem }] of this.known) {
       if (problem) {
         lines.add(
-          `${getMediaEntityPath(name)} in ${bucket} is broken${
+          `${path} in ${bucket} is broken${
             entity ? ', so its last good version is used' : ''
           }: ${problem}`,
         );
@@ -256,7 +289,7 @@ export class EntityBucketProvider implements EntityProvider {
     }
     if (!this.hasReplaced) {
       lines.add(
-        `No asset from ${bucket} is removed until all of them can be read`,
+        `No asset or collection from ${bucket} is removed until all of them can be read`,
       );
     }
     [...lines].forEach((line, i) => {

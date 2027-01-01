@@ -1,18 +1,8 @@
-import { randomBytes } from 'crypto';
 import { AuthService, LoggerService } from '@backstage/backend-plugin-api';
-import { stringifyEntityRef } from '@backstage/catalog-model';
-import {
-  ConflictError,
-  InputError,
-  NotFoundError,
-  ServiceUnavailableError,
-} from '@backstage/errors';
+import { InputError, NotFoundError } from '@backstage/errors';
 import { CatalogService } from '@backstage/plugin-catalog-node';
-import { entityToYaml } from '@beverts312/backstage-plugin-catalog-repo-node';
 import {
   getMediaFormat,
-  MEDIA_ASSET_API_VERSION,
-  MEDIA_ASSET_KIND,
   MediaImportInfo,
   MediaImportRequest,
   MediaImportResult,
@@ -21,16 +11,10 @@ import {
   MediaStore,
   MediaStoresService,
 } from '@beverts312/backstage-plugin-media-node';
+import { addEntity, requireEntityBucket } from '../addEntity';
 import { EntityBucket } from '../EntityBucket';
 import { guard } from '../guard';
 import { AutomaticRuns } from '../workflows/AutomaticRuns';
-import { toEntityName } from './names';
-
-/** How many names to try: `beach`, and then ones such as `beach-3f9a1c07`. */
-const ATTEMPTS = 5;
-
-const refOf = (name: string) =>
-  stringifyEntityRef({ kind: MEDIA_ASSET_KIND, name });
 
 /** Makes assets of files in the buckets and file systems of the catalog. Does not check permissions. */
 export class MediaImporter {
@@ -76,7 +60,7 @@ export class MediaImporter {
       sharing,
       capturedAt,
     } = request;
-    const { logger } = this.options;
+    const { auth, catalog, logger } = this.options;
     const entities = this.getEntities();
     const format = getMediaFormat(path);
     if (!format) {
@@ -98,19 +82,12 @@ export class MediaImporter {
     const { title, description, tags, system } = details;
     const wanted =
       title ?? path.slice(path.lastIndexOf('/') + 1).replace(/\.[^.]+$/, '');
-    for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
-      const name = toEntityName(
-        wanted,
-        attempt > 1 ? randomBytes(4).toString('hex') : undefined,
-      );
-      if (await this.isTaken(name, entities)) {
-        continue;
-      }
-      const text = entityToYaml({
-        apiVersion: MEDIA_ASSET_API_VERSION,
-        kind: MEDIA_ASSET_KIND,
+    const result = await addEntity(
+      { auth, catalog, entities, logger },
+      'asset',
+      {
+        title: wanted,
         metadata: {
-          name,
           ...(title && { title }),
           ...(description && { description }),
           ...(tags.length && { tags }),
@@ -132,39 +109,25 @@ export class MediaImporter {
           ],
           ...(sharing.access && { access: sharing.access }),
         },
-      });
-      try {
-        await entities.write(name, text, null);
-      } catch (error) {
-        if ((error as Error).name === 'ConflictError') {
-          continue; // Someone else took it just now.
-        }
-        throw error;
-      }
-      try {
-        await this.options.forget(bucket, [path]);
-      } catch (error) {
-        // The asset is there, and scans leave its file out once the catalog has it.
-        logger.warn(`Could not take ${path} out of scans: ${error}`);
-      }
-      await this.options.automaticRuns?.add(
-        ...([refOf(name), bucket, user, workflows] as const),
-      );
-      return { entityRef: refOf(name), source: entities.describe(name) };
-    }
-    throw new ConflictError(
-      'Could not find a free name for the asset. Try again',
+      },
     );
+    try {
+      await this.options.forget(bucket, [path]);
+    } catch (error) {
+      // The asset is there, and scans leave its file out once the catalog has it.
+      logger.warn(`Could not take ${path} out of scans: ${error}`);
+    }
+    await this.options.automaticRuns?.add(
+      result.entityRef,
+      bucket,
+      user,
+      workflows,
+    );
+    return result;
   }
 
   private getEntities(): EntityBucket {
-    const { entities } = this.options;
-    if (!entities) {
-      throw new InputError(
-        'Backstage has no place for new assets. Set media.defaults.entityBucket in the app config',
-      );
-    }
-    return entities;
+    return requireEntityBucket(this.options.entities, 'asset');
   }
 
   private open(bucket: string): Promise<MediaStore> {
@@ -172,24 +135,5 @@ export class MediaImporter {
     return guard(logger, `open ${bucket}`, () => stores.store(bucket), {
       showNotFound: true,
     });
-  }
-
-  /** Also by assets that the user can't see, without saying so. */
-  private async isTaken(
-    name: string,
-    entities: EntityBucket,
-  ): Promise<boolean> {
-    const { auth, catalog, logger } = this.options;
-    const credentials = await auth.getOwnServiceCredentials();
-    let entity;
-    try {
-      entity = await catalog.getEntityByRef(refOf(name), { credentials });
-    } catch (error) {
-      logger.error(`Could not look for ${name} in the catalog: ${error}`);
-      throw new ServiceUnavailableError(
-        'Could not ask the catalog which names are free. Try again later.',
-      );
-    }
-    return Boolean(entity) || (await entities.has(name));
   }
 }

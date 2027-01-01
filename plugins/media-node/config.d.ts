@@ -7,9 +7,10 @@ export interface Config {
      */
     defaults?: {
       /**
-       * Where the YAML of imported assets goes, in `assets/<name>/asset.yaml`. The
-       * catalog reads it from there, so whoever can write to this bucket can add assets
-       * with any file in a store. It can't be public.
+       * Where the YAML of imported assets goes, in `assets/<name>/asset.yaml`, and that of
+       * new collections, in `collections/<name>/collection.yaml`. The catalog reads it from
+       * there, so whoever can write to this bucket can add assets with any file in a store.
+       * It can't be public.
        * @visibility backend
        */
       entityBucket?: string;

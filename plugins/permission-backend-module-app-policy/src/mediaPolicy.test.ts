@@ -32,6 +32,7 @@ import {
   mediaAssetAccessUpdatePermission,
   mediaAssetImportPermission,
   mediaAssetUpdatePermission,
+  mediaCollectionCreatePermission,
   mediaPermissions,
 } from '@beverts312/backstage-plugin-media-common';
 import { mkdtempSync, rmSync, writeFileSync } from 'fs';
@@ -98,6 +99,21 @@ describe('media rules without a backend', () => {
       expect(await decide(permission, user, data)).toBe('DENY');
     }
     expect(await decide(permission, OTHER)).toBe('DENY');
+  });
+
+  it('allow those who may import, and media admins, to create collections', async () => {
+    const data = { ...config, global: { storage: { admin: [OTHER] } } };
+    for (const [user, result] of [
+      [OTHER, 'ALLOW'],
+      [MEDIA_ADMIN, 'ALLOW'],
+      [OWNER, 'DENY'],
+      [PEOPLE_ADMIN, 'DENY'],
+      [undefined, 'DENY'],
+    ]) {
+      expect(await decide(mediaCollectionCreatePermission, user, data)).toBe(
+        result,
+      );
+    }
   });
 
   it('deny media permissions that are not known', async () => {

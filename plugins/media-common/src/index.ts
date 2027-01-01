@@ -31,6 +31,7 @@ export * from './types';
 export {
   getMediaAssetAdmins,
   parseMediaAssetChange,
+  parseMediaCollectionRequest,
   parseMediaImportFields,
   parseMediaImportJob,
 } from './edit';
@@ -40,6 +41,8 @@ export type {
   MediaAssetDetails,
   MediaAssetEditInfo,
   MediaAssetSharing,
+  MediaCollectionRequest,
+  MediaCollectionResult,
   MediaImportFields,
 } from './edit';
 export type {

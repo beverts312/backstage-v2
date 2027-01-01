@@ -81,9 +81,22 @@ export const MEDIA_ENTITIES_FOLDER = 'assets';
 export const getMediaEntityPath = (name: string) =>
   `${MEDIA_ENTITIES_FOLDER}/${name}/asset.yaml`;
 
+/** The folder in the default entity bucket with a folder for each collection. @public */
+export const MEDIA_COLLECTIONS_FOLDER = 'collections';
+
+/** Where the YAML of a collection is in the default entity bucket. @public */
+export const getMediaCollectionPath = (name: string) =>
+  `${MEDIA_COLLECTIONS_FOLDER}/${name}/collection.yaml`;
+
 /** Says that YAML in the default entity bucket is different. It has no payload. @public */
 export const MEDIA_ENTITIES_CHANGED_TOPIC = 'media.entities.changed';
 
 /** What the catalog has as the location of an asset in the default entity bucket. @public */
 export const createMediaEntityLocation = (bucketRef: string, name: string) =>
   `media-bucket:${bucketRef}/${getMediaEntityPath(name)}`;
+
+/** What the catalog has as the location of a collection in the default entity bucket. @public */
+export const createMediaCollectionLocation = (
+  bucketRef: string,
+  name: string,
+) => `media-bucket:${bucketRef}/${getMediaCollectionPath(name)}`;

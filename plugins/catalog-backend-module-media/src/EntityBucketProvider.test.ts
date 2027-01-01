@@ -21,6 +21,14 @@ spec:
     - { role: original, store: raw, path: ${name}.jpg, mimeType: image/jpeg }
 `;
 
+const collectionYaml = (
+  name: string,
+) => `apiVersion: media.beverts312.io/v1alpha1
+kind: MediaCollection
+metadata: { name: ${name} }
+spec: { owner: user:default/jane }
+`;
+
 function setup(files: Record<string, string>) {
   const read = jest.fn(async (path: string) =>
     Readable.from([Buffer.from(files[path])]),
@@ -28,11 +36,11 @@ function setup(files: Record<string, string>) {
   const store: Partial<MediaStore> = {
     // Pages with one file each.
     list: async ({ folder, recursive, pageToken = '0' } = {}) => {
-      expect({ folder, recursive }).toEqual({
-        folder: 'assets',
-        recursive: true,
-      });
-      const paths = Object.keys(files).sort();
+      expect(['assets', 'collections']).toContain(folder);
+      expect(recursive).toBe(true);
+      const paths = Object.keys(files)
+        .filter(path => path.startsWith(`${folder}/`))
+        .sort();
       const index = Number(pageToken);
       return {
         files: paths.slice(index, index + 1).map(path => ({
@@ -181,6 +189,60 @@ describe('EntityBucketProvider', () => {
     await restarted.sync();
     expect(t.applied.at(-1)).toEqual({ type: 'full', names: ['beach', 'sky'] });
   });
+
+  it('provides collections too, also with the name of an asset', async () => {
+    const t = setup({
+      'assets/beach/asset.yaml': yaml('beach'),
+      'collections/beach/collection.yaml': collectionYaml('beach'),
+      'collections/beach/asset.yaml': yaml('beach'),
+      'collections/collection.yaml': collectionYaml('collection.yaml'),
+    });
+    await (await t.connect()).sync();
+    expect(
+      t.entities.map(({ kind, metadata }) => [
+        kind,
+        metadata.name,
+        metadata.annotations['backstage.io/managed-by-location'],
+      ]),
+    ).toEqual([
+      ['MediaAsset', 'beach', `media-bucket:${BUCKET}/assets/beach/asset.yaml`],
+      [
+        'MediaCollection',
+        'beach',
+        `media-bucket:${BUCKET}/collections/beach/collection.yaml`,
+      ],
+    ]);
+  });
+
+  it.each([
+    ['a mistake', collectionYaml('trip').replace('owner', 'ownr'), /ownr/],
+    ['an asset', yaml('trip'), /must have kind: MediaCollection/],
+  ])(
+    'keeps the last good version of a collection with %s, and reads the others',
+    async (_, text, problem) => {
+      const path = 'collections/trip/collection.yaml';
+      const t = setup({
+        'assets/beach/asset.yaml': yaml('beach'),
+        [path]: collectionYaml('trip'),
+      });
+      const provider = await t.connect();
+      await provider.sync();
+      t.files[path] = text;
+      t.files['assets/sky/asset.yaml'] = yaml('sky');
+      t.files['collections/work/collection.yaml'] = collectionYaml('work');
+      await provider.sync();
+      expect(t.applied.at(-1)!.type).toBe('full');
+      expect([...t.applied.at(-1)!.names].sort()).toEqual([
+        'beach',
+        'sky',
+        'trip',
+        'work',
+      ]);
+      expect(t.logger.warn).toHaveBeenCalledTimes(1);
+      expect(t.logger.warn.mock.calls[0][0]).toContain(path);
+      expect(t.logger.warn.mock.calls[0][0]).toMatch(problem);
+    },
+  );
 
   it('tries again when the catalog is not there yet', async () => {
     jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });

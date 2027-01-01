@@ -7,11 +7,12 @@ import {
   getMediaAssetAdmins,
 } from '@beverts312/backstage-plugin-media-common';
 
-/** A typo in the owner could otherwise leave an asset that nobody can manage. */
+/** A typo in the owner could otherwise leave an asset or collection that nobody can manage. */
 export async function checkAdmins(
   catalog: CatalogService,
   sharing: MediaAssetSharing,
   credentials: BackstageCredentials,
+  what: 'asset' | 'collection' = 'asset',
 ) {
   const { items } = await catalog.getEntitiesByRefs(
     { entityRefs: getMediaAssetAdmins(sharing) },
@@ -25,7 +26,7 @@ export async function checkAdmins(
   );
   if (!isSomeone) {
     throw new InputError(
-      'Nobody could manage this asset then. Its owner or one of its admins must be a user, or a group with members, in the catalog',
+      `Nobody could manage this ${what} then. Its owner or one of its admins must be a user, or a group with members, in the catalog`,
     );
   }
 }

@@ -8,8 +8,11 @@ export { createMediaStoresService } from './createMediaStoresService';
 export { readMediaStoreLocations } from './storeTargets';
 export type { MediaStoreLocation } from './storeTargets';
 export {
+  createMediaCollectionLocation,
   createMediaEntityLocation,
+  getMediaCollectionPath,
   getMediaEntityPath,
+  MEDIA_COLLECTIONS_FOLDER,
   MEDIA_ENTITIES_CHANGED_TOPIC,
   MEDIA_ENTITIES_FOLDER,
   readMediaDefaults,

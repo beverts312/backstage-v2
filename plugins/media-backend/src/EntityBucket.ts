@@ -2,7 +2,9 @@ import { LoggerService } from '@backstage/backend-plugin-api';
 import { InputError } from '@backstage/errors';
 import { EventsService } from '@backstage/plugin-events-node';
 import {
+  getMediaCollectionPath,
   getMediaEntityPath,
+  MEDIA_COLLECTIONS_FOLDER,
   MEDIA_ENTITIES_CHANGED_TOPIC,
   MEDIA_ENTITIES_FOLDER,
   MediaStore,
@@ -13,8 +15,19 @@ import { guard } from './guard';
 /** As in the catalog module, which leaves out bigger files. */
 const MAX_YAML_BYTES = 1024 * 1024;
 
+/** What can be in the bucket. */
+export type EntityType = 'asset' | 'collection';
+
+const PLACES = {
+  asset: { folder: MEDIA_ENTITIES_FOLDER, getPath: getMediaEntityPath },
+  collection: {
+    folder: MEDIA_COLLECTIONS_FOLDER,
+    getPath: getMediaCollectionPath,
+  },
+};
+
 /**
- * The YAML of assets in the default entity bucket. Each asset has a folder there. After
+ * The YAML of assets and collections in the default entity bucket. Each has a folder there. After
  * each change, the catalog is asked to read it again.
  */
 export class EntityBucket {
@@ -28,9 +41,9 @@ export class EntityBucket {
     },
   ) {}
 
-  /** Where the YAML of an asset is, for people. */
-  describe(name: string): string {
-    return `${this.options.ref}: ${getMediaEntityPath(name)}`;
+  /** Where the YAML of an asset or collection is, for people. */
+  describe(name: string, type: EntityType = 'asset'): string {
+    return `${this.options.ref}: ${PLACES[type].getPath(name)}`;
   }
 
   /** Throws if the bucket can't be used, and says why. */
@@ -42,16 +55,16 @@ export class EntityBucket {
   }
 
   /** Whether there is anything in the folder of that name. */
-  async has(name: string): Promise<boolean> {
-    return this.guard(`look for ${this.describe(name)}`, async () => {
+  async has(name: string, type: EntityType = 'asset'): Promise<boolean> {
+    return this.guard(`look for ${this.describe(name, type)}`, async () => {
       const { files, folders, nextPageToken } = await (
         await this.open()
-      ).list({ folder: `${MEDIA_ENTITIES_FOLDER}/${name}`, maxResults: 1 });
+      ).list({ folder: `${PLACES[type].folder}/${name}`, maxResults: 1 });
       return Boolean(files.length || folders.length || nextPageToken);
     });
   }
 
-  /** Undefined if there is none. */
+  /** The YAML of an asset. Undefined if there is none. */
   async read(
     name: string,
   ): Promise<{ etag: string; text: string } | undefined> {
@@ -77,10 +90,15 @@ export class EntityBucket {
    * Throws a `ConflictError` if the YAML there doesn't have this `etag`, or with `null`,
    * if there is any.
    */
-  async write(name: string, text: string, etag: string | null): Promise<void> {
-    await this.guard(`write ${this.describe(name)}`, async () => {
+  async write(
+    name: string,
+    text: string,
+    etag: string | null,
+    type: EntityType = 'asset',
+  ): Promise<void> {
+    await this.guard(`write ${this.describe(name, type)}`, async () => {
       const store = await this.open();
-      await store.put(getMediaEntityPath(name), Buffer.from(text), {
+      await store.put(PLACES[type].getPath(name), Buffer.from(text), {
         contentType: 'application/yaml',
         ifMatch: etag,
       });
