@@ -268,7 +268,7 @@ catalog:
     - type: url
       target: https://github.com/beverts312/catalog/blob/main/media/**/*.{yaml,yml}
       rules:
-        - allow: [MediaAsset]
+        - allow: [MediaAsset, MediaCollection]
     # People who can't sign in, and only `people.readers` and admins may see.
     - type: url
       target: https://github.com/beverts312/catalog/blob/main/people/*.{yaml,yml}

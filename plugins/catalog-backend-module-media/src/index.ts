@@ -1,6 +1,6 @@
 /**
  * Catalog backend module that adds the `MediaAsset` kind, for audio, video and
- * images.
+ * images, and the `MediaCollection` kind, to group them.
  *
  * @packageDocumentation
  */

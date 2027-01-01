@@ -42,12 +42,12 @@ async function mayReadEverything(context: PolicyContext): Promise<boolean> {
 }
 
 /**
- * The catalog's rules, which hide people and restricted media assets. Anyone
+ * The catalog's rules, which hide people and restricted media assets and collections. Anyone
  * may do anything with other entities. For these, each rule applies on its own,
  * so access to all people gives none to media, and the other way around:
  *
  * - people are for `people.admins`, and `people.readers` may only read them;
- * - a media asset can be read and refreshed by whoever may view it, and deleted
+ * - a media asset or collection can be read and refreshed by whoever may view it, and deleted
  *   by its admins and owner. Members of `media.admins` may do so with all of them;
  * - what makes the backend read a URL of the user's choice is only for those who
  *   may read all of both. It would read the files of a person or asset for

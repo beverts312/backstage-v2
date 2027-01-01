@@ -1,5 +1,5 @@
 /**
- * The `MediaAsset` kind, its validation and helpers for the media plugin.
+ * The `MediaAsset` and `MediaCollection` kinds, their validation and helpers for the media plugin.
  *
  * @packageDocumentation
  */

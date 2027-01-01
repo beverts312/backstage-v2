@@ -18,8 +18,8 @@ const LISTS = {
 } as const;
 
 /**
- * Allows media assets for which someone has a role, or a higher one. Everyone
- * is a reader of an asset that lists none.
+ * Allows media assets and collections for which someone has a role, or a higher one. Everyone
+ * is a reader of one that lists none.
  *
  * It relies on `MediaProcessor` to store entity refs in full. It says nothing
  * sensible about other kinds, so combine it with `isEntityKind`.
@@ -28,7 +28,8 @@ const LISTS = {
  */
 export const hasMediaRole = createPermissionRule({
   name: 'HAS_MEDIA_ROLE',
-  description: 'Allow media assets for which one of the claims has a role',
+  description:
+    'Allow media assets and collections for which one of the claims has a role',
   resourceRef: catalogEntityPermissionResourceRef,
   paramsSchema: z.object({
     role: z

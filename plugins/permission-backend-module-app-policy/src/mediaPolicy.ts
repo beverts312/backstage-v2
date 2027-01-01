@@ -14,6 +14,7 @@ import {
 import { mediaConditions } from '@beverts312/backstage-plugin-catalog-backend-module-media';
 import {
   MEDIA_ASSET_KIND,
+  MEDIA_COLLECTION_KIND,
   MediaAccessRole,
   mediaAssetAccessUpdatePermission,
   mediaAssetImportPermission,
@@ -29,14 +30,18 @@ export type CatalogCriteria = PermissionCriteria<
 const allow: PolicyDecision = { result: AuthorizeResult.ALLOW };
 const deny: PolicyDecision = { result: AuthorizeResult.DENY };
 
-/** Any entity, except assets for which the user doesn't have a role. */
+/** Any entity, except assets and collections for which the user doesn't have a role. */
 export async function exceptMediaWithoutRole(
   role: MediaAccessRole,
   context: PolicyContext,
 ): Promise<CatalogCriteria> {
   return {
     anyOf: [
-      { not: catalogConditions.isEntityKind({ kinds: [MEDIA_ASSET_KIND] }) },
+      {
+        not: catalogConditions.isEntityKind({
+          kinds: [MEDIA_ASSET_KIND, MEDIA_COLLECTION_KIND],
+        }),
+      },
       mediaConditions.hasMediaRole({
         role,
         claims: await context.ownershipEntityRefs(),

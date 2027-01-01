@@ -1,11 +1,19 @@
 /** @public */
 export const MEDIA_PLUGIN_ID = 'media';
 
-/** The `apiVersion` of `MediaAsset` entities. @public */
+/** The `apiVersion` of `MediaAsset` and `MediaCollection` entities. @public */
 export const MEDIA_ASSET_API_VERSION = 'media.beverts312.io/v1alpha1';
 
 /** The `kind` of `MediaAsset` entities. @public */
 export const MEDIA_ASSET_KIND = 'MediaAsset';
+
+/**
+ * The `kind` of `MediaCollection` entities. An asset is in a collection if its
+ * `spec.relatedTo` names it.
+ *
+ * @public
+ */
+export const MEDIA_COLLECTION_KIND = 'MediaCollection';
 
 /** Each `spec.type` of a `MediaAsset`. @public */
 export const MEDIA_ASSET_TYPES = ['audio', 'video', 'image'] as const;

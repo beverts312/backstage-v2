@@ -31,7 +31,7 @@ catalog:
     - type: url
       target: https://github.com/my-org/catalog/blob/main/media/**/*.yaml
       rules:
-        - allow: [MediaAsset]
+        - allow: [MediaAsset, MediaCollection]
 ```
 
 > [!WARNING]
@@ -117,7 +117,11 @@ import { mediaConditions } from '@beverts312/backstage-plugin-catalog-backend-mo
 // In your policy, for the catalog.entity.read permission:
 return createCatalogConditionalDecision(permission, {
   anyOf: [
-    { not: catalogConditions.isEntityKind({ kinds: ['MediaAsset'] }) },
+    {
+      not: catalogConditions.isEntityKind({
+        kinds: ['MediaAsset', 'MediaCollection'],
+      }),
+    },
     mediaConditions.hasMediaRole({
       role: 'reader',
       claims: user.info.ownershipEntityRefs,

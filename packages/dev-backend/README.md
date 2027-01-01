@@ -510,6 +510,9 @@ folder `previews` of `storefront-media`, and proxies to `prod-assets`.
 
 Everyone may see the others. Ada, a media admin, may see and manage them all.
 
+There are two collections. `house-pictures` is for everyone, and has `sunset` and `planning-session`, so Bob
+sees only the first. `launch-material` is restricted: Alice may view it, and Bob may not see it.
+
 `sunset` and `planning-session` are related to the place `example-house`, and `sunset` to Alice
 too, so they are on the pages of those.
 

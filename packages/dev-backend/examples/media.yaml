@@ -119,6 +119,7 @@ spec:
   relatedTo:
     - place:default/example-house
     - user:default/alice
+    - mediacollection:default/house-pictures
   capturedAt: '2026-07-04'
   files:
     - role: original
@@ -148,7 +149,8 @@ spec:
   type: video
   owner: group:default/sre
   # On its page, only for those who may see this.
-  relatedTo: [place:default/example-house]
+  relatedTo:
+    [place:default/example-house, mediacollection:default/house-pictures]
   capturedAt: '2026-09-01'
   duration: 5
   access:
@@ -174,6 +176,7 @@ metadata:
 spec:
   type: audio
   owner: group:default/platform
+  relatedTo: [mediacollection:default/launch-material]
   duration: 4
   access:
     readers: [group:default/platform]
@@ -196,6 +199,7 @@ metadata:
 spec:
   type: image
   owner: group:default/platform
+  relatedTo: [mediacollection:default/launch-material]
   access:
     readers: [group:default/sre]
   files:
@@ -316,3 +320,25 @@ spec:
       store: storefront
       path: summer-banner/thumb.jpg
       mimeType: image/jpeg
+---
+# An asset is in a collection if its relatedTo names it.
+apiVersion: media.beverts312.io/v1alpha1
+kind: MediaCollection
+metadata:
+  name: house-pictures
+  title: House pictures
+  description: Everyone can view this collection, but not every asset in it.
+spec:
+  owner: group:default/sre
+---
+# Only for some people.
+apiVersion: media.beverts312.io/v1alpha1
+kind: MediaCollection
+metadata:
+  name: launch-material
+  title: Launch material
+  description: Only the platform team and its readers can view this collection.
+spec:
+  owner: group:default/platform
+  access:
+    readers: [group:default/sre]

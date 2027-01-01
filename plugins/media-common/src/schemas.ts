@@ -199,13 +199,8 @@ const metadataSchema = someOf({
   }).optional(),
 });
 
-/**
- * The schema of a `MediaAsset`'s spec. It is strict, so a misspelled field is
- * an error rather than ignored. That matters most for `access`.
- *
- * @param namespace - The entity's own, for refs that don't have one.
- */
-export function createMediaAssetSchema(namespace: string) {
+/** Who an asset or collection belongs to, and who may do what with it. */
+function createSharingShape(namespace: string) {
   // No default kind: `jane` could be a user or a group, and a wrong guess
   // would silently shut someone out.
   const accessListSchema = z
@@ -215,9 +210,41 @@ export function createMediaAssetSchema(namespace: string) {
     )
     .min(1, 'Must not be empty. Leave it out if it is not needed');
 
+  return {
+    owner: refSchema({ defaultKind: 'group', defaultNamespace: namespace }),
+    access: z
+      .strictObject({
+        readers: accessListSchema.optional(),
+        editors: accessListSchema.optional(),
+        admins: accessListSchema.optional(),
+      })
+      .refine(
+        access => Object.values(access).some(Boolean),
+        'Must have readers, editors or admins. Leave it out if it is not needed',
+      )
+      .optional(),
+  };
+}
+
+/**
+ * The schema of a `MediaCollection`'s spec. It is strict, as for assets.
+ *
+ * @param namespace - The entity's own, for refs that don't have one.
+ */
+export const createMediaCollectionSchema = (namespace: string) =>
+  z.strictObject(createSharingShape(namespace));
+
+/**
+ * The schema of a `MediaAsset`'s spec. It is strict, so a misspelled field is
+ * an error rather than ignored. That matters most for `access`.
+ *
+ * @param namespace - The entity's own, for refs that don't have one.
+ */
+export function createMediaAssetSchema(namespace: string) {
+  const { owner, access } = createSharingShape(namespace);
   return z.strictObject({
     type: z.enum(MEDIA_ASSET_TYPES),
-    owner: refSchema({ defaultKind: 'group', defaultNamespace: namespace }),
+    owner,
     system: refSchema({
       defaultKind: 'system',
       defaultNamespace: namespace,
@@ -247,16 +274,6 @@ export function createMediaAssetSchema(namespace: string) {
         });
       }),
     metadata: metadataSchema.optional(),
-    access: z
-      .strictObject({
-        readers: accessListSchema.optional(),
-        editors: accessListSchema.optional(),
-        admins: accessListSchema.optional(),
-      })
-      .refine(
-        access => Object.values(access).some(Boolean),
-        'Must have readers, editors or admins. Leave it out if it is not needed',
-      )
-      .optional(),
+    access,
   });
 }

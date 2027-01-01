@@ -87,7 +87,7 @@ catalog:
     - type: url
       target: https://github.example/example/catalog/blob/main/media/*.{yaml,yml}
       rules:
-        - allow: [MediaAsset]
+        - allow: [MediaAsset, MediaCollection]
     - type: file
       target: ./examples/lights-signal-template.yaml
       rules:
