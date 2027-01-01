@@ -71,6 +71,9 @@ the person see it on their page.
 If someone is there twice, press **Merge duplicates** on **People**, or **Merge** on the page of one of them. It
 suggests who may be the same, and moves everything to the one that you keep, also the relationships of others with them.
 
+To change only whom someone has relationships with, press **Edit** on the card **Relationships** of their page. One that
+was added on the other person's page is changed there, and the form has a link to it.
+
 The tab **Relationships** of **People** has a graph of whom you know, and whom those know. You are in the middle, with
 your family above, below and beside you, friends on the left and colleagues on the right. Add your own user to the
 relationships of people to see them there.

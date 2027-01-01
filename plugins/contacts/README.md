@@ -121,13 +121,14 @@ them the button is off and says why, and everything else works.
 
 ## Cards
 
-| Extension                          | On                                  | Shows                                                                                                                                                 |
-| ---------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entity-card:people/details`       | People, users with details          | Birthday with their age and the days to the next, location, job and phone numbers. For people also email, and buttons to edit them and find profiles. |
-| `entity-card:people/profiles`      | Users with a link of `type: social` | Those links with the icon of the site, and then their other links.                                                                                    |
-| `entity-card:people/relationships` | Users with relationships            | Whom they have a relationship with, by what those are to them.                                                                                        |
+| Extension                          | On                                   | Shows                                                                                                                                                 |
+| ---------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entity-card:people/details`       | People, users with details           | Birthday with their age and the days to the next, location, job and phone numbers. For people also email, and buttons to edit them and find profiles. |
+| `entity-card:people/profiles`      | Users with a link of `type: social`  | Those links with the icon of the site, and then their other links.                                                                                    |
+| `entity-card:people/relationships` | People, and users with relationships | Whom they have a relationship with, by what those are to them. Has an **Edit** button on people, for those who may change them.                       |
 
-A relationship shows on the pages of both people. On the page of someone who can sign
+A relationship shows on the pages of both people. It is in the file of one of them, and is changed on that one's page:
+the form on the other page links there. On the page of someone who can sign
 in, the card asks the catalog which people know them, and it only gives those that
 the viewer may see. Everyone else sees no card.
 

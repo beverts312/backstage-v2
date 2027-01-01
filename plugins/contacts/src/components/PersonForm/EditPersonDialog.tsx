@@ -1,5 +1,6 @@
-import { Entity } from '@backstage/catalog-model';
+import { Entity, parseEntityRef } from '@backstage/catalog-model';
 import { useApi } from '@backstage/frontend-plugin-api';
+import { EntityRefLink } from '@backstage/plugin-catalog-react';
 import {
   Alert,
   Button,
@@ -17,22 +18,63 @@ import { useId, useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import { peopleApiRef } from '../../api';
 import { nameOf } from '../../nameOf';
+import { RELATIONSHIP_LABELS } from '../../relationshipLabels';
+import { RelatedPerson } from '../../relationships';
 import { ChangeStatus } from './ChangeStatus';
 import { PersonForm } from './PersonForm';
 import { isConflict, messageOf, useChange } from './useChange';
 import { toValues } from './values';
 
-/** Changes or deletes a person. Mount it when it opens. */
+/** Relationships that are in the files of the others, with links to their pages. */
+function OthersRelationships({ people }: { people: RelatedPerson[] }) {
+  const id = useId();
+  if (people.length === 0) {
+    return null;
+  }
+  return (
+    <Flex direction="column" gap="2">
+      <Text id={id} weight="bold">
+        Added on the other person's page
+      </Text>
+      <Text variant="body-small" color="secondary">
+        To change one of these, go to their page.
+      </Text>
+      <ul
+        aria-labelledby={id}
+        style={{ margin: 0, paddingInlineStart: 'var(--bui-space-5)' }}
+      >
+        {people.map(({ ref, type, entity }) => (
+          <li key={`${type} ${ref}`}>
+            <Text>
+              {RELATIONSHIP_LABELS[type][0]}:{' '}
+              {entity ? (
+                <EntityRefLink entityRef={entity} hideIcon>
+                  {nameOf(entity)}
+                </EntityRefLink>
+              ) : (
+                parseEntityRef(ref).name
+              )}
+            </Text>
+          </li>
+        ))}
+      </ul>
+    </Flex>
+  );
+}
+
+/** Changes or deletes a person, or only changes their relationships. Mount it when it opens. */
 export function EditPersonDialog(props: {
   /** As it is in the catalog. The form has it as it is in the repo. */
   entity: Entity;
   onClose: () => void;
   /** Once the catalog has the change. */
   onChanged: () => void;
-  /** Once it isn't in the catalog any more. */
-  onDeleted: () => void;
+  /** Once it isn't in the catalog any more. Without this, it has no button to delete. */
+  onDeleted?: () => void;
+  /** Has only the relationships, and lists those of these that are changed elsewhere. */
+  relatedPeople?: RelatedPerson[];
 }) {
-  const { entity, onClose } = props;
+  const { entity, onClose, onDeleted, relatedPeople } = props;
   const { name } = entity.metadata;
   const entityRef = getPersonRef(name);
   const peopleApi = useApi(peopleApiRef);
@@ -63,6 +105,13 @@ export function EditPersonDialog(props: {
         Discard mine and load again
       </Button>
     ) : undefined;
+
+  let title = `Edit ${nameOf(entity)}`;
+  if (isDeleting) {
+    title = 'Delete person';
+  } else if (relatedPeople) {
+    title = `Edit relationships of ${nameOf(entity)}`;
+  }
 
   let content = null;
   if (loadError) {
@@ -98,6 +147,7 @@ export function EditPersonDialog(props: {
               id={formId}
               name={name}
               initial={toValues(person.fields)}
+              onlyRelationships={Boolean(relatedPeople)}
               onSubmit={(_, fields) =>
                 run({
                   entityRef,
@@ -109,6 +159,16 @@ export function EditPersonDialog(props: {
                 })
               }
             />
+            {relatedPeople && (
+              <OthersRelationships
+                people={relatedPeople.filter(
+                  ({ ref, type }) =>
+                    !person.fields.relationships.some(
+                      r => r.target === ref && r.type === type,
+                    ),
+                )}
+              />
+            )}
             <Text variant="body-small" color="secondary">
               Other fields and comments stay as they are in{' '}
               <Link href={person.url} target="_blank" rel="noopener noreferrer">
@@ -124,9 +184,7 @@ export function EditPersonDialog(props: {
 
   return (
     <Dialog isOpen onOpenChange={isOpen => !isOpen && onClose()} width={640}>
-      <DialogHeader>
-        {isDeleting ? 'Delete person' : `Edit ${nameOf(entity)}`}
-      </DialogHeader>
+      <DialogHeader>{title}</DialogHeader>
       <DialogBody>
         <Flex direction="column" gap="4">
           {content}
@@ -134,7 +192,7 @@ export function EditPersonDialog(props: {
       </DialogBody>
       <ChangeStatus state={state} action={loadAgain} />
       <DialogFooter>
-        {person && !isSaved && !isDeleting && (
+        {onDeleted && person && !isSaved && !isDeleting && (
           <Button
             variant="tertiary"
             isDisabled={isSaving}
@@ -165,7 +223,7 @@ export function EditPersonDialog(props: {
             Save
           </Button>
         )}
-        {person && !isSaved && isDeleting && (
+        {onDeleted && person && !isSaved && isDeleting && (
           <Button
             destructive
             isPending={isSaving}
@@ -174,7 +232,7 @@ export function EditPersonDialog(props: {
                 entityRef,
                 save: () => peopleApi.deletePerson(name, person.version),
                 isDone: deleted => deleted === undefined,
-                onDone: props.onDeleted,
+                onDone: onDeleted,
               })
             }
           >

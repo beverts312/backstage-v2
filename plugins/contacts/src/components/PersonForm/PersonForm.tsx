@@ -148,6 +148,8 @@ export function PersonForm(props: {
   initial: PersonFormValues;
   /** Its name in the catalog. Without one, the form asks for it. */
   name?: string;
+  /** Without the other fields, which stay as they are. */
+  onlyRelationships?: boolean;
   onSubmit: (name: string, fields: PersonInput) => void;
 }) {
   const [values, setValues] = useState(props.initial);
@@ -185,6 +187,9 @@ export function PersonForm(props: {
 
   const checked = check(values, name, isNew);
   const errors: Errors = submitted ? checked.errors : {};
+  const isWrongElsewhere =
+    props.onlyRelationships &&
+    Object.keys(errors).some(key => !key.startsWith('relationships'));
   const set = (changes: Partial<PersonFormValues>) =>
     setValues(current => ({ ...current, ...changes }));
   const field = (key: 'displayName' | 'email', label: string) => ({
@@ -219,83 +224,87 @@ export function PersonForm(props: {
       }}
     >
       <Flex direction="column" gap="5">
-        <Field {...field('displayName', 'Name')} isRequired />
-        {isNew && (
-          <Field
-            label="Name in the catalog"
-            description="In the address of their page. It can't be changed later."
-            isRequired
-            value={name}
-            error={errors.name}
-            onChange={setTypedName}
-          />
+        {!props.onlyRelationships && (
+          <>
+            <Field {...field('displayName', 'Name')} isRequired />
+            {isNew && (
+              <Field
+                label="Name in the catalog"
+                description="In the address of their page. It can't be changed later."
+                isRequired
+                value={name}
+                error={errors.name}
+                onChange={setTypedName}
+              />
+            )}
+            <Field {...field('email', 'Email')} inputMode="email" />
+            <Field
+              {...detail('birthday', 'Birthday')}
+              description="As 1990-06-14, or 06-14 if you don't know the year"
+            />
+            <Field {...detail('location', 'Location')} />
+            <Field {...detail('title', 'Title')} />
+            <Field {...detail('company', 'Company')} />
+
+            <Rows
+              title="Phone numbers"
+              item="phone number"
+              rows={values.phones}
+              empty={{ label: '', number: '' }}
+              error={errors['details.phones']}
+              onChange={phones => set({ phones })}
+            >
+              {({ label, number }, index, change) => (
+                <>
+                  <Field
+                    label="Number"
+                    inputMode="tel"
+                    value={number}
+                    error={errors[`details.phones.${index}.number`]}
+                    onChange={value => change({ number: value })}
+                  />
+                  <Field
+                    label="Label, such as mobile"
+                    value={label}
+                    error={errors[`details.phones.${index}.label`]}
+                    onChange={value => change({ label: value })}
+                  />
+                </>
+              )}
+            </Rows>
+
+            <Rows
+              title="Social profiles"
+              item="social profile"
+              rows={values.profiles}
+              empty={{ title: '', url: '' }}
+              error={errors.profiles}
+              onChange={profiles => set({ profiles })}
+            >
+              {({ title, url }, index, change) => (
+                <>
+                  <Field
+                    label="Site, such as GitHub"
+                    value={title}
+                    error={errors[`profiles.${index}.title`]}
+                    onChange={value => change({ title: value })}
+                  />
+                  <Field
+                    label="Link"
+                    inputMode="url"
+                    value={url}
+                    error={errors[`profiles.${index}.url`]}
+                    onChange={value => change({ url: value })}
+                  />
+                </>
+              )}
+            </Rows>
+            <Field
+              {...detail('usernames', 'Usernames')}
+              description="What they are called on other sites, with commas between them"
+            />
+          </>
         )}
-        <Field {...field('email', 'Email')} inputMode="email" />
-        <Field
-          {...detail('birthday', 'Birthday')}
-          description="As 1990-06-14, or 06-14 if you don't know the year"
-        />
-        <Field {...detail('location', 'Location')} />
-        <Field {...detail('title', 'Title')} />
-        <Field {...detail('company', 'Company')} />
-
-        <Rows
-          title="Phone numbers"
-          item="phone number"
-          rows={values.phones}
-          empty={{ label: '', number: '' }}
-          error={errors['details.phones']}
-          onChange={phones => set({ phones })}
-        >
-          {({ label, number }, index, change) => (
-            <>
-              <Field
-                label="Number"
-                inputMode="tel"
-                value={number}
-                error={errors[`details.phones.${index}.number`]}
-                onChange={value => change({ number: value })}
-              />
-              <Field
-                label="Label, such as mobile"
-                value={label}
-                error={errors[`details.phones.${index}.label`]}
-                onChange={value => change({ label: value })}
-              />
-            </>
-          )}
-        </Rows>
-
-        <Rows
-          title="Social profiles"
-          item="social profile"
-          rows={values.profiles}
-          empty={{ title: '', url: '' }}
-          error={errors.profiles}
-          onChange={profiles => set({ profiles })}
-        >
-          {({ title, url }, index, change) => (
-            <>
-              <Field
-                label="Site, such as GitHub"
-                value={title}
-                error={errors[`profiles.${index}.title`]}
-                onChange={value => change({ title: value })}
-              />
-              <Field
-                label="Link"
-                inputMode="url"
-                value={url}
-                error={errors[`profiles.${index}.url`]}
-                onChange={value => change({ url: value })}
-              />
-            </>
-          )}
-        </Rows>
-        <Field
-          {...detail('usernames', 'Usernames')}
-          description="What they are called on other sites, with commas between them"
-        />
 
         <Rows<PersonFormValues['relationships'][number]>
           title="Relationships"
@@ -351,7 +360,9 @@ export function PersonForm(props: {
         </Rows>
         {submitted && !checked.fields && (
           <Text color="danger" role="alert">
-            Something above has to be changed first.
+            {isWrongElsewhere
+              ? 'Another field of this person has to be changed first. Press Edit in their details.'
+              : 'Something above has to be changed first.'}
           </Text>
         )}
       </Flex>

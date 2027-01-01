@@ -282,6 +282,33 @@ describe('RelationshipsCard', () => {
     expect(screen.queryByText('Relationships')).not.toBeInTheDocument();
   });
 
+  it('is there for a person without any, with a button for editors', async () => {
+    await render(RelationshipsCard, user('people/kim'), catalog);
+    expect(await screen.findByText('None yet')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Edit relationships' }),
+    ).toBeInTheDocument();
+  });
+
+  it('has no button for readers, or for those who can sign in', async () => {
+    const authorize = jest.fn(async () => ({ result: AuthorizeResult.DENY }));
+    const { unmount } = await render(
+      RelationshipsCard,
+      user('people/kim'),
+      catalog,
+      { authorize },
+    );
+    expect(await screen.findByText('None yet')).toBeInTheDocument();
+    await waitFor(() => expect(authorize).toHaveBeenCalled());
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    unmount();
+
+    const getEntities = jest.fn(async () => ({ items: [jane] }));
+    await render(RelationshipsCard, user('default/alice'), { getEntities });
+    expect(await screen.findByText('Colleague')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
   it('says so if the catalog fails', async () => {
     const getEntitiesByRefs = jest.fn(async () => {
       throw new Error('Offline');

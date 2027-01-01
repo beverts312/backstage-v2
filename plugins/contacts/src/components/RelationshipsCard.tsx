@@ -3,15 +3,22 @@ import { useApi } from '@backstage/frontend-plugin-api';
 import {
   catalogApiRef,
   EntityRefLink,
+  useAsyncEntity,
   useEntity,
 } from '@backstage/plugin-catalog-react';
-import { Alert, Flex, Skeleton, Text } from '@backstage/ui';
-import { isPerson } from '@beverts312/backstage-plugin-contacts-common';
+import { usePermission } from '@backstage/plugin-permission-react';
+import { Alert, Button, Flex, Skeleton, Text } from '@backstage/ui';
+import {
+  isPerson,
+  peoplePersonWritePermission,
+} from '@beverts312/backstage-plugin-contacts-common';
+import { useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import { nameOf } from '../nameOf';
 import { RELATIONSHIP_LABELS } from '../relationshipLabels';
 import { getRelatedPeople, RelatedPerson } from '../relationships';
 import { Field, Fields, TitledCard } from './Fields';
+import { EditPersonDialog } from './PersonForm';
 
 function Person({ person, self }: { person: RelatedPerson; self: Entity }) {
   const { ref, entity, label, inverseLabel } = person;
@@ -41,9 +48,75 @@ function Person({ person, self }: { person: RelatedPerson; self: Entity }) {
   );
 }
 
+/** Changes the relationships of a person, for those who may. */
+function EditRelationshipsButton({ people }: { people: RelatedPerson[] }) {
+  const { entity, refresh } = useAsyncEntity();
+  const { allowed } = usePermission({
+    permission: peoplePersonWritePermission,
+  });
+  const [isOpen, setIsOpen] = useState(false);
+  if (!allowed || !entity) {
+    return null;
+  }
+  return (
+    <>
+      <Button
+        size="small"
+        variant="secondary"
+        aria-label="Edit relationships"
+        onPress={() => setIsOpen(true)}
+      >
+        Edit
+      </Button>
+      {isOpen && (
+        <EditPersonDialog
+          entity={entity}
+          relatedPeople={people}
+          onClose={() => setIsOpen(false)}
+          onChanged={() => {
+            setIsOpen(false);
+            refresh?.();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function RelatedPeople({
+  people,
+  self,
+}: {
+  people: RelatedPerson[];
+  self: Entity;
+}) {
+  const types = [...new Set(people.map(({ type }) => type))];
+  return (
+    <Fields>
+      {types.map(type => {
+        const ofType = people.filter(person => person.type === type);
+        return (
+          <Field
+            key={type}
+            label={RELATIONSHIP_LABELS[type][ofType.length === 1 ? 0 : 1]}
+          >
+            <Flex direction="column" gap="2">
+              {ofType.map(person => (
+                <Person key={person.ref} person={person} self={self} />
+              ))}
+            </Flex>
+          </Field>
+        );
+      })}
+    </Fields>
+  );
+}
+
 /**
  * Entity page card with whom a user has relationships with, and links to them.
- * Renders nothing if there are none.
+ *
+ * People always have it, with a button to change them for those who may. For
+ * other users it renders nothing if there are none.
  *
  * @public
  */
@@ -54,57 +127,42 @@ export function RelationshipsCard() {
     () => getRelatedPeople(entity, catalogApi),
     [entity, catalogApi],
   );
+  const person = isPerson(entity);
 
   // While loading, it still has those of the page before.
   const people = loading ? undefined : value;
 
+  let content;
   if (error && !loading) {
-    return (
-      <TitledCard title="Relationships">
-        <Alert
-          status="danger"
-          icon
-          role="alert"
-          title="Could not get the relationships"
-          description={error.message}
-        />
-      </TitledCard>
+    content = (
+      <Alert
+        status="danger"
+        icon
+        role="alert"
+        title="Could not get the relationships"
+        description={error.message}
+      />
+    );
+  } else if (people?.length) {
+    content = <RelatedPeople people={people} self={entity} />;
+  } else if (!person) {
+    // Not while loading either, as others mostly have none.
+    return null;
+  } else if (people) {
+    content = <Text color="secondary">None yet</Text>;
+  } else {
+    content = (
+      <div role="status" aria-label="Loading">
+        <Skeleton height={36} />
+      </div>
     );
   }
-  if (!people) {
-    // Others mostly have none, so for them there is no card until there is one.
-    return isPerson(entity) && entity.relations?.length ? (
-      <TitledCard title="Relationships">
-        <div role="status" aria-label="Loading">
-          <Skeleton height={36} />
-        </div>
-      </TitledCard>
-    ) : null;
-  }
-  if (people.length === 0) {
-    return null;
-  }
-
-  const types = [...new Set(people.map(({ type }) => type))];
   return (
-    <TitledCard title="Relationships">
-      <Fields>
-        {types.map(type => {
-          const ofType = people.filter(person => person.type === type);
-          return (
-            <Field
-              key={type}
-              label={RELATIONSHIP_LABELS[type][ofType.length === 1 ? 0 : 1]}
-            >
-              <Flex direction="column" gap="2">
-                {ofType.map(person => (
-                  <Person key={person.ref} person={person} self={entity} />
-                ))}
-              </Flex>
-            </Field>
-          );
-        })}
-      </Fields>
+    <TitledCard
+      title="Relationships"
+      action={person && <EditRelationshipsButton people={people ?? []} />}
+    >
+      {content}
     </TitledCard>
   );
 }

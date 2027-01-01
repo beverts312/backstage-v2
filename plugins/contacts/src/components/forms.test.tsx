@@ -19,6 +19,7 @@ import { SWRConfig } from 'swr';
 import { peopleApiRef } from '../api';
 import { PeopleTab } from './PeopleTab';
 import { EditPersonButton } from './EditPersonButton';
+import { RelationshipsCard } from './RelationshipsCard';
 
 const person = (name: string, displayName: string, details = {}): Entity => ({
   apiVersion: 'backstage.io/v1alpha1',
@@ -46,7 +47,11 @@ const peopleApi = {
   deletePerson: jest.fn(),
   mergePeople: jest.fn(),
 };
-const catalogApi = { getEntities: jest.fn(), getEntityByRef: jest.fn() };
+const catalogApi = {
+  getEntities: jest.fn(),
+  getEntityByRef: jest.fn(),
+  getEntitiesByRefs: jest.fn(),
+};
 const refresh = jest.fn();
 
 beforeEach(() => {
@@ -370,5 +375,62 @@ describe('EditPersonButton', () => {
     expect(peopleApi.deletePerson).not.toHaveBeenCalled();
     await click('Delete');
     expect(peopleApi.deletePerson).toHaveBeenCalledWith('jane', 'v1');
+  });
+});
+
+describe('RelationshipsCard', () => {
+  const jane = {
+    ...JANE,
+    relations: [
+      { type: 'personFriend', targetRef: 'user:people/sam' },
+      { type: 'personParent', targetRef: 'user:people/mary' },
+    ],
+  };
+
+  it('changes only the relationships, and says which are elsewhere', async () => {
+    const mary = person('mary', 'Mary Example');
+    catalogApi.getEntitiesByRefs.mockImplementation(async ({ entityRefs }) => ({
+      items: entityRefs.map((ref: string) =>
+        ref === 'user:people/sam' ? SAM : mary,
+      ),
+    }));
+    catalogApi.getEntityByRef.mockResolvedValueOnce(jane).mockResolvedValue({
+      ...jane,
+      metadata: { ...jane.metadata, etag: '2' },
+    });
+    await render(
+      <AsyncEntityProvider entity={jane} loading={false} refresh={refresh}>
+        <RelationshipsCard />
+      </AsyncEntityProvider>,
+    );
+    await screen.findByText('Parent');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Edit relationships' }),
+    );
+    const dialog = within(await screen.findByRole('dialog'));
+    const elsewhere = await dialog.findByRole('list', {
+      name: "Added on the other person's page",
+    });
+    // Sam is in the form, as that one is in Jane's own file.
+    expect(elsewhere).toHaveTextContent(/^Parent: Mary Example$/);
+    expect(dialog.queryByRole('textbox', { name: 'Location' })).toBeNull();
+    expect(dialog.queryByRole('button', { name: 'Delete…' })).toBeNull();
+
+    await click('Remove relationship 1');
+    await click('Save');
+    await waitFor(() => expect(refresh).toHaveBeenCalled(), { timeout: 5000 });
+    expect(peopleApi.updatePerson).toHaveBeenCalledWith(
+      'jane',
+      'v1',
+      expect.objectContaining({
+        displayName: 'Jane Example',
+        details: expect.objectContaining({
+          location: 'Springfield',
+          usernames: ['jane'],
+        }),
+        profiles: FIELDS.profiles,
+        relationships: [],
+      }),
+    );
   });
 });

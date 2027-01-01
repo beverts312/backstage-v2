@@ -63,6 +63,18 @@ test.describe('people', () => {
     await expect(dialog).toBeHidden();
     await expect(page.getByText('Springfield')).toBeVisible();
 
+    await expect(page.getByText('None yet')).toBeVisible();
+    await button(page, 'Edit relationships').click();
+    await expect(
+      dialog.getByRole('textbox', { name: 'Location' }),
+    ).toBeHidden();
+    await button(page, 'Add relationship').click();
+    // With the one who is signed in, by default.
+    await button(page, 'Save').click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Ada Admin' })).toBeVisible();
+    await expect(page.getByText('Springfield')).toBeVisible();
+
     await page.goto('/home');
     await expect(
       page
