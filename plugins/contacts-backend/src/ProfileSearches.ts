@@ -18,8 +18,8 @@ import { SearchConfig } from './config';
 
 /** In temporal/sherlock-worker. */
 const WORKFLOW_TYPE = 'findProfilesWorkflow';
-/** More people can see workflow IDs than contacts, so the rest of it is random. */
-const ID_PREFIX = 'contacts-profiles-';
+/** More users can see workflow IDs than people here, so the rest of it is random. */
+const ID_PREFIX = 'people-profiles-';
 
 /** How long to wait for Temporal. */
 const DEADLINE_MS = 10_000;
@@ -81,7 +81,7 @@ function toResult(result: WorkerResult): ProfileSearchResult {
 }
 
 /**
- * Searches for the social profiles of contacts, with a workflow in Temporal. That
+ * Searches for the social profiles of people, with a workflow in Temporal. That
  * also keeps the results. Does not check permissions.
  */
 export class ProfileSearches {
@@ -123,7 +123,7 @@ export class ProfileSearches {
     }
   }
 
-  async start(contact: string, usernames: string[]): Promise<ProfileSearch> {
+  async start(person: string, usernames: string[]): Promise<ProfileSearch> {
     const problem = usernames.findIndex(name => !isSearchableUsername(name));
     if (problem >= 0) {
       // Doesn't repeat it, as errors are logged.
@@ -140,21 +140,21 @@ export class ProfileSearches {
         workflowExecutionTimeout: MAX_RUN,
         args: [{ usernames, ...(sites ? { sites } : {}) }],
         // Only those who can see the usernames can see this.
-        memo: { contact },
+        memo: { person },
       }),
     );
     return { id, state: 'running', startedAt: new Date().toISOString() };
   }
 
   /** The latest one that Temporal still has. */
-  async getLatest(contact: string): Promise<ProfileSearch | undefined> {
+  async getLatest(person: string): Promise<ProfileSearch | undefined> {
     return this.withClient(async client => {
       let latest: { workflowId: string; startTime: Date } | undefined;
       for await (const run of client.workflow.list({
         query: `WorkflowType = '${WORKFLOW_TYPE}' AND WorkflowId STARTS_WITH '${ID_PREFIX}'`,
       })) {
         if (
-          run.memo?.contact === contact &&
+          run.memo?.person === person &&
           (!latest || run.startTime > latest.startTime)
         ) {
           latest = run;
@@ -162,18 +162,18 @@ export class ProfileSearches {
       }
       return (
         latest &&
-        this.read(client, contact, latest.workflowId.slice(ID_PREFIX.length))
+        this.read(client, person, latest.workflowId.slice(ID_PREFIX.length))
       );
     });
   }
 
-  async get(contact: string, id: string): Promise<ProfileSearch> {
-    return this.withClient(client => this.read(client, contact, id));
+  async get(person: string, id: string): Promise<ProfileSearch> {
+    return this.withClient(client => this.read(client, person, id));
   }
 
-  async cancel(contact: string, id: string): Promise<void> {
+  async cancel(person: string, id: string): Promise<void> {
     await this.withClient(async client => {
-      const { handle, description } = await this.find(client, contact, id);
+      const { handle, description } = await this.find(client, person, id);
       if (description.status.name === 'RUNNING') {
         await handle.cancel();
       }
@@ -182,11 +182,11 @@ export class ProfileSearches {
 
   /** What to save for some of the URLs that a search found, and only those. */
   async choose(
-    contact: string,
+    person: string,
     id: string,
     urls: string[],
   ): Promise<{ profiles: SocialProfile[]; usernames: string[] }> {
-    const { results = [] } = await this.get(contact, id);
+    const { results = [] } = await this.get(person, id);
     const chosen = [...new Set(urls)].map(url => {
       const result = results.find(r => r.status === 'found' && r.url === url);
       if (!result) {
@@ -204,10 +204,10 @@ export class ProfileSearches {
 
   private async read(
     client: Client,
-    contact: string,
+    person: string,
     id: string,
   ): Promise<ProfileSearch> {
-    const { handle, description } = await this.find(client, contact, id);
+    const { handle, description } = await this.find(client, person, id);
     const state = toState(description);
     const search: ProfileSearch = {
       id,
@@ -235,8 +235,8 @@ export class ProfileSearches {
     return search;
   }
 
-  /** Not those of other contacts, nor other workflows. */
-  private async find(client: Client, contact: string, id: string) {
+  /** Not those of other people, nor other workflows. */
+  private async find(client: Client, person: string, id: string) {
     if (!/^[0-9a-f-]{36}$/.test(id)) {
       throw notFound();
     }
@@ -247,7 +247,7 @@ export class ProfileSearches {
     } catch (error) {
       throw isNamed(error, 'WorkflowNotFoundError') ? notFound() : error;
     }
-    if (description.memo?.contact !== contact) {
+    if (description.memo?.person !== person) {
       throw notFound();
     }
     return { handle, description };

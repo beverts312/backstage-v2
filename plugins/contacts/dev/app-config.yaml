@@ -8,7 +8,7 @@ app:
         config:
           path: /home
           defaultConfig:
-            - component: ContactsUpcomingBirthdays
+            - component: PeopleUpcomingBirthdays
               column: 0
               row: 0
               width: 5
@@ -16,25 +16,25 @@ app:
     - page:catalog:
         config:
           path: /catalog
-    # Contacts own nothing, are in no groups, and the graph doesn't know their
-    # relations. The contacts plugin shows their email address, and the links of
+    # People own nothing, are in no groups, and the graph doesn't know their
+    # relations. The people plugin shows their email address, and the links of
     # users that have social profiles.
     - entity-card:org/user-profile:
         config:
           filter:
             $all:
               - kind: user
-              - $not: { metadata.namespace: contacts }
+              - $not: { metadata.namespace: people }
     - entity-card:org/ownership:
         config:
           filter:
             $all:
               - kind: { $in: [group, user] }
-              - $not: { metadata.namespace: contacts }
+              - $not: { metadata.namespace: people }
     - entity-card:catalog-graph/relations:
         config:
           filter:
-            $not: { metadata.namespace: contacts }
+            $not: { metadata.namespace: people }
     - entity-card:catalog/links:
         config:
           filter:

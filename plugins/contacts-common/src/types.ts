@@ -22,9 +22,9 @@ export interface PersonDetails {
   usernames: string[];
 }
 
-/** One of the `spec.relationships` of a contact. @public */
+/** One of the `spec.relationships` of a person. @public */
 export interface Relationship {
-  /** What the target is to the contact: `parent` is the contact's parent. */
+  /** What the target is to the person: `parent` is the person's parent. */
   type: RelationshipType;
   /** The other person, as `user:namespace/name`. */
   target: string;
@@ -32,8 +32,8 @@ export interface Relationship {
   label?: string;
 }
 
-/** What {@link getPerson} reads from a user. @public */
-export interface Person {
+/** What {@link getPersonSpec} reads from a user. @public */
+export interface PersonSpec {
   details: PersonDetails;
   relationships: Relationship[];
 }

@@ -8,9 +8,9 @@ import {
   CatalogService,
   locationSpecToMetadataName,
 } from '@backstage/plugin-catalog-node';
-import { ContactsRepo } from './config';
+import { PeopleRepo } from './config';
 
-/** Makes the catalog read the contacts soon, rather than at its next interval. */
+/** Makes the catalog read the people soon, rather than at its next interval. */
 export class CatalogRefresher {
   constructor(
     private readonly options: {
@@ -22,7 +22,7 @@ export class CatalogRefresher {
   ) {}
 
   /** Never throws, as the catalog reads them later anyway. */
-  async refresh({ url, branch, path }: ContactsRepo): Promise<void> {
+  async refresh({ url, branch, path }: PeopleRepo): Promise<void> {
     const { auth, catalog, config, logger } = this.options;
     const folder = `${url}/blob/${branch}/${path}/`;
     try {

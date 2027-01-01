@@ -22,4 +22,4 @@ export interface Location {
 /**
  * @public
  */
-export type LocationTypeEnum = 'building' | 'contact';
+export type LocationTypeEnum = 'building' | 'person';

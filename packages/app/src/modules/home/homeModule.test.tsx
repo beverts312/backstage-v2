@@ -3,7 +3,7 @@ import { renderTestApp } from '@backstage/frontend-test-utils';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { catalogApiMock } from '@backstage/plugin-catalog-react/testUtils';
-import contactsPlugin from '@beverts312/backstage-plugin-contacts';
+import peoplePlugin from '@beverts312/backstage-plugin-contacts';
 import homePlugin from '@backstage/plugin-home/alpha';
 import searchPlugin from '@backstage/plugin-search/alpha';
 import { homeModule } from './homeModule';
@@ -20,7 +20,7 @@ describe('homeModule', () => {
     renderTestApp({
       features: [
         catalogPlugin,
-        contactsPlugin,
+        peoplePlugin,
         searchPlugin,
         homePlugin,
         homeModule,

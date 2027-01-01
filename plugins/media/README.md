@@ -131,7 +131,7 @@ ways to do that in Backstage, for those who may edit the asset:
 - **Add** in the card **Media** on the page of a place or person, to choose from all assets.
 
 That card, `entity-card:media/related`, shows the assets that you may see, the newest first. It is
-on every `Place` and `User`, so also on contacts. To have it on other kinds, or fewer, set its
+on every `Place` and `User`, so also on people. To have it on other kinds, or fewer, set its
 filter:
 
 ```yaml
@@ -145,7 +145,7 @@ app:
 ```
 
 To take an asset off a page, **Edit** the asset. Everyone who may view an asset sees the refs of
-what it is related to, also of contacts that they may not see.
+what it is related to, also of people that they may not see.
 
 ## Editing an asset
 

@@ -1,16 +1,16 @@
 import { useApi } from '@backstage/frontend-plugin-api';
 import { ProfileSearch } from '@beverts312/backstage-plugin-contacts-common';
 import { useEffect, useState } from 'react';
-import { contactsApiRef } from '../../api';
+import { peopleApiRef } from '../../api';
 
 const POLL_MS = 1500;
 
 /**
- * The latest search for a contact, also one from before the page was loaded, and
+ * The latest search for a person, also one from before the page was loaded, and
  * follows it until it ends.
  */
 export function useProfileSearch(name: string) {
-  const contactsApi = useApi(contactsApiRef);
+  const peopleApi = useApi(peopleApiRef);
   const [search, setSearch] = useState<ProfileSearch>();
   const [isLoading, setIsLoading] = useState(true);
   const [isBusy, setIsBusy] = useState(false);
@@ -18,7 +18,7 @@ export function useProfileSearch(name: string) {
 
   useEffect(() => {
     let isGone = false;
-    contactsApi
+    peopleApi
       .getLatestProfileSearch(name)
       .then(
         latest => !isGone && setSearch(latest),
@@ -28,7 +28,7 @@ export function useProfileSearch(name: string) {
     return () => {
       isGone = true;
     };
-  }, [contactsApi, name]);
+  }, [peopleApi, name]);
 
   const runningId = search?.state === 'running' ? search.id : undefined;
   useEffect(() => {
@@ -39,7 +39,7 @@ export function useProfileSearch(name: string) {
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       try {
-        const latest = await contactsApi.getProfileSearch(name, runningId);
+        const latest = await peopleApi.getProfileSearch(name, runningId);
         if (!isGone) {
           setSearch(latest);
           setError(undefined);
@@ -59,7 +59,7 @@ export function useProfileSearch(name: string) {
       isGone = true;
       clearTimeout(timer);
     };
-  }, [contactsApi, name, runningId]);
+  }, [peopleApi, name, runningId]);
 
   async function attempt(action: () => Promise<void>) {
     setIsBusy(true);
@@ -81,10 +81,10 @@ export function useProfileSearch(name: string) {
     error,
     start: (usernames: string[]) =>
       attempt(async () =>
-        setSearch(await contactsApi.startProfileSearch(name, usernames)),
+        setSearch(await peopleApi.startProfileSearch(name, usernames)),
       ),
     cancel: (id: string) =>
-      attempt(() => contactsApi.cancelProfileSearch(name, id)),
+      attempt(() => peopleApi.cancelProfileSearch(name, id)),
     /** To start another one. */
     clear: () => {
       setSearch(undefined);

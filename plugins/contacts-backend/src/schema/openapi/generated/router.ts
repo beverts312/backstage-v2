@@ -9,10 +9,10 @@ import { EndpointMap } from './apis';
 export const spec = {
   openapi: '3.0.3',
   info: {
-    title: 'contacts',
+    title: 'people',
     version: '1',
     description:
-      'The contacts plugin API: add, change and delete contacts in the catalog repo, and search for their social profiles.',
+      'The people plugin API: add, change and delete people in the catalog repo, and search for their social profiles.',
     license: {
       name: 'UNLICENSED',
     },
@@ -24,7 +24,7 @@ export const spec = {
   ],
   tags: [
     {
-      name: 'Contacts',
+      name: 'People',
     },
   ],
   paths: {
@@ -55,28 +55,28 @@ export const spec = {
         },
       },
     },
-    '/contacts': {
+    '/people': {
       post: {
-        operationId: 'CreateContact',
-        tags: ['Contacts'],
-        summary: 'Add a contact.',
+        operationId: 'CreatePerson',
+        tags: ['People'],
+        summary: 'Add a person.',
         requestBody: {
           required: true,
           content: {
             'application/json': {
               schema: {
-                $ref: '#/components/schemas/CreateContactRequest',
+                $ref: '#/components/schemas/CreatePersonRequest',
               },
             },
           },
         },
         responses: {
           '201': {
-            description: 'The contact was committed.',
+            description: 'The person was committed.',
             content: {
               'application/json': {
                 schema: {
-                  $ref: '#/components/schemas/ContactChange',
+                  $ref: '#/components/schemas/PersonChange',
                 },
               },
             },
@@ -87,13 +87,13 @@ export const spec = {
         },
       },
     },
-    '/contacts/{name}': {
+    '/people/{name}': {
       parameters: [
         {
           name: 'name',
           in: 'path',
           required: true,
-          description: 'The `metadata.name` of a contact.',
+          description: 'The `metadata.name` of a person.',
           schema: {
             type: 'string',
             maxLength: 63,
@@ -101,17 +101,17 @@ export const spec = {
         },
       ],
       get: {
-        operationId: 'GetContact',
-        tags: ['Contacts'],
+        operationId: 'GetPerson',
+        tags: ['People'],
         summary:
-          'Get a contact to change it, as it is in the catalog repo. The catalog may still have an older one. Needs the permission to change contacts.',
+          'Get a person to change it, as it is in the catalog repo. The catalog may still have an older one. Needs the permission to change people.',
         responses: {
           '200': {
-            description: 'The contact.',
+            description: 'The person.',
             content: {
               'application/json': {
                 schema: {
-                  $ref: '#/components/schemas/Contact',
+                  $ref: '#/components/schemas/Person',
                 },
               },
             },
@@ -122,16 +122,16 @@ export const spec = {
         },
       },
       put: {
-        operationId: 'UpdateContact',
-        tags: ['Contacts'],
+        operationId: 'UpdatePerson',
+        tags: ['People'],
         summary:
-          "Change a contact. What isn't in the request, such as comments and other fields, stays as it is.",
+          "Change a person. What isn't in the request, such as comments and other fields, stays as it is.",
         requestBody: {
           required: true,
           content: {
             'application/json': {
               schema: {
-                $ref: '#/components/schemas/UpdateContactRequest',
+                $ref: '#/components/schemas/UpdatePersonRequest',
               },
             },
           },
@@ -143,7 +143,7 @@ export const spec = {
             content: {
               'application/json': {
                 schema: {
-                  $ref: '#/components/schemas/ContactChange',
+                  $ref: '#/components/schemas/PersonChange',
                 },
               },
             },
@@ -157,15 +157,15 @@ export const spec = {
         },
       },
       delete: {
-        operationId: 'DeleteContact',
-        tags: ['Contacts'],
-        summary: 'Delete a contact.',
+        operationId: 'DeletePerson',
+        tags: ['People'],
+        summary: 'Delete a person.',
         parameters: [
           {
             name: 'version',
             in: 'query',
             required: true,
-            description: 'The `version` of the contact that was seen.',
+            description: 'The `version` of the person that was seen.',
             schema: {
               type: 'string',
             },
@@ -177,7 +177,7 @@ export const spec = {
             content: {
               'application/json': {
                 schema: {
-                  $ref: '#/components/schemas/ContactChange',
+                  $ref: '#/components/schemas/PersonChange',
                 },
               },
             },
@@ -194,7 +194,7 @@ export const spec = {
     '/profile-search': {
       get: {
         operationId: 'GetProfileSearchStatus',
-        tags: ['Contacts'],
+        tags: ['People'],
         summary:
           'Whether social profiles can be searched for now. Everything about searches needs the permission for it.',
         responses: {
@@ -214,13 +214,13 @@ export const spec = {
         },
       },
     },
-    '/contacts/{name}/profile-searches': {
+    '/people/{name}/profile-searches': {
       parameters: [
         {
           name: 'name',
           in: 'path',
           required: true,
-          description: 'The `metadata.name` of a contact.',
+          description: 'The `metadata.name` of a person.',
           schema: {
             type: 'string',
             maxLength: 63,
@@ -229,8 +229,8 @@ export const spec = {
       ],
       post: {
         operationId: 'StartProfileSearch',
-        tags: ['Contacts'],
-        summary: 'Search social sites for usernames that a contact may have.',
+        tags: ['People'],
+        summary: 'Search social sites for usernames that a person may have.',
         requestBody: {
           required: true,
           content: {
@@ -258,13 +258,13 @@ export const spec = {
         },
       },
     },
-    '/contacts/{name}/profile-searches/latest': {
+    '/people/{name}/profile-searches/latest': {
       parameters: [
         {
           name: 'name',
           in: 'path',
           required: true,
-          description: 'The `metadata.name` of a contact.',
+          description: 'The `metadata.name` of a person.',
           schema: {
             type: 'string',
             maxLength: 63,
@@ -273,9 +273,9 @@ export const spec = {
       ],
       get: {
         operationId: 'GetLatestProfileSearch',
-        tags: ['Contacts'],
+        tags: ['People'],
         summary:
-          'Get the latest search for a contact that Temporal still has. A new one can take a moment to be here.',
+          'Get the latest search for a person that Temporal still has. A new one can take a moment to be here.',
         responses: {
           '200': {
             description: 'The search, if there is one.',
@@ -293,13 +293,13 @@ export const spec = {
         },
       },
     },
-    '/contacts/{name}/profile-searches/{id}': {
+    '/people/{name}/profile-searches/{id}': {
       parameters: [
         {
           name: 'name',
           in: 'path',
           required: true,
-          description: 'The `metadata.name` of a contact.',
+          description: 'The `metadata.name` of a person.',
           schema: {
             type: 'string',
             maxLength: 63,
@@ -309,7 +309,7 @@ export const spec = {
           name: 'id',
           in: 'path',
           required: true,
-          description: 'The `id` of a search for this contact.',
+          description: 'The `id` of a search for this person.',
           schema: {
             type: 'string',
             maxLength: 36,
@@ -318,7 +318,7 @@ export const spec = {
       ],
       get: {
         operationId: 'GetProfileSearch',
-        tags: ['Contacts'],
+        tags: ['People'],
         summary: 'Get how a search is going, and what it found.',
         responses: {
           '200': {
@@ -337,13 +337,13 @@ export const spec = {
         },
       },
     },
-    '/contacts/{name}/profile-searches/{id}/cancel': {
+    '/people/{name}/profile-searches/{id}/cancel': {
       parameters: [
         {
           name: 'name',
           in: 'path',
           required: true,
-          description: 'The `metadata.name` of a contact.',
+          description: 'The `metadata.name` of a person.',
           schema: {
             type: 'string',
             maxLength: 63,
@@ -353,7 +353,7 @@ export const spec = {
           name: 'id',
           in: 'path',
           required: true,
-          description: 'The `id` of a search for this contact.',
+          description: 'The `id` of a search for this person.',
           schema: {
             type: 'string',
             maxLength: 36,
@@ -362,7 +362,7 @@ export const spec = {
       ],
       post: {
         operationId: 'CancelProfileSearch',
-        tags: ['Contacts'],
+        tags: ['People'],
         summary: 'Stop a search. Does nothing if it has ended.',
         responses: {
           '204': {
@@ -374,13 +374,13 @@ export const spec = {
         },
       },
     },
-    '/contacts/{name}/profile-searches/{id}/profiles': {
+    '/people/{name}/profile-searches/{id}/profiles': {
       parameters: [
         {
           name: 'name',
           in: 'path',
           required: true,
-          description: 'The `metadata.name` of a contact.',
+          description: 'The `metadata.name` of a person.',
           schema: {
             type: 'string',
             maxLength: 63,
@@ -390,7 +390,7 @@ export const spec = {
           name: 'id',
           in: 'path',
           required: true,
-          description: 'The `id` of a search for this contact.',
+          description: 'The `id` of a search for this person.',
           schema: {
             type: 'string',
             maxLength: 36,
@@ -399,9 +399,9 @@ export const spec = {
       ],
       post: {
         operationId: 'AddFoundProfiles',
-        tags: ['Contacts'],
+        tags: ['People'],
         summary:
-          'Add profiles that a search found to the contact, and their usernames. Leaves out those it already has. Also needs the permission to change contacts.',
+          'Add profiles that a search found to the person, and their usernames. Leaves out those it already has. Also needs the permission to change people.',
         requestBody: {
           required: true,
           content: {
@@ -414,12 +414,11 @@ export const spec = {
         },
         responses: {
           '200': {
-            description:
-              'They were committed, or the contact already had them.',
+            description: 'They were committed, or the person already had them.',
             content: {
               'application/json': {
                 schema: {
-                  $ref: '#/components/schemas/ContactChange',
+                  $ref: '#/components/schemas/PersonChange',
                 },
               },
             },
@@ -490,7 +489,7 @@ export const spec = {
           },
         },
       },
-      ContactPhone: {
+      PersonPhone: {
         type: 'object',
         additionalProperties: false,
         required: ['number'],
@@ -505,7 +504,7 @@ export const spec = {
           },
         },
       },
-      ContactDetails: {
+      PersonDetails: {
         type: 'object',
         additionalProperties: false,
         required: ['phones', 'usernames'],
@@ -531,7 +530,7 @@ export const spec = {
             type: 'array',
             maxItems: 50,
             items: {
-              $ref: '#/components/schemas/ContactPhone',
+              $ref: '#/components/schemas/PersonPhone',
             },
           },
           usernames: {
@@ -544,7 +543,7 @@ export const spec = {
           },
         },
       },
-      ContactProfile: {
+      PersonProfile: {
         type: 'object',
         additionalProperties: false,
         required: ['title', 'url'],
@@ -559,7 +558,7 @@ export const spec = {
           },
         },
       },
-      ContactRelationship: {
+      PersonRelationship: {
         type: 'object',
         additionalProperties: false,
         required: ['type', 'target'],
@@ -588,7 +587,7 @@ export const spec = {
           },
         },
       },
-      ContactFields: {
+      PersonFields: {
         type: 'object',
         additionalProperties: false,
         required: ['displayName', 'details', 'profiles', 'relationships'],
@@ -602,26 +601,26 @@ export const spec = {
             maxLength: 500,
           },
           details: {
-            $ref: '#/components/schemas/ContactDetails',
+            $ref: '#/components/schemas/PersonDetails',
           },
           profiles: {
             type: 'array',
             maxItems: 500,
             description: 'The links with `type: social`.',
             items: {
-              $ref: '#/components/schemas/ContactProfile',
+              $ref: '#/components/schemas/PersonProfile',
             },
           },
           relationships: {
             type: 'array',
             maxItems: 200,
             items: {
-              $ref: '#/components/schemas/ContactRelationship',
+              $ref: '#/components/schemas/PersonRelationship',
             },
           },
         },
       },
-      Contact: {
+      Person: {
         type: 'object',
         additionalProperties: false,
         required: ['name', 'version', 'fields', 'url'],
@@ -635,7 +634,7 @@ export const spec = {
               'Changes when the file does. Send it back with a change.',
           },
           fields: {
-            $ref: '#/components/schemas/ContactFields',
+            $ref: '#/components/schemas/PersonFields',
           },
           url: {
             type: 'string',
@@ -643,7 +642,7 @@ export const spec = {
           },
         },
       },
-      CreateContactRequest: {
+      CreatePersonRequest: {
         type: 'object',
         additionalProperties: false,
         required: ['name', 'fields'],
@@ -654,11 +653,11 @@ export const spec = {
             description: 'The `metadata.name`, and the name of the file.',
           },
           fields: {
-            $ref: '#/components/schemas/ContactFields',
+            $ref: '#/components/schemas/PersonFields',
           },
         },
       },
-      UpdateContactRequest: {
+      UpdatePersonRequest: {
         type: 'object',
         additionalProperties: false,
         required: ['version', 'fields'],
@@ -666,14 +665,14 @@ export const spec = {
           version: {
             type: 'string',
             description:
-              'The `version` of the contact that was changed. If it has another one by now, this is a conflict.',
+              'The `version` of the person that was changed. If it has another one by now, this is a conflict.',
           },
           fields: {
-            $ref: '#/components/schemas/ContactFields',
+            $ref: '#/components/schemas/PersonFields',
           },
         },
       },
-      ContactChange: {
+      PersonChange: {
         type: 'object',
         additionalProperties: false,
         required: ['entityRef'],

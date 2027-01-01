@@ -1,6 +1,6 @@
 import { Entity } from '@backstage/catalog-model';
 import { hasDetails, hasProfiles } from './filters';
-import { contactsPlugin } from './plugin';
+import { peoplePlugin } from './plugin';
 
 const user = (spec: object, links?: object[]) =>
   ({
@@ -10,21 +10,19 @@ const user = (spec: object, links?: object[]) =>
     spec,
   } as Entity);
 
-describe('contactsPlugin', () => {
+describe('peoplePlugin', () => {
   it('has a card for each part', () => {
-    expect(contactsPlugin.pluginId).toBe('contacts');
+    expect(peoplePlugin.pluginId).toBe('people');
     for (const name of ['details', 'profiles', 'relationships'] as const) {
       expect(() =>
-        contactsPlugin.getExtension(`entity-card:contacts/${name}`),
+        peoplePlugin.getExtension(`entity-card:people/${name}`),
       ).not.toThrow();
     }
   });
 
   it('has a widget for the home page', () => {
     expect(() =>
-      contactsPlugin.getExtension(
-        'home-page-widget:contacts/upcoming-birthdays',
-      ),
+      peoplePlugin.getExtension('home-page-widget:people/upcoming-birthdays'),
     ).not.toThrow();
   });
 
@@ -36,9 +34,9 @@ describe('contactsPlugin', () => {
     expect(hasDetails(user({ details: { usernames: ['jane'] } }))).toBe(false);
     expect(hasDetails(user({ details: { birthday: 'x' } }))).toBe(false);
     expect(hasDetails(user({}))).toBe(false);
-    const contact = user({});
-    contact.metadata.namespace = 'contacts';
-    expect(hasDetails(contact)).toBe(true);
+    const person = user({});
+    person.metadata.namespace = 'people';
+    expect(hasDetails(person)).toBe(true);
     expect(
       hasDetails({
         ...user({ details: { location: 'Springfield' } }),

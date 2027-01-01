@@ -116,7 +116,7 @@ export function SearchResults(props: {
                       {site}
                       {isSaved && ' (already saved)'}
                     </Text>
-                    {/* Doesn't tell the site which contact it was opened from. */}
+                    {/* Doesn't tell the site which person it was opened from. */}
                     <Link href={url} target="_blank" rel="noopener noreferrer">
                       {url.replace(/^https:\/\/(www\.)?/, '')}
                     </Link>

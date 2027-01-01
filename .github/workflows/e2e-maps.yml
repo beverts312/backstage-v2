@@ -14,10 +14,10 @@ on:
       # Its pages are opened from the map.
       - 'plugins/places/**'
       - 'plugins/contacts/**'
-      # Who may see contacts is decided here.
+      # Who may see people is decided here.
       - 'plugins/permission-backend-module-app-policy/**'
       - 'packages/dev-backend/app-config.yaml'
-      - 'packages/dev-backend/examples/contacts.yaml'
+      - 'packages/dev-backend/examples/people.yaml'
       - 'packages/dev-backend/examples/org.yaml'
       - 'packages/dev-backend/examples/places.yaml'
       - 'packages/dev-backend/src/seed/geocodingFixtures.ts'

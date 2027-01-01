@@ -1,11 +1,11 @@
 export interface Config {
   /**
-   * Contacts: people in the catalog who can't sign in.
+   * People in the catalog who can't sign in.
    */
-  contacts?: {
+  people?: {
     /**
-     * The GitHub repo that contacts are in. It is read and changed with the
-     * credentials in `integrations.github`. Without it, contacts can't be changed
+     * The GitHub repo that people are in. It is read and changed with the
+     * credentials in `integrations.github`. Without it, people can't be changed
      * in Backstage.
      */
     catalogRepo?: {
@@ -16,15 +16,15 @@ export interface Config {
       url: string;
 
       /**
-       * The default is `main`. Contacts are committed to it, without a pull
+       * The default is `main`. People are committed to it, without a pull
        * request.
        * @visibility backend
        */
       branch?: string;
 
       /**
-       * The folder of the contacts, which your catalog should have as a location.
-       * The default is `contacts`.
+       * The folder of the people, which your catalog should have as a location.
+       * The default is `people`.
        * @visibility backend
        */
       path?: string;

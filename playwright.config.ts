@@ -188,13 +188,13 @@ const SMART_HOME_SERVERS = [
   },
 ];
 
-/** The contacts plugin's, likewise, with its own Temporal server and fake GitHub. */
-const CONTACTS_PROJECT = '@beverts312/backstage-plugin-contacts';
-const CONTACTS_E2E_CONFIG = '../../plugins/contacts/e2e-tests/app-config.yaml';
-const CONTACTS_APP_URL = 'http://localhost:3018';
+/** The people plugin's, likewise, with its own Temporal server and fake GitHub. */
+const PEOPLE_PROJECT = '@beverts312/backstage-plugin-contacts';
+const PEOPLE_E2E_CONFIG = '../../plugins/contacts/e2e-tests/app-config.yaml';
+const PEOPLE_APP_URL = 'http://localhost:3018';
 
 /** Needs no credentials. The first one downloads the Temporal CLI. */
-const CONTACTS_SERVERS = [
+const PEOPLE_SERVERS = [
   {
     command:
       'yarn workspace @beverts312/backstage-plugin-scaffolder-backend-module-temporal dev:temporal',
@@ -204,14 +204,14 @@ const CONTACTS_SERVERS = [
     timeout: 120_000,
   },
   {
-    command: `yarn workspace dev-backend start --config ${CONTACTS_E2E_CONFIG}`,
+    command: `yarn workspace dev-backend start --config ${PEOPLE_E2E_CONFIG}`,
     port: 7025,
     reuseExistingServer: true,
     timeout: 120_000,
   },
   {
-    command: `yarn workspace ${CONTACTS_PROJECT} start --config e2e-tests/app-config.yaml`,
-    url: CONTACTS_APP_URL,
+    command: `yarn workspace ${PEOPLE_PROJECT} start --config e2e-tests/app-config.yaml`,
+    url: PEOPLE_APP_URL,
     reuseExistingServer: true,
     timeout: 120_000,
   },
@@ -277,7 +277,7 @@ function webServers<T>(all: T[]) {
     case 'cloud-resources':
       return CLOUD_RESOURCES_SERVERS;
     case 'contacts':
-      return CONTACTS_SERVERS;
+      return PEOPLE_SERVERS;
     case 'maps':
       return MAPS_SERVERS;
     case 'media':
@@ -306,7 +306,7 @@ const DEV_APP_URLS: Record<string, string> = {
   [RSS_PROJECT]: process.env.PLAYWRIGHT_RSS_URL ?? RSS_APP_URL,
   [CLOUD_RESOURCES_PROJECT]:
     process.env.PLAYWRIGHT_CLOUD_RESOURCES_URL ?? CLOUD_RESOURCES_APP_URL,
-  [CONTACTS_PROJECT]: process.env.PLAYWRIGHT_CONTACTS_URL ?? CONTACTS_APP_URL,
+  [PEOPLE_PROJECT]: process.env.PLAYWRIGHT_PEOPLE_URL ?? PEOPLE_APP_URL,
   [MAPS_PROJECT]: process.env.PLAYWRIGHT_MAPS_URL ?? MAPS_APP_URL,
   [PAGES_PROJECT]: process.env.PLAYWRIGHT_PAGES_URL ?? PAGES_APP_URL,
   [MEDIA_PROJECT]: process.env.PLAYWRIGHT_MEDIA_URL ?? MEDIA_APP_URL,
@@ -392,7 +392,7 @@ export default defineConfig({
       timeout: 120_000,
     },
     ...CLOUD_RESOURCES_SERVERS,
-    ...CONTACTS_SERVERS,
+    ...PEOPLE_SERVERS,
     ...MAPS_SERVERS,
     ...MEDIA_SERVERS,
     ...PLACES_SERVERS,

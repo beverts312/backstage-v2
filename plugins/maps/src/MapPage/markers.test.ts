@@ -5,9 +5,9 @@ const at = (
   title: string,
   address: string,
   precision?: Precision,
-  type: Location['type'] = 'contact',
+  type: Location['type'] = 'person',
 ): Location => ({
-  entityRef: `user:contacts/${title}`,
+  entityRef: `user:people/${title}`,
   title,
   address,
   type,

@@ -91,12 +91,12 @@ describe('postProcessEntity', () => {
   });
 
   it('relates an asset to what it is about, once', async () => {
-    const relatedTo = ['place:house', 'user:contacts/jane', 'Place:House'];
+    const relatedTo = ['place:house', 'user:people/jane', 'Place:House'];
     expect((await relationsOf(asset({ relatedTo }))).slice(2)).toEqual([
       'mediaasset:default/beach relatedTo place:default/house',
       'place:default/house hasMedia mediaasset:default/beach',
-      'mediaasset:default/beach relatedTo user:contacts/jane',
-      'user:contacts/jane hasMedia mediaasset:default/beach',
+      'mediaasset:default/beach relatedTo user:people/jane',
+      'user:people/jane hasMedia mediaasset:default/beach',
     ]);
   });
 

@@ -10,7 +10,7 @@ backend:
   cors:
     origin: http://localhost:3019
 
-# The fake GitHub, which has the places and contacts.
+# The fake GitHub, which has the places and people.
 integrations:
   github:
     - host: github.example

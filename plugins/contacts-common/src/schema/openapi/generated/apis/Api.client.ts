@@ -9,16 +9,16 @@ import { FetchApi } from '../types/fetch';
 import crossFetch from 'cross-fetch';
 import { pluginId } from '../pluginId';
 import * as parser from 'uri-template';
+import { GetHealth200Response } from '../models/GetHealth200Response.model';
 import { AddFoundProfilesRequest } from '../models/AddFoundProfilesRequest.model';
-import { Contact } from '../models/Contact.model';
-import { ContactChange } from '../models/ContactChange.model';
-import { CreateContactRequest } from '../models/CreateContactRequest.model';
+import { CreatePersonRequest } from '../models/CreatePersonRequest.model';
 import { LatestProfileSearch } from '../models/LatestProfileSearch.model';
+import { Person } from '../models/Person.model';
+import { PersonChange } from '../models/PersonChange.model';
 import { ProfileSearch } from '../models/ProfileSearch.model';
 import { ProfileSearchStatus } from '../models/ProfileSearchStatus.model';
 import { StartProfileSearchRequest } from '../models/StartProfileSearchRequest.model';
-import { UpdateContactRequest } from '../models/UpdateContactRequest.model';
-import { GetHealth200Response } from '../models/GetHealth200Response.model';
+import { UpdatePersonRequest } from '../models/UpdatePersonRequest.model';
 
 /**
  * Wraps the Response type to convey a type on the json call.
@@ -37,6 +37,10 @@ export type TypedResponse<T> = Omit<Response, 'json'> & {
 export interface RequestOptions {
   token?: string;
 }
+/**
+ * @public
+ */
+export type GetHealth = {};
 /**
  * @public
  */
@@ -59,13 +63,13 @@ export type CancelProfileSearch = {
 /**
  * @public
  */
-export type CreateContact = {
-  body: CreateContactRequest;
+export type CreatePerson = {
+  body: CreatePersonRequest;
 };
 /**
  * @public
  */
-export type DeleteContact = {
+export type DeletePerson = {
   path: {
     name: string;
   };
@@ -76,7 +80,7 @@ export type DeleteContact = {
 /**
  * @public
  */
-export type GetContact = {
+export type GetLatestProfileSearch = {
   path: {
     name: string;
   };
@@ -84,7 +88,7 @@ export type GetContact = {
 /**
  * @public
  */
-export type GetLatestProfileSearch = {
+export type GetPerson = {
   path: {
     name: string;
   };
@@ -114,16 +118,12 @@ export type StartProfileSearch = {
 /**
  * @public
  */
-export type UpdateContact = {
+export type UpdatePerson = {
   path: {
     name: string;
   };
-  body: UpdateContactRequest;
+  body: UpdatePersonRequest;
 };
-/**
- * @public
- */
-export type GetHealth = {};
 
 /**
  * @public
@@ -141,19 +141,42 @@ export class DefaultApiClient {
   }
 
   /**
-   * Add profiles that a search found to the contact, and their usernames. Leaves out those it already has. Also needs the permission to change contacts.
-   * @param name - The &#x60;metadata.name&#x60; of a contact.
-   * @param id - The &#x60;id&#x60; of a search for this contact.
+   * Liveness check. Does not require authentication.
+   */
+  public async getHealth(
+    // @ts-ignore
+    request: GetHealth,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<GetHealth200Response>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/health`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Add profiles that a search found to the person, and their usernames. Leaves out those it already has. Also needs the permission to change people.
+   * @param name - The &#x60;metadata.name&#x60; of a person.
+   * @param id - The &#x60;id&#x60; of a search for this person.
    * @param addFoundProfilesRequest -
    */
   public async addFoundProfiles(
     // @ts-ignore
     request: AddFoundProfiles,
     options?: RequestOptions,
-  ): Promise<TypedResponse<ContactChange>> {
+  ): Promise<TypedResponse<PersonChange>> {
     const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
 
-    const uriTemplate = `/contacts/{name}/profile-searches/{id}/profiles`;
+    const uriTemplate = `/people/{name}/profile-searches/{id}/profiles`;
 
     const uri = parser.parse(uriTemplate).expand({
       name: request.path.name,
@@ -172,8 +195,8 @@ export class DefaultApiClient {
 
   /**
    * Stop a search. Does nothing if it has ended.
-   * @param name - The &#x60;metadata.name&#x60; of a contact.
-   * @param id - The &#x60;id&#x60; of a search for this contact.
+   * @param name - The &#x60;metadata.name&#x60; of a person.
+   * @param id - The &#x60;id&#x60; of a search for this person.
    */
   public async cancelProfileSearch(
     // @ts-ignore
@@ -182,7 +205,7 @@ export class DefaultApiClient {
   ): Promise<TypedResponse<void>> {
     const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
 
-    const uriTemplate = `/contacts/{name}/profile-searches/{id}/cancel`;
+    const uriTemplate = `/people/{name}/profile-searches/{id}/cancel`;
 
     const uri = parser.parse(uriTemplate).expand({
       name: request.path.name,
@@ -199,17 +222,17 @@ export class DefaultApiClient {
   }
 
   /**
-   * Add a contact.
-   * @param createContactRequest -
+   * Add a person.
+   * @param createPersonRequest -
    */
-  public async createContact(
+  public async createPerson(
     // @ts-ignore
-    request: CreateContact,
+    request: CreatePerson,
     options?: RequestOptions,
-  ): Promise<TypedResponse<ContactChange>> {
+  ): Promise<TypedResponse<PersonChange>> {
     const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
 
-    const uriTemplate = `/contacts`;
+    const uriTemplate = `/people`;
 
     const uri = parser.parse(uriTemplate).expand({});
 
@@ -224,18 +247,18 @@ export class DefaultApiClient {
   }
 
   /**
-   * Delete a contact.
-   * @param name - The &#x60;metadata.name&#x60; of a contact.
-   * @param version - The &#x60;version&#x60; of the contact that was seen.
+   * Delete a person.
+   * @param name - The &#x60;metadata.name&#x60; of a person.
+   * @param version - The &#x60;version&#x60; of the person that was seen.
    */
-  public async deleteContact(
+  public async deletePerson(
     // @ts-ignore
-    request: DeleteContact,
+    request: DeletePerson,
     options?: RequestOptions,
-  ): Promise<TypedResponse<ContactChange>> {
+  ): Promise<TypedResponse<PersonChange>> {
     const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
 
-    const uriTemplate = `/contacts/{name}{?version}`;
+    const uriTemplate = `/people/{name}{?version}`;
 
     const uri = parser.parse(uriTemplate).expand({
       name: request.path.name,
@@ -252,17 +275,17 @@ export class DefaultApiClient {
   }
 
   /**
-   * Get a contact to change it, as it is in the catalog repo. The catalog may still have an older one. Needs the permission to change contacts.
-   * @param name - The &#x60;metadata.name&#x60; of a contact.
+   * Get the latest search for a person that Temporal still has. A new one can take a moment to be here.
+   * @param name - The &#x60;metadata.name&#x60; of a person.
    */
-  public async getContact(
+  public async getLatestProfileSearch(
     // @ts-ignore
-    request: GetContact,
+    request: GetLatestProfileSearch,
     options?: RequestOptions,
-  ): Promise<TypedResponse<Contact>> {
+  ): Promise<TypedResponse<LatestProfileSearch>> {
     const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
 
-    const uriTemplate = `/contacts/{name}`;
+    const uriTemplate = `/people/{name}/profile-searches/latest`;
 
     const uri = parser.parse(uriTemplate).expand({
       name: request.path.name,
@@ -278,17 +301,17 @@ export class DefaultApiClient {
   }
 
   /**
-   * Get the latest search for a contact that Temporal still has. A new one can take a moment to be here.
-   * @param name - The &#x60;metadata.name&#x60; of a contact.
+   * Get a person to change it, as it is in the catalog repo. The catalog may still have an older one. Needs the permission to change people.
+   * @param name - The &#x60;metadata.name&#x60; of a person.
    */
-  public async getLatestProfileSearch(
+  public async getPerson(
     // @ts-ignore
-    request: GetLatestProfileSearch,
+    request: GetPerson,
     options?: RequestOptions,
-  ): Promise<TypedResponse<LatestProfileSearch>> {
+  ): Promise<TypedResponse<Person>> {
     const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
 
-    const uriTemplate = `/contacts/{name}/profile-searches/latest`;
+    const uriTemplate = `/people/{name}`;
 
     const uri = parser.parse(uriTemplate).expand({
       name: request.path.name,
@@ -305,8 +328,8 @@ export class DefaultApiClient {
 
   /**
    * Get how a search is going, and what it found.
-   * @param name - The &#x60;metadata.name&#x60; of a contact.
-   * @param id - The &#x60;id&#x60; of a search for this contact.
+   * @param name - The &#x60;metadata.name&#x60; of a person.
+   * @param id - The &#x60;id&#x60; of a search for this person.
    */
   public async getProfileSearch(
     // @ts-ignore
@@ -315,7 +338,7 @@ export class DefaultApiClient {
   ): Promise<TypedResponse<ProfileSearch>> {
     const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
 
-    const uriTemplate = `/contacts/{name}/profile-searches/{id}`;
+    const uriTemplate = `/people/{name}/profile-searches/{id}`;
 
     const uri = parser.parse(uriTemplate).expand({
       name: request.path.name,
@@ -355,8 +378,8 @@ export class DefaultApiClient {
   }
 
   /**
-   * Search social sites for usernames that a contact may have.
-   * @param name - The &#x60;metadata.name&#x60; of a contact.
+   * Search social sites for usernames that a person may have.
+   * @param name - The &#x60;metadata.name&#x60; of a person.
    * @param startProfileSearchRequest -
    */
   public async startProfileSearch(
@@ -366,7 +389,7 @@ export class DefaultApiClient {
   ): Promise<TypedResponse<ProfileSearch>> {
     const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
 
-    const uriTemplate = `/contacts/{name}/profile-searches`;
+    const uriTemplate = `/people/{name}/profile-searches`;
 
     const uri = parser.parse(uriTemplate).expand({
       name: request.path.name,
@@ -383,18 +406,18 @@ export class DefaultApiClient {
   }
 
   /**
-   * Change a contact. What isn\'t in the request, such as comments and other fields, stays as it is.
-   * @param name - The &#x60;metadata.name&#x60; of a contact.
-   * @param updateContactRequest -
+   * Change a person. What isn\'t in the request, such as comments and other fields, stays as it is.
+   * @param name - The &#x60;metadata.name&#x60; of a person.
+   * @param updatePersonRequest -
    */
-  public async updateContact(
+  public async updatePerson(
     // @ts-ignore
-    request: UpdateContact,
+    request: UpdatePerson,
     options?: RequestOptions,
-  ): Promise<TypedResponse<ContactChange>> {
+  ): Promise<TypedResponse<PersonChange>> {
     const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
 
-    const uriTemplate = `/contacts/{name}`;
+    const uriTemplate = `/people/{name}`;
 
     const uri = parser.parse(uriTemplate).expand({
       name: request.path.name,
@@ -407,29 +430,6 @@ export class DefaultApiClient {
       },
       method: 'PUT',
       body: JSON.stringify(request.body),
-    });
-  }
-
-  /**
-   * Liveness check. Does not require authentication.
-   */
-  public async getHealth(
-    // @ts-ignore
-    request: GetHealth,
-    options?: RequestOptions,
-  ): Promise<TypedResponse<GetHealth200Response>> {
-    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
-
-    const uriTemplate = `/health`;
-
-    const uri = parser.parse(uriTemplate).expand({});
-
-    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
-      },
-      method: 'GET',
     });
   }
 }

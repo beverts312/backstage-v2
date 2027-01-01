@@ -1,20 +1,20 @@
 import { createBackendModule } from '@backstage/backend-plugin-api';
 import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
-import { ContactsProcessor } from './ContactsProcessor';
+import { PeopleProcessor } from './PeopleProcessor';
 
 /**
- * Adds the contacts processor to the catalog.
+ * Adds the people processor to the catalog.
  *
  * @public
  */
-export const catalogModuleContacts = createBackendModule({
+export const catalogModulePeople = createBackendModule({
   pluginId: 'catalog',
-  moduleId: 'contacts',
+  moduleId: 'people',
   register(reg) {
     reg.registerInit({
       deps: { catalog: catalogProcessingExtensionPoint },
       async init({ catalog }) {
-        catalog.addProcessor(new ContactsProcessor());
+        catalog.addProcessor(new PeopleProcessor());
       },
     });
   },

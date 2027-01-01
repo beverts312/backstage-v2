@@ -41,7 +41,7 @@ export const HomePageLayout = ({ widgets }: HomePageLayoutProps) => {
               {widget('HomePageStarredEntities')}
             </Grid>
             <Grid item xs={12}>
-              {widget('ContactsUpcomingBirthdays')}
+              {widget('PeopleUpcomingBirthdays')}
             </Grid>
             <Grid item xs={12}>
               <InfoCard title="Links">

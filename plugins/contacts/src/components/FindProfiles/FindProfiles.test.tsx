@@ -12,14 +12,14 @@ import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SWRConfig } from 'swr';
-import { contactsApiRef } from '../../api';
+import { peopleApiRef } from '../../api';
 import { FindProfiles } from './FindProfiles';
 
 const JANE: Entity = {
   apiVersion: 'backstage.io/v1alpha1',
   kind: 'User',
   metadata: {
-    namespace: 'contacts',
+    namespace: 'people',
     name: 'jane',
     etag: '1',
     links: [{ url: 'https://github.com/janeexample', type: 'social' }],
@@ -53,7 +53,7 @@ const DONE = {
   ],
 };
 
-const contactsApi = {
+const peopleApi = {
   getProfileSearchStatus: jest.fn(),
   getLatestProfileSearch: jest.fn(),
   startProfileSearch: jest.fn(),
@@ -66,11 +66,11 @@ const refresh = jest.fn();
 
 beforeEach(() => {
   jest.resetAllMocks();
-  contactsApi.getProfileSearchStatus.mockResolvedValue({ isAvailable: true });
-  contactsApi.getLatestProfileSearch.mockResolvedValue(undefined);
+  peopleApi.getProfileSearchStatus.mockResolvedValue({ isAvailable: true });
+  peopleApi.getLatestProfileSearch.mockResolvedValue(undefined);
 });
 
-const ALL = ['contacts.profiles.search', 'contacts.contact.write'];
+const ALL = ['people.profiles.search', 'people.person.write'];
 
 const render = (allowed = ALL) =>
   renderInTestApp(
@@ -78,7 +78,7 @@ const render = (allowed = ALL) =>
       <TestApiProvider
         apis={[
           [catalogApiRef, catalogApi as any],
-          [contactsApiRef, contactsApi as any],
+          [peopleApiRef, peopleApi as any],
           [
             permissionApiRef,
             {
@@ -112,14 +112,14 @@ async function open(allowed?: string[]) {
 
 describe('FindProfiles', () => {
   it('is only for those who may search', async () => {
-    await render(['contacts.contact.write']);
+    await render(['people.person.write']);
     expect(await screen.findByText('Page')).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
-    expect(contactsApi.getProfileSearchStatus).not.toHaveBeenCalled();
+    expect(peopleApi.getProfileSearchStatus).not.toHaveBeenCalled();
   });
 
   it('says why it is off', async () => {
-    contactsApi.getProfileSearchStatus.mockResolvedValue({
+    peopleApi.getProfileSearchStatus.mockResolvedValue({
       isAvailable: false,
       reason: 'no-worker',
     });
@@ -133,8 +133,8 @@ describe('FindProfiles', () => {
   });
 
   it('suggests usernames, and searches for those that were chosen', async () => {
-    contactsApi.startProfileSearch.mockResolvedValue(RUNNING);
-    contactsApi.getProfileSearch.mockResolvedValue(DONE);
+    peopleApi.startProfileSearch.mockResolvedValue(RUNNING);
+    peopleApi.getProfileSearch.mockResolvedValue(DONE);
     await open();
     const known = await screen.findByRole('checkbox', { name: username });
     expect(known).toBeChecked();
@@ -150,11 +150,11 @@ describe('FindProfiles', () => {
     await userEvent.type(screen.getByRole('textbox'), '@jane');
     await click('Search');
     expect(screen.getByRole('alert')).toHaveTextContent('without @');
-    expect(contactsApi.startProfileSearch).not.toHaveBeenCalled();
+    expect(peopleApi.startProfileSearch).not.toHaveBeenCalled();
     await userEvent.clear(screen.getByRole('textbox'));
     await userEvent.type(screen.getByRole('textbox'), 'jane_x, janeexample');
     await click('Search');
-    expect(contactsApi.startProfileSearch).toHaveBeenCalledWith('jane', [
+    expect(peopleApi.startProfileSearch).toHaveBeenCalledWith('jane', [
       username,
       'jane_x',
     ]);
@@ -169,15 +169,15 @@ describe('FindProfiles', () => {
   }, 30000);
 
   it('finds a search that is still going on, and stops it', async () => {
-    contactsApi.getLatestProfileSearch.mockResolvedValue(RUNNING);
-    contactsApi.getProfileSearch.mockResolvedValue({
+    peopleApi.getLatestProfileSearch.mockResolvedValue(RUNNING);
+    peopleApi.getProfileSearch.mockResolvedValue({
       ...RUNNING,
       state: 'cancelled',
     });
     await open();
     expect(await screen.findByText(/3 of 41 checked/)).toBeInTheDocument();
     await click('Stop search');
-    expect(contactsApi.cancelProfileSearch).toHaveBeenCalledWith('jane', '1');
+    expect(peopleApi.cancelProfileSearch).toHaveBeenCalledWith('jane', '1');
     expect(
       await screen.findByText(/was stopped/, {}, { timeout: 4000 }),
     ).toBeInTheDocument();
@@ -186,8 +186,8 @@ describe('FindProfiles', () => {
   }, 30000);
 
   it('adds only what was ticked, with nothing ticked before', async () => {
-    contactsApi.getLatestProfileSearch.mockResolvedValue(DONE);
-    contactsApi.addFoundProfiles.mockResolvedValue({ commitUrl: 'x' });
+    peopleApi.getLatestProfileSearch.mockResolvedValue(DONE);
+    peopleApi.addFoundProfiles.mockResolvedValue({ commitUrl: 'x' });
     catalogApi.getEntityByRef
       .mockResolvedValueOnce(JANE)
       .mockResolvedValue({ ...JANE, metadata: { name: 'jane', etag: '2' } });
@@ -196,7 +196,7 @@ describe('FindProfiles', () => {
     const boxes = within(list).getAllByRole('checkbox');
     boxes.forEach(box => expect(box).not.toBeChecked());
     expect(screen.getByText('These may be someone else')).toBeInTheDocument();
-    // The contact has it, though without the www.
+    // The person has it, though without the www.
     expect(screen.getByText('GitHub (already saved)')).toBeInTheDocument();
     expect(boxes[0]).toBeDisabled();
     expect(screen.getByText(/^Couldn't check/)).toHaveTextContent('(1)');
@@ -206,7 +206,7 @@ describe('FindProfiles', () => {
 
     await userEvent.click(boxes[1]);
     await click('Add selected');
-    expect(contactsApi.addFoundProfiles).toHaveBeenCalledWith('jane', '1', [
+    expect(peopleApi.addFoundProfiles).toHaveBeenCalledWith('jane', '1', [
       GITLAB,
     ]);
     await waitFor(() => expect(refresh).toHaveBeenCalled(), { timeout: 4000 });
@@ -214,14 +214,14 @@ describe('FindProfiles', () => {
 
   it('ticks everything that is not saved at once', async () => {
     const other = 'https://vimeo.com/janeexample';
-    contactsApi.getLatestProfileSearch.mockResolvedValue({
+    peopleApi.getLatestProfileSearch.mockResolvedValue({
       ...DONE,
       results: [
         ...DONE.results.slice(0, 3),
         { username, site: 'Vimeo', status: 'found', url: other },
       ],
     });
-    contactsApi.addFoundProfiles.mockResolvedValue({});
+    peopleApi.addFoundProfiles.mockResolvedValue({});
     await open();
     const all = await screen.findByRole('checkbox', { name: 'Select all (2)' });
     const gitlab = screen.getByRole('checkbox', { name: /^GitLab/ });
@@ -234,15 +234,15 @@ describe('FindProfiles', () => {
     expect(all).toBePartiallyChecked();
     await userEvent.click(all);
     await click('Add selected');
-    expect(contactsApi.addFoundProfiles).toHaveBeenCalledWith('jane', '1', [
+    expect(peopleApi.addFoundProfiles).toHaveBeenCalledWith('jane', '1', [
       GITLAB,
       other,
     ]);
   }, 30000);
 
-  it('only shows results to those who may not change contacts', async () => {
-    contactsApi.getLatestProfileSearch.mockResolvedValue(DONE);
-    await open(['contacts.profiles.search']);
+  it('only shows results to those who may not change people', async () => {
+    peopleApi.getLatestProfileSearch.mockResolvedValue(DONE);
+    await open(['people.profiles.search']);
     await screen.findByRole('list', { name: 'Found profiles' });
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add selected' })).toBeNull();

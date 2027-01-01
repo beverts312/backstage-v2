@@ -7,31 +7,31 @@ import {
 } from '@backstage/frontend-plugin-api';
 import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import { HomePageWidgetBlueprint } from '@backstage/plugin-home-react/alpha';
-import { RiContactsBook2Line } from '@remixicon/react';
+import { RiTeamLine } from '@remixicon/react';
 import { z } from 'zod';
-import { ContactsClient, contactsApiRef } from './api';
+import { PeopleClient, peopleApiRef } from './api';
 import { hasDetails, hasProfiles } from './filters';
 import { rootRouteRef } from './routes';
 
-/** The contacts API, backed by the contacts backend. */
-export const contactsApi = ApiBlueprint.make({
+/** The people API, backed by the people backend. */
+export const peopleApi = ApiBlueprint.make({
   params: defineParams =>
     defineParams({
-      api: contactsApiRef,
+      api: peopleApiRef,
       deps: { discoveryApi: discoveryApiRef, fetchApi: fetchApiRef },
       factory: ({ discoveryApi, fetchApi }) =>
-        new ContactsClient({ discoveryApi, fetchApi }),
+        new PeopleClient({ discoveryApi, fetchApi }),
     }),
 });
 
-/** The contacts that the user may see, and a form to add one. */
-export const contactsPage = PageBlueprint.make({
+/** The people that the user may see, and a form to add one. */
+export const peoplePage = PageBlueprint.make({
   params: {
-    path: '/contacts',
-    title: 'Contacts',
-    icon: <RiContactsBook2Line size={20} />,
+    path: '/people',
+    title: 'People',
+    icon: <RiTeamLine size={20} />,
     routeRef: rootRouteRef,
-    loader: () => import('./components').then(m => <m.ContactsPage />),
+    loader: () => import('./components').then(m => <m.PeoplePage />),
   },
 });
 
@@ -55,7 +55,7 @@ export const profilesCard = EntityCardBlueprint.make({
   },
 });
 
-/** On every user, as it has to ask the catalog whether a contact knows them. */
+/** On every user, as it has to ask the catalog whether a person knows them. */
 export const relationshipsCard = EntityCardBlueprint.make({
   name: 'relationships',
   params: {
@@ -77,7 +77,7 @@ export const upcomingBirthdaysWidget =
     },
     factory(originalFactory, { config }) {
       return originalFactory({
-        name: 'ContactsUpcomingBirthdays',
+        name: 'PeopleUpcomingBirthdays',
         title: 'Upcoming birthdays',
         description: 'The next birthdays of people in the catalog',
         layout: {
@@ -99,12 +99,12 @@ export const upcomingBirthdaysWidget =
  *
  * @public
  */
-export const contactsPlugin = createFrontendPlugin({
-  pluginId: 'contacts',
+export const peoplePlugin = createFrontendPlugin({
+  pluginId: 'people',
   info: { packageJson: () => import('../package.json') },
   extensions: [
-    contactsApi,
-    contactsPage,
+    peopleApi,
+    peoplePage,
     detailsCard,
     profilesCard,
     relationshipsCard,

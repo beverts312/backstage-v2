@@ -10,7 +10,7 @@ backend:
   cors:
     origin: http://localhost:3018
 
-# The fake GitHub, which has the contacts.
+# The fake GitHub, which has the people.
 integrations:
   github:
     - host: github.example
@@ -24,7 +24,7 @@ temporal:
       address: localhost:7251
       namespaces: [default]
 
-# Often, to see that search doesn't show contacts to everyone.
+# Often, to see that search doesn't show people to everyone.
 search:
   collators:
     catalog:

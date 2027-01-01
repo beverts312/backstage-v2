@@ -1,32 +1,32 @@
 import { createPermission } from '@backstage/plugin-permission-common';
 
 /**
- * Permission to add, change and delete contacts.
+ * Permission to add, change and delete people who can't sign in.
  *
  * @public
  */
-export const contactsContactWritePermission = createPermission({
-  name: 'contacts.contact.write',
+export const peoplePersonWritePermission = createPermission({
+  name: 'people.person.write',
   attributes: { action: 'update' },
 });
 
 /**
- * Permission to search for the social profiles of a contact.
+ * Permission to search for the social profiles of a person.
  *
  * @public
  */
-export const contactsProfilesSearchPermission = createPermission({
-  name: 'contacts.profiles.search',
+export const peopleProfilesSearchPermission = createPermission({
+  name: 'people.profiles.search',
   attributes: {},
 });
 
 /**
- * All permissions defined by the contacts plugin. To see contacts takes the
+ * All permissions defined by the people plugin. To see people takes the
  * catalog's `catalog.entity.read`.
  *
  * @public
  */
-export const contactsPermissions = [
-  contactsContactWritePermission,
-  contactsProfilesSearchPermission,
+export const peoplePermissions = [
+  peoplePersonWritePermission,
+  peopleProfilesSearchPermission,
 ];

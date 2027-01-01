@@ -11,7 +11,7 @@ import searchPlugin from '@backstage/plugin-search/alpha';
 import techdocsPlugin from '@backstage/plugin-techdocs/alpha';
 import userSettingsPlugin from '@backstage/plugin-user-settings/alpha';
 import calendarPlugin from '@beverts312/backstage-plugin-calendar';
-import contactsPlugin from '@beverts312/backstage-plugin-contacts';
+import peoplePlugin from '@beverts312/backstage-plugin-contacts';
 import glossaryPlugin from '@beverts312/backstage-plugin-glossary';
 import mapsPlugin from '@beverts312/backstage-plugin-maps';
 import mediaPlugin from '@beverts312/backstage-plugin-media';
@@ -22,7 +22,7 @@ import { entitiesPlugin } from '../entities';
 import { navModule } from '.';
 
 const SECTIONS = {
-  Workspace: ['Docs', 'Contacts', 'Map', 'Smart home'],
+  Workspace: ['Docs', 'People', 'Map', 'Smart home'],
   Entities: [
     'APIs',
     'Locations',
@@ -53,7 +53,7 @@ async function renderSidebar({ signIn = true } = {}) {
       catalogGraphPlugin,
       catalogImportPlugin,
       calendarPlugin,
-      contactsPlugin,
+      peoplePlugin,
       devToolsPlugin,
       glossaryPlugin,
       mapsPlugin,
@@ -106,8 +106,8 @@ describe('SidebarContent', () => {
     await screen.findByRole('link', { name: 'DevTools' });
     await userEvent.click(await findToggle('Plugin Dev'));
 
-    // Contacts are allowed here, as permissions are off
-    await screen.findByRole('link', { name: 'Contacts' });
+    // People are allowed here, as permissions are off
+    await screen.findByRole('link', { name: 'People' });
     const links = screen
       .getAllByRole('link')
       .map(link => link.getAttribute('aria-label'));

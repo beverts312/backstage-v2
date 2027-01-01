@@ -1,7 +1,7 @@
 /**
- * Backend plugin to add, change and delete contacts in the catalog.
+ * Backend plugin to add, change and delete people in the catalog.
  *
  * @packageDocumentation
  */
 
-export { contactsPlugin as default } from './plugin';
+export { peoplePlugin as default } from './plugin';

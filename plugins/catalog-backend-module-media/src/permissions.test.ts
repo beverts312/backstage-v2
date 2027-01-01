@@ -78,7 +78,7 @@ const cases: Array<[string, string[], string[], string[], string[]]> = [
   ],
   ['the owner', ['group:default/owners'], ALL, ALL, ALL],
   ['the owner in upper case', ['GROUP:Default/Owners'], ALL, ALL, ALL],
-  ['a namesake elsewhere', ['user:contacts/reader'], OPEN, [], []],
+  ['a namesake elsewhere', ['user:people/reader'], OPEN, [], []],
   ['a group named as a reader', ['group:default/reader'], OPEN, [], []],
 ];
 

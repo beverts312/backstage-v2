@@ -1,5 +1,5 @@
 import { Entity } from '@backstage/catalog-model';
-import { getPerson, isContact, isContactRef } from './entity';
+import { getPersonSpec, isPerson, isPersonRef } from './entity';
 
 const user = (spec: object, namespace?: string): Entity => ({
   apiVersion: 'backstage.io/v1alpha1',
@@ -7,25 +7,25 @@ const user = (spec: object, namespace?: string): Entity => ({
   metadata: { name: 'jane-example', namespace },
   spec: { memberOf: [], ...spec },
 });
-const contact = (spec: object) => user(spec, 'contacts');
+const person = (spec: object) => user(spec, 'people');
 const errorsOf = (entity: Entity) => {
-  const result = getPerson(entity);
+  const result = getPersonSpec(entity);
   return result?.success === false ? result.errors : [];
 };
 
-describe('isContact', () => {
-  it('is a user in the namespace contacts', () => {
-    expect(isContact(contact({}))).toBe(true);
-    expect(isContact(user({}, 'Contacts'))).toBe(true);
-    expect(isContact(user({}))).toBe(false);
-    expect(isContact({ ...contact({}), kind: 'Group' })).toBe(false);
-    expect(isContactRef('user:contacts/jane-example')).toBe(true);
-    expect(isContactRef('user:default/alex')).toBe(false);
-    expect(isContactRef('group:contacts/family')).toBe(false);
+describe('isPerson', () => {
+  it('is a user in the namespace people', () => {
+    expect(isPerson(person({}))).toBe(true);
+    expect(isPerson(user({}, 'People'))).toBe(true);
+    expect(isPerson(user({}))).toBe(false);
+    expect(isPerson({ ...person({}), kind: 'Group' })).toBe(false);
+    expect(isPersonRef('user:people/jane-example')).toBe(true);
+    expect(isPersonRef('user:default/alex')).toBe(false);
+    expect(isPersonRef('group:people/family')).toBe(false);
   });
 });
 
-describe('getPerson', () => {
+describe('getPersonSpec', () => {
   it('reads details and relationships', () => {
     const details = {
       birthday: '1990-06-14',
@@ -35,8 +35,8 @@ describe('getPerson', () => {
       phones: [{ label: 'mobile', number: '+1 (303) 555-0123' }],
       usernames: ['jane.example', '_jane-1', 'žofie'],
     };
-    const result = getPerson(
-      contact({
+    const result = getPersonSpec(
+      person({
         details,
         relationships: [
           { type: 'spouse', target: 'john-example' },
@@ -50,11 +50,11 @@ describe('getPerson', () => {
       data: {
         details,
         relationships: [
-          { type: 'spouse', target: 'user:contacts/john-example' },
+          { type: 'spouse', target: 'user:people/john-example' },
           { type: 'friend', target: 'user:default/alex' },
           {
             type: 'other',
-            target: 'user:contacts/sam',
+            target: 'user:people/sam',
             label: 'climbing partner',
           },
         ],
@@ -67,16 +67,18 @@ describe('getPerson', () => {
       success: true,
       data: { details: { phones: [], usernames: [] }, relationships: [] },
     };
-    expect(getPerson(contact({}))).toEqual(empty);
-    expect(getPerson(user({ memberOf: ['admins'] }))).toEqual(empty);
-    expect(getPerson({ ...user({ details: 1 }), kind: 'Group' })).toBe(
+    expect(getPersonSpec(person({}))).toEqual(empty);
+    expect(getPersonSpec(user({ memberOf: ['admins'] }))).toEqual(empty);
+    expect(getPersonSpec({ ...user({ details: 1 }), kind: 'Group' })).toBe(
       undefined,
     );
   });
 
   it('reads details of users who can sign in', () => {
     expect(
-      getPerson(user({ memberOf: ['family'], details: { birthday: '06-14' } })),
+      getPersonSpec(
+        user({ memberOf: ['family'], details: { birthday: '06-14' } }),
+      ),
     ).toMatchObject({
       success: true,
       data: { details: { birthday: '06-14' } },
@@ -86,7 +88,7 @@ describe('getPerson', () => {
   it.each(['2000-02-29', '02-29', '12-31', '1890-01-01'])(
     'accepts the birthday %s',
     birthday => {
-      expect(errorsOf(contact({ details: { birthday } }))).toEqual([]);
+      expect(errorsOf(person({ details: { birthday } }))).toEqual([]);
     },
   );
 
@@ -102,7 +104,7 @@ describe('getPerson', () => {
     '1990-06-14T00:00:00Z',
     'June 14',
   ])('refuses the birthday %s, without repeating it', birthday => {
-    expect(errorsOf(contact({ details: { birthday } }))).toEqual([
+    expect(errorsOf(person({ details: { birthday } }))).toEqual([
       "spec.details.birthday: Must be a date as '1990-06-14', or '06-14'",
     ]);
   });
@@ -130,11 +132,11 @@ describe('getPerson', () => {
     ],
     [
       { relationships: [{ type: 'friend', target: 'group:default/admins' }] },
-      'spec.relationships.0.target: Must be a user, as user:contacts/jane-example',
+      'spec.relationships.0.target: Must be a user, as user:people/jane-example',
     ],
     [
       { relationships: [{ type: 'friend', target: 'a:b:c/d' }] },
-      'spec.relationships.0.target: Must be a user, as user:contacts/jane-example',
+      'spec.relationships.0.target: Must be a user, as user:people/jane-example',
     ],
     [
       { relationships: [{ type: 'other', target: 'sam' }] },
@@ -148,7 +150,7 @@ describe('getPerson', () => {
       {
         relationships: [
           { type: 'friend', target: 'sam' },
-          { type: 'friend', target: 'user:contacts/Sam' },
+          { type: 'friend', target: 'user:people/Sam' },
         ],
       },
       'spec.relationships: Must not have the same relationship twice',
@@ -157,21 +159,24 @@ describe('getPerson', () => {
       { relationships: [{ type: 'friend', target: 'jane-example' }] },
       'spec.relationships: Must not be with themselves',
     ],
-    [{ memberOf: ['family'] }, 'spec.memberOf: Must be empty for a contact'],
+    [
+      { memberOf: ['family'] },
+      "spec.memberOf: Must be empty for people who can't sign in",
+    ],
   ])('refuses %j', (spec, error) => {
-    expect(errorsOf(contact(spec))).toEqual([error]);
+    expect(errorsOf(person(spec))).toEqual([error]);
   });
 
   it('names a misspelled field', () => {
-    expect(errorsOf(contact({ details: { birthdate: '06-14' } }))).toEqual([
+    expect(errorsOf(person({ details: { birthdate: '06-14' } }))).toEqual([
       expect.stringMatching(/^spec\.details: .*birthdate/),
     ]);
   });
 
-  it('has relationships only for contacts', () => {
-    const relationships = [{ type: 'friend', target: 'user:contacts/sam' }];
+  it('has relationships only for people', () => {
+    const relationships = [{ type: 'friend', target: 'user:people/sam' }];
     expect(errorsOf(user({ relationships }))).toEqual([
-      expect.stringContaining('Only for contacts'),
+      expect.stringContaining('Only for people'),
     ]);
   });
 });

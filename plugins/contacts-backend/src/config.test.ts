@@ -1,10 +1,10 @@
 import { ConfigReader } from '@backstage/config';
-import { readContactsRepo } from './config';
+import { readPeopleRepo } from './config';
 
 const read = (catalogRepo?: object) =>
-  readContactsRepo(new ConfigReader({ contacts: { catalogRepo } } as any));
+  readPeopleRepo(new ConfigReader({ people: { catalogRepo } } as any));
 
-describe('readContactsRepo', () => {
+describe('readPeopleRepo', () => {
   it('reads a repo, with defaults', () => {
     expect(read()).toBeUndefined();
     expect(read({ url: 'https://github.com/me/catalog.git/' })).toEqual({
@@ -12,7 +12,7 @@ describe('readContactsRepo', () => {
       owner: 'me',
       name: 'catalog',
       branch: 'main',
-      path: 'contacts',
+      path: 'people',
     });
     expect(
       read({ url: 'https://github.com/me/c', branch: 'x', path: '/a/b/' }),
@@ -21,12 +21,12 @@ describe('readContactsRepo', () => {
 
   it.each(['https://github.com/me', 'me/catalog', 'https://a@b.c/me/catalog'])(
     'refuses the URL %s',
-    url => expect(() => read({ url })).toThrow('contacts.catalogRepo.url'),
+    url => expect(() => read({ url })).toThrow('people.catalogRepo.url'),
   );
 
   it.each(['', '/', '../x', 'a//b'])('refuses the folder "%s"', path =>
     expect(() => read({ url: 'https://github.com/me/c', path })).toThrow(
-      /contacts\.catalogRepo/,
+      /people\.catalogRepo/,
     ),
   );
 });

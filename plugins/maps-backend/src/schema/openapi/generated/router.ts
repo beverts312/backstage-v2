@@ -12,7 +12,7 @@ export const spec = {
     title: 'maps',
     version: '1',
     description:
-      'The maps plugin API: where the buildings and contacts in the catalog are.',
+      'The maps plugin API: where the buildings and people in the catalog are.',
     license: {
       name: 'UNLICENSED',
     },
@@ -60,9 +60,9 @@ export const spec = {
         operationId: 'ListLocations',
         tags: ['Locations'],
         summary:
-          'List the buildings and contacts with an address or location, and where they are.',
+          'List the buildings and people with an address or location, and where they are.',
         description:
-          'Only those that the user may see. Contacts are left out unless `maps.contacts.enabled` is on. Only for users, not for services.',
+          'Only those that the user may see. People are left out unless `maps.people.enabled` is on. Only for users, not for services.',
         responses: {
           '200': {
             description: 'The locations, by title.',
@@ -163,7 +163,7 @@ export const spec = {
           },
           type: {
             type: 'string',
-            enum: ['building', 'contact'],
+            enum: ['building', 'person'],
           },
           title: {
             type: 'string',

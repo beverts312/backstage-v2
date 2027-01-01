@@ -1,14 +1,14 @@
 import { Entity, isUserEntity } from '@backstage/catalog-model';
 import {
-  getPerson,
-  isContact,
+  getPersonSpec,
+  isPerson,
   PersonDetails,
   SOCIAL_LINK_TYPE,
 } from '@beverts312/backstage-plugin-contacts-common';
 
 /** The details of a user, if there are any that the card shows. */
 export function getShownDetails(entity: Entity): PersonDetails | undefined {
-  const person = getPerson(entity);
+  const person = getPersonSpec(entity);
   if (!person?.success) {
     return undefined;
   }
@@ -18,9 +18,9 @@ export function getShownDetails(entity: Entity): PersonDetails | undefined {
     : undefined;
 }
 
-/** Contacts always have the card, which has their email address and edit link. */
+/** People always have the card, which has their email address and edit link. */
 export const hasDetails = (entity: Entity) =>
-  isContact(entity) || getShownDetails(entity) !== undefined;
+  isPerson(entity) || getShownDetails(entity) !== undefined;
 
 /** Whether a user has social profiles. */
 export const hasProfiles = (entity: Entity) =>

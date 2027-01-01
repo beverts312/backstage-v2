@@ -14,7 +14,7 @@ import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { screen, waitFor, within } from '@testing-library/react';
 import { SWRConfig } from 'swr';
-import { contactsApiRef } from '../api';
+import { peopleApiRef } from '../api';
 import { DetailsCard } from './DetailsCard';
 import { ProfilesCard } from './ProfilesCard';
 import { RelationshipsCard } from './RelationshipsCard';
@@ -58,7 +58,7 @@ async function render(
           [catalogApiRef, catalog as any],
           [permissionApiRef, permission as any],
           [
-            contactsApiRef,
+            peopleApiRef,
             {
               getProfileSearchStatus: async () => ({ isAvailable: true }),
             } as any,
@@ -98,7 +98,7 @@ describe('DetailsCard', () => {
         { number: '555-0199' },
       ],
     };
-    await render(DetailsCard, user('contacts/jane', { spec: { details } }));
+    await render(DetailsCard, user('people/jane', { spec: { details } }));
     expect(field('Birthday')).toHaveTextContent('June 14, 1990');
     expect(field('Birthday')).toHaveTextContent(
       '35 years old, turns 36 in 13 days',
@@ -121,31 +121,31 @@ describe('DetailsCard', () => {
   ])('describes the birthday %s', async (birthday, text) => {
     await render(
       DetailsCard,
-      user('contacts/jane', { spec: { details: { birthday } } }),
+      user('people/jane', { spec: { details: { birthday } } }),
     );
     expect(field('Birthday')).toHaveTextContent(text);
     expect(screen.queryByText('Location')).not.toBeInTheDocument();
   });
 });
 
-describe('DetailsCard for contacts', () => {
+describe('DetailsCard for people', () => {
   const profile = { displayName: 'Jane', email: 'jane@example.com' };
   const annotations = { 'backstage.io/edit-url': 'https://git.example/jane' };
 
   it('has their email address, and a button for those who may edit', async () => {
-    const jane = user('contacts/jane', { spec: { profile } });
+    const jane = user('people/jane', { spec: { profile } });
     jane.metadata.annotations = annotations;
     await render(DetailsCard, jane);
     expect(
       screen.getByRole('link', { name: 'jane@example.com' }),
     ).toHaveAttribute('href', 'mailto:jane@example.com');
     expect(
-      await screen.findByRole('button', { name: 'Edit contact' }),
+      await screen.findByRole('button', { name: 'Edit person' }),
     ).toBeInTheDocument();
   });
 
   it('has no way to edit for readers', async () => {
-    const jane = user('contacts/jane', { spec: { profile } });
+    const jane = user('people/jane', { spec: { profile } });
     jane.metadata.annotations = annotations;
     const authorize = jest.fn(async () => ({ result: AuthorizeResult.DENY }));
     await render(DetailsCard, jane, undefined, { authorize });
@@ -155,7 +155,7 @@ describe('DetailsCard for contacts', () => {
   });
 
   it('says so if there is nothing yet', async () => {
-    await render(DetailsCard, user('contacts/jane'));
+    await render(DetailsCard, user('people/jane'));
     expect(screen.getByText('None yet')).toBeInTheDocument();
   });
 
@@ -174,7 +174,7 @@ describe('ProfilesCard', () => {
   it('shows social profiles apart from other links, and no scripts', async () => {
     await render(
       ProfilesCard,
-      user('contacts/jane', {
+      user('people/jane', {
         links: [
           { title: 'Blog', url: 'https://jane.example/' },
           { title: 'GitHub', url: 'https://github.com/jane', type: 'social' },
@@ -203,38 +203,38 @@ describe('ProfilesCard', () => {
 describe('RelationshipsCard', () => {
   const sam = {
     type: 'other',
-    target: 'user:contacts/sam',
+    target: 'user:people/sam',
     label: 'climbing partner',
   };
-  const jane = user('contacts/jane', {
+  const jane = user('people/jane', {
     spec: { relationships: [sam] },
     relations: {
-      'user:contacts/mary': 'contactParent',
-      'user:contacts/tim': 'contactChild',
-      'user:contacts/tom': 'contactChild',
-      'user:contacts/sam': 'contactOther',
-      'user:contacts/gone': 'contactFriend',
-      'user:default/alice': 'contactColleague',
+      'user:people/mary': 'personParent',
+      'user:people/tim': 'personChild',
+      'user:people/tom': 'personChild',
+      'user:people/sam': 'personOther',
+      'user:people/gone': 'personFriend',
+      'user:default/alice': 'personColleague',
     },
   });
   const people = [
     jane,
-    user('contacts/mary'),
-    user('contacts/tim'),
-    user('contacts/tom'),
-    user('contacts/sam', {
-      relations: { 'user:contacts/jane': 'contactOther' },
+    user('people/mary'),
+    user('people/tim'),
+    user('people/tom'),
+    user('people/sam', {
+      relations: { 'user:people/jane': 'personOther' },
     }),
     user('default/alice'),
   ];
   const catalog = catalogApiMock({ entities: people });
 
-  it('links to the people a contact is related to', async () => {
+  it('links to the people a person is related to', async () => {
     await render(RelationshipsCard, jane, catalog);
     await screen.findByText('Parent');
     expect(screen.getByRole('link', { name: 'mary Example' })).toHaveAttribute(
       'href',
-      '/catalog/contacts/user/mary',
+      '/catalog/people/user/mary',
     );
     expect(
       within(field('Children'))
@@ -255,8 +255,8 @@ describe('RelationshipsCard', () => {
   });
 
   it('asks the catalog who knows someone that can sign in', async () => {
-    const parent = user('contacts/kim', {
-      relations: { 'user:default/alice': 'contactParent' },
+    const parent = user('people/kim', {
+      relations: { 'user:default/alice': 'personParent' },
     });
     const getEntities = jest.fn(async () => ({ items: [jane, parent] }));
     await render(RelationshipsCard, user('default/alice'), { getEntities });
@@ -268,14 +268,14 @@ describe('RelationshipsCard', () => {
       filter: expect.arrayContaining([
         {
           kind: 'user',
-          'metadata.namespace': 'contacts',
-          'relations.contactParent': 'user:default/alice',
+          'metadata.namespace': 'people',
+          'relations.personParent': 'user:default/alice',
         },
       ]),
     });
   });
 
-  it('shows no trace to someone who gets no contacts from the catalog', async () => {
+  it('shows no trace to someone who gets no people from the catalog', async () => {
     const getEntities = jest.fn(async () => ({ items: [] }));
     await render(RelationshipsCard, user('default/alice'), { getEntities });
     await waitFor(() => expect(getEntities).toHaveBeenCalled());

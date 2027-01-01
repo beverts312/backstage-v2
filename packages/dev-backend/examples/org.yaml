@@ -24,9 +24,9 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
-  name: contacts-admins
-  title: Contacts admins
-  description: Listed under `contacts.admins`, so they may see and change contacts.
+  name: people-admins
+  title: People admins
+  description: Listed under `people.admins`, so they may see and change people.
 spec:
   type: team
   children: []
@@ -34,9 +34,9 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
-  name: contacts-readers
-  title: Contacts readers
-  description: Listed under `contacts.readers`, so they may see contacts.
+  name: people-readers
+  title: People readers
+  description: Listed under `people.readers`, so they may see people.
 spec:
   type: team
   children: []
@@ -190,7 +190,7 @@ spec:
     [
       glossary-admins,
       calendar-admins,
-      contacts-admins,
+      people-admins,
       pages-admins,
       media-admins,
       places-admins,
@@ -212,12 +212,12 @@ spec:
   memberOf:
     [
       sre,
-      contacts-readers,
+      people-readers,
       smart-home-readers,
       temporal-readers,
       ubiquiti-readers,
     ]
-  # Of the contacts plugin. Everyone can see these.
+  # Of the people plugin. Everyone can see these.
   details:
     location: Springfield
     title: Site Reliability Engineer

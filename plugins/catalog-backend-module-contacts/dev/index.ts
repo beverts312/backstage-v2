@@ -1,11 +1,11 @@
 import { createBackend } from '@backstage/backend-defaults';
 import { mockServices } from '@backstage/backend-test-utils';
 
-// Minimal development backend: the catalog with the contacts module.
+// Minimal development backend: the catalog with the people module.
 //
 // Run `yarn start` in this package, then:
 //
-//   curl http://localhost:7007/api/catalog/entities?filter=metadata.namespace=contacts
+//   curl http://localhost:7007/api/catalog/entities?filter=metadata.namespace=people
 
 const backend = createBackend();
 

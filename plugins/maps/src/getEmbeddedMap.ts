@@ -8,7 +8,7 @@ export function getEmbeddedMap(entity: Entity, config: ConfigApi) {
   const query =
     key &&
     getMapQuery(entity, {
-      contacts: config.getOptionalBoolean('maps.contacts.enabled') ?? false,
+      people: config.getOptionalBoolean('maps.people.enabled') ?? false,
     });
   if (!key || !query) {
     return undefined;

@@ -75,7 +75,7 @@ spec:
           type: string
           ui:field: OwnerPicker
           ui:options:
-            # Not the people in contacts/, who can't sign in.
+            # Not the people in people/, who can't sign in.
             catalogFilter:
               kind: [Group, User]
               metadata.namespace: default

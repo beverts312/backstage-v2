@@ -6,7 +6,7 @@ import {
   useEntity,
 } from '@backstage/plugin-catalog-react';
 import { Alert, Flex, Skeleton, Text } from '@backstage/ui';
-import { isContact } from '@beverts312/backstage-plugin-contacts-common';
+import { isPerson } from '@beverts312/backstage-plugin-contacts-common';
 import useAsync from 'react-use/esm/useAsync';
 import { nameOf } from '../nameOf';
 import { RELATIONSHIP_LABELS } from '../relationshipLabels';
@@ -73,7 +73,7 @@ export function RelationshipsCard() {
   }
   if (!people) {
     // Others mostly have none, so for them there is no card until there is one.
-    return isContact(entity) && entity.relations?.length ? (
+    return isPerson(entity) && entity.relations?.length ? (
       <TitledCard title="Relationships">
         <div role="status" aria-label="Loading">
           <Skeleton height={36} />

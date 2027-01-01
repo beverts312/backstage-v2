@@ -18,10 +18,10 @@ const building = (name: string, city: string): Entity => ({
   metadata: { name, namespace: 'default', title: `The ${name}` },
   spec: { type: 'building', owner: 'home', address: { city } },
 });
-const contact: Entity = {
+const person: Entity = {
   apiVersion: 'backstage.io/v1alpha1',
   kind: 'User',
-  metadata: { name: 'jane', namespace: 'contacts' },
+  metadata: { name: 'jane', namespace: 'people' },
   spec: {
     profile: { displayName: 'Jane Example' },
     details: { location: 'Secretville' },
@@ -30,7 +30,7 @@ const contact: Entity = {
 const others: Entity[] = [
   { ...building('room', 'x'), spec: { type: 'room', parent: 'house' } },
   {
-    ...contact,
+    ...person,
     metadata: { name: 'alice', namespace: 'default' },
   },
 ];
@@ -109,7 +109,7 @@ describe('maps plugin', () => {
 
   it.each([
     ['nobody', mockCredentials.none.header(), 401],
-    // They may see every contact.
+    // They may see every person.
     ['services', mockCredentials.service.header(), 403],
   ])('refuses %s', async (_, header, status) => {
     const { server } = await start({ entities: [building('house', 'Denver')] });
@@ -120,7 +120,7 @@ describe('maps plugin', () => {
     expect(asked).toEqual([]);
   });
 
-  it('lists buildings and contacts, each once looked up', async () => {
+  it('lists buildings and people, each once looked up', async () => {
     google = {
       Denver: found(['locality']),
       Secretville: found(['country']),
@@ -129,16 +129,16 @@ describe('maps plugin', () => {
       entities: [
         building('house', 'Denver'),
         building('office', 'Denver'),
-        contact,
+        person,
         ...others,
       ],
-      maps: { contacts: { enabled: true } },
+      maps: { people: { enabled: true } },
     });
     const position = { latitude: 1.5, longitude: 2.5 };
     const items = [
       {
-        entityRef: 'user:contacts/jane',
-        type: 'contact',
+        entityRef: 'user:people/jane',
+        type: 'person',
         title: 'Jane Example',
         address: 'Secretville',
         position: { ...position, precision: 'country' },
@@ -167,9 +167,9 @@ describe('maps plugin', () => {
     });
   });
 
-  it('has no contacts by default, and does not send them to Google', async () => {
+  it('has no people by default, and does not send them to Google', async () => {
     const { server, getEntities } = await start({
-      entities: [contact, building('house', 'Denver')],
+      entities: [person, building('house', 'Denver')],
     });
     const { body } = await list(server);
     expect(body.items).toEqual([
@@ -177,7 +177,7 @@ describe('maps plugin', () => {
     ]);
     expect(asked).toEqual(['Denver']);
     expect(JSON.stringify(getEntities.mock.calls[0][0])).not.toContain(
-      'contacts',
+      'people',
     );
   });
 

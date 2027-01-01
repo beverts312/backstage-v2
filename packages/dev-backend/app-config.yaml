@@ -49,9 +49,9 @@ catalog:
       target: https://github.example/example/catalog/blob/main/ubiquiti/**/*.{yaml,yml}
       rules:
         - allow: [Resource, Device]
-    # examples/contacts.yaml, and those that the contacts plugin adds.
+    # examples/people.yaml, and those that the people plugin adds.
     - type: url
-      target: https://github.example/example/catalog/blob/main/contacts/*.{yaml,yml}
+      target: https://github.example/example/catalog/blob/main/people/*.{yaml,yml}
       rules:
         - allow: [User]
     - type: file
@@ -170,13 +170,13 @@ places:
   admins:
     - group:default/places-admins
 
-contacts:
+people:
   catalogRepo:
     url: https://github.example/example/catalog
   readers:
-    - group:default/contacts-readers
+    - group:default/people-readers
   admins:
-    - group:default/contacts-admins
+    - group:default/people-admins
 
 # Example feeds, served by packages/dev-backend itself (src/seed/rssFixtures.ts).
 # Also in plugins/rss/e2e-tests/app-config.yaml, with the e2e backend port.
@@ -237,7 +237,7 @@ kasa:
 
 # A fake of Google's geocoder, served by packages/dev-backend itself (src/seed/geocodingFixtures.ts).
 maps:
-  contacts:
+  people:
     enabled: true
   geocoding:
     apiKey: fake-api-key

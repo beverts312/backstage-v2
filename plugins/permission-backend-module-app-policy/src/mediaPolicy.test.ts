@@ -42,8 +42,8 @@ import { httpAuth } from './__testUtils__/httpAuth';
 import appPolicy from './index';
 
 const MEDIA_ADMIN = 'user:default/media-admin';
-const CONTACTS_ADMIN = 'user:default/contacts-admin';
-const CONTACTS_READER = 'user:default/contacts-reader';
+const PEOPLE_ADMIN = 'user:default/people-admin';
+const PEOPLE_READER = 'user:default/people-reader';
 const BOTH = 'user:default/both';
 const OWNER = 'user:default/owner';
 const ADMIN = 'user:default/admin';
@@ -53,7 +53,7 @@ const OTHER = 'user:default/other';
 
 const config = {
   media: { admins: [MEDIA_ADMIN, BOTH] },
-  contacts: { admins: [CONTACTS_ADMIN, BOTH], readers: [CONTACTS_READER] },
+  people: { admins: [PEOPLE_ADMIN, BOTH], readers: [PEOPLE_READER] },
 };
 
 describe('media rules without a backend', () => {
@@ -82,7 +82,7 @@ describe('media rules without a backend', () => {
     'decide about %s for each asset, except for media.admins',
     async (_, permission) => {
       expect(await decide(permission, MEDIA_ADMIN)).toBe('ALLOW');
-      expect(await decide(permission, CONTACTS_ADMIN)).toBe('CONDITIONAL');
+      expect(await decide(permission, PEOPLE_ADMIN)).toBe('CONDITIONAL');
       expect(await decide(permission, OTHER)).toBe('CONDITIONAL');
       expect(await decide(permission, MEDIA_ADMIN, {})).toBe('CONDITIONAL');
       expect(await decide(permission, undefined)).toBe('DENY');
@@ -93,7 +93,7 @@ describe('media rules without a backend', () => {
     const data = { ...config, global: { storage: { admin: [OTHER] } } };
     const permission = mediaAssetImportPermission;
     expect(await decide(permission, OTHER, data)).toBe('ALLOW');
-    for (const user of [OWNER, CONTACTS_ADMIN, undefined]) {
+    for (const user of [OWNER, PEOPLE_ADMIN, undefined]) {
       expect(await decide(permission, user, data)).toBe('DENY');
     }
     expect(await decide(permission, OTHER)).toBe('DENY');
@@ -111,12 +111,12 @@ describe('media rules without a backend', () => {
       catalogEntityValidatePermission,
       templateDryRunPermission,
     ].map(p => [p.name, p] as const),
-  )('need access to all contacts and media for %s', async (_, permission) => {
+  )('need access to all people and media for %s', async (_, permission) => {
     expect(await decide(permission, BOTH)).toBe('ALLOW');
     for (const user of [
       MEDIA_ADMIN,
-      CONTACTS_ADMIN,
-      CONTACTS_READER,
+      PEOPLE_ADMIN,
+      PEOPLE_READER,
       OWNER,
       undefined,
     ]) {
@@ -163,7 +163,7 @@ describe('media assets in a real backend', () => {
     {
       apiVersion: 'backstage.io/v1alpha1',
       kind: 'User',
-      metadata: { name: 'jane', namespace: 'contacts' },
+      metadata: { name: 'jane', namespace: 'people' },
       spec: { profile: { displayName: 'Example Jane' }, memberOf: [] },
     },
   ];
@@ -174,8 +174,8 @@ describe('media assets in a real backend', () => {
   const table: Array<[string, string, string[], string[]]> = [
     // who, user, what they may do with sunrise, and with secret
     ['someone else', OTHER, ['view'], []],
-    ['a contacts reader', CONTACTS_READER, ['view'], []],
-    ['a contacts admin', CONTACTS_ADMIN, ['view'], []],
+    ['a people reader', PEOPLE_READER, ['view'], []],
+    ['a people admin', PEOPLE_ADMIN, ['view'], []],
     ['a reader', READER, ['view'], ['view']],
     ['an editor', EDITOR, ['view', 'edit'], ['view', 'edit']],
     ['an admin', ADMIN, ['view', 'edit', 'manage'], ['view', 'edit', 'manage']],
@@ -391,11 +391,11 @@ describe('media assets in a real backend', () => {
     expect(forOther.text).not.toContain('secret');
   });
 
-  it('gives media admins no access to contacts', async () => {
-    const jane = '/catalog/entities/by-name/user/contacts/jane';
+  it('gives media admins no access to people', async () => {
+    const jane = '/catalog/entities/by-name/user/people/jane';
     expect((await as(MEDIA_ADMIN).get(jane)).status).toBe(404);
-    expect((await as(CONTACTS_ADMIN).get(jane)).status).toBe(200);
-    expect((await as(CONTACTS_READER).get(jane)).status).toBe(200);
+    expect((await as(PEOPLE_ADMIN).get(jane)).status).toBe(200);
+    expect((await as(PEOPLE_READER).get(jane)).status).toBe(200);
   });
 
   it('lets only admins and the owner delete an asset', async () => {
@@ -404,7 +404,7 @@ describe('media assets in a real backend', () => {
     );
     const remove = (user: string) =>
       as(user).delete(`/catalog/entities/by-uid/${body.metadata.uid}`);
-    for (const user of [OTHER, CONTACTS_ADMIN, READER, EDITOR]) {
+    for (const user of [OTHER, PEOPLE_ADMIN, READER, EDITOR]) {
       expect((await remove(user)).status).toBe(403);
     }
     expect((await remove(ADMIN)).status).toBe(204);

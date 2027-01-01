@@ -1,3 +1,3 @@
-export { contactsApiRef } from './ContactsApi';
-export type { ContactsApi } from './ContactsApi';
-export { ContactsClient } from './ContactsClient';
+export { peopleApiRef } from './PeopleApi';
+export type { PeopleApi } from './PeopleApi';
+export { PeopleClient } from './PeopleClient';

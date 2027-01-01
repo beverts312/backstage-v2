@@ -2,12 +2,12 @@ import { createDevApp } from '@backstage/frontend-dev-utils';
 import { createFrontendModule } from '@backstage/frontend-plugin-api';
 import { SignInPageBlueprint } from '@backstage/plugin-app-react';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
-import contactsPlugin from '@beverts312/backstage-plugin-contacts';
+import peoplePlugin from '@beverts312/backstage-plugin-contacts';
 import placesPlugin from '@beverts312/backstage-plugin-places';
 
 import plugin from '../src';
 
-/** Sign in as one of the dev backend's users, as only some may see contacts. */
+/** Sign in as one of the dev backend's users, as only some may see people. */
 const devSignIn = createFrontendModule({
   pluginId: 'app',
   extensions: [
@@ -19,8 +19,8 @@ const devSignIn = createFrontendModule({
   ],
 });
 
-// Run `yarn start` in packages/dev-backend alongside, which has made-up places and contacts.
-// Open /catalog/default/place/example-house, or /catalog/contacts/user/jane-example.
+// Run `yarn start` in packages/dev-backend alongside, which has made-up places and people.
+// Open /catalog/default/place/example-house, or /catalog/people/user/jane-example.
 createDevApp({
-  features: [plugin, contactsPlugin, placesPlugin, catalogPlugin, devSignIn],
+  features: [plugin, peoplePlugin, placesPlugin, catalogPlugin, devSignIn],
 });

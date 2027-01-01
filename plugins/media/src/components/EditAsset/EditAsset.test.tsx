@@ -178,7 +178,7 @@ describe('EditAssetButton', () => {
   it('relates it to entities that it finds in the catalog', async () => {
     mediaApi.getEditInfo.mockResolvedValue({
       ...INFO,
-      relatedTo: ['place:default/house', 'user:contacts/hidden'],
+      relatedTo: ['place:default/house', 'user:people/hidden'],
     });
     catalogApi.getEntitiesByRefs.mockResolvedValue({
       items: [other('Place', 'house', 'Our house'), undefined],
@@ -209,7 +209,7 @@ describe('EditAssetButton', () => {
     await userEvent.click(within(house).getByRole('button'));
     await click('Save');
     expect(mediaApi.updateAsset.mock.calls[0][2].relatedTo).toEqual([
-      'user:contacts/hidden',
+      'user:people/hidden',
       'place:default/cabin',
     ]);
   });

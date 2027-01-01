@@ -10,7 +10,7 @@ export const PRECISIONS: Record<Precision, string> = {
   country: 'Country',
 };
 
-/** Buildings and contacts, with how exactly each was found. */
+/** Buildings and people, with how exactly each was found. */
 export function LocationList(props: {
   label: string;
   locations: Location[];
@@ -40,7 +40,7 @@ export function LocationList(props: {
                 <Link href={hrefOf(entityRef)}>{title}</Link>
                 <Text variant="body-small">{address}</Text>
                 <Text variant="body-small" color="secondary">
-                  {type === 'contact' ? 'Contact' : 'Building'}
+                  {type === 'person' ? 'Person' : 'Building'}
                   {' · '}
                   {position
                     ? `Found: ${PRECISIONS[position.precision].toLowerCase()}`

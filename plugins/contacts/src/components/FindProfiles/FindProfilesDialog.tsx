@@ -13,15 +13,15 @@ import {
   Text,
 } from '@backstage/ui';
 import {
-  contactsContactWritePermission,
-  getContactRef,
+  peoplePersonWritePermission,
+  getPersonRef,
   ProfileSearch,
 } from '@beverts312/backstage-plugin-contacts-common';
 import { useId, useState } from 'react';
-import { contactsApiRef } from '../../api';
+import { peopleApiRef } from '../../api';
 import { nameOf } from '../../nameOf';
-import { ChangeStatus } from '../ContactForm/ChangeStatus';
-import { messageOf, useChange } from '../ContactForm/useChange';
+import { ChangeStatus } from '../PersonForm/ChangeStatus';
+import { messageOf, useChange } from '../PersonForm/useChange';
 import { SearchResults } from './SearchResults';
 import { UsernamesForm } from './UsernamesForm';
 import { useProfileSearch } from './useProfileSearch';
@@ -47,7 +47,7 @@ function Running({ progress }: Pick<ProfileSearch, 'progress'>) {
   );
 }
 
-/** Finds social profiles of a contact, and adds some. Mount it when it opens. */
+/** Finds social profiles of a person, and adds some. Mount it when it opens. */
 export function FindProfilesDialog(props: {
   entity: Entity;
   onClose: () => void;
@@ -56,10 +56,10 @@ export function FindProfilesDialog(props: {
 }) {
   const { entity, onClose, onAdded } = props;
   const { name } = entity.metadata;
-  const contactsApi = useApi(contactsApiRef);
+  const peopleApi = useApi(peopleApiRef);
   const formId = useId();
   const { allowed: canAdd } = usePermission({
-    permission: contactsContactWritePermission,
+    permission: peoplePersonWritePermission,
   });
   const { search, isLoading, isBusy, error, start, cancel, clear } =
     useProfileSearch(name);
@@ -74,8 +74,8 @@ export function FindProfilesDialog(props: {
   };
   const add = ({ id }: ProfileSearch) =>
     run({
-      entityRef: getContactRef(name),
-      save: () => contactsApi.addFoundProfiles(name, id, chosen),
+      entityRef: getPersonRef(name),
+      save: () => peopleApi.addFoundProfiles(name, id, chosen),
       isDone: (now, before) => now?.metadata.etag !== before?.metadata.etag,
       onDone: () => {
         reset();

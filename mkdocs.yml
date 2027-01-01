@@ -13,7 +13,7 @@ nav:
   - TechDocs: techdocs.md
   - Entities from a bucket: bucket-catalog.md
   - Browsing buckets: storage-browser.md
-  - Contacts: contacts.md
+  - People: people.md
   - Media:
       - Overview and setup: media/index.md
       - Storage locations: media/storage-locations.md

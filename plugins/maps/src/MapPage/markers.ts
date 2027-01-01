@@ -37,7 +37,7 @@ export function groupByPosition(locations: Location[]): MarkerGroup[] {
       if (group) {
         group.locations.push(location);
         // What only names the area says best what they share.
-        if (precision !== 'address' && type === 'contact') {
+        if (precision !== 'address' && type === 'person') {
           group.label = getLabel(location, precision);
         }
       } else {

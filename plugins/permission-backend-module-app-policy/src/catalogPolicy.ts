@@ -18,9 +18,15 @@ import {
   catalogLocationReadPermission,
 } from '@backstage/plugin-catalog-common/alpha';
 import { templateDryRunPermission } from '@backstage/plugin-scaffolder-common/alpha';
-import { CONTACTS_NAMESPACE } from '@beverts312/backstage-plugin-contacts-common';
+import { PEOPLE_NAMESPACE } from '@beverts312/backstage-plugin-contacts-common';
 import type { PolicyContext } from './AppPermissionPolicy';
 import { CatalogCriteria, exceptMediaWithoutRole } from './mediaPolicy';
+
+/**
+ * Where people were before they had `people`. Those who may not see people don't
+ * see what is still in it, such as until the catalog has read a repo that changed.
+ */
+const OLD_PEOPLE_NAMESPACE = 'contacts';
 
 const allow: PolicyDecision = { result: AuthorizeResult.ALLOW };
 const deny: PolicyDecision = { result: AuthorizeResult.DENY };
@@ -30,21 +36,21 @@ const deny: PolicyDecision = { result: AuthorizeResult.DENY };
  * comes from.
  */
 async function mayReadEverything(context: PolicyContext): Promise<boolean> {
-  const contacts =
-    (await context.isAdmin('contacts')) || (await context.isReader('contacts'));
-  return contacts && (await context.isAdmin('media'));
+  const people =
+    (await context.isAdmin('people')) || (await context.isReader('people'));
+  return people && (await context.isAdmin('media'));
 }
 
 /**
- * The catalog's rules, which hide contacts and restricted media assets. Anyone
+ * The catalog's rules, which hide people and restricted media assets. Anyone
  * may do anything with other entities. For these, each rule applies on its own,
- * so access to all contacts gives none to media, and the other way around:
+ * so access to all people gives none to media, and the other way around:
  *
- * - contacts are for `contacts.admins`, and `contacts.readers` may only read them;
+ * - people are for `people.admins`, and `people.readers` may only read them;
  * - a media asset can be read and refreshed by whoever may view it, and deleted
  *   by its admins and owner. Members of `media.admins` may do so with all of them;
  * - what makes the backend read a URL of the user's choice is only for those who
- *   may read all of both. It would read the files of a contact or asset for
+ *   may read all of both. It would read the files of a person or asset for
  *   them, as it has access to the catalog repo.
  */
 export async function catalogPolicy(
@@ -55,15 +61,14 @@ export async function catalogPolicy(
     const isRead = isPermission(permission, catalogEntityReadPermission);
     const criteria: CatalogCriteria[] = [];
     if (
-      !(await context.isAdmin('contacts')) &&
-      !(isRead && (await context.isReader('contacts')))
+      !(await context.isAdmin('people')) &&
+      !(isRead && (await context.isReader('people')))
     ) {
-      criteria.push({
-        not: catalogConditions.hasMetadata({
-          key: 'namespace',
-          value: CONTACTS_NAMESPACE,
-        }),
-      });
+      for (const value of [PEOPLE_NAMESPACE, OLD_PEOPLE_NAMESPACE]) {
+        criteria.push({
+          not: catalogConditions.hasMetadata({ key: 'namespace', value }),
+        });
+      }
     }
     if (!(await context.isAdmin('media'))) {
       const isDelete = isPermission(permission, catalogEntityDeletePermission);
@@ -89,7 +94,7 @@ export async function catalogPolicy(
 
 /**
  * The scaffolder's rules: everything is allowed, except that only those who may
- * see all contacts and media assets may dry-run a template. It can be any
+ * see all people and media assets may dry-run a template. It can be any
  * template, so it can fetch their files, and the result has what was fetched.
  */
 export async function scaffolderPolicy(

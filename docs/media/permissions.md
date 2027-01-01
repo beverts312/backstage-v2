@@ -91,7 +91,7 @@ example policy, and what else it has to deny.
 - **The YAML:** whoever can read the catalog repo or the default entity bucket sees restricted assets
   there.
 - **Related entities:** everyone who can view an asset sees the refs of what it is related to, such as
-  `user:contacts/jane-example`, also if they can't see that contact.
+  `user:people/jane-example`, also if they can't see that person.
 - **The default entity bucket:** whoever can write to it can add assets with any file, and decide who sees
   them.
 - **The entities of buckets:** whoever can change `aws/` and `google/` in the catalog repo decides which

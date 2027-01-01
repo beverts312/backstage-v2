@@ -1,1 +1,1 @@
-export const pluginId = 'contacts';
+export const pluginId = 'people';

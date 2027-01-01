@@ -1,7 +1,7 @@
 import { defineQuery, setHandler, sleep } from '@temporalio/workflow';
 
 /**
- * Stands in for temporal/sherlock-worker, which the contacts plugin searches for
+ * Stands in for temporal/sherlock-worker, which the people plugin searches for
  * social profiles with. It has the same name, input and result, and asks no site.
  */
 

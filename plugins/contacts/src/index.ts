@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 
-export { contactsPlugin as default } from './plugin';
-export { ContactsClient, contactsApiRef } from './api';
-export type { ContactsApi } from './api';
+export { peoplePlugin as default } from './plugin';
+export { PeopleClient, peopleApiRef } from './api';
+export type { PeopleApi } from './api';
 export { DetailsCard, ProfilesCard, RelationshipsCard } from './components';

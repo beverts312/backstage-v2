@@ -1,5 +1,5 @@
 /**
- * Finds where buildings and contacts are, with Google.
+ * Finds where buildings and people are, with Google.
  *
  * @packageDocumentation
  */
