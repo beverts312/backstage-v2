@@ -12,7 +12,7 @@ import { BucketMediaStore } from './BucketMediaStore';
 import { BucketStores, isBucketRef } from './BucketStores';
 import { readMediaStoresConfig } from './config';
 import { NO_SETTINGS } from './storeSettings';
-import { MediaStore, MediaStoresService } from './types';
+import { MediaStore, MediaStoreSettings, MediaStoresService } from './types';
 
 /**
  * Creates the service for the stores in `media.stores`. Throws if the config is
@@ -37,8 +37,21 @@ export function createMediaStoresService(options: {
   logger?: LoggerService;
 }): MediaStoresService {
   const { config, s3, gcs, catalog, logger } = options;
+  const configured = readMediaStoresConfig(config);
+  const settings = new Map(
+    configured.map(
+      ({ name, thumbnails, proxies }): [string, MediaStoreSettings] => [
+        name,
+        {
+          ...NO_SETTINGS,
+          ...(thumbnails && { thumbnails }),
+          ...(proxies && { proxies }),
+        },
+      ],
+    ),
+  );
   const stores = new Map<string, MediaStore>(
-    readMediaStoresConfig(config).map(store => {
+    configured.map(store => {
       const { name, type } = store;
       if (type === 'file') {
         return [name, new MountedFolder(name, store.root)];
@@ -75,6 +88,13 @@ export function createMediaStoresService(options: {
     listFilesystems: async () => (await buckets?.listFilesystems()) ?? [],
     getSettings: async name =>
       // Those in the app config go first here too.
-      (!stores.has(name) && (await buckets?.getSettings(name))) || NO_SETTINGS,
+      settings.get(name) ?? (await buckets?.getSettings(name)) ?? NO_SETTINGS,
+    async listOutputPlaces() {
+      const all = [
+        ...settings.values(),
+        ...((await buckets?.listSettings()) ?? []),
+      ].flatMap(({ thumbnails, proxies }) => [thumbnails, proxies]);
+      return all.flatMap(place => (place && 'bucket' in place ? [place] : []));
+    },
   };
 }

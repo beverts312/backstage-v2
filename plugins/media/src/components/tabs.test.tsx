@@ -72,6 +72,7 @@ describe('StorageTab', () => {
       bucket('private', {
         media: { workflows: { metadata: { automatic: false } } },
       }),
+      bucket('previewed', { media: { proxies: { bucket: 'library' } } }),
       bucket('refused', {
         annotations: { 'media.beverts312.io/related': 'false' },
       }),
@@ -86,7 +87,8 @@ describe('StorageTab', () => {
     ]);
     expect(await rowsOf('Other media buckets')).toEqual([
       expect.stringMatching(/^archive/),
-      expect.stringMatching(/^private.*Own workflow settings/),
+      expect.stringMatching(/^previewed.*Own settings/),
+      expect.stringMatching(/^private.*Own settings/),
       expect.stringMatching(/^raw.*Store raw, in films/),
     ]);
     expect(screen.getByRole('link', { name: 'raw' })).toHaveAttribute(

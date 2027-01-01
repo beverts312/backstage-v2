@@ -185,6 +185,9 @@ export class MediaScanner {
     const library = await guard(logger, 'read which files have an asset', () =>
       getLibraryPaths(this.options, bucket),
     );
+    const made = await guard(logger, 'read where Backstage puts files', () =>
+      this.getMadeFolders(bucket),
+    );
     const list = (from?: string) =>
       guard(logger, `list the files in ${bucket}`, () =>
         store.list({
@@ -199,7 +202,7 @@ export class MediaScanner {
         token,
         nextToken: page.nextPageToken,
         seen: page.files.length,
-        files: page.files.flatMap(file => this.toFound(bucket, library, file)),
+        files: page.files.flatMap(file => toFound(made, library, file)),
       });
       if (!isSaved || page.nextPageToken === undefined) {
         return;
@@ -208,18 +211,26 @@ export class MediaScanner {
     }
   }
 
-  private toFound(
-    bucket: string,
-    library: Set<string>,
-    { path, size, updated }: MediaFileInfo,
-  ): MediaScanFile[] {
-    const type = getMediaFormat(path)?.type;
-    // What Backstage makes itself, also if its asset is gone.
-    const isMade =
-      Object.values(this.options.defaults).includes(bucket) &&
-      path.startsWith(`${MEDIA_ENTITIES_FOLDER}/`);
-    return type && !isMade && !hasHiddenPart(path) && !library.has(path)
-      ? [{ path, type, size, updated: updated.toISOString() }]
-      : [];
+  /** The folders in a bucket with what Backstage makes, also if its asset is gone. */
+  private async getMadeFolders(bucket: string): Promise<string[]> {
+    const { defaults, stores } = this.options;
+    return [
+      ...Object.values(defaults).map(ref => ({ bucket: ref, path: '' })),
+      ...(await stores.listOutputPlaces()),
+    ]
+      .filter(place => place.bucket === bucket)
+      .map(({ path }) => `${path && `${path}/`}${MEDIA_ENTITIES_FOLDER}/`);
   }
+}
+
+function toFound(
+  made: string[],
+  library: Set<string>,
+  { path, size, updated }: MediaFileInfo,
+): MediaScanFile[] {
+  const type = getMediaFormat(path)?.type;
+  const isMade = made.some(folder => path.startsWith(folder));
+  return type && !isMade && !hasHiddenPart(path) && !library.has(path)
+    ? [{ path, type, size, updated: updated.toISOString() }]
+    : [];
 }

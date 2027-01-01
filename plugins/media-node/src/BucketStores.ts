@@ -94,6 +94,10 @@ export class BucketStores {
     return (await this.get()).settings.get(keyOf(store));
   }
 
+  async listSettings(): Promise<MediaStoreSettings[]> {
+    return [...(await this.get()).settings.values()];
+  }
+
   /** The names, without those that only have an entity ref. */
   async list(): Promise<string[]> {
     return namesOf((await this.get()).stores);

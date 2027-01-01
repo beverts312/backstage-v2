@@ -52,6 +52,7 @@ function setup(files: Record<string, string>) {
     listStores: async () => [],
     listFilesystems: async () => [],
     getSettings: async () => ({ workflows: {} }),
+    listOutputPlaces: async () => [],
   } satisfies MediaStoresService;
   let onEvent = async () => {};
   const logger = mockServices.logger.mock();

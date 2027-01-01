@@ -156,7 +156,9 @@ plugin `media`, its worker can use these, for as long as the workflow is running
 
 Files can be JPEG, PNG, WebP, MP4, WebM, M4A, MP3, VTT, plain text and JSON, up to
 `storage.maxUploadBytes`. They go to `assets/<name>/` in `media.defaults.thumbnailBucket` or
-`proxyBucket`. Each change is in the audit log as `asset-workflow-result`.
+`proxyBucket`, unless the storage location of the `original`
+[names other places](../media-node/README.md#settings-of-a-bucket-or-file-system). If a result is in
+another place than the last one, the asset only has the new one, and the old file stays. Each change is in the audit log as `asset-workflow-result`.
 
 If a failure has the type `MediaProblem`, people see its message. For others, they are told
 to look in Temporal.
@@ -264,7 +266,7 @@ also see the scans of others.
 - A file is left out if any asset has it, in any role and by any name of its store. That also goes for assets
   that the user can't see, as they would import the file twice otherwise.
 - Hidden files, `@eaDir` and `#recycle` are left out, and so is `assets/` in the
-  [default buckets](../media-node/README.md#default-buckets), where Backstage puts what it makes.
+  [default buckets](../media-node/README.md#default-buckets) and the places that storage locations name, where Backstage puts what it makes.
 - It only goes by names. A copy of a file that an asset has is found too.
 - It lists all files in the folder, 1000 at a time. For a large bucket, the provider bills these requests.
 - Scans are in the plugin's database, which it needs also without Temporal. If Backstage restarts, a scan goes on where

@@ -317,10 +317,77 @@ describe('settings of buckets', () => {
     'metadata',
   ])('turn off all of them if %j says nothing clear', async media => {
     const { stores, warnings } = setup([raw(media as any)]);
-    expect(await stores.getSettings(RAW)).toEqual({
+    expect(await stores.getSettings(RAW)).toMatchObject({
       ...{ workflows: {}, hasNoAutomatic: true },
     });
     expect(warnings()).toHaveLength(1);
+  });
+});
+
+describe('places for what workflows make', () => {
+  const RAW = 'resource:default/raw';
+
+  it('are full entity refs and folders', async () => {
+    const { stores, warnings } = setup([
+      raw({
+        store: 'raw',
+        thumbnails: { bucket: 'previews', path: '/thumbs/' },
+        proxies: { bucket: 'resource:media/Proxies' },
+      }),
+    ]);
+    const thumbnails = { bucket: 'resource:default/previews', path: 'thumbs' };
+    const proxies = { bucket: 'resource:media/proxies', path: '' };
+    const settings = { workflows: {}, thumbnails, proxies };
+    expect(await stores.getSettings(RAW)).toEqual(settings);
+    expect(await stores.getSettings('raw')).toEqual(settings);
+    expect(await stores.listOutputPlaces()).toEqual(
+      expect.arrayContaining([thumbnails, proxies]),
+    );
+    expect(warnings()).toEqual([]);
+  });
+
+  it.each([
+    [{ thumbnails: {} }, 'spec.media.thumbnails.bucket: '],
+    [{ thumbnails: 'previews' }, 'spec.media.thumbnails: '],
+    [{ thumbnails: { bucket: 'a b' } }, 'spec.media.thumbnails.bucket: '],
+    [
+      { thumbnails: { bucket: 'group:default/x' } },
+      'spec.media.thumbnails.bucket: ',
+    ],
+    [
+      { thumbnails: { bucket: 'x', path: 'a/../b' } },
+      'spec.media.thumbnails.path: ',
+    ],
+    [{ thumbnail: { bucket: 'x' } }, 'spec.media: '],
+  ])('keep what is wrong with %j', async (media, problem) => {
+    const { stores, warnings } = setup([raw(media)]);
+    expect((await stores.getSettings(RAW)).thumbnails).toEqual({
+      problem: expect.stringContaining(problem),
+    });
+    expect(await stores.listOutputPlaces()).toEqual([]);
+    expect(warnings()).toEqual([expect.stringContaining(problem)]);
+  });
+
+  it('can be those of a store in the app config', async () => {
+    const store = (more: object, media: object = {}) =>
+      setup([], {
+        gcs: { buckets: [{ name: 'other' }] },
+        media: {
+          stores: [{ name: 'archive', type: 'gcs', bucket: 'other', ...more }],
+          ...media,
+        },
+      }).stores;
+    const place = { bucket: 'previews', path: 'x' };
+    expect(await store({ thumbnails: place }).getSettings('archive')).toEqual({
+      workflows: {},
+      thumbnails: { bucket: 'resource:default/previews', path: 'x' },
+    });
+    expect(() => store({ proxies: { path: 'x' } })).toThrow(
+      'media.stores[0].proxies.bucket: ',
+    );
+    expect(() => store({ proxies: place }, { buckets: {} })).toThrow(
+      'media.stores[0].proxies: media.buckets.locations has to say',
+    );
   });
 });
 

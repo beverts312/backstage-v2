@@ -125,6 +125,17 @@ export interface MediaStore {
   ): Promise<string>;
 }
 
+/** Where to put what workflows make: a folder in a bucket of the catalog. @public */
+export type MediaOutputPlace =
+  | {
+      /** The full entity ref of the bucket, which may not be there. */
+      bucket: string;
+      /** Without a slash at either end. Empty for all of the bucket. */
+      path: string;
+    }
+  /** What is wrong with the setting. Then nothing may go to another place instead. */
+  | { problem: string };
+
 /** What a storage location has of its own, instead of what the app config says. @public */
 export interface MediaStoreSettings {
   /** Whether workflows are automatic for its files, by ID. Without those it doesn't name. */
@@ -134,6 +145,10 @@ export interface MediaStoreSettings {
    * mistake in the settings and it isn't clear which workflow it is about.
    */
   hasNoAutomatic?: boolean;
+  /** Where thumbnails of its files go, if not where `media.defaults` says. */
+  thumbnails?: MediaOutputPlace;
+  /** Where all else goes that workflows make of its files, such as proxies. */
+  proxies?: MediaOutputPlace;
 }
 
 /**
@@ -158,8 +173,10 @@ export interface MediaStoresService {
   listFilesystems(): Promise<string[]>;
   /**
    * The settings in `spec.media` of a bucket or file system, by its entity ref or the name of
-   * its store. They only count if its entity is from `media.buckets.locations`. Empty for
-   * all others, also if there is no such store.
+   * its store. They only count if its entity is from `media.buckets.locations`. Those of a
+   * store in `media.stores` are there. Empty for all others, also if there is no such store.
    */
   getSettings(store: string): Promise<MediaStoreSettings>;
+  /** The places that the settings of any store name for what workflows make. */
+  listOutputPlaces(): Promise<Array<{ bucket: string; path: string }>>;
 }

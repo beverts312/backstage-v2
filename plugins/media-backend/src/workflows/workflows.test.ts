@@ -24,7 +24,7 @@ import { createInMemoryS3Service } from '@beverts312/backstage-plugin-s3-node';
 import { createInMemoryStorageService } from '@beverts312/backstage-plugin-storage-node';
 import { temporalClientServiceRef } from '@beverts312/backstage-plugin-temporal-node';
 import request from 'supertest';
-import { parse } from 'yaml';
+import { parse, stringify } from 'yaml';
 import mediaPlugin from '../index';
 import { PendingRunStore } from './PendingRunStore';
 import { RunStore } from './RunStore';
@@ -127,7 +127,10 @@ async function start(
     media?: object;
     spec?: object;
     namespace?: string;
+    /** More entities. */
     buckets?: Entity[];
+    /** Whether /media is mounted. */
+    mounts?: boolean;
     /** `spec.media` of the bucket raw. */
     rawMedia?: object;
     /** Names of more assets like the first. */
@@ -146,6 +149,14 @@ async function start(
       defaults: { entityBucket: 'library' },
       ...options.media,
     },
+    ...(options.mounts && {
+      storage: {
+        mounts: {
+          entity: 'component:default/app',
+          paths: [{ path: '/media', folder: '/not/here' }],
+        },
+      },
+    }),
     ...(hasTemporal && {
       temporal: { connections: [{ name: 'x', address: 'localhost:1' }] },
     }),
@@ -168,6 +179,7 @@ async function start(
       bucket('raw', options.rawMedia && { media: options.rawMedia }),
       bucket('open', { publicAccess: true }),
       { ...bucket('mock', {}), kind: 'User' },
+      ...(options.buckets ?? []),
       beach,
       ...(options.more ?? []).map(name => ({
         ...beach,
@@ -180,7 +192,7 @@ async function start(
       })),
     ],
   });
-  const storage = createInMemoryStorageService();
+  const storage = createInMemoryStorageService({ config });
   const open = (name: string) =>
     storage.connect({ vendor: 'google', bucket: `acme-${name}` });
   const put = async (name: string, key: string, text: string) =>
@@ -957,6 +969,111 @@ describe('/runs', () => {
     await run('thumbnail');
     expect((await upload('thumbnail', 'x', 'image/jpeg')).status).toBe(200);
     expect(await text('assets/beach/thumbnail.jpg', 'raw')).toBe('x');
+  });
+
+  describe('with places of the storage location', () => {
+    const previews = bucket('previews');
+    const rawMedia = {
+      thumbnails: { bucket: 'previews', path: 'thumbs' },
+      proxies: { bucket: 'open' },
+    };
+    const filesOf = async (text: (key: string) => Promise<string>) =>
+      parse(await text('assets/beach/asset.yaml')).spec.files;
+
+    it('puts files there, by their role', async () => {
+      const { run, text, upload } = await start({
+        rawMedia,
+        buckets: [previews],
+      });
+      await run('thumbnail');
+      expect((await upload('thumbnail', 't', 'image/jpeg')).status).toBe(200);
+      await run('proxy');
+      expect((await upload('proxy', 'p')).status).toBe(200);
+      const thumbnail = 'thumbs/assets/beach/thumbnail.jpg';
+      expect(await text(thumbnail, 'previews')).toBe('t');
+      expect(await text('assets/beach/proxy.mp4', 'open')).toBe('p');
+      expect((await filesOf(text)).slice(1)).toEqual([
+        expect.objectContaining({
+          ...{ store: 'resource:default/previews', path: thumbnail },
+        }),
+        expect.objectContaining({
+          ...{ store: 'resource:default/open', path: 'assets/beach/proxy.mp4' },
+        }),
+      ]);
+    });
+
+    it('replaces a result from when it was another place', async () => {
+      const made = { role: 'thumbnail', mimeType: 'image/png' };
+      const byHand = { ...made, store: RAW, path: 'covers/thumbnail.png' };
+      const labelled = {
+        ...{ ...made, label: 'Small', store: LIBRARY },
+        path: 'assets/beach/thumbnail-small.png',
+      };
+      const { run, put, text, upload } = await start({
+        rawMedia,
+        buckets: [previews],
+      });
+      await put('library', 'assets/beach/thumbnail.png', 'old');
+      const yaml = parse(YAML);
+      yaml.spec.files.push(
+        { ...made, store: LIBRARY, path: 'assets/beach/thumbnail.png' },
+        byHand,
+        { ...made, store: RAW, path: 'x/assets/beach/thumbnail.webp' },
+        labelled,
+      );
+      await put('library', 'assets/beach/asset.yaml', stringify(yaml));
+      await run('thumbnail');
+      expect((await upload('thumbnail', 't', 'image/jpeg')).status).toBe(200);
+      expect((await filesOf(text)).slice(1)).toEqual([
+        expect.objectContaining({ store: 'resource:default/previews' }),
+        byHand,
+        labelled,
+      ]);
+      expect(await text('assets/beach/thumbnail.png')).toBe('old');
+    });
+
+    const nas = {
+      ...bucket('nas'),
+      spec: {
+        type: 'filesystem',
+        mounts: [{ by: 'component:default/app', path: '/media' }],
+      },
+    };
+    const theirs = {
+      ...bucket('theirs'),
+      metadata: {
+        name: 'theirs',
+        annotations: { 'backstage.io/managed-by-location': 'file:/x.yaml' },
+      },
+    };
+    it.each([
+      ['is not there', { bucket: 'none' }, 404, 'resource:default/none'],
+      ['is from elsewhere', { bucket: 'theirs' }, 404, 'default/theirs'],
+      ['is a file system', { bucket: 'nas' }, 400, 'resource:default/nas'],
+      ['has a mistake', { bucket: 'previews', pth: 'x' }, 400, 'pth'],
+    ])('fails if it %s', async (_, place, status, message) => {
+      const { run, text, upload } = await start({
+        rawMedia: { thumbnails: place },
+        buckets: [previews, nas, theirs],
+        mounts: true,
+      });
+      await run('thumbnail');
+      const res = await upload('thumbnail', 't', 'image/jpeg');
+      expect(res.status).toBe(status);
+      expect(res.body.error.message).toContain(message);
+      await expect(text('assets/beach/thumbnail.jpg')).rejects.toThrow();
+      expect(await text('assets/beach/asset.yaml')).toBe(YAML);
+    });
+
+    it('refuses a public one for a restricted asset', async () => {
+      const { run, text, upload } = await start({
+        rawMedia,
+        spec: { access: { readers: ['user:default/jane'] } },
+      });
+      await run('proxy');
+      expect((await upload('proxy', 'p')).status).toBe(400);
+      await expect(text('assets/beach/proxy.mp4', 'open')).rejects.toThrow();
+    });
   });
 
   it.each([

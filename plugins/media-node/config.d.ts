@@ -69,6 +69,39 @@ export interface Config {
        * @visibility backend
        */
       root?: string;
+
+      /**
+       * Where thumbnails of its files go. Defaults to `media.defaults.thumbnailBucket`.
+       */
+      thumbnails?: {
+        /**
+         * The entity ref of a bucket from `media.buckets.locations`.
+         * @visibility backend
+         */
+        bucket: string;
+        /**
+         * A folder in it. They go to `assets/<name>/` there.
+         * @visibility backend
+         */
+        path?: string;
+      };
+
+      /**
+       * Where all else goes that workflows make of its files. Defaults to
+       * `media.defaults.proxyBucket`.
+       */
+      proxies?: {
+        /**
+         * The entity ref of a bucket from `media.buckets.locations`.
+         * @visibility backend
+         */
+        bucket: string;
+        /**
+         * A folder in it. They go to `assets/<name>/` there.
+         * @visibility backend
+         */
+        path?: string;
+      };
     }>;
   };
 }

@@ -19,6 +19,7 @@ export type {
   MediaFileInfo,
   MediaListOptions,
   MediaListResult,
+  MediaOutputPlace,
   MediaPutOptions,
   MediaReadOptions,
   MediaSignedReadUrlOptions,

@@ -66,6 +66,8 @@ media:
     - name: nas
       type: file
       root: /media/nas # an absolute path
+      # thumbnails and proxies are optional; see "Settings of a bucket or file system"
+      thumbnails: { bucket: acme-previews, path: nas }
 ```
 
 [Storage locations](../../docs/media/storage-locations.md#authentication) has the permissions that a
@@ -156,9 +158,15 @@ spec:
   media:
     workflows:
       metadata: { automatic: false }
+    thumbnails: { bucket: acme-previews, path: thumbs }
+    proxies: { bucket: acme-proxies }
 ```
 
-This goes before the app config, but can't turn on what has `enabled: false` there. `getSettings`
+`thumbnails` and `proxies` say where workflows put what they make of these files. `proxies` is for all that
+isn't a thumbnail. Each has the `bucket`, as in [`media.defaults`](#default-buckets), and maybe a folder in it
+as `path`. Files go to `<path>/assets/<name>/`. A store in `media.stores` can have these two as well.
+
+All of this goes before the app config. It can't turn on what has `enabled: false` there. `getSettings`
 gives it, by entity ref or store name.
 
 - **The entity has to be from `media.buckets.locations`**, also that of a file system, which doesn't need it
@@ -166,6 +174,8 @@ gives it, by entity ref or store name.
 - **A mistake turns the workflow off** for that location, and the log says so. If it isn't clear which
   one it is about, such as with a typo in `workflows`, none runs by itself there. An ID that there
   isn't is only logged.
+- **A mistake in `thumbnails` or `proxies`, or a bucket that can't be used, fails the run**, and the run says
+  why. Files never go to the default bucket instead. They can't go to a file system.
 
 ### Default buckets
 

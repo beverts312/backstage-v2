@@ -6,11 +6,11 @@ import { readS3Config } from '@beverts312/backstage-plugin-s3-node';
 import {
   BucketLocation,
   getBucketLocation,
-  isUsableKey,
 } from '@beverts312/backstage-plugin-storage-common';
 import { resolve } from 'path';
 import { z } from 'zod';
 import { STORE_NAME } from './config';
+import { folderSchema } from './storeSettings';
 
 const name = z
   .string()
@@ -19,14 +19,7 @@ const name = z
 /** What makes a bucket a store. `readStoreSettings` has the rest of `spec.media`. */
 const mediaSchema = z.object({
   store: name.optional(),
-  path: z
-    .string()
-    .transform(path => path.replace(/^\/|\/$/g, ''))
-    .refine(
-      path => !path || isUsableKey(path),
-      "Must be a folder, with no empty, '.' or '..' part",
-    )
-    .optional(),
+  path: folderSchema.optional(),
 });
 
 /** A media store that the entity of a bucket describes. */

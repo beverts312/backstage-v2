@@ -1,10 +1,48 @@
+import { isUsableKey } from '@beverts312/backstage-plugin-storage-common';
 import { z } from 'zod';
-import { MediaStoreSettings } from './types';
+import { parseBucketRef } from './defaults';
+import { MediaOutputPlace, MediaStoreSettings } from './types';
 
 /** What `spec.media` of a bucket or file system can have. */
-const KEYS = ['store', 'path', 'workflows'];
+const KEYS = ['store', 'path', 'workflows', 'thumbnails', 'proxies'];
+/** Those that say where files go. */
+export const OUTPUTS = ['thumbnails', 'proxies'] as const;
 
 const workflowSchema = z.strictObject({ automatic: z.boolean().optional() });
+
+/** A folder in a bucket, without a slash at either end. */
+export const folderSchema = z
+  .string()
+  .transform(path => path.replace(/^\/|\/$/g, ''))
+  .refine(
+    path => !path || isUsableKey(path),
+    "Must be a folder, with no empty, '.' or '..' part",
+  );
+
+const placeSchema = z.strictObject({
+  bucket: z.string().transform((value, context) => {
+    try {
+      return parseBucketRef(value);
+    } catch (error) {
+      context.addIssue({ code: 'custom', message: (error as Error).message });
+      return z.NEVER;
+    }
+  }),
+  path: folderSchema.default(''),
+});
+
+/** Reads where files go, or what is wrong with it. */
+export function readOutputPlace(
+  value: unknown,
+  name: string,
+): MediaOutputPlace {
+  const parsed = placeSchema.safeParse(value);
+  if (parsed.success) {
+    return parsed.data;
+  }
+  const [{ path, message }] = parsed.error.issues;
+  return { problem: `${[name, ...path].join('.')}: ${message}` };
+}
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -34,24 +72,35 @@ export function readStoreSettings(media: unknown): {
       unknown === undefined
         ? 'Must be an object'
         : `'${unknown}' is not one of ${KEYS.join(', ')}`;
+    const place = { problem: `spec.media: ${problem}` };
     return {
-      settings: off,
+      // It could be a typo in the name of one of them.
+      settings: { ...off, thumbnails: place, proxies: place },
       problems: [
         `spec.media: ${problem}. None of it counts, and no workflow is automatic there`,
       ],
       isUnreadable: true,
     };
   }
+  const problems: string[] = [];
+  const places: Pick<MediaStoreSettings, (typeof OUTPUTS)[number]> = {};
+  for (const key of OUTPUTS.filter(name => media[name] !== undefined)) {
+    const place = readOutputPlace(media[key], `spec.media.${key}`);
+    places[key] = place;
+    if ('problem' in place) {
+      problems.push(`${place.problem}. Workflows that make these will fail`);
+    }
+  }
   const { workflows = {} } = media;
   if (!isObject(workflows)) {
     return {
-      settings: off,
+      settings: { ...off, ...places },
       problems: [
+        ...problems,
         'spec.media.workflows: Must be an object. No workflow is automatic there',
       ],
     };
   }
-  const problems: string[] = [];
   const automatic = Object.entries(workflows).flatMap(
     ([id, value]): Array<[string, boolean]> => {
       const parsed = workflowSchema.safeParse(value);
@@ -68,5 +117,8 @@ export function readStoreSettings(media: unknown): {
       return isAutomatic === undefined ? [] : [[id, isAutomatic]];
     },
   );
-  return { settings: { workflows: Object.fromEntries(automatic) }, problems };
+  return {
+    settings: { workflows: Object.fromEntries(automatic), ...places },
+    problems,
+  };
 }

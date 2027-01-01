@@ -20,6 +20,24 @@ export interface MediaDefaults {
   proxyBucket?: string;
 }
 
+/** Reads the entity ref of a bucket, in full. Throws if it can't be one. */
+export function parseBucketRef(value: string): string {
+  const ref = parseEntityRef(value, {
+    defaultKind: 'resource',
+    defaultNamespace: 'default',
+  });
+  if (
+    ref.kind.toLowerCase() !== 'resource' ||
+    !KubernetesValidatorFunctions.isValidObjectName(ref.name) ||
+    !KubernetesValidatorFunctions.isValidNamespace(ref.namespace.toLowerCase())
+  ) {
+    throw new InputError(
+      `'${value}' is not the entity ref of a bucket, such as resource:default/acme-media`,
+    );
+  }
+  return stringifyEntityRef(ref);
+}
+
 /**
  * Reads `media.defaults`. Throws if one of them can't be a bucket in the catalog, but
  * doesn't look whether it is there.
@@ -37,30 +55,16 @@ export function readMediaDefaults(config: Config): MediaDefaults {
       new InputError(`Invalid config at ${path}: ${problem}`);
     let ref;
     try {
-      ref = parseEntityRef(value, {
-        defaultKind: 'resource',
-        defaultNamespace: 'default',
-      });
+      ref = parseBucketRef(value);
     } catch (error) {
       throw invalid((error as Error).message);
-    }
-    if (
-      ref.kind.toLowerCase() !== 'resource' ||
-      !KubernetesValidatorFunctions.isValidObjectName(ref.name) ||
-      !KubernetesValidatorFunctions.isValidNamespace(
-        ref.namespace.toLowerCase(),
-      )
-    ) {
-      throw invalid(
-        `'${value}' is not the entity ref of a bucket, such as resource:default/acme-media`,
-      );
     }
     if (!config.getOptionalStringArray('media.buckets.locations')?.length) {
       throw invalid(
         'media.buckets.locations has to say where the entity of the bucket comes from',
       );
     }
-    return stringifyEntityRef(ref);
+    return ref;
   };
   const entityBucket = read('entityBucket');
   return {

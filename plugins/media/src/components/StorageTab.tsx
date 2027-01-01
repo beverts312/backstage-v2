@@ -40,6 +40,7 @@ const BUCKET = { kind: 'Resource', 'spec.type': 'bucket' };
 const MEDIA_FIELDS = [
   'store',
   ...['proxy', 'thumbnail', 'metadata'].map(id => `workflows.${id}.automatic`),
+  ...['thumbnails.bucket', 'proxies.bucket'],
 ];
 
 const PROVIDERS = { aws: 'Amazon S3', google: 'Google Cloud Storage' };
@@ -113,7 +114,7 @@ function readDefaults(info: MediaStorageInfo): Map<string, string[]> {
 /** What assets call the bucket, if it is a media store, and whether it has settings. */
 function describeStore(entity: Entity): string[] {
   const media = entity.spec?.media as
-    | { store?: unknown; path?: unknown; workflows?: unknown }
+    | { store?: unknown; path?: unknown; [key: string]: unknown }
     | undefined;
   const uses: string[] = [];
   if (typeof media?.store === 'string') {
@@ -123,8 +124,8 @@ function describeStore(entity: Entity): string[] {
         : `Store ${media.store}`,
     );
   }
-  if (media?.workflows) {
-    uses.push('Own workflow settings');
+  if (media?.workflows || media?.thumbnails || media?.proxies) {
+    uses.push('Own settings');
   }
   return uses;
 }
