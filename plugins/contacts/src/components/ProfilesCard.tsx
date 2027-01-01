@@ -3,13 +3,8 @@ import { useEntity } from '@backstage/plugin-catalog-react';
 import { Flex, Link, Text } from '@backstage/ui';
 import { SOCIAL_LINK_TYPE } from '@beverts312/backstage-plugin-contacts-common';
 import { hasProfiles } from '../filters';
-import { getSiteIcon } from '../sites';
+import { getSiteIcon, parseWebUrl } from '../sites';
 import { TitledCard } from './Fields';
-
-/** Only of the web, so that a link can't run a script. */
-function parseWebUrl(url: string) {
-  return /^https?:/i.test(url) && URL.canParse(url) ? new URL(url) : undefined;
-}
 
 function LinkList(props: { label: string; links: EntityLink[] }) {
   return (

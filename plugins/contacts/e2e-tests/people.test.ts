@@ -218,16 +218,17 @@ test.describe('people', () => {
     await expect.poll(async () => (await entity('cy')).status()).toBe(200);
 
     await signInAs(page, 'Ada Admin', '/people');
-    await button(page, 'Select people').click();
     await page.getByLabel('Search people').fill(id);
-    // The box itself is hidden behind what is drawn.
-    for (const name of ['ana', 'ben']) {
-      await page
-        .getByRole('checkbox', { name: `Select ${name} ${id}` })
-        .click({ force: true });
-    }
+    const cards = page.getByRole('list', { name: 'People' });
+    await expect(cards.getByRole('listitem')).toHaveCount(3);
+    await expect(button(page, 'Add relationships')).toBeDisabled();
+    // On the name of one, and beside that of the other.
+    await cards.getByRole('link', { name: `ana ${id}` }).click();
+    await expect(button(page, 'Merge')).toBeDisabled();
+    await cards.getByRole('listitem').filter({ hasText: 'ben' }).click();
     await expect(page.getByText('2 selected')).toBeVisible();
-    await button(page, 'Add relationships…').click();
+    await expect(button(page, 'Merge')).toBeEnabled();
+    await button(page, 'Add relationships').click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: /What each of them is/ }).click();
     await page.getByRole('option', { name: 'Child' }).click();
@@ -248,6 +249,9 @@ test.describe('people', () => {
         target: `user:people/${name}-${id}`,
       })),
     );
+
+    await cards.getByRole('listitem').filter({ hasText: 'cy' }).dblclick();
+    await expect(page).toHaveURL(new RegExp(`/people/user/cy-${id}$`));
   });
 
   test('an admin says where colleagues worked together', async ({
@@ -340,7 +344,7 @@ test.describe('people', () => {
     await page.getByRole('option', { name: 'Friend' }).click();
     await page.keyboard.press('Escape');
     await expect(
-      people.getByRole('link', { name: 'Jane Example' }),
+      people.getByRole('link', { name: 'Jane Example', exact: true }),
     ).toBeVisible();
     await expect(
       people.getByRole('link', { name: 'Mary Example' }),
@@ -359,7 +363,10 @@ test.describe('people', () => {
     await toggle('Jane Example').click();
     await toggle('John Example').click();
     await expect(sam).toBeVisible();
-    await expect(graph.getByText('Friend', { exact: true })).toBeVisible();
+    // How they met is in its tooltip, which is part of its text.
+    await expect(
+      graph.locator('text').filter({ hasText: /Friend$/ }),
+    ).toBeVisible();
     await expect(graph.getByText('climbing partner')).toBeVisible();
     // Friends are on the left, and whom they know is further out.
     const xOf = async (name: string) =>
@@ -385,7 +392,7 @@ test.describe('people', () => {
     }
     await page.goto('/people/list');
     await expect(
-      people.getByRole('link', { name: 'Jane Example' }),
+      people.getByRole('link', { name: 'Jane Example', exact: true }),
     ).toBeVisible();
     await expect(
       people.getByRole('link', { name: 'Mary Example' }),

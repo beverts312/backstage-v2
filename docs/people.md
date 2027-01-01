@@ -142,14 +142,14 @@ for both people too. The graph then connects you to that friend, and them to the
 
 ### Duplicates and relationships
 
-If someone is there twice, press **Merge duplicates** on **People**, or **Merge** on the page of one of them. It
-suggests who may be the same, and moves everything to the one that you keep, also the relationships of others with them.
+If someone is there twice, click both on **People** and press **Merge**, or press **Merge** on the page of one of them, which
+suggests who may be the same. It moves everything to the one that you keep, also the relationships of others with them.
 
 To change only whom someone has relationships with, press **Edit** on the card **Relationships** of their page. One that
 is only on the other person's page, such as one of the type **Other**, is changed there, and the form has a link to it.
 
-To add the same relationship to several people, such as your colleagues, press **Select people** on **People**, tick them,
-and press **Add relationships…**.
+To add the same relationship to several people, such as your colleagues, click them on **People**
+and press **Add relationships**. A double click opens the page of someone.
 
 The list on **People** can show only those who are something to you, such as your family, or those
 who have no relationship with you yet (**Not set**). **None** has only those of them who aren't connected to you through others

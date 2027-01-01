@@ -210,15 +210,20 @@ function Mentions({ name }: { name: string }) {
 export function MergePeopleDialog(props: {
   /** To start with this one. */
   name?: string;
+  /** To choose only from these, starting with the first two. */
+  among?: string[];
   onClose: () => void;
   /** Once the other one isn't in the catalog any more. */
-  onMerged: (kept: string) => void;
+  onMerged: (kept: string, other: string) => void;
 }) {
-  const { onClose, onMerged } = props;
+  const { among, onClose, onMerged } = props;
   const catalogApi = useApi(catalogApiRef);
   const peopleApi = useApi(peopleApiRef);
   const { state, run, reset } = useChange();
-  const [names, setNames] = useState({ kept: props.name ?? '', other: '' });
+  const [names, setNames] = useState({
+    kept: props.name ?? among?.[0] ?? '',
+    other: among?.[1] ?? '',
+  });
   const [fromOther, setFromOther] = useState<MergeField[]>([]);
   const [load, setLoad] = useState(0);
   const { kept: keptName, other: otherName } = names;
@@ -234,6 +239,9 @@ export function MergePeopleDialog(props: {
     });
     return items.sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
   }, [catalogApi]);
+  const choices = (people.value ?? []).filter(
+    ({ metadata }) => !among || among.includes(metadata.name),
+  );
   const isChosen = Boolean(keptName && otherName);
   const loaded = useAsync(
     async () =>
@@ -255,7 +263,7 @@ export function MergePeopleDialog(props: {
     label,
     search: true as const,
     isDisabled: isSaving,
-    options: (people.value ?? [])
+    options: choices
       .filter(({ metadata }) => metadata.name !== without)
       .map(person => ({
         id: person.metadata.name,
@@ -286,7 +294,7 @@ export function MergePeopleDialog(props: {
         now === undefined &&
         (isSamePerson(kept.name, kept.fields, fields) ||
           (await etagOfKept()) !== before),
-      onDone: () => onMerged(kept.name),
+      onDone: () => onMerged(kept.name, other.name),
     });
   };
 
@@ -305,6 +313,12 @@ export function MergePeopleDialog(props: {
             {people.loading && <Loading />}
             {people.value && (
               <>
+                {among && among.length > 2 && (
+                  <Text color="secondary">
+                    You selected {among.length} people. They are merged two at a
+                    time, and the next two are here after these.
+                  </Text>
+                )}
                 <Combobox
                   {...picker('Keep', keptName, otherName)}
                   onSelectionChange={key =>
@@ -334,7 +348,7 @@ export function MergePeopleDialog(props: {
                   </div>
                 ) : (
                   <Suggestions
-                    people={people.value}
+                    people={choices}
                     name={keptName || otherName}
                     onChoose={choose}
                   />

@@ -6,12 +6,12 @@ import { useNavigate } from 'react-router-dom';
 import { MergePeopleDialog } from './MergePeopleDialog';
 
 /**
- * Combines two people who are the same one, and goes to the one who is left.
+ * Combines a person with another one who is the same, and goes to the one who is left.
  * Only for those who may change people.
  */
 export function MergePeopleButton(props: {
   /** The `metadata.name` of the person of the page, who is then one of them. */
-  name?: string;
+  name: string;
   /** If that is the one who is left. */
   onChanged?: () => void;
 }) {
@@ -22,12 +22,12 @@ export function MergePeopleButton(props: {
   return (
     <>
       <Button
-        size={name ? 'small' : undefined}
+        size="small"
         variant="secondary"
-        aria-label={name ? 'Merge with another person' : undefined}
+        aria-label="Merge with another person"
         onPress={() => setIsOpen(true)}
       >
-        {name ? 'Merge' : 'Merge duplicates'}
+        Merge
       </Button>
       {isOpen && (
         <MergePeopleDialog

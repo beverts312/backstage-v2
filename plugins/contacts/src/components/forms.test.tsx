@@ -15,6 +15,7 @@ import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ReactElement } from 'react';
+import { Route, Routes } from 'react-router-dom';
 import { SWRConfig } from 'swr';
 import { peopleApiRef } from '../api';
 import { PeopleTab } from './PeopleTab';
@@ -210,21 +211,16 @@ describe('PeopleTab', () => {
     });
     await render(<PeopleTab />);
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Select people' }),
+      await screen.findByRole('link', { name: 'Jane Example' }),
     );
-    const add = () =>
-      screen.getByRole('button', { name: /^Add relationships/ });
-    expect(add()).toBeDisabled();
-    await userEvent.click(
-      screen.getByRole('checkbox', { name: 'Select Jane Example' }),
-    );
+    const add = () => screen.getByRole('button', { name: 'Add relationships' });
     // Those who are selected stay so when the search hides them.
     await userEvent.type(screen.getByLabelText('Search people'), 'sam');
     expect(
       screen.getByText('1 selected, 1 of them not shown'),
     ).toBeInTheDocument();
     await userEvent.click(
-      screen.getByRole('checkbox', { name: 'Select all shown (1)' }),
+      screen.getByRole('button', { name: 'Select all shown (1)' }),
     );
     await userEvent.click(add());
 
@@ -249,7 +245,70 @@ describe('PeopleTab', () => {
       () => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
       { timeout: 4000 },
     );
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.getByText('0 selected')).toBeInTheDocument();
+    expect(add()).toBeDisabled();
+  });
+
+  it('selects with a click, and opens the page with a double click', async () => {
+    const links = [
+      { type: 'social', title: 'Code', url: 'https://github.com/jane' },
+      { type: 'social', url: 'https://www.linkedin.com/in/jane' },
+      { type: 'social', url: 'https://gitlab.com/jane' },
+    ];
+    const jane = { ...JANE, metadata: { ...JANE.metadata, links } };
+    catalogApi.getEntities.mockResolvedValue({ items: [SAM, jane] });
+    await render(
+      <Routes>
+        <Route path="/" element={<PeopleTab />} />
+        <Route path="/catalog/*" element={<p>The page of someone</p>} />
+      </Routes>,
+    );
+    const janeLink = await screen.findByRole('link', { name: 'Jane Example' });
+    const expectSelected = (count: number) =>
+      expect(screen.getByText(`${count} selected`)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    const button = (name: string) => screen.getByRole('button', { name });
+    expect(button('Merge')).toBeDisabled();
+    expect(button('Add relationships')).toBeDisabled();
+
+    await userEvent.click(screen.getByText('Springfield'));
+    expectSelected(1);
+    expect(janeLink).toHaveAttribute('aria-description', 'Selected');
+    expect(button('Merge')).toBeDisabled();
+    expect(button('Add relationships')).toBeEnabled();
+    await userEvent.click(screen.getByRole('link', { name: 'Sam Sample' }));
+    expectSelected(2);
+    expect(button('Merge')).toBeEnabled();
+    await userEvent.click(janeLink);
+    expectSelected(1);
+    expect(janeLink).not.toHaveAttribute('aria-description');
+
+    // The links to other sites don't select.
+    const github = screen.getByRole('link', { name: 'GitHub of Jane Example' });
+    expect(github).toHaveAttribute('href', 'https://github.com/jane');
+    await userEvent.click(github);
+    expectSelected(1);
+    expect(
+      screen.getByRole('link', { name: 'LinkedIn of Jane Example' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: / of / })).toHaveLength(2);
+
+    await userEvent.dblClick(screen.getByText('Springfield'));
+    expect(screen.getByText('The page of someone')).toBeInTheDocument();
+  });
+
+  it('selects, and opens a page, with the keyboard', async () => {
+    await render(
+      <Routes>
+        <Route path="/" element={<PeopleTab />} />
+        <Route path="/catalog/*" element={<p>The page of someone</p>} />
+      </Routes>,
+    );
+    (await screen.findByRole('link', { name: 'Jane Example' })).focus();
+    await userEvent.keyboard(' ');
+    expect(screen.getByText('1 selected')).toBeInTheDocument();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByText('The page of someone')).toBeInTheDocument();
   });
 
   it('adds a person, after what is wrong is put right', async () => {
@@ -295,7 +354,7 @@ describe('PeopleTab', () => {
   }, 30000);
 });
 
-describe('Merge duplicates', () => {
+describe('Merge', () => {
   const JANIE = person('janie', 'Jane Example');
   const EMPTY_FIELDS = {
     displayName: 'Jane Example',
@@ -305,7 +364,20 @@ describe('Merge duplicates', () => {
     relationships: [],
   };
 
-  it('merges two who were suggested, with what was chosen', async () => {
+  const select = async (...names: string[]) => {
+    for (const name of names) {
+      const [first, second] = await screen.findAllByRole('link', {
+        name,
+      });
+      await userEvent.click(first);
+      if (second) {
+        await userEvent.click(second);
+      }
+    }
+    await click('Merge');
+  };
+
+  it('merges two who were selected, with what was chosen', async () => {
     catalogApi.getEntities.mockImplementation(async ({ filter }: any) => ({
       items: 'spec.relatedTo' in filter ? [] : [SAM, JANE, JANIE],
     }));
@@ -335,12 +407,7 @@ describe('Merge duplicates', () => {
       found[ref].length > 1 ? found[ref].shift() : found[ref][0],
     );
     await render(<PeopleTab />);
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Merge duplicates' }),
-    );
-    expect(await screen.findByText('Same name')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Merge' })).toBeDisabled();
-    await click('Choose jane and janie');
+    await select('Jane Example');
     await userEvent.click(
       await screen.findByRole('radio', { name: 'Shelbyville' }),
     );
@@ -380,18 +447,45 @@ describe('Merge duplicates', () => {
       fields: EMPTY_FIELDS,
     }));
     await render(<PeopleTab />);
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Merge duplicates' }),
-    );
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Choose jane and janie' }),
-    );
+    await select('Jane Example');
     expect(
       await screen.findByText(/^These are related to janie/),
     ).toBeInTheDocument();
     await click('Keep the other one instead');
     expect(await screen.findByText(/jane is deleted/)).toBeInTheDocument();
     expect(screen.queryByText(/^These are related to/)).toBeNull();
+  }, 30000);
+
+  it('goes on with the next two if more were selected', async () => {
+    let items = [SAM, JANE, JANIE];
+    catalogApi.getEntities.mockImplementation(async ({ filter }: any) => ({
+      items: 'spec.relatedTo' in filter ? [] : items,
+    }));
+    peopleApi.getPerson.mockImplementation(async (name: string) => ({
+      name,
+      version: 'v1',
+      url: '',
+      fields: EMPTY_FIELDS,
+    }));
+    peopleApi.mergePeople.mockImplementation(async () => {
+      items = [SAM, JANE];
+      return { entityRef: 'x', isChanged: true };
+    });
+    catalogApi.getEntityByRef.mockImplementation(async (ref: string) =>
+      items.find(({ metadata }) => ref === `user:people/${metadata.name}`),
+    );
+    await render(<PeopleTab />);
+    await select('Jane Example', 'Sam Sample');
+    expect(await screen.findByText(/You selected 3 people/)).toBeVisible();
+    expect(await screen.findByText(/janie is deleted/)).toBeVisible();
+    await click('Merge');
+    expect(
+      await screen.findByText(/sam is deleted/, undefined, { timeout: 6000 }),
+    ).toBeVisible();
+    expect(peopleApi.mergePeople).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/You selected/)).toBeNull();
+    await click('Cancel');
+    expect(await screen.findByText('2 selected')).toBeInTheDocument();
   }, 30000);
 });
 

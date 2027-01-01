@@ -63,8 +63,12 @@ of each person to change or delete it. Others see neither.
 
 A new relationship in the form is with whoever is signed in, until someone else is chosen.
 
-To add the same relationship to several people, press **Select people**, tick them, and press **Add relationships…**. Say
-what each of them is, and to whom, which is you at first. They stay ticked while you search for others. It is one change for
+Each person has a card, with links to their GitHub and LinkedIn if those are among their social profiles. A double click opens
+their page. For those who may change people, a click selects the person, also several. For others, a click on the name
+opens the page too. With the keyboard, Space on the name selects and Enter opens the page.
+
+To add the same relationship to several people, select them and press **Add relationships**. Say
+what each of them is, and to whom, which is you at first. They stay selected while you search for others. It is one change for
 all of them, and isn't for the type `other`.
 
 A change is saved to the repo or bucket that the people are in, and shows once the catalog has read it, which normally takes a
@@ -82,9 +86,9 @@ A friend can have how they met: through a friend, who can be chosen too, at a sc
 
 ## Merging duplicates
 
-If the same person is there twice, **Merge duplicates** on `/people` combines them, and so does **Merge** on the
-details card of either. Both need `people.person.write`. It suggests people with the same name, email address, phone
-number or social profile, and you can choose any other two.
+If the same person is there twice, select both on `/people` and press **Merge**. If you select more than two, it goes on with
+the next two after each merge. **Merge** on the details card of either does the same, and suggests people with the same name,
+email address, phone number or social profile. Both need `people.person.write`.
 
 - One is kept, and the other one is deleted. You can swap them.
 - Where both have something different, such as two birthdays, you choose one. The person gets all phone numbers,

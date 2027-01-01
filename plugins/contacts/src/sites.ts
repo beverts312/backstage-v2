@@ -1,3 +1,5 @@
+import { EntityLink } from '@backstage/catalog-model';
+import { SOCIAL_LINK_TYPE } from '@beverts312/backstage-plugin-contacts-common';
 import {
   RemixiconComponentType,
   RiBlueskyFill,
@@ -68,4 +70,26 @@ export function getSiteIcon(url: URL, title = ''): RemixiconComponentType {
     [...titles, ...hosts.map(h => h.split('.')[0])].includes(name),
   );
   return (byHost ?? byTitle)?.icon ?? RiGlobalLine;
+}
+
+/** Only of the web, so that a link can't run a script. */
+export function parseWebUrl(url: string) {
+  return /^https?:/i.test(url) && URL.canParse(url) ? new URL(url) : undefined;
+}
+
+/** The sites whose profiles are on the cards of the list of people. */
+const MAIN_SITES = [
+  { title: 'GitHub', icon: RiGithubFill },
+  { title: 'LinkedIn', icon: RiLinkedinBoxFill },
+];
+
+/** The first social profile on each of the main sites, for those that are there. */
+export function getMainProfiles(links: EntityLink[] = []) {
+  return MAIN_SITES.flatMap(site => {
+    const link = links.find(({ type, url, title }) => {
+      const parsed = type === SOCIAL_LINK_TYPE ? parseWebUrl(url) : undefined;
+      return parsed && getSiteIcon(parsed, title) === site.icon;
+    });
+    return link ? [{ ...site, url: link.url }] : [];
+  });
 }
