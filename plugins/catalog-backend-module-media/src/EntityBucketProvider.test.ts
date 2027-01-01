@@ -51,6 +51,7 @@ function setup(files: Record<string, string>) {
     store: jest.fn(async (_: string) => store as MediaStore),
     listStores: async () => [],
     listFilesystems: async () => [],
+    getSettings: async () => ({ workflows: {} }),
   } satisfies MediaStoresService;
   let onEvent = async () => {};
   const logger = mockServices.logger.mock();

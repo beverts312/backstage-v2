@@ -125,6 +125,17 @@ export interface MediaStore {
   ): Promise<string>;
 }
 
+/** What a storage location has of its own, instead of what the app config says. @public */
+export interface MediaStoreSettings {
+  /** Whether workflows are automatic for its files, by ID. Without those it doesn't name. */
+  workflows: Record<string, boolean>;
+  /**
+   * Whether none of the others is automatic, whatever the app config says, as there is a
+   * mistake in the settings and it isn't clear which workflow it is about.
+   */
+  hasNoAutomatic?: boolean;
+}
+
 /**
  * Access to the stores in `media.stores`, and to the buckets in the catalog that are from
  * `media.buckets.locations`: by their entity ref, or by the name in their `spec.media`.
@@ -145,4 +156,10 @@ export interface MediaStoresService {
    * or not they can be reached right now.
    */
   listFilesystems(): Promise<string[]>;
+  /**
+   * The settings in `spec.media` of a bucket or file system, by its entity ref or the name of
+   * its store. They only count if its entity is from `media.buckets.locations`. Empty for
+   * all others, also if there is no such store.
+   */
+  getSettings(store: string): Promise<MediaStoreSettings>;
 }

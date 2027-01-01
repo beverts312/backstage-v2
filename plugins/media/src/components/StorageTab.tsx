@@ -33,6 +33,14 @@ import { useCanScan, useStartScan } from './Scans/useStartScan';
 import { StorageUsage } from './StorageUsage';
 
 const BUCKET = { kind: 'Resource', 'spec.type': 'bucket' };
+/**
+ * Buckets with one of these are listed. The catalog can't look for `spec.media` itself, so
+ * one that only has settings for a custom workflow isn't.
+ */
+const MEDIA_FIELDS = [
+  'store',
+  ...['proxy', 'thumbnail', 'metadata'].map(id => `workflows.${id}.automatic`),
+];
 
 const PROVIDERS = { aws: 'Amazon S3', google: 'Google Cloud Storage' };
 
@@ -102,19 +110,23 @@ function readDefaults(info: MediaStorageInfo): Map<string, string[]> {
   return defaults;
 }
 
-/** What assets call the bucket, if it is a media store. */
+/** What assets call the bucket, if it is a media store, and whether it has settings. */
 function describeStore(entity: Entity): string[] {
   const media = entity.spec?.media as
-    | { store?: unknown; path?: unknown }
+    | { store?: unknown; path?: unknown; workflows?: unknown }
     | undefined;
-  if (typeof media?.store !== 'string') {
-    return [];
+  const uses: string[] = [];
+  if (typeof media?.store === 'string') {
+    uses.push(
+      typeof media.path === 'string' && media.path
+        ? `Store ${media.store}, in ${media.path}`
+        : `Store ${media.store}`,
+    );
   }
-  return [
-    typeof media.path === 'string' && media.path
-      ? `Store ${media.store}, in ${media.path}`
-      : `Store ${media.store}`,
-  ];
+  if (media?.workflows) {
+    uses.push('Own workflow settings');
+  }
+  return uses;
 }
 
 const nameOf = ({ entity, ref }: MediaBucket) =>
@@ -132,7 +144,10 @@ function useMediaBuckets() {
             ...BUCKET,
             [`metadata.annotations.${MEDIA_RELATED_ANNOTATION}`]: 'true',
           },
-          { ...BUCKET, 'spec.media.store': CATALOG_FILTER_EXISTS },
+          ...MEDIA_FIELDS.map(field => ({
+            ...BUCKET,
+            [`spec.media.${field}`]: CATALOG_FILTER_EXISTS,
+          })),
         ],
       }),
     ]);

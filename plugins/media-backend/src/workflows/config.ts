@@ -11,6 +11,7 @@ import {
   readOptionalFilterPredicateFromConfig,
 } from '@backstage/filter-predicates';
 import { MediaAssetType } from '@beverts312/backstage-plugin-media-common';
+import { MediaStoreSettings } from '@beverts312/backstage-plugin-media-node';
 
 /** A workflow that people can run on assets. */
 export interface MediaWorkflow {
@@ -20,7 +21,7 @@ export interface MediaWorkflow {
   namespace: string;
   taskQueue: string;
   workflowType: string;
-  /** Whether it runs on imported assets by itself. */
+  /** Whether it runs on imported assets by itself, if their storage location doesn't say. */
   isAutomatic: boolean;
   /** Entity refs of users and groups. Undefined for every editor of the asset. */
   allow?: string[];
@@ -172,6 +173,15 @@ export function readWorkflows(config: Config): MediaWorkflow[] {
     ];
   });
 }
+
+/** Those that run by themselves on files of a storage location with these settings. */
+export const getAutomatic = (
+  workflows: MediaWorkflow[],
+  { workflows: own, hasNoAutomatic }: MediaStoreSettings,
+): MediaWorkflow[] =>
+  workflows.filter(({ id, isAutomatic }) =>
+    Object.hasOwn(own, id) ? own[id] : isAutomatic && !hasNoAutomatic,
+  );
 
 /** Whether someone who has these entity refs may run a workflow, if it is for the asset. */
 export function isAllowed(

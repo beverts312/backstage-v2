@@ -128,6 +128,8 @@ async function start(
     spec?: object;
     namespace?: string;
     buckets?: Entity[];
+    /** `spec.media` of the bucket raw. */
+    rawMedia?: object;
     /** Names of more assets like the first. */
     more?: string[];
     location?: string;
@@ -163,7 +165,7 @@ async function start(
   const catalog = catalogServiceMock({
     entities: [
       bucket('library'),
-      bucket('raw'),
+      bucket('raw', options.rawMedia && { media: options.rawMedia }),
       bucket('open', { publicAccess: true }),
       { ...bucket('mock', {}), kind: 'User' },
       beach,
@@ -1199,6 +1201,59 @@ describe('automatic workflows', () => {
     const { send } = await startImport();
     expect((await send()).status).toBe(201);
     add.mockRestore();
+  });
+
+  it.each([
+    [
+      'on for a location',
+      { workflows: { proxy: { automatic: true } } },
+      ['proxy', 'thumbnail', 'metadata'],
+    ],
+    [
+      'off for a location',
+      { store: 'raw', workflows: { metadata: { automatic: false } } },
+      ['thumbnail'],
+    ],
+    [
+      'off if there is a mistake',
+      { workflows: { metadata: { automatic: 'nope' } } },
+      ['thumbnail'],
+    ],
+    ['off if none of it is clear', { workflow: {} }, []],
+    [
+      'never on if the app config turned them off',
+      {
+        workflows: {
+          gone: { automatic: true },
+          constructor: { automatic: true },
+        },
+      },
+      ['thumbnail', 'metadata'],
+    ],
+  ])('can be %s', async (_, rawMedia, expected) => {
+    const { get, send, show, temporal, tick } = await startImport({
+      rawMedia,
+      media: {
+        workflows: {
+          ...media.workflows,
+          gone: { ...mine, enabled: false },
+        },
+      },
+    });
+    const { body } = await get(`imports?bucket=${encodeURIComponent(RAW)}`);
+    expect(
+      body.workflows
+        .filter(({ isAutomatic }: any) => isAutomatic)
+        .map(({ id }: any) => id),
+    ).toEqual(expected);
+    await send();
+    await show();
+    await tick();
+    expect(
+      [...temporal.runs.values()]
+        .map(({ options }) => options.args[0].workflow)
+        .sort(),
+    ).toEqual([...expected].sort());
   });
 
   it('are not there without Temporal, or if none is automatic', async () => {

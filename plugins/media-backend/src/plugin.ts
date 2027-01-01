@@ -120,7 +120,7 @@ export const mediaPlugin = createBackendPlugin({
         const automaticRuns =
           runner &&
           new AutomaticRuns({
-            ...{ auditor, auth, catalog, logger, runner, workflows },
+            ...{ auditor, auth, catalog, logger, runner, stores, workflows },
             pending: await PendingRunStore.create(database),
           });
         const assetWorkflows = new AssetWorkflows({
@@ -221,6 +221,7 @@ export const mediaPlugin = createBackendPlugin({
           createImportRouter({
             access,
             auditor,
+            automaticRuns,
             catalog,
             importer,
             userInfo,

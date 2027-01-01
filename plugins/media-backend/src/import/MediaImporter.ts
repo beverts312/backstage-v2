@@ -145,7 +145,7 @@ export class MediaImporter {
         // The asset is there, and scans leave its file out once the catalog has it.
         logger.warn(`Could not take ${path} out of scans: ${error}`);
       }
-      await this.options.automaticRuns?.add(refOf(name), user);
+      await this.options.automaticRuns?.add(refOf(name), bucket, user);
       return { entityRef: refOf(name), source: entities.describe(name) };
     }
     throw new ConflictError(

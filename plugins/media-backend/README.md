@@ -133,6 +133,8 @@ others. What to run is saved with the import, and a task starts it within about 
 catalog has the asset, if `filter` matches. So it doesn't matter if the browser is closed or Backstage
 restarts.
 
+- The bucket or file system of the file can
+  [turn it on or off](../media-node/README.md#settings-of-a-bucket-or-file-system) for its own files.
 - `allow` isn't checked, as the config decided to run it. The run is in the name of who imported the file,
   and in the audit log as `asset-workflow-start` with `automatic: true`.
 - If the catalog or Temporal can't be reached, it tries again for 24 hours. Then the log has a warning.

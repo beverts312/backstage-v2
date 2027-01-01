@@ -16,9 +16,9 @@ const name = z
   .string()
   .regex(STORE_NAME, 'Must have only a-z, 0-9 and -, such as raw-footage');
 
-/** `spec.media` of a bucket. */
-const mediaSchema = z.strictObject({
-  store: name,
+/** What makes a bucket a store. `readStoreSettings` has the rest of `spec.media`. */
+const mediaSchema = z.object({
+  store: name.optional(),
   path: z
     .string()
     .transform(path => path.replace(/^\/|\/$/g, ''))
@@ -110,11 +110,14 @@ export function readLocation(entity: Entity): BucketLocation {
   return location;
 }
 
-/** Reads the entity of a bucket with `spec.media`. Throws if something is wrong. */
+/**
+ * Reads the entity of a bucket with `spec.media`. Undefined if it names no store. Throws if
+ * something is wrong.
+ */
 export function readBucketEntity(
   entity: Entity,
   isOpen: (location: BucketLocation) => boolean,
-): BucketStoreEntry {
+): BucketStoreEntry | undefined {
   const parsed = mediaSchema.safeParse(entity.spec?.media);
   if (!parsed.success) {
     throw new InputError(
@@ -125,6 +128,13 @@ export function readBucketEntity(
         )
         .join('; '),
     );
+  }
+  const { store, path = '' } = parsed.data;
+  if (store === undefined) {
+    if (path) {
+      throw new InputError('spec.media.path: it needs a store too');
+    }
+    return undefined;
   }
   const location = readLocation(entity);
   if (entity.spec?.publicAccess === true) {
@@ -137,6 +147,5 @@ export function readBucketEntity(
       `${location.bucket} has http in the app config, which lets people read its files without access to the asset. Set it to none`,
     );
   }
-  const { store, path = '' } = parsed.data;
   return { store, location, path };
 }

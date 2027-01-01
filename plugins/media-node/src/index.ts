@@ -23,6 +23,7 @@ export type {
   MediaReadOptions,
   MediaSignedReadUrlOptions,
   MediaStore,
+  MediaStoreSettings,
   MediaStoresService,
   MediaStoreType,
 } from './types';

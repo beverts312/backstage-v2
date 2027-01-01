@@ -6,7 +6,8 @@ import {
 import { Entity } from '@backstage/catalog-model';
 import { ConflictError } from '@backstage/errors';
 import { CatalogService } from '@backstage/plugin-catalog-node';
-import { matches, MediaWorkflow } from './config';
+import { MediaStoresService } from '@beverts312/backstage-plugin-media-node';
+import { getAutomatic, matches, MediaWorkflow } from './config';
 import { MediaWorkflows } from './MediaWorkflows';
 import { PendingRun, PendingRunStore } from './PendingRunStore';
 
@@ -20,6 +21,9 @@ const BATCH = 100;
  * catalog has the asset, as workers need it from there.
  */
 export class AutomaticRuns {
+  /** Those that the log has already. */
+  private readonly unknown = new Set<string>();
+
   constructor(
     private readonly options: {
       auditor: AuditorService;
@@ -28,21 +32,41 @@ export class AutomaticRuns {
       logger: LoggerService;
       pending: PendingRunStore;
       runner: MediaWorkflows;
+      stores: MediaStoresService;
       workflows: MediaWorkflow[];
     },
   ) {}
 
-  /** Saves what to run on a new asset. Never rejects, as the asset is there anyway. */
-  async add(assetRef: string, user: string): Promise<void> {
-    const { logger, pending, workflows } = this.options;
+  /** The IDs of those that run on files of a bucket or file system, by its entity ref. */
+  async getIds(bucket: string): Promise<string[]> {
+    const { logger, stores, workflows } = this.options;
+    const settings = await stores.getSettings(bucket);
+    for (const id of Object.keys(settings.workflows)) {
+      const key = `${bucket} ${id}`;
+      if (!workflows.some(one => one.id === id) && !this.unknown.has(key)) {
+        this.unknown.add(key);
+        logger.warn(
+          `spec.media.workflows.${id} of ${bucket} does nothing, as there is no such workflow, or it is turned off`,
+        );
+      }
+    }
+    return getAutomatic(workflows, settings).map(({ id }) => id);
+  }
+
+  /**
+   * Saves what to run on a new asset of a file in a bucket or file system. Never rejects, as
+   * the asset is there anyway.
+   */
+  async add(assetRef: string, bucket: string, user: string): Promise<void> {
+    const { logger, pending } = this.options;
     try {
       const createdAt = new Date();
       await pending.add(
-        workflows
-          .filter(({ isAutomatic }) => isAutomatic)
-          .map(({ id }) => ({
-            ...{ assetRef, workflow: id, startedBy: user, createdAt },
-          })),
+        (
+          await this.getIds(bucket)
+        ).map(workflow => ({
+          ...{ assetRef, workflow, startedBy: user, createdAt },
+        })),
       );
     } catch (error) {
       logger.error(

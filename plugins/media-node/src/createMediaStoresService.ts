@@ -11,6 +11,7 @@ import {
 import { BucketMediaStore } from './BucketMediaStore';
 import { BucketStores, isBucketRef } from './BucketStores';
 import { readMediaStoresConfig } from './config';
+import { NO_SETTINGS } from './storeSettings';
 import { MediaStore, MediaStoresService } from './types';
 
 /**
@@ -72,5 +73,8 @@ export function createMediaStoresService(options: {
     },
     listStores: async () => [...names, ...((await buckets?.list()) ?? [])],
     listFilesystems: async () => (await buckets?.listFilesystems()) ?? [],
+    getSettings: async name =>
+      // Those in the app config go first here too.
+      (!stores.has(name) && (await buckets?.getSettings(name))) || NO_SETTINGS,
   };
 }
