@@ -50,6 +50,7 @@
     "@backstage/plugin-catalog-react": "^4.0.0",
     "@backstage/ui": "^0.20.0",
     "@beverts312/backstage-plugin-maps-common": "workspace:^",
+    "@beverts312/backstage-plugin-media-common": "workspace:^",
     "@remixicon/react": "^4.6.0",
     "react-use": "^17.6.1"
   },

@@ -6,8 +6,12 @@ import {
   fetchApiRef,
   PageBlueprint,
 } from '@backstage/frontend-plugin-api';
-import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
+import {
+  EntityCardBlueprint,
+  EntityContentBlueprint,
+} from '@backstage/plugin-catalog-react/alpha';
 import { MAPS_PLUGIN_ID } from '@beverts312/backstage-plugin-maps-common';
+import { isMediaCollection } from '@beverts312/backstage-plugin-media-common';
 import { RiMapPin2Line } from '@remixicon/react';
 import { MapsClient, mapsApiRef } from './api';
 import { getEmbeddedMap } from './getEmbeddedMap';
@@ -51,6 +55,25 @@ export const locationCard = EntityCardBlueprint.makeWithOverrides({
 });
 
 /**
+ * A tab with the media assets of a collection on one map. Only if media may be on maps, and it
+ * needs the backend.
+ */
+export const collectionContent = EntityContentBlueprint.makeWithOverrides({
+  name: 'collection',
+  factory(originalFactory, { apis }) {
+    const isOn = apis
+      .get(configApiRef)
+      ?.getOptionalBoolean('maps.media.enabled');
+    return originalFactory({
+      path: '/map',
+      title: 'Map',
+      filter: entity => isOn === true && isMediaCollection(entity),
+      loader: () => import('./CollectionMap').then(m => <m.CollectionMap />),
+    });
+  },
+});
+
+/**
  * Frontend plugin that shows where things in the catalog are on Google Maps.
  *
  * @public
@@ -58,6 +81,6 @@ export const locationCard = EntityCardBlueprint.makeWithOverrides({
 export const mapsPlugin = createFrontendPlugin({
   pluginId: MAPS_PLUGIN_ID,
   info: { packageJson: () => import('../package.json') },
-  extensions: [mapsApi, mapPage, locationCard],
+  extensions: [mapsApi, mapPage, locationCard, collectionContent],
   routes: { root: rootRouteRef },
 });

@@ -14,6 +14,8 @@ Backstage catalog.
 
 Without an address or location, there is no card.
 
+The pages of media collections have a [tab](#the-tab-of-collections) with their assets on one map.
+
 It also has a [page](#the-page) with all buildings and people on one map, which is off by default.
 
 ## Installation
@@ -104,7 +106,8 @@ then loads the map around them, but doesn't send names.
 These can be home addresses, so `maps.people.enabled` is off by default. With it on, everyone who
 may see a person with a location also sends that location to Google by opening the person's page.
 Photos often show where someone lives too, and more exactly. So `maps.media.enabled` is also off by
-default, and does the same for the pages of media assets.
+default, and does the same for the pages of media assets. The map of a collection sends the
+coordinates of all its assets that the user may view.
 
 ### Keys
 
@@ -185,6 +188,27 @@ addresses in the labels and how many are at each. The policy of your app stays a
 
 In the browser's console, Google's script may complain that it was blocked from accessing a frame.
 That is the sandbox at work, and the map works without it.
+
+## The tab of collections
+
+With `maps.media.enabled`, the page of each `MediaCollection` has a **Map** tab, with a map and a
+list of its assets that have a [location](../media-common/README.md#location). Assets that are close
+together share a marker with their number, which splits when you choose it or zoom in. The tab says
+how many of the assets have a location, and counts only those that the user may view.
+
+It needs the [backend plugin](../maps-backend/README.md), and `maps.javascript.apiKey` and
+`maps.javascript.mapId`, or it only has the list. Nothing has to be looked up, so it needs no key for
+the geocoder. Google is only asked for a map, and sees the coordinates, once someone opens the tab
+of a collection with such assets.
+
+It is `entity-content:maps/collection`. To leave it out, but keep the maps on the pages of assets:
+
+```yaml
+# app-config.yaml
+app:
+  extensions:
+    - entity-content:maps/collection: false
+```
 
 ## The card
 

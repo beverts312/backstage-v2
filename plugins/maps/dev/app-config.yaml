@@ -16,3 +16,5 @@ app:
 maps:
   people:
     enabled: true
+  media:
+    enabled: true

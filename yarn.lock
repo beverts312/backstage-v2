@@ -6147,6 +6147,7 @@ __metadata:
     "@backstage/ui": "npm:^0.20.0"
     "@beverts312/backstage-plugin-contacts": "workspace:^"
     "@beverts312/backstage-plugin-maps-common": "workspace:^"
+    "@beverts312/backstage-plugin-media-common": "workspace:^"
     "@beverts312/backstage-plugin-places": "workspace:^"
     "@playwright/test": "npm:^1.32.3"
     "@remixicon/react": "npm:^4.6.0"
