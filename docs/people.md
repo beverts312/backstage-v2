@@ -116,16 +116,16 @@ which isn't hidden.
 3. To change or delete them, press **Edit** on their page.
 
 A birthday is `1990-06-14`, or `06-14` if you don't know the year. Add a relationship on one
-side only: it shows on the pages of both. If the other person can sign in, only those who may see
+side only: Backstage adds the other side to the other person, and also changes or removes both together. If the other person can sign in, only those who may see
 the person see it on their page.
 
 If someone is there twice, press **Merge duplicates** on **People**, or **Merge** on the page of one of them. It
 suggests who may be the same, and moves everything to the one that you keep, also the relationships of others with them.
 
 To change only whom someone has relationships with, press **Edit** on the card **Relationships** of their page. One that
-was added on the other person's page is changed there, and the form has a link to it.
+is only on the other person's page, such as one of the type **Other**, is changed there, and the form has a link to it.
 
-The list on **People** can show only those who are something to you, such as your cousins, or those
+The list on **People** can show only those who are something to you, such as your family, or those
 who have no relationship with you yet (**Not set**).
 
 The tab **Relationships** of **People** has a graph of whom you know, and whom those know. You are in the middle, with

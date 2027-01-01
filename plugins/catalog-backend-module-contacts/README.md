@@ -91,7 +91,7 @@ A person has one of these to each person in their `relationships`, by its type:
 `personParent` to her mother.
 
 If the other person can't sign in either, they get the matching one back, so write a
-relationship on one side only. Writing it on both is fine.
+relationship on one side only, or on both, as [the backend plugin](../contacts-backend/README.md) does.
 
 ## Privacy
 

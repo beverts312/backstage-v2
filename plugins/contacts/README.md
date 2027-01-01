@@ -102,11 +102,11 @@ It opens at a size to read, and **Show all** fits everyone in. Drag to pan, and 
 It only has what the catalog gives the viewer, and leaves out people without a connection to them. To be in the graph
 yourself, add a relationship to your user, such as `user:default/alice`, to a person.
 
-Above the graph are filters. They and whom you expanded are also in the URL, and the browser remembers them for the next
+Above the graph are filters, where **Family** is spouses, parents, children, siblings and cousins. They and whom you expanded are also in the URL, and the browser remembers them for the next
 time. What is in a URL goes first:
 
 - **Relationship types** of anyone in the graph. People who are then no longer connected to you go too.
-- **Relationship to you:** what those you know are to you. Whom those know stays. For colleagues and their spouses only,
+- **Relationship to you:** what those you know are to you. Whom those know stays. For colleagues and their family only,
   also choose those two as types.
 
 Point at a label to see since when, and until when, if that is known. A spouse with an end is a former spouse.
@@ -138,8 +138,9 @@ them the button is off and says why, and everything else works.
 | `entity-card:people/profiles`      | Users with a link of `type: social`  | Those links with the icon of the site, and then their other links.                                                                                    |
 | `entity-card:people/relationships` | People, and users with relationships | Whom they have a relationship with, by what those are to them. Has an **Edit** button on people, for those who may change them.                       |
 
-A relationship shows on the pages of both people. It is in the file of one of them, and is changed on that one's page:
-the form on the other page links there. On the page of someone who can sign
+A relationship shows on the pages of both people. The form
+writes it to the files of both, except one of the type `other` or with someone who can sign in. Those, and older ones,
+are only in the file of one of them, and are changed on that one's page: the form on the other page links there. On the page of someone who can sign
 in, the card asks the catalog which people know them, and it only gives those that
 the viewer may see. Everyone else sees no card.
 

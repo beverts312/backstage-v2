@@ -28,13 +28,16 @@ import {
   isPersonRef,
   isSameProfile,
   parsePersonInput,
+  Relationship,
   SocialProfile,
 } from '@beverts312/backstage-plugin-contacts-common';
 import {
   fromEntity,
+  getRelationshipChanges,
   newEntity,
   withExtras,
   withFields,
+  withInverses,
   withTarget,
 } from './personEntity';
 import { PeopleStore, Snapshot } from './stores';
@@ -92,7 +95,11 @@ export class PeopleEditor {
       if (isTaken || this.find(snapshot, name)) {
         throw new ConflictError('There already is a person with this name');
       }
-      return { path, content: entityToYaml(newEntity(name, person)) };
+      return this.withOthers(
+        snapshot,
+        { path, content: entityToYaml(newEntity(name, person)) },
+        { name, before: [], after: person.relationships },
+      );
     });
   }
 
@@ -101,8 +108,17 @@ export class PeopleEditor {
     return this.change(`Change person ${name}`, user, snapshot => {
       const { path, content } = this.findVersion(snapshot, name, version);
       const ref = entityOf(name);
-      const entity = withFields(getEntityFromYaml(content, ref)!, person);
-      return { path, content: updateEntityInYaml(content, ref, entity) };
+      const raw = getEntityFromYaml(content, ref)!;
+      const entity = withFields(raw, person);
+      return this.withOthers(
+        snapshot,
+        { path, content: updateEntityInYaml(content, ref, entity) },
+        {
+          name,
+          before: fromEntity(raw).relationships,
+          after: person.relationships,
+        },
+      );
     });
   }
 
@@ -150,7 +166,16 @@ export class PeopleEditor {
   async delete(name: string, version: string, user: string) {
     return this.change(`Delete person ${name}`, user, snapshot => {
       const { path, content } = this.findVersion(snapshot, name, version);
-      return { path, content: removeEntityFromYaml(content, entityOf(name)) };
+      const ref = entityOf(name);
+      return this.withOthers(
+        snapshot,
+        { path, content: removeEntityFromYaml(content, ref) },
+        {
+          name,
+          before: relationshipsOf(getEntityFromYaml(content, ref)!),
+          after: [],
+        },
+      );
     });
   }
 
@@ -256,6 +281,49 @@ export class PeopleEditor {
     }
   }
 
+  /**
+   * A change to a person, and what it changes for those they have relationships
+   * with, who have the other side of each. Not for those who can sign in, as everyone
+   * would see the person's name there.
+   */
+  private withOthers(
+    { files }: Snapshot,
+    change: FileChange,
+    relationships: {
+      name: string;
+      before: Relationship[];
+      after: Relationship[];
+    },
+  ): FileChange[] {
+    const { name, before, after } = relationships;
+    const self = stringifyEntityRef(entityOf(name));
+    const changed = getRelationshipChanges(before, after);
+    if (changed.length === 0) {
+      return [change];
+    }
+    const contents = new Map([[change.path, change.content]]);
+    for (const file of files) {
+      for (const ref of this.peopleIn(file)) {
+        const key = stringifyEntityRef(ref);
+        const ofOther = changed.filter(
+          r => (r.after ?? r.before)!.target === key,
+        );
+        // Several people can be in the same file, also the one who is changed.
+        const content = contents.has(file.path)
+          ? contents.get(file.path)!
+          : file.content;
+        if (key !== self && ofOther.length > 0 && content !== null) {
+          const raw = getEntityFromYaml(content, ref)!;
+          contents.set(
+            file.path,
+            updateEntityInYaml(content, ref, withInverses(raw, self, ofOther)),
+          );
+        }
+      }
+    }
+    return [...contents].map(([path, content]) => ({ path, content }));
+  }
+
   /** The people in a file. None if it can't be read, as in `find`. */
   private peopleIn({ path, content }: RepoFile): CompoundEntityRef[] {
     try {
@@ -306,6 +374,15 @@ function entityOf(name: string) {
     throw noSuchPerson();
   }
   return parseEntityRef(getPersonRef(name));
+}
+
+/** None if the file has a mistake, which doesn't keep anyone from deleting it. */
+function relationshipsOf(raw: Parameters<typeof fromEntity>[0]) {
+  try {
+    return fromEntity(raw).relationships;
+  } catch {
+    return [];
+  }
 }
 
 function check(input: unknown, name: string): PersonInput {

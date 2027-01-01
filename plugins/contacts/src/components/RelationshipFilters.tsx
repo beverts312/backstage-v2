@@ -2,8 +2,9 @@ import { Flex, Select } from '@backstage/ui';
 import { RelationshipType } from '@beverts312/backstage-plugin-contacts-common';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { RelationshipFilters, sideOf } from '../relationshipGraph';
+import { RelationshipFilters } from '../relationshipGraph';
 import { RELATIONSHIP_LABELS } from '../relationshipLabels';
+import { FAMILY } from '../relationshipLayout';
 import { TYPES } from '../relationships';
 
 const FIELD = { flex: '1 1 12rem', maxWidth: '18rem' };
@@ -13,20 +14,26 @@ export const NOT_SET = 'none';
 /** What someone is to the user, if anything. */
 export type ToUser = RelationshipType | typeof NOT_SET;
 
-type FilterChanges = Partial<Omit<RelationshipFilters, 'toUser'>> & {
-  toUser?: ToUser[];
-};
+/** What the filters have to choose from. Family is all of its types. */
+type Choice = 'family' | ToUser;
 
-const TO_USER_OPTIONS = TYPES.map(type => ({
-  id: type,
-  label: RELATIONSHIP_LABELS[type][0],
+interface FilterChanges {
+  types?: Choice[];
+  toUser?: Choice[];
+  expanded?: string[];
+}
+
+const choiceOf = (type: RelationshipType): Choice =>
+  FAMILY.includes(type) ? 'family' : type;
+const toChoices = (types: ToUser[]) => [
+  ...new Set(types.map(type => (type === NOT_SET ? type : choiceOf(type)))),
+];
+const CHOICES = [...new Set(TYPES.map(choiceOf))];
+const OPTIONS = CHOICES.map(id => ({
+  id,
+  label:
+    id === 'family' ? 'Family' : RELATIONSHIP_LABELS[id as RelationshipType][0],
 }));
-const TYPE_OPTIONS = TO_USER_OPTIONS.filter(({ id }) => sideOf(id) === id).map(
-  ({ id, label }) => ({
-    id,
-    label: id === 'parent' ? 'Parent or child' : label,
-  }),
-);
 
 const PARAMS = ['types', 'toUser', 'expanded'];
 
@@ -64,8 +71,11 @@ export function useRelationshipFilters(view: 'list' | 'relationships') {
     const chosen = new URLSearchParams(current);
     const read = (name: string) =>
       (chosen.get(name) ?? '').split(',').filter(Boolean);
-    const readTypes = (name: string) =>
-      TYPES.filter(type => read(name).includes(type));
+    const readTypes = (name: string) => {
+      // One of the family, as in older links, is all of it.
+      const choices = read(name).map(id => choiceOf(id as RelationshipType));
+      return TYPES.filter(type => choices.includes(choiceOf(type)));
+    };
     return {
       types: readTypes('types'),
       toUser: readTypes('toUser'),
@@ -113,7 +123,7 @@ export function ToUserFilter(props: {
   value: ToUser[];
   /** Also has an option for those without a relationship. */
   hasNotSet?: boolean;
-  onChange: (types: ToUser[]) => void;
+  onChange: (choices: Choice[]) => void;
 }) {
   return (
     <Select
@@ -123,17 +133,17 @@ export function ToUserFilter(props: {
       style={FIELD}
       options={
         props.hasNotSet
-          ? [...TO_USER_OPTIONS, { id: NOT_SET, label: 'Not set' }]
-          : TO_USER_OPTIONS
+          ? [...OPTIONS, { id: NOT_SET, label: 'Not set' }]
+          : OPTIONS
       }
-      value={props.value}
-      onChange={keys => props.onChange(keys as ToUser[])}
+      value={toChoices(props.value)}
+      onChange={keys => props.onChange(keys as Choice[])}
     />
   );
 }
 
 export function GraphFilters(props: {
-  filters: RelationshipFilters;
+  filters: Pick<RelationshipFilters, 'types' | 'toUser'>;
   onChange: (changes: FilterChanges) => void;
 }) {
   const { filters, onChange } = props;
@@ -150,9 +160,9 @@ export function GraphFilters(props: {
         selectionMode="multiple"
         placeholder="Any"
         style={FIELD}
-        options={TYPE_OPTIONS}
-        value={filters.types}
-        onChange={keys => onChange({ types: keys as RelationshipType[] })}
+        options={OPTIONS}
+        value={toChoices(filters.types)}
+        onChange={keys => onChange({ types: keys as Choice[] })}
       />
       <ToUserFilter
         value={filters.toUser}

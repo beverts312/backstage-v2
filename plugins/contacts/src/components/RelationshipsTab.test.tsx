@@ -298,7 +298,7 @@ describe('RelationshipsTab', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: /Relationship to you/ }),
     );
-    await userEvent.click(await screen.findByRole('option', { name: 'Child' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Other' }));
     await userEvent.keyboard('{Escape}');
     expect(
       await screen.findByText('No relationships match these filters.'),
@@ -333,6 +333,21 @@ describe('RelationshipsTab', () => {
     // A link goes first.
     await render(catalog, '?toUser=colleague');
     expect(await screen.findByLabelText('jane Example')).toBeInTheDocument();
+    expect(screen.queryByText('climbing partner')).not.toBeInTheDocument();
+  });
+
+  it('has one option for the whole family', async () => {
+    await render(catalogApiMock({ entities: ENTITIES }), ALL);
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Relationship types/ }),
+    );
+    expect(
+      (await screen.findAllByRole('option')).map(o => o.textContent),
+    ).toEqual(['Family', 'Friend', 'Colleague', 'Other']);
+    await userEvent.click(screen.getByRole('option', { name: 'Family' }));
+    await userEvent.keyboard('{Escape}');
+    expect(await screen.findByText('Parent')).toBeInTheDocument();
+    expect(screen.getByText('Spouse')).toBeInTheDocument();
     expect(screen.queryByText('climbing partner')).not.toBeInTheDocument();
   });
 

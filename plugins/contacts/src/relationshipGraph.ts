@@ -76,7 +76,7 @@ export interface RelationshipFilters {
 export const NO_FILTERS: RelationshipFilters = { types: [], toUser: [] };
 
 /** One of each pair of types that are the two sides of the same relationship. */
-export const sideOf = (type: RelationshipType): RelationshipType =>
+const sideOf = (type: RelationshipType): RelationshipType =>
   type === 'child' ? 'parent' : type;
 
 type Connections = Pick<RelationshipSource, 'self' | 'links'>;

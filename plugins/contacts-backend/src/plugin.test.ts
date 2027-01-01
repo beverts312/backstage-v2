@@ -255,6 +255,114 @@ describe('peoplePlugin', () => {
     );
   });
 
+  describe('the other side of relationships', () => {
+    const relationshipsOf = async (app: any, name: string) =>
+      (await app.get(`${URL}/${name}`)).body.fields.relationships;
+    const setRelationships = async (
+      app: any,
+      name: string,
+      relationships: object[],
+    ) => {
+      const { version, fields } = (await app.get(`${URL}/${name}`)).body;
+      const { status } = await app
+        .put(`${URL}/${name}`)
+        .send({ version, fields: { ...fields, relationships } });
+      expect(status).toBe(200);
+    };
+    const [jane, sam] = ['user:people/jane', 'user:people/sam'];
+
+    it.each([
+      ['child', 'parent'],
+      ['parent', 'child'],
+      ['spouse', 'spouse'],
+      ['sibling', 'sibling'],
+      ['cousin', 'cousin'],
+      ['friend', 'friend'],
+      ['colleague', 'colleague'],
+    ])('of a %s is a %s', async (type, inverse) => {
+      const { app } = await start();
+      await setRelationships(app, 'jane', [
+        { type, target: sam, start: '2015' },
+      ]);
+      expect(await relationshipsOf(app, 'sam')).toEqual([
+        { type: inverse, target: jane, start: '2015' },
+      ]);
+      // In the same commit.
+      expect(github.commits.size).toBe(2);
+    });
+
+    it('is there for a new person, and keeps what was there', async () => {
+      const { app } = await start();
+      const { status } = await app
+        .post(URL)
+        .send({ name: 'kim', fields: FIELDS });
+      expect(status).toBe(201);
+      expect(file('jane.yaml')).toBe(
+        JANE.replace(
+          'target: john\n',
+          'target: john\n    - type: friend\n      target: user:people/kim\n',
+        ),
+      );
+    });
+
+    it('changes, and goes away, with the relationship', async () => {
+      const { app } = await start();
+      const spouse = { type: 'spouse', target: sam };
+      await setRelationships(app, 'jane', [spouse]);
+      await setRelationships(app, 'sam', [
+        { type: 'spouse', target: jane, start: '2015', end: '2019' },
+      ]);
+      expect(await relationshipsOf(app, 'jane')).toEqual([
+        { ...spouse, start: '2015', end: '2019' },
+      ]);
+      await setRelationships(app, 'jane', [{ type: 'friend', target: sam }]);
+      expect(await relationshipsOf(app, 'sam')).toEqual([
+        { type: 'friend', target: jane },
+      ]);
+      await setRelationships(app, 'sam', []);
+      expect(await relationshipsOf(app, 'jane')).toEqual([]);
+    });
+
+    it('goes away with the person', async () => {
+      const { app } = await start();
+      await setRelationships(app, 'jane', [{ type: 'child', target: sam }]);
+      const { version } = (await app.get(`${URL}/jane`)).body;
+      await app.delete(`${URL}/jane`).query({ version });
+      expect(file('jane.yaml')).toBeUndefined();
+      expect(await relationshipsOf(app, 'sam')).toEqual([]);
+    });
+
+    it('is not written for others, or those who can sign in', async () => {
+      const { app } = await start();
+      await setRelationships(app, 'jane', [
+        { type: 'other', target: sam, label: 'landlord' },
+        { type: 'friend', target: 'user:default/sam' },
+        { type: 'friend', target: 'user:people/nobody' },
+      ]);
+      expect(file('others.yaml')).toBe(SAM);
+      expect(github.filesOn('main')['users/alex.yaml']).toBe(
+        SAM.replace('people', 'default'),
+      );
+    });
+
+    it('works for two in the same file', async () => {
+      github = new FakeGithub({
+        'people/all.yaml': [JANE, SAM].join('---\n'),
+      });
+      await server.close();
+      server = await github.listen();
+      const { app } = await start();
+      await setRelationships(app, 'sam', [{ type: 'parent', target: jane }]);
+      expect(await relationshipsOf(app, 'jane')).toEqual([
+        { type: 'spouse', target: 'user:people/john' },
+        { type: 'child', target: sam },
+      ]);
+      const { version } = (await app.get(`${URL}/sam`)).body;
+      await app.delete(`${URL}/sam`).query({ version });
+      expect(file('all.yaml')).toBe(JANE);
+    });
+  });
+
   it('empties fields, and makes no commit without a change', async () => {
     const { app, refreshed } = await start();
     const { version, fields } = (await app.get(`${URL}/jane`)).body;

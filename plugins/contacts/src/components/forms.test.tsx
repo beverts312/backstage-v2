@@ -55,6 +55,7 @@ const catalogApi = {
 const refresh = jest.fn();
 
 beforeEach(() => {
+  localStorage.clear();
   jest.resetAllMocks();
   catalogApi.getEntities.mockResolvedValue({ items: [SAM, JANE] });
   peopleApi.getPerson.mockResolvedValue({
@@ -135,7 +136,7 @@ describe('PeopleTab', () => {
     // Alice is the child of Jane, so Jane is her parent.
     const targetRef = 'user:default/alice';
     const jane = { ...JANE, relations: [{ type: 'personChild', targetRef }] };
-    const sam = { ...SAM, relations: [{ type: 'personCousin', targetRef }] };
+    const sam = { ...SAM, relations: [{ type: 'personFriend', targetRef }] };
     const kim = person('kim', 'Kim Example');
     catalogApi.getEntities.mockResolvedValue({ items: [sam, jane, kim] });
     await render(<PeopleTab />, AuthorizeResult.DENY);
@@ -151,16 +152,16 @@ describe('PeopleTab', () => {
       screen.getByRole('button', { name: /Relationship to you/ }),
     );
     await userEvent.click(
-      await screen.findByRole('option', { name: 'Parent' }),
+      await screen.findByRole('option', { name: 'Family' }),
     );
     expect(names()).toEqual(['Jane Example']);
-    await userEvent.click(screen.getByRole('option', { name: 'Cousin' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Friend' }));
     expect(names()).toEqual(['Jane Example', 'Sam Sample']);
 
-    await userEvent.click(screen.getByRole('option', { name: 'Parent' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Family' }));
     await userEvent.click(screen.getByRole('option', { name: 'Not set' }));
     expect(names()).toEqual(['Kim Example', 'Sam Sample']);
-    await userEvent.click(screen.getByRole('option', { name: 'Cousin' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Friend' }));
     expect(names()).toEqual(['Kim Example']);
   });
 
@@ -482,7 +483,7 @@ describe('RelationshipsCard', () => {
     );
     const dialog = within(await screen.findByRole('dialog'));
     const elsewhere = await dialog.findByRole('list', {
-      name: "Added on the other person's page",
+      name: "Only on the other person's page",
     });
     // Sam is in the form, as that one is in Jane's own file.
     expect(elsewhere).toHaveTextContent(/^Parent: Mary Example$/);

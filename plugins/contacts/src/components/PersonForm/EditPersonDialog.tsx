@@ -34,7 +34,7 @@ function OthersRelationships({ people }: { people: RelatedPerson[] }) {
   return (
     <Flex direction="column" gap="2">
       <Text id={id} weight="bold">
-        Added on the other person's page
+        Only on the other person's page
       </Text>
       <Text variant="body-small" color="secondary">
         To change one of these, go to their page.
@@ -136,7 +136,7 @@ export function EditPersonDialog(props: {
         {isDeleting && (
           <Text>
             Delete {nameOf(entity)}? Their relationships with others go too,
-            except those that were added on the other person's page.
+            except those that are only on the other person's page.
           </Text>
         )}
         {/* Kept, so that what was typed is still there after going back. */}

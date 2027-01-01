@@ -79,7 +79,8 @@ What is different from a repo:
   Only [object versioning](https://cloud.google.com/storage/docs/object-versioning) keeps older
   versions.
 - A merge changes several objects, one after the other, and deletes the other person last. If one
-  fails, those before it are undone. If Backstage stops halfway, both people are still there.
+  fails, those before it are undone. If Backstage stops halfway, both people are still there. A change to a
+  relationship also changes two, in the same way.
 
 ## Permissions
 
@@ -101,6 +102,9 @@ everyone who is signed in.
 - Comments, the order of fields, and fields that the form doesn't have all stay.
 - If the person changed after the form was opened, the change is refused with a 409.
   A change to anything else in the repo or bucket doesn't matter.
+- A relationship is written for both people at once: whoever is added as a child gets the parent. Changing its dates,
+  removing it or deleting a person does the same for the other one. Not for the type `other`, as its label is only
+  right in one direction, and never for users who can sign in, as everyone would see the person's name there.
 - The catalog reads the folder again right away.
 - An audit event says who tried what with which person, and never the details:
   `person-create`, `person-update`, `person-delete`, `person-merge` or `person-add-profiles`.

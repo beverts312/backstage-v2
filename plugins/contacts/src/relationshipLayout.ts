@@ -53,7 +53,7 @@ const MARGIN = 16;
 const SWEEPS = 12;
 
 /** From near to far, which is how those in the same row are next to each other. */
-const FAMILY: RelationshipType[] = [
+export const FAMILY: RelationshipType[] = [
   'spouse',
   'parent',
   'child',

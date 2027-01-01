@@ -314,7 +314,7 @@ export function PersonForm(props: {
         <Rows<RelationshipValues>
           title="Relationships"
           item="relationship"
-          description="What others are to this person. Those that were added on the other person's page are changed there."
+          description="What others are to this person. They get the other side of it too."
           rows={values.relationships}
           empty={{
             type: 'friend',

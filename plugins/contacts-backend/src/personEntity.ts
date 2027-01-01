@@ -10,6 +10,8 @@ import {
   PersonInput,
   getPersonSpec,
   parsePersonInput,
+  Relationship,
+  RELATIONSHIP_INVERSES,
   SOCIAL_LINK_TYPE,
 } from '@beverts312/backstage-plugin-contacts-common';
 
@@ -163,6 +165,85 @@ export function withExtras(raw: JsonObject, other: JsonObject): JsonObject {
   };
 }
 
+/** With whom a relationship is, as it is written. Undefined if that is wrong. */
+function refOf(relationship: JsonObject) {
+  try {
+    return stringifyEntityRef(
+      parseEntityRef(relationship.target, {
+        defaultKind: 'user',
+        defaultNamespace: PEOPLE_NAMESPACE,
+      }),
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+/** A relationship of a person that is new, different or gone. */
+export interface RelationshipChange {
+  before?: Relationship;
+  after?: Relationship;
+}
+
+/**
+ * What changes between the relationships of a person. Not those of the type
+ * `other`, as what the person then is to the other one isn't known.
+ */
+export function getRelationshipChanges(
+  before: Relationship[],
+  after: Relationship[],
+): RelationshipChange[] {
+  const findIn = (list: Relationship[], { type, target }: Relationship) =>
+    list.find(r => r.type === type && r.target === target);
+  return [
+    ...before
+      .filter(old => !findIn(after, old))
+      .map((old): RelationshipChange => ({ before: old })),
+    ...after
+      .map(now => ({ before: findIn(before, now), after: now }))
+      .filter(change => !change.before || !isSame(change.before, change.after)),
+  ].filter(change => (change.after ?? change.before)!.type !== 'other');
+}
+
+/**
+ * The entity of someone with the other side of changes to the relationships that
+ * `self` has with them. Doesn't need the rest of it to be right.
+ */
+export function withInverses(
+  raw: JsonObject,
+  self: string,
+  changes: RelationshipChange[],
+): JsonObject {
+  const old = raw.spec?.relationships ?? [];
+  if (!Array.isArray(old)) {
+    return raw;
+  }
+  const relationships: JsonObject[] = [...old];
+  for (const { before, after } of changes) {
+    const type = RELATIONSHIP_INVERSES[(after ?? before)!.type];
+    const index = relationships.findIndex(
+      r => r?.type === type && refOf(r) === self,
+    );
+    const { start, end } = after ?? {};
+    if (index < 0) {
+      if (after) {
+        relationships.push(replace({ type, target: self }, { start, end })!);
+      }
+    } else if (!after) {
+      relationships.splice(index, 1);
+    } else {
+      // One that was already there may know more than a new one.
+      relationships[index] = before
+        ? replace(relationships[index], { start, end })!
+        : combineRelationships(relationships[index], { start, end });
+    }
+  }
+  return {
+    ...raw,
+    spec: replace(raw.spec, { relationships: unlessEmpty(relationships) }),
+  };
+}
+
 /**
  * The entity with relationships with `to` instead of `from`. If it has the same
  * one with both, one is left. Doesn't need the rest of it to be right.
@@ -176,18 +257,6 @@ export function withTarget(
   if (!Array.isArray(old)) {
     return raw;
   }
-  const refOf = (relationship: JsonObject) => {
-    try {
-      return stringifyEntityRef(
-        parseEntityRef(relationship.target, {
-          defaultKind: 'user',
-          defaultNamespace: PEOPLE_NAMESPACE,
-        }),
-      );
-    } catch {
-      return undefined;
-    }
-  };
   if (!old.some(relationship => refOf(relationship) === from)) {
     return raw;
   }
