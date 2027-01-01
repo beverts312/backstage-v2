@@ -40,7 +40,8 @@ function useAssetSearch(entityRef: string, text: string) {
       limit: LIMIT,
       filter: { kind: MEDIA_ASSET_KIND },
       query: { $not: { 'spec.relatedTo': { $contains: entityRef } } },
-      orderFields: { field: 'metadata.title', order: 'asc' },
+      // Not by title, as that would leave out those without one.
+      orderFields: { field: 'metadata.name', order: 'asc' },
       ...(term && { fullTextFilter: { term, fields: TEXT_FIELDS } }),
     });
     const assets = await Promise.all(

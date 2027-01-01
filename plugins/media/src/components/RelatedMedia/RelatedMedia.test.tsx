@@ -30,6 +30,12 @@ const house: Entity = {
   kind: 'Place',
   metadata: { name: 'house', namespace: 'default', title: 'Our house' },
 };
+const summer: Entity = {
+  apiVersion: 'media.beverts312.io/v1alpha1',
+  kind: 'MediaCollection',
+  metadata: { name: 'summer', namespace: 'default', title: 'Summer' },
+  spec: { owner: 'group:default/studio' },
+};
 const asset = (name: string, title: string, spec: object = {}): Entity => ({
   apiVersion: 'media.beverts312.io/v1alpha1',
   kind: 'MediaAsset',
@@ -77,7 +83,11 @@ beforeEach(() => {
   mediaApi.updateAsset.mockResolvedValue({ changed: ['relatedTo'] });
 });
 
-const render = (element: ReactElement, entities: Entity[]) => {
+const render = (
+  element: ReactElement,
+  entities: Entity[],
+  entity: Entity = house,
+) => {
   const catalogApi = catalogApiMock({ entities });
   return renderInTestApp(
     <TestApiProvider
@@ -87,7 +97,7 @@ const render = (element: ReactElement, entities: Entity[]) => {
         [permissionApiRef, { authorize }],
       ]}
     >
-      <EntityProvider entity={house}>{element}</EntityProvider>
+      <EntityProvider entity={entity}>{element}</EntityProvider>
     </TestApiProvider>,
     { mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef } },
   );
@@ -148,7 +158,53 @@ describe('RelatedMediaCard', () => {
   });
 });
 
+describe('RelatedMediaCard of a collection', () => {
+  it('shows its assets', async () => {
+    const mine = asset('mine', 'Mine', {
+      relatedTo: ['mediacollection:default/summer'],
+    });
+    await render(<RelatedMediaCard />, [mine, garden], summer);
+    await screen.findByRole('link', { name: 'Mine' });
+    expect(titles()).toEqual(['Mine']);
+  });
+
+  it('adds several assets at once, and says so while it is empty', async () => {
+    await render(<RelatedMediaCard />, [beach, roof], summer);
+    expect(
+      await screen.findByText(/no assets in this collection/),
+    ).toBeInTheDocument();
+    await click('button', 'Add media');
+    await click('checkbox', 'Beach');
+    await click('checkbox', 'Roof');
+    await click('button', 'Add 2 assets');
+    expect(await screen.findByText('Saved 2 assets')).toBeInTheDocument();
+    expect(mediaApi.updateAsset.mock.calls.map(call => call[2])).toEqual(
+      Array(2).fill({
+        relatedTo: ['user:default/jane', 'mediacollection:default/summer'],
+      }),
+    );
+  });
+});
+
 describe('RelateAssetsDialog', () => {
+  it('finds collections, and calls them that', async () => {
+    await render(
+      <RelateAssetsDialog
+        assets={[beach]}
+        onLinked={() => {}}
+        onClose={() => {}}
+      />,
+      [summer, beach],
+    );
+    await userEvent.type(
+      await screen.findByRole('combobox', { name: /Related to/ }),
+      'summ',
+    );
+    expect(
+      await screen.findByRole('option', { name: 'Summer (collection)' }),
+    ).toBeInTheDocument();
+  });
+
   it('relates each asset, and says which could not be saved', async () => {
     const onLinked = jest.fn();
     mediaApi.getEditInfo.mockImplementation(async ({ name }) => {

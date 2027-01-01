@@ -6,6 +6,9 @@ import {
 /** The route to the page with all media assets. */
 export const rootRouteRef = createRouteRef();
 
+/** The tab with all collections. */
+export const collectionsRouteRef = createRouteRef();
+
 /** The tab with the latest workflow runs. */
 export const workflowRunsRouteRef = createRouteRef();
 

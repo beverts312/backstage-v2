@@ -24,6 +24,7 @@ import {
 import { RiFilmLine } from '@remixicon/react';
 import { MediaClient, mediaApiRef } from './api';
 import {
+  collectionsRouteRef,
   importsRouteRef,
   rootRouteRef,
   scansRouteRef,
@@ -66,6 +67,20 @@ export const assetsTab = SubPageBlueprint.make({
     path: 'assets',
     title: 'Assets',
     loader: () => import('./components/MediaPage').then(m => <m.MediaPage />),
+  },
+});
+
+/** Every collection, as cards that link to their pages. */
+export const collectionsTab = SubPageBlueprint.make({
+  name: 'collections',
+  params: {
+    path: 'collections',
+    title: 'Collections',
+    routeRef: collectionsRouteRef,
+    loader: () =>
+      import('./components/Collections/CollectionsTab').then(m => (
+        <m.CollectionsTab />
+      )),
   },
 });
 
@@ -182,14 +197,14 @@ export const workflowHistoryContent = EntityContentBlueprint.make({
 });
 
 /**
- * The assets that a place or person is in, and a button to add some. Its `filter` in the
+ * The assets in a collection, or that a place or person is in, and a button to add some. Its `filter` in the
  * app config can have it on other kinds too.
  */
 export const relatedCard = EntityCardBlueprint.make({
   name: 'related',
   params: {
     type: 'content',
-    filter: { kind: { $in: ['place', 'user'] } },
+    filter: { kind: { $in: ['mediacollection', 'place', 'user'] } },
     loader: () => import('./components').then(m => <m.RelatedMediaCard />),
   },
 });
@@ -238,6 +253,7 @@ export const mediaPlugin = createFrontendPlugin({
     mediaApi,
     mediaPage,
     assetsTab,
+    collectionsTab,
     storageTab,
     scansTab,
     importsTab,
@@ -254,6 +270,7 @@ export const mediaPlugin = createFrontendPlugin({
   ],
   routes: {
     root: rootRouteRef,
+    collections: collectionsRouteRef,
     scans: scansRouteRef,
     imports: importsRouteRef,
     workflowRuns: workflowRunsRouteRef,

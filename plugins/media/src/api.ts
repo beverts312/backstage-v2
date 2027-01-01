@@ -13,6 +13,8 @@ import {
   MEDIA_PLUGIN_ID,
   MediaAssetChange,
   MediaAssetEditInfo,
+  MediaCollectionRequest,
+  MediaCollectionResult,
   MediaImportInfo,
   MediaImportJob,
   MediaImportJobFile,
@@ -69,6 +71,10 @@ export interface MediaApi {
     version: string,
     change: MediaAssetChange,
   ): Promise<{ changed: string[]; commitUrl?: string }>;
+  /** Creates a collection, without assets. The catalog may take some seconds to have it. */
+  createCollection(
+    request: MediaCollectionRequest,
+  ): Promise<MediaCollectionResult>;
   /** What to know before a file of a bucket is imported. Fails if none can be. */
   getImportInfo(bucketRef: string): Promise<MediaImportInfo>;
   /** Makes an asset of a file in a bucket. */
@@ -221,6 +227,14 @@ export class MediaClient implements MediaApi {
         body: JSON.stringify({ version, change }),
       },
     );
+  }
+
+  createCollection(request: MediaCollectionRequest) {
+    return this.fetchJson<MediaCollectionResult>('collections', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    });
   }
 
   getImportInfo(bucketRef: string) {
