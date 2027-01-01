@@ -159,6 +159,8 @@ it.each<[Partial<Filters>, string[]]>([
 });
 
 describe('devices that need attention', () => {
+  const hoursAgo = (hours: number) =>
+    new Date(Date.now() - hours * 60 * 60_000).toISOString();
   const diagnosed = (diagnostics: DeviceState['diagnostics']) =>
     item('Lamp', { diagnostics });
   const unavailable = { reason: 'unavailable', message: '' } as const;
@@ -167,6 +169,16 @@ describe('devices that need attention', () => {
     ['has a low battery', diagnosed({ batteryPercent: 20 }), true],
     ['has an empty battery', diagnosed({ batteryPercent: 0 }), true],
     ['was tampered with', diagnosed({ isTampered: true }), true],
+    [
+      'was tampered with an hour ago',
+      diagnosed({ isTampered: true, tamperedAt: hoursAgo(1) }),
+      true,
+    ],
+    [
+      'was tampered with two days ago',
+      diagnosed({ isTampered: true, tamperedAt: hoursAgo(48) }),
+      false,
+    ],
     ['is fine', diagnosed({ batteryPercent: 21, isTampered: false }), false],
     ['says nothing of itself', item('Lamp', {}), false],
     ['has no known state', undefined, false],

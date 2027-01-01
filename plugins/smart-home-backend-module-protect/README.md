@@ -29,8 +29,9 @@ config, both do nothing.
 
 ## From an API key to a sensor in a room
 
-Sensors, floodlights and keys that can only view follow Ubiquiti's documentation, and haven't been tried with real
-ones yet. What has been is in [official-api.md](../protect-node/docs/official-api.md).
+Motion, temperature, humidity, light and battery were tried with a real sensor. Doors, leaks, floodlights and keys that
+can only view follow Ubiquiti's documentation, and haven't been yet. See
+[official-api.md](../protect-node/docs/official-api.md).
 
 ### Before you start
 
@@ -124,10 +125,14 @@ catalog, and takes a few seconds to show.
 
 ### 7. Try it
 
-Open the door that the sensor is on. The plan and the sensor's page show it within a second or so, without a reload.
+Wave in front of the sensor, or open the door that it is on. The plan and the sensor's page show it within a second or
+so, without a reload. Motion can stay on for a minute or two after you leave.
 
 - **It takes up to 30 seconds?** Live updates need `@backstage/plugin-signals-backend` in the backend and
   `@backstage/plugin-signals` in the app.
+- **The temperature or humidity doesn't change?** The sensor we tried sends those, and light, only every 5 minutes.
+- **It says that someone opened or moved it?** Moving a sensor, such as to mount it, counts as tampering. The warning
+  goes away after 24 hours.
 - **It doesn't show open or closed at all?** Say in Protect that the sensor is mounted on a door, window or garage
   door.
 
@@ -164,8 +169,10 @@ The **Clients** tab still shows the camera as in the catalog, by its MAC address
 - **Motion** whose end never comes stops after 5 minutes.
 - **Who may see cameras but not sensors** doesn't see motion at a camera, and isn't told that something changed
   there.
-- Sensors also have their battery, whether they were tampered with, and if they are on a door, window or garage
-  door. Protect says when there was tampering, and it isn't known when it forgets that.
+- Sensors also have their battery, when they were last tampered with, and if they are on a door, window or garage
+  door.
+- **Tampering** is a warning, and under **Needs attention**, for 24 hours. Protect doesn't say when it is over, so after
+  that the page of the sensor only says when it was.
 - **A snapshot is taken by the camera when you ask**, and shared with others who ask within 5 seconds. It takes
   `smart-home.camera.view`. Some cameras of other vendors have none, and one that is offline says so.
 - **There is no live video.**

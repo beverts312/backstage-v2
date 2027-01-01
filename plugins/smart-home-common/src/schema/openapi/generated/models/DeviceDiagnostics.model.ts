@@ -14,6 +14,7 @@ export interface DeviceDiagnostics {
   hardware?: string;
   batteryPercent?: number;
   isTampered?: boolean;
+  tamperedAt?: string;
   mountedOn?: DeviceDiagnosticsMountedOnEnum;
 }
 

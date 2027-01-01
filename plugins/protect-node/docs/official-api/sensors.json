@@ -1,0 +1,114 @@
+[
+  {
+    "id": "000000000000000000000d01",
+    "modelKey": "sensor",
+    "state": "CONNECTED",
+    "name": "Hallway",
+    "type": "UFP-SENSE",
+    "guid": null,
+    "mac": "00005E005322",
+    "mountType": "none",
+    "batteryStatus": {
+      "percentage": 94,
+      "isLow": false
+    },
+    "featureFlags": {
+      "temperature": {
+        "channelCount": 1
+      },
+      "humidity": {
+        "channelCount": 1
+      },
+      "light": {
+        "channelCount": 1
+      },
+      "motion": {
+        "channelCount": 1
+      },
+      "waterLeak": {
+        "channelCount": 1
+      },
+      "open": {
+        "channelCount": 1
+      },
+      "tamper": {
+        "channelCount": 1
+      },
+      "smoke": {
+        "channelCount": 1
+      }
+    },
+    "stats": {
+      "light": {
+        "value": 0,
+        "status": "neutral"
+      },
+      "humidity": {
+        "value": 18,
+        "status": "neutral"
+      },
+      "temperature": {
+        "value": 24.11,
+        "status": "neutral"
+      }
+    },
+    "lightSettings": {
+      "isEnabled": true,
+      "margin": 10,
+      "lowThreshold": null,
+      "highThreshold": null
+    },
+    "humiditySettings": {
+      "isEnabled": true,
+      "margin": 1,
+      "lowThreshold": null,
+      "highThreshold": null
+    },
+    "temperatureSettings": {
+      "isEnabled": true,
+      "margin": 0.1,
+      "lowThreshold": null,
+      "highThreshold": null
+    },
+    "isOpened": null,
+    "openStatusChangedAt": null,
+    "isMotionDetected": false,
+    "motionDetectedAt": 1798779514755,
+    "motionSettings": {
+      "isEnabled": true,
+      "sensitivity": 100,
+      "sensitivityWhenArmed": 50
+    },
+    "glassBreakSettings": {
+      "isEnabled": false,
+      "sensitivity": 25,
+      "sensitivityWhenArmed": 50
+    },
+    "scheduleMode": "always",
+    "armProfileIds": null,
+    "hasCustomSensitivityWhenArmed": false,
+    "alarmTriggeredAt": null,
+    "alarmSettings": {
+      "isEnabled": false
+    },
+    "leakDetectedAt": null,
+    "externalLeakDetectedAt": null,
+    "leakSettings": {
+      "isInternalEnabled": true,
+      "isExternalEnabled": false
+    },
+    "tamperingDetectedAt": 1798779514999,
+    "isMountedIncorrectly": null,
+    "wirelessConnectionState": {
+      "signalState": {
+        "signalQuality": 100,
+        "signalStrength": -41
+      },
+      "batteryStatus": {
+        "percentage": 94,
+        "isLow": false
+      },
+      "bridge": "000000000000000000000b01"
+    }
+  }
+]

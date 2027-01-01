@@ -2,6 +2,7 @@ import { Alert, Flex, Text } from '@backstage/ui';
 import {
   DeviceDiagnostics,
   DeviceState,
+  isTamperedRecently,
 } from '@beverts312/backstage-plugin-smart-home-common';
 import { Time } from './Time';
 
@@ -37,8 +38,10 @@ export function DeviceHealth(props: {
     lastSeenAt,
     mountedOn,
     signalDbm,
+    tamperedAt,
   } = diagnostics;
   const isFull = props.variant !== 'compact';
+  const isWarning = isTamperedRecently(diagnostics);
   const rows = [
     { label: 'Status', value: isFull && (reachable ? 'Online' : 'Offline') },
     {
@@ -56,17 +59,22 @@ export function DeviceHealth(props: {
         `${describeSignal(signalDbm)} (${signalDbm} dBm)`,
     },
     { label: 'Mounted on', value: isFull && mountedOn && MOUNTS[mountedOn] },
+    {
+      label: 'Last opened or moved',
+      value: isFull && !isWarning && tamperedAt && <Time at={tamperedAt} />,
+    },
     { label: 'Hardware', value: isFull && hardware },
     { label: 'Firmware', value: isFull && firmware },
   ].filter(({ value }) => value);
   return (
     <>
-      {diagnostics.isTampered && (
+      {isWarning && (
         <Alert
           status="warning"
           icon
           role="status"
           title="Someone opened or moved this device"
+          description={tamperedAt && <Time at={tamperedAt} />}
         />
       )}
       {rows.length > 0 && (

@@ -48,7 +48,7 @@ export function toDiagnostics({
   return {
     ...(observedAt && { lastSeenAt: observedAt }),
     ...(batteryPercent !== undefined && { batteryPercent }),
-    ...(tamperedAt && { isTampered: true }),
+    ...(tamperedAt && { isTampered: true, tamperedAt }),
     ...(mountedOn && { mountedOn }),
   };
 }

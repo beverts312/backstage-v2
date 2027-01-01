@@ -428,6 +428,7 @@ function resultsSchema(z: Zod) {
               hardware: z.string().optional(),
               batteryPercent: z.number().optional(),
               isTampered: z.boolean().optional(),
+              tamperedAt: z.string().optional(),
               mountedOn: z.enum(['door', 'window', 'garage-door']).optional(),
             })
             .optional(),

@@ -1,0 +1,102 @@
+[
+  {
+    "subscription": "devices",
+    "message": {
+      "item": {
+        "isMotionDetected": true,
+        "motionDetectedAt": 1798779514755,
+        "id": "000000000000000000000d01",
+        "modelKey": "sensor"
+      },
+      "type": "update"
+    }
+  },
+  {
+    "subscription": "events",
+    "message": {
+      "item": {
+        "id": "000000000000000000000e01",
+        "modelKey": "event",
+        "type": "sensorMotion",
+        "start": 1798779514755,
+        "end": null,
+        "device": "000000000000000000000d01"
+      },
+      "type": "add"
+    }
+  },
+  {
+    "subscription": "events",
+    "message": {
+      "item": {
+        "id": "000000000000000000000e02",
+        "modelKey": "event",
+        "type": "sensorTamper",
+        "start": 1798779514999,
+        "end": 1798779514999,
+        "device": "000000000000000000000d01"
+      },
+      "type": "add"
+    }
+  },
+  {
+    "subscription": "devices",
+    "message": {
+      "item": {
+        "tamperingDetectedAt": 1798779514999,
+        "id": "000000000000000000000d01",
+        "modelKey": "sensor"
+      },
+      "type": "update"
+    }
+  },
+  {
+    "subscription": "devices",
+    "message": {
+      "item": {
+        "isMotionDetected": false,
+        "id": "000000000000000000000d01",
+        "modelKey": "sensor"
+      },
+      "type": "update"
+    }
+  },
+  {
+    "subscription": "events",
+    "message": {
+      "item": {
+        "id": "000000000000000000000e01",
+        "modelKey": "event",
+        "type": "sensorMotion",
+        "start": 1798779514755,
+        "end": 1798779605377,
+        "device": "000000000000000000000d01"
+      },
+      "type": "update"
+    }
+  },
+  {
+    "subscription": "devices",
+    "message": {
+      "item": {
+        "stats": {
+          "light": {
+            "value": 0,
+            "status": "neutral"
+          },
+          "humidity": {
+            "value": 18,
+            "status": "neutral"
+          },
+          "temperature": {
+            "value": 24.11,
+            "status": "neutral"
+          }
+        },
+        "id": "000000000000000000000d01",
+        "modelKey": "sensor"
+      },
+      "type": "update"
+    }
+  }
+]

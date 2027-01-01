@@ -364,7 +364,10 @@ describe('what is known of a device', () => {
 
   it('says that it was tampered with', () => {
     const state = { connected: true, tamperedAt: device.observedAt };
-    expect(toDiagnostics({ ...device, state }).isTampered).toBe(true);
+    expect(toDiagnostics({ ...device, state })).toMatchObject({
+      isTampered: true,
+      tamperedAt: device.observedAt,
+    });
     expect(toDiagnostics(device)).not.toHaveProperty('isTampered');
   });
 });

@@ -2,6 +2,7 @@ import {
   DeviceItem,
   DeviceSpec,
   DeviceType,
+  isTamperedRecently,
 } from '@beverts312/backstage-plugin-smart-home-common';
 
 /** For devices that are in no known room. */
@@ -64,7 +65,7 @@ export interface ListedDevice extends CatalogDevice {
   type: string;
   vendor: string;
   state: string;
-  /** Whether it is offline, low on battery, or someone tampered with it. */
+  /** Whether it is offline, low on battery, or someone tampered with it recently. */
   needsAttention: boolean;
 }
 
@@ -157,10 +158,11 @@ export function stateOf(item: DeviceItem | undefined): string {
 
 /** Not if its state isn't known, as that is a problem of its vendor or of access. */
 function needsAttention(item: DeviceItem | undefined): boolean {
-  const { batteryPercent, isTampered } = item?.state?.diagnostics ?? {};
+  const diagnostics = item?.state?.diagnostics ?? {};
+  const { batteryPercent } = diagnostics;
   return (
     stateOf(item) === OFFLINE ||
-    isTampered === true ||
+    isTamperedRecently(diagnostics) ||
     (batteryPercent !== undefined && batteryPercent <= LOW_BATTERY)
   );
 }

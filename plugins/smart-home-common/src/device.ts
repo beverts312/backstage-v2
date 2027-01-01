@@ -62,8 +62,26 @@ export interface DeviceDiagnostics {
   batteryPercent?: number;
   /** Whether someone opened or moved it. */
   isTampered?: boolean;
+  /** When that was last, as an ISO 8601 time. Some vendors never forget it. */
+  tamperedAt?: string;
   /** What a sensor is mounted on. */
   mountedOn?: 'door' | 'window' | 'garage-door';
+}
+
+const TAMPERING_IS_RECENT_MS = 24 * 60 * 60_000;
+
+/**
+ * Whether someone opened or moved a device in the last 24 hours. Also if it isn't known
+ * when that was.
+ *
+ * @public
+ */
+export function isTamperedRecently(
+  { isTampered, tamperedAt }: DeviceDiagnostics,
+  now = Date.now(),
+): boolean {
+  const age = tamperedAt ? now - Date.parse(tamperedAt) : NaN;
+  return isTampered === true && !(age >= TAMPERING_IS_RECENT_MS);
 }
 
 /**

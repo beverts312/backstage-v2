@@ -4,10 +4,10 @@
 - **Issue:** [#365](https://github.com/beverts312/backstage-v2/issues/365), part
   of the [Protect epic](https://github.com/beverts312/backstage-v2/issues/364)
 - **Setup:** Protect 7.4.119 and Network 11.1.65 on a UniFi Dream Router 7
-  (`UDR7`), read from the production container. One third-party camera, and no
-  sensors or floodlights
-- **Status:** in progress. What [is still open](#still-open) needs a sensor, a
-  UniFi camera or a new API key
+  (`UDR7`), read from the production container. One third-party camera, one
+  sensor (`UFP-SENSE`), and no floodlights
+- **Status:** in progress. What [is still open](#still-open) needs a door, a leak,
+  a UniFi camera or a new API key
 
 ## Decision so far
 
@@ -46,13 +46,30 @@ Protect lists them with the others. The one here:
 - **May not send motion.** Nobody walked past it during the recording, so this
   wasn't tested.
 
+## A sensor
+
+It was moved and held over steam, for 15 minutes of recording. What it sent is in
+[`sensor-messages.json`](official-api/sensor-messages.json), and a test replays it.
+
+| Seen                                                                                   | What it means for the plugins                                             |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Temperature, humidity and light come together, every 5 minutes                         | What is shown can be that old                                             |
+| Motion came as a device update and as an event, and both ended after about 90 seconds  | Either would do. The plugin uses the device                               |
+| Moving it also gave a `sensorTamper` event, whose end is its start                     | The event doesn't say when tampering is over                              |
+| `tamperingDetectedAt` was still set 8 minutes later                                    | It can't be a warning for as long as it is set, so it is one for 24 hours |
+| With the mount `none`, `isOpened` is `null`, though `featureFlags.open` is there       | Only one on a door, window or garage door has a contact                   |
+| `leakDetectedAt` is `null` without a leak, and `leakSettings` says which probes are on | `null` is dry                                                             |
+| Its times were about a second ahead of the backend's clock                             | A time can be in the future                                               |
+| Battery and signal come every minute, also when nothing changed                        | Only differences are passed on                                            |
+| A WebSocket can open, say `Too many requests`, and close with code 4500                | The limit counts these too. To the plugin it is a lost connection         |
+
 ## Still open
 
 **With a sensor:**
 
 - When is `leakDetectedAt` cleared, and does a leak event end when it is dry?
-- Which fields are `null` for something it can't measure, or that is turned off?
-- Does every event get an end?
+- What does it send when it is on a door, and when a measurement is turned off?
+- Is `tamperingDetectedAt` ever cleared?
 
 **With a UniFi camera:**
 

@@ -29,7 +29,8 @@ It needs an API for `smartHomeApiRef`, which the [smart-home](../smart-home/READ
 - **When a reading is stale**, which means that it no longer says how it is now. Each has its own time, as
   sensors on batteries report them separately.
 - **How the device itself is doing**, such as its battery and signal, whether someone
-  tampered with it and what it is mounted on, if the user may see all of it.
+  tampered with it and what it is mounted on, if the user may see all of it. Tampering is a warning for 24 hours, and
+  then only a time.
 
 `LightControls`, `SwitchControls`, `ThermostatControls`, `SensorReadings`, `CameraView`, `DeviceHealth`
 and `DeviceError` can also be used by themselves. Except for `CameraView`, they check no

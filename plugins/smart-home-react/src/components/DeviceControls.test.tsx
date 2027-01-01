@@ -813,6 +813,24 @@ describe('DeviceControls', () => {
       expect(screen.getByText(text)).toBeInTheDocument();
     });
 
+    it.each([
+      ['warns about', 1, '1 hour ago', true],
+      ['only mentions', 48, '2 days ago', false],
+    ])('%s tampering of %d hours ago', async (_, hours, text, isWarning) => {
+      const tamperedAt = new Date(
+        Date.now() - hours * 60 * 60_000,
+      ).toISOString();
+      const diagnostics = { isTampered: true, tamperedAt };
+      await render({ ...PLUG, state: { ...PLUG.state!, diagnostics } });
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(screen.queryAllByText(/^Someone opened or moved/)).toHaveLength(
+        isWarning ? 1 : 0,
+      );
+      expect(screen.queryAllByText('Last opened or moved')).toHaveLength(
+        isWarning ? 0 : 1,
+      );
+    });
+
     it('is all there is of a bridge', async () => {
       await render(device({}, {}), { props: { variant: 'compact' } });
       expect(await screen.findByText('Online')).toBeInTheDocument();

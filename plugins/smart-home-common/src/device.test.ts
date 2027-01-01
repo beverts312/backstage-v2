@@ -2,6 +2,7 @@ import {
   applyDeviceChange,
   DeviceChange,
   DeviceState,
+  isTamperedRecently,
   normalizeDeviceChange,
   queueDeviceChange,
 } from './device';
@@ -108,4 +109,18 @@ describe('applyDeviceChange', () => {
       reachable: true,
     });
   });
+});
+
+it.each([
+  [{}, false],
+  [{ isTampered: false, tamperedAt: '2027-01-02T11:00:00Z' }, false],
+  [{ isTampered: true }, true],
+  [{ isTampered: true, tamperedAt: 'unknown' }, true],
+  [{ isTampered: true, tamperedAt: '2027-01-01T12:00:01Z' }, true],
+  [{ isTampered: true, tamperedAt: '2027-01-01T12:00:00Z' }, false],
+  // The clock of the console can be ahead.
+  [{ isTampered: true, tamperedAt: '2027-01-02T12:00:02Z' }, true],
+])('knows whether %j is recent', (diagnostics, expected) => {
+  const now = Date.parse('2027-01-02T12:00:00Z');
+  expect(isTamperedRecently(diagnostics, now)).toBe(expected);
 });

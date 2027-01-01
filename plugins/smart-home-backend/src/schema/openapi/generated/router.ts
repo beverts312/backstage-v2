@@ -605,6 +605,9 @@ export const spec = {
           isTampered: {
             type: 'boolean',
           },
+          tamperedAt: {
+            type: 'string',
+          },
           mountedOn: {
             type: 'string',
             enum: ['door', 'window', 'garage-door'],
