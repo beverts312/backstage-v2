@@ -170,6 +170,7 @@ describe('peoplePlugin', () => {
     expect(status).toBe(201);
     expect(body).toEqual({
       entityRef: 'user:people/kim-sample',
+      isChanged: true,
       commitUrl: expect.stringContaining('/commit/'),
     });
     expect(parse(file('kim-sample.yaml'))).toEqual({
@@ -258,7 +259,10 @@ describe('peoplePlugin', () => {
     const { app, refreshed } = await start();
     const { version, fields } = (await app.get(`${URL}/jane`)).body;
     const same = await app.put(`${URL}/jane`).send({ version, fields });
-    expect(same.body).toEqual({ entityRef: 'user:people/jane' });
+    expect(same.body).toEqual({
+      entityRef: 'user:people/jane',
+      isChanged: false,
+    });
     expect(refreshed).toEqual([]);
 
     delete fields.details.birthday;
@@ -453,7 +457,7 @@ spec:
     const { app } = await start();
     const { status, body } = await app.get(`${URL}/jane`);
     expect(status).toBe(409);
-    expect(body.error.message).toMatch(/on GitHub first.*birthday/);
+    expect(body.error.message).toMatch(/by hand first.*birthday/);
     expect(body.error.message).not.toContain('June');
   });
 

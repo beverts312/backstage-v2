@@ -64,7 +64,7 @@ function OthersRelationships({ people }: { people: RelatedPerson[] }) {
 
 /** Changes or deletes a person, or only changes their relationships. Mount it when it opens. */
 export function EditPersonDialog(props: {
-  /** As it is in the catalog. The form has it as it is in the repo. */
+  /** As it is in the catalog. The form has it as it is in its file. */
   entity: Entity;
   onClose: () => void;
   /** Once the catalog has the change. */
@@ -172,7 +172,7 @@ export function EditPersonDialog(props: {
             <Text variant="body-small" color="secondary">
               Other fields and comments stay as they are in{' '}
               <Link href={person.url} target="_blank" rel="noopener noreferrer">
-                the file on GitHub
+                the file
               </Link>
               .
             </Text>

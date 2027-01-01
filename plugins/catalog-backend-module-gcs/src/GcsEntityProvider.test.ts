@@ -3,6 +3,7 @@ import { Entity } from '@backstage/catalog-model';
 import { ConfigReader } from '@backstage/config';
 import {
   createInMemoryGcsService,
+  GCS_OBJECTS_CHANGED_TOPIC,
   GcsBucket,
 } from '@beverts312/backstage-plugin-gcs-node';
 import { readGcsProviderConfigs } from './config';
@@ -29,7 +30,9 @@ describe('GcsEntityProvider', () => {
     const connect = async () => {
       // The same handle, so that tests can make its methods fail.
       const service = { ...gcs, bucket: (): GcsBucket => bucket };
+      const subscribe = jest.fn(async (_: any) => {});
       const entityProvider = new GcsEntityProvider({
+        events: { subscribe, publish: async () => {} },
         config: readGcsProviderConfigs(config, ['files'])[0],
         gcs: { ...service, listBuckets: () => ['files'] },
         logger,
@@ -44,7 +47,19 @@ describe('GcsEntityProvider', () => {
           (item: { entity: Entity }) => item.entity.metadata.name,
         );
       };
-      return { applyMutation, provider: entityProvider, sync };
+      /** Says that objects changed, and waits for the scan, if there is one. */
+      const announce = async (objects: string[], name = 'files') => {
+        const scan = jest.spyOn(entityProvider, 'sync');
+        await subscribe.mock.calls[0][0].onEvent({
+          topic: GCS_OBJECTS_CHANGED_TOPIC,
+          eventPayload: { bucket: name, objects },
+        });
+        await Promise.all(scan.mock.results.map(({ value }) => value));
+        const count = scan.mock.calls.length;
+        scan.mockRestore();
+        return count;
+      };
+      return { announce, applyMutation, provider: entityProvider, sync };
     };
     return { bucket, connect, put };
   }
@@ -63,6 +78,34 @@ describe('GcsEntityProvider', () => {
     await put('d/readme.md', 'not: [yaml');
     const { sync } = await connect();
     await expect(sync()).resolves.toEqual(names);
+  });
+
+  it('scans when a plugin says that it changed one of its files', async () => {
+    const { bucket, connect, put } = setup({ pattern: 'd/*.yaml' });
+    await put('d/a.yaml', yaml('API', 'a'));
+    await put('d/b.yaml', yaml('API', 'b'));
+    const { announce, applyMutation, sync } = await connect();
+    await sync();
+    const names = () =>
+      applyMutation.mock.lastCall![0].entities.map(
+        (item: { entity: Entity }) => item.entity.metadata.name,
+      );
+
+    await put('d/c.yaml', yaml('API', 'c'));
+    expect(await announce(['root/d/c.yaml'], 'other')).toBe(0);
+    expect(await announce(['d/c.yaml', 'root/c.yaml'])).toBe(0);
+    expect(names()).toEqual(['a', 'b']);
+    expect(await announce(['root/d/c.yaml'])).toBe(1);
+    expect(names()).toEqual(['a', 'b', 'c']);
+
+    // All are gone, but nobody said so of one of them.
+    for (const name of ['a', 'b', 'c']) {
+      await bucket.delete(`d/${name}.yaml`);
+    }
+    await announce(['root/d/a.yaml', 'root/d/b.yaml']);
+    expect(names()).toEqual(['a', 'b', 'c']);
+    await announce(['root/d/c.yaml']);
+    expect(names()).toEqual([]);
   });
 
   it('lists only the fixed part of a pattern', () => {

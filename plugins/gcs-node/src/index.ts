@@ -12,6 +12,8 @@ export {
 export { readGcsCredentials } from './credentials';
 export type { GcsCredentials } from './credentials';
 export { ObjectTooLargeError } from './errors';
+export { GCS_OBJECTS_CHANGED_TOPIC } from './events';
+export type { GcsObjectsChangedPayload } from './events';
 export {
   readGcsConfig,
   isAllowedContentType,
@@ -20,6 +22,7 @@ export {
 export type { GcsBucketConfig, GcsConfig, GcsHttpAccess } from './config';
 export type {
   GcsBucket,
+  GcsDeleteOptions,
   GcsListOptions,
   GcsListResult,
   GcsObjectInfo,

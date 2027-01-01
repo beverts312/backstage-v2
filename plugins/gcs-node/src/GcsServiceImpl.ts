@@ -7,6 +7,7 @@ import { normalizeKey, normalizePrefix } from './keys';
 import { signedReadHeaders } from './signedUrls';
 import {
   GcsBucket,
+  GcsDeleteOptions,
   GcsListOptions,
   GcsListResult,
   GcsObjectInfo,
@@ -188,8 +189,19 @@ export class BucketHandle implements GcsBucket {
     return url;
   }
 
-  async delete(key: string): Promise<void> {
-    await this.file(key).delete({ ignoreNotFound: true });
+  async delete(key: string, options: GcsDeleteOptions = {}): Promise<void> {
+    const { ifMatch } = options;
+    if (ifMatch === undefined) {
+      await this.file(key).delete({ ignoreNotFound: true });
+      return;
+    }
+    try {
+      await this.file(key).delete({ ifGenerationMatch: ifMatch });
+    } catch (error) {
+      throw [404, 412].includes((error as { code?: number }).code ?? 0)
+        ? new ConflictError(`Object ${key} in bucket ${this.name} has changed`)
+        : error;
+    }
   }
 
   async list(options: GcsListOptions = {}): Promise<GcsListResult> {

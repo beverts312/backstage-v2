@@ -39,7 +39,17 @@ missing object is a `NotFoundError`, a content type the bucket does not allow
 is an `InputError` and a write over `maxBytes` is an `ObjectTooLargeError`.
 
 To not lose someone else's change, give `put` the ETag that you read as `ifMatch`, or
-`null` for a new object. If it has changed, you get a `ConflictError`.
+`null` for a new object. `delete` takes `ifMatch` too. If it has changed, you get a `ConflictError`.
+
+If the objects can have entities for the catalog, publish an event after a change, so that
+[catalog-backend-module-gcs](../catalog-backend-module-gcs/README.md) reads them right away:
+
+```ts
+await events.publish({
+  topic: GCS_OBJECTS_CHANGED_TOPIC,
+  eventPayload: { bucket: bucket.name, objects: [`${bucket.prefix}a/b.yaml`] },
+});
+```
 
 `list` gives one folder level, with the folders below it in `prefixes`. With
 `recursive: true` it gives the objects at any depth instead, except those whose

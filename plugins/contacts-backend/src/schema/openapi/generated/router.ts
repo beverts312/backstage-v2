@@ -12,7 +12,7 @@ export const spec = {
     title: 'people',
     version: '1',
     description:
-      'The people plugin API: add, change and delete people in the catalog repo, and search for their social profiles.',
+      'The people plugin API: add, change and delete people in the catalog repo or bucket, and search for their social profiles.',
     license: {
       name: 'UNLICENSED',
     },
@@ -72,7 +72,7 @@ export const spec = {
         },
         responses: {
           '201': {
-            description: 'The person was committed.',
+            description: 'The person was added.',
             content: {
               'application/json': {
                 schema: {
@@ -104,7 +104,7 @@ export const spec = {
         operationId: 'GetPerson',
         tags: ['People'],
         summary:
-          'Get a person to change it, as it is in the catalog repo. The catalog may still have an older one. Needs the permission to change people.',
+          'Get a person to change it, as it is in its file. The catalog may still have an older one. Needs the permission to change people.',
         responses: {
           '200': {
             description: 'The person.',
@@ -139,7 +139,7 @@ export const spec = {
         responses: {
           '200': {
             description:
-              'The change was committed, or there was nothing to change.',
+              'The person was changed, or there was nothing to change.',
             content: {
               'application/json': {
                 schema: {
@@ -173,7 +173,7 @@ export const spec = {
         ],
         responses: {
           '200': {
-            description: 'The change was committed.',
+            description: 'The change was made.',
             content: {
               'application/json': {
                 schema: {
@@ -208,7 +208,7 @@ export const spec = {
         operationId: 'MergePeople',
         tags: ['People'],
         summary:
-          'Combine two people who are the same one, in one commit. Changes the person to keep, deletes the other one, and makes the relationships that others have with that one be with the person to keep.',
+          'Combine two people who are the same one, all or nothing. Changes the person to keep, deletes the other one, and makes the relationships that others have with that one be with the person to keep.',
         requestBody: {
           required: true,
           content: {
@@ -221,7 +221,7 @@ export const spec = {
         },
         responses: {
           '200': {
-            description: 'The change was committed.',
+            description: 'The change was made.',
             content: {
               'application/json': {
                 schema: {
@@ -462,7 +462,7 @@ export const spec = {
         },
         responses: {
           '200': {
-            description: 'They were committed, or the person already had them.',
+            description: 'They were added, or the person already had them.',
             content: {
               'application/json': {
                 schema: {
@@ -696,7 +696,7 @@ export const spec = {
           },
           url: {
             type: 'string',
-            description: 'The file on GitHub.',
+            description: 'The file on GitHub, or in Google Cloud.',
           },
         },
       },
@@ -756,14 +756,19 @@ export const spec = {
       PersonChange: {
         type: 'object',
         additionalProperties: false,
-        required: ['entityRef'],
+        required: ['entityRef', 'isChanged'],
         properties: {
           entityRef: {
             type: 'string',
           },
+          isChanged: {
+            type: 'boolean',
+            description: 'False if there was nothing to change.',
+          },
           commitUrl: {
             type: 'string',
-            description: 'Missing if there was nothing to change.',
+            description:
+              'The commit, if there is one. People in a bucket have none.',
           },
         },
       },

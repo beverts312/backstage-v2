@@ -15,7 +15,6 @@ import {
   getPersonRef,
 } from '@beverts312/backstage-plugin-contacts-common';
 import express from 'express';
-import { CatalogRefresher } from './CatalogRefresher';
 import { PeopleEditor } from './PeopleEditor';
 import { ProfileSearches } from './ProfileSearches';
 import { createOpenApiRouter } from './schema/openapi';
@@ -26,7 +25,6 @@ export interface RouterOptions {
   editor: PeopleEditor;
   httpAuth: HttpAuthService;
   permissions: PermissionsService;
-  refresher: CatalogRefresher;
   searches: ProfileSearches;
 }
 
@@ -34,7 +32,7 @@ export async function createRouter(
   options: RouterOptions,
 ): Promise<express.Router> {
   const { auditor, catalog, editor, httpAuth, permissions } = options;
-  const { refresher, searches } = options;
+  const { searches } = options;
   const router = await createOpenApiRouter({ middleware: [express.json()] });
 
   /** Gives the user, who needs all of the permissions. */
@@ -98,24 +96,23 @@ export async function createRouter(
     }
   }
 
-  /** Makes a commit. */
+  /** Changes people. */
   function change(
     eventId: string,
     req: express.Request,
     name: string,
-    action: (user: string) => Promise<{ commitUrl?: string }>,
+    action: (
+      user: string,
+    ) => Promise<{ isChanged: boolean; commitUrl?: string }>,
     getUser = async () =>
       (await authorize(req, peoplePersonWritePermission)).principal
         .userEntityRef,
     more?: { mergedPerson: string },
   ) {
     const run = async () => {
-      const { commitUrl } = await action(await getUser());
-      if (commitUrl) {
-        await refresher.refresh(editor.repo);
-      }
+      const { isChanged, commitUrl } = await action(await getUser());
       return {
-        result: { entityRef: getPersonRef(name), commitUrl },
+        result: { entityRef: getPersonRef(name), isChanged, commitUrl },
         meta: { commitUrl },
       };
     };

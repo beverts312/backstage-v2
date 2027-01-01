@@ -1,8 +1,8 @@
 # @beverts312/backstage-plugin-contacts-backend
 
 Adds, changes and deletes the people in the Backstage catalog who can't sign
-in. Each change is a commit to the GitHub repo they are in. It can also search for their
-social profiles. It is the backend of the
+in. They are in a GitHub repo, with a commit for each change, or in a Google Cloud Storage
+bucket. It can also search for their social profiles. It is the backend of the
 form in [the frontend plugin](../contacts/README.md).
 
 ## Installation
@@ -17,8 +17,9 @@ yarn --cwd packages/backend add @beverts312/backstage-plugin-contacts-backend
 backend.add(import('@beverts312/backstage-plugin-contacts-backend'));
 ```
 
-It needs [the catalog module](../catalog-backend-module-contacts/README.md) as well,
-with a location for the folder of the people:
+It needs [the catalog module](../catalog-backend-module-contacts/README.md) as well, and
+people in a repo or [in a bucket](#people-in-a-bucket). For a repo, add a location for
+their folder:
 
 ```yaml
 # app-config.yaml
@@ -37,7 +38,48 @@ catalog:
 
 The token or GitHub App in `integrations.github` for that host needs write access to the
 contents of the repo, and the branch has to allow direct commits from it. Without
-`catalogRepo`, the plugin starts, and answers every change with a 501.
+`catalogRepo` or `catalogBucket`, the plugin starts, and answers every change with a 501.
+
+### People in a bucket
+
+Instead of `catalogRepo`, people can be in a Google Cloud Storage bucket. The catalog reads
+it with [catalog-backend-module-gcs](../catalog-backend-module-gcs/README.md), which has to be
+installed:
+
+```yaml
+# app-config.yaml
+gcs:
+  buckets:
+    - name: my-people # private
+people:
+  catalogBucket:
+    name: my-people # has to be in gcs.buckets
+    path: people # the default, relative to the `prefix` in gcs.buckets
+catalog:
+  providers:
+    gcs:
+      people:
+        bucket: my-people
+        pattern: 'people/*.{yaml,yml}'
+        allow: [User]
+```
+
+The [credentials](../gcs-node/README.md#configuration) need `roles/storage.objectUser` on the
+bucket. Keep `people` as the name of the last folder, and read only that folder:
+[the catalog module](../catalog-backend-module-contacts/README.md#errors) then refuses users in
+another namespace, who could sign in and whom everyone could see.
+
+The backend doesn't start if the config has both `catalogRepo` and `catalogBucket`, or if the
+bucket has `http` in `gcs.buckets`, as that would let others read the files. If another config
+file sets `catalogRepo`, turn it off with `catalogRepo: null`.
+
+What is different from a repo:
+
+- There are no commits. The metadata `changed-by` of an object says who changed it last here.
+  Only [object versioning](https://cloud.google.com/storage/docs/object-versioning) keeps older
+  versions.
+- A merge changes several objects, one after the other, and deletes the other person last. If one
+  fails, those before it are undone. If Backstage stops halfway, both people are still there.
 
 ## Permissions
 
@@ -51,26 +93,27 @@ everyone who is signed in.
 
 ## What a change does
 
-- It goes **straight to the branch**, without a pull request. The commit says who
+- In a repo, it goes **straight to the branch**, without a pull request. The commit says who
   made it and which person it is, and not what changed. The diff has that.
 - A new person gets the file `<name>.yaml`. Others stay in the file they are in,
   whatever its name, also with others in it. Files in folders in the folder are left
   alone.
 - Comments, the order of fields, and fields that the form doesn't have all stay.
 - If the person changed after the form was opened, the change is refused with a 409.
-  A commit to anything else in the repo doesn't matter.
+  A change to anything else in the repo or bucket doesn't matter.
 - The catalog reads the folder again right away.
 - An audit event says who tried what with which person, and never the details:
   `person-create`, `person-update`, `person-delete`, `person-merge` or `person-add-profiles`.
 
 A merge gives one person the fields in the request, and the other one's labels, links and so on. It deletes the other
-one, and changes the relationships that anyone has with them, in one commit. If either changed since it was read, it
+one, and changes the relationships that anyone has with them, all or nothing. If either changed since it was read, it
 is refused with a 409.
 
 A person whose file has a mistake can't be changed here, as that could lose what
 someone wrote. The error says which field it is.
 
-Deleting a person deletes it from the branch. **It stays in the history of the repo.**
+Deleting a person deletes it from the branch or bucket. **It stays in the history of the repo**, and
+in a bucket for as long as that keeps deleted objects.
 [The guide](../../docs/people.md#removing-someone-completely) says how to remove the rest.
 
 ## Searching for profiles
@@ -105,7 +148,7 @@ that is generated from it: run `yarn generate` after a change.
 | Method and path                                      | Does                                                  |
 | ---------------------------------------------------- | ----------------------------------------------------- |
 | `POST /people`                                       | Add a person                                          |
-| `GET /people/{name}`                                 | The fields of a person in the repo, and `version`     |
+| `GET /people/{name}`                                 | The fields of a person in their file, and `version`   |
 | `PUT /people/{name}`                                 | Change it, if it still has that `version`             |
 | `DELETE /people/{name}?version=`                     | Delete it, if it still has that `version`             |
 | `POST /people/{name}/merge`                          | Combine it with another person, who is deleted        |

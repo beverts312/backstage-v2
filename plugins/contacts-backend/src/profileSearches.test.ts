@@ -271,6 +271,7 @@ describe('the search for profiles', () => {
     // The person has this one, written differently.
     expect((await add([GITHUB])).body).toEqual({
       entityRef: 'user:people/jane',
+      isChanged: false,
     });
     expect(jane()).toBe(before);
 

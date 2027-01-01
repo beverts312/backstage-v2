@@ -22,6 +22,11 @@ export function fixedFolder(pattern: string): string {
   return (varies < 0 ? folders : folders.slice(0, varies)).join('/');
 }
 
+/** Whether a key, relative to the bucket's prefix, matches the pattern. */
+export function isMatch(key: string, pattern: string): boolean {
+  return minimatch(key, pattern, { nocomment: true, nonegate: true });
+}
+
 /** All objects in the bucket that match the pattern, sorted by key. */
 export async function listFiles(
   bucket: GcsBucket,
@@ -41,9 +46,7 @@ export async function listFiles(
     pageToken = page.nextPageToken;
   } while (pageToken);
   return objects
-    .filter(({ key }) =>
-      minimatch(key, pattern, { nocomment: true, nonegate: true }),
-    )
+    .filter(({ key }) => isMatch(key, pattern))
     .sort((a, b) => (a.key < b.key ? -1 : 1));
 }
 

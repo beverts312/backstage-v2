@@ -134,6 +134,12 @@ export class InMemoryStorage implements StorageLike {
         return [url.toString()];
       },
       async delete(options) {
+        check(key, {
+          preconditionOpts:
+            options?.ifGenerationMatch === undefined
+              ? undefined
+              : { ifGenerationMatch: options.ifGenerationMatch },
+        });
         if (!store.delete(key) && !options?.ignoreNotFound) {
           throw apiError(404, `No such object: ${key}`);
         }

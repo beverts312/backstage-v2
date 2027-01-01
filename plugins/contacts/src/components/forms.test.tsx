@@ -63,7 +63,7 @@ beforeEach(() => {
     url: 'https://git.example/jane.yaml',
     fields: FIELDS,
   });
-  const change = { entityRef: 'x', commitUrl: 'https://git.example/commit/1' };
+  const change = { entityRef: 'x', isChanged: true };
   peopleApi.createPerson.mockResolvedValue(change);
   peopleApi.updatePerson.mockResolvedValue(change);
   peopleApi.deletePerson.mockResolvedValue(change);

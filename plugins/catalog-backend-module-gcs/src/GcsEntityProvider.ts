@@ -7,13 +7,16 @@ import {
   EntityProvider,
   EntityProviderConnection,
 } from '@backstage/plugin-catalog-node';
+import { EventsService } from '@backstage/plugin-events-node';
 import {
+  GCS_OBJECTS_CHANGED_TOPIC,
   GcsBucket,
   GcsObjectInfo,
+  GcsObjectsChangedPayload,
   GcsService,
 } from '@beverts312/backstage-plugin-gcs-node';
 import { GcsProviderConfig } from './config';
-import { fileUrl, isAllowed, listFiles, parseFile } from './files';
+import { fileUrl, isAllowed, isMatch, listFiles, parseFile } from './files';
 
 /** How many files to download at the same time. */
 const CONCURRENCY = 5;
@@ -37,6 +40,7 @@ interface KnownFile {
 export class GcsEntityProvider implements EntityProvider {
   private readonly bucket: GcsBucket;
   private readonly config: GcsProviderConfig;
+  private readonly events?: EventsService;
   private readonly logger: LoggerService;
   private readonly taskRunner: SchedulerServiceTaskRunner;
   private connection?: EntityProviderConnection;
@@ -44,14 +48,19 @@ export class GcsEntityProvider implements EntityProvider {
   private readonly known = new Map<string, KnownFile>();
   /** Whether this process has replaced all entities at least once. */
   private hasReplaced = false;
+  /** Files that a plugin said it changed, and that weren't there at the last scan. */
+  private readonly changed = new Set<string>();
 
   constructor(options: {
     config: GcsProviderConfig;
+    /** To also scan when a plugin says that it changed a file. */
+    events?: EventsService;
     gcs: GcsService;
     logger: LoggerService;
     taskRunner: SchedulerServiceTaskRunner;
   }) {
     this.config = options.config;
+    this.events = options.events;
     this.bucket = options.gcs.bucket(options.config.bucket);
     this.logger = options.logger.child({ target: this.getProviderName() });
     this.taskRunner = options.taskRunner;
@@ -67,6 +76,12 @@ export class GcsEntityProvider implements EntityProvider {
     this.sync().catch(error =>
       this.logger.error('Could not update the entities', error),
     );
+    await this.events?.subscribe({
+      id: this.getProviderName(),
+      topics: [GCS_OBJECTS_CHANGED_TOPIC],
+      onEvent: async ({ eventPayload }) =>
+        this.onChanged(eventPayload as GcsObjectsChangedPayload),
+    });
     await this.taskRunner.run({
       id: `${this.getProviderName()}:sync`,
       fn: signal => this.sync(signal),
@@ -85,6 +100,21 @@ export class GcsEntityProvider implements EntityProvider {
     return next;
   }
 
+  /** Scans if any of the files is one of this provider. Doesn't wait for it. */
+  private onChanged({ bucket, objects }: GcsObjectsChangedPayload) {
+    const { name, prefix } = this.bucket;
+    const files = objects
+      .filter(object => bucket === name && object.startsWith(prefix))
+      .map(object => object.slice(prefix.length))
+      .filter(key => isMatch(key, this.config.pattern));
+    if (files.length) {
+      files.forEach(file => this.changed.add(file));
+      this.sync().catch(error =>
+        this.logger.error('Could not update the entities', error),
+      );
+    }
+  }
+
   private async syncNow(signal?: AbortSignal) {
     const { bucket, pattern } = this.config;
     const objects = await listFiles(this.bucket, pattern, signal);
@@ -93,9 +123,14 @@ export class GcsEntityProvider implements EntityProvider {
     const files = objects
       .map(({ key }) => key)
       .filter(key => this.known.has(key));
-    // More likely a mistake in the pattern or prefix than a bucket that was
-    // emptied, and using it would remove every entity.
-    if (!files.length) {
+    files.forEach(file => this.changed.delete(file));
+    // Unless plugins deleted all there was, more likely a mistake in the pattern or
+    // prefix than a bucket that was emptied, and using it would remove every entity.
+    const wasEmptied =
+      this.hasReplaced &&
+      this.known.size > 0 &&
+      [...this.known.keys()].every(file => this.changed.has(file));
+    if (!files.length && !wasEmptied) {
       this.logger.warn(
         `No file in bucket ${bucket} matches '${pattern}', so the entities are kept`,
       );

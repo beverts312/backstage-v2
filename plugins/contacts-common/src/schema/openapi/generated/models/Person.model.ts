@@ -16,7 +16,7 @@ export interface Person {
   version: string;
   fields: PersonFields;
   /**
-   * The file on GitHub.
+   * The file on GitHub, or in Google Cloud.
    */
   url: string;
 }

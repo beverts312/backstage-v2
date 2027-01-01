@@ -9,6 +9,7 @@ on:
       - 'plugins/contacts-*/**'
       - 'plugins/catalog-backend-module-contacts/**'
       - 'plugins/catalog-repo-node/**'
+      - 'plugins/gcs-node/**'
       - 'plugins/temporal-node/**'
       # Who may see a person is decided here.
       - 'plugins/permission-backend-module-app-policy/**'

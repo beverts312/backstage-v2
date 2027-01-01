@@ -5,8 +5,8 @@ export interface Config {
   people?: {
     /**
      * The GitHub repo that people are in. It is read and changed with the
-     * credentials in `integrations.github`. Without it, people can't be changed
-     * in Backstage.
+     * credentials in `integrations.github`. Without it or `catalogBucket`, people
+     * can't be changed in Backstage.
      */
     catalogRepo?: {
       /**
@@ -25,6 +25,26 @@ export interface Config {
       /**
        * The folder of the people, which your catalog should have as a location.
        * The default is `people`.
+       * @visibility backend
+       */
+      path?: string;
+    };
+
+    /**
+     * The Google Cloud Storage bucket that people are in, instead of `catalogRepo`. It
+     * is read and changed with the credentials in `gcs`.
+     */
+    catalogBucket?: {
+      /**
+       * The name of the bucket. It has to be in `gcs.buckets` too, without `http`.
+       * @visibility backend
+       */
+      name: string;
+
+      /**
+       * The folder of the people, which a provider in `catalog.providers.gcs` should
+       * read. It is relative to the bucket's `prefix` in `gcs.buckets`. The default is
+       * `people`.
        * @visibility backend
        */
       path?: string;

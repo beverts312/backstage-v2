@@ -187,7 +187,7 @@ describe('FindProfiles', () => {
 
   it('adds only what was ticked, with nothing ticked before', async () => {
     peopleApi.getLatestProfileSearch.mockResolvedValue(DONE);
-    peopleApi.addFoundProfiles.mockResolvedValue({ commitUrl: 'x' });
+    peopleApi.addFoundProfiles.mockResolvedValue({ isChanged: true });
     catalogApi.getEntityByRef
       .mockResolvedValueOnce(JANE)
       .mockResolvedValue({ ...JANE, metadata: { name: 'jane', etag: '2' } });
