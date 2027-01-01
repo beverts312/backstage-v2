@@ -5,7 +5,7 @@ import {
 import { z } from 'zod';
 import { MediaImportJobRequest } from './import';
 import { createMediaAssetSchema } from './schemas';
-import { MediaAccess } from './types';
+import { MediaAccess, MediaAssetSpec } from './types';
 
 /** What editors of an asset can change. @public */
 export interface MediaAssetDetails {
@@ -28,11 +28,13 @@ export interface MediaAssetChange {
   details?: MediaAssetDetails;
   /** Editors can change it. All that it is related to, as `kind:namespace/name`. */
   relatedTo?: string[];
+  /** Editors can change it. `null` takes out what was set by hand. */
+  location?: MediaAssetSpec['location'] | null;
   sharing?: MediaAssetSharing;
 }
 
 /** What a new asset gets when a file is imported. @public */
-export interface MediaImportFields extends MediaAssetChange {
+export interface MediaImportFields extends Omit<MediaAssetChange, 'location'> {
   /** A date, or a date and time with an offset. */
   capturedAt?: string;
 }
@@ -46,6 +48,8 @@ export type MediaAssetEditInfo =
       details: MediaAssetDetails;
       /** Entity refs, as `kind:namespace/name`. */
       relatedTo: string[];
+      /** Only if it was set by hand, and not the one from the file. */
+      location?: MediaAssetSpec['location'];
       sharing: MediaAssetSharing;
       /** Whether they may also change `sharing`. */
       canShare: boolean;
@@ -72,7 +76,7 @@ const optionalText = (max: number) =>
     .optional();
 
 const createChangeSchema = (namespace: string) => {
-  const { owner, system, relatedTo, access } =
+  const { owner, system, relatedTo, location, access } =
     createMediaAssetSchema(namespace).shape;
   return z.strictObject({
     details: z
@@ -94,6 +98,7 @@ const createChangeSchema = (namespace: string) => {
       })
       .optional(),
     relatedTo,
+    location: location.unwrap().nullable().optional(),
     sharing: z.strictObject({ owner, access }).optional(),
   });
 };
@@ -149,6 +154,7 @@ export function parseMediaImportFields(
   const { capturedAt } = createMediaAssetSchema(DEFAULT_NAMESPACE).shape;
   return toResult(
     createChangeSchema(DEFAULT_NAMESPACE)
+      .omit({ location: true })
       .extend({ capturedAt })
       .safeParse(input),
   );

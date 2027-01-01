@@ -1,10 +1,21 @@
-import { Flex, Select, Text, TextAreaField, TextField } from '@backstage/ui';
-import { MediaAssetChange } from '@beverts312/backstage-plugin-media-common';
+import {
+  Button,
+  Flex,
+  Select,
+  Text,
+  TextAreaField,
+  TextField,
+} from '@backstage/ui';
+import {
+  MediaAssetChange,
+  MediaLocation,
+} from '@beverts312/backstage-plugin-media-common';
 import { useEffect, useRef, useState } from 'react';
+import { formatLocation } from '../../format';
 import { RelatedPicker } from './RelatedPicker';
 import { SharingFields } from './SharingFields';
 import { useChoices, withChosen } from './useChoices';
-import { AssetFormValues, check } from './values';
+import { AssetFormValues, check, toCoordinatesText } from './values';
 import { WithError } from './WithError';
 
 const NO_SYSTEM = 'none';
@@ -21,11 +32,13 @@ export function AssetForm(props: {
    * field for the title, for when the form is about many assets.
    */
   shownTitle?: string;
+  /** Where its file says that it was recorded. */
+  fileLocation?: MediaLocation;
   /** Whether to also show who may do what with it. */
   canShare: boolean;
   onSubmit: (change: MediaAssetChange) => void;
 }) {
-  const { initial, canShare } = props;
+  const { initial, canShare, fileLocation } = props;
   const [values, setValues] = useState(initial);
   const [submitted, setSubmitted] = useState(false);
   // Counts how often there was a mistake, to go to the first one each time.
@@ -46,7 +59,7 @@ export function AssetForm(props: {
   const errors = submitted ? checked.errors : {};
   const set = (changes: Partial<AssetFormValues>) =>
     setValues(current => ({ ...current, ...changes }));
-  const text = (key: 'title' | 'description' | 'tags') => ({
+  const text = (key: 'title' | 'description' | 'tags' | 'location') => ({
     value: values[key],
     onChange: (value: string) => set({ [key]: value }),
   });
@@ -116,6 +129,41 @@ export function AssetForm(props: {
           value={values.relatedTo}
           onChange={relatedTo => set({ relatedTo })}
         />
+        {initial.location !== undefined && (
+          <Flex direction="column" gap="2">
+            <WithError error={errors.location}>
+              {a11y => (
+                <TextField
+                  label="Location"
+                  description="Latitude and longitude, such as 39.7392, -104.9903. Google Maps copies them like this."
+                  autoComplete="off"
+                  placeholder={fileLocation && toCoordinatesText(fileLocation)}
+                  {...text('location')}
+                  {...a11y}
+                />
+              )}
+            </WithError>
+            {fileLocation && (
+              <Text variant="body-small" color="secondary">
+                The file says {formatLocation(fileLocation)}, which is used if
+                this is empty. Another location here doesn't hide that one: it
+                stays in the file and the YAML, for everyone who can view the
+                asset.
+              </Text>
+            )}
+            {fileLocation && values.location && (
+              <div>
+                <Button
+                  size="small"
+                  variant="secondary"
+                  onPress={() => set({ location: '' })}
+                >
+                  Use the location from the file
+                </Button>
+              </div>
+            )}
+          </Flex>
+        )}
         {canShare && (
           <SharingFields
             values={values}

@@ -4,6 +4,7 @@ import {
   MediaAssetChange,
   MediaAssetDetails,
   MediaAssetSharing,
+  MediaAssetSpec,
   parseMediaAssetChange,
 } from '@beverts312/backstage-plugin-media-common';
 import { isDeepStrictEqual } from 'util';
@@ -13,6 +14,8 @@ export type Fields = Record<string, any>;
 export interface EditableFields {
   details: MediaAssetDetails;
   relatedTo: string[];
+  /** Only if it was set by hand. */
+  location?: MediaAssetSpec['location'];
   sharing: MediaAssetSharing;
 }
 
@@ -42,16 +45,18 @@ export function readFields(content: Fields, namespace: string): EditableFields {
   if (!isFields(metadata) || !isFields(spec)) {
     throw new InputError('Its metadata and spec must have fields');
   }
-  const { owner, system, relatedTo: related, access } = spec;
+  const { owner, system, relatedTo: related, location: place, access } = spec;
   // Texts and tags are as they are, as the catalog allows more than the form does.
   const {
     details,
     relatedTo = [],
+    location,
     sharing,
   } = check(
     {
       details: { tags: [], system },
       relatedTo: related,
+      location: place,
       sharing: { owner, access },
     },
     namespace,
@@ -66,6 +71,7 @@ export function readFields(content: Fields, namespace: string): EditableFields {
       ...(details!.system && { system: details!.system }),
     },
     relatedTo,
+    ...(location && { location }),
     sharing: {
       owner: sharing!.owner,
       ...(sharing!.access && { access: sharing!.access }),
@@ -115,7 +121,7 @@ export function changeFields(
   input: MediaAssetChange,
 ): { content: Fields; changed: string[] } {
   const now = readFields(content, namespace);
-  const { details, relatedTo, sharing } = check(input, namespace);
+  const { details, relatedTo, location, sharing } = check(input, namespace);
   const changed: string[] = [];
   let metadata: Fields = content.metadata ?? {};
   let spec: Fields = content.spec ?? {};
@@ -152,6 +158,13 @@ export function changeFields(
         'relatedTo',
         next.length ? next.map(asWritten) : undefined,
       );
+    }
+  }
+  // Left out, it stays, so that clients that don't know it can't take it out.
+  if (location !== undefined) {
+    const next = location ?? undefined;
+    if (differs('location', now.location, next)) {
+      spec = withField(spec, 'location', next);
     }
   }
   if (sharing) {

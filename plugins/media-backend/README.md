@@ -218,8 +218,9 @@ under its own name, instead of showing it.
 with `media.asset.update` for it. If Backstage can't write there, `isEditable` is false,
 and `source` says where it is.
 
-`PUT` changes it. `version` is the one from `GET`. `details`, `relatedTo` and `sharing` can each
-be left out, and then stay as they are, but have to be complete otherwise. `sharing` also takes `media.asset.access.update`.
+`PUT` changes it. `version` is the one from `GET`. `details`, `relatedTo`, `location` and `sharing` can each
+be left out, and then stay as they are, but have to be complete otherwise. `location` is the one that was
+[set by hand](../media-common/README.md#location), and `null` takes it out. `sharing` also takes `media.asset.access.update`.
 
 ```json
 {
@@ -227,6 +228,7 @@ be left out, and then stay as they are, but have to be complete otherwise. `shar
   "change": {
     "details": { "title": "Beach at dawn", "tags": ["drone"] },
     "relatedTo": ["place:default/beach-house"],
+    "location": { "latitude": 39.7392, "longitude": -104.9903 },
     "sharing": {
       "owner": "group:default/studio",
       "access": { "editors": ["user:default/jane"] }

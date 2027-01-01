@@ -294,6 +294,46 @@ describe('/details', () => {
     expect(parse(text(CLIP_PATH)).spec).not.toHaveProperty('relatedTo');
   });
 
+  it('lets editors set, correct and take out a location', async () => {
+    const { get, save, text, audit } = await start({ role: 'editor' });
+    const specOf = () => parse(text(CLIP_PATH)).spec;
+    expect((await get('clip')).body).not.toHaveProperty('location');
+    for (const location of [
+      { latitude: 0, longitude: -104.9903 },
+      { latitude: 39.7392, longitude: -104.9903 },
+    ]) {
+      const { status, body } = await save('clip', { location });
+      expect([status, body.changed]).toEqual([200, ['location']]);
+      expect(specOf().location).toEqual(location);
+      expect((await get('clip')).body.location).toEqual(location);
+      expect((await save('clip', { location })).body).toEqual({ changed: [] });
+    }
+    // Which field, but not where it is.
+    expect(audit[0]).toMatchObject({ changed: ['location'] });
+    expect(JSON.stringify(audit)).not.toMatch('104');
+
+    // Without it, it stays.
+    await save('clip', { details: { title: 'New', tags: [] } });
+    expect(specOf()).toHaveProperty('location');
+    await save('clip', { location: null });
+    expect(specOf()).not.toHaveProperty('location');
+    expect(text(CLIP_PATH)).toMatch('# for the summer');
+  });
+
+  it('takes only a change to the location by hand for a conflict', async () => {
+    const { get, send, put } = await start();
+    const byHand = '  location: { latitude: 1, longitude: 2 }\n';
+    const fromFile =
+      '  metadata: { location: { latitude: 3, longitude: 4 } }\n';
+    const { version } = (await get('clip')).body;
+    put(CLIP_PATH, CLIP + byHand);
+    const change = { location: { latitude: 5, longitude: 6 } };
+    expect((await send('clip', version, change)).status).toBe(409);
+    put(CLIP_PATH, CLIP + fromFile);
+    expect((await get('clip')).body).not.toHaveProperty('location');
+    expect((await send('clip', version, change)).status).toBe(200);
+  });
+
   it('writes nothing if nothing is different', async () => {
     const { get, save, github } = await start();
     const before = github.refs.get('heads/main');
@@ -457,6 +497,7 @@ describe('/details', () => {
     [{ version: 'x' }],
     [{ version: 'x', change: { details: { tags: ['No Way'] } } }],
     [{ version: 'x', change: { details: { tags: [] }, files: [] } }],
+    [{ version: 'x', change: { location: { latitude: 91, longitude: 0 } } }],
     [
       {
         version: 'x',

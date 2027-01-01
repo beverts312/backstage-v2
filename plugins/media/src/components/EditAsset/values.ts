@@ -3,6 +3,7 @@ import {
   MediaAssetChangeProblem,
   MediaAssetDetails,
   MediaAssetSharing,
+  MediaAssetSpec,
   parseMediaAssetChange,
 } from '@beverts312/backstage-plugin-media-common';
 
@@ -26,6 +27,27 @@ export interface AssetFormValues extends SharingValues {
   system: string;
   /** Entity refs. */
   relatedTo: string[];
+  /** As coordinates, and empty for none. Without it, the form has no field for it. */
+  location?: string;
+}
+
+type Coordinates = NonNullable<MediaAssetSpec['location']>;
+
+const NUMBER = String.raw`([+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?)`;
+const COORDINATES = new RegExp(`^${NUMBER}(?:\\s*,\\s*|\\s+)${NUMBER}$`, 'i');
+const LOCATION_ERROR =
+  'Must be a latitude from -90 to 90 and a longitude from -180 to 180, such as 39.7392, -104.9903';
+
+/** Such as `39.7392, -104.9903`, which is also how Google Maps copies them. */
+export const toCoordinatesText = ({ latitude, longitude }: Coordinates) =>
+  `${latitude}, ${longitude}`;
+
+/** Undefined if the text isn't two numbers. */
+function parseCoordinates(text: string): Coordinates | undefined {
+  const [, latitude, longitude] = COORDINATES.exec(text.trim()) ?? [];
+  return latitude && longitude
+    ? { latitude: Number(latitude), longitude: Number(longitude) }
+    : undefined;
 }
 
 export function toSharingValues({
@@ -45,6 +67,7 @@ export function toValues(
   details: MediaAssetDetails,
   relatedTo: string[],
   sharing: MediaAssetSharing,
+  location?: string,
 ): AssetFormValues {
   return {
     title: details.title ?? '',
@@ -52,6 +75,7 @@ export function toValues(
     tags: details.tags.join(', '),
     system: details.system ?? '',
     relatedTo,
+    location,
     ...toSharingValues(sharing),
   };
 }
@@ -68,7 +92,7 @@ export function toSharing(values: SharingValues): object {
 }
 
 function toChange(values: AssetFormValues, canShare: boolean): object {
-  const { title, description, system } = values;
+  const { title, description, system, location } = values;
   return {
     details: {
       title,
@@ -80,6 +104,10 @@ function toChange(values: AssetFormValues, canShare: boolean): object {
       ...(system && { system }),
     },
     relatedTo: values.relatedTo,
+    ...(location !== undefined && {
+      // What can't be read is no location, which the check refuses.
+      location: location.trim() ? parseCoordinates(location) ?? {} : null,
+    }),
     ...(canShare && { sharing: toSharing(values) }),
   };
 }
@@ -98,7 +126,7 @@ export function toErrors(
     const field = path
       .replace(/^details\.|^sharing\.(access\.)?/, '')
       .replace(/\..*/, '');
-    errors[field] ??= message;
+    errors[field] ??= field === 'location' ? LOCATION_ERROR : message;
   }
   return errors;
 }

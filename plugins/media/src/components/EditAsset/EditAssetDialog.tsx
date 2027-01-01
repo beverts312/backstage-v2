@@ -12,13 +12,16 @@ import {
   Skeleton,
   Text,
 } from '@backstage/ui';
-import { MediaAssetEditInfo } from '@beverts312/backstage-plugin-media-common';
+import {
+  getMediaAssetSpec,
+  MediaAssetEditInfo,
+} from '@beverts312/backstage-plugin-media-common';
 import { useId, useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import { mediaApiRef } from '../../api';
 import { AssetForm } from './AssetForm';
 import { SaveState, isConflict, messageOf, useSave } from './useSave';
-import { toValues } from './values';
+import { toCoordinatesText, toValues } from './values';
 
 function Source({ source, url }: { source: string; url?: string }) {
   return url ? (
@@ -102,6 +105,7 @@ export function EditAssetDialog(props: {
   const { namespace, name, title = name } = entity.metadata;
   const mediaApi = useApi(mediaApiRef);
   const formId = useId();
+  const spec = getMediaAssetSpec(entity);
   const { state, run, reset } = useSave(entity, props.onChanged);
   // Counts how often it was loaded, so that the form starts again with each.
   const [load, setLoad] = useState(0);
@@ -137,7 +141,15 @@ export function EditAssetDialog(props: {
         <AssetForm
           key={load}
           id={formId}
-          initial={toValues(info.details, info.relatedTo, info.sharing)}
+          initial={toValues(
+            info.details,
+            info.relatedTo,
+            info.sharing,
+            info.location ? toCoordinatesText(info.location) : '',
+          )}
+          fileLocation={
+            spec?.success ? spec.data.metadata?.location : undefined
+          }
           shownTitle={title}
           canShare={info.canShare}
           onSubmit={change =>

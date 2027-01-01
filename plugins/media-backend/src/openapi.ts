@@ -13,6 +13,13 @@ const object = (properties: object, required: string[] = []) => ({
   properties,
   ...(required.length && { required }),
 });
+const coordinates = object(
+  {
+    latitude: { type: 'number', minimum: -90, maximum: 90 },
+    longitude: { type: 'number', minimum: -180, maximum: 180 },
+  },
+  ['latitude', 'longitude'],
+);
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
 
 const path = (name: string, description?: string) => ({
@@ -467,6 +474,11 @@ export const spec = {
       MediaAssetChange: object({
         details: ref('MediaAssetDetails'),
         relatedTo: list(text),
+        location: {
+          ...coordinates,
+          nullable: true,
+          description: 'Null takes out the one that was set by hand.',
+        },
         sharing: ref('MediaAssetSharing'),
       }),
       MediaCollectionRequest: object(
@@ -479,6 +491,7 @@ export const spec = {
           version: text,
           details: ref('MediaAssetDetails'),
           relatedTo: list(text),
+          location: coordinates,
           sharing: ref('MediaAssetSharing'),
           canShare: flag,
           source: text,

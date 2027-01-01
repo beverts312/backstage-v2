@@ -117,7 +117,11 @@ export function MediaMetadataCard() {
             {place.isSetByHand && (
               <>
                 {' '}
-                <Text variant="body-small" color="secondary">
+                <Text
+                  variant="body-small"
+                  color="secondary"
+                  style={{ whiteSpace: 'nowrap' }}
+                >
                   Set by hand
                 </Text>
               </>
