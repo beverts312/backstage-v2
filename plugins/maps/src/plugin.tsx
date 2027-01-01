@@ -28,7 +28,7 @@ export const mapsApi = ApiBlueprint.make({
     }),
 });
 
-/** Every building and person on one map. Off by default, as it needs the backend. */
+/** Every building and person on one map, or the media assets. Off by default, as it needs the backend. */
 export const mapPage = PageBlueprint.make({
   disabled: true,
   params: {

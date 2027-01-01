@@ -16,7 +16,8 @@ Without an address or location, there is no card.
 
 The pages of media collections have a [tab](#the-tab-of-collections) with their assets on one map.
 
-It also has a [page](#the-page) with all buildings and people on one map, which is off by default.
+It also has a [page](#the-page) with all buildings and people on one map, or all media assets, which
+is off by default.
 
 ## Installation
 
@@ -66,6 +67,16 @@ This puts a building on a map on its own page, and needs no backend plugin:
 
 For all of them on one map, go on with [the page](#the-page).
 
+## Media assets
+
+1. Set `maps.media.enabled: true`, after reading [what is sent to Google](#what-is-sent-to-google).
+2. For a map on the page of each asset, add `maps.embed.apiKey` as for [a first map](#a-first-map).
+3. For [collections](#the-tab-of-collections) and [`/map`](#the-page), install the
+   [backend plugin](../maps-backend/README.md), and add `maps.javascript.apiKey` and `maps.javascript.mapId`.
+   A key for the geocoder isn't needed.
+4. Run **Extract metadata** on assets that had none so far, as only that finds the location in the file. Editors
+   can also [set one](../media/README.md#editing-an-asset).
+
 ## Configuration
 
 Everything is optional. Without a key, its maps don't show and nothing is sent to Google.
@@ -76,7 +87,8 @@ maps:
   # Maps on entity pages.
   embed:
     apiKey: ${MAPS_EMBED_API_KEY}
-  # The page with everything on one map. The backend plugin, maps-backend, uses the key.
+  # The page with everything on one map, and the tab of collections. The backend plugin, maps-backend, uses the
+  # key.
   javascript:
     apiKey: ${MAPS_JAVASCRIPT_API_KEY}
     mapId: ${MAPS_MAP_ID}
@@ -133,7 +145,13 @@ needed for maps on entity pages.
 
 Embedded maps are free. The other two APIs have a number of free requests each month, and cost
 money after that; see [Google's prices](https://developers.google.com/maps/billing-and-pricing/pricing).
-Before you use them:
+
+| Opening this                               | Counts as one request to | And                                                                 |
+| ------------------------------------------ | ------------------------ | ------------------------------------------------------------------- |
+| A building, person or asset                | Maps Embed API, free     |                                                                     |
+| `/map`, or the **Map** tab of a collection | Maps JavaScript API      | At `/map`, the Geocoding API for each address that isn't cached yet |
+
+Choosing something else under **Show**, zooming and moving the map don't count again. Before you use them:
 
 - Lower the **quotas** of each API to what you expect to use. This is what stops requests.
 - Add a **budget alert** under Billing. It only sends an email, and stops nothing.
@@ -176,6 +194,12 @@ country has a round, dashed marker instead of a pin, which is larger for wider a
 same area share one marker with a count. The list says how exactly each was found, so you can
 notice a wrong match.
 
+With `maps.media.enabled`, **Media** under **Show** has every media asset with a
+[location](../media-common/README.md#location) that the user may view, instead of places and people.
+They are only loaded, and their coordinates sent to Google, once someone chooses that or opens
+`/map?type=media`. Assets that are close together share a marker, as in
+[the tab of collections](#the-tab-of-collections). Media alone needs no key for the geocoder.
+
 Google can find something else here than on an entity page, as that is another service. `Georgia` is
 the state there and the country here, so [write enough](#writing-a-location).
 
@@ -193,7 +217,10 @@ That is the sandbox at work, and the map works without it.
 
 With `maps.media.enabled`, the page of each `MediaCollection` has a **Map** tab, with a map and a
 list of its assets that have a [location](../media-common/README.md#location). Assets that are close
-together share a marker with their number, which splits when you choose it or zoom in. The tab says
+together share a marker with their number, which splits when you choose it or zoom in. Once it can't,
+choosing it shows cards with the thumbnails of its assets. These need the
+[media plugin](../media/README.md), and are icons without it. The app loads them, and not the frame
+with the map, so Google's script never gets them. The tab says
 how many of the assets have a location, and counts only those that the user may view.
 
 It needs the [backend plugin](../maps-backend/README.md), and `maps.javascript.apiKey` and

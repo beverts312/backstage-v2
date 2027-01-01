@@ -23,6 +23,7 @@ A file shows at `/media` once there is an asset for it. Backstage only looks for
 | Group assets into collections                                | [Collections](#collections)                                              |
 | Show media on the pages of places and people                 | [media](../../plugins/media/README.md#media-of-places-and-people)        |
 | Make smaller copies and thumbnails, and read camera metadata | [Workflows](workflows.md)                                                |
+| See where photos and videos were taken, and correct that     | [Locations and maps](maps.md)                                            |
 | Limit who can view, edit and manage each asset               | [Permissions](permissions.md)                                            |
 | Import files from another plugin                             | [media](../../plugins/media/README.md#from-another-plugin), for its hook |
 
@@ -39,6 +40,7 @@ Each has its own installation and settings:
 | [catalog-backend-module-media](../../plugins/catalog-backend-module-media/README.md)                          | Adds the kinds `MediaAsset` and `MediaCollection` to the catalog           | Everything             |
 | [media-node](../../plugins/media-node/README.md)                                                              | Opens the storage locations. Has their settings                            | Comes with the backend |
 | [media-common](../../plugins/media-common/README.md)                                                          | Has [every field](../../plugins/media-common/README.md#fields) of an asset | Comes with the others  |
+| [media-react](../../plugins/media-react/README.md)                                                            | Shows cards and thumbnails in other plugins, such as maps                  | Comes with the others  |
 | [permission-backend-module-app-policy](../../plugins/permission-backend-module-app-policy/README.md)          | Enforces who can do what                                                   | Restricted assets      |
 | [storage](../../plugins/storage/README.md), [storage-backend](../../plugins/storage-backend/README.md)        | The tab **Objects** of buckets and file systems                            | Importing files        |
 | [temporal-node](../../plugins/temporal-node/README.md), [media worker](../../temporal/README.md#media-worker) | Connects to Temporal, and does the work                                    | Workflows              |

@@ -4,15 +4,18 @@ import { ReactNode } from 'react';
 export function AssetGrid(props: {
   label: string;
   busy?: boolean;
+  /** The least that a column can have, in pixels. */
+  columnWidth?: number;
   children: ReactNode;
 }) {
+  const { columnWidth = 220 } = props;
   return (
     <ul
       aria-label={props.label}
       aria-busy={props.busy}
       style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 220px), 1fr))',
+        gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${columnWidth}px), 1fr))`,
         gap: 'var(--bui-space-4)',
         listStyle: 'none',
         margin: 0,

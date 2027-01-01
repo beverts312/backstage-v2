@@ -18,6 +18,9 @@ integrations:
       token: fake-token
 
 maps:
+  # Nothing reaches Google, so the tests only look at the URL of these maps.
+  embed:
+    apiKey: fake-embed-key
   # The tests have a stand-in for Google's script.
   javascript:
     apiKey: fake-javascript-key

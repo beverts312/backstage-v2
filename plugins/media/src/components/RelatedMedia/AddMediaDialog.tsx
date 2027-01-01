@@ -18,12 +18,14 @@ import {
   MEDIA_ASSET_KIND,
   mediaAssetUpdatePermission,
 } from '@beverts312/backstage-plugin-media-common';
+import {
+  AssetPicture,
+  useMediaCookie,
+} from '@beverts312/backstage-plugin-media-react';
 import { useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import useDebounce from 'react-use/esm/useDebounce';
 import { TEXT_FIELDS } from '../../filters';
-import { AssetPicture } from '../MediaAssetCard';
-import { useMediaCookie } from '../useMedia';
 import { LinkDialog, countAssets, titleOf } from './LinkDialog';
 import { useLinkAssets } from './useLinkAssets';
 

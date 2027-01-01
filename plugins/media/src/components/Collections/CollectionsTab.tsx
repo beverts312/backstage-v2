@@ -22,9 +22,9 @@ import {
   isRestricted,
   mediaCollectionCreatePermission,
 } from '@beverts312/backstage-plugin-media-common';
+import { AssetGrid } from '@beverts312/backstage-plugin-media-react';
 import { useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
-import { AssetGrid } from '../AssetGrid';
 import { listEntities } from '../listEntities';
 import { countAssets } from '../RelatedMedia/LinkDialog';
 import { NewCollectionDialog } from './NewCollectionDialog';

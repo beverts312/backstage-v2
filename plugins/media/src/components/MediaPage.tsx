@@ -21,14 +21,16 @@ import {
   Text,
 } from '@backstage/ui';
 import { MEDIA_ASSET_KIND } from '@beverts312/backstage-plugin-media-common';
+import {
+  AssetGrid,
+  MediaAssetCard,
+  useMediaCookie,
+} from '@beverts312/backstage-plugin-media-react';
 import { CSSProperties, useEffect, useState } from 'react';
 import { FIELD_FILTERS, FieldFilterName, MediaFilters } from '../filters';
-import { AssetGrid } from './AssetGrid';
-import { MediaAssetCard } from './MediaAssetCard';
 import { MediaSearch, MetadataPickers } from './MediaFilters';
 import { RelateAssetsDialog } from './RelatedMedia';
 import { RunWorkflowDialog } from './RunWorkflowDialog';
-import { useMediaCookie } from './useMedia';
 
 const PAGE_SIZE = 24;
 

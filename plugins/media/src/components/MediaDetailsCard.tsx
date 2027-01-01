@@ -1,7 +1,8 @@
 import { EntityRefLinks, useEntity } from '@backstage/plugin-catalog-react';
 import { Text } from '@backstage/ui';
 import { getMediaAssetSpec } from '@beverts312/backstage-plugin-media-common';
-import { formatCapturedAt, formatDuration } from '../format';
+import { formatDuration } from '@beverts312/backstage-plugin-media-react';
+import { formatCapturedAt } from '../format';
 import { EditAssetButton } from './EditAsset';
 import { Field, Fields, TitledCard } from './Fields';
 

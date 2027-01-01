@@ -17,8 +17,8 @@ import {
   MediaWorkflowRunEntry,
   MediaWorkflowRunList,
 } from '@beverts312/backstage-plugin-media-common';
+import { formatDuration } from '@beverts312/backstage-plugin-media-react';
 import { useCallback, useState } from 'react';
-import { formatDuration } from '../format';
 import { temporalRunRouteRef } from '../routes';
 import { messageOf } from './EditAsset/useSave';
 import { usePolled } from './usePolled';

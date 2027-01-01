@@ -12,15 +12,15 @@ asset.
 
 Each row can also do what is in the rows above it:
 
-| Who                                                | Can                                                 |
-| -------------------------------------------------- | --------------------------------------------------- |
-| Everyone who can sign in                           | View it, unless it has `spec.access.readers`        |
-| `spec.access.readers`                              | View it                                             |
-| `spec.access.editors`                              | Change its title, tags and so on, and run workflows |
-| The owner, `spec.access.admins` and `media.admins` | Change its owner and who has access                 |
+| Who                                                | Can                                                           |
+| -------------------------------------------------- | ------------------------------------------------------------- |
+| Everyone who can sign in                           | View it, unless it has `spec.access.readers`                  |
+| `spec.access.readers`                              | View it                                                       |
+| `spec.access.editors`                              | Change its title, tags, location and so on, and run workflows |
+| The owner, `spec.access.admins` and `media.admins` | Change its owner and who has access                           |
 
 **Whoever can view an asset can also download all of its files**, also the original. They also see where it was
-taken, if the file says so and [metadata](workflows.md) was extracted, which happens by itself for imported files.
+taken, if the file says so and [metadata](workflows.md) was extracted, which happens by itself for imported files. Setting another [location](maps.md#who-sees-it) doesn't hide that one.
 
 Set it when you import or edit an asset, or in its YAML:
 

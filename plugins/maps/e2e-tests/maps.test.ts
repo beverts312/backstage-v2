@@ -1,10 +1,17 @@
-import { expect, Page, test } from '@playwright/test';
+import { APIRequestContext, expect, Page, test } from '@playwright/test';
 import { resolve } from 'node:path';
 
 /**
  * The maps plugin against its dev app and packages/dev-backend, which has a fake geocoder.
  * Nothing here may reach Google.
  */
+
+const BACKEND = 'http://localhost:7026';
+
+// The browser connects to the host of a frame before the route below can stop it.
+test.use({
+  launchOptions: { args: ['--host-rules=MAP *.google.com localhost:1'] },
+});
 
 /** Hosts other than this machine that the page asked for something. */
 let hosts: Set<string>;
@@ -29,14 +36,18 @@ test.beforeEach(async ({ context }) => {
 const list = (page: Page) =>
   page.getByRole('list', { name: 'Places and people' });
 
-/** Opens the page as one of the dev backend's users. */
-async function open(page: Page, user: string, count: number, search = '') {
+/** Signs in as one of the dev backend's users, for every page that is opened after this. */
+const signIn = (page: Page, user: string) =>
   // Not in the frame, which can't have any storage.
-  await page.addInitScript(ref => {
+  page.addInitScript(ref => {
     if (window === window.top) {
       sessionStorage.setItem('maps-dev-user', ref);
     }
   }, `user:default/${user}`);
+
+/** Opens the page as one of them. */
+async function open(page: Page, user: string, count: number, search = '') {
+  await signIn(page, user);
   // The catalog takes a while to read the examples after the backend starts.
   await expect(async () => {
     await page.goto(`/map${search}`);
@@ -153,4 +164,141 @@ test('still has the list if Google cannot be reached', async ({
   await open(page, 'alice', 6);
   await expect(page.getByRole('alert')).toContainText('Could not load the map');
   await expect(list(page).getByRole('listitem')).toHaveCount(6);
+});
+
+test.describe('media', () => {
+  const COLLECTION = '/catalog/default/mediacollection/house-pictures';
+  const mapOf = (page: Page) => page.frameLocator('iframe[title="Map"]');
+  const chosenOn = (page: Page) =>
+    page.getByRole('region', { name: 'Chosen on the map' });
+  const assets = (page: Page) =>
+    page.getByRole('list', { name: 'Media assets' });
+
+  /** What the backend answers a user, whatever the page makes of it. */
+  async function getLocated(request: APIRequestContext, user: string) {
+    const sub = JSON.stringify({ sub: `user:default/${user}` });
+    const answer = await request.get(`${BACKEND}/api/maps/media`, {
+      headers: { Authorization: `Bearer mock-user-token:${sub}` },
+    });
+    return answer.text();
+  }
+
+  test.beforeAll(async ({ request }) => {
+    // The catalog takes a while to read the examples after the backend starts.
+    for (const name of ['sunset', 'planning-session', 'summer-banner']) {
+      await expect
+        .poll(() => getLocated(request, 'admin'), { timeout: 60_000 })
+        .toContain(name);
+    }
+  });
+
+  test('shows an asset on its page, where someone corrected it', async ({
+    page,
+  }) => {
+    await signIn(page, 'bob');
+    await page.goto('/catalog/default/mediaasset/sunset');
+    const map = page.locator('iframe[title^="Map of"]');
+    // Not in Chicago, as the file says.
+    await expect(map).toHaveAttribute('title', 'Map of 39.7817, -89.6501');
+    const src = (await map.getAttribute('src'))!;
+    expect(new URL(src).hostname).toBe('www.google.com');
+    expect(src).not.toMatch(/sunset|41\.8/i);
+  });
+
+  test('puts an asset on the map once an editor sets its location', async ({
+    page,
+  }) => {
+    await signIn(page, 'alice');
+    await page.goto('/catalog/default/mediaasset/launch-jingle');
+    const setLocation = async (text: string) => {
+      await page.getByRole('button', { name: 'Edit asset' }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByLabel('Location').fill(text);
+      await dialog.getByRole('button', { name: 'Save' }).click();
+      await expect(dialog).toHaveCount(0);
+    };
+    await setLocation('10.5, 20.25');
+    await expect(
+      page.locator('iframe[title="Map of 10.5, 20.25"]'),
+    ).toBeVisible();
+    await page.goto('/map?type=media');
+    await expect(
+      assets(page).getByRole('link', { name: 'Launch jingle' }),
+    ).toBeVisible();
+
+    await page.goBack();
+    await setLocation('');
+    await expect(page.locator('iframe[title^="Map of"]')).toHaveCount(0);
+  });
+
+  test('has a tab for collections, which asks Google only once it is open', async ({
+    page,
+  }) => {
+    await signIn(page, 'alice');
+    await page.goto(COLLECTION);
+    const tab = page.locator(`a[href$="${COLLECTION}/map"]`);
+    await expect(tab).toBeVisible();
+    expect([...hosts]).toEqual([]);
+
+    await tab.click();
+    await expect(page.getByText('2 of 3 assets have a location')).toBeVisible();
+    await mapOf(page).getByTitle('2 media assets').click();
+    // They are apart, so this zooms in.
+    await expect(mapOf(page).getByTitle('Media asset')).toHaveCount(2);
+    await mapOf(page).getByTitle('Media asset').first().click();
+    await expect(chosenOn(page).getByRole('listitem')).toHaveCount(1);
+    expect([...hosts]).toEqual(['maps.googleapis.com']);
+  });
+
+  test('tells nobody about an asset that they may not view', async ({
+    page,
+    request,
+  }) => {
+    expect(await getLocated(request, 'alice')).toContain('planning-session');
+    expect(await getLocated(request, 'bob')).not.toMatch(/planning/i);
+
+    await signIn(page, 'bob');
+    await page.goto(`${COLLECTION}/map`);
+    await expect(page.getByText('1 of 2 assets have a location')).toBeVisible();
+    await expect(mapOf(page).getByTitle(/media asset/i)).toHaveCount(1);
+    await page.goto('/map?type=media');
+    await expect(
+      assets(page).getByRole('link', { name: 'Sunset' }),
+    ).toBeVisible();
+    await expect(page.getByText('Planning session')).toHaveCount(0);
+  });
+
+  test('shows thumbnails of what is chosen, and not to Google', async ({
+    page,
+  }) => {
+    const askedByFrame: string[] = [];
+    page.on('request', each => {
+      if (!each.isNavigationRequest() && each.frame() !== page.mainFrame()) {
+        askedByFrame.push(each.url());
+      }
+    });
+    await open(page, 'alice', 6);
+    await expect(mapOf(page).getByRole('button')).toHaveCount(4);
+    await page.getByRole('radio', { name: 'Media', exact: true }).click();
+    await expect(page).toHaveURL(/type=media/);
+    await page
+      .getByRole('button', { name: 'Show Sunset on the map' })
+      .press('Enter');
+    const card = chosenOn(page).getByRole('listitem');
+    await expect(card).toContainText('SunsetImage');
+    await expect
+      .poll(() =>
+        card
+          .locator('img')
+          .evaluate((image: HTMLImageElement) => image.naturalWidth),
+      )
+      .toBeGreaterThan(0);
+    // Only its script.
+    expect(askedByFrame.map(url => new URL(url).hostname)).toEqual([
+      'maps.googleapis.com',
+    ]);
+
+    await card.click();
+    await expect(page).toHaveURL(/\/mediaasset\/sunset/);
+  });
 });

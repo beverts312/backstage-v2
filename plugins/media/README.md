@@ -171,7 +171,8 @@ default entity bucket. If the YAML is somewhere else, it says where.
 
 The **location** is a latitude and longitude, such as `39.7392, -104.9903`, which is how Google Maps
 copies them. It goes before the location from the file, and if you leave it empty, that one is used.
-It [doesn't hide the location from the file](../media-common/README.md#location).
+It [doesn't hide the location from the file](../media-common/README.md#location). To see locations on a map,
+[turn that on](../maps/README.md#media-assets).
 
 If someone else changed the same asset in the meantime, nothing is saved, and what you
 typed stays in the form. The page shows a change as soon as the catalog has it, normally

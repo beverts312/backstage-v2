@@ -11,6 +11,10 @@ import userEvent from '@testing-library/user-event';
 import { mapsApiRef } from '../api';
 import { collectionContent } from '../plugin';
 
+jest.mock('@backstage/plugin-auth-react', () => ({
+  useCookieAuthRefresh: () => ({ status: 'success', data: { expiresAt: '' } }),
+}));
+
 const entityOf = (kind: string, name: string, spec: object): Entity => ({
   apiVersion: 'media.beverts312.io/v1alpha1',
   kind,
@@ -52,6 +56,9 @@ function render(options: { maps?: object; entity?: Entity; path?: string }) {
         catalogApiMock({
           entities: [
             ...assets(4),
+            ...['beach', 'cabin'].map(name =>
+              entityOf('MediaAsset', name, { type: 'image', files: [] }),
+            ),
             entityOf('MediaAsset', 'other', { type: 'image' }),
           ],
         }),
@@ -104,7 +111,11 @@ describe('map of a collection', () => {
     await send({ type: 'selectMedia', ids: [ids[0]] });
     const region = screen.getByRole('region', { name: 'Chosen on the map' });
     expect(region).toHaveFocus();
-    expect(linksIn(region)).toEqual(['The beach', 'The cabin']);
+    expect(
+      (await within(region).findAllByRole('link')).map(link =>
+        link.getAttribute('aria-label'),
+      ),
+    ).toEqual(['The beach', 'The cabin']);
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('region', { name: /Chosen/ })).toBeNull();
 
@@ -112,13 +123,15 @@ describe('map of a collection', () => {
     const show = screen.getByRole('button', {
       name: 'Show The pier on the map',
     });
-    for (const zoomTo of [1, 2]) {
+    for (const _ of ['first', 'second']) {
       show.focus();
       await userEvent.keyboard('{Enter}');
-      expect(last()).toMatchObject({ selectedMedia: [ids[1]], zoomTo });
+      expect(last()).toMatchObject({ selectedMedia: [ids[1]], zoomTo: 1 });
       screen.getByRole('button', { name: 'Close' }).focus();
       await userEvent.keyboard('{Enter}');
       await waitFor(() => expect(show).toHaveFocus());
+      // So that the next one is a change, which moves the map.
+      expect(last().zoomTo).toBeUndefined();
     }
 
     await send({ type: 'failed' });

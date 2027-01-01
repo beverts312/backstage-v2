@@ -12,8 +12,8 @@ import {
   RiMusic2Line,
 } from '@remixicon/react';
 import { CSSProperties, useState } from 'react';
-import { formatDuration } from '../format';
-import { findThumbnail } from '../playable';
+import { formatDuration } from './format';
+import { findThumbnail } from './playable';
 import { useFileUrls } from './useMedia';
 
 const TYPES = {

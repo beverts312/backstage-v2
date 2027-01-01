@@ -90,6 +90,8 @@ spec:
   owner: group:default/platform
   capturedAt: '2026-01-20'
   duration: 16
+  # Has no location, so it isn't on the map of the collection.
+  relatedTo: [mediacollection:default/house-pictures]
   files:
     - role: original
       store: s3
@@ -121,6 +123,10 @@ spec:
     - user:default/alice
     - mediacollection:default/house-pictures
   capturedAt: '2026-07-04'
+  # Set by hand, as the file is wrong. This one is on maps.
+  location: { latitude: 39.7817, longitude: -89.6501 }
+  metadata:
+    location: { latitude: 41.8781, longitude: -87.6298 }
   files:
     - role: original
       store: nas
@@ -152,6 +158,9 @@ spec:
   relatedTo:
     [place:default/example-house, mediacollection:default/house-pictures]
   capturedAt: '2026-09-01'
+  # Nobody else may learn from a map that this is there.
+  metadata:
+    location: { latitude: 39.799, longitude: -89.644 }
   duration: 5
   access:
     readers: [group:default/sre]
@@ -311,6 +320,8 @@ metadata:
 spec:
   type: image
   owner: group:default/sre
+  metadata:
+    location: { latitude: 34.0195, longitude: -118.4912 }
   files:
     - role: original
       store: storefront
