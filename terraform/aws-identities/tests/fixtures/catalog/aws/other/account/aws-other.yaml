@@ -1,0 +1,10 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: aws-other
+spec:
+  type: account
+  owner: group:default/platform
+  vendor: aws
+  externalId: '444455556666'
+  accountId: '444455556666'

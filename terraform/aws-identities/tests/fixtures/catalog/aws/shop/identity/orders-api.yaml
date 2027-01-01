@@ -1,0 +1,30 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: orders-api
+  description: Runs the orders API.
+  annotations:
+    cloud-resources.beverts312.io/terraform: managed
+spec:
+  type: identity
+  owner: group:default/platform
+  vendor: aws
+  account: aws-shop
+  externalId: arn:aws:iam::111122223333:role/catalog/orders-api
+  principal: arn:aws:iam::111122223333:role/catalog/orders-api
+  principalType: role
+  trustedBy:
+    - github: example/orders
+      branch: release/1.x
+    - github: example/tools
+      anyBranch: true
+    - identity: resource:default/shop-deployer
+    - service: lambda.amazonaws.com
+    - service: ecs-tasks.amazonaws.com
+  access:
+    - resource: resource:default/shop-assets
+      level: read
+    - resource: resource:default/shop-orders
+      level: write
+    - resource: shop-api-key
+      level: read

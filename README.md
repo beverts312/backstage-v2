@@ -143,7 +143,8 @@ Temporal in Backstage.
 ## Terraform
 
 [terraform](terraform/README.md) manages cloud resources from their entity YAML in
-the catalog. So far it covers Cloud Storage buckets.
+the catalog. So far it covers buckets and identities, on Google Cloud
+and AWS.
 
 ## Software templates
 

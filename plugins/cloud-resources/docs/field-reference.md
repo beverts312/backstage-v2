@@ -201,8 +201,8 @@ access:
   has no levels, such as a queue.
 - With either field, `principal` must be the same as `externalId`, or left out.
 - The importers don't set these fields, and keep what you write in them.
-  [`terraform/`](../../../terraform/README.md#identities) can apply them on Google Cloud. Access that
-  was granted elsewhere isn't shown.
+  [`terraform/`](../../../terraform/README.md#identities) can apply them on Google Cloud and AWS. Access
+  that was granted elsewhere isn't shown.
 
 A `dns-record` holds every value a name has for one record type, so a domain's
 `MX` records are one resource. `values[]` is what the record says, and

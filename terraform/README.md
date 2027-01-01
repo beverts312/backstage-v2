@@ -1,16 +1,17 @@
 # Terraform
 
 Manages cloud resources from the entity YAML in the catalog: the same file that
-describes a resource in Backstage says how it is set up. So far it covers buckets, and
-identities on Google Cloud:
+describes a resource in Backstage says how it is set up. So far it covers buckets and
+identities:
 
 | Folder                                   | Manages                                                                                                |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | this one                                 | Cloud Storage buckets of any Google project, with [`modules/gcs-bucket`](modules/gcs-bucket/README.md) |
 | [`aws`](aws)                             | S3 buckets of one AWS account per run, with [`modules/s3-bucket`](modules/s3-bucket/README.md)         |
 | [`google-identities`](google-identities) | Service accounts, with [`modules/google-service-account`](modules/google-service-account/README.md)    |
+| [`aws-identities`](aws-identities)       | IAM roles of one AWS account per run, with [`modules/aws-iam-role`](modules/aws-iam-role/README.md)    |
 
-They are separate, so that none needs the credentials of another. The one for identities can
+They are separate, so that none needs the credentials of another. The ones for identities can
 change who has access, which the others can't. Nothing is managed
 until you list its files.
 
@@ -61,6 +62,8 @@ AWS account is the `accountId` of its `account`.
 
 ## Identities
 
+### On Google Cloud
+
 `google-identities` takes other variables:
 
 ```hcl
@@ -85,6 +88,29 @@ They have a project of their own because Google can limit which roles an account
 which service accounts. Whoever applies this could open up every other service account in the
 project, so keep the accounts that run Terraform out of it too.
 
+### On AWS
+
+`aws-identities` manages the roles of one account:
+
+```hcl
+catalog_path     = "../../../catalog"
+account          = "aws-my-account"
+github_owner_ids = ["12345678"]
+identity_files   = ["aws/my-account/identity/my-account-orders-api.yaml"]
+```
+
+| Variable           | Meaning                                                                                                           |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `account`          | Entity of the account. Identities and what they access have to be in it.                                          |
+| `github_owner_ids` | IDs of the GitHub users and organizations whose repos can be trusted, from `https://api.github.com/users/<name>`. |
+| `excluded_buckets` | Names of buckets that no identity can get access to. Default: none.                                               |
+| `identity_files`   | Globs of the identity entities to manage. Default: none.                                                          |
+| `reference_files`  | Globs of what they refer to. Default: the accounts, buckets, identities, keys and secrets in `aws/*/`.            |
+
+Every role is in the path `/catalog/`, so **no other tool may make roles there**. Before the first run, the
+account needs [the boundary](modules/aws-iam-role/README.md#the-boundary), and GitHub's OIDC provider
+if a repo is trusted.
+
 ### Deleting an identity
 
 A cloud deletes an identity that is in use without a word. So removing the file or its
@@ -96,6 +122,8 @@ annotation fails the plan. To delete one:
 
 Google can restore it for 30 days, with `gcloud iam service-accounts undelete`. One that is made
 again with the same name is a new account, without the access that others gave to the old one.
+
+AWS can't restore a role. It also refuses to delete one that got policies elsewhere.
 
 ### Managing a service account that exists
 
@@ -110,6 +138,21 @@ import {
 
 Its grants need no import: adding one that exists changes nothing. Grants that the entity doesn't
 have stay, and the plan doesn't show them.
+
+### Managing a role that exists
+
+It has to be in the path `/catalog/`, which can't be changed afterwards. So a role elsewhere has to be
+made again. Import one in the path with the first plan, by its name:
+
+```hcl
+import {
+  to = module.aws_iam_role["default/my-account-orders-api"].aws_iam_role.this
+  id = "orders-api"
+}
+```
+
+Its trust policy is replaced, so compare it in the plan. It gets the boundary, which can take away access
+that it uses. Its other policies stay, and the plan doesn't show them.
 
 ## Managing a bucket that exists
 
@@ -190,7 +233,7 @@ Leave out buckets that cloud services and tools create, such as `gcf-v2-sources-
 
 ## Tests
 
-These need no credentials. Run them here, in `aws` and in `google-identities`, as
+These need no credentials. Run them here, in `aws`, in `aws-identities` and in `google-identities`, as
 [CI](../.github/workflows/terraform.yml) does:
 
 ```sh

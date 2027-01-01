@@ -1,0 +1,12 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shop-orders
+spec:
+  type: bucket
+  owner: group:default/platform
+  vendor: aws
+  account: aws-shop
+  region: us-west-2
+  externalId: arn:aws:s3:::example-shop-orders
+  encryptionKey: shop-data
