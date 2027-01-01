@@ -141,7 +141,7 @@ export async function createRouter(
   });
 
   router.post('/relationships', async (req, res) => {
-    const { people, type, target } = req.body;
+    const { people, type, target, service } = req.body;
     const request = req as express.Request;
     const result = await audited(
       'person-add-relationships',
@@ -154,7 +154,7 @@ export async function createRouter(
         );
         const { isChanged, commitUrl } = await editor.addRelationships(
           people,
-          { type, target },
+          { type, target, service },
           credentials.principal.userEntityRef,
         );
         return { result: { isChanged, commitUrl }, meta: { commitUrl } };

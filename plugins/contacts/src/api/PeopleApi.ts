@@ -45,7 +45,7 @@ export interface PeopleApi {
    */
   addRelationships(
     names: string[],
-    relationship: Pick<Relationship, 'type' | 'target'>,
+    relationship: Pick<Relationship, 'type' | 'target' | 'service'>,
   ): Promise<{ isChanged: boolean; commitUrl?: string }>;
   /** Whether profiles can be searched for now. */
   getProfileSearchStatus(): Promise<ProfileSearchStatus>;

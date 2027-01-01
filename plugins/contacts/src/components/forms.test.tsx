@@ -249,6 +249,37 @@ describe('PeopleTab', () => {
     expect(add()).toBeDisabled();
   });
 
+  it('adds service providers with what they do', async () => {
+    catalogApi.getEntities.mockResolvedValue({ items: [SAM, JANE, ALICE] });
+    catalogApi.getEntitiesByRefs.mockResolvedValue({ items: [SAM] });
+    await render(<PeopleTab />);
+    await userEvent.click(
+      await screen.findByRole('link', { name: 'Sam Sample' }),
+    );
+    await click('Add relationships');
+    const choose = async (name: string) => {
+      await userEvent.click(
+        await screen.findByRole('button', { name: /What they are/ }),
+      );
+      await userEvent.click(await screen.findByRole('option', { name }));
+    };
+    await screen.findByRole('dialog');
+    expect(screen.queryByRole('textbox', { name: /do/ })).toBeNull();
+    await choose('Service provider');
+    await userEvent.type(textbox(/^What they do/), ' Tattoo artist ');
+    await choose('Client');
+    expect(textbox(/^What the service provider does/)).toHaveValue(
+      ' Tattoo artist ',
+    );
+    await choose('Service provider');
+    await click('Add');
+    expect(peopleApi.addRelationships).toHaveBeenCalledWith(['sam'], {
+      type: 'client',
+      target: 'user:default/alice',
+      service: 'Tattoo artist',
+    });
+  }, 30000);
+
   it('selects with a click, and opens the page with a double click', async () => {
     const links = [
       { type: 'social', title: 'Code', url: 'https://github.com/jane' },

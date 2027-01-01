@@ -450,6 +450,38 @@ describe('peoplePlugin', () => {
       );
     });
 
+    it('is added with a service, except for those who have it already', async () => {
+      const { app } = await start();
+      await app.post(URL).send({
+        name: 'kim',
+        fields: { ...FIELDS, relationships: [] },
+      });
+      const add = async (service: string, type = 'client') =>
+        (
+          await app
+            .post('/api/people/relationships')
+            .send({ people: ['sam', 'kim'], type, target: jane, service })
+        ).status;
+      await setRelationships(app, 'sam', [
+        { type: 'client', target: jane, service: 'Barber' },
+      ]);
+      expect(await add('Plumber')).toBe(200);
+      const ofSam = { type: 'client', target: jane, service: 'Barber' };
+      expect(await relationshipsOf(app, 'sam')).toEqual([ofSam]);
+      expect(await relationshipsOf(app, 'kim')).toEqual([
+        { ...ofSam, service: 'Plumber' },
+      ]);
+      expect((await relationshipsOf(app, 'jane')).slice(1)).toEqual([
+        { type: 'service-provider', target: sam, service: 'Barber' },
+        {
+          type: 'service-provider',
+          target: 'user:people/kim',
+          service: 'Plumber',
+        },
+      ]);
+      expect(await add('Plumber', 'friend')).toBe(400);
+    });
+
     it('is added for all of several people, or none', async () => {
       const { app } = await start();
       const add = async (changes: object) =>

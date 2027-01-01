@@ -75,14 +75,18 @@ export class PeopleClient implements PeopleApi {
 
   async addRelationships(
     names: string[],
-    { type, target }: Pick<Relationship, 'type' | 'target'>,
+    {
+      type,
+      target,
+      service,
+    }: Pick<Relationship, 'type' | 'target' | 'service'>,
   ) {
     if (type === 'other') {
       throw new Error('Relationships of the type other need a label each');
     }
     return bodyOf(
       await this.client.addRelationships({
-        body: { people: names, type, target },
+        body: { people: names, type, target, service },
       }),
     );
   }

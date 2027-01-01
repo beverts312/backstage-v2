@@ -897,6 +897,12 @@ export const spec = {
             maxLength: 300,
             description: 'The ref of a user.',
           },
+          service: {
+            type: 'string',
+            maxLength: 200,
+            description:
+              'What the service provider does, such as `Plumber`. Only for the types `service-provider` and `client`.',
+          },
         },
       },
       RelationshipsChange: {

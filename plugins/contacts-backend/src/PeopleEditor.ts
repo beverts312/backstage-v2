@@ -170,7 +170,7 @@ export class PeopleEditor {
    */
   async addRelationships(
     names: string[],
-    added: Pick<Relationship, 'type' | 'target'>,
+    added: Pick<Relationship, 'type' | 'target' | 'service'>,
     user: string,
   ) {
     // By their refs, so that nobody is there twice.
@@ -199,6 +199,22 @@ export class PeopleEditor {
       if (isPersonRef(target)) {
         missing.add(target);
       }
+      // What those who already have it say stays, for the target too.
+      const existing = new Map<string, Relationship>();
+      for (const { path, content } of files) {
+        for (const ref of this.peopleIn({ path, content })) {
+          const key = stringifyEntityRef(ref);
+          const name = people.get(key);
+          const own =
+            name !== undefined &&
+            fieldsOf(getEntityFromYaml(content, ref)!, name).relationships.find(
+              r => r.type === type && r.target === target,
+            );
+          if (own) {
+            existing.set(key, own);
+          }
+        }
+      }
       const changes = files.map(({ path, content }) => {
         let edited = content;
         for (const ref of this.peopleIn({ path, content })) {
@@ -206,12 +222,9 @@ export class PeopleEditor {
           const name = people.get(key);
           missing.delete(key);
           if (name !== undefined) {
-            const raw = getEntityFromYaml(edited, ref)!;
-            const fields = fieldsOf(raw, name);
-            const isThere = fields.relationships.some(
-              r => r.type === type && r.target === target,
-            );
-            if (!isThere) {
+            if (!existing.has(key)) {
+              const raw = getEntityFromYaml(edited, ref)!;
+              const fields = fieldsOf(raw, name);
               const relationships = [...fields.relationships, relationship];
               edited = updateEntityInYaml(
                 edited,
@@ -222,7 +235,9 @@ export class PeopleEditor {
           } else if (key === target) {
             const raw = [...people.keys()].reduce(
               (entity, self) =>
-                withInverses(entity, self, [{ after: relationship }]),
+                withInverses(entity, self, [
+                  { after: existing.get(self) ?? relationship },
+                ]),
               getEntityFromYaml(edited, ref)!,
             );
             edited = updateEntityInYaml(edited, ref, raw);

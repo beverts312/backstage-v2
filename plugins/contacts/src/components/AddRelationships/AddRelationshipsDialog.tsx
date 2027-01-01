@@ -11,6 +11,7 @@ import {
   Flex,
   Select,
   Text,
+  TextField,
 } from '@backstage/ui';
 import {
   RELATIONSHIP_INVERSES,
@@ -25,6 +26,7 @@ import { getTargets, TYPES } from '../../relationships';
 import { ChangeStatus } from '../PersonForm/ChangeStatus';
 import { useChange } from '../PersonForm/useChange';
 import { usePeople } from '../PersonForm/usePeople';
+import { hasService } from '../PersonForm/values';
 
 /** Not `other`, as what that means would have to be said for each. */
 const OPTIONS = TYPES.filter(type => type !== 'other').map(type => ({
@@ -45,6 +47,8 @@ export function AddRelationshipsDialog(props: {
   const peopleApi = useApi(peopleApiRef);
   const { state, run } = useChange();
   const [type, setType] = useState<RelationshipType>('friend');
+  // Kept while another type is chosen.
+  const [service, setService] = useState('');
   const [chosen, setChosen] = useState<string>();
   const refs = people.map(person => stringifyEntityRef(person));
   const options = usePeople([], '').filter(({ id }) => !refs.includes(id));
@@ -66,7 +70,11 @@ export function AddRelationshipsDialog(props: {
       save: () =>
         peopleApi.addRelationships(
           people.map(({ metadata }) => metadata.name),
-          { type: inverse, target },
+          {
+            type: inverse,
+            target,
+            service: (hasService(type) && service.trim()) || undefined,
+          },
         ),
       isDone: async () => {
         const { items } = await catalogApi.getEntitiesByRefs({
@@ -107,6 +115,17 @@ export function AddRelationshipsDialog(props: {
               selectedKey={target || null}
               onSelectionChange={key => setChosen(key ? String(key) : '')}
             />
+            {hasService(type) && (
+              <TextField
+                label={
+                  type === 'client'
+                    ? 'What the service provider does, such as plumber'
+                    : 'What they do, such as plumber'
+                }
+                value={service}
+                onChange={setService}
+              />
+            )}
             <Text variant="body-small" color="secondary">
               Those who already have this relationship stay as they are.
             </Text>

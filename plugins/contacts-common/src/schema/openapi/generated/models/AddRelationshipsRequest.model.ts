@@ -20,6 +20,10 @@ export interface AddRelationshipsRequest {
    * The ref of a user.
    */
   target: string;
+  /**
+   * What the service provider does, such as `Plumber`. Only for the types `service-provider` and `client`.
+   */
+  service?: string;
 }
 
 /**

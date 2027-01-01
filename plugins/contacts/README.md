@@ -68,7 +68,8 @@ their page. For those who may change people, a click selects the person, also se
 opens the page too. With the keyboard, Space on the name selects and Enter opens the page.
 
 To add the same relationship to several people, select them and press **Add relationships**. Say
-what each of them is, and to whom, which is you at first. They stay selected while you search for others. It is one change for
+what each of them is, and to whom, which is you at first. For service providers and clients, there is a field for what
+the service provider does. They stay selected while you search for others. It is one change for
 all of them, and isn't for the type `other`.
 
 A change is saved to the repo or bucket that the people are in, and shows once the catalog has read it, which normally takes a
