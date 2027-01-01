@@ -91,6 +91,7 @@ function createFakeMedia() {
     isPublic: false,
     importStatus: 201,
     workflowStatus: 200,
+    automatic: [] as string[],
   };
   const fail = (res: express.Response, status: number) =>
     res.status(status).json({
@@ -127,6 +128,7 @@ function createFakeMedia() {
                 id,
                 title: `Make ${id}`,
                 types: ['video'],
+                ...(answer.automatic.includes(id) && { isAutomatic: true }),
               })),
             });
           });
@@ -797,6 +799,18 @@ describe('ringPlugin', () => {
         { user, path: 'POST /workflows/default/new/metadata', body: {} },
         { user, path: 'POST /workflows/default/new/thumbnail', body: {} },
       ]);
+    });
+
+    it('leaves automatic workflows to the media plugin', async () => {
+      const { add, media, untilImport } = await startWithImport();
+      media.answer.automatic = ['thumbnail', 'proxy'];
+      await add();
+      expect((await untilImport('done')).import).toEqual({ status: 'done' });
+      expect(
+        media.calls
+          .map(({ path }) => path)
+          .filter(p => p.includes('workflows')),
+      ).toEqual(['POST /workflows/default/new/metadata']);
     });
 
     it('also imports what was exported before', async () => {

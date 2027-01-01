@@ -9,6 +9,7 @@ import { isUsableKey } from '@beverts312/backstage-plugin-storage-common';
 import express from 'express';
 import Router from 'express-promise-router';
 import { checkAdmins } from '../checkAdmins';
+import { AutomaticRuns } from '../workflows/AutomaticRuns';
 import { isAllowed, MediaWorkflow } from '../workflows/config';
 import { ImportAccess } from './access';
 import { MediaImporter } from './MediaImporter';
@@ -20,13 +21,15 @@ import { MediaImporter } from './MediaImporter';
 export function createImportRouter(options: {
   access: ImportAccess;
   auditor: AuditorService;
+  /** Undefined if there is no Temporal. */
+  automaticRuns?: AutomaticRuns;
   catalog: CatalogService;
   importer: MediaImporter;
   userInfo: UserInfoService;
   /** Those that can run. Empty if there is no Temporal. */
   workflows: MediaWorkflow[];
 }): express.Router {
-  const { access, auditor, catalog, importer } = options;
+  const { access, auditor, automaticRuns, catalog, importer } = options;
   const { userInfo, workflows } = options;
   const router = Router();
 
@@ -35,10 +38,21 @@ export function createImportRouter(options: {
     const bucket = await access.findBucket(req.query.bucket, credentials);
     const info = await importer.getInfo(bucket);
     const { ownershipEntityRefs } = await userInfo.getUserInfo(credentials);
+    const automatic = (await automaticRuns?.getIds(bucket)) ?? [];
     const offered = workflows.flatMap(workflow => {
       const { id, title, description, types } = workflow;
-      return types && isAllowed(workflow, ownershipEntityRefs)
-        ? [{ id, title, description, types }]
+      const isAutomatic = automatic.includes(id);
+      // Those that are automatic run whoever it is, so everyone may know.
+      return types && (isAutomatic || isAllowed(workflow, ownershipEntityRefs))
+        ? [
+            {
+              id,
+              title,
+              description,
+              types,
+              ...(isAutomatic && { isAutomatic }),
+            },
+          ]
         : [];
     });
     const body: MediaImportInfo = {
@@ -86,14 +100,17 @@ export function createImportRouter(options: {
         );
       }
       await checkAdmins(catalog, parsed.data.sharing!, credentials);
-      const result = await importer.import({
-        bucket,
-        path,
-        details: parsed.data.details!,
-        relatedTo: parsed.data.relatedTo,
-        sharing: parsed.data.sharing!,
-        capturedAt: parsed.data.capturedAt,
-      });
+      const result = await importer.import(
+        {
+          bucket,
+          path,
+          details: parsed.data.details!,
+          relatedTo: parsed.data.relatedTo,
+          sharing: parsed.data.sharing!,
+          capturedAt: parsed.data.capturedAt,
+        },
+        credentials.principal.userEntityRef,
+      );
       await event.success({ meta: { asset: result.entityRef } });
       res.status(201).json(result);
     } catch (error) {

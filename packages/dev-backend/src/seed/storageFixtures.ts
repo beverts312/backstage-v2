@@ -73,6 +73,18 @@ const MEDIA: Array<[StorageBucketTarget, Record<string, string>]> = [
       'summer-banner/thumb.jpg': 'nas/gradient/thumb.jpg',
     },
   ],
+  // To import, with settings of its own.
+  [
+    {
+      vendor: 'aws',
+      bucket: 'example-storefront-shoots',
+      accountId: '333333333333',
+    },
+    {
+      'lamp_front.jpg': 'nas/gradient/sunset.jpg',
+      'lamp_side.jpg': 'nas/gradient/thumb.jpg',
+    },
+  ],
   // Not a media store. This is to import.
   [
     {

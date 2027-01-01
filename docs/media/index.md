@@ -63,10 +63,10 @@ This takes a [default entity bucket](storage-locations.md#default-buckets), and 
 1. Open the bucket or file system in the catalog, and its tab **Objects**.
 2. Choose **Import** beside a file. Only files with an ending such as `.mov`, `.mp3` or `.jpg`
    have it.
-3. Check the title, owner and who can view it. You can also tick [workflows](workflows.md) to run on
-   the new asset.
-4. Choose **Import**. With workflows, don't close or reload Backstage before the dialog says that
-   you can.
+3. Check the title, owner and who can view it. The dialog lists the [workflows](workflows.md) that
+   [run automatically](workflows.md#run-them-automatically). You can tick others to run on the new asset.
+4. Choose **Import**. If you ticked any, don't close or reload Backstage before the dialog says that
+   you can. Automatic ones don't need it.
 
 To import many files of a folder, select them and choose **Import selected**. Each becomes an asset
 with a title from its file name, and they share the rest. Choose **Load more** first if the folder has

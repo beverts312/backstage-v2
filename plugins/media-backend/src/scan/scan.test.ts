@@ -149,6 +149,24 @@ describe('/scans', () => {
     expect(await pathsOf(raw.id)).toEqual(['assets/a.jpg']);
   });
 
+  it('leaves out what it makes in the places of a storage location', async () => {
+    const films = bucket('films', {
+      media: {
+        thumbnails: { bucket: 'raw', path: 'thumbs' },
+        proxies: { bucket: 'site' },
+      },
+    });
+    const { put, scan, pathsOf } = await startWithScans({ entities: [films] });
+    await put('raw', 'thumbs/assets/gone/thumbnail.jpg');
+    await put('raw', 'thumbs/mine.jpg');
+    await put('raw', 'assets/a.jpg');
+    const { id } = await scan({ bucket: RAW });
+    expect(await pathsOf(id)).toEqual(
+      expect.arrayContaining(['assets/a.jpg', 'thumbs/mine.jpg']),
+    );
+    expect(await pathsOf(id)).not.toContain('thumbs/assets/gone/thumbnail.jpg');
+  });
+
   it('forgets a file once it is imported', async () => {
     const { scan, send, agent, files } = await startWithScans();
     const { id, found } = await scan({ bucket: RAW });
@@ -219,6 +237,7 @@ describe('MediaScanner', () => {
           }
           return stores[name] as MediaStore;
         },
+        listOutputPlaces: async () => [],
       } as any,
       pageSize: 2,
     });

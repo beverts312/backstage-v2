@@ -2,6 +2,7 @@ import { LoggerService } from '@backstage/backend-plugin-api';
 import { DEFAULT_NAMESPACE, Entity } from '@backstage/catalog-model';
 import { InputError } from '@backstage/errors';
 import {
+  getMediaAssetSpec,
   isRestricted,
   MediaFile,
   MediaFileRole,
@@ -58,14 +59,17 @@ export class RunResults {
     },
   ) {}
 
-  /** Replaces what an earlier run made with the same role and label, and nothing else. */
+  /**
+   * Replaces what an earlier run made with the same role and label, and nothing else. If that
+   * is in another place, the file stays there, and only the asset no longer has it.
+   */
   async addFile(
     entity: Entity,
     output: Output,
     body: Readable,
     user: string,
   ): Promise<MediaFile> {
-    const { defaults, editor, logger, stores, workDir } = this.options;
+    const { editor, logger, stores, workDir } = this.options;
     const { role, label, mimeType } = output;
     const extension = Object.hasOwn(EXTENSIONS, mimeType)
       ? EXTENSIONS[mimeType]
@@ -73,7 +77,7 @@ export class RunResults {
     if (!extension) {
       throw new InputError(`Files of type ${mimeType} can't be added`);
     }
-    const store = this.placeFor(role, defaults);
+    const { store, path: top } = await this.placeFor(entity, role);
     const folder = this.folderOf(entity);
     const slug = label
       ?.toLowerCase()
@@ -83,10 +87,14 @@ export class RunResults {
       throw new InputError('The label needs a letter or digit');
     }
     const stem = `${folder}/${role}${slug ? `-${slug}` : ''}`;
-    const path = `${stem}.${extension}`;
+    const path = `${top && `${top}/`}${stem}.${extension}`;
 
-    const bucket = await guard(logger, `open ${store}`, () =>
-      stores.store(store),
+    const bucket = await guard(
+      logger,
+      `open ${store}`,
+      () => stores.store(store),
+      // Then the run says which one it is, and isn't tried again.
+      { showNotFound: true },
     );
     if (bucket.isPublic && isRestricted((entity.spec ?? {}) as object)) {
       throw new InputError(
@@ -113,11 +121,13 @@ export class RunResults {
         ...(output.height && { height: output.height }),
         ...(output.codec && { codec: output.codec }),
       };
+      // Wherever it is, as the settings may have been others then.
       const isOlder = (other: MediaFile) =>
         other.role === role &&
         other.label === label &&
-        other.store === store &&
-        other.path.startsWith(`${stem}.`);
+        `/${other.path}`
+          .slice(0, -posix.extname(other.path).length || undefined)
+          .endsWith(`/${stem}`);
       const place = (files: MediaFile[]) => {
         if (files.some(other => isSame(other, made) && !isOlder(other))) {
           throw new InputError(`The asset has another file at ${path}`);
@@ -144,8 +154,10 @@ export class RunResults {
         entity,
         ({ files }, written) => {
           const index = place(files);
-          const next = [...written.files];
-          next.splice(index < 0 ? next.length : index, index < 0 ? 0 : 1, made);
+          const next = (written.files as Fields[]).filter(
+            (_, i) => !isOlder(files[i]),
+          );
+          next.splice(index < 0 ? next.length : index, 0, made);
           return { files: next };
         },
         user,
@@ -189,15 +201,50 @@ export class RunResults {
     );
   }
 
-  private placeFor(role: MediaFileRole, defaults: MediaDefaults): string {
-    const store =
-      role === 'thumbnail' ? defaults.thumbnailBucket : defaults.proxyBucket;
+  /**
+   * Where a result goes. The storage location of the original goes before the app config. If
+   * that can't be used, this throws, and never gives another place.
+   */
+  private async placeFor(
+    entity: Entity,
+    role: MediaFileRole,
+  ): Promise<{ store: string; path: string }> {
+    const { defaults, logger, stores } = this.options;
+    const isThumbnail = role === 'thumbnail';
+    const spec = getMediaAssetSpec(entity);
+    const original = spec?.success
+      ? spec.data.files.find(file => file.role === 'original')
+      : undefined;
+    if (original) {
+      const source = original.store;
+      const { thumbnails, proxies } = await guard(
+        logger,
+        `read the settings of ${source}`,
+        () => stores.getSettings(source),
+      );
+      const place = isThumbnail ? thumbnails : proxies;
+      if (place) {
+        const key = isThumbnail ? 'thumbnails' : 'proxies';
+        if ('problem' in place) {
+          throw new InputError(
+            `${source} doesn't say right where its ${key} go. ${place.problem}`,
+          );
+        }
+        if ((await stores.listFilesystems()).includes(place.bucket)) {
+          throw new InputError(
+            `The ${key} of ${source} can't go to ${place.bucket}, as it is a file system and not a bucket`,
+          );
+        }
+        return { store: place.bucket, path: place.path };
+      }
+    }
+    const store = isThumbnail ? defaults.thumbnailBucket : defaults.proxyBucket;
     if (!store) {
       throw new InputError(
         'Backstage has no place for this. Set media.defaults in the app config',
       );
     }
-    return store;
+    return { store, path: '' };
   }
 
   /** Where the YAML of the asset is, or would be. */

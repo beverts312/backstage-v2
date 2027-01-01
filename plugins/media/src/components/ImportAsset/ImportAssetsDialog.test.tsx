@@ -41,7 +41,11 @@ beforeEach(() => {
   }));
 });
 
-const render = (files: MediaImportFile[] = objects, isRestricted?: boolean) =>
+const render = (
+  files: MediaImportFile[] = objects,
+  isRestricted?: boolean,
+  workflowIds?: string[],
+) =>
   renderInTestApp(
     <TestApiProvider
       apis={[
@@ -62,6 +66,7 @@ const render = (files: MediaImportFile[] = objects, isRestricted?: boolean) =>
         entity={entity}
         objects={files}
         isRestricted={isRestricted}
+        workflowIds={workflowIds}
         onDone={onDone}
         onClose={onClose}
       />
@@ -90,6 +95,23 @@ describe('ImportAssetsDialog', () => {
       );
     },
   );
+
+  it('never starts automatic workflows, also if a plugin asks for them', async () => {
+    const types = ['image', 'video'];
+    mediaApi.getImportInfo.mockResolvedValue({
+      ...{ isPublic: false, target: 'x' },
+      workflows: [
+        { id: 'thumbnail', title: 'Thumbnail', types, isAutomatic: true },
+        { id: 'metadata', title: 'Metadata', types },
+      ],
+    });
+    await render(objects, false, ['thumbnail', 'metadata']);
+    await submit();
+    await screen.findByText('Started 3 workflow runs', {}, { timeout: 4000 });
+    expect(mediaApi.startWorkflow.mock.calls.map(([, id]) => id)).toEqual(
+      Array(3).fill('metadata'),
+    );
+  });
 
   it('imports each file with its own title and the same details', async () => {
     await render();

@@ -165,7 +165,8 @@ ring:
 
 With the [media](../media/README.md) plugin, those who may import files can tick **Import as media assets** when
 they export. Once a recording is exported, the backend makes an asset of it, with the title, the date and the
-camera, and starts the workflows `metadata` and `thumbnail`, if the user may run them. The page can be closed.
+camera, and starts the workflows `metadata` and `thumbnail`, if the user may run them. Those that
+[run automatically](../media-backend/README.md#automatic-workflows) are left to the media plugin. The page can be closed.
 
 - **Only you can view the assets** until you change that on their pages. Those in a public bucket have to be
   for everyone.

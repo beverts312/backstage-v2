@@ -17,7 +17,8 @@ import {
   readLocation,
 } from './bucketEntities';
 import { openMediaBucket } from './openMediaBucket';
-import { MediaBucketTarget, MediaStore } from './types';
+import { readStoreSettings } from './storeSettings';
+import { MediaBucketTarget, MediaStore, MediaStoreSettings } from './types';
 
 /** How soon a change in the catalog counts. */
 const FRESH_MS = 15_000;
@@ -26,11 +27,24 @@ const RETRY_MS = 5_000;
 
 type Stores = Map<string, () => Promise<MediaStore>>;
 
+/** What the catalog says. */
+interface Found {
+  stores: Stores;
+  /** Of those that have any, by the same names as the stores. */
+  settings: Map<string, MediaStoreSettings>;
+  /** The entity refs of the file systems. */
+  filesystems: string[];
+}
+
 const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
 /** Whether it is the entity ref of a bucket, and not the name of a store. */
 export const isBucketRef = (store: string) => store.includes(':');
+
+/** Entity refs are the same in any case. */
+const keyOf = (store: string) =>
+  isBucketRef(store) ? store.toLocaleLowerCase('en-US') : store;
 
 const namesOf = (stores: Stores) =>
   [...stores.keys()].filter(key => !isBucketRef(key));
@@ -43,8 +57,7 @@ const namesOf = (stores: Stores) =>
 export class BucketStores {
   private readonly locations: string[];
   private readonly isOpen: ReturnType<typeof createOpenBucketCheck>;
-  private stores?: Stores;
-  private filesystems: string[] = [];
+  private found?: Found;
   private nextAt = 0;
   private loading?: Promise<void>;
   private lastError?: unknown;
@@ -73,26 +86,32 @@ export class BucketStores {
   }
 
   async find(store: string): Promise<MediaStore | undefined> {
-    return (await this.get()).get(
-      isBucketRef(store) ? store.toLocaleLowerCase('en-US') : store,
-    )?.();
+    return (await this.get()).stores.get(keyOf(store))?.();
+  }
+
+  /** Undefined if it has none of its own. */
+  async getSettings(store: string): Promise<MediaStoreSettings | undefined> {
+    return (await this.get()).settings.get(keyOf(store));
+  }
+
+  async listSettings(): Promise<MediaStoreSettings[]> {
+    return [...(await this.get()).settings.values()];
   }
 
   /** The names, without those that only have an entity ref. */
   async list(): Promise<string[]> {
-    return namesOf(await this.get());
+    return namesOf((await this.get()).stores);
   }
 
   /** The entity refs of the file systems. */
   async listFilesystems(): Promise<string[]> {
-    await this.get();
-    return this.filesystems;
+    return (await this.get()).filesystems;
   }
 
   /** What the catalog says, or what it last said if it can't be reached. */
-  private async get(): Promise<Stores> {
+  private async get(): Promise<Found> {
     if (!this.isOn) {
-      return new Map();
+      return { stores: new Map(), settings: new Map(), filesystems: [] };
     }
     if (Date.now() >= this.nextAt) {
       this.loading ??= this.load().finally(() => {
@@ -100,26 +119,26 @@ export class BucketStores {
       });
       await this.loading;
     }
-    if (!this.stores) {
+    if (!this.found) {
       throw new ServiceUnavailableError(
         `The catalog can't say which buckets are media stores: ${messageOf(
           this.lastError,
         )}`,
       );
     }
-    return this.stores;
+    return this.found;
   }
 
   private async load() {
     const problems = new Set<string>();
     try {
-      this.stores = await this.read(problems);
+      this.found = await this.read(problems);
       this.nextAt = Date.now() + FRESH_MS;
     } catch (error) {
       this.lastError = error;
       this.nextAt = Date.now() + RETRY_MS;
       // When Backstage starts, the catalog isn't there yet.
-      if (this.stores) {
+      if (this.found) {
         problems.add(
           `Could not ask the catalog for media stores, so they stay as they are: ${messageOf(
             error,
@@ -135,7 +154,7 @@ export class BucketStores {
     this.reported = problems;
   }
 
-  private async read(problems: Set<string>): Promise<Stores> {
+  private async read(problems: Set<string>): Promise<Found> {
     const { auth, catalog, storage, taken, logger } = this.options;
     const credentials = await auth.getOwnServiceCredentials();
     const { items } = await catalog.getEntities(
@@ -153,6 +172,18 @@ export class BucketStores {
     }> = [];
     const stores: Stores = new Map();
     const filesystems: string[] = [];
+    const settings: Found['settings'] = new Map();
+    const unreadable = new Set<string>();
+    const readSettings = (ref: string, media: unknown) => {
+      const read = readStoreSettings(media);
+      for (const problem of read.problems) {
+        problems.add(`${ref} has a mistake. ${problem}`);
+      }
+      if (read.isUnreadable) {
+        unreadable.add(ref);
+      }
+      settings.set(ref, read.settings);
+    };
     for (const entity of items) {
       const ref = stringifyEntityRef(entity);
       if (entity.spec?.type === 'filesystem') {
@@ -161,8 +192,10 @@ export class BucketStores {
         if (folder) {
           stores.set(ref, async () => folder);
           filesystems.push(ref);
+          this.readFilesystemSettings(ref, entity, problems, readSettings);
         }
       } else if (isFrom(this.locations, entity)) {
+        readSettings(ref, entity.spec?.media);
         try {
           buckets.push({ ref, entity, location: readLocation(entity) });
         } catch (problem) {
@@ -170,7 +203,7 @@ export class BucketStores {
         }
       } else if (entity.spec?.media !== undefined) {
         problems.add(
-          `${ref} is no media store, as it isn't from one of media.buckets.locations`,
+          `${ref} is no media store, and its spec.media doesn't count, as it isn't from one of media.buckets.locations`,
         );
       }
     }
@@ -229,11 +262,12 @@ export class BucketStores {
     }
 
     const named = buckets.flatMap(({ ref, entity }) => {
-      if (entity.spec?.media === undefined) {
+      if (entity.spec?.media === undefined || unreadable.has(ref)) {
         return [];
       }
       try {
-        return [{ ref, ...readBucketEntity(entity, this.isOpen) }];
+        const entry = readBucketEntity(entity, this.isOpen);
+        return entry ? [{ ref, ...entry }] : [];
       } catch (error) {
         problems.add(`${ref} is no media store. ${messageOf(error)}`);
         return [];
@@ -250,17 +284,46 @@ export class BucketStores {
         }
         const target = { ...toTarget(location), ...(path && { path }) };
         stores.set(store, () => this.open(store, target));
+        settings.set(store, settings.get(ref)!);
       } catch (error) {
         problems.add(`${ref} is no media store. ${messageOf(error)}`);
       }
     }
-    this.filesystems = filesystems.sort();
     const names = namesOf(stores).sort().join(', ');
-    const before = this.stores ? namesOf(this.stores).sort().join(', ') : '';
+    const before = this.found
+      ? namesOf(this.found.stores).sort().join(', ')
+      : '';
     if (names !== before) {
       logger?.info(`Media stores from the catalog: ${names || 'none'}`);
     }
-    return stores;
+    return { stores, settings, filesystems: filesystems.sort() };
+  }
+
+  /** Any entity can say where a file system is mounted, but not what happens with its files. */
+  private readFilesystemSettings(
+    ref: string,
+    entity: Entity,
+    problems: Set<string>,
+    readSettings: (ref: string, media: unknown) => void,
+  ) {
+    const media = entity.spec?.media;
+    if (media === undefined) {
+      return;
+    }
+    if (!isFrom(this.locations, entity)) {
+      problems.add(
+        `The spec.media of ${ref} doesn't count, as it isn't from one of media.buckets.locations`,
+      );
+      return;
+    }
+    readSettings(ref, media);
+    for (const key of ['store', 'path']) {
+      if (Object.hasOwn(Object(media), key)) {
+        problems.add(
+          `spec.media.${key} of ${ref} doesn't count, as only buckets can have one`,
+        );
+      }
+    }
   }
 
   private async open(

@@ -11,6 +11,7 @@ import {
   readOptionalFilterPredicateFromConfig,
 } from '@backstage/filter-predicates';
 import { MediaAssetType } from '@beverts312/backstage-plugin-media-common';
+import { MediaStoreSettings } from '@beverts312/backstage-plugin-media-node';
 
 /** A workflow that people can run on assets. */
 export interface MediaWorkflow {
@@ -20,6 +21,8 @@ export interface MediaWorkflow {
   namespace: string;
   taskQueue: string;
   workflowType: string;
+  /** Whether it runs on imported assets by itself, if their storage location doesn't say. */
+  isAutomatic: boolean;
   /** Entity refs of users and groups. Undefined for every editor of the asset. */
   allow?: string[];
   /** The asset has to match all of them. */
@@ -32,6 +35,7 @@ export interface MediaWorkflow {
 
 const KEYS = [
   'enabled',
+  'automatic',
   'title',
   'description',
   'namespace',
@@ -128,6 +132,8 @@ export function readWorkflows(config: Config): MediaWorkflow[] {
         )}`,
       );
     }
+    // Before the next line, so that a mistake never waits until it is turned on.
+    const isAutomatic = own?.getOptionalBoolean('automatic') ?? false;
     if (own?.getOptionalBoolean('enabled') === false) {
       return [];
     }
@@ -156,6 +162,7 @@ export function readWorkflows(config: Config): MediaWorkflow[] {
         namespace: read('namespace', 'default'),
         taskQueue: read('taskQueue', builtIn && 'media'),
         workflowType: read('workflowType', builtIn?.workflowType),
+        isAutomatic,
         allow: own && readAllow(own, path),
         filters: [builtIn && hasSource(builtIn.types), filter].filter(
           f => f !== undefined,
@@ -167,6 +174,15 @@ export function readWorkflows(config: Config): MediaWorkflow[] {
   });
 }
 
+/** Those that run by themselves on files of a storage location with these settings. */
+export const getAutomatic = (
+  workflows: MediaWorkflow[],
+  { workflows: own, hasNoAutomatic }: MediaStoreSettings,
+): MediaWorkflow[] =>
+  workflows.filter(({ id, isAutomatic }) =>
+    Object.hasOwn(own, id) ? own[id] : isAutomatic && !hasNoAutomatic,
+  );
+
 /** Whether someone who has these entity refs may run a workflow, if it is for the asset. */
 export function isAllowed(
   { allow }: MediaWorkflow,
@@ -176,14 +192,15 @@ export function isAllowed(
   return !allow || allow.some(ref => claims.includes(ref.toLowerCase()));
 }
 
+/** Whether a workflow is for this asset, whoever starts it. */
+export const matches = ({ filters }: MediaWorkflow, entity: Entity): boolean =>
+  filters.every(filter => evaluateFilterPredicate(filter, entity));
+
 /** Whether a workflow is for this asset, and for someone who has these entity refs. */
 export function isFor(
   workflow: MediaWorkflow,
   entity: Entity,
   ownershipEntityRefs: string[],
 ): boolean {
-  return (
-    isAllowed(workflow, ownershipEntityRefs) &&
-    workflow.filters.every(filter => evaluateFilterPredicate(filter, entity))
-  );
+  return isAllowed(workflow, ownershipEntityRefs) && matches(workflow, entity);
 }

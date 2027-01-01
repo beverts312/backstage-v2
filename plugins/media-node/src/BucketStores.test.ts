@@ -149,6 +149,7 @@ describe('stores from buckets in the catalog', () => {
 
   it.each([
     ['a typo', { store: 'raw', pth: 'x' }, {}, 'spec.media: '],
+    ['only a path', { path: 'films' }, {}, 'spec.media.path: '],
     ['a bad name', { store: 'My Raw' }, {}, 'spec.media.store: '],
     ['a bad path', { store: 'raw', path: 'a/../b' }, {}, 'spec.media.path: '],
     ['public access', { store: 'raw' }, { publicAccess: true }, 'publicAccess'],
@@ -259,6 +260,137 @@ describe('stores from buckets in the catalog', () => {
   });
 });
 
+describe('settings of buckets', () => {
+  const RAW = 'resource:default/raw';
+  const workflows = { metadata: { automatic: false }, x: { automatic: true } };
+
+  it('are there by entity ref and store name, if there are any', async () => {
+    const { stores, warnings } = setup([
+      raw({ store: 'raw', workflows }),
+      entity('plain', { ...google, media: { store: 'plain' } }),
+    ]);
+    const settings = { workflows: { metadata: false, x: true } };
+    expect(await stores.getSettings('Resource:default/Raw')).toEqual(settings);
+    expect(await stores.getSettings('raw')).toEqual(settings);
+    for (const other of ['plain', 'resource:default/plain', 'none']) {
+      expect(await stores.getSettings(other)).toEqual({ workflows: {} });
+    }
+    expect(await stores.listStores()).toEqual(['raw', 'plain']);
+    expect(warnings()).toEqual([]);
+  });
+
+  it('need no store, so a public bucket can have them', async () => {
+    const { stores, warnings } = setup([
+      raw({ workflows }, { publicAccess: true }),
+    ]);
+    expect(await stores.listStores()).toEqual([]);
+    expect((await stores.getSettings(RAW)).workflows).toHaveProperty('x');
+    expect((await stores.store(RAW)).isPublic).toBe(true);
+    expect(warnings()).toEqual([]);
+  });
+
+  it('do not count from elsewhere', async () => {
+    const { stores, warnings } = setup([
+      entity('raw', { ...google, media: { workflows } }, 'url:https://x.y/a'),
+    ]);
+    expect(await stores.getSettings(RAW)).toEqual({ workflows: {} });
+    expect(warnings()).toEqual([expect.stringContaining("doesn't count")]);
+  });
+
+  it.each([
+    [{ metadata: { automatic: 'nope' } }, 'workflows.metadata.automatic: '],
+    [{ metadata: { automatc: false } }, 'workflows.metadata: '],
+    [{ metadata: null }, 'workflows.metadata: '],
+  ])('turn off a workflow with a mistake: %j', async (own, problem) => {
+    const { stores, warnings } = setup([
+      raw({ store: 'raw', workflows: { ...own, x: { automatic: true } } }),
+    ]);
+    expect(await stores.getSettings('raw')).toEqual({
+      workflows: { metadata: false, x: true },
+    });
+    expect(warnings()).toEqual([expect.stringContaining(problem)]);
+  });
+
+  it.each([
+    { workflow: { metadata: { automatic: false } } },
+    { workflows: [] },
+    'metadata',
+  ])('turn off all of them if %j says nothing clear', async media => {
+    const { stores, warnings } = setup([raw(media as any)]);
+    expect(await stores.getSettings(RAW)).toMatchObject({
+      ...{ workflows: {}, hasNoAutomatic: true },
+    });
+    expect(warnings()).toHaveLength(1);
+  });
+});
+
+describe('places for what workflows make', () => {
+  const RAW = 'resource:default/raw';
+
+  it('are full entity refs and folders', async () => {
+    const { stores, warnings } = setup([
+      raw({
+        store: 'raw',
+        thumbnails: { bucket: 'previews', path: '/thumbs/' },
+        proxies: { bucket: 'resource:media/Proxies' },
+      }),
+    ]);
+    const thumbnails = { bucket: 'resource:default/previews', path: 'thumbs' };
+    const proxies = { bucket: 'resource:media/proxies', path: '' };
+    const settings = { workflows: {}, thumbnails, proxies };
+    expect(await stores.getSettings(RAW)).toEqual(settings);
+    expect(await stores.getSettings('raw')).toEqual(settings);
+    expect(await stores.listOutputPlaces()).toEqual(
+      expect.arrayContaining([thumbnails, proxies]),
+    );
+    expect(warnings()).toEqual([]);
+  });
+
+  it.each([
+    [{ thumbnails: {} }, 'spec.media.thumbnails.bucket: '],
+    [{ thumbnails: 'previews' }, 'spec.media.thumbnails: '],
+    [{ thumbnails: { bucket: 'a b' } }, 'spec.media.thumbnails.bucket: '],
+    [
+      { thumbnails: { bucket: 'group:default/x' } },
+      'spec.media.thumbnails.bucket: ',
+    ],
+    [
+      { thumbnails: { bucket: 'x', path: 'a/../b' } },
+      'spec.media.thumbnails.path: ',
+    ],
+    [{ thumbnail: { bucket: 'x' } }, 'spec.media: '],
+  ])('keep what is wrong with %j', async (media, problem) => {
+    const { stores, warnings } = setup([raw(media)]);
+    expect((await stores.getSettings(RAW)).thumbnails).toEqual({
+      problem: expect.stringContaining(problem),
+    });
+    expect(await stores.listOutputPlaces()).toEqual([]);
+    expect(warnings()).toEqual([expect.stringContaining(problem)]);
+  });
+
+  it('can be those of a store in the app config', async () => {
+    const store = (more: object, media: object = {}) =>
+      setup([], {
+        gcs: { buckets: [{ name: 'other' }] },
+        media: {
+          stores: [{ name: 'archive', type: 'gcs', bucket: 'other', ...more }],
+          ...media,
+        },
+      }).stores;
+    const place = { bucket: 'previews', path: 'x' };
+    expect(await store({ thumbnails: place }).getSettings('archive')).toEqual({
+      workflows: {},
+      thumbnails: { bucket: 'resource:default/previews', path: 'x' },
+    });
+    expect(() => store({ proxies: { path: 'x' } })).toThrow(
+      'media.stores[0].proxies.bucket: ',
+    );
+    expect(() => store({ proxies: place }, { buckets: {} })).toThrow(
+      'media.stores[0].proxies: media.buckets.locations has to say',
+    );
+  });
+});
+
 describe('file systems in the catalog', () => {
   let root: string;
   beforeEach(() => {
@@ -266,6 +398,46 @@ describe('file systems in the catalog', () => {
     writeFileSync(join(root, 'clip.mp4'), 'inside');
   });
   afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  it('can have settings, if they are from one of the locations', async () => {
+    const nas = (name: string, media: object, location?: string) =>
+      entity(
+        name,
+        {
+          type: 'filesystem',
+          mounts: [{ by: 'component:default/app', path: '/media' }],
+          media,
+        },
+        location,
+      );
+    const workflows = { proxy: { automatic: false } };
+    const { stores, warnings } = setup(
+      [
+        nas('ours', { workflows, store: 'nas' }),
+        nas('theirs', { workflows }, 'url:https://x.y/a'),
+      ],
+      {
+        storage: {
+          mounts: {
+            entity: 'component:default/app',
+            paths: [{ path: '/media', folder: root }],
+          },
+        },
+      },
+    );
+    expect(await stores.listFilesystems()).toHaveLength(2);
+    expect(await stores.listStores()).toEqual([]);
+    expect(await stores.getSettings('resource:default/ours')).toEqual({
+      workflows: { proxy: false },
+    });
+    expect(await stores.getSettings('resource:default/theirs')).toEqual({
+      workflows: {},
+    });
+    expect(warnings()).toEqual([
+      expect.stringContaining('only buckets can have one'),
+      expect.stringContaining("theirs doesn't count"),
+    ]);
+  });
 
   it('are stores by their entity ref, if Backstage mounts them', async () => {
     const mount = (name: string, path: string) =>

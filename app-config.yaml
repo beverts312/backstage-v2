@@ -399,11 +399,14 @@ media:
   # docs/media/storage-locations.md.
   # defaults:
   #   entityBucket: acme-media
-  # Temporal workflows that editors can run on assets. Without this, there are proxy,
-  # thumbnail and metadata; see docs/media/workflows.md for limits and your own.
-  # workflows:
-  #   proxy:
-  #     allow: [group:default/admins]
+  # Temporal workflows that editors can run on assets, and that run on imported ones by
+  # themselves if they are `automatic`; see docs/media/workflows.md for limits and your own.
+  # A storage location in the catalog can turn them on or off for its files.
+  workflows:
+    thumbnail: { automatic: true }
+    proxy: { automatic: true }
+    # Shows everyone who can view an asset where it was taken, if the file says so.
+    metadata: { automatic: true }
   # Assets are edited on their pages by a commit to the folder media of this repo.
   catalogRepo:
     url: https://github.com/beverts312/catalog

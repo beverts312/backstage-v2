@@ -313,6 +313,10 @@ test.describe('media', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByLabel('Title')).toHaveValue('evening sky');
     await dialog.getByLabel('Title').fill('Evening sky');
+    // All by themselves, as the app config says.
+    const automatic = dialog.getByRole('list', { name: 'Runs automatically' });
+    await expect(automatic.getByRole('listitem')).toHaveCount(3);
+    await expect(dialog.getByText('Run after the import')).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Import' }).click();
     await dialog.getByRole('link', { name: 'Open evening-sky' }).click();
     await expect(heading(page, 'Evening sky')).toBeVisible();
@@ -340,6 +344,32 @@ test.describe('media', () => {
       headers: { Authorization: `Bearer mock-user-token:${token}` },
     });
     expect(refused.status()).toBe(403);
+  });
+
+  test('goes by the settings of a bucket for automatic workflows', async ({
+    page,
+  }) => {
+    await signInTo(page, 'Ada Admin', '/media/storage');
+    const row = page
+      .getByRole('grid', { name: 'Other media buckets' })
+      .getByRole('row', { name: /storefront-shoots/ });
+    await expect(row).toContainText('Own settings');
+    await row.getByRole('link', { name: 'storefront-shoots' }).click();
+    await page.getByRole('link', { name: 'Objects', exact: true }).click();
+    await page.getByRole('button', { name: 'Import lamp_front.jpg' }).click();
+    const dialog = page.getByRole('dialog');
+    const automatic = dialog.getByRole('list', { name: 'Runs automatically' });
+    await expect(automatic.getByRole('listitem')).toHaveCount(2);
+    await expect(automatic).not.toContainText('Extract metadata');
+    await expect(
+      dialog.getByRole('checkbox', { name: /Extract metadata/ }),
+    ).not.toBeChecked();
+    await dialog.getByRole('button', { name: 'Import', exact: true }).click();
+    await expect(
+      dialog.getByRole('link', { name: 'Open lamp-front' }),
+    ).toBeVisible({ timeout: 30_000 });
+    // Nothing was ticked, so nothing needs the browser.
+    await expect(dialog.getByText(/close or reload Backstage/)).toHaveCount(0);
   });
 
   test('browses a mounted file system, and imports a file from it', async ({

@@ -105,6 +105,7 @@ media:
 | `description`  | Shows below the title.                                                                                                       |
 | `allow`        | Users and groups who may run it. Without it, all editors of the asset. It gives nothing to those who may not edit the asset. |
 | `filter`       | Which assets it is for. Without it, all.                                                                                     |
+| `automatic`    | `true` runs it on each imported asset by itself. Defaults to `false`.                                                        |
 | `enabled`      | `false` turns it off.                                                                                                        |
 
 `filter` is a [filter predicate](https://www.npmjs.com/package/@backstage/filter-predicates)
@@ -125,6 +126,20 @@ whether a number is bigger. The built-in ones also never run on assets that they
 - An asset has at most one run of a workflow at a time, for at most 48 hours.
 - Temporal's own list of runs doesn't say which asset one is for, but its input does.
 
+#### Automatic workflows
+
+With `automatic: true`, a workflow runs on each asset that is [imported](#importing-a-file), and on no
+others. What to run is saved with the import, and a task starts it within about a minute after the
+catalog has the asset, if `filter` matches. So it doesn't matter if the browser is closed or Backstage
+restarts.
+
+- The bucket or file system of the file can
+  [turn it on or off](../media-node/README.md#settings-of-a-bucket-or-file-system) for its own files.
+- `allow` isn't checked, as the config decided to run it. The run is in the name of who imported the file,
+  and in the audit log as `asset-workflow-start` with `automatic: true`.
+- If the catalog or Temporal can't be reached, it tries again for 24 hours. Then the log has a warning.
+- `metadata` shows everyone who can view an asset where it was taken, if the file says so.
+
 #### Your own workers
 
 A workflow gets one argument, `{ asset, workflow, run }`: the entity ref of the asset, the ID
@@ -141,7 +156,9 @@ plugin `media`, its worker can use these, for as long as the workflow is running
 
 Files can be JPEG, PNG, WebP, MP4, WebM, M4A, MP3, VTT, plain text and JSON, up to
 `storage.maxUploadBytes`. They go to `assets/<name>/` in `media.defaults.thumbnailBucket` or
-`proxyBucket`. Each change is in the audit log as `asset-workflow-result`.
+`proxyBucket`, unless the storage location of the `original`
+[names other places](../media-node/README.md#settings-of-a-bucket-or-file-system). If a result is in
+another place than the last one, the asset only has the new one, and the old file stays. Each change is in the audit log as `asset-workflow-result`.
 
 If a failure has the type `MediaProblem`, people see its message. For others, they are told
 to look in Temporal.
@@ -215,7 +232,8 @@ be left out, and then stay as they are, but have to be complete otherwise. `shar
 
 `GET /api/media/imports?bucket=<entity ref>` says whether the bucket is public and where the
 YAML would go, or why nothing can be imported. `workflows` has the built-in ones that the user can
-run on new assets. `POST /api/media/imports` makes an asset, and
+run on new assets, and with `isAutomatic` those that
+[run by themselves](#automatic-workflows), which nobody has to start. `POST /api/media/imports` makes an asset, and
 answers with its `entityRef` and the `source` of its YAML:
 
 ```json
@@ -248,7 +266,7 @@ also see the scans of others.
 - A file is left out if any asset has it, in any role and by any name of its store. That also goes for assets
   that the user can't see, as they would import the file twice otherwise.
 - Hidden files, `@eaDir` and `#recycle` are left out, and so is `assets/` in the
-  [default buckets](../media-node/README.md#default-buckets), where Backstage puts what it makes.
+  [default buckets](../media-node/README.md#default-buckets) and the places that storage locations name, where Backstage puts what it makes.
 - It only goes by names. A copy of a file that an asset has is found too.
 - It lists all files in the folder, 1000 at a time. For a large bucket, the provider bills these requests.
 - Scans are in the plugin's database, which it needs also without Temporal. If Backstage restarts, a scan goes on where

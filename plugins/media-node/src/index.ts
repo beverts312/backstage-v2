@@ -19,10 +19,12 @@ export type {
   MediaFileInfo,
   MediaListOptions,
   MediaListResult,
+  MediaOutputPlace,
   MediaPutOptions,
   MediaReadOptions,
   MediaSignedReadUrlOptions,
   MediaStore,
+  MediaStoreSettings,
   MediaStoresService,
   MediaStoreType,
 } from './types';

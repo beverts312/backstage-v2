@@ -74,6 +74,8 @@ describe('ScanStore', () => {
       await scans.prune(old);
       expect(await scans.list(9)).toEqual([]);
 
+      // That of pending runs, and then that of the scans.
+      await knex.migrate.down({ directory: MIGRATIONS_DIRECTORY });
       await knex.migrate.down({ directory: MIGRATIONS_DIRECTORY });
       expect(await knex.schema.hasTable('media_scans')).toBe(false);
     },

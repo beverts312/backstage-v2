@@ -27,7 +27,8 @@ These go on the entity of a bucket or file system in the catalog:
 | On the entity                                    | For          | What it does                                                                  |
 | ------------------------------------------------ | ------------ | ----------------------------------------------------------------------------- |
 | `spec.media.store`                               | Buckets      | Makes the bucket a store, with this name in assets. Only `a-z`, `0-9` and `-` |
-| `spec.media.path`                                | Buckets      | Optional. Makes only this folder the store                                    |
+| `spec.media.path`                                | Buckets      | Optional. Makes only this folder the store. Needs `spec.media.store`          |
+| `spec.media.workflows`, `thumbnails`, `proxies`  | Both         | [Settings for workflows](#settings-for-workflows). They don't need a store    |
 | Annotation `media.beverts312.io/related: 'true'` | Buckets      | Lists the bucket at `/media`, in the tab **Storage locations**. Nothing else  |
 | `spec.mounts`                                    | File systems | Says that Backstage mounts it, and where                                      |
 
@@ -71,7 +72,7 @@ Once that is on `main` and the catalog has read it, the log says `Media stores f
 - **You can skip step 2.** Every bucket from those folders can be imported from, and be a `store` by its
   entity ref, such as `resource:default/raw-footage`. `path` in an asset then starts at the bucket, and
   not at `spec.media.path`.
-- A public bucket can't have `spec.media`. It works by its entity ref, but its assets can only be for
+- A public bucket can't have `spec.media.store`. It works by its entity ref, but its assets can only be for
   everyone, as people can read the files without Backstage.
 - The importer and Terraform don't touch `media`.
 - If you take `media` or the bucket out, its assets stay in the catalog, but their files don't load.
@@ -106,6 +107,8 @@ Once that is on `main` and the catalog has read it, the log says `Media stores f
 - Backstage doesn't change or delete files there. It only adds some if someone
   [exports Ring recordings](../../plugins/ring/README.md#export-recordings) to it.
 - Hidden files, `@eaDir` and `#recycle` aren't shown.
+- For [settings for workflows](#settings-for-workflows), its entity has to be from `media.buckets.locations`. That of
+  a NAS is often elsewhere.
 
 ## In the app config
 
@@ -170,14 +173,16 @@ page for your type:
 | Google Cloud Storage in the app config | `gcs.credentials`, or those of the environment      | [gcs-node](../../plugins/gcs-node/README.md#permissions-for-a-bucket)                                                               |
 | A NAS or folder                        | None in Backstage                                   | Sign in to the NAS where you [mount it](#mount-a-folder)                                                                            |
 
-Reading is enough, except for the default buckets, which Backstage also writes to. All settings of
+Reading is enough, except for the default buckets and [those for thumbnails and proxies](#settings-for-workflows),
+which Backstage also writes to. All settings of
 `storage` are in [storage-node](../../plugins/storage-node/README.md#configuration).
 
 This is only about Backstage itself. [Permissions](permissions.md) has what people can do.
 
 ## Let browsers load the files
 
-Browsers only load media from hosts that the app allows. Add those of your buckets. A NAS or folder
+Browsers only load media from hosts that the app allows. Add those of your buckets, also of those that only
+have thumbnails or proxies. A NAS or folder
 needs none:
 
 ```yaml
@@ -219,3 +224,50 @@ media:
 
 > **Whoever can write to `entityBucket` can add assets**, with any file of any storage location, and
 > decide who sees them. Only let storage admins write to it.
+
+## Settings for workflows
+
+A bucket or file system in the catalog can say which [workflows](workflows.md) run by themselves on files that are
+imported from it, and where thumbnails and proxies of its files go. All of it is optional:
+
+```yaml
+spec:
+  type: bucket # or filesystem
+  # …
+  media:
+    workflows:
+      metadata: { automatic: false }
+    thumbnails: { bucket: acme-previews, path: thumbs }
+    proxies: { bucket: acme-proxies }
+```
+
+| Setting                                              | The first one that is set counts                                                                      |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Whether a workflow runs by itself                    | The storage location, `media.workflows.<id>.automatic`, no                                            |
+| Where thumbnails go                                  | `thumbnails` of the storage location, `media.defaults.thumbnailBucket`, `media.defaults.entityBucket` |
+| Where proxies and other files that workflows make go | `proxies` of the storage location, `media.defaults.proxyBucket`, `media.defaults.entityBucket`        |
+
+- **They only count on entities from `media.buckets.locations`**, as they decide where files go. For a NAS, add its
+  file there. That is a list, so name all of them:
+
+  ```yaml
+  media:
+    buckets:
+      locations:
+        - https://github.com/acme/catalog/tree/main/aws/
+        - https://github.com/acme/catalog/tree/main/google/
+        - https://github.com/acme/catalog/tree/main/entities/nas.yaml
+  ```
+
+- The storage location is that of the file with the role `original`. `thumbnails` and `proxies` count for every run,
+  also those that people start.
+- Each output bucket has to be in the catalog and from `media.buckets.locations` too. Backstage has to be
+  [able to write to it](#authentication), and browsers
+  [to load from it](#let-browsers-load-the-files). It can't be a file system. If it is public, runs for
+  assets that only some may view fail.
+- Files go to `assets/<name>/` there, in the folder `path` if there is one. To change a place moves nothing:
+  earlier files stay where they are until you run the workflow again.
+- **If the output bucket can't be used, the run fails and says why.** Nothing goes to the default bucket instead.
+- **A mistake in the setting of a workflow turns it off** for that location. The log names it.
+- A store in `media.stores` can have `thumbnails` and `proxies` too. Files can't be imported from there, so
+  nothing runs by itself.

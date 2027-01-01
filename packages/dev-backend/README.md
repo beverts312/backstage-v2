@@ -485,6 +485,14 @@ The bucket `storefront-media` of `examples/cloud-resources.yaml` is a store too,
 It is also the default entity bucket, so the YAML of imported assets goes there. To import one,
 open `/catalog/default/resource/prod-assets/objects?folder=images/` as Ada.
 
+The bucket `storefront-shoots` has settings of its own: metadata isn't extracted by itself, thumbnails go to the
+folder `previews` of `storefront-media`, and proxies to `prod-assets`.
+
+> **Imports start workflows in the Temporal on this machine**, if one listens on `localhost:7233`, also if it is
+> the one that your real Backstage uses. Its media worker then asks that Backstage for the files, which doesn't
+> have them, so those runs fail. To avoid that, run with another `temporal.connections`, or with
+> `automatic: false` in `media.workflows`. The e2e tests have a connection that leads nowhere.
+
 | Asset              | What it shows                                                       |
 | ------------------ | ------------------------------------------------------------------- |
 | `fractal-zoom`     | A video with captions, a proxy in the folder and the original in S3 |

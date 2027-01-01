@@ -57,6 +57,19 @@ describe('readWorkflows', () => {
     });
   });
 
+  it('has none that are automatic unless the config says so', () => {
+    const automatic = (workflows?: object) =>
+      read(workflows).flatMap(({ id, isAutomatic }) => (isAutomatic ? id : []));
+    expect(automatic()).toEqual([]);
+    expect(
+      automatic({
+        proxy: { automatic: true, enabled: false },
+        thumbnail: { automatic: true },
+        mine: { ...own, automatic: true },
+      }),
+    ).toEqual(['thumbnail', 'mine']);
+  });
+
   it.each([
     [{ mine: { ...own, title: undefined } }, 'mine.title'],
     [{ mine: { ...own, taskQueue: undefined } }, 'mine.taskQueue'],
@@ -70,6 +83,11 @@ describe('readWorkflows', () => {
       'mine.filter',
     ],
     [{ a_b: own }, 'a_b'],
+    [{ proxy: { automatic: 'nope' } }, 'media.workflows.proxy.automatic'],
+    [
+      { proxy: { enabled: false, automatic: 'x' } },
+      'media.workflows.proxy.automatic',
+    ],
   ])('refuses %j', (workflows, message) => {
     expect(() => read(workflows)).toThrow(message);
   });

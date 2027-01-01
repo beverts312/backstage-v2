@@ -25,7 +25,8 @@ container.
 - **"This can't be imported":** the message says what is missing, such as the
   [default entity bucket](storage-locations.md#default-buckets). A bucket has to come from
   `media.buckets.locations`, which is `aws/` and `google/` in the catalog repo.
-- **There are no workflows to tick:** [set them up](workflows.md#set-them-up) first.
+- **There are no workflows to tick:** they [run automatically](workflows.md#run-them-automatically), or you have to
+  [set them up](workflows.md#set-them-up) first.
 - **There are two assets of one file:** it was imported twice. Backstage doesn't check for that. Delete
   the `asset.yaml` of one.
 
@@ -46,6 +47,13 @@ container.
 
 - **There is no card Workflows:** you may not edit the asset, no workflow is for it, or
   `temporal.connections` isn't set.
+- **No workflow ran on an imported file:** it can take a minute or two after the asset is in the catalog.
+  Otherwise, [the storage location](storage-locations.md#settings-for-workflows) may turn it off, also by a mistake, or
+  Temporal can't be reached. The log says which.
+- **The settings of a bucket or NAS don't count:** its entity has to be from `media.buckets.locations`. The log
+  names those that aren't.
+- **A run fails because of where thumbnails or proxies go:** the run names the bucket. It has to be in the
+  catalog, from `media.buckets.locations`, and not a file system.
 - **A workflow keeps waiting for a worker:** the media worker isn't running, or uses another Temporal or
   task queue. See `docker compose logs media-worker` in `temporal/`.
 - **It can't change the asset:** its YAML has to be in the default entity bucket or the catalog repo, and

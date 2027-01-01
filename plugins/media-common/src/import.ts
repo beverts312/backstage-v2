@@ -8,6 +8,8 @@ export interface MediaImportWorkflow {
   description?: string;
   /** The types of assets that it can work with. */
   types: MediaAssetType[];
+  /** Whether the backend runs it after an import by itself, so nobody has to start it. */
+  isAutomatic?: boolean;
 }
 
 /** What to know before a file of a bucket is imported. @public */
@@ -19,7 +21,10 @@ export interface MediaImportInfo {
   isPublic: boolean;
   /** Where the YAML of the asset goes, for people. */
   target: string;
-  /** What the user can run on new assets. Undefined if there is nothing. */
+  /**
+   * What the user can run on new assets, and what runs on them by itself. Undefined if there
+   * is nothing.
+   */
   workflows?: MediaImportWorkflow[];
 }
 

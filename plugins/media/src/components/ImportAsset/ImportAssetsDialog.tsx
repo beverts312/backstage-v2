@@ -22,7 +22,7 @@ import { formatCapturedAt } from '../../format';
 import { messageOf, waitUntil } from '../EditAsset/useSave';
 import { fileNameOf, ImportForm, titleOf, useImportInfo } from './ImportForm';
 import {
-  isForFile,
+  getChosen,
   NewAsset,
   useNewAssetWorkflows,
   WorkflowsStarted,
@@ -133,7 +133,8 @@ export interface MediaImportDialogProps<
    * It does nothing for a public bucket, whose assets have to be for everyone.
    */
   isRestricted?: boolean;
-  /** The IDs of workflows, such as `thumbnail`, that are ticked at first if they are there. */
+  /** The IDs of workflows, such as `thumbnail`, that are ticked at first if they are there.
+   * Those that run automatically have nothing to tick. */
   workflowIds?: string[];
   /** Called after each try, with those that are assets now. */
   onDone: (objects: T[]) => void;
@@ -210,9 +211,6 @@ export function ImportAssetsDialog<T extends MediaImportFile>(
     setCatalogStatus('waiting');
     const done = new Map(imported);
     const problems = new Map<string, string>();
-    const chosen = (importInfo.value?.info.workflows ?? []).filter(({ id }) =>
-      workflowIds.includes(id),
-    );
     const added: NewAsset[] = [];
     setFailed(problems);
     // One by one, so that many files are no burden for the backend.
@@ -236,7 +234,11 @@ export function ImportAssetsDialog<T extends MediaImportFile>(
         done.set(key, entityRef);
         added.push({
           asset: entityRef,
-          workflows: chosen.filter(workflow => isForFile(workflow, key)),
+          workflows: getChosen(
+            importInfo.value?.info.workflows,
+            workflowIds,
+            key,
+          ),
         });
       } catch (e) {
         problems.set(key, messageOf(e as Error));
