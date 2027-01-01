@@ -208,7 +208,11 @@ export class AssetImporter {
     const workflows = WORKFLOWS.flatMap(
       id =>
         info.workflows?.find(
-          workflow => workflow.id === id && workflow.types.includes('video'),
+          workflow =>
+            workflow.id === id &&
+            workflow.types.includes('video') &&
+            // The media plugin starts those itself.
+            !workflow.isAutomatic,
         ) ?? [],
     );
     const problems = new Set<string>();

@@ -154,6 +154,24 @@ describe('ImportAssetDialog', () => {
     });
   });
 
+  it('leaves automatic ones to the backend', async () => {
+    mediaApi.getImportInfo.mockResolvedValue({
+      ...{ isPublic: false, target: 'x' },
+      workflows: [{ ...WORKFLOWS[0], isAutomatic: true }, WORKFLOWS[1]],
+    });
+    await render();
+    const list = await screen.findByRole('list', {
+      name: 'Runs automatically',
+    });
+    expect(list).toHaveTextContent('Generate proxy');
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Import' }));
+    expect(await screen.findByText('Imported')).toBeVisible();
+    expect(screen.queryByText(/don't close or reload/)).toBeNull();
+    await screen.findByRole('link', { name: /^Open/ }, { timeout: 4000 });
+    expect(mediaApi.startWorkflow).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['song.mp3', ['Extract metadata']],
     ['logo.svg', []],

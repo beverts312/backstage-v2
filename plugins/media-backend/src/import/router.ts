@@ -36,9 +36,18 @@ export function createImportRouter(options: {
     const info = await importer.getInfo(bucket);
     const { ownershipEntityRefs } = await userInfo.getUserInfo(credentials);
     const offered = workflows.flatMap(workflow => {
-      const { id, title, description, types } = workflow;
-      return types && isAllowed(workflow, ownershipEntityRefs)
-        ? [{ id, title, description, types }]
+      const { id, title, description, types, isAutomatic } = workflow;
+      // Those that are automatic run whoever it is, so everyone may know.
+      return types && (isAutomatic || isAllowed(workflow, ownershipEntityRefs))
+        ? [
+            {
+              id,
+              title,
+              description,
+              types,
+              ...(isAutomatic && { isAutomatic }),
+            },
+          ]
         : [];
     });
     const body: MediaImportInfo = {

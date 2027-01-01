@@ -228,7 +228,8 @@ be left out, and then stay as they are, but have to be complete otherwise. `shar
 
 `GET /api/media/imports?bucket=<entity ref>` says whether the bucket is public and where the
 YAML would go, or why nothing can be imported. `workflows` has the built-in ones that the user can
-run on new assets. `POST /api/media/imports` makes an asset, and
+run on new assets, and with `isAutomatic` those that
+[run by themselves](#automatic-workflows), which nobody has to start. `POST /api/media/imports` makes an asset, and
 answers with its `entityRef` and the `source` of its YAML:
 
 ```json

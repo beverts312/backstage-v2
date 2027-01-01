@@ -832,6 +832,23 @@ describe('/imports', () => {
     ]);
   });
 
+  it('says which are automatic, whoever may run them', async () => {
+    const { get } = await start({
+      media: {
+        workflows: {
+          proxy: { enabled: false, automatic: true },
+          thumbnail: { automatic: true, allow: ['group:default/admins'] },
+        },
+      },
+    });
+    const { workflows } = (await get(info)).body;
+    expect(workflows).toEqual([
+      expect.objectContaining({ id: 'thumbnail', isAutomatic: true }),
+      expect.objectContaining({ id: 'metadata' }),
+    ]);
+    expect(workflows[1]).not.toHaveProperty('isAutomatic');
+  });
+
   it('offers none without Temporal', async () => {
     const { get } = await start({ hasTemporal: false });
     const { status, body } = await get(info);

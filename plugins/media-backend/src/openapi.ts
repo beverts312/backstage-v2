@@ -429,6 +429,7 @@ export const spec = {
                 title: text,
                 description: text,
                 types: list({ type: 'string', enum: MEDIA_ASSET_TYPES }),
+                isAutomatic: flag,
               },
               ['id', 'title', 'types'],
             ),

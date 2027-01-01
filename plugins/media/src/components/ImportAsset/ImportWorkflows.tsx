@@ -13,7 +13,7 @@ import {
   getMediaFormat,
   MediaImportWorkflow,
 } from '@beverts312/backstage-plugin-media-common';
-import { useCallback, useState } from 'react';
+import { useCallback, useId, useState } from 'react';
 import { mediaApiRef } from '../../api';
 import { workflowRunsRouteRef } from '../../routes';
 import { messageOf, waitUntil } from '../EditAsset/useSave';
@@ -28,7 +28,26 @@ export function isForFile({ types }: MediaImportWorkflow, key: string) {
   );
 }
 
-/** Asks which workflows to run on new assets. Nothing if there are none for the files. */
+/**
+ * Those to start on the asset of a file. Never those that are automatic, as the backend
+ * starts them.
+ */
+export const getChosen = (
+  workflows: MediaImportWorkflow[] | undefined,
+  ids: string[],
+  key: string,
+) =>
+  (workflows ?? []).filter(
+    workflow =>
+      !workflow.isAutomatic &&
+      ids.includes(workflow.id) &&
+      isForFile(workflow, key),
+  );
+
+/**
+ * Asks which workflows to run on new assets, and says which run by themselves. Nothing if
+ * there are none for the files.
+ */
 export function WorkflowChoices(props: {
   workflows: MediaImportWorkflow[];
   /** The files to import. */
@@ -38,6 +57,7 @@ export function WorkflowChoices(props: {
   onChange: (ids: string[]) => void;
 }) {
   const { workflows, keys, value, onChange } = props;
+  const labelId = useId();
   const choices = workflows
     .map(workflow => ({
       ...workflow,
@@ -47,28 +67,56 @@ export function WorkflowChoices(props: {
   if (!choices.length) {
     return null;
   }
+  const automatic = choices.filter(({ isAutomatic }) => isAutomatic);
+  const optional = choices.filter(({ isAutomatic }) => !isAutomatic);
+  const describe = ({
+    title,
+    description,
+    count,
+  }: (typeof choices)[number]) => (
+    <Flex direction="column" gap="0.5">
+      <Text>{title}</Text>
+      <Text variant="body-small" color="secondary">
+        {[
+          description,
+          count < keys.length && `For ${count} of ${keys.length} files.`,
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      </Text>
+    </Flex>
+  );
   return (
-    <CheckboxGroup
-      label="Run after the import"
-      value={value}
-      onChange={onChange}
-    >
-      {choices.map(({ id, title, description, count }) => (
-        <Checkbox key={id} value={id}>
-          <Flex direction="column" gap="0.5">
-            <Text>{title}</Text>
-            <Text variant="body-small" color="secondary">
-              {[
-                description,
-                count < keys.length && `For ${count} of ${keys.length} files.`,
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            </Text>
-          </Flex>
-        </Checkbox>
-      ))}
-    </CheckboxGroup>
+    <>
+      {automatic.length > 0 && (
+        <Flex direction="column" gap="2">
+          <Text id={labelId} weight="bold">
+            Runs automatically
+          </Text>
+          <ul
+            aria-labelledby={labelId}
+            style={{ margin: 0, paddingInlineStart: 20 }}
+          >
+            {automatic.map(workflow => (
+              <li key={workflow.id}>{describe(workflow)}</li>
+            ))}
+          </ul>
+        </Flex>
+      )}
+      {optional.length > 0 && (
+        <CheckboxGroup
+          label="Run after the import"
+          value={value}
+          onChange={onChange}
+        >
+          {optional.map(workflow => (
+            <Checkbox key={workflow.id} value={workflow.id}>
+              {describe(workflow)}
+            </Checkbox>
+          ))}
+        </CheckboxGroup>
+      )}
+    </>
   );
 }
 

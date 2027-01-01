@@ -21,7 +21,7 @@ import { mediaApiRef } from '../../api';
 import { messageOf, waitUntil } from '../EditAsset/useSave';
 import { fileNameOf, ImportForm, titleOf, useImportInfo } from './ImportForm';
 import {
-  isForFile,
+  getChosen,
   useNewAssetWorkflows,
   WorkflowsStarted,
 } from './ImportWorkflows';
@@ -109,10 +109,10 @@ export function ImportAssetDialog(props: ObjectActionDialogProps) {
     start([
       {
         asset: result.entityRef,
-        workflows: (importInfo.value?.info.workflows ?? []).filter(
-          workflow =>
-            workflowIds.includes(workflow.id) &&
-            isForFile(workflow, object.key),
+        workflows: getChosen(
+          importInfo.value?.info.workflows,
+          workflowIds,
+          object.key,
         ),
       },
     ]);
