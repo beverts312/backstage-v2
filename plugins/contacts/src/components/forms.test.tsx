@@ -156,6 +156,12 @@ describe('PeopleTab', () => {
     expect(names()).toEqual(['Jane Example']);
     await userEvent.click(screen.getByRole('option', { name: 'Cousin' }));
     expect(names()).toEqual(['Jane Example', 'Sam Sample']);
+
+    await userEvent.click(screen.getByRole('option', { name: 'Parent' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Not set' }));
+    expect(names()).toEqual(['Kim Example', 'Sam Sample']);
+    await userEvent.click(screen.getByRole('option', { name: 'Cousin' }));
+    expect(names()).toEqual(['Kim Example']);
   });
 
   it('adds a person, after what is wrong is put right', async () => {

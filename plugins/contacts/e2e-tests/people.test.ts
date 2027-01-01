@@ -200,6 +200,10 @@ test.describe('people', () => {
       people.getByRole('link', { name: 'Mary Example' }),
     ).toBeVisible();
     await page.getByRole('button', { name: /Relationship to you/ }).click();
+    await page.getByRole('option', { name: 'Not set' }).click();
+    await expect(page.getByText('Jane Example')).toHaveCount(0);
+    await expect(page.getByText('Mary Example')).toBeVisible();
+    await page.getByRole('option', { name: 'Not set' }).click();
     await page.getByRole('option', { name: 'Friend' }).click();
     await page.keyboard.press('Escape');
     await expect(

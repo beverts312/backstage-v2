@@ -31,7 +31,12 @@ import { nameOf } from '../nameOf';
 import { getTypesToUser } from '../relationshipGraph';
 import { MergePeopleButton } from './MergePeople';
 import { AddPersonDialog } from './PersonForm';
-import { ToUserFilter, useRelationshipFilters } from './RelationshipFilters';
+import {
+  NOT_SET,
+  ToUser,
+  ToUserFilter,
+  useRelationshipFilters,
+} from './RelationshipFilters';
 
 /** Their job and where they live. */
 function summaryOf(entity: Entity) {
@@ -47,13 +52,17 @@ function PersonList(props: {
   typesToUser: Map<string, RelationshipType[]>;
 }) {
   const { people, typesToUser } = props;
-  const { filters, setFilters } = useRelationshipFilters();
-  const { toUser } = filters;
+  const { filters, withNotSet, setFilters } = useRelationshipFilters();
+  const toUser: ToUser[] = withNotSet
+    ? [...filters.toUser, NOT_SET]
+    : filters.toUser;
   const [query, setQuery] = useState('');
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = people.filter(person => {
     const text = `${nameOf(person)} ${summaryOf(person)}`.toLowerCase();
-    const types = typesToUser.get(stringifyEntityRef(person)) ?? [];
+    const types: ToUser[] = typesToUser.get(stringifyEntityRef(person)) ?? [
+      NOT_SET,
+    ];
     return (
       words.every(word => text.includes(word)) &&
       (toUser.length === 0 || types.some(type => toUser.includes(type)))
@@ -71,6 +80,7 @@ function PersonList(props: {
         />
         <ToUserFilter
           value={toUser}
+          hasNotSet
           onChange={types => setFilters({ toUser: types })}
         />
       </Flex>

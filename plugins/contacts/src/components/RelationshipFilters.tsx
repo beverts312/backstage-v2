@@ -8,6 +8,15 @@ import { TYPES } from '../relationships';
 
 const FIELD = { flex: '1 1 12rem', maxWidth: '18rem' };
 const ANY = 'any';
+/** For people without a relationship with the user. */
+export const NOT_SET = 'none';
+
+/** What someone is to the user, if anything. */
+export type ToUser = RelationshipType | typeof NOT_SET;
+
+type FilterChanges = Partial<Omit<RelationshipFilters, 'toUser'>> & {
+  toUser?: ToUser[];
+};
 
 const TO_USER_OPTIONS = TYPES.map(type => ({
   id: type,
@@ -38,7 +47,7 @@ export function useRelationshipFilters() {
   }, [types, toUser, depth]);
 
   const setFilters = useCallback(
-    (changes: Partial<RelationshipFilters>) =>
+    (changes: FilterChanges) =>
       setParams(
         current => {
           const next = new URLSearchParams(current);
@@ -57,13 +66,16 @@ export function useRelationshipFilters() {
     [setParams],
   );
   const clear = () => setFilters({ types: [], toUser: [], depth: undefined });
-  return { filters, setFilters, clear };
+  const withNotSet = toUser.split(',').includes(NOT_SET);
+  return { filters, withNotSet, setFilters, clear };
 }
 
 /** What people are to the user. */
 export function ToUserFilter(props: {
-  value: RelationshipType[];
-  onChange: (types: RelationshipType[]) => void;
+  value: ToUser[];
+  /** Also has an option for those without a relationship. */
+  hasNotSet?: boolean;
+  onChange: (types: ToUser[]) => void;
 }) {
   return (
     <Select
@@ -71,9 +83,13 @@ export function ToUserFilter(props: {
       selectionMode="multiple"
       placeholder="Any"
       style={FIELD}
-      options={TO_USER_OPTIONS}
+      options={
+        props.hasNotSet
+          ? [...TO_USER_OPTIONS, { id: NOT_SET, label: 'Not set' }]
+          : TO_USER_OPTIONS
+      }
       value={props.value}
-      onChange={keys => props.onChange(keys as RelationshipType[])}
+      onChange={keys => props.onChange(keys as ToUser[])}
     />
   );
 }
@@ -82,7 +98,7 @@ export function GraphFilters(props: {
   filters: RelationshipFilters;
   /** How far away the furthest one is without filters. */
   maxDepth: number;
-  onChange: (changes: Partial<RelationshipFilters>) => void;
+  onChange: (changes: FilterChanges) => void;
 }) {
   const { filters, maxDepth, onChange } = props;
   const { depth } = filters;
