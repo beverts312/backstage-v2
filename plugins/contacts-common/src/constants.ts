@@ -25,6 +25,8 @@ export const RELATIONSHIP_INVERSES = {
   cousin: 'cousin',
   friend: 'friend',
   colleague: 'colleague',
+  'service-provider': 'client',
+  client: 'service-provider',
   other: 'other',
 } as const;
 
@@ -80,5 +82,7 @@ export const RELATIONSHIP_RELATIONS = {
   cousin: 'personCousin',
   friend: 'personFriend',
   colleague: 'personColleague',
+  'service-provider': 'personServiceProvider',
+  client: 'personClient',
   other: 'personOther',
 } as const;

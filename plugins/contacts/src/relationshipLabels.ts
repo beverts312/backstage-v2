@@ -16,6 +16,8 @@ export const RELATIONSHIP_LABELS: Record<RelationshipType, [string, string]> = {
   cousin: ['Cousin', 'Cousins'],
   friend: ['Friend', 'Friends'],
   colleague: ['Colleague', 'Colleagues'],
+  'service-provider': ['Service provider', 'Service providers'],
+  client: ['Client', 'Clients'],
   other: ['Other', 'Other'],
 };
 

@@ -37,9 +37,11 @@ function Person({ person, self }: { person: RelatedPerson; self: Entity }) {
       </Text>
     );
   }
-  const { metThrough, metThroughEntity } = person;
+  const { type: what, service, metThrough, metThroughEntity } = person;
   const notes = [
     label ?? (inverseLabel && `${nameOf(self)} is their ${inverseLabel}`),
+    service &&
+      (what === 'client' ? `${nameOf(self)} is their ${service}` : service),
     describePeriod(person),
     // With a link below if there is a page to link to.
     metThroughEntity

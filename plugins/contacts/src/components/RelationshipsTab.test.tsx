@@ -290,6 +290,22 @@ describe('relationshipGraph', () => {
     });
   });
 
+  it('has what a service provider does instead of the type', async () => {
+    const pat = user(
+      'people/pat',
+      [['personClient', ALICE]],
+      [{ type: 'client', target: ALICE, service: 'Plumber' }],
+    );
+    const source = await getRelationshipSource(
+      ALICE,
+      catalogApiMock({ entities: [pat] }),
+    );
+    const { edges } = buildRelationshipGraph(source, { types: [], toUser: [] });
+    expect(edges).toMatchObject([
+      { from: ALICE, to: 'user:people/pat', label: 'Plumber' },
+    ]);
+  });
+
   describe('with friends who met through someone', () => {
     /** Each is `who knows [type, whom, through]`. */
     const getEdges = async (
@@ -531,7 +547,14 @@ describe('RelationshipsTab', () => {
     );
     expect(
       (await screen.findAllByRole('option')).map(o => o.textContent),
-    ).toEqual(['Family', 'Friend', 'Colleague', 'Other']);
+    ).toEqual([
+      'Family',
+      'Friend',
+      'Colleague',
+      'Service provider',
+      'Client',
+      'Other',
+    ]);
     await userEvent.click(screen.getByRole('option', { name: 'Family' }));
     await userEvent.keyboard('{Escape}');
     expect(await screen.findByText('Parent')).toBeInTheDocument();

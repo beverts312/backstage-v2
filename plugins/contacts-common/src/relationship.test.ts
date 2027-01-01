@@ -32,6 +32,17 @@ describe('combineRelationships', () => {
     });
   });
 
+  it('has each service once, in any order', () => {
+    const both = { service: 'Plumber, Electrician' };
+    expect(combineRelationships({}, both)).toEqual(both);
+    expect(
+      combineRelationships({ service: 'Plumber' }, { service: 'Electrician' }),
+    ).toEqual(both);
+    expect(
+      combineRelationships(both, { service: 'electrician, Plumber' }),
+    ).toEqual(both);
+  });
+
   it('keeps the first one if they disagree', () => {
     expect(combineRelationships({ start: '2020' }, { end: '2019' })).toEqual({
       start: '2020',

@@ -236,8 +236,8 @@ export function withInverses(
     const index = relationships.findIndex(
       r => r?.type === type && refOf(r) === self,
     );
-    const { start, end, details, met, metThrough } = after ?? {};
-    const shared = { start, end, details, met, metThrough };
+    const { start, end, details, met, metThrough, service } = after ?? {};
+    const shared = { start, end, details, met, metThrough, service };
     if (index < 0) {
       if (after) {
         relationships.push(replace({ type, target: self }, shared)!);

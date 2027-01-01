@@ -61,7 +61,18 @@ export const FAMILY: RelationshipType[] = [
   'cousin',
 ];
 /** Which one counts if someone is several of them. */
-const OTHERS: RelationshipType[] = ['friend', 'colleague', 'other'];
+const OTHERS: RelationshipType[] = [
+  'friend',
+  'colleague',
+  'service-provider',
+  'client',
+  'other',
+];
+const ON_THE_RIGHT: RelationshipType[] = [
+  'colleague',
+  'service-provider',
+  'client',
+];
 
 type Direction = -1 | 1;
 
@@ -141,7 +152,8 @@ const curveOf = (points: Point[]) => {
 
 /**
  * Puts the user (the first node) in the middle, with their family above, below
- * and beside them, friends and others on the left, and colleagues on the right.
+ * and beside them, friends and others on the left, and colleagues,
+ * service providers and clients on the right.
  * Whom those know is further out on the same side, each with their own family.
  */
 export function layoutRelationships({
@@ -420,7 +432,7 @@ function findAcquaintances(own: Family, links: Links, gap: number) {
       for (const link of known) {
         if (!seen.has(link.other)) {
           const side =
-            ownSide ?? (OTHERS[rankOf(link)] === 'colleague' ? 1 : -1);
+            ownSide ?? (ON_THE_RIGHT.includes(OTHERS[rankOf(link)]) ? 1 : -1);
           const other = layoutFamily(link.other, links, gap, side);
           other.members.forEach(id => seen.add(id));
           found.push({ family: other, side, depth, through });

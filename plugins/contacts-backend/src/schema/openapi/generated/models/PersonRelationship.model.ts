@@ -35,6 +35,10 @@ export interface PersonRelationship {
    * The ref of the user they met through. Only if `met` is `friend`.
    */
   metThrough?: string;
+  /**
+   * What the service provider does, such as `Plumber`. Only for the types `service-provider` and `client`.
+   */
+  service?: string;
 }
 
 /**
@@ -48,6 +52,8 @@ export type PersonRelationshipTypeEnum =
   | 'cousin'
   | 'friend'
   | 'colleague'
+  | 'service-provider'
+  | 'client'
   | 'other';
 /**
  * @public

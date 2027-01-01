@@ -370,6 +370,20 @@ describe('peoplePlugin', () => {
       ]);
     });
 
+    it('has what a service provider does for both', async () => {
+      const { app } = await start();
+      const service = 'Tattoo artist';
+      const provider = { type: 'service-provider', target: sam, service };
+      await setRelationships(app, 'jane', [provider]);
+      expect(await relationshipsOf(app, 'sam')).toEqual([
+        { type: 'client', target: jane, service },
+      ]);
+      await setRelationships(app, 'jane', [{ ...provider, service: 'Barber' }]);
+      expect(await relationshipsOf(app, 'sam')).toEqual([
+        { type: 'client', target: jane, service: 'Barber' },
+      ]);
+    });
+
     it('goes away with the person', async () => {
       const { app } = await start();
       await setRelationships(app, 'jane', [{ type: 'child', target: sam }]);

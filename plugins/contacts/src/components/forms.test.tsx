@@ -627,6 +627,28 @@ describe('EditPersonButton', () => {
     ]);
   }, 30000);
 
+  it('has what a service provider does', async () => {
+    await open();
+    await userEvent.click(
+      (
+        await screen.findAllByRole('button', { name: /Relationship$/ })
+      )[0],
+    );
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'Service provider' }),
+    );
+    await userEvent.type(textbox(/^What they do/), 'Plumber');
+    await click('Save');
+    await waitFor(() => expect(peopleApi.updatePerson).toHaveBeenCalled());
+    expect(peopleApi.updatePerson.mock.calls[0][2].relationships).toEqual([
+      {
+        type: 'service-provider',
+        target: 'user:people/sam',
+        service: 'Plumber',
+      },
+    ]);
+  }, 30000);
+
   it('adds a relationship with nobody if the user is not in the catalog', async () => {
     await open();
     await click('Add relationship');

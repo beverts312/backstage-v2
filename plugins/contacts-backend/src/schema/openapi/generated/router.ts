@@ -702,6 +702,8 @@ export const spec = {
               'cousin',
               'friend',
               'colleague',
+              'service-provider',
+              'client',
               'other',
             ],
           },
@@ -752,6 +754,12 @@ export const spec = {
             maxLength: 300,
             description:
               'The ref of the user they met through. Only if `met` is `friend`.',
+          },
+          service: {
+            type: 'string',
+            maxLength: 200,
+            description:
+              'What the service provider does, such as `Plumber`. Only for the types `service-provider` and `client`.',
           },
         },
       },
@@ -880,6 +888,8 @@ export const spec = {
               'cousin',
               'friend',
               'colleague',
+              'service-provider',
+              'client',
             ],
           },
           target: {

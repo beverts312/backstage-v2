@@ -70,6 +70,8 @@ describe('layoutRelationships', () => {
     ['cousin', -1, 0],
     ['friend', -1, 0],
     ['colleague', 1, 0],
+    ['service-provider', 1, 0],
+    ['client', 1, 0],
     ['other', -1, 0],
   ])('has a %s in their place', (type, x, y) => {
     const at = layout(['me', 'them', type])('them');

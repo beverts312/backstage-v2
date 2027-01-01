@@ -32,4 +32,6 @@ export type AddRelationshipsRequestTypeEnum =
   | 'sibling'
   | 'cousin'
   | 'friend'
-  | 'colleague';
+  | 'colleague'
+  | 'service-provider'
+  | 'client';

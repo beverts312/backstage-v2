@@ -165,7 +165,16 @@ export function createRelationshipsSchema(namespace: string) {
             })
             .optional(),
           metThrough: target.optional(),
+          service: text.optional(),
         })
+        .refine(
+          ({ type, service }) =>
+            type === 'service-provider' || type === 'client' || !service,
+          {
+            path: ['service'],
+            message: 'Is only allowed for the types service-provider, client',
+          },
+        )
         .refine(({ type, met }) => type === 'friend' || !met, {
           path: ['met'],
           message: 'Is only allowed for the type friend',

@@ -150,7 +150,7 @@ describe('getPersonSpec', () => {
     ],
     [
       { relationships: [{ type: 'nemesis', target: 'sam' }] },
-      'spec.relationships.0.type: Must be one of spouse, parent, child, sibling, cousin, friend, colleague, other',
+      'spec.relationships.0.type: Must be one of spouse, parent, child, sibling, cousin, friend, colleague, service-provider, client, other',
     ],
     [
       { relationships: [{ type: 'friend', target: 'group:default/admins' }] },
@@ -247,6 +247,10 @@ describe('getPersonSpec', () => {
     [
       { relationships: [{ type: 'friend', target: 'sam', met: 'school' }] },
       'spec.relationships.0.met: Must be one of friend, elementary-school, middle-school, high-school, college, work, other',
+    ],
+    [
+      { relationships: [{ type: 'friend', target: 'sam', service: 'Chef' }] },
+      'spec.relationships.0.service: Is only allowed for the types service-provider, client',
     ],
     [
       { relationships: [{ type: 'cousin', target: 'sam', met: 'work' }] },

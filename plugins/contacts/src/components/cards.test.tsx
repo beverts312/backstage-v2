@@ -316,6 +316,33 @@ describe('RelationshipsCard', () => {
     ).toHaveAttribute('href', '/catalog/people/user/tom');
   });
 
+  it('has what service providers do, from both sides', async () => {
+    const service = 'Tattoo artist';
+    const kim = user('people/kim', {
+      spec: {
+        relationships: [
+          { type: 'service-provider', target: 'user:people/tim', service },
+        ],
+      },
+      relations: { 'user:people/tim': 'personServiceProvider' },
+    });
+    const tim = user('people/tim', {
+      relations: { 'user:people/kim': 'personClient' },
+    });
+    const both = catalogApiMock({ entities: [kim, tim] });
+    const { unmount } = await render(RelationshipsCard, kim, both);
+    await screen.findByText('Service provider');
+    expect(field('Service provider').textContent).toBe(
+      'tim ExampleTattoo artist',
+    );
+    unmount();
+    await render(RelationshipsCard, tim, both);
+    await screen.findByText('Client');
+    expect(field('Client').textContent).toBe(
+      'kim Exampletim Example is their Tattoo artist',
+    );
+  });
+
   const sam = {
     type: 'other',
     target: 'user:people/sam',

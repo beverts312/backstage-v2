@@ -52,9 +52,9 @@ export function RelationshipsTab() {
       <Flex direction="column" gap="4">
         <Text color="secondary">
           Your family is above, below and beside you, friends and others are on
-          the left, and colleagues on the right. Each arrow says what the person
-          it points to is to the other. Press + on someone to also see whom they
-          know.
+          the left, and colleagues, service providers and clients on the right.
+          Each arrow says what the person it points to is to the other. Press +
+          on someone to also see whom they know.
         </Text>
         <GraphFilters filters={filters} onChange={setFilters} />
         {graph.edges.length > 0 ? (

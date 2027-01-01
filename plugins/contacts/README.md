@@ -82,6 +82,9 @@ The form also has the companies where someone works or worked, and for each coll
 Both choose from the `Company` entities in the catalog, which [the catalog module](../catalog-backend-module-contacts/README.md#companies)
 adds from files.
 
+A plumber, tattoo artist and so on is a **Service provider**, whose other side is **Client**. Both can have what the service
+provider does, which the graph then shows instead of the type.
+
 A friend can have how they met: through a friend, who can be chosen too, at a school, in college, at work, or other.
 
 ## Merging duplicates
@@ -115,8 +118,8 @@ Friends who met through someone have no line between them either, if that one is
 them. The line goes from that one to the other instead, as a friend, even if nobody wrote that those two know each other.
 
 You are in the middle. Parents are above you, children below, and your spouse, siblings and cousins beside you, and so on for
-their relatives. Friends and `other` are on the left, and colleagues on the right. Whom those know is further out on
-the same side. Someone who is several of these goes by family first, then friend, and then colleague.
+their relatives. Friends and `other` are on the left, and colleagues, service providers and clients on the right. Whom those know is further out on
+the same side. Someone who is several of these goes by family first, then friend, colleague, service provider and client.
 
 It opens at a size to read, and **Show all** fits everyone in. Drag to pan, and zoom with the buttons, by pinching, or with the wheel while holding Ctrl or Cmd.
 

@@ -69,6 +69,11 @@ export interface Relationship {
   met?: MeetingType;
   /** The friend they met through, as `user:namespace/name`. Only if `met` is `friend`. */
   metThrough?: string;
+  /**
+   * What a service provider does, such as `Plumber`. Only for them and their clients,
+   * and the same for both.
+   */
+  service?: string;
 }
 
 /** What {@link getPersonSpec} reads from a user. @public */

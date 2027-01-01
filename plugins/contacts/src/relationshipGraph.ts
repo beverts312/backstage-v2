@@ -379,7 +379,11 @@ function describe(
   const all = types.map(type => {
     const properties = pair.get(type)!;
     return {
-      label: properties.label ?? getRelationshipLabel(type, properties),
+      label:
+        properties.label ??
+        // Says more than that they are a service provider.
+        (type === 'service-provider' ? properties.service : undefined) ??
+        getRelationshipLabel(type, properties),
       notes: [
         describePeriod(properties),
         describeMeeting(

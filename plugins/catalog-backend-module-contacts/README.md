@@ -114,7 +114,7 @@ might**, such as those that compare email addresses. In this repo,
 
 A person has one of these to each person in their `relationships`, by its type:
 `personSpouse`, `personParent`, `personChild`,
-`personSibling`, `personCousin`, `personFriend`, `personColleague` or `personOther`. Jane has
+`personSibling`, `personCousin`, `personFriend`, `personColleague`, `personServiceProvider`, `personClient` or `personOther`. Jane has
 `personParent` to her mother.
 
 If the other person can't sign in either, they get the matching one back, so write a

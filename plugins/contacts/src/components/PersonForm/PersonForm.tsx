@@ -26,6 +26,7 @@ import {
   canEnd,
   ColleagueValues,
   CompanyValues,
+  hasService,
   PersonFormValues,
   RelationshipValues,
   toInput,
@@ -420,12 +421,23 @@ export function PersonForm(props: {
             details: [],
             met: '',
             metThrough: '',
+            service: '',
           }}
           error={errors.relationships}
           onChange={relationships => set({ relationships })}
         >
           {(
-            { type, target, label, start, end, details, met, metThrough },
+            {
+              type,
+              target,
+              label,
+              start,
+              end,
+              details,
+              met,
+              metThrough,
+              service,
+            },
             index,
             change,
           ) => (
@@ -466,6 +478,18 @@ export function PersonForm(props: {
                     'Must not be empty'
                   }
                   onChange={value => change({ label: value })}
+                />
+              )}
+              {hasService(type) && (
+                <Field
+                  label={
+                    type === 'client'
+                      ? 'What this person does for them, such as plumber'
+                      : 'What they do, such as plumber'
+                  }
+                  value={service}
+                  error={errors[`relationships.${index}.service`]}
+                  onChange={value => change({ service: value })}
                 />
               )}
               <Field

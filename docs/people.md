@@ -140,6 +140,9 @@ shows who works or worked there, and only to those who may see these people.
 For a friend, **How they met** is a school, college, work, or through a friend, who can be chosen in **Met through**. It is saved
 for both people too. The graph then connects you to that friend, and them to the one you met, without a line from you to the latter.
 
+For someone you hire, such as a plumber or a tattoo artist, choose **Service provider**, and say what they do. You are their
+**Client** then.
+
 ### Duplicates and relationships
 
 If someone is there twice, click both on **People** and press **Merge**, or press **Merge** on the page of one of them, which
@@ -156,7 +159,7 @@ who have no relationship with you yet (**Not set**). **None** has only those of 
 either.
 
 The tab **Relationships** of **People** has a graph of whom you know, and whom those know. You are in the middle, with
-your family above, below and beside you, friends on the left and colleagues on the right. Press **+** on someone to see
+your family above, below and beside you, friends on the left, and colleagues, service providers and clients on the right. Press **+** on someone to see
 whom they know. Add your own user to the
 relationships of people to see them there. Filters above it limit the types of relationships and what people are to
 you. Your browser remembers the filters of both tabs, and whom you expanded.

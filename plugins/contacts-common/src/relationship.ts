@@ -64,6 +64,18 @@ export function joinLabels(a: string | undefined, b: string): string {
   return !a || a.toLowerCase() === b.toLowerCase() ? b : `${a}, ${b}`;
 }
 
+/** Each service of two lists with commas once, as both sides can have them in any order. */
+function joinServices(a = '', b = ''): string {
+  const services = new Map<string, string>();
+  for (const service of `${a},${b}`.split(',').map(item => item.trim())) {
+    const key = service.toLowerCase();
+    if (service && !services.has(key)) {
+      services.set(key, service);
+    }
+  }
+  return [...services.values()].join(', ');
+}
+
 /**
  * The first of two that are the same relationship, with what only the second one
  * says about it.
@@ -92,6 +104,10 @@ export function combineRelationships<T extends Properties>(
   const metThrough = first.metThrough ?? second.metThrough;
   if (met === 'friend' && metThrough) {
     combined.metThrough = metThrough;
+  }
+  const service = joinServices(first.service, second.service);
+  if (service) {
+    combined.service = service;
   }
   const period: Period = {
     start: first.start ?? second.start,

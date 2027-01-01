@@ -46,7 +46,13 @@ export interface RelationshipValues {
   met: MeetingType | '';
   /** Likewise, but only for those who met through a friend. */
   metThrough: string;
+  /** Likewise, but only for service providers and clients. */
+  service: string;
 }
+
+/** Whether what the service provider does belongs to it. */
+export const hasService = (type: RelationshipType) =>
+  type === 'service-provider' || type === 'client';
 
 export const EMPTY: PersonFormValues = {
   displayName: '',
@@ -89,6 +95,7 @@ export function toValues(fields: PersonInput): PersonFormValues {
         details: work,
         met = '' as const,
         metThrough = '',
+        service = '',
       }) => ({
         type,
         target,
@@ -102,6 +109,7 @@ export function toValues(fields: PersonInput): PersonFormValues {
         })),
         met,
         metThrough,
+        service,
       }),
     ),
   };
@@ -143,7 +151,17 @@ export function toInput(values: PersonFormValues): object {
       ...toPeriod(period),
     })),
     relationships: values.relationships.map(
-      ({ type, target, label, start, end, details, met, metThrough }) => ({
+      ({
+        type,
+        target,
+        label,
+        start,
+        end,
+        details,
+        met,
+        metThrough,
+        service,
+      }) => ({
         type,
         target,
         label: type === 'other' ? orUndefined(label) : undefined,
@@ -162,6 +180,7 @@ export function toInput(values: PersonFormValues): object {
           type === 'friend' && met === 'friend'
             ? orUndefined(metThrough)
             : undefined,
+        service: hasService(type) ? orUndefined(service) : undefined,
       }),
     ),
   };
