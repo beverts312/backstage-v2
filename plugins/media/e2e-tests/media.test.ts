@@ -543,6 +543,96 @@ test.describe('media', () => {
     );
   });
 
+  test('groups assets in a collection, where others see only some', async ({
+    page,
+    browser,
+  }) => {
+    // A new one each time, also when it is tried again.
+    const title = `Trip ${Date.now()}`;
+    await signInTo(page, 'Ada Admin', '/media');
+    await page.getByRole('tab', { name: 'Collections' }).click();
+    await expect(page).toHaveURL(/\/media\/collections$/);
+    await page.getByRole('button', { name: 'New collection' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Title').fill(title);
+    await dialog.getByRole('button', { name: 'Create' }).click();
+    await expect(heading(page, title)).toBeVisible();
+    await expect(page.getByText(/no assets in this collection/)).toBeVisible();
+    const path = new URL(page.url()).pathname;
+
+    // Several at once, from the list of all assets.
+    await page.goto('/media');
+    for (const name of ['Game of Life', 'Planning session']) {
+      await card(page, name).locator('label').click();
+    }
+    await page.getByRole('button', { name: 'Relate to' }).click();
+    await dialog.getByRole('combobox', { name: /Related to/ }).fill(title);
+    await page.getByRole('option', { name: `${title} (collection)` }).click();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog.getByText('Saved 2 assets')).toBeVisible();
+
+    // And from its own page.
+    const media = (on: Page) => on.getByRole('list', { name: 'Related media' });
+    await page.goto(path);
+    await page.getByRole('button', { name: 'Add media' }).click();
+    // The banner has no date, and another test changes its title.
+    for (const [term, name] of [
+      ['Old tape', 'Old tape'],
+      ['summer-banner', 'banner'],
+    ]) {
+      // The dialog only lists the first ones.
+      await dialog.getByRole('searchbox', { name: 'Search media' }).fill(term);
+      await dialog.locator('label').filter({ hasText: name }).click();
+    }
+    await dialog.getByRole('button', { name: 'Add 2 assets' }).click();
+    await expect(dialog.getByText('Saved 2 assets')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Close' }).last().click();
+    await expect(media(page).getByRole('listitem')).toHaveCount(4);
+
+    // Bob may not see the planning session, and it isn't counted for him.
+    const other = await (await browser.newContext()).newPage();
+    await signInTo(other, 'Bob Reader', '/media/collections');
+    const collection = other
+      .getByRole('list', { name: 'Collections' })
+      .getByRole('listitem')
+      .filter({ hasText: title });
+    await expect(collection).toContainText('3 assets');
+    await expect(
+      other.getByRole('button', { name: 'New collection' }),
+    ).toHaveCount(0);
+    await collection.click();
+    await expect(media(other).getByRole('listitem')).toHaveCount(3);
+    await expect(media(other).getByText('Planning session')).toHaveCount(0);
+  });
+
+  test('shows a restricted collection only to those who may see it', async ({
+    page,
+    browser,
+  }) => {
+    const path = '/catalog/default/mediacollection/launch-material';
+    const list = (on: Page) => on.getByRole('list', { name: 'Collections' });
+    await signInTo(page, 'Alice Owner', '/media/collections');
+    await expect(list(page).getByText('Launch material')).toBeVisible();
+    await page.goto(path);
+    await expect(heading(page, 'Launch material')).toBeVisible();
+
+    const other = await (await browser.newContext()).newPage();
+    await signInTo(other, 'Bob Reader', '/media/collections');
+    await expect(list(other).getByText('House pictures')).toBeVisible();
+    await expect(list(other).getByText('Launch material')).toHaveCount(0);
+    await other.goto(
+      '/catalog?filters[kind]=mediacollection&filters[user]=all',
+    );
+    await expect(
+      other.getByRole('link', { name: 'House pictures' }),
+    ).toBeVisible();
+    await expect(
+      other.getByRole('link', { name: 'Launch material' }),
+    ).toHaveCount(0);
+    await other.goto(path);
+    await expect(other.getByText(/not found/i).first()).toBeVisible();
+  });
+
   test('finds an asset by its checksum, and others with the same file', async ({
     page,
     browser,

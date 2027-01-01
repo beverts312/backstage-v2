@@ -1,7 +1,8 @@
 # @beverts312/backstage-plugin-catalog-backend-module-media
 
 Adds the `MediaAsset` kind, for audio, video and images, to the Backstage catalog. An
-asset has one or more files, such as an original, a proxy and a thumbnail.
+asset has one or more files, such as an original, a proxy and a thumbnail. It also adds the
+`MediaCollection` kind, to [group assets](../media-common/README.md#collections).
 
 Assets are YAML in the catalog, and their files are in
 [stores](../media-node/README.md#configuration). To browse and play them, add [media](../media/README.md) and
@@ -31,11 +32,11 @@ catalog:
     - type: url
       target: https://github.com/my-org/catalog/blob/main/media/**/*.yaml
       rules:
-        - allow: [MediaAsset]
+        - allow: [MediaAsset, MediaCollection]
 ```
 
 > [!WARNING]
-> Don't add `MediaAsset` to `catalog.rules`. It would let anyone who can register a
+> Don't add these to `catalog.rules`. It would let anyone who can register a
 > component add an asset, and an asset can name any file in your media stores.
 
 ## Adding assets
@@ -79,10 +80,11 @@ policy; see [below](#permissions).
 With [`media.defaults.entityBucket`](../media-node/README.md#default-buckets), the module also
 provides the assets that were
 [imported](../media-backend/README.md#importing-files). It reads `assets/<name>/asset.yaml` in
-that bucket, for each `<name>`, and nothing else there.
+that bucket, for each `<name>`, the [collections](../media-backend/README.md#collections) in
+`collections/<name>/collection.yaml`, and nothing else there.
 
 - It looks for changes every 5 minutes, and at once after an import or edit in Backstage.
-- Each file has one `MediaAsset`, in the namespace `default` and with the name of its folder.
+- Each file has one `MediaAsset` or `MediaCollection`, in the namespace `default` and with the name of its folder.
 - A file with a mistake keeps its last good version, and the log says what is wrong.
 - If the bucket can't be read, every asset stays as it is. If a file is deleted, its asset is
   removed.
@@ -90,13 +92,14 @@ that bucket, for each `<name>`, and nothing else there.
 
 ## Relations
 
-| From     | Relation                 | To                         |
-| -------- | ------------------------ | -------------------------- |
-| an asset | `ownedBy` / `ownerOf`    | its owner                  |
-| an asset | `partOf` / `hasPart`     | its system                 |
-| an asset | `relatedTo` / `hasMedia` | each entity in `relatedTo` |
+| From         | Relation                 | To                         |
+| ------------ | ------------------------ | -------------------------- |
+| an asset     | `ownedBy` / `ownerOf`    | its owner                  |
+| a collection | `ownedBy` / `ownerOf`    | its owner                  |
+| an asset     | `partOf` / `hasPart`     | its system                 |
+| an asset     | `relatedTo` / `hasMedia` | each entity in `relatedTo` |
 
-If an asset has `access.readers`, the relations are only on the asset. On its owner, system
+If an asset or collection has `access.readers`, the relations are only on itself. On its owner, system
 and so on, they would show its name to everyone.
 
 ## Permissions
@@ -105,7 +108,7 @@ and so on, they would show its name to everyone.
 everyone who is signed in can see every asset.
 
 The module adds a rule to the catalog, `HAS_MEDIA_ROLE`, and exports conditions for
-it. This hides restricted assets, and leaves other entities alone:
+it. This hides restricted assets and collections, and leaves other entities alone:
 
 ```ts
 import {
@@ -117,7 +120,11 @@ import { mediaConditions } from '@beverts312/backstage-plugin-catalog-backend-mo
 // In your policy, for the catalog.entity.read permission:
 return createCatalogConditionalDecision(permission, {
   anyOf: [
-    { not: catalogConditions.isEntityKind({ kinds: ['MediaAsset'] }) },
+    {
+      not: catalogConditions.isEntityKind({
+        kinds: ['MediaAsset', 'MediaCollection'],
+      }),
+    },
     mediaConditions.hasMediaRole({
       role: 'reader',
       claims: user.info.ownershipEntityRefs,
@@ -130,7 +137,8 @@ return createCatalogConditionalDecision(permission, {
 with a role after it. The owner
 is an admin. Use `editor` for `media.asset.update`, and `admin` for
 `media.asset.access.update` and `catalog.entity.delete`. `media.asset.import` isn't about an
-asset: only allow it to those who may read every bucket.
+asset: only allow it to those who may read every bucket. `media.collection.create` isn't about a
+collection either.
 
 Also deny `catalog.location.create`, `catalog.location.analyze` and
 `catalog.entity.validate` to those who may not see every asset, if the backend can read

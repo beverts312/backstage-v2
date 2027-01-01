@@ -1,24 +1,25 @@
 # @beverts312/backstage-plugin-media-common
 
-The `MediaAsset` catalog kind, for audio, video and images, and helpers to read it.
+The `MediaAsset` catalog kind, for audio, video and images, the `MediaCollection` kind, to group them, and
+helpers to read both.
 
 ## Exports
 
 - **Constants** (`constants.ts`): `MEDIA_PLUGIN_ID`, `MEDIA_ASSET_API_VERSION`,
-  `MEDIA_ASSET_KIND`, `MEDIA_ASSET_TYPES`, `MEDIA_FILE_ROLES`,
+  `MEDIA_ASSET_KIND`, `MEDIA_COLLECTION_KIND`, `MEDIA_ASSET_TYPES`, `MEDIA_FILE_ROLES`,
   `MEDIA_ACCESS_ROLES`, the relations `RELATION_RELATED_TO` and `RELATION_HAS_MEDIA`, and
   `MEDIA_RELATED_ANNOTATION`, which lists a bucket with those for media.
 - **Types** (`types.ts`): `MediaAssetEntity`, and the parsed `MediaAssetSpec`,
-  `MediaFile` and `MediaAccess`.
+  `MediaFile` and `MediaAccess`; `MediaCollectionEntity` and the parsed `MediaCollectionSpec`.
 - **Permissions** (`permissions.ts`): `media.asset.update` and
   `media.asset.access.update` for one asset, which are in `mediaPermissions`, and
-  `media.asset.import`, to make assets of files in buckets.
+  `media.asset.import`, to make assets of files in buckets; and `media.collection.create`.
 - **Formats** (`formats.ts`): `getMediaFormat`, which tells the type and MIME type of a file
   by its extension.
 - **Scans** (`scan.ts`): the types of scans for media files that no asset has.
 - **Helpers** (`entity.ts`): `isMediaAsset`; `getMediaAssetSpec`, which validates and
   reads an asset; `isRestricted`; and `pickPlayableFile`, which picks the best file
-  that the browser can play.
+  that the browser can play. For collections, `isMediaCollection` and `getMediaCollectionSpec`.
 
 ## Fields
 
@@ -97,3 +98,16 @@ sets the size, dimensions, codec and `sha256` of the original in `files`.
 A permission policy has to enforce this. Without one, everyone who is signed in can
 see every asset. See
 [the catalog module](../catalog-backend-module-media/README.md#permissions).
+
+## Collections
+
+A collection has the same `apiVersion`, `kind: MediaCollection` and this spec. Any other field is an error.
+
+| Field    |                                                                              |
+| -------- | ---------------------------------------------------------------------------- |
+| `owner`  | Required. A `Group` by default.                                              |
+| `access` | Who may view it, [as for assets](#access). Nobody gets access to its assets. |
+
+It doesn't list its assets: **an asset is in a collection if its `relatedTo` names it**, such as
+`mediacollection:default/summer-2026`. So everyone who may view an asset sees the refs of its collections, also of
+those that they may not view.

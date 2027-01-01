@@ -36,6 +36,16 @@ export const mediaAssetImportPermission = createPermission({
 });
 
 /**
+ * Permission to create media collections. It is about no collection, as there is none yet.
+ *
+ * @public
+ */
+export const mediaCollectionCreatePermission = createPermission({
+  name: 'media.collection.create',
+  attributes: { action: 'create' },
+});
+
+/**
  * The permissions of the media plugin that are for one asset. To view an
  * asset takes the catalog's `catalog.entity.read`, and to remove it
  * `catalog.entity.delete`.

@@ -27,6 +27,7 @@ or folder to an asset that plays, with the permissions that a bucket needs.
 | Extension                      | Path                   | Shows                                                                                                                             |
 | ------------------------------ | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `sub-page:media/assets`        | `/media/assets`        | The assets. `/media` leads here, and keeps the filters in the URL.                                                                |
+| `sub-page:media/collections`   | `/media/collections`   | The [collections](#collections), and **New collection** for those who may create them.                                            |
 | `sub-page:media/storage`       | `/media/storage`       | The [default buckets](../media-node/README.md#default-buckets), [others for media](#storage-locations), and mounted file systems. |
 | `sub-page:media/scans`         | `/media/scans`         | [Scans](#scans) for files to import, for those who may import them.                                                               |
 | `sub-page:media/imports`       | `/media/imports`       | [Imports](#imports) of many files, for those who may import them.                                                                 |
@@ -121,6 +122,16 @@ Only metadata is loaded until someone presses play.
 The URLs of files in buckets stop working after a while. The player then gets a new one,
 and goes on where it was. If a file is missing or can't be played, it says which.
 
+## Collections
+
+A `MediaCollection` groups assets. The tab shows those that you may see, with how many of their assets you may
+see. **New collection** is for those with the permission `media.collection.create`. It needs
+[`media.defaults.entityBucket`](../media-backend/README.md#collections) in the backend.
+
+An asset is in a collection if its `spec.relatedTo` names it, so the next section says how to add some. The page of
+a collection has them in the card **Media**. To change or delete a collection, change
+[its YAML](../../docs/media/index.md#collections).
+
 ## Media of places and people
 
 An asset can be related to any entities in the catalog, with `spec.relatedTo`. There are three
@@ -128,10 +139,10 @@ ways to do that in Backstage, for those who may edit the asset:
 
 - **Related to** in the form to edit or import it.
 - **Relate to** at `/media`, for several assets at once.
-- **Add** in the card **Media** on the page of a place or person, to choose from all assets.
+- **Add** in the card **Media** on the page of a collection, place or person, to choose from all assets.
 
 That card, `entity-card:media/related`, shows the assets that you may see, the newest first. It is
-on every `Place` and `User`, so also on people. To have it on other kinds, or fewer, set its
+on every `MediaCollection`, `Place` and `User`, so also on people. To have it on other kinds, or fewer, set its
 filter:
 
 ```yaml
@@ -141,7 +152,7 @@ app:
     - entity-card:media/related:
         config:
           filter:
-            kind: { $in: [place, user, component] }
+            kind: { $in: [mediacollection, place, user, component] }
 ```
 
 To take an asset off a page, **Edit** the asset. Everyone who may view an asset sees the refs of

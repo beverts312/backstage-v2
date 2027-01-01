@@ -72,7 +72,7 @@ yarn start
   a mounted folder or a bucket, which can be one that is in the catalog. Browse them by
   thumbnail, and play them on their pages. Each asset can say who may see it. Assets are
   YAML in the catalog, and can be edited on their pages. Storage admins can import files
-  from the pages of buckets. See
+  from the pages of buckets. Collections group assets, such as for an album or a project. See
   [docs/media](docs/media/index.md) to set it up, [plugins/media](plugins/media/README.md),
   and the [field reference](plugins/media-common/README.md#fields).
 - **Smart home** (`/smart-home`): the devices of every vendor that uses the `Device` kind, by room, type,

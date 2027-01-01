@@ -129,6 +129,28 @@ export const spec = {
         },
       },
     },
+    '/api/media/collections': {
+      post: {
+        operationId: 'CreateCollection',
+        summary: 'Create a collection, without assets.',
+        requestBody: {
+          required: true,
+          content: json(ref('MediaCollectionRequest')),
+        },
+        responses: {
+          '201': {
+            description: 'The new collection, and where its YAML is.',
+            content: json(
+              object({ entityRef: text, source: text }, [
+                'entityRef',
+                'source',
+              ]),
+            ),
+          },
+          ...errors,
+        },
+      },
+    },
     '/api/media/imports': {
       get: {
         operationId: 'GetImportInfo',
@@ -447,6 +469,10 @@ export const spec = {
         relatedTo: list(text),
         sharing: ref('MediaAssetSharing'),
       }),
+      MediaCollectionRequest: object(
+        { title: text, description: text, sharing: ref('MediaAssetSharing') },
+        ['title', 'sharing'],
+      ),
       MediaAssetEditInfo: object(
         {
           isEditable: flag,

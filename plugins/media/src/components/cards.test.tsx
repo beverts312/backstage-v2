@@ -57,6 +57,7 @@ const asset = (type: string, files: object[], spec: object = {}): Entity => ({
 });
 
 const api: jest.Mocked<MediaApi> = {
+  createCollection: jest.fn(),
   getFileUrls: jest.fn(),
   diagnose: jest.fn(),
   fetchFile: jest.fn(),

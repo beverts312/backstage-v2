@@ -209,7 +209,7 @@ The buckets need no CORS settings.
 
 ## Default buckets
 
-Backstage writes to these: the YAML of [imported assets](index.md#import-files), and what
+Backstage writes to these: the YAML of [imported assets](index.md#import-files) and new [collections](index.md#collections), and what
 [workflows](workflows.md) make. Each is the name of a bucket's entity in the catalog:
 
 ```yaml
@@ -222,7 +222,7 @@ media:
 
 `entityBucket` can't be public, and Backstage needs to be able to write to all of them.
 
-> **Whoever can write to `entityBucket` can add assets**, with any file of any storage location, and
+> **Whoever can write to `entityBucket` can add assets and collections**, with any file of any storage location, and
 > decide who sees them. Only let storage admins write to it.
 
 ## Settings for workflows

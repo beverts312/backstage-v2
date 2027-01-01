@@ -14,6 +14,7 @@ import { Entity } from '@backstage/catalog-model';
 import { ConfigReader } from '@backstage/config';
 import catalogBackend from '@backstage/plugin-catalog-backend';
 import {
+  catalogEntityDeletePermission,
   catalogEntityValidatePermission,
   catalogLocationAnalyzePermission,
   catalogLocationCreatePermission,
@@ -31,6 +32,7 @@ import {
   mediaAssetAccessUpdatePermission,
   mediaAssetImportPermission,
   mediaAssetUpdatePermission,
+  mediaCollectionCreatePermission,
   mediaPermissions,
 } from '@beverts312/backstage-plugin-media-common';
 import { mkdtempSync, rmSync, writeFileSync } from 'fs';
@@ -99,6 +101,21 @@ describe('media rules without a backend', () => {
     expect(await decide(permission, OTHER)).toBe('DENY');
   });
 
+  it('allow those who may import, and media admins, to create collections', async () => {
+    const data = { ...config, global: { storage: { admin: [OTHER] } } };
+    for (const [user, result] of [
+      [OTHER, 'ALLOW'],
+      [MEDIA_ADMIN, 'ALLOW'],
+      [OWNER, 'DENY'],
+      [PEOPLE_ADMIN, 'DENY'],
+      [undefined, 'DENY'],
+    ]) {
+      expect(await decide(mediaCollectionCreatePermission, user, data)).toBe(
+        result,
+      );
+    }
+  });
+
   it('deny media permissions that are not known', async () => {
     expect(await decide({ name: 'media.other' }, OWNER)).toBe('DENY');
   });
@@ -145,7 +162,20 @@ describe('media assets in a real backend', () => {
       ...(access ? { access } : {}),
     },
   });
+  const collection = (name: string, access?: object): Entity => ({
+    apiVersion: 'media.beverts312.io/v1alpha1',
+    kind: 'MediaCollection',
+    metadata: { name, title: `Example ${name}` },
+    spec: { owner: OWNER, ...(access ? { access } : {}) },
+  });
   const entities: Entity[] = [
+    collection('holiday', { admins: [ADMIN] }),
+    // With a name that the tests for hidden assets look for too.
+    collection('secret-shoot', {
+      readers: [READER],
+      editors: [EDITOR],
+      admins: [ADMIN],
+    }),
     asset('sunrise', { editors: [EDITOR], admins: [ADMIN] }),
     asset('secret', { readers: [READER], editors: [EDITOR], admins: [ADMIN] }),
     {
@@ -248,7 +278,9 @@ describe('media assets in a real backend', () => {
             permission: { enabled: true },
             ...config,
             catalog: {
-              rules: [{ allow: ['User', 'System', 'MediaAsset'] }],
+              rules: [
+                { allow: ['User', 'System', 'MediaAsset', 'MediaCollection'] },
+              ],
               locations: [{ type: 'file', target: file }],
             },
             search: {
@@ -370,6 +402,33 @@ describe('media assets in a real backend', () => {
     },
   );
 
+  it.each(table)('gives %s the right access to collections', async (...row) => {
+    const [, user, , secret] = row;
+    const byName = '/catalog/entities/by-name/mediacollection/default';
+    expect((await as(user).get(`${byName}/holiday`)).status).toBe(200);
+    const isVisible = secret.includes('view');
+    const { status } = await as(user).get(`${byName}/secret-shoot`);
+    expect(status).toBe(isVisible ? 200 : 404);
+
+    const facets = await as(user).get(
+      '/catalog/entity-facets?facet=metadata.name&filter=kind=mediacollection',
+    );
+    expect(
+      facets.body.facets['metadata.name'].map((f: any) => f.value).sort(),
+    ).toEqual(['holiday', ...(isVisible ? ['secret-shoot'] : [])]);
+    const found = JSON.stringify(await search(user));
+    expect(found).toContain('Example holiday');
+    expect(found.includes('Example secret-shoot')).toBe(isVisible);
+  });
+
+  it('shows no collection to someone who is not signed in', async () => {
+    const { status, text } = await request(backend.server)
+      .get('/api/catalog/entities?filter=kind=mediacollection')
+      .set('Authorization', mockCredentials.none.header());
+    expect(status).toBe(401);
+    expect(text).not.toContain('holiday');
+  });
+
   it('hides a restricted asset in the actions for AI agents', async () => {
     const invoke = (user: string) =>
       request(backend.server)
@@ -408,5 +467,26 @@ describe('media assets in a real backend', () => {
       expect((await remove(user)).status).toBe(403);
     }
     expect((await remove(ADMIN)).status).toBe(204);
+  });
+
+  it('lets only admins, the owner and media admins delete a collection', async () => {
+    const byName = '/catalog/entities/by-name/mediacollection/default';
+    const remove = async (user: string, name: string) => {
+      const { body } = await as(OWNER).get(`${byName}/${name}`);
+      return as(user).delete(`/catalog/entities/by-uid/${body.metadata.uid}`);
+    };
+    for (const user of [OTHER, PEOPLE_ADMIN, READER, EDITOR]) {
+      expect((await remove(user, 'secret-shoot')).status).toBe(403);
+    }
+    for (const user of [OWNER, ADMIN, MEDIA_ADMIN]) {
+      expect(
+        await may(
+          user,
+          catalogEntityDeletePermission,
+          'mediacollection:default/secret-shoot',
+        ),
+      ).toBe(true);
+    }
+    expect((await remove(ADMIN, 'secret-shoot')).status).toBe(204);
   });
 });

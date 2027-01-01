@@ -8,6 +8,7 @@ import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import {
   MEDIA_PLUGIN_ID,
   mediaAssetImportPermission,
+  mediaCollectionCreatePermission,
 } from '@beverts312/backstage-plugin-media-common';
 import { eventsServiceRef } from '@backstage/plugin-events-node';
 import {
@@ -21,6 +22,7 @@ import {
   temporalClientServiceRef,
 } from '@beverts312/backstage-plugin-temporal-node';
 import { tmpdir } from 'os';
+import { createCollectionRouter } from './collections/router';
 import { readSignedUrlTtl } from './config';
 import { MediaEditor } from './edit/MediaEditor';
 import { createEditRouter } from './edit/router';
@@ -52,7 +54,7 @@ import { RunStore } from './workflows/RunStore';
 /**
  * Backend plugin that serves the files of media assets to those who may see the
  * asset in the catalog, changes assets for those who may edit them, makes assets of files
- * in buckets, scans buckets for such files, and runs workflows on assets.
+ * in buckets, creates collections, scans buckets for such files, and runs workflows on assets.
  *
  * @public
  */
@@ -132,7 +134,10 @@ export const mediaPlugin = createBackendPlugin({
           ...{ runner, userInfo, workflows },
         });
         registerWorkflowActions({ actionsRegistry, assetWorkflows });
-        permissionsRegistry.addPermissions([mediaAssetImportPermission]);
+        permissionsRegistry.addPermissions([
+          mediaAssetImportPermission,
+          mediaCollectionCreatePermission,
+        ]);
         httpRouter.use(
           createRouter({
             catalog,
@@ -149,6 +154,19 @@ export const mediaPlugin = createBackendPlugin({
             editor,
             httpAuth,
             permissions,
+          }),
+        );
+        httpRouter.use(
+          createCollectionRouter({
+            ...{
+              auditor,
+              auth,
+              catalog,
+              entities,
+              httpAuth,
+              logger,
+              permissions,
+            },
           }),
         );
         httpRouter.use(createWorkflowRouter({ assetWorkflows, httpAuth }));

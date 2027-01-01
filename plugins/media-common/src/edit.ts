@@ -194,8 +194,48 @@ export function parseMediaImportJob(
   );
 }
 
+/** A collection to create. @public */
+export interface MediaCollectionRequest {
+  title: string;
+  description?: string;
+  sharing: MediaAssetSharing;
+}
+
+/** A new collection. @public */
+export interface MediaCollectionResult {
+  /** As `kind:namespace/name`. */
+  entityRef: string;
+  /** Where its YAML is, for people. */
+  source: string;
+}
+
 /**
- * Who can manage an asset: its owner, and `access.admins`. Members of `media.admins` in
+ * Validates a collection to create, as {@link parseMediaImportFields} does for an asset.
+ *
+ * @public
+ */
+export function parseMediaCollectionRequest(
+  input: unknown,
+):
+  | { success: true; data: MediaCollectionRequest }
+  | { success: false; problems: MediaAssetChangeProblem[] } {
+  return toResult(
+    z
+      .strictObject({
+        title: z
+          .string({ error: 'Must have a title' })
+          .trim()
+          .min(1, 'Must have a title')
+          .max(500, 'Must be at most 500 characters'),
+        description: optionalText(20_000),
+        sharing: createChangeSchema(DEFAULT_NAMESPACE).shape.sharing.unwrap(),
+      })
+      .safeParse(input),
+  );
+}
+
+/**
+ * Who can manage an asset or collection: its owner, and `access.admins`. Members of `media.admins` in
  * the app config can too.
  *
  * @public

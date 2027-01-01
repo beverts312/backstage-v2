@@ -2,12 +2,16 @@ import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { useApi } from '@backstage/frontend-plugin-api';
 import { catalogApiRef, useEntity } from '@backstage/plugin-catalog-react';
 import { Alert, Button, Flex, Skeleton, Text } from '@backstage/ui';
-import { MEDIA_ASSET_KIND } from '@beverts312/backstage-plugin-media-common';
+import {
+  MEDIA_ASSET_KIND,
+  isMediaCollection,
+} from '@beverts312/backstage-plugin-media-common';
 import { useEffect, useRef, useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import { AssetGrid } from '../AssetGrid';
 import { waitUntil } from '../EditAsset/useSave';
 import { TitledCard } from '../Fields';
+import { listEntities } from '../listEntities';
 import { MediaAssetCard } from '../MediaAssetCard';
 import { useMediaCookie } from '../useMedia';
 import { AddMediaDialog } from './AddMediaDialog';
@@ -47,10 +51,10 @@ function RelatedMedia({ entity }: { entity: Entity }) {
   // people may view.
   const { value, error, loading } = useAsync(
     () =>
-      catalogApi.queryEntities({
+      listEntities(catalogApi, {
         limit,
         filter: { kind: MEDIA_ASSET_KIND, 'spec.relatedTo': entityRef },
-        orderFields: [
+        order: [
           { field: 'spec.capturedAt', order: 'desc' },
           { field: 'metadata.title', order: 'asc' },
         ],
@@ -110,7 +114,11 @@ function RelatedMedia({ entity }: { entity: Entity }) {
           </div>
         )}
         {value?.items.length === 0 && !isWaiting && (
-          <Text color="secondary">No media yet</Text>
+          <Text color="secondary">
+            {isMediaCollection(entity)
+              ? 'There are no assets in this collection that you can see yet. Choose Add to put some in it.'
+              : 'No media yet'}
+          </Text>
         )}
         {value && value.items.length > 0 && (
           <Assets assets={value.items} busy={loading} />

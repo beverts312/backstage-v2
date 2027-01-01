@@ -74,7 +74,7 @@ app:
     - entity-card:maps/location
     # Off by default, as it needs maps-backend.
     - page:maps
-    # The media assets that a place or person is in.
+    # The media assets in a collection, or that a place or person is in.
     - entity-card:media/related
     - entity-card:catalog-graph/relations:
         config:
@@ -268,7 +268,7 @@ catalog:
     - type: url
       target: https://github.com/beverts312/catalog/blob/main/media/**/*.{yaml,yml}
       rules:
-        - allow: [MediaAsset]
+        - allow: [MediaAsset, MediaCollection]
     # People who can't sign in, and only `people.readers` and admins may see.
     - type: url
       target: https://github.com/beverts312/catalog/blob/main/people/*.{yaml,yml}

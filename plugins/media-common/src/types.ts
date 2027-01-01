@@ -43,7 +43,7 @@ export interface MediaFile {
 }
 
 /**
- * Who may do what with an asset, besides its owner. Each list has entity refs
+ * Who may do what with an asset or collection, besides its owner. Each list has entity refs
  * of users and groups, as `kind:namespace/name`, and is never empty.
  *
  * @public
@@ -181,5 +181,24 @@ export interface MediaAssetSpec {
  */
 export interface MediaAssetEntity extends Entity {
   kind: 'MediaAsset';
+  spec: NonNullable<Entity['spec']>;
+}
+
+/** The parsed `spec` of a media collection. @public */
+export interface MediaCollectionSpec {
+  /** Entity ref, as `kind:namespace/name`. */
+  owner: string;
+  /** Who may do what with the collection. It gives no access to its assets. */
+  access?: MediaAccess;
+}
+
+/**
+ * An entity of kind `MediaCollection`. Its `spec` is as written, so use
+ * `getMediaCollectionSpec` to validate and read it.
+ *
+ * @public
+ */
+export interface MediaCollectionEntity extends Entity {
+  kind: 'MediaCollection';
   spec: NonNullable<Entity['spec']>;
 }

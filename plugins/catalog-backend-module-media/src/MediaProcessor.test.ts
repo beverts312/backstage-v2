@@ -22,6 +22,12 @@ const asset = (spec: object = {}): Entity => ({
     ...spec,
   },
 });
+const collection = (spec: object = {}): Entity => ({
+  ...asset(),
+  kind: 'MediaCollection',
+  metadata: { name: 'Summer' },
+  spec: { owner: 'studio', ...spec },
+});
 const component: Entity = {
   apiVersion: 'backstage.io/v1alpha1',
   kind: 'Component',
@@ -80,6 +86,29 @@ describe('validateEntityKind', () => {
   });
 });
 
+describe('a collection', () => {
+  it('gets its refs in full', async () => {
+    const { spec } = await processor.preProcessEntity(
+      collection({ access: { editors: ['User:Jane'] } }),
+    );
+    expect(spec).toEqual({
+      owner: 'group:default/studio',
+      access: { editors: ['user:default/jane'] },
+    });
+  });
+
+  it('is validated', async () => {
+    await expect(processor.validateEntityKind(collection())).resolves.toBe(
+      true,
+    );
+    await expect(
+      processor.validateEntityKind(collection({ access: { readers: [] } })),
+    ).rejects.toThrow(
+      /^Invalid media collection: spec\.access\.readers: Must not be empty/,
+    );
+  });
+});
+
 describe('postProcessEntity', () => {
   it('relates an asset to its owner and system, on both ends', async () => {
     expect(await relationsOf(asset({ system: 'film' }))).toEqual([
@@ -114,6 +143,17 @@ describe('postProcessEntity', () => {
       'mediaasset:default/beach partOf system:default/film',
       'mediaasset:default/beach relatedTo place:default/house',
     ]);
+  });
+
+  it('relates a collection to its owner, and hides a restricted one there', async () => {
+    const own = 'mediacollection:default/summer ownedBy group:default/studio';
+    expect(await relationsOf(collection())).toEqual([
+      own,
+      'group:default/studio ownerOf mediacollection:default/summer',
+    ]);
+    expect(
+      await relationsOf(collection({ access: { readers: ['user:jane'] } })),
+    ).toEqual([own]);
   });
 
   it('does nothing to other entities', async () => {

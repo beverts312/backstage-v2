@@ -9,22 +9,26 @@ import {
 import { InputError } from '@backstage/errors';
 import {
   getMediaAssetSpec,
+  getMediaCollectionSpec,
   MEDIA_ASSET_API_VERSION,
-  MEDIA_ASSET_KIND,
 } from '@beverts312/backstage-plugin-media-common';
 import { parseAllDocuments } from 'yaml';
 
 const validateEnvelope = entityEnvelopeSchemaValidator<Entity>();
 
 /**
- * Reads the YAML of one asset, which has to have the name of its folder, so that no two
- * can be the same asset. Throws if it isn't valid.
+ * Reads the YAML of one asset or collection, which has to have the name of its folder, so
+ * that no two can be the same one. Throws if it isn't valid.
  */
-export function parseAsset(
+export function parseMediaEntity(
   text: string,
-  options: { name: string; location: string },
+  options: {
+    kind: 'MediaAsset' | 'MediaCollection';
+    name: string;
+    location: string;
+  },
 ): Entity {
-  const { name, location } = options;
+  const { kind, name, location } = options;
   const documents = parseAllDocuments(text);
   if (documents.length !== 1) {
     throw new InputError('It must have exactly one entity');
@@ -34,12 +38,9 @@ export function parseAsset(
     throw new InputError(documents[0].errors[0].message.split('\n')[0]);
   }
   const entity = validateEnvelope(documents[0].toJS({ maxAliasCount: 100 }));
-  if (
-    entity.kind !== MEDIA_ASSET_KIND ||
-    entity.apiVersion !== MEDIA_ASSET_API_VERSION
-  ) {
+  if (entity.kind !== kind || entity.apiVersion !== MEDIA_ASSET_API_VERSION) {
     throw new InputError(
-      `It must have kind: ${MEDIA_ASSET_KIND} and apiVersion: ${MEDIA_ASSET_API_VERSION}`,
+      `It must have kind: ${kind} and apiVersion: ${MEDIA_ASSET_API_VERSION}`,
     );
   }
   const { namespace = DEFAULT_NAMESPACE } = entity.metadata;
@@ -56,7 +57,7 @@ export function parseAsset(
       `metadata.namespace: It must be ${DEFAULT_NAMESPACE}, or left out`,
     );
   }
-  const spec = getMediaAssetSpec(entity)!;
+  const spec = (getMediaAssetSpec(entity) ?? getMediaCollectionSpec(entity))!;
   if (!spec.success) {
     throw new InputError(spec.errors.join('; '));
   }

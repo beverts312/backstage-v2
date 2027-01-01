@@ -1,7 +1,9 @@
 import { Entity } from '@backstage/catalog-model';
 import {
   getMediaAssetSpec,
+  getMediaCollectionSpec,
   isMediaAsset,
+  isMediaCollection,
   isRestricted,
   pickPlayableFile,
 } from './entity';
@@ -373,5 +375,54 @@ describe('pickPlayableFile', () => {
         () => true,
       )?.path,
     ).toBe('original.x');
+  });
+});
+
+describe('getMediaCollectionSpec', () => {
+  const collection = (spec: object): Entity => ({
+    ...asset(),
+    kind: 'MediaCollection',
+    spec: spec as Entity['spec'],
+  });
+
+  it('writes refs in full, as for assets', () => {
+    const entity = collection({
+      owner: 'Studio',
+      access: { readers: ['User:Jane'] },
+    });
+    expect(isMediaCollection(entity)).toBe(true);
+    expect(getMediaCollectionSpec(entity)).toEqual({
+      success: true,
+      data: {
+        owner: 'group:default/studio',
+        access: { readers: ['user:default/jane'] },
+      },
+    });
+  });
+
+  it.each([
+    ['no owner', {}, 'spec.owner: '],
+    ['a misspelled field', { owner: 'x', acess: {} }, 'acess'],
+    [
+      'a misspelled list',
+      { owner: 'x', access: { reader: ['user:jane'] } },
+      'spec.access: ',
+    ],
+    [
+      'an empty list',
+      { owner: 'x', access: { readers: [] } },
+      'spec.access.readers: Must not be empty',
+    ],
+    ['files', { owner: 'x', files: [] }, 'files'],
+  ])('refuses %s, and names it', (_, spec, message) => {
+    expect(getMediaCollectionSpec(collection(spec))).toEqual({
+      success: false,
+      errors: expect.arrayContaining([expect.stringContaining(message)]),
+    });
+  });
+
+  it('is only about collections', () => {
+    expect(getMediaCollectionSpec(asset())).toBeUndefined();
+    expect(getMediaAssetSpec(collection({ owner: 'x' }))).toBeUndefined();
   });
 });

@@ -9,6 +9,7 @@ import { gcsServiceRef } from '@beverts312/backstage-plugin-gcs-node';
 import {
   MediaFile,
   getMediaAssetSpec,
+  getMediaCollectionSpec,
 } from '@beverts312/backstage-plugin-media-common';
 import { S3Service, s3ServiceRef } from '@beverts312/backstage-plugin-s3-node';
 import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
@@ -26,15 +27,24 @@ const config = parse(
   readFileSync(resolvePackagePath('dev-backend', 'app-config.yaml'), 'utf8'),
 );
 
-const assets = [
+const entities = [
   ...parseEntityYaml(readFileSync(target), { type: 'file', target }),
 ].map(result => {
   if (result.type !== 'entity') {
     throw new Error(`Not an entity: ${JSON.stringify(result)}`);
   }
-  const spec = getMediaAssetSpec(result.entity);
-  return { name: result.entity.metadata.name, spec };
+  return result.entity;
 });
+const collections = entities.flatMap(entity => {
+  const spec = getMediaCollectionSpec(entity);
+  return spec ? [{ name: entity.metadata.name, spec }] : [];
+});
+const assets = entities
+  .filter(({ kind }) => kind !== 'MediaCollection')
+  .map(entity => ({
+    name: entity.metadata.name,
+    spec: getMediaAssetSpec(entity),
+  }));
 // Without those of the bucket in the catalog, which storageFixtures.ts fills.
 const files = assets
   .flatMap(({ spec }) => (spec?.success ? spec.data.files : []))
@@ -43,8 +53,23 @@ const fileOf = ({ store, path: file }: MediaFile) =>
   path.join(root, store, file);
 
 describe('example media', () => {
-  it.each(assets)('has a valid $name', ({ spec }) => {
+  it.each([...assets, ...collections])('has a valid $name', ({ spec }) => {
     expect(spec).toEqual({ success: true, data: expect.anything() });
+  });
+
+  it('has assets in each collection, and only in those', () => {
+    const named = assets
+      .flatMap(({ spec }) => (spec?.success && spec.data.relatedTo) || [])
+      .filter(ref => ref.startsWith('mediacollection:'));
+    expect([...new Set(named)].sort()).toEqual(
+      collections.map(({ name }) => `mediacollection:default/${name}`).sort(),
+    );
+  });
+
+  // The fake GitHub has a file for each, with its name.
+  it('has no name twice', () => {
+    const names = entities.map(({ metadata }) => metadata.name);
+    expect(new Set(names).size).toBe(names.length);
   });
 
   it('has the files that the assets name, and no others', () => {

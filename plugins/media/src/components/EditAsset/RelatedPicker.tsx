@@ -7,7 +7,10 @@ import {
 import { useApi } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { Combobox, Flex, Tag, TagGroup, Text } from '@backstage/ui';
-import { MEDIA_ASSET_KIND } from '@beverts312/backstage-plugin-media-common';
+import {
+  MEDIA_ASSET_KIND,
+  MEDIA_COLLECTION_KIND,
+} from '@beverts312/backstage-plugin-media-common';
 import { useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import useDebounce from 'react-use/esm/useDebounce';
@@ -26,7 +29,9 @@ function labelOf(entity: Entity): string {
   const { name, namespace = DEFAULT_NAMESPACE, title } = entity.metadata;
   const { displayName } = (entity.spec?.profile ?? {}) as any;
   const where = [
-    entity.kind.toLowerCase(),
+    entity.kind === MEDIA_COLLECTION_KIND
+      ? 'collection'
+      : entity.kind.toLowerCase(),
     namespace !== DEFAULT_NAMESPACE && namespace,
   ].filter(Boolean);
   return `${displayName ?? title ?? name} (${where.join(', ')})`;
@@ -99,7 +104,7 @@ export function RelatedPicker(props: {
       <Combobox
         key={picks}
         label="Related to"
-        description="Places, people or anything else in the catalog. Everyone who can view the asset can see which."
+        description="Collections, places, people or anything else in the catalog. Everyone who can view the asset can see which."
         placeholder="Search the catalog"
         options={options}
         search={{ mode: 'server', inputValue: text, onInputChange: setText }}

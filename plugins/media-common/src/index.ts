@@ -1,5 +1,5 @@
 /**
- * The `MediaAsset` kind, its validation and helpers for the media plugin.
+ * The `MediaAsset` and `MediaCollection` kinds, their validation and helpers for the media plugin.
  *
  * @packageDocumentation
  */
@@ -31,6 +31,7 @@ export * from './types';
 export {
   getMediaAssetAdmins,
   parseMediaAssetChange,
+  parseMediaCollectionRequest,
   parseMediaImportFields,
   parseMediaImportJob,
 } from './edit';
@@ -40,6 +41,8 @@ export type {
   MediaAssetDetails,
   MediaAssetEditInfo,
   MediaAssetSharing,
+  MediaCollectionRequest,
+  MediaCollectionResult,
   MediaImportFields,
 } from './edit';
 export type {

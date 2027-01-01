@@ -115,12 +115,14 @@ describe('catalog rules in app-config.yaml', () => {
     ]);
   }, 30_000);
 
-  it('allow media assets in one place, and nothing else there', () => {
+  it('allow media assets and collections in one place, and nothing else there', () => {
     const allowing = [...catalog.rules, ...catalog.locations].filter(entry =>
-      JSON.stringify(entry).includes('MediaAsset'),
+      /MediaAsset|MediaCollection/.test(JSON.stringify(entry)),
     );
     expect(allowing).toEqual([mediaLocation]);
-    expect(mediaLocation.rules).toEqual([{ allow: ['MediaAsset'] }]);
+    expect(mediaLocation.rules).toEqual([
+      { allow: ['MediaAsset', 'MediaCollection'] },
+    ]);
   });
 
   // A template runs with the credentials of the backend.
