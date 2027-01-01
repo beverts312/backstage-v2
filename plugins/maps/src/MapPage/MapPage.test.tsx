@@ -56,7 +56,7 @@ beforeEach(() => {
 });
 
 async function render(
-  options: { path?: string; maps?: object; waitFor?: string } = {},
+  options: { path?: string; maps?: object; waitFor?: string | null } = {},
 ) {
   const maps = options.maps ?? { javascript: { mapId: 'map-id' } };
   renderInTestApp(<MapPage />, {
@@ -66,11 +66,13 @@ async function render(
     ],
     config: { maps } as any,
     mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef as any },
-    initialRouteEntries: [options.path ?? '/'],
+    initialRouteEntries: [options.path ?? '/?list=shown'],
   });
-  await screen.findByRole('list', {
-    name: options.waitFor ?? 'Places and people',
-  });
+  if (options.waitFor !== null) {
+    await screen.findByRole('list', {
+      name: options.waitFor ?? 'Places and people',
+    });
+  }
 }
 
 const titles = () =>
@@ -103,10 +105,39 @@ describe('MapPage', () => {
   });
 
   it('keeps the filters in the URL', async () => {
-    await render({ path: '/?type=person&precision=none' });
+    await render({ path: '/?list=shown&type=person&precision=none' });
     expect(titles()).toEqual(['Nobody']);
     await userEvent.click(screen.getByRole('radio', { name: 'Any' }));
     expect(titles()).toEqual(['Jane', 'John', 'Nobody']);
+  });
+
+  it('has the list collapsed at first, but still what is at a marker', async () => {
+    await render({ path: '/', waitFor: null });
+    const toggle = await screen.findByRole('button', { name: 'List' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('3 of 4 found')).toBeInTheDocument();
+    expect(screen.queryByRole('list')).toBeNull();
+
+    const { post, send } = await getFrame();
+    await send({ type: 'listening' });
+    const { id } = post.mock.calls.at(-1)![0].markers[1];
+    await send({ type: 'select', id });
+    expect(
+      within(
+        screen.getByRole('region', { name: 'Chosen on the map' }),
+      ).getAllByRole('link'),
+    ).toHaveLength(2);
+
+    await userEvent.click(screen.getByRole('button', { name: 'List' }));
+    expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(titles()).toHaveLength(4);
+    await userEvent.click(screen.getByRole('button', { name: 'List' }));
+    expect(
+      screen.queryByRole('list', { name: 'Places and people' }),
+    ).toBeNull();
   });
 
   it('gives the frame positions, but neither names nor access to the app', async () => {
@@ -167,9 +198,11 @@ describe('MapPage', () => {
   });
 
   it('has no frame until it is set up', async () => {
-    await render({ maps: {} });
+    await render({ maps: {}, path: '/' });
     expect(screen.getByText("The map isn't set up")).toBeInTheDocument();
     expect(screen.queryByTitle('Map')).toBeNull();
+    expect(titles()).toHaveLength(4);
+    expect(screen.queryByRole('button', { name: 'List' })).toBeNull();
   });
 
   describe('media', () => {
@@ -228,7 +261,7 @@ describe('MapPage', () => {
     it('can be chosen in the URL, and ignores how exactly things were found', async () => {
       await render({
         maps: WITH_MEDIA,
-        path: '/?type=media&precision=none',
+        path: '/?list=shown&type=media&precision=none',
         waitFor: MEDIA,
       });
       expect(mediaTitles()).toHaveLength(3);
@@ -239,7 +272,7 @@ describe('MapPage', () => {
     });
 
     it('is not there if that is off', async () => {
-      await render({ path: '/?type=media' });
+      await render({ path: '/?list=shown&type=media' });
       expect(screen.queryByRole('radio', { name: 'Media' })).toBeNull();
       expect(titles()).toHaveLength(4);
       expect(getMedia).not.toHaveBeenCalled();
@@ -261,7 +294,7 @@ describe('MapPage', () => {
       getLocations.mockRejectedValue(new Error('No places today'));
       await render({
         maps: WITH_MEDIA,
-        path: '/?type=media',
+        path: '/?list=shown&type=media',
         waitFor: MEDIA,
       });
       expect(mediaTitles()).toHaveLength(3);
@@ -280,7 +313,7 @@ describe('MapPage', () => {
       );
       await render({
         maps: WITH_MEDIA,
-        path: '/?type=media',
+        path: '/?list=shown&type=media',
         waitFor: MEDIA,
       });
       expect(mediaTitles()).toHaveLength(50);

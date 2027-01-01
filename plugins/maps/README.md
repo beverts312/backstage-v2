@@ -189,6 +189,9 @@ runs [in the frame](#why-the-map-is-in-a-frame).
        - page:maps
    ```
 
+The list is collapsed beside the map until someone opens it with **List**, or opens `/map?list=shown`.
+Without the map, it is always open.
+
 People are only there with `maps.people.enabled`. What was only found as a city, region or
 country has a round, dashed marker instead of a pin, which is larger for wider areas. Those in the
 same area share one marker with a count. The list says how exactly each was found, so you can
