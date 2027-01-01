@@ -48,7 +48,7 @@ export function ScanFiles(props: {
   scan: MediaScan;
   /** The bucket. Undefined until it is loaded. */
   entity?: Entity;
-  /** Called when files are imported. */
+  /** Called when an import starts, and when it is done. */
   onChange: () => void;
 }) {
   const { scan, entity, onChange } = props;

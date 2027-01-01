@@ -3,6 +3,7 @@ import {
   DEFAULT_NAMESPACE,
 } from '@backstage/catalog-model';
 import { z } from 'zod';
+import { MediaImportJobRequest } from './import';
 import { createMediaAssetSchema } from './schemas';
 import { MediaAccess } from './types';
 
@@ -149,6 +150,46 @@ export function parseMediaImportFields(
   return toResult(
     createChangeSchema(DEFAULT_NAMESPACE)
       .extend({ capturedAt })
+      .safeParse(input),
+  );
+}
+
+/** The most files that one import can have. */
+const MAX_FILES = 5000;
+
+/**
+ * Validates an import of many files, as {@link parseMediaImportFields} does for one.
+ *
+ * @public
+ */
+export function parseMediaImportJob(
+  input: unknown,
+):
+  | { success: true; data: MediaImportJobRequest }
+  | { success: false; problems: MediaAssetChangeProblem[] } {
+  const { capturedAt } = createMediaAssetSchema(DEFAULT_NAMESPACE).shape;
+  const { details, relatedTo, sharing } =
+    createChangeSchema(DEFAULT_NAMESPACE).shape;
+  return toResult(
+    z
+      .strictObject({
+        bucket: z.string(),
+        files: z
+          .array(
+            z.strictObject({
+              path: z.string(),
+              title: optionalText(500),
+              capturedAt,
+              relatedTo,
+            }),
+          )
+          .min(1, 'Must have at least one file')
+          .max(MAX_FILES, `Must have at most ${MAX_FILES} files`),
+        details: details.unwrap().omit({ title: true }),
+        relatedTo,
+        sharing: sharing.unwrap(),
+        workflows: z.array(z.string()).optional(),
+      })
       .safeParse(input),
   );
 }

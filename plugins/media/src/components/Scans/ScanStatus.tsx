@@ -13,7 +13,8 @@ export function ScanStatus({ state }: Pick<MediaScan, 'state'>) {
   return <Text color={color}>{label}</Text>;
 }
 
-export const isRunning = ({ state }: MediaScan) => state === 'running';
+export const isRunning = ({ state }: Pick<MediaScan, 'state'>) =>
+  state === 'running';
 
 export const formatTime = (value: string) =>
   new Date(value).toLocaleString(undefined, {

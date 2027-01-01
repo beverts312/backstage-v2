@@ -7,6 +7,7 @@ import useAsync from 'react-use/esm/useAsync';
 import { mediaApiRef } from '../../api';
 import { scansRouteRef } from '../../routes';
 import { messageOf } from '../EditAsset/useSave';
+import { RunningImports, useRunningImports } from '../Imports/RunningImports';
 import { usePolled } from '../usePolled';
 import { ScanFiles } from './ScanFiles';
 import { formatTime, isRunning } from './ScanStatus';
@@ -100,6 +101,9 @@ export function ScanDetails({ id }: { id: string }) {
     }
   }
 
+  // The files that it imports go away from the scan.
+  const imports = useRunningImports(bucket, load);
+
   const problem = error ?? startError ?? stopError;
   return (
     <Flex direction="column" gap="4">
@@ -153,7 +157,15 @@ export function ScanDetails({ id }: { id: string }) {
             )}
           </Flex>
           <Progress scan={scan} />
-          <ScanFiles scan={scan} entity={entity || undefined} onChange={load} />
+          <RunningImports jobs={imports.running} />
+          <ScanFiles
+            scan={scan}
+            entity={entity || undefined}
+            onChange={() => {
+              load();
+              imports.load();
+            }}
+          />
         </>
       )}
     </Flex>

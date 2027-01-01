@@ -56,21 +56,28 @@ export class AutomaticRuns {
   /**
    * Saves what to run on a new asset of a file in a bucket or file system. Never rejects, as
    * the asset is there anyway.
+   *
+   * @param chosen - The IDs of those that the user wants too. Check first that they may.
    */
-  async add(assetRef: string, bucket: string, user: string): Promise<void> {
+  async add(
+    assetRef: string,
+    bucket: string,
+    user: string,
+    chosen: readonly string[] = [],
+  ): Promise<void> {
     const { logger, pending } = this.options;
     try {
       const createdAt = new Date();
+      const automatic = await this.getIds(bucket);
       await pending.add(
-        (
-          await this.getIds(bucket)
-        ).map(workflow => ({
+        [...new Set([...automatic, ...chosen])].map(workflow => ({
           ...{ assetRef, workflow, startedBy: user, createdAt },
+          isChosen: !automatic.includes(workflow),
         })),
       );
     } catch (error) {
       logger.error(
-        `No workflows will run by themselves on ${assetRef}, as that could not be saved: ${error}`,
+        `No workflows will run on ${assetRef}, as that could not be saved: ${error}`,
       );
     }
   }
@@ -109,7 +116,7 @@ export class AutomaticRuns {
 
   /** @returns Why to try again later. Undefined if there is nothing left to do. */
   private async tryStart(
-    { assetRef, workflow: id, startedBy, createdAt }: PendingRun,
+    { assetRef, workflow: id, startedBy, createdAt, isChosen }: PendingRun,
     entity: Entity | undefined,
     isCatalogUp: boolean,
     down: Set<string>,
@@ -149,7 +156,12 @@ export class AutomaticRuns {
     const event = await auditor.createEvent({
       eventId: 'asset-workflow-start',
       severityLevel: 'medium',
-      meta: { asset: assetRef, workflow: id, user: startedBy, automatic: true },
+      meta: {
+        asset: assetRef,
+        workflow: id,
+        user: startedBy,
+        automatic: !isChosen,
+      },
     });
     try {
       const run = await runner.start(workflow, assetRef, startedBy);

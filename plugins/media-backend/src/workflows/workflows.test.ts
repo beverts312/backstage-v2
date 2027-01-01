@@ -1262,6 +1262,37 @@ describe('automatic workflows', () => {
     expect((await get('workflow-runs')).status).toBe(200);
   });
 
+  it('start beside those that someone chose for many files', async () => {
+    const { audit, get, server, show, started, tick, user } =
+      await startImport();
+    const post = (workflows: string[]) =>
+      request(server)
+        .post('/api/media/import-jobs')
+        .set('Authorization', user)
+        .send({
+          ...{ bucket: RAW, files: [{ path: 'beach.mov', title: 'Dunes' }] },
+          ...{ details: { tags: [] }, sharing: { owner: 'user:default/mock' } },
+          workflows,
+        });
+    // Only for admins.
+    expect((await post(['thumbnail'])).status).toBe(400);
+    const { body, status } = await post(['proxy']);
+    expect(status).toBe(201);
+    let job = body;
+    while (job.state === 'running') {
+      await new Promise(resolve => setTimeout(resolve, 20));
+      job = (await get(`import-jobs/${body.id}`)).body;
+    }
+    expect(job.imported).toBe(1);
+    await show();
+    await tick();
+    expect(started().sort()).toEqual([...BOTH, 'generateProxyWorkflow'].sort());
+    const starts = audit.filter(({ id }) => id === 'asset-workflow-start');
+    expect(
+      Object.fromEntries(starts.map(one => [one.workflow, one.automatic])),
+    ).toEqual({ thumbnail: true, metadata: true, proxy: false });
+  });
+
   it('wait while Temporal is down, without runs in the history', async () => {
     const add = jest.spyOn(RunStore.prototype, 'add');
     const { send, show, started, temporal, tick } = await startImport();

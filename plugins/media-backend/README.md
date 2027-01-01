@@ -249,6 +249,40 @@ It can have `relatedTo` and `capturedAt` too. The name comes from the title, or 
 the name is taken, it gets a random suffix, such as `beach-at-dawn-3f9a1c07`. An asset of a file in a public bucket can't have
 `access.readers`.
 
+### Importing many files
+
+These import in the background, and take the same permissions. People only see their own imports.
+
+| Request                                 | Does                                                                                                                                                                               |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/media/import-jobs`           | Starts one, and answers before the files are there. Gives 409 if other imports have all of the files                                                                               |
+| `GET /api/media/import-jobs`            | Gives the latest 100                                                                                                                                                               |
+| `GET /api/media/import-jobs/<id>`       | Gives its `state`, and how many files it has in `total`, `imported` and `failed`                                                                                                   |
+| `GET /api/media/import-jobs/<id>/files` | Gives each file with its `state`, and its `entityRef` or a `message`. `state` filters, `limit` is 200 by default and at most 1000, and `nextAfter` is the `after` of the next page |
+| `POST /api/media/import-jobs/<id>/stop` | Stops it after the file that it is at                                                                                                                                              |
+
+```json
+{
+  "bucket": "resource:default/raw-footage",
+  "files": [
+    { "path": "2026/beach.mov", "title": "Beach at dawn" },
+    { "path": "2026/pier.mov", "title": "Pier", "capturedAt": "2026-07-04" }
+  ],
+  "details": { "tags": ["drone"] },
+  "sharing": { "owner": "group:default/studio" },
+  "workflows": ["proxy"]
+}
+```
+
+- It has at most 5000 files. Each can have a `title`, `capturedAt` and `relatedTo`, and the rest is for all.
+- `workflows` run besides the [automatic ones](#automatic-workflows), once the catalog has the asset. They have to be
+  ones that the user can run on new assets.
+- Permissions are checked when it starts, and not again for each file.
+- A file that another import still has to do is left out.
+- Imports are in the plugin's database. If Backstage restarts, one goes on where it was after some minutes. They are
+  deleted after 30 days.
+- Each start is in the audit log as `asset-import-job`, and each file as `asset-import`.
+
 ### Scanning for files
 
 A scan looks for media files that no asset has, in a bucket or mounted file system that files can be imported

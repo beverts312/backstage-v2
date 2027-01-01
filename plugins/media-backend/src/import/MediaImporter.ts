@@ -61,10 +61,12 @@ export class MediaImporter {
    * The details and sharing have to be valid.
    *
    * @param user - The entity ref of who imports it.
+   * @param workflows - The IDs of those to run on it, besides those that are automatic.
    */
   async import(
     request: MediaImportRequest,
     user: string,
+    workflows: string[] = [],
   ): Promise<MediaImportResult> {
     const {
       bucket,
@@ -145,7 +147,9 @@ export class MediaImporter {
         // The asset is there, and scans leave its file out once the catalog has it.
         logger.warn(`Could not take ${path} out of scans: ${error}`);
       }
-      await this.options.automaticRuns?.add(refOf(name), bucket, user);
+      await this.options.automaticRuns?.add(
+        ...([refOf(name), bucket, user, workflows] as const),
+      );
       return { entityRef: refOf(name), source: entities.describe(name) };
     }
     throw new ConflictError(

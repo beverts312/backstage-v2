@@ -168,11 +168,17 @@ async function render(
     ),
     retryExport: jest.fn(async () => exported({ status: 'queued' })),
   };
+  const job = {
+    ...{ id: 'one', bucket: 'resource:default/recordings', state: 'done' },
+    ...{ startedBy: 'user:default/jane', startedAt: '2026-12-30T10:20:00Z' },
+    ...{ total: 1, imported: 1, failed: 0 },
+  };
   const media = {
     getImportInfo: jest.fn(async () => ({ isPublic: false, target: 'x' })),
-    importAsset: jest.fn(async (_request: any) => ({
-      entityRef: 'mediaasset:default/new',
-      source: 'x',
+    startImportJob: jest.fn(async (_request: any) => job),
+    getImportJob: jest.fn(async () => job),
+    getImportJobFiles: jest.fn(async () => ({
+      files: [{ path: 'b.mp4', state: 'imported' }],
     })),
   };
   const listeners = new Set<(signal: RingSignal) => void>();
@@ -428,13 +434,17 @@ describe('import', () => {
       await dialog.findByRole('button', { name: 'Import' }),
     );
     await screen.findByText('Imported 1 file');
-    expect(media.importAsset.mock.calls).toEqual([
+    expect(media.startImportJob.mock.calls).toEqual([
       [
         expect.objectContaining({
           bucket: 'resource:default/recordings',
-          path: 'b.mp4',
-          capturedAt: '2026-12-30T10:15:00.000Z',
-          relatedTo: ['device:default/ring-doorbell-1'],
+          files: [
+            expect.objectContaining({
+              path: 'b.mp4',
+              capturedAt: '2026-12-30T10:15:00.000Z',
+              relatedTo: ['device:default/ring-doorbell-1'],
+            }),
+          ],
           sharing: expect.objectContaining({
             access: { readers: [expect.stringMatching(/^user:/)] },
           }),

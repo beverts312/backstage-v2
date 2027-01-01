@@ -17,6 +17,7 @@ describe('PendingRunStore', () => {
       const run = (workflow: string, startedBy: string, day: number) => ({
         ...{ assetRef: 'mediaasset:default/beach', workflow, startedBy },
         createdAt: new Date(Date.UTC(2026, 0, day)),
+        isChosen: day === 2,
       });
       const metadata = run('metadata', 'user:default/jane', 1);
       await pending.add([]);
@@ -28,6 +29,8 @@ describe('PendingRunStore', () => {
       await pending.remove(metadata);
       expect(await pending.list()).toEqual([again]);
 
+      // That of imports, and then that of pending runs.
+      await knex.migrate.down({ directory: MIGRATIONS_DIRECTORY });
       await knex.migrate.down({ directory: MIGRATIONS_DIRECTORY });
       expect(await knex.schema.hasTable('media_pending_runs')).toBe(false);
     },

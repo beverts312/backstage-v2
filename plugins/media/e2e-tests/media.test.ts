@@ -452,9 +452,11 @@ test.describe('media', () => {
     await page.getByRole('button', { name: 'Import selected' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Import' }).click();
-    await expect(
-      dialog.getByText('The assets are in the catalog.'),
-    ).toBeVisible({ timeout: 45_000 });
+    await expect(dialog.getByText('Imported 1 file')).toBeVisible();
+    // As the catalog has it then.
+    await expect(dialog.getByRole('link', { name: 'dunes' })).toBeVisible({
+      timeout: 45_000,
+    });
     await dialog.getByRole('button', { name: 'Close' }).last().click();
     await expect(files.getByRole('row', { name: /dunes/ })).toHaveCount(0);
 
@@ -465,6 +467,14 @@ test.describe('media', () => {
     await expect(
       page.getByRole('grid', { name: 'Scans' }).getByText('shoot/'),
     ).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Imports', exact: true }).click();
+    await page
+      .getByRole('grid', { name: 'Imports' })
+      .getByRole('link', { name: '1 of 1 file done' })
+      .first()
+      .click();
+    await expect(page.getByRole('link', { name: 'dunes' })).toBeVisible();
 
     const other = await (await browser.newContext()).newPage();
     await signInTo(other, 'Bob Reader', '/media');

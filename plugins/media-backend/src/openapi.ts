@@ -34,6 +34,7 @@ const asset = [
 ];
 const run = path('run', 'The `run` in the input of the workflow.');
 const scan = path('scan', 'The `id` of the scan.');
+const job = path('job', 'The `id` of the import.');
 const index = path('index', 'The place of the file in `spec.files`, from 0.');
 
 const json = (schema: object) => ({ 'application/json': { schema } });
@@ -159,6 +160,59 @@ export const spec = {
           },
           ...errors,
         },
+      },
+    },
+    '/api/media/import-jobs': {
+      get: {
+        operationId: 'ListImportJobs',
+        summary: "List the user's latest imports of many files.",
+        responses: answer('MediaImportJobList', 'The newest first.'),
+      },
+      post: {
+        operationId: 'StartImportJob',
+        summary: 'Make assets of many files in a bucket, in the background.',
+        requestBody: {
+          required: true,
+          content: json(ref('MediaImportJobRequest')),
+        },
+        responses: {
+          '201': {
+            description:
+              'The import, without files that another one has to import yet.',
+            content: json(ref('MediaImportJob')),
+          },
+          ...errors,
+          '409': { description: 'Other imports have all of the files.' },
+        },
+      },
+    },
+    '/api/media/import-jobs/{job}': {
+      get: {
+        operationId: 'GetImportJob',
+        summary: 'Get how far an import of many files is.',
+        parameters: [job],
+        responses: answer('MediaImportJob', 'The import.'),
+      },
+    },
+    '/api/media/import-jobs/{job}/files': {
+      get: {
+        operationId: 'ListImportJobFiles',
+        summary: 'List the files of an import, and what became of them.',
+        parameters: [
+          job,
+          query('after', 'The `nextAfter` of the page before.'),
+          query('limit', 'From 1 to 1000. Defaults to 200.'),
+          query('state', 'Only pending, imported, failed or skipped.'),
+        ],
+        responses: answer('MediaImportJobFileList', 'In their order.'),
+      },
+    },
+    '/api/media/import-jobs/{job}/stop': {
+      post: {
+        operationId: 'StopImportJob',
+        summary: 'Stop an import after the file that it is at.',
+        parameters: [job],
+        responses: answer('MediaImportJob', 'The import.'),
       },
     },
     '/api/media/scans': {
@@ -436,6 +490,68 @@ export const spec = {
           ),
         },
         ['isPublic', 'target'],
+      ),
+      MediaImportJobRequest: object(
+        {
+          bucket: text,
+          files: list(
+            object(
+              {
+                path: text,
+                title: text,
+                capturedAt: text,
+                relatedTo: list(text),
+              },
+              ['path'],
+            ),
+          ),
+          details: ref('MediaAssetDetails'),
+          relatedTo: list(text),
+          sharing: ref('MediaAssetSharing'),
+          workflows: list(text),
+        },
+        ['bucket', 'files', 'details', 'sharing'],
+      ),
+      MediaImportJob: object(
+        {
+          id: text,
+          bucket: text,
+          state: { type: 'string', enum: ['running', 'done', 'stopped'] },
+          isStopping: flag,
+          startedBy: text,
+          startedAt: time,
+          finishedAt: time,
+          total: count,
+          imported: count,
+          failed: count,
+        },
+        [
+          ...['id', 'bucket', 'state', 'startedBy', 'startedAt'],
+          ...['total', 'imported', 'failed'],
+        ],
+      ),
+      MediaImportJobList: object({ jobs: list(ref('MediaImportJob')) }, [
+        'jobs',
+      ]),
+      MediaImportJobFileList: object(
+        {
+          files: list(
+            object(
+              {
+                path: text,
+                state: {
+                  type: 'string',
+                  enum: ['pending', 'imported', 'failed', 'skipped'],
+                },
+                entityRef: text,
+                message: text,
+              },
+              ['path', 'state'],
+            ),
+          ),
+          nextAfter: count,
+        },
+        ['files'],
       ),
       MediaScan: object(
         {

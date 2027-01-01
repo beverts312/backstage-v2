@@ -29,6 +29,7 @@ or folder to an asset that plays, with the permissions that a bucket needs.
 | `sub-page:media/assets`        | `/media/assets`        | The assets. `/media` leads here, and keeps the filters in the URL.                                                                |
 | `sub-page:media/storage`       | `/media/storage`       | The [default buckets](../media-node/README.md#default-buckets), [others for media](#storage-locations), and mounted file systems. |
 | `sub-page:media/scans`         | `/media/scans`         | [Scans](#scans) for files to import, for those who may import them.                                                               |
+| `sub-page:media/imports`       | `/media/imports`       | [Imports](#imports) of many files, for those who may import them.                                                                 |
 | `sub-page:media/workflow-runs` | `/media/workflow-runs` | The latest runs of [workflows](../media-backend/README.md#workflows), for the assets that you may edit.                           |
 
 To turn one off, set it to `false` in `app.extensions`.
@@ -86,8 +87,14 @@ has them. Start one in either place:
 
 It goes on if you leave the page, and `/media/scans` has the scans of the last 30 days, of everyone who
 may import files. Open one to filter what it found, tick files and choose **Import selected**, also while it
-still runs. That works as [importing many files](#importing-files-from-buckets). An imported file goes away from the
-scan. The backend says [what a scan leaves out](../media-backend/README.md#scanning-for-files).
+still runs. That works as [importing many files](#importing-files-from-buckets). The scan shows how far your imports
+from the bucket are, and an imported file goes away from it. The backend says [what a scan leaves out](../media-backend/README.md#scanning-for-files).
+
+### Imports
+
+An import of many files goes on in the backend, so you can close its dialog, reload Backstage or leave it.
+`/media/imports` has your own imports of the last 30 days, with how far each is, the new assets, and why
+files failed. You can stop one there, which finishes the file that it is at.
 
 ### Workflow runs
 
@@ -162,7 +169,8 @@ With the [storage](../storage/README.md) plugin, videos, audio files and images 
 it, and makes an asset. To import many, select them and choose **Import selected**: they get
 titles from their file names, and share the rest. Both can also run the workflows `proxy`,
 `thumbnail` and `metadata` on the new assets, for those who may; none is ticked at first. They start
-from the browser once the catalog has the asset, also if the dialog is closed. The extension is `storage-object-action:media/import`, for those with
+once the catalog has the asset. For a single file, the browser does that, also if the dialog is closed. Many files
+are [imported in the background](#imports), and the backend starts their workflows. The extension is `storage-object-action:media/import`, for those with
 the permission `media.asset.import`. The backend needs
 [`media.defaults.entityBucket`](../media-backend/README.md#importing-files).
 
@@ -198,7 +206,8 @@ const ImportDialog = useMediaImportDialog();
 All but `key` is optional. With `isRestricted`, the form starts with the user as the only viewer, and not
 with everyone. Use it for private files. `workflowIds` are the workflows that are ticked at first. Those that
 [run automatically](../media-backend/README.md#automatic-workflows) have nothing to tick, and the dialog never
-starts them. The dialog shows what each file comes with, and what people choose to
+starts them. `onDone` is called when the import starts, as it goes on in the
+[background](#imports), and again with the files that are assets now if the dialog is still open at the end. The dialog shows what each file comes with, and what people choose to
 relate the assets to is added to its `relatedTo`.
 
 ## Development

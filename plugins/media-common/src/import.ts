@@ -49,3 +49,73 @@ export interface MediaImportResult {
   /** Where its YAML is, for people. */
   source: string;
 }
+
+/** One of many files to import. @public */
+export interface MediaImportJobRequestFile {
+  /** The file in the bucket. */
+  path: string;
+  title?: string;
+  /** When it was made: a date, or a date and time with an offset. */
+  capturedAt?: string;
+  /** Entity refs of what it shows, besides those for all files. */
+  relatedTo?: string[];
+}
+
+/** Makes assets of many files in a bucket, in the background. @public */
+export interface MediaImportJobRequest {
+  /** The entity ref of the bucket, or of a file system that Backstage mounts. */
+  bucket: string;
+  /** From 1 to 5000. */
+  files: MediaImportJobRequestFile[];
+  /** For all files. Each has its own title. */
+  details: Omit<MediaAssetDetails, 'title'>;
+  /** Entity refs of what all of them show or are about. */
+  relatedTo?: string[];
+  sharing: MediaAssetSharing;
+  /** The IDs of workflows to run on the new assets, besides those that are automatic. */
+  workflows?: string[];
+}
+
+/** An import of many files. @public */
+export interface MediaImportJob {
+  id: string;
+  /** The entity ref of the bucket or file system. */
+  bucket: string;
+  /** Only `done` ones have tried every file. */
+  state: 'running' | 'done' | 'stopped';
+  /** Whether it stops after the file that it is at. */
+  isStopping?: boolean;
+  /** The entity ref of the user. */
+  startedBy: string;
+  /** An ISO time. */
+  startedAt: string;
+  finishedAt?: string;
+  /** How many files it has, without those that another import had already. */
+  total: number;
+  imported: number;
+  /** How many files could not be imported. */
+  failed: number;
+}
+
+/** The latest first. @public */
+export interface MediaImportJobList {
+  jobs: MediaImportJob[];
+}
+
+/** What became of a file. @public */
+export interface MediaImportJobFile {
+  path: string;
+  /** Those that are `skipped` weren't tried, as the import ended before. */
+  state: 'pending' | 'imported' | 'failed' | 'skipped';
+  /** The entity ref of the new asset, if it is known. */
+  entityRef?: string;
+  /** Why it failed, for people. */
+  message?: string;
+}
+
+/** A page of the files of an import, in their order. @public */
+export interface MediaImportJobFileList {
+  files: MediaImportJobFile[];
+  /** To get the next page with, if there is one. */
+  nextAfter?: number;
+}

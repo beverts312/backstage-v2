@@ -10,6 +10,12 @@ export { getMediaFormat } from './formats';
 export type { MediaFormat } from './formats';
 export type {
   MediaImportInfo,
+  MediaImportJob,
+  MediaImportJobFile,
+  MediaImportJobFileList,
+  MediaImportJobList,
+  MediaImportJobRequest,
+  MediaImportJobRequestFile,
   MediaImportRequest,
   MediaImportResult,
   MediaImportWorkflow,
@@ -26,6 +32,7 @@ export {
   getMediaAssetAdmins,
   parseMediaAssetChange,
   parseMediaImportFields,
+  parseMediaImportJob,
 } from './edit';
 export type {
   MediaAssetChange,

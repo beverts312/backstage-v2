@@ -27,8 +27,12 @@ import { createEditRouter } from './edit/router';
 import { EntityBucket } from './EntityBucket';
 import { MediaImporter } from './import/MediaImporter';
 import { createImportAccess } from './import/access';
+import { ImportJobs } from './import/ImportJobs';
+import { ImportJobStore } from './import/ImportJobStore';
+import { createImportJobRouter } from './import/jobRouter';
 import { createImportRouter } from './import/router';
 import { createRouter } from './router';
+import { getLibraryPaths } from './scan/library';
 import { MediaScanner } from './scan/MediaScanner';
 import { createScanRouter } from './scan/router';
 import { ScanStore } from './scan/ScanStore';
@@ -212,6 +216,27 @@ export const mediaPlugin = createBackendPlugin({
           ...{ auth, automaticRuns, catalog, entities, logger, stores },
           forget: (bucket, paths) => scans.forget(bucket, paths),
         });
+        const jobs = await ImportJobStore.create(database);
+        const importJobs = new ImportJobs({
+          ...{ auditor, importer, jobs, logger },
+          getLibrary: bucket =>
+            getLibraryPaths({ auth, catalog, configured, stores }, bucket),
+        });
+        lifecycle.addShutdownHook(() => importJobs.shutDown());
+        await scheduler.scheduleTask({
+          id: 'media-maintain-import-jobs',
+          frequency: { minutes: 1 },
+          timeout: { minutes: 1 },
+          initialDelay: { seconds: 30 },
+          scope: 'global',
+          fn: () => importJobs.maintain(),
+        });
+        httpRouter.use(
+          createImportJobRouter({
+            ...{ access, auditor, catalog, importer, importJobs, jobs },
+            ...{ userInfo, workflows: runner ? workflows : [] },
+          }),
+        );
         httpRouter.use(
           createScanRouter({
             ...{ access, auditor, catalog, importer, scanner, scans },

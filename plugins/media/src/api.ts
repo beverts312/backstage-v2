@@ -14,6 +14,11 @@ import {
   MediaAssetChange,
   MediaAssetEditInfo,
   MediaImportInfo,
+  MediaImportJob,
+  MediaImportJobFile,
+  MediaImportJobFileList,
+  MediaImportJobList,
+  MediaImportJobRequest,
   MediaImportRequest,
   MediaImportResult,
   MediaAssetType,
@@ -68,6 +73,21 @@ export interface MediaApi {
   getImportInfo(bucketRef: string): Promise<MediaImportInfo>;
   /** Makes an asset of a file in a bucket. */
   importAsset(request: MediaImportRequest): Promise<MediaImportResult>;
+  /**
+   * Makes assets of many files in a bucket, in the background. Leaves out those that another
+   * import still has to do, and fails with status 409 if there are no others.
+   */
+  startImportJob(request: MediaImportJobRequest): Promise<MediaImportJob>;
+  /** The user's latest imports of many files. */
+  getImportJobs(): Promise<MediaImportJobList>;
+  getImportJob(id: string): Promise<MediaImportJob>;
+  /** What became of the files of an import. */
+  getImportJobFiles(
+    id: string,
+    options?: MediaImportJobFilesOptions,
+  ): Promise<MediaImportJobFileList>;
+  /** Stops an import after the file that it is at. */
+  stopImportJob(id: string): Promise<MediaImportJob>;
   /** The workflows that the user may run on an asset, and their last runs. */
   getWorkflows(asset: MediaAssetName): Promise<MediaWorkflowList>;
   /** Starts one. Fails with status 409 if it is running for the asset already. */
@@ -105,6 +125,15 @@ export interface MediaApi {
   stopScan(id: string): Promise<MediaScan>;
 }
 
+/** Which files of an import to get. @public */
+export interface MediaImportJobFilesOptions {
+  /** The `nextAfter` of the page before. */
+  after?: number;
+  /** From 1 to 1000. Defaults to 200. */
+  limit?: number;
+  state?: MediaImportJobFile['state'];
+}
+
 /** Which files of a scan to get. @public */
 export interface MediaScanFilesOptions {
   /** The `nextAfter` of the page before. */
@@ -120,6 +149,16 @@ export interface MediaScanFilesOptions {
 export const mediaApiRef = createApiRef<MediaApi>({
   id: 'plugin.media.api',
 });
+
+function toQuery(options: object): URLSearchParams {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(options)) {
+    if (value !== undefined) {
+      query.set(name, String(value));
+    }
+  }
+  return query;
+}
 
 /** The default {@link MediaApi}. @public */
 export class MediaClient implements MediaApi {
@@ -198,6 +237,37 @@ export class MediaClient implements MediaApi {
     });
   }
 
+  startImportJob(request: MediaImportJobRequest) {
+    return this.fetchJson<MediaImportJob>('import-jobs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    });
+  }
+
+  getImportJobs() {
+    return this.fetchJson<MediaImportJobList>('import-jobs');
+  }
+
+  getImportJob(id: string) {
+    return this.fetchJson<MediaImportJob>(
+      `import-jobs/${encodeURIComponent(id)}`,
+    );
+  }
+
+  getImportJobFiles(id: string, options: MediaImportJobFilesOptions = {}) {
+    return this.fetchJson<MediaImportJobFileList>(
+      `import-jobs/${encodeURIComponent(id)}/files?${toQuery(options)}`,
+    );
+  }
+
+  stopImportJob(id: string) {
+    return this.fetchJson<MediaImportJob>(
+      `import-jobs/${encodeURIComponent(id)}/stop`,
+      { method: 'POST' },
+    );
+  }
+
   getWorkflows(asset: MediaAssetName) {
     return this.fetchAsset<MediaWorkflowList>('workflows', asset);
   }
@@ -251,14 +321,8 @@ export class MediaClient implements MediaApi {
   }
 
   getScanFiles(id: string, options: MediaScanFilesOptions = {}) {
-    const query = new URLSearchParams();
-    for (const [name, value] of Object.entries(options)) {
-      if (value !== undefined) {
-        query.set(name, String(value));
-      }
-    }
     return this.fetchJson<MediaScanFileList>(
-      `scans/${encodeURIComponent(id)}/files?${query}`,
+      `scans/${encodeURIComponent(id)}/files?${toQuery(options)}`,
     );
   }
 

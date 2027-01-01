@@ -9,6 +9,9 @@ export const rootRouteRef = createRouteRef();
 /** The tab with the latest workflow runs. */
 export const workflowRunsRouteRef = createRouteRef();
 
+/** The tab with the user's imports of many files. */
+export const importsRouteRef = createRouteRef();
+
 /** The tab with scans for files to import. */
 export const scansRouteRef = createRouteRef();
 

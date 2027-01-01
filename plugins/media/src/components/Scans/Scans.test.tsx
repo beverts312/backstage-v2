@@ -8,7 +8,7 @@ import { MediaScan } from '@beverts312/backstage-plugin-media-common';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mediaApiRef } from '../../api';
-import { scansRouteRef } from '../../routes';
+import { importsRouteRef, scansRouteRef } from '../../routes';
 import { ScanFolderDialog } from './ScanFolderDialog';
 import { ScansTab } from './ScansTab';
 
@@ -41,6 +41,7 @@ const api = {
   getScan: jest.fn(),
   getScanFiles: jest.fn(),
   stopScan: jest.fn(),
+  getImportJobs: jest.fn(),
 };
 
 const render = (element: JSX.Element, path = '/scans') =>
@@ -58,6 +59,7 @@ const render = (element: JSX.Element, path = '/scans') =>
       mountedRoutes: {
         '/catalog/:namespace/:kind/:name': entityRouteRef,
         '/scans': scansRouteRef,
+        '/imports': importsRouteRef,
       },
     },
   );
@@ -67,6 +69,7 @@ const button = (name: string | RegExp) => screen.findByRole('button', { name });
 beforeEach(() => {
   jest.resetAllMocks();
   api.getScan.mockResolvedValue(scan);
+  api.getImportJobs.mockResolvedValue({ jobs: [] });
   api.getScanFiles.mockResolvedValue({
     files: [file('films/a.mp4'), file('films/b/c.mp3', 'audio')],
   });
@@ -112,6 +115,34 @@ describe('ScansTab', () => {
       expect(screen.queryByRole('row', { name: /c\.mp3/ })).toBeNull(),
     );
   });
+
+  it('shows imports that run, and what they leave', async () => {
+    const job = {
+      ...{ id: 'job', bucket: scan.bucket, state: 'running', total: 2 },
+      ...{ startedBy: scan.startedBy, startedAt: scan.startedAt },
+      ...{ imported: 0, failed: 0 },
+    };
+    const elsewhere = { ...job, id: 'x', bucket: 'resource:default/other' };
+    api.getImportJobs.mockResolvedValueOnce({ jobs: [job, elsewhere] });
+    await renderScan();
+    expect(
+      await screen.findByText('Importing: 0 of 2 files done'),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'See the import' }),
+    ).toHaveAttribute('href', '/imports?import=job');
+    await screen.findByRole('row', { name: /c\.mp3/ });
+    api.getScan.mockResolvedValue({ ...scan, found: 1 });
+    api.getScanFiles.mockResolvedValue({ files: [file('films/a.mp4')] });
+    api.getImportJobs.mockResolvedValue({
+      jobs: [{ ...job, state: 'done', imported: 2 }],
+    });
+    await waitFor(
+      () => expect(screen.queryByRole('row', { name: /c\.mp3/ })).toBeNull(),
+      { timeout: 8000 },
+    );
+    expect(screen.queryByText(/^Importing/)).toBeNull();
+  }, 15_000);
 
   it('finds files by their path, and gets more', async () => {
     api.getScanFiles.mockResolvedValueOnce({
