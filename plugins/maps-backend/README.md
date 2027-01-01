@@ -2,7 +2,9 @@
 
 Finds where the buildings and people in the Backstage catalog are, with Google's Geocoding API,
 and keeps that for up to 28 days. It is for the page with all of them on one map, which the
-[maps plugin](../maps/README.md#the-page) has. Its maps on entity pages don't need this.
+[maps plugin](../maps/README.md#the-page) has. It also lists where media assets were recorded, for that page and
+[the tab of collections](../maps/README.md#the-tab-of-collections), and has the frame with the map. The maps on the
+pages of buildings, people and assets don't need it.
 
 ## Installation
 
@@ -44,6 +46,9 @@ same as the others, which everyone who opens the app can read.
 The addresses of buildings and, if they are on, the locations of people. The names aren't sent,
 and neither is who asked. Unlike with maps on entity pages, one request to the API sends **all**
 that the user may see and that aren't in the cache.
+
+Nothing about media assets is sent from here. With those on a map, the browser gives their coordinates to Google's
+script.
 
 ## Who can see what
 

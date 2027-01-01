@@ -58,6 +58,9 @@ spec:
 **This doesn't hide the location from the file.** Everyone who may view the asset can still see that in
 `metadata` and in the file.
 
+`metadata.location` is only there once the workflow for it has run, so older assets may need that first. The
+[maps plugin](../maps/README.md#media-assets) can show either on a map.
+
 ### Files
 
 | Field             |                                                                                                                                                                                                            |

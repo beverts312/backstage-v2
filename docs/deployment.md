@@ -155,7 +155,7 @@ All of this is optional:
 | `storage`                                  | Browse buckets; see [Storage browser](storage-browser.md#turning-it-on)                                                   |
 | `backend.auth.externalAccess`, `temporal`  | Connect to the Temporal stack on the same machine; see [Temporal](../temporal/README.md#entity-refs)                      |
 | `media`                                    | [Storage locations](media/storage-locations.md) of media assets                                                           |
-| `maps`                                     | Show buildings and people on [Google Maps](../plugins/maps/README.md)                                                     |
+| `maps`                                     | Show buildings, people and [media](media/maps.md) on [Google Maps](../plugins/maps/README.md)                             |
 | `hue`, `govee`, `nest`, `ring`, `ubiquiti` | Connect to devices; see the READMEs of those plugins                                                                      |
 | `smartHome`                                | Who may see and control smart home devices; see [smart-home-backend](../plugins/smart-home-backend/README.md#permissions) |
 

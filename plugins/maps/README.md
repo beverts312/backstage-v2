@@ -67,6 +67,16 @@ This puts a building on a map on its own page, and needs no backend plugin:
 
 For all of them on one map, go on with [the page](#the-page).
 
+## Media assets
+
+1. Set `maps.media.enabled: true`, after reading [what is sent to Google](#what-is-sent-to-google).
+2. For a map on the page of each asset, add `maps.embed.apiKey` as for [a first map](#a-first-map).
+3. For [collections](#the-tab-of-collections) and [`/map`](#the-page), install the
+   [backend plugin](../maps-backend/README.md), and add `maps.javascript.apiKey` and `maps.javascript.mapId`.
+   A key for the geocoder isn't needed.
+4. Run **Extract metadata** on assets that had none so far, as only that finds the location in the file. Editors
+   can also [set one](../media/README.md#editing-an-asset).
+
 ## Configuration
 
 Everything is optional. Without a key, its maps don't show and nothing is sent to Google.
@@ -77,7 +87,8 @@ maps:
   # Maps on entity pages.
   embed:
     apiKey: ${MAPS_EMBED_API_KEY}
-  # The page with everything on one map. The backend plugin, maps-backend, uses the key.
+  # The page with everything on one map, and the tab of collections. The backend plugin, maps-backend, uses the
+  # key.
   javascript:
     apiKey: ${MAPS_JAVASCRIPT_API_KEY}
     mapId: ${MAPS_MAP_ID}
@@ -134,7 +145,13 @@ needed for maps on entity pages.
 
 Embedded maps are free. The other two APIs have a number of free requests each month, and cost
 money after that; see [Google's prices](https://developers.google.com/maps/billing-and-pricing/pricing).
-Before you use them:
+
+| Opening this                               | Counts as one request to | And                                                                 |
+| ------------------------------------------ | ------------------------ | ------------------------------------------------------------------- |
+| A building, person or asset                | Maps Embed API, free     |                                                                     |
+| `/map`, or the **Map** tab of a collection | Maps JavaScript API      | At `/map`, the Geocoding API for each address that isn't cached yet |
+
+Choosing something else under **Show**, zooming and moving the map don't count again. Before you use them:
 
 - Lower the **quotas** of each API to what you expect to use. This is what stops requests.
 - Add a **budget alert** under Billing. It only sends an email, and stops nothing.

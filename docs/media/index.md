@@ -23,6 +23,7 @@ A file shows at `/media` once there is an asset for it. Backstage only looks for
 | Group assets into collections                                | [Collections](#collections)                                              |
 | Show media on the pages of places and people                 | [media](../../plugins/media/README.md#media-of-places-and-people)        |
 | Make smaller copies and thumbnails, and read camera metadata | [Workflows](workflows.md)                                                |
+| See where photos and videos were taken, and correct that     | [Locations and maps](maps.md)                                            |
 | Limit who can view, edit and manage each asset               | [Permissions](permissions.md)                                            |
 | Import files from another plugin                             | [media](../../plugins/media/README.md#from-another-plugin), for its hook |
 

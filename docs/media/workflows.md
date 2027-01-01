@@ -22,7 +22,8 @@ the checksum you can:
 - Find an asset by its file: paste the checksum into the search at `/media`.
 - See on the page of an asset which others have the same file, of those that you may see.
 
-Run it again on older assets to add what they don't have yet.
+Run it again on older assets to add what they don't have yet, such as
+[where they were taken](maps.md#where-a-location-comes-from). A location that was set by hand stays.
 
 HEIC and AVIF work. Of DNG there is only metadata, and SVG has no workflows.
 
