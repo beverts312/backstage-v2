@@ -3,7 +3,7 @@ import { useEntity } from '@backstage/plugin-catalog-react';
 import { Card, CardBody, CardHeader, Text } from '@backstage/ui';
 import { getEmbeddedMap } from './getEmbeddedMap';
 
-/** Where a building or person is, on a map from Google. */
+/** Where a building or person is, or an asset was recorded, on a map from Google. */
 export function MapCard() {
   const { entity } = useEntity();
   // Checked here too, as `app.extensions` can replace the filter of the card.

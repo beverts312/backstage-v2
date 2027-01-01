@@ -6121,6 +6121,7 @@ __metadata:
     "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/cli": "npm:^0.36.8"
     "@beverts312/backstage-plugin-contacts-common": "workspace:^"
+    "@beverts312/backstage-plugin-media-common": "workspace:^"
     "@beverts312/backstage-plugin-places-common": "workspace:^"
     cross-fetch: "npm:^4.1.0"
     uri-template: "npm:^2.0.0"

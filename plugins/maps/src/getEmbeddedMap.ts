@@ -9,6 +9,7 @@ export function getEmbeddedMap(entity: Entity, config: ConfigApi) {
     key &&
     getMapQuery(entity, {
       people: config.getOptionalBoolean('maps.people.enabled') ?? false,
+      media: config.getOptionalBoolean('maps.media.enabled') ?? false,
     });
   if (!key || !query) {
     return undefined;

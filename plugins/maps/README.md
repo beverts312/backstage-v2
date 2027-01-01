@@ -1,17 +1,20 @@
 # @beverts312/backstage-plugin-maps
 
 Shows a map from Google on the pages of [buildings](../places/README.md) and
-[people](../contacts/README.md) in the Backstage catalog.
+[people](../contacts/README.md), and where [media assets](../media/README.md) were recorded, in the
+Backstage catalog.
 
 - **Buildings** are shown by their `spec.address`. Rooms and yards have no map, as they are where
   their building is.
 - **People** are shown by their `spec.details.location`, if you
   [turn that on](#what-is-sent-to-google). It can be a full address, a city, a state or a country.
   Users who can sign in have no map.
+- **Media assets** are shown by their [location](../media-common/README.md#location), if you
+  [turn that on](#what-is-sent-to-google). It is from the file, or was set by hand.
 
 Without an address or location, there is no card.
 
-It also has a [page](#the-page) with all of them on one map, which is off by default.
+It also has a [page](#the-page) with all buildings and people on one map, which is off by default.
 
 ## Installation
 
@@ -81,13 +84,16 @@ maps:
   # Whether to show people too, which sends their locations to Google. Off by default.
   people:
     enabled: false
+  # Whether to show media assets, which sends their coordinates to Google. Off by default.
+  media:
+    enabled: false
 ```
 
 ### What is sent to Google
 
 Whenever a map on an entity page loads, the browser sends Google:
 
-- the address or location, but not the name of the building or person;
+- the address, location or coordinates, but not the name of the building, person or asset;
 - the URL of your app, but not of the page; and
 - what every request has, such as the IP address of the viewer.
 
@@ -97,6 +103,8 @@ then loads the map around them, but doesn't send names.
 
 These can be home addresses, so `maps.people.enabled` is off by default. With it on, everyone who
 may see a person with a location also sends that location to Google by opening the person's page.
+Photos often show where someone lives too, and more exactly. So `maps.media.enabled` is also off by
+default, and does the same for the pages of media assets.
 
 ### Keys
 
@@ -189,6 +197,7 @@ app:
   extensions:
     - entity-card:places/overview
     - entity-card:people/details
+    - entity-card:media/metadata
     - entity-card:maps/location
 ```
 

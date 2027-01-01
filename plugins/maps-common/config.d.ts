@@ -8,5 +8,13 @@ export interface Config {
        */
       enabled?: boolean;
     };
+    media?: {
+      /**
+       * Whether to show media assets on maps, which sends the coordinates of where they were
+       * recorded to Google. The default is `false`.
+       * @visibility frontend
+       */
+      enabled?: boolean;
+    };
   };
 }

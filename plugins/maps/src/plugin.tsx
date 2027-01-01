@@ -36,7 +36,7 @@ export const mapPage = PageBlueprint.make({
   },
 });
 
-/** A map of a building or person, if there is a key for it. */
+/** A map of a building, person or media asset, if there is a key for it. */
 export const locationCard = EntityCardBlueprint.makeWithOverrides({
   name: 'location',
   factory(originalFactory, { apis }) {

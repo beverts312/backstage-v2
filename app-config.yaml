@@ -382,6 +382,10 @@ devTools:
 #   # Whether to show people too, which sends their locations to Google.
 #   people:
 #     enabled: false
+#   # Whether to show media assets too, which sends the coordinates of where they were
+#   # recorded to Google.
+#   media:
+#     enabled: false
 media:
   # Users and groups who may see and manage every media asset, whatever the asset
   # itself says. To import entities or dry-run templates takes this and access to
