@@ -298,6 +298,127 @@ describe('peoplePlugin', () => {
     expect(file('others.yaml')).toBe(SAM);
   });
 
+  describe('merging', () => {
+    const KIM = `kind: User
+apiVersion: backstage.io/v1alpha1
+metadata:
+  name: kim
+  namespace: people
+  labels: { from: work, team: blue }
+  links:
+    - url: https://kim.example
+spec:
+  memberOf: []
+  relationships:
+    - type: friend # since school
+      target: janie
+    - type: friend
+      target: jane
+    - type: parent
+      target: user:people/JANIE
+`;
+    const JANIE = SAM.replace('sam', 'janie').replace(
+      'namespace: people',
+      'namespace: people, labels: { from: gym, size: s }, links: [{ url: "https://janie.example" }]',
+    );
+    beforeEach(async () => {
+      github = new FakeGithub({
+        'people/jane.yaml': JANE,
+        // Three in one file, of whom one goes away.
+        'people/others.yaml': [KIM, JANIE, SAM].join('---\n'),
+        'people/broken.yaml': 'secret: "x\n',
+      });
+      await server.close();
+      server = await github.listen();
+    });
+
+    const mergeBody = async (app: any) => {
+      const jane = (await app.get(`${URL}/jane`)).body;
+      const janie = (await app.get(`${URL}/janie`)).body;
+      return {
+        version: jane.version,
+        other: 'janie',
+        otherVersion: janie.version,
+        fields: { ...jane.fields, email: 'jane@example.com' },
+      };
+    };
+
+    it('changes everyone in one commit', async () => {
+      const { app, audit } = await start();
+      const before = github.commits.size;
+      const { status, body } = await app
+        .post(`${URL}/jane/merge`)
+        .send(await mergeBody(app));
+      expect(status).toBe(200);
+      expect(body.entityRef).toBe('user:people/jane');
+      expect(github.commits.size).toBe(before + 1);
+      expect(headMessage()).toMatch(/^Merge person janie into jane\n/);
+      expect(audit).toEqual([
+        {
+          id: 'person-merge',
+          person: 'user:people/jane',
+          mergedPerson: 'user:people/janie',
+          commitUrl: body.commitUrl,
+        },
+      ]);
+
+      const jane = parse(file('jane.yaml'));
+      expect(file('jane.yaml')).toContain('# Met at a conference.');
+      expect(jane.spec.profile.email).toBe('jane@example.com');
+      expect(jane.metadata.labels).toEqual({ from: 'conference', size: 's' });
+      expect(jane.metadata.links.map(({ url }: any) => url)).toEqual([
+        'https://jane.example',
+        'https://github.com/jane',
+        'https://janie.example',
+      ]);
+
+      const [kim, sam, ...rest] = file('others.yaml').split('---\n');
+      expect(rest).toEqual([]);
+      expect(parse(sam)).toEqual(parse(SAM));
+      expect(kim).toContain('# since school');
+      expect(parse(kim).spec.relationships).toEqual([
+        { type: 'friend', target: 'user:people/jane' },
+        { type: 'parent', target: 'user:people/jane' },
+      ]);
+    });
+
+    it('deletes the file of someone who was alone in it', async () => {
+      const { app } = await start();
+      const { body: sam } = await app.get(`${URL}/sam`);
+      const { body: jane } = await app.get(`${URL}/jane`);
+      const { status } = await app.post(`${URL}/sam/merge`).send({
+        version: sam.version,
+        other: 'jane',
+        otherVersion: jane.version,
+        fields: jane.fields,
+      });
+      expect(status).toBe(200);
+      expect(file('jane.yaml')).toBeUndefined();
+      expect((await app.get(`${URL}/sam`)).body.fields).toEqual(jane.fields);
+    });
+
+    it('changes nothing if either is not as it was, or they are one', async () => {
+      const { app } = await start();
+      const body = await mergeBody(app);
+      const merge = async (changes: object) =>
+        (await app.post(`${URL}/jane/merge`).send({ ...body, ...changes }))
+          .status;
+      expect(await merge({ version: 'x' })).toBe(409);
+      expect(await merge({ otherVersion: 'x' })).toBe(409);
+      expect(await merge({ other: 'nobody' })).toBe(404);
+      expect(await merge({ other: 'Jane' })).toBe(400);
+      expect(
+        await merge({
+          fields: {
+            ...body.fields,
+            relationships: [{ type: 'friend', target: 'janie' }],
+          },
+        }),
+      ).toBe(400);
+      expect(github.commits.size).toBe(1);
+    });
+  });
+
   it('checks what is in it, without repeating it', async () => {
     const { app, audit } = await start();
     const { status, body } = await app.post(URL).send({
@@ -333,10 +454,16 @@ describe('peoplePlugin', () => {
       await app.post(URL).send({ name: 'kim', fields: FIELDS }),
       await app.put(`${URL}/jane`).send({ version: 'x', fields: FIELDS }),
       await app.delete(`${URL}/jane`).query({ version: 'x' }),
+      await app.post(`${URL}/jane/merge`).send({
+        version: 'x',
+        other: 'sam',
+        otherVersion: 'x',
+        fields: FIELDS,
+      }),
     ];
-    expect(responses.map(({ status }) => status)).toEqual(Array(5).fill(403));
+    expect(responses.map(({ status }) => status)).toEqual(Array(6).fill(403));
     expect(audit.map(({ error }) => error.name)).toEqual(
-      Array(3).fill('NotAllowedError'),
+      Array(4).fill('NotAllowedError'),
     );
     expect(github.calls).toEqual([]);
   });

@@ -7,6 +7,7 @@ export * from '../models/ErrorRequest.model';
 export * from '../models/ErrorResponse.model';
 export * from '../models/GetHealth200Response.model';
 export * from '../models/LatestProfileSearch.model';
+export * from '../models/MergePeopleRequest.model';
 export * from '../models/ModelError.model';
 export * from '../models/Person.model';
 export * from '../models/PersonChange.model';

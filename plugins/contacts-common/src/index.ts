@@ -7,6 +7,7 @@
 
 export * from './birthday';
 export * from './constants';
+export * from './merge';
 export * from './personInput';
 export * from './entity';
 export * from './permissions';

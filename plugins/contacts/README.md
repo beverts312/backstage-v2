@@ -55,9 +55,11 @@ app:
 
 ## Adding and changing people
 
-`/people` lists the people that the viewer may see. Those with the permission
+`/people` has two tabs. **People** lists the people that the viewer may see. Those with the permission
 `people.person.write` have a button there to add one, and one on the details card
 of each person to change or delete it. Others see neither.
+
+A new relationship in the form is with whoever is signed in, until someone else is chosen.
 
 A change is a commit, and shows once the catalog has read it, which normally takes a
 few seconds and up to half a minute after a delete. If someone else changed the person while the
@@ -65,6 +67,34 @@ form was open, it says so, and keeps what you typed until you load the person ag
 
 The page is in the sidebar of apps that list every page. To show it only to those who
 can add people, as this repo's app does, wrap its item in `RequirePermission`.
+
+## Merging duplicates
+
+If the same person is there twice, **Merge duplicates** on `/people` combines them, and so does **Merge** on the
+details card of either. Both need `people.person.write`. It suggests people with the same name, email address, phone
+number or social profile, and you can choose any other two.
+
+- One is kept, and the other one is deleted. You can swap them.
+- Where both have something different, such as two birthdays, you choose one. The person gets all phone numbers,
+  usernames, social profiles and relationships of both, and other links and labels.
+- Relationships that others have with the deleted one move to the one who is kept.
+
+It is all one commit, so reverting that undoes it. Comments in the file of the deleted one go with it, and so does the
+link to their page. Media and other entities with the deleted one in `spec.relatedTo` aren't changed. The dialog lists
+those that the viewer may see.
+
+It is only for people, and not for users who can sign in.
+
+## Relationship graph
+
+The tab **Relationships** of `/people` is a graph that starts at whoever is signed in. It has the people they have a
+relationship with, whom those have one with, and so on. The label on an arrow is what the person it points to is to the
+other one. Names link to the pages in the catalog.
+
+It only has what the catalog gives the viewer, and leaves out people without a connection to them. To be in the graph
+yourself, add a relationship to your user, such as `user:default/alice`, to a person.
+
+To hide the tab, disable the extension `sub-page:people/relationships`.
 
 ## Finding social profiles
 

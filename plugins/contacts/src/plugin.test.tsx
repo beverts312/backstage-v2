@@ -20,6 +20,16 @@ describe('peoplePlugin', () => {
     }
   });
 
+  it('has a page with tabs', () => {
+    for (const id of [
+      'page:people',
+      'sub-page:people/list',
+      'sub-page:people/relationships',
+    ] as const) {
+      expect(() => peoplePlugin.getExtension(id)).not.toThrow();
+    }
+  });
+
   it('has a widget for the home page', () => {
     expect(() =>
       peoplePlugin.getExtension('home-page-widget:people/upcoming-birthdays'),

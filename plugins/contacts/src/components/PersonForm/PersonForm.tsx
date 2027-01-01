@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { identityApiRef, useApi } from '@backstage/frontend-plugin-api';
 import { Button, Combobox, Flex, Select, Text, TextField } from '@backstage/ui';
 import {
   PersonInput,
@@ -9,6 +10,7 @@ import {
   RelationshipType,
   toPersonName,
 } from '@beverts312/backstage-plugin-contacts-common';
+import useAsync from 'react-use/esm/useAsync';
 import { RELATIONSHIP_LABELS } from '../../relationshipLabels';
 import { usePeople } from './usePeople';
 import { PersonFormValues, toInput } from './values';
@@ -167,6 +169,19 @@ export function PersonForm(props: {
     values.relationships.map(({ target }) => target),
     getPersonRef(name || '-'),
   );
+  const identityApi = useApi(identityApiRef);
+  const { value: userRef } = useAsync(async () => {
+    const { userEntityRef } = await identityApi.getBackstageIdentity();
+    return userEntityRef.toLocaleLowerCase('en-US');
+  }, [identityApi]);
+  // Whom a new relationship is with at first: the user, if they can be chosen
+  // and have none yet.
+  const defaultTarget =
+    userRef &&
+    people.some(({ id }) => id === userRef) &&
+    !values.relationships.some(({ target }) => target === userRef)
+      ? userRef
+      : '';
 
   const checked = check(values, name, isNew);
   const errors: Errors = submitted ? checked.errors : {};
@@ -287,7 +302,7 @@ export function PersonForm(props: {
           item="relationship"
           description="What others are to this person. Those that were added on the other person's page are changed there."
           rows={values.relationships}
-          empty={{ type: 'friend', target: '', label: '' }}
+          empty={{ type: 'friend', target: defaultTarget, label: '' }}
           error={errors.relationships}
           onChange={relationships => set({ relationships })}
         >

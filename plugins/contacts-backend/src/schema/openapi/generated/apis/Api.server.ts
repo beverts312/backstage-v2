@@ -15,6 +15,7 @@ export type GetHealth = {
 import { AddFoundProfilesRequest } from '../models/AddFoundProfilesRequest.model';
 import { CreatePersonRequest } from '../models/CreatePersonRequest.model';
 import { LatestProfileSearch } from '../models/LatestProfileSearch.model';
+import { MergePeopleRequest } from '../models/MergePeopleRequest.model';
 import { Person } from '../models/Person.model';
 import { PersonChange } from '../models/PersonChange.model';
 import { ProfileSearch } from '../models/ProfileSearch.model';
@@ -99,6 +100,16 @@ export type GetProfileSearchStatus = {
 /**
  * @public
  */
+export type MergePeople = {
+  path: {
+    name: string;
+  };
+  body: MergePeopleRequest;
+  response: PersonChange | Error | Error;
+};
+/**
+ * @public
+ */
 export type StartProfileSearch = {
   path: {
     name: string;
@@ -135,6 +146,8 @@ export type EndpointMap = {
   '#get|/people/{name}/profile-searches/{id}': GetProfileSearch;
 
   '#get|/profile-search': GetProfileSearchStatus;
+
+  '#post|/people/{name}/merge': MergePeople;
 
   '#post|/people/{name}/profile-searches': StartProfileSearch;
 

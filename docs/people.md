@@ -68,6 +68,12 @@ A birthday is `1990-06-14`, or `06-14` if you don't know the year. Add a relatio
 side only: it shows on the pages of both. If the other person can sign in, only those who may see
 the person see it on their page.
 
+If someone is there twice, press **Merge duplicates** on **People**, or **Merge** on the page of one of them. It
+suggests who may be the same, and moves everything to the one that you keep, also the relationships of others with them.
+
+The tab **Relationships** of **People** has a graph of whom you know, and whom those know. Add your own user to the
+relationships of people to see them there.
+
 Each change is a commit. You can also write the files yourself. The
 [field reference](../plugins/contacts-common/README.md#fields) has every field.
 

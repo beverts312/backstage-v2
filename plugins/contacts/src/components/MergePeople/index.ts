@@ -1,0 +1,1 @@
+export { MergePeopleButton } from './MergePeopleButton';

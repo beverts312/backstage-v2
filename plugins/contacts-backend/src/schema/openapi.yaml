@@ -119,6 +119,39 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
+  /people/{name}/merge:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        description: The `metadata.name` of the person to keep.
+        schema:
+          type: string
+          maxLength: 63
+    post:
+      operationId: MergePeople
+      tags: [People]
+      summary: >-
+        Combine two people who are the same one, in one commit. Changes the
+        person to keep, deletes the other one, and makes the relationships that
+        others have with that one be with the person to keep.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MergePeopleRequest'
+      responses:
+        '200':
+          description: The change was committed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonChange'
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
   /profile-search:
     get:
       operationId: GetProfileSearchStatus
@@ -451,6 +484,23 @@ components:
           description: >-
             The `version` of the person that was changed. If it has another one
             by now, this is a conflict.
+        fields:
+          $ref: '#/components/schemas/PersonFields'
+    MergePeopleRequest:
+      type: object
+      additionalProperties: false
+      required: [version, other, otherVersion, fields]
+      properties:
+        version:
+          type: string
+          description: The `version` of the person to keep.
+        other:
+          type: string
+          maxLength: 63
+          description: The `metadata.name` of the person to delete.
+        otherVersion:
+          type: string
+          description: The `version` of the person to delete.
         fields:
           $ref: '#/components/schemas/PersonFields'
     PersonChange:

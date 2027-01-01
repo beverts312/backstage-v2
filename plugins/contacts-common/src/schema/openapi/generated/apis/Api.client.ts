@@ -13,6 +13,7 @@ import { GetHealth200Response } from '../models/GetHealth200Response.model';
 import { AddFoundProfilesRequest } from '../models/AddFoundProfilesRequest.model';
 import { CreatePersonRequest } from '../models/CreatePersonRequest.model';
 import { LatestProfileSearch } from '../models/LatestProfileSearch.model';
+import { MergePeopleRequest } from '../models/MergePeopleRequest.model';
 import { Person } from '../models/Person.model';
 import { PersonChange } from '../models/PersonChange.model';
 import { ProfileSearch } from '../models/ProfileSearch.model';
@@ -106,6 +107,15 @@ export type GetProfileSearch = {
  * @public
  */
 export type GetProfileSearchStatus = {};
+/**
+ * @public
+ */
+export type MergePeople = {
+  path: {
+    name: string;
+  };
+  body: MergePeopleRequest;
+};
 /**
  * @public
  */
@@ -374,6 +384,34 @@ export class DefaultApiClient {
         ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
       },
       method: 'GET',
+    });
+  }
+
+  /**
+   * Combine two people who are the same one, in one commit. Changes the person to keep, deletes the other one, and makes the relationships that others have with that one be with the person to keep.
+   * @param name - The &#x60;metadata.name&#x60; of the person to keep.
+   * @param mergePeopleRequest -
+   */
+  public async mergePeople(
+    // @ts-ignore
+    request: MergePeople,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<PersonChange>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/people/{name}/merge`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      name: request.path.name,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'POST',
+      body: JSON.stringify(request.body),
     });
   }
 
