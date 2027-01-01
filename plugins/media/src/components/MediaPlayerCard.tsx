@@ -6,13 +6,18 @@ import {
   getMediaAssetSpec,
   pickPlayableFile,
 } from '@beverts312/backstage-plugin-media-common';
+import {
+  canPlay,
+  useFileUrls,
+  useMediaCookie,
+} from '@beverts312/backstage-plugin-media-react';
 import { useState } from 'react';
 import { MediaFileProblem, mediaApiRef } from '../api';
 import { nameFile } from '../format';
-import { canPlay, isVersion } from '../playable';
+import { isVersion } from '../playable';
 import { TitledCard } from './Fields';
 import { TimedPlayer } from './TimedPlayer';
-import { useCaptionUrls, useFileUrls, useMediaCookie } from './useMedia';
+import { useCaptionUrls } from './useMedia';
 
 const PROBLEMS: Record<MediaFileProblem, { title: string; text: string }> = {
   missing: {

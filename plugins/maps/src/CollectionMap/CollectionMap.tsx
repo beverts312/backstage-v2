@@ -10,7 +10,8 @@ import { mapsApiRef } from '../api';
 import { MapAlert } from '../MapPage/MapAlert';
 import { MapFrame } from '../MapPage/MapFrame';
 import { getAssets, groupMedia } from '../MapPage/markers';
-import { MediaList, MediaSelection } from '../MapPage/MediaList';
+import { MediaList } from '../MapPage/MediaList';
+import { MediaSelection } from '../MapPage/MediaSelection';
 
 const NO_GROUPS: [] = [];
 

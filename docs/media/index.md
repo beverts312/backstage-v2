@@ -39,6 +39,7 @@ Each has its own installation and settings:
 | [catalog-backend-module-media](../../plugins/catalog-backend-module-media/README.md)                          | Adds the kinds `MediaAsset` and `MediaCollection` to the catalog           | Everything             |
 | [media-node](../../plugins/media-node/README.md)                                                              | Opens the storage locations. Has their settings                            | Comes with the backend |
 | [media-common](../../plugins/media-common/README.md)                                                          | Has [every field](../../plugins/media-common/README.md#fields) of an asset | Comes with the others  |
+| [media-react](../../plugins/media-react/README.md)                                                            | Shows cards and thumbnails in other plugins, such as maps                  | Comes with the others  |
 | [permission-backend-module-app-policy](../../plugins/permission-backend-module-app-policy/README.md)          | Enforces who can do what                                                   | Restricted assets      |
 | [storage](../../plugins/storage/README.md), [storage-backend](../../plugins/storage-backend/README.md)        | The tab **Objects** of buckets and file systems                            | Importing files        |
 | [temporal-node](../../plugins/temporal-node/README.md), [media worker](../../temporal/README.md#media-worker) | Connects to Temporal, and does the work                                    | Workflows              |

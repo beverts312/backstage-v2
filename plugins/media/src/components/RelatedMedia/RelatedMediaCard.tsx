@@ -6,14 +6,16 @@ import {
   MEDIA_ASSET_KIND,
   isMediaCollection,
 } from '@beverts312/backstage-plugin-media-common';
+import {
+  AssetGrid,
+  MediaAssetCard,
+  useMediaCookie,
+} from '@beverts312/backstage-plugin-media-react';
 import { useEffect, useRef, useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
-import { AssetGrid } from '../AssetGrid';
 import { waitUntil } from '../EditAsset/useSave';
 import { TitledCard } from '../Fields';
 import { listEntities } from '../listEntities';
-import { MediaAssetCard } from '../MediaAssetCard';
-import { useMediaCookie } from '../useMedia';
 import { AddMediaDialog } from './AddMediaDialog';
 
 const PAGE_SIZE = 8;

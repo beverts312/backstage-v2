@@ -13,7 +13,8 @@ import { LocationList, PRECISIONS } from './LocationList';
 import { MapFrame } from './MapFrame';
 import { MapAlert } from './MapAlert';
 import { getAssets, groupByPosition, groupMedia } from './markers';
-import { MediaList, MediaSelection } from './MediaList';
+import { MediaList } from './MediaList';
+import { MediaSelection } from './MediaSelection';
 import { Selection } from './Selection';
 
 const TYPES = {

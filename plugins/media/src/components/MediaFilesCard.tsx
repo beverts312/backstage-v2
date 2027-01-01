@@ -2,11 +2,14 @@ import { CopyTextButton } from '@backstage/core-components';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { Flex, Link, Text } from '@backstage/ui';
 import { getMediaAssetSpec } from '@beverts312/backstage-plugin-media-common';
+import {
+  useFileUrls,
+  useMediaCookie,
+} from '@beverts312/backstage-plugin-media-react';
 import { describeFile, nameFile } from '../format';
 import { Duplicates } from './Duplicates';
 import { TitledCard } from './Fields';
 import { StoreName, useStoreRefs } from './StoreName';
-import { useFileUrls, useMediaCookie } from './useMedia';
 
 /**
  * Entity page card with every file of a media asset, to download, with links to where they

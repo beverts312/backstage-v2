@@ -1,10 +1,15 @@
 import { renderInTestApp } from '@backstage/frontend-test-utils';
-import { entityRouteRef } from '@backstage/plugin-catalog-react';
+import { catalogApiRef, entityRouteRef } from '@backstage/plugin-catalog-react';
+import { catalogApiMock } from '@backstage/plugin-catalog-react/testUtils';
 import { Location } from '@beverts312/backstage-plugin-maps-common';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mapsApiRef } from '../api';
 import { MapPage } from './MapPage';
+
+jest.mock('@backstage/plugin-auth-react', () => ({
+  useCookieAuthRefresh: () => ({ status: 'success', data: { expiresAt: '' } }),
+}));
 
 const denver = { latitude: 39.7, longitude: -105, precision: 'city' } as const;
 const person = (name: string, rest: Partial<Location>): Location => ({
@@ -55,7 +60,10 @@ async function render(
 ) {
   const maps = options.maps ?? { javascript: { mapId: 'map-id' } };
   renderInTestApp(<MapPage />, {
-    apis: [[mapsApiRef, { getLocations, getMedia, getFrameUrl }]],
+    apis: [
+      [mapsApiRef, { getLocations, getMedia, getFrameUrl }],
+      [catalogApiRef, catalogApiMock({ entities: [] })],
+    ],
     config: { maps } as any,
     mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef as any },
     initialRouteEntries: [options.path ?? '/'],
@@ -199,7 +207,7 @@ describe('MapPage', () => {
       await send({ type: 'selectMedia', ids });
       const region = screen.getByRole('region', { name: 'Chosen on the map' });
       expect(region).toHaveFocus();
-      expect(within(region).getAllByRole('link')).toHaveLength(3);
+      expect(region).toHaveTextContent('3 chosen assets');
       await userEvent.click(
         screen.getByRole('button', { name: 'Show The pier on the map' }),
       );

@@ -18,17 +18,6 @@ export function formatSize(bytes: number): string {
   return `${value.toFixed(digits)} ${UNITS[unit]}`;
 }
 
-/** Such as `1:33` or `1:02:05`. */
-export function formatDuration(seconds: number): string {
-  const total = Math.max(1, Math.round(seconds));
-  const pad = (value: number) => String(value).padStart(2, '0');
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor(total / 60) % 60;
-  return hours
-    ? `${hours}:${pad(minutes)}:${pad(total % 60)}`
-    : `${minutes}:${pad(total % 60)}`;
-}
-
 /** A date, or a date and time in the viewer's own time zone. */
 export function formatCapturedAt(value: string): string {
   const date = new Date(value);

@@ -200,7 +200,10 @@ That is the sandbox at work, and the map works without it.
 
 With `maps.media.enabled`, the page of each `MediaCollection` has a **Map** tab, with a map and a
 list of its assets that have a [location](../media-common/README.md#location). Assets that are close
-together share a marker with their number, which splits when you choose it or zoom in. The tab says
+together share a marker with their number, which splits when you choose it or zoom in. Once it can't,
+choosing it shows cards with the thumbnails of its assets. These need the
+[media plugin](../media/README.md), and are icons without it. The app loads them, and not the frame
+with the map, so Google's script never gets them. The tab says
 how many of the assets have a location, and counts only those that the user may view.
 
 It needs the [backend plugin](../maps-backend/README.md), and `maps.javascript.apiKey` and
