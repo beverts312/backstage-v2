@@ -31,6 +31,9 @@ maps:
   people:
     # Whether to include people. Off by default.
     enabled: false
+  media:
+    # Whether to include media assets. Off by default.
+    enabled: false
 ```
 
 Make the keys as in the [maps README](../maps/README.md#keys). The one for geocoding must not be the
@@ -48,6 +51,8 @@ It reads the catalog as the signed-in user, so they only get what they may see t
 may not see people isn't told that there are any. **Without a permission policy that hides them,
 everyone sees every person**; see the
 [people module](../catalog-backend-module-contacts/README.md).
+
+The same goes for media assets: one that only some people may view is only there for them.
 
 It takes no addresses from the browser, so nobody can use your key to look up others. Services
 can't use it, only users.
@@ -85,6 +90,26 @@ asked. `maps-common` has a client.
 | `country` | A country, or something that isn't known here        |
 
 What is between two of them has the wider one, so nothing seems more exact than it is.
+
+`GET /api/maps/media`
+
+```json
+{
+  "items": [
+    {
+      "entityRef": "mediaasset:default/beach",
+      "title": "Beach at dawn",
+      "latitude": 39.7392,
+      "longitude": -104.9903
+    }
+  ]
+}
+```
+
+These are the [media assets](../media/README.md) with a
+[location](../media-common/README.md#location) that the user may see. It is empty unless
+`maps.media.enabled` is on. `?relatedTo=mediacollection:default/summer-2026` leaves only those that are
+related to an entity. They have coordinates already, so nothing is sent to Google or cached.
 
 `GET /api/maps/frame` is the page that the app has in a frame, with Google's map. It works without
 signing in, as a frame can't, and has nothing but the key for the JavaScript API. Only the app at

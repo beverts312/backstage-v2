@@ -11,6 +11,7 @@ import { pluginId } from '../pluginId';
 import * as parser from 'uri-template';
 import { GetHealth200Response } from '../models/GetHealth200Response.model';
 import { LocationList } from '../models/LocationList.model';
+import { LocatedMediaList } from '../models/LocatedMediaList.model';
 
 /**
  * Wraps the Response type to convey a type on the json call.
@@ -37,6 +38,14 @@ export type GetHealth = {};
  * @public
  */
 export type ListLocations = {};
+/**
+ * @public
+ */
+export type ListMedia = {
+  query: {
+    relatedTo?: string;
+  };
+};
 
 /**
  * @public
@@ -90,6 +99,33 @@ export class DefaultApiClient {
     const uriTemplate = `/locations`;
 
     const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Only those that the user may see. It is empty unless `maps.media.enabled` is on. Only for users, not for services.
+   * List the media assets with a location, and where they were recorded.
+   * @param relatedTo - Only assets that are related to this entity, such as &#x60;mediacollection:default/summer-2026&#x60;.
+   */
+  public async listMedia(
+    // @ts-ignore
+    request: ListMedia,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<LocatedMediaList>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/media{?relatedTo}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      ...request.query,
+    });
 
     return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
       headers: {

@@ -1,4 +1,8 @@
-import { Location, Position } from '@beverts312/backstage-plugin-maps-common';
+import {
+  LocatedMedia,
+  Location,
+  Position,
+} from '@beverts312/backstage-plugin-maps-common';
 
 export type Precision = Position['precision'];
 
@@ -48,6 +52,32 @@ export function groupByPosition(locations: Location[]): MarkerGroup[] {
           locations: [location],
         });
       }
+    }
+  }
+  return [...groups.values()];
+}
+
+/** Media assets at the same spot, which zooming in can't tell apart. */
+export interface MediaGroup {
+  /** Has nothing but the position, as Google's script sees it. */
+  id: string;
+  latitude: number;
+  longitude: number;
+  assets: LocatedMedia[];
+}
+
+/** The frame puts those that are close together in one marker, depending on the zoom. */
+export function groupMedia(media: LocatedMedia[]): MediaGroup[] {
+  const groups = new Map<string, MediaGroup>();
+  for (const asset of media) {
+    const { latitude, longitude } = asset;
+    // To a meter, as for locations.
+    const id = `${latitude.toFixed(5)},${longitude.toFixed(5)}`;
+    const group = groups.get(id);
+    if (group) {
+      group.assets.push(asset);
+    } else {
+      groups.set(id, { id, latitude, longitude, assets: [asset] });
     }
   }
   return [...groups.values()];

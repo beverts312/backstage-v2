@@ -11,7 +11,8 @@ import { PositionStore } from './PositionStore';
 import { createRouter } from './router';
 
 /**
- * Backend plugin that finds where the buildings and people in the catalog are.
+ * Backend plugin that finds where the buildings and people in the catalog are, and where media
+ * assets were recorded.
  *
  * @public
  */
@@ -51,6 +52,7 @@ export const mapsPlugin = createBackendPlugin({
         });
         const people =
           config.getOptionalBoolean('maps.people.enabled') ?? false;
+        const media = config.getOptionalBoolean('maps.media.enabled') ?? false;
         const map = config.getOptionalConfig('maps.javascript');
         if (map) {
           httpRouter.use(
@@ -67,7 +69,7 @@ export const mapsPlugin = createBackendPlugin({
           });
         }
         httpRouter.use(
-          await createRouter({ catalog, people, finder, httpAuth }),
+          await createRouter({ catalog, people, media, finder, httpAuth }),
         );
         httpRouter.addAuthPolicy({ path: '/health', allow: 'unauthenticated' });
       },

@@ -1,24 +1,16 @@
 import { configApiRef, useApi } from '@backstage/frontend-plugin-api';
-import {
-  Alert,
-  Button,
-  Card,
-  CardBody,
-  CardHeader,
-  Container,
-  Flex,
-  Skeleton,
-  Text,
-} from '@backstage/ui';
+import { Alert, Container, Flex, Skeleton, Text } from '@backstage/ui';
 import { Location } from '@beverts312/backstage-plugin-maps-common';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import useAsync from 'react-use/esm/useAsync';
 import { mapsApiRef } from '../api';
 import { Choice } from './Choice';
 import { LocationList, PRECISIONS } from './LocationList';
 import { MapFrame } from './MapFrame';
-import { groupByPosition, MarkerGroup } from './markers';
+import { MapAlert } from './MapAlert';
+import { groupByPosition } from './markers';
+import { Selection } from './Selection';
 
 const TYPES = { all: 'All', building: 'Places', person: 'People' };
 const FOUND = { any: 'Any', ...PRECISIONS, none: 'Not found' };
@@ -42,41 +34,6 @@ function useChoice<T extends string>(name: string, options: Record<T, string>) {
       { replace: true },
     );
   return [Object.hasOwn(options, value) ? value : first, choose] as const;
-}
-
-/** What is at the marker that was chosen. Takes the focus, as it opens from the map. */
-function Selection(props: { group: MarkerGroup; onClose: () => void }) {
-  const { group, onClose } = props;
-  const ref = useRef<HTMLDivElement>(null);
-  const openedFrom = useRef<Element | null>(null);
-  useEffect(() => {
-    openedFrom.current = document.activeElement;
-    ref.current?.focus();
-    ref.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [group.id]);
-  const close = () => {
-    onClose();
-    (openedFrom.current as HTMLElement | null)?.focus?.();
-  };
-  return (
-    <div ref={ref} tabIndex={-1} role="region" aria-label="Chosen on the map">
-      <Card>
-        <CardHeader>
-          <Flex justify="between" align="center" gap="3">
-            <Text as="h2" variant="title-x-small">
-              {group.label}
-            </Text>
-            <Button variant="secondary" size="small" onPress={close}>
-              Close
-            </Button>
-          </Flex>
-        </CardHeader>
-        <CardBody>
-          <LocationList label={group.label} locations={group.locations} />
-        </CardBody>
-      </Card>
-    </div>
-  );
 }
 
 function MapWithList({ locations }: { locations: Location[] }) {
@@ -123,23 +80,7 @@ function MapWithList({ locations }: { locations: Location[] }) {
           onChange={setFound}
         />
       </Flex>
-      {hasFailed && (
-        <Alert
-          status="warning"
-          icon
-          role="alert"
-          title="Could not load the map from Google"
-          description="Everything is still in the list."
-        />
-      )}
-      {!isSetUp && (
-        <Alert
-          status="info"
-          icon
-          title="The map isn't set up"
-          description="It needs a key and a map ID from Google, under maps.javascript in the config."
-        />
-      )}
+      <MapAlert isSetUp={isSetUp} hasFailed={hasFailed} />
       <Flex gap="4" align="start" style={{ flexWrap: 'wrap' }}>
         {hasMap && (
           <div style={{ flex: '2 1 20rem', minWidth: 0, height: '65vh' }}>
@@ -159,9 +100,15 @@ function MapWithList({ locations }: { locations: Location[] }) {
         >
           {selection && (
             <Selection
-              group={selection}
+              id={selection.id}
+              title={selection.label}
               onClose={() => setSelected(undefined)}
-            />
+            >
+              <LocationList
+                label={selection.label}
+                locations={selection.locations}
+              />
+            </Selection>
           )}
           <Text as="p" color="secondary" role="status">
             {shown.length === 0

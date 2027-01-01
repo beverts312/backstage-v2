@@ -20,9 +20,22 @@ import { LocationList } from '../models/LocationList.model';
 export type ListLocations = {
   response: LocationList | Error;
 };
+import { LocatedMediaList } from '../models/LocatedMediaList.model';
+
+/**
+ * @public
+ */
+export type ListMedia = {
+  query: {
+    relatedTo?: string;
+  };
+  response: LocatedMediaList | Error;
+};
 
 export type EndpointMap = {
   '#get|/health': GetHealth;
 
   '#get|/locations': ListLocations;
+
+  '#get|/media': ListMedia;
 };

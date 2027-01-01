@@ -8,6 +8,8 @@ export * from './constants';
 export * from './getMapQuery';
 export { DefaultApiClient } from './schema/openapi';
 export type {
+  LocatedMedia,
+  LocatedMediaList,
   Location,
   LocationList,
   Position,

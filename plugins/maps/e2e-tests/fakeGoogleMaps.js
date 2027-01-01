@@ -31,9 +31,26 @@
   customElements.define('fake-pin', Pin);
 
   class FakeMap {
-    constructor(element) {
+    constructor(element, { center, zoom }) {
       this.element = element;
-      this.setZoom(2);
+      this.listeners = [];
+      this.panTo(center);
+      this.setZoom(zoom);
+    }
+    addListener(_name, listener) {
+      this.listeners.push(listener);
+    }
+    /** Like Google's, this is later, and once for several changes. */
+    becomeIdle() {
+      clearTimeout(this.timeout);
+      this.timeout = setTimeout(() => this.listeners.forEach(each => each()));
+    }
+    getDiv() {
+      return this.element;
+    }
+    getCenter() {
+      const { lat, lng } = this.center;
+      return { lat: () => lat, lng: () => lng };
     }
     getZoom() {
       return this.zoom;
@@ -41,9 +58,13 @@
     setZoom(zoom) {
       this.zoom = zoom;
       this.element.dataset.zoom = zoom;
+      this.becomeIdle();
+    }
+    panTo(center) {
+      this.center = center;
+      this.becomeIdle();
     }
     setOptions() {}
-    panTo() {}
     fitBounds() {}
   }
 

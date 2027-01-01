@@ -6,6 +6,7 @@ import {
 } from '@backstage/frontend-plugin-api';
 import {
   DefaultApiClient,
+  LocatedMedia,
   Location,
   MAPS_PLUGIN_ID,
 } from '@beverts312/backstage-plugin-maps-common';
@@ -14,6 +15,11 @@ import {
 export interface MapsApi {
   /** The buildings and people that the user may see, by title. */
   getLocations(): Promise<Location[]>;
+  /**
+   * The media assets with a location that the user may see, by title. With an entity ref, only
+   * those that are related to it, such as in a collection.
+   */
+  getMedia(relatedTo?: string): Promise<LocatedMedia[]>;
   /** The page with Google's map, for a frame. */
   getFrameUrl(): Promise<string>;
 }
@@ -37,6 +43,15 @@ export class MapsClient implements MapsApi {
 
   async getLocations() {
     const response = await this.client.listLocations({});
+    if (!response.ok) {
+      throw await ResponseError.fromResponse(response as unknown as Response);
+    }
+    const body = await response.json();
+    return 'items' in body ? body.items : [];
+  }
+
+  async getMedia(relatedTo?: string) {
+    const response = await this.client.listMedia({ query: { relatedTo } });
     if (!response.ok) {
       throw await ResponseError.fromResponse(response as unknown as Response);
     }

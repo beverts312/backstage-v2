@@ -239,6 +239,8 @@ kasa:
 maps:
   people:
     enabled: true
+  media:
+    enabled: true
   geocoding:
     apiKey: fake-api-key
     apiUrl: http://localhost:7007/fixtures/geocoding

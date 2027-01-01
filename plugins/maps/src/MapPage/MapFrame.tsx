@@ -3,7 +3,7 @@ import { Skeleton } from '@backstage/ui';
 import { useEffect, useRef, useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import { mapsApiRef } from '../api';
-import { MarkerGroup } from './markers';
+import { MarkerGroup, MediaGroup } from './markers';
 import { useIsDark } from './useIsDark';
 
 /** After this, Google isn't expected to answer any more. */
@@ -15,14 +15,21 @@ const TIMEOUT_MS = 20_000;
  */
 export function MapFrame(props: {
   groups: MarkerGroup[];
+  /** Those close together share a marker. Keep the same array while nothing changes. */
+  media?: MediaGroup[];
   selected?: string;
+  /** IDs of media groups. The map moves to the first. Keep the same array, too. */
+  selectedMedia?: string[];
   /** Changes when the map should move to what is selected. */
   zoomTo?: number;
   onSelect: (id: string) => void;
+  /** Gets the IDs of all media groups in the marker. */
+  onSelectMedia?: (ids: string[]) => void;
   /** Google refused the key, or can't be reached. */
   onFailed: () => void;
 }) {
   const { groups, selected, zoomTo, onSelect, onFailed } = props;
+  const { media, selectedMedia, onSelectMedia } = props;
   const mapsApi = useApi(mapsApiRef);
   const { value: url } = useAsync(() => mapsApi.getFrameUrl(), [mapsApi]);
   const dark = useIsDark();
@@ -30,14 +37,15 @@ export function MapFrame(props: {
   const [isListening, setIsListening] = useState(false);
   const [isDrawn, setIsDrawn] = useState(false);
 
-  const latest = useRef({ groups, onSelect, onFailed });
-  latest.current = { groups, onSelect, onFailed };
+  const now = { groups, media, onSelect, onSelectMedia, onFailed };
+  const latest = useRef(now);
+  latest.current = now;
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (!ref.current || event.source !== ref.current.contentWindow) {
         return;
       }
-      const { type, id } = event.data ?? {};
+      const { type, id, ids } = event.data ?? {};
       if (type === 'listening') {
         setIsListening(true);
       } else if (type === 'drawn') {
@@ -49,6 +57,14 @@ export function MapFrame(props: {
         latest.current.groups.some(group => group.id === id)
       ) {
         latest.current.onSelect(id);
+      } else if (type === 'selectMedia' && Array.isArray(ids)) {
+        const chosen = new Set(ids);
+        const known = (latest.current.media ?? [])
+          .map(group => group.id)
+          .filter(each => chosen.has(each));
+        if (known.length) {
+          latest.current.onSelectMedia?.(known);
+        }
       }
     };
     window.addEventListener('message', onMessage);
@@ -70,7 +86,12 @@ export function MapFrame(props: {
           type: 'show',
           dark,
           selected,
+          selectedMedia,
           zoomTo,
+          media: media?.map(({ id, latitude, longitude, assets }) => ({
+            ...{ id, latitude, longitude },
+            count: assets.length,
+          })),
           markers: groups.map(({ id, label, position, locations }) => ({
             ...position,
             id,
@@ -83,7 +104,7 @@ export function MapFrame(props: {
         '*',
       );
     }
-  }, [isListening, groups, selected, zoomTo, dark]);
+  }, [isListening, groups, media, selected, selectedMedia, zoomTo, dark]);
 
   return (
     <div style={{ position: 'relative', height: '100%' }}>
