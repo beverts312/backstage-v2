@@ -132,7 +132,16 @@ const full: Record<CloudResourceType, Record<string, unknown>> = {
     protection: 'hsm',
     rotation: { enabled: false },
   },
-  identity: { principal: 'arn:aws:iam::1:role/x', principalType: 'role' },
+  identity: {
+    principal: 'arn:aws:iam::1:role/x',
+    principalType: 'role',
+    trustedBy: [
+      { github: 'example/orders', branch: 'main' },
+      { identity: 'deployer' },
+      { service: 'lambda.amazonaws.com' },
+    ],
+    access: [{ resource: 'assets', level: 'read' }],
+  },
   gateway: {
     gatewayType: 'nat',
     networks: ['vpc'],
@@ -321,4 +330,132 @@ describe('mounts of a file system', () => {
       expect(parse(path)).toBe(false);
     },
   );
+});
+
+describe('trust and access of an identity', () => {
+  const parse = (spec: Record<string, unknown>) =>
+    cloudResourceSchemas.identity.safeParse({
+      type: 'identity',
+      vendor: 'aws',
+      ...spec,
+    });
+  const problems = (spec: Record<string, unknown>) =>
+    parse(spec).error?.issues.map(i => `${i.path.join('.')}: ${i.message}`);
+
+  it.each([
+    { github: 'example/orders', branch: 'main' },
+    { github: 'example/orders.js', branch: 'release/1.x' },
+    { github: 'example/orders', anyBranch: true },
+    { identity: 'resource:default/shop-deployer' },
+    { service: 'lambda.amazonaws.com' },
+    { service: 'ecs-tasks.amazonaws.com' },
+  ])('accepts trust in %j', entry => {
+    expect(problems({ trustedBy: [entry] })).toBeUndefined();
+  });
+
+  it.each([
+    [{}, 'Needs exactly one of github, identity and service'],
+    [
+      { github: 'example/orders', branch: 'main', identity: 'deployer' },
+      'Needs exactly one of github, identity and service',
+    ],
+    [
+      { identity: 'deployer', service: 'lambda.amazonaws.com' },
+      'Needs exactly one of github, identity and service',
+    ],
+    [
+      { github: 'example/orders' },
+      'github needs either branch, or anyBranch: true',
+    ],
+    [
+      { github: 'example/orders', branch: 'main', anyBranch: true },
+      'github needs either branch, or anyBranch: true',
+    ],
+    [
+      { identity: 'deployer', branch: 'main' },
+      'branch and anyBranch are only for github',
+    ],
+    // A misspelt key next to a valid entry.
+    [
+      { github: 'example/orders', anyBranch: true, brnach: 'main' },
+      'Unrecognized key: "brnach"',
+    ],
+  ])('rejects trust in %j', (entry, message) => {
+    expect(problems({ trustedBy: [entry] })).toEqual([
+      `trustedBy.0: ${message}`,
+    ]);
+  });
+
+  it.each([
+    ['github', { github: 'orders', branch: 'main' }],
+    ['github', { github: 'example/*', branch: 'main' }],
+    ['github', { github: 'https://github.com/example/orders', branch: 'main' }],
+    ['branch', { github: 'example/orders', branch: '*' }],
+    ['branch', { github: 'example/orders', branch: 'release/*' }],
+    ['branch', { github: 'example/orders', branch: 'refs/heads/main' }],
+    ['branch', { github: 'example/orders', branch: '' }],
+    ['anyBranch', { github: 'example/orders', anyBranch: false }],
+    ['identity', { identity: '' }],
+    ['service', { service: '*' }],
+    ['service', { service: 'lambda' }],
+  ])('rejects the %s of %j', (key, entry) => {
+    expect(problems({ trustedBy: [entry] })).toEqual([
+      expect.stringMatching(`^trustedBy\\.0\\.${key}: `),
+    ]);
+  });
+
+  it.each(['google', undefined])('rejects a service for vendor %s', vendor => {
+    const trustedBy = [
+      { identity: 'deployer' },
+      { service: 'lambda.amazonaws.com' },
+    ];
+    expect(problems({ vendor, trustedBy })).toEqual([
+      'trustedBy.1.service: Only for identities with vendor aws',
+    ]);
+  });
+
+  it('accepts each level, and normalises the references', () => {
+    const access = ['read', 'write', 'admin'].map(level => ({
+      resource: `shop-${level}`,
+      level,
+    }));
+    expect(parse({ access }).data?.access).toEqual([
+      { resource: 'resource:default/shop-read', level: 'read' },
+      { resource: 'resource:default/shop-write', level: 'write' },
+      { resource: 'resource:default/shop-admin', level: 'admin' },
+    ]);
+  });
+
+  it.each([
+    ['access.0.level', { resource: 'assets', level: 'owner' }],
+    ['access.0.level', { resource: 'assets' }],
+    ['access.0.resource', { level: 'read' }],
+    ['access.0', { resource: 'assets', level: 'read', levle: 'admin' }],
+  ])('reports %s of %j', (path, entry) => {
+    expect(problems({ access: [entry] })).toEqual([
+      expect.stringMatching(`^${path.replace(/\./g, '\\.')}: `),
+    ]);
+  });
+
+  it('rejects a resource that is listed twice', () => {
+    const access = [
+      { resource: 'assets', level: 'read' },
+      { resource: 'resource:default/assets', level: 'admin' },
+    ];
+    expect(problems({ access })).toEqual([
+      'access.1.resource: resource:default/assets is listed twice',
+    ]);
+  });
+
+  it('compares principal and externalId only with the new fields', () => {
+    const differ = { principal: 'a', externalId: 'b' };
+    expect(problems(differ)).toBeUndefined();
+    const message = 'principal: Must be the same as externalId, or left out';
+    expect(problems({ ...differ, access: [] })).toEqual([message]);
+    expect(problems({ ...differ, trustedBy: [] })).toEqual([message]);
+    expect(
+      problems({ principal: 'a', externalId: 'a', access: [] }),
+    ).toBeUndefined();
+    expect(problems({ externalId: 'a', access: [] })).toBeUndefined();
+  });
 });
