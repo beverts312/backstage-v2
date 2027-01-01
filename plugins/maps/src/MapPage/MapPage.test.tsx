@@ -27,23 +27,42 @@ const locations: Location[] = [
   person('Nobody', { address: 'Atlantis' }),
 ];
 
-async function render(options: { path?: string; maps?: object } = {}) {
+const media = [
+  ['beach', 1],
+  ['cabin', 1],
+  ['pier', 5],
+].map(([name, latitude]) => ({
+  entityRef: `mediaasset:default/${name}`,
+  title: `The ${name}`,
+  latitude: latitude as number,
+  longitude: 2,
+}));
+const WITH_MEDIA = {
+  javascript: { mapId: 'map-id' },
+  media: { enabled: true },
+};
+const getLocations = jest.fn();
+const getMedia = jest.fn();
+const getFrameUrl = jest.fn();
+beforeEach(() => {
+  getLocations.mockReset().mockResolvedValue(locations);
+  getMedia.mockReset().mockResolvedValue(media);
+  getFrameUrl.mockReset().mockResolvedValue('about:blank');
+});
+
+async function render(
+  options: { path?: string; maps?: object; waitFor?: string } = {},
+) {
   const maps = options.maps ?? { javascript: { mapId: 'map-id' } };
   renderInTestApp(<MapPage />, {
-    apis: [
-      [
-        mapsApiRef,
-        {
-          getLocations: async () => locations,
-          getFrameUrl: async () => 'about:blank',
-        },
-      ],
-    ],
+    apis: [[mapsApiRef, { getLocations, getMedia, getFrameUrl }]],
     config: { maps } as any,
     mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef as any },
     initialRouteEntries: [options.path ?? '/'],
   });
-  await screen.findByRole('list', { name: 'Places and people' });
+  await screen.findByRole('list', {
+    name: options.waitFor ?? 'Places and people',
+  });
 }
 
 const titles = () =>
@@ -143,5 +162,123 @@ describe('MapPage', () => {
     await render({ maps: {} });
     expect(screen.getByText("The map isn't set up")).toBeInTheDocument();
     expect(screen.queryByTitle('Map')).toBeNull();
+  });
+
+  describe('media', () => {
+    const MEDIA = 'Media assets';
+    const choose = (name: string) =>
+      userEvent.click(screen.getByRole('radio', { name }));
+    const mediaTitles = () =>
+      within(screen.getByRole('list', { name: MEDIA }))
+        .getAllByRole('link')
+        .map(link => link.textContent);
+
+    it('is only loaded once it is chosen, on the same map', async () => {
+      await render({ maps: WITH_MEDIA });
+      expect(
+        screen.getByRole('radio', { name: 'Places and people' }),
+      ).toBeChecked();
+      expect(titles()).toHaveLength(4);
+      expect(getMedia).not.toHaveBeenCalled();
+      const { frame, post, send } = await getFrame();
+      await send({ type: 'listening' });
+      const last = () => post.mock.calls.at(-1)![0] as any;
+      expect(last().media).toEqual([]);
+
+      await choose('Media');
+      await screen.findByText('3 with a location');
+      expect(getMedia).toHaveBeenCalledWith();
+      expect(mediaTitles()).toEqual(['The beach', 'The cabin', 'The pier']);
+      expect(last()).toMatchObject({
+        markers: [],
+        media: [{ count: 2 }, { count: 1 }],
+      });
+      expect(JSON.stringify(last())).not.toMatch(/beach|mediaasset/);
+
+      const ids = last().media.map(({ id }: { id: string }) => id);
+      await send({ type: 'selectMedia', ids });
+      const region = screen.getByRole('region', { name: 'Chosen on the map' });
+      expect(region).toHaveFocus();
+      expect(within(region).getAllByRole('link')).toHaveLength(3);
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Show The pier on the map' }),
+      );
+      expect(last()).toMatchObject({ selectedMedia: [ids[1]], zoomTo: 1 });
+
+      await choose('People');
+      expect(titles()).toEqual(['Jane', 'John', 'Nobody']);
+      expect(screen.queryByRole('region', { name: /Chosen/ })).toBeNull();
+      expect(last().media).toEqual([]);
+      await choose('Media');
+      expect(mediaTitles()).toHaveLength(3);
+      expect(getMedia).toHaveBeenCalledTimes(1);
+      // Each load of a map can cost money.
+      expect(screen.getByTitle('Map')).toBe(frame);
+      expect(getFrameUrl).toHaveBeenCalledTimes(1);
+    });
+
+    it('can be chosen in the URL, and ignores how exactly things were found', async () => {
+      await render({
+        maps: WITH_MEDIA,
+        path: '/?type=media&precision=none',
+        waitFor: MEDIA,
+      });
+      expect(mediaTitles()).toHaveLength(3);
+      expect(screen.queryByRole('radio', { name: 'Not found' })).toBeNull();
+      // It is still there for the others.
+      await choose('Places and people');
+      expect(titles()).toEqual(['Nobody']);
+    });
+
+    it('is not there if that is off', async () => {
+      await render({ path: '/?type=media' });
+      expect(screen.queryByRole('radio', { name: 'Media' })).toBeNull();
+      expect(titles()).toHaveLength(4);
+      expect(getMedia).not.toHaveBeenCalled();
+    });
+
+    it('still has places and people if it fails', async () => {
+      getMedia.mockRejectedValue(new Error('No media today'));
+      await render({ maps: WITH_MEDIA });
+      await choose('Media');
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        /Could not load the media assets.*No media today/,
+      );
+      await choose('Places and people');
+      expect(titles()).toHaveLength(4);
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('works if places and people fail', async () => {
+      getLocations.mockRejectedValue(new Error('No places today'));
+      await render({
+        maps: WITH_MEDIA,
+        path: '/?type=media',
+        waitFor: MEDIA,
+      });
+      expect(mediaTitles()).toHaveLength(3);
+      await choose('Places and people');
+      expect(screen.getByRole('alert')).toHaveTextContent('No places today');
+    });
+
+    it('lists some of thousands, and more when asked', async () => {
+      getMedia.mockResolvedValue(
+        Array.from({ length: 5000 }, (_, i) => ({
+          entityRef: `mediaasset:default/a${i}`,
+          title: `a${i}`,
+          latitude: (i % 100) / 10,
+          longitude: Math.floor(i / 100) / 10,
+        })),
+      );
+      await render({
+        maps: WITH_MEDIA,
+        path: '/?type=media',
+        waitFor: MEDIA,
+      });
+      expect(mediaTitles()).toHaveLength(50);
+      expect(screen.getByText('5000 with a location')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
+      expect(mediaTitles()).toHaveLength(100);
+    });
   });
 });

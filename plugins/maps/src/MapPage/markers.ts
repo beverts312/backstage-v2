@@ -82,3 +82,12 @@ export function groupMedia(media: LocatedMedia[]): MediaGroup[] {
   }
   return [...groups.values()];
 }
+
+/** The assets in the groups with these IDs, by title. */
+export function getAssets(groups: MediaGroup[], ids: string[] = []) {
+  const wanted = new Set(ids);
+  return groups
+    .filter(({ id }) => wanted.has(id))
+    .flatMap(({ assets }) => assets)
+    .sort((a, b) => a.title.localeCompare(b.title));
+}

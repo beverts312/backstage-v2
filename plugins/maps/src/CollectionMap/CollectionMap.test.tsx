@@ -112,13 +112,15 @@ describe('map of a collection', () => {
     const show = screen.getByRole('button', {
       name: 'Show The pier on the map',
     });
-    for (const zoomTo of [1, 2]) {
+    for (const _ of ['first', 'second']) {
       show.focus();
       await userEvent.keyboard('{Enter}');
-      expect(last()).toMatchObject({ selectedMedia: [ids[1]], zoomTo });
+      expect(last()).toMatchObject({ selectedMedia: [ids[1]], zoomTo: 1 });
       screen.getByRole('button', { name: 'Close' }).focus();
       await userEvent.keyboard('{Enter}');
       await waitFor(() => expect(show).toHaveFocus());
+      // So that the next one is a change, which moves the map.
+      expect(last().zoomTo).toBeUndefined();
     }
 
     await send({ type: 'failed' });

@@ -9,9 +9,8 @@ import useAsync from 'react-use/esm/useAsync';
 import { mapsApiRef } from '../api';
 import { MapAlert } from '../MapPage/MapAlert';
 import { MapFrame } from '../MapPage/MapFrame';
-import { groupMedia } from '../MapPage/markers';
-import { Selection } from '../MapPage/Selection';
-import { MediaList } from './MediaList';
+import { getAssets, groupMedia } from '../MapPage/markers';
+import { MediaList, MediaSelection } from '../MapPage/MediaList';
 
 const NO_GROUPS: [] = [];
 
@@ -33,12 +32,10 @@ function MapWithList({ media }: { media: LocatedMedia[] }) {
     zoomTo?: number;
   }>();
   const groups = useMemo(() => groupMedia(media), [media]);
-  const chosen = useMemo(() => {
-    const ids = new Set(selected?.ids);
-    return groups.filter(({ id }) => ids.has(id)).flatMap(each => each.assets);
-  }, [groups, selected?.ids]);
-  const title =
-    chosen.length === 1 ? 'Chosen asset' : `${chosen.length} chosen assets`;
+  const chosen = useMemo(
+    () => getAssets(groups, selected?.ids),
+    [groups, selected?.ids],
+  );
 
   const show = (asset: LocatedMedia) => {
     const group = groups.find(each => each.assets.includes(asset))!;
@@ -67,19 +64,11 @@ function MapWithList({ media }: { media: LocatedMedia[] }) {
           gap="4"
           style={{ flex: '1 1 18rem', minWidth: 0 }}
         >
-          {hasMap && selected && chosen.length > 0 && (
-            <Selection
-              id={selected.ids.join()}
-              title={title}
-              // Keeps the count, so that the map moves the next time, too.
-              onClose={() => setSelected(now => ({ ...now, ids: [] }))}
-            >
-              <MediaList
-                key={selected.ids.join()}
-                label={title}
-                assets={chosen}
-              />
-            </Selection>
+          {hasMap && chosen.length > 0 && (
+            <MediaSelection
+              assets={chosen}
+              onClose={() => setSelected(undefined)}
+            />
           )}
           <MediaList
             label="Assets with a location"

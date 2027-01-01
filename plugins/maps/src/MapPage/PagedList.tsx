@@ -1,19 +1,20 @@
-import { useEntityRefLink } from '@backstage/plugin-catalog-react';
-import { Button, Flex, Link } from '@backstage/ui';
-import { LocatedMedia } from '@beverts312/backstage-plugin-maps-common';
-import { useState } from 'react';
+import { Button, Flex } from '@backstage/ui';
+import { ReactNode, useState } from 'react';
 
 const PAGE_SIZE = 50;
 
-/** Media assets, which link to their pages. Only some at first, as there can be thousands. */
-export function MediaList(props: {
+/** Shows only some at first, as there can be thousands. */
+export function PagedList<
+  T extends { entityRef: string; title: string },
+>(props: {
   label: string;
-  assets: LocatedMedia[];
-  /** Without it, there are no buttons for the map. */
-  onShow?: (asset: LocatedMedia) => void;
+  items: T[];
+  children: (item: T) => ReactNode;
+  /** Whether an item has a button for the map. */
+  canShow: (item: T) => boolean;
+  onShow?: (item: T) => void;
 }) {
-  const { label, assets, onShow } = props;
-  const hrefOf = useEntityRefLink();
+  const { label, items, children, canShow, onShow } = props;
   const [limit, setLimit] = useState(PAGE_SIZE);
   return (
     <Flex direction="column" gap="3">
@@ -21,9 +22,9 @@ export function MediaList(props: {
         aria-label={label}
         style={{ listStyle: 'none', margin: 0, padding: 0, minWidth: 0 }}
       >
-        {assets.slice(0, limit).map(asset => (
+        {items.slice(0, limit).map(item => (
           <li
-            key={asset.entityRef}
+            key={item.entityRef}
             style={{
               padding: 'var(--bui-space-3) 0',
               borderBottom: '1px solid var(--bui-border-1)',
@@ -31,13 +32,13 @@ export function MediaList(props: {
             }}
           >
             <Flex justify="between" align="center" gap="3">
-              <Link href={hrefOf(asset.entityRef)}>{asset.title}</Link>
-              {onShow && (
+              {children(item)}
+              {onShow && canShow(item) && (
                 <Button
                   variant="secondary"
                   size="small"
-                  aria-label={`Show ${asset.title} on the map`}
-                  onPress={() => onShow(asset)}
+                  aria-label={`Show ${item.title} on the map`}
+                  onPress={() => onShow(item)}
                   style={{ flex: 'none' }}
                 >
                   Show
@@ -47,7 +48,7 @@ export function MediaList(props: {
           </li>
         ))}
       </ul>
-      {assets.length > limit && (
+      {items.length > limit && (
         <Button
           variant="secondary"
           onPress={() => setLimit(now => now + PAGE_SIZE)}

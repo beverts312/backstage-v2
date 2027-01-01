@@ -16,7 +16,8 @@ Without an address or location, there is no card.
 
 The pages of media collections have a [tab](#the-tab-of-collections) with their assets on one map.
 
-It also has a [page](#the-page) with all buildings and people on one map, which is off by default.
+It also has a [page](#the-page) with all buildings and people on one map, or all media assets, which
+is off by default.
 
 ## Installation
 
@@ -175,6 +176,12 @@ People are only there with `maps.people.enabled`. What was only found as a city,
 country has a round, dashed marker instead of a pin, which is larger for wider areas. Those in the
 same area share one marker with a count. The list says how exactly each was found, so you can
 notice a wrong match.
+
+With `maps.media.enabled`, **Media** under **Show** has every media asset with a
+[location](../media-common/README.md#location) that the user may view, instead of places and people.
+They are only loaded, and their coordinates sent to Google, once someone chooses that or opens
+`/map?type=media`. Assets that are close together share a marker, as in
+[the tab of collections](#the-tab-of-collections). Media alone needs no key for the geocoder.
 
 Google can find something else here than on an entity page, as that is another service. `Georgia` is
 the state there and the country here, so [write enough](#writing-a-location).
