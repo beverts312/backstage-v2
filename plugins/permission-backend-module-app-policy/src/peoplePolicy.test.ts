@@ -98,14 +98,11 @@ describe('people rules', () => {
       'catalog.entity.read',
       'catalog.entity.refresh',
     ]);
-    // What makes the backend read a URL, and what isn't known to be safe.
+    // Not what makes the backend read a URL, what removes the entities of a
+    // location, and what isn't known to be safe.
     await expect(
       namesWith(catalogPermissions, AuthorizeResult.ALLOW, user, config),
-    ).resolves.toEqual([
-      'catalog.entity.create',
-      'catalog.location.delete',
-      'catalog.location.read',
-    ]);
+    ).resolves.toEqual(['catalog.entity.create', 'catalog.location.read']);
     await expect(
       namesWith(scaffolderPermissions, AuthorizeResult.DENY, user, config),
     ).resolves.toEqual(['scaffolder.template.dry-run']);
@@ -426,5 +423,38 @@ describe('people in a real backend', () => {
         SECRET,
       );
     });
+  });
+
+  it('lets only those who may register a location unregister it', async () => {
+    const unregister = (user: string, type: object) =>
+      request(backend.server)
+        .post(
+          '/api/catalog/.backstage/actions/v1/actions/catalog%3Aunregister-entity/invoke',
+        )
+        .set(
+          'Authorization',
+          mockCredentials.service.header({
+            onBehalfOf: mockCredentials.user(user),
+            targetPluginId: 'catalog',
+          }),
+        )
+        .send({ type });
+    const registered = await as(READER).post('/catalog/locations', {
+      type: 'url',
+      target: fileUrl,
+    });
+    expect(registered.status).toBe(201);
+    const { id } = registered.body.location;
+    const path = `/catalog/locations/${id}`;
+
+    expect((await as(OTHER).delete(path)).status).toBe(403);
+    for (const type of [{ locationId: id }, { locationUrl: fileUrl }]) {
+      expect((await unregister(OTHER, type)).status).toBe(403);
+    }
+    // It is still there, and anyone can read it as before.
+    expect((await as(OTHER).get(path)).status).toBe(200);
+
+    expect((await unregister(READER, { locationId: id })).status).toBe(200);
+    expect((await as(READER).get(path)).status).toBe(404);
   });
 });

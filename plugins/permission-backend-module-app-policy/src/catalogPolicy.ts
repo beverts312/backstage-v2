@@ -14,7 +14,6 @@ import {
   catalogEntityCreatePermission,
   catalogEntityDeletePermission,
   catalogEntityReadPermission,
-  catalogLocationDeletePermission,
   catalogLocationReadPermission,
 } from '@backstage/plugin-catalog-common/alpha';
 import { templateDryRunPermission } from '@backstage/plugin-scaffolder-common/alpha';
@@ -51,7 +50,9 @@ async function mayReadEverything(context: PolicyContext): Promise<boolean> {
  *   by its admins and owner. Members of `media.admins` may do so with all of them;
  * - what makes the backend read a URL of the user's choice is only for those who
  *   may read all of both. It would read the files of a person or asset for
- *   them, as it has access to the catalog repo.
+ *   them, as it has access to the catalog repo;
+ * - so is unregistering a location, as that removes all entities that came from
+ *   it, also those that the user can't see or delete.
  */
 export async function catalogPolicy(
   { permission }: PolicyQuery,
@@ -87,7 +88,6 @@ export async function catalogPolicy(
   const isSafe = [
     catalogEntityCreatePermission,
     catalogLocationReadPermission,
-    catalogLocationDeletePermission,
   ].some(safe => isPermission(permission, safe));
   return isSafe || (await mayReadEverything(context)) ? allow : deny;
 }

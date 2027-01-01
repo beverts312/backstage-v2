@@ -122,7 +122,13 @@ global:
   `catalog.location.create`, `catalog.location.analyze`, `catalog.entity.validate`
   and `scaffolder.template.dry-run`. Each of those makes the backend read a URL that
   the caller chooses. It has access to the catalog repo, so it would read the file of
-  a person or asset for them. New permissions of the catalog need both too, until
+  a person or asset for them.
+
+  **To unregister a location takes both too**, with `catalog.location.delete`. It removes all
+  entities that came from the location, also people and assets that the user can't see or
+  delete one by one. `catalog.location.read` is for everyone.
+
+  New permissions of the catalog need both too, until
   they are added to `catalogPolicy`. So do `catalog.entities.unprocessed.read` and
   `catalog.entities.unprocessed.delete`, for the Unprocessed Entities tab of DevTools: it
   shows entities as they are in their files, hidden ones too.
