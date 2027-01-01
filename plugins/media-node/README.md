@@ -190,13 +190,13 @@ media:
 Each is the entity ref of a bucket from `media.buckets.locations`, and `acme-media` is short for
 `resource:default/acme-media`. `readMediaDefaults` reads them.
 
-| Setting           | What goes there                                                                       |
-| ----------------- | ------------------------------------------------------------------------------------- |
-| `entityBucket`    | The YAML of [imported assets](../media-backend/README.md#importing-files). Not public |
-| `thumbnailBucket` | Thumbnails that [workflows](../media-backend/README.md#workflows) make                |
-| `proxyBucket`     | Proxies and other files that workflows make                                           |
+| Setting           | What goes there                                                                                                                                     |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entityBucket`    | The YAML of [imported assets](../media-backend/README.md#importing-files) and new [collections](../media-backend/README.md#collections). Not public |
+| `thumbnailBucket` | Thumbnails that [workflows](../media-backend/README.md#workflows) make                                                                              |
+| `proxyBucket`     | Proxies and other files that workflows make                                                                                                         |
 
-> [!WARNING] > **Whoever can write to `entityBucket` can add assets** with any file in any store or bucket,
+> [!WARNING] > **Whoever can write to `entityBucket` can add assets and collections**, with any file in any store or bucket,
 > and set their owner and access.
 
 ### Folders

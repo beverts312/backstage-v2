@@ -84,7 +84,7 @@ global:
   With no `calendar.admins`, nobody can create, change or delete events.
 
 - `catalog.*`, `people.*`, `media.*` and `scaffolder.*`, which hide people and
-  restricted media assets. Everything else in the catalog and the scaffolder is
+  restricted media assets and collections. Everything else in the catalog and the scaffolder is
   allowed.
 
   People here are the entities in the namespace `people`, who can't sign in. Admins and readers are the
@@ -107,6 +107,9 @@ global:
   | `catalog.entity.read`, `catalog.entity.refresh`      | allow                                             | allow  | allow  | only if the asset has no readers |
   | `media.asset.update`                                 | allow                                             | allow  | deny   | deny                             |
   | `media.asset.access.update`, `catalog.entity.delete` | allow                                             | deny   | deny   | deny                             |
+
+  The `catalog.*` rows are the same for a `MediaCollection`. A collection gives no access to its assets.
+  `media.collection.create` is for `global.storage.admin` and `media.admins`.
 
   `media.asset.import`, to make assets of files in buckets, is for `global.storage.admin` and
   `media.admins`. It also takes `storage.object.read`, so in effect it is only for the former.

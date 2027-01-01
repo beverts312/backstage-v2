@@ -37,6 +37,21 @@ spec:
 
 [media-common](../../plugins/media-common/README.md#access) has the details.
 
+## Who can see a collection
+
+A [collection](index.md#collections) has an owner and `spec.access` of its own, with the same rules for who can
+view it. Its owner, `spec.access.admins` and `media.admins` can also delete it from the catalog.
+`spec.access.editors` can only view it, as a collection is changed in its YAML.
+
+- **A collection gives no access to its assets.** Each asset keeps its own rules, so some people see fewer
+  assets in a collection than others, and the number on its card is of those that they can view.
+- **Everyone who can view an asset sees the names of its collections**, also of restricted ones. They can't open
+  those, but don't put a secret in the name. It is made from the title, such as `summer-2026`.
+
+## Who can create collections
+
+Those with the permission `media.collection.create`: everyone in `global.storage.admin` and in `media.admins`.
+
 ## Who can import
 
 Importing, and [scanning](index.md#find-files-to-import) for files to import, takes the permissions `media.asset.import` and `storage.object.read`. In effect, that is
@@ -71,14 +86,15 @@ them, but not [automatic runs](workflows.md#run-them-automatically). Those are i
 
 For your own policy:
 
-| Permission                  | For                                            |
-| --------------------------- | ---------------------------------------------- |
-| `catalog.entity.read`       | Viewing an asset and its files                 |
-| `media.asset.update`        | Changing its details, and running workflows    |
-| `media.asset.access.update` | Changing its owner and access                  |
-| `catalog.entity.delete`     | Removing it from the catalog                   |
-| `media.asset.import`        | Importing, together with the next one          |
-| `storage.object.read`       | Browsing the files of buckets and file systems |
+| Permission                  | For                                              |
+| --------------------------- | ------------------------------------------------ |
+| `catalog.entity.read`       | Viewing an asset and its files, or a collection  |
+| `media.asset.update`        | Changing its details, and running workflows      |
+| `media.asset.access.update` | Changing its owner and access                    |
+| `catalog.entity.delete`     | Removing an asset or collection from the catalog |
+| `media.asset.import`        | Importing, together with the next one            |
+| `storage.object.read`       | Browsing the files of buckets and file systems   |
+| `media.collection.create`   | Creating collections                             |
 
 [catalog-backend-module-media](../../plugins/catalog-backend-module-media/README.md#permissions) has an
 example policy, and what else it has to deny.
@@ -91,7 +107,7 @@ example policy, and what else it has to deny.
 - **The YAML:** whoever can read the catalog repo or the default entity bucket sees restricted assets
   there.
 - **Related entities:** everyone who can view an asset sees the refs of what it is related to, such as
-  `user:people/jane-example`, also if they can't see that person.
+  `user:people/jane-example`, also if they can't see that person. That includes its collections.
 - **The default entity bucket:** whoever can write to it can add assets with any file, and decide who sees
   them.
 - **The entities of buckets:** whoever can change `aws/` and `google/` in the catalog repo decides which

@@ -1,7 +1,7 @@
 # @beverts312/backstage-plugin-media-backend
 
 A backend plugin that serves the files of [media assets](../media-common/README.md) to
-browsers, changes the YAML of assets, makes assets of files in buckets, scans buckets
+browsers, changes the YAML of assets, makes assets of files in buckets, creates collections, scans buckets
 for files without an asset, and runs Temporal workflows on assets. Someone can load a file if they may see the
 asset in the catalog.
 
@@ -74,6 +74,15 @@ to `assets/<name>/asset.yaml` in `entityBucket`, and
 - It takes two permissions, `media.asset.import` and `storage.object.read`. **Give the first
   one only to those who may read every bucket**, as whoever can see the asset can see its file.
 - Each try is in the audit log as `asset-import`, with who, which file and which asset.
+
+### Collections
+
+`POST /api/media/collections` creates a `MediaCollection`, with a title, an optional description, and `sharing` for its
+owner and access. Its YAML goes to `collections/<name>/collection.yaml` in `entityBucket`. If the name is taken, it
+gets a random ending, and nothing is replaced.
+
+- It takes the permission `media.collection.create`.
+- Each try is in the audit log as `collection-create`, with who and which collection.
 
 ### Workflows
 

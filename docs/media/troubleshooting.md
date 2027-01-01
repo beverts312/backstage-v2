@@ -30,6 +30,15 @@ container.
 - **There are two assets of one file:** it was imported twice. Backstage doesn't check for that. Delete
   the `asset.yaml` of one.
 
+## Collections
+
+- **There is no New collection:** you can't [create them](permissions.md#who-can-create-collections).
+- **An asset can't be added:** you have to be an [editor](permissions.md#who-can-do-what-with-an-asset) of it.
+- **Others see fewer assets in a collection:** each asset has
+  [its own access](permissions.md#who-can-see-a-collection).
+- **A change to `collection.yaml` doesn't show:** it can take 5 minutes. If the file has a mistake, the last good
+  version stays, and the log says what is wrong.
+
 ## Viewing assets
 
 - **An asset doesn't show up:** it takes some minutes after a change on `main`. Otherwise, its YAML may
