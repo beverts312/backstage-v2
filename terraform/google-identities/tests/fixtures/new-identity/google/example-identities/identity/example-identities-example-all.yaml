@@ -1,0 +1,29 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: example-identities-example-all
+  description: |-
+    Runs "all" of it: the API
+    and more
+  annotations:
+    cloud-resources.beverts312.io/terraform: managed
+spec:
+  type: identity
+  owner: group:default/platform
+  system: system:default/shop
+  vendor: google
+  externalId: example-all@example-identities.iam.gserviceaccount.com
+  account: google-identities
+  principal: example-all@example-identities.iam.gserviceaccount.com
+  principalType: service-account
+  trustedBy:
+    - github: example/orders
+      branch: release/1.x
+    - github: example/Tools.js
+      anyBranch: true
+    - identity: resource:default/example-identities-example-few
+  access:
+    - resource: resource:default/shop-assets
+      level: read
+    - resource: resource:default/shop-api-key
+      level: admin

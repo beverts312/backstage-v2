@@ -138,3 +138,18 @@ run "rejects_a_resource_account_that_is_not_found" {
 
   expect_failures = [var.resource_accounts]
 }
+
+# packages/backend/src/newIdentityTemplate.test.ts checks that the template writes these files.
+run "accepts_what_the_new_identity_template_writes" {
+  command = apply
+
+  variables {
+    catalog_path   = "tests/fixtures/new-identity"
+    identity_files = ["google/*/identity/*.yaml"]
+  }
+
+  assert {
+    condition     = sort(keys(output.identities)) == tolist(["default/example-identities-example-all", "default/example-identities-example-few"])
+    error_message = "Both files should give an identity."
+  }
+}
