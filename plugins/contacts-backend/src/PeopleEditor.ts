@@ -10,19 +10,12 @@ import {
   InputError,
   NotFoundError,
   NotImplementedError,
-  ServiceUnavailableError,
 } from '@backstage/errors';
-import { ScmIntegrationRegistry } from '@backstage/integration';
 import {
-  commitToBaseBranch,
-  createBlobCache,
-  createGithubClient,
   entityToYaml,
   getEntityRefsFromYaml,
   FileChange,
   getEntityFromYaml,
-  GithubClient,
-  readGithubRepoFiles,
   removeEntityFromYaml,
   RepoFile,
   updateEntityInYaml,
@@ -37,7 +30,6 @@ import {
   parsePersonInput,
   SocialProfile,
 } from '@beverts312/backstage-plugin-contacts-common';
-import { PeopleRepo } from './config';
 import {
   fromEntity,
   newEntity,
@@ -45,50 +37,42 @@ import {
   withFields,
   withTarget,
 } from './personEntity';
+import { PeopleStore, Snapshot } from './stores';
 
-/** How often to try when something else in the repo changes at the same time. */
+/** How often to try when something else changes at the same time. */
 const ATTEMPTS = 4;
 
-interface Snapshot {
-  client: GithubClient;
-  sha: string;
-  files: RepoFile[];
-}
-
-const notInRepo = () =>
-  new NotFoundError('This person is not in the catalog repo');
+const noSuchPerson = () =>
+  new NotFoundError('There is no file with this person');
 
 const versionOf = (file: RepoFile) =>
   createHash('sha256').update(`${file.path}\n${file.content}`).digest('hex');
 
 /**
- * Reads and changes people in the catalog repo, with a commit for each change.
+ * Reads and changes people, in the repo or bucket that they are in.
  * Does not check permissions.
  */
 export class PeopleEditor {
-  private readonly withBlobCache = createBlobCache();
-
   constructor(
     private readonly options: {
-      integrations: ScmIntegrationRegistry;
       logger: LoggerService;
-      repo?: PeopleRepo;
+      /** Without it, everything throws a `NotImplementedError`. */
+      store?: PeopleStore;
     },
   ) {}
 
   async get(name: string): Promise<Person> {
-    const file = this.find(await this.read(), name);
+    const { store } = this;
+    const file = this.find(await store.read(), name);
     if (!file) {
-      throw notInRepo();
+      throw noSuchPerson();
     }
     const entity = getEntityFromYaml(file.content, entityOf(name))!;
-    const { url, branch } = this.repo;
-    const path = file.path.split('/').map(encodeURIComponent).join('/');
     return {
       name: entity.metadata.name,
       version: versionOf(file),
       fields: fromEntity(entity),
-      url: `${url}/blob/${encodeURI(branch)}/${path}`,
+      url: store.urlOf(file.path),
     };
   }
 
@@ -100,7 +84,7 @@ export class PeopleEditor {
     }
     const person = check(input, name);
     return this.change(`Add person ${name}`, user, snapshot => {
-      const path = `${this.repo.path}/${name}.yaml`;
+      const path = `${this.store.folder}/${name}.yaml`;
       const isTaken = snapshot.files.some(
         // The same file on a disk that ignores case.
         file => file.path.toLowerCase() === path.toLowerCase(),
@@ -134,7 +118,7 @@ export class PeopleEditor {
     return this.change(`Add profiles to person ${name}`, user, snapshot => {
       const file = this.find(snapshot, name);
       if (!file) {
-        throw notInRepo();
+        throw noSuchPerson();
       }
       const ref = entityOf(name);
       const raw = getEntityFromYaml(file.content, ref)!;
@@ -172,8 +156,8 @@ export class PeopleEditor {
 
   /**
    * Gives a person the fields of both, and deletes the other one. Relationships
-   * of anyone with the other one are then with this one. All in one commit, so
-   * that nothing is lost if it fails.
+   * of anyone with the other one are then with this one. All or nothing,
+   * so that nothing is lost if it fails.
    */
   async merge(
     name: string,
@@ -228,28 +212,27 @@ export class PeopleEditor {
     });
   }
 
-  /** Throws if there is no repo to change. */
-  get repo(): PeopleRepo {
-    if (!this.options.repo) {
+  private get store(): PeopleStore {
+    if (!this.options.store) {
       throw new NotImplementedError(
-        'People can only be changed when people.catalogRepo is configured',
+        'People can only be changed when people.catalogRepo or people.catalogBucket is configured',
       );
     }
-    return this.options.repo;
+    return this.options.store;
   }
 
   /**
-   * Commits changes to files, if there are any. If the repo has a new commit by then,
-   * it starts again from that, and `edit` sees whether the person is still the
+   * Makes changes to files, if there are any. If something else changed by then, it
+   * starts again from that, and `edit` sees whether the person is still the
    * same.
    */
   private async change(
     title: string,
     user: string,
     edit: (snapshot: Snapshot) => FileChange | FileChange[],
-  ): Promise<{ commitUrl?: string }> {
+  ): Promise<{ isChanged: boolean; commitUrl?: string }> {
     for (let attempt = 1; ; attempt++) {
-      const snapshot = await this.read();
+      const snapshot = await this.store.read();
       const changes = [edit(snapshot)]
         .flat()
         .filter(
@@ -260,44 +243,17 @@ export class PeopleEditor {
             ),
         );
       if (changes.length === 0) {
-        return {};
+        return { isChanged: false };
       }
       try {
-        const { url } = await this.github('commit to the catalog repo', () =>
-          commitToBaseBranch({
-            client: snapshot.client,
-            repo: this.repo,
-            baseSha: snapshot.sha,
-            changes,
-            // Never what changed, as that is personal.
-            message: `${title}\n\nBy ${user} in Backstage.`,
-            logger: this.options.logger,
-          }),
-        );
-        return { commitUrl: url };
+        const { commitUrl } = await snapshot.write({ changes, title, user });
+        return { isChanged: true, commitUrl };
       } catch (error) {
         if (!(error instanceof ConflictError) || attempt === ATTEMPTS) {
           throw error;
         }
       }
     }
-  }
-
-  private read(): Promise<Snapshot> {
-    const { repo } = this;
-    return this.github('read the catalog repo', async () => {
-      const client = this.withBlobCache(
-        await createGithubClient({
-          integrations: this.options.integrations,
-          repoUrl: repo.url,
-        }),
-      );
-      const { files, sha } = await readGithubRepoFiles({ client, repo });
-      // As the catalog does, not those in folders in it.
-      const isDirect = ({ path }: RepoFile) =>
-        !path.slice(repo.path.length + 1).includes('/');
-      return { client, sha, files: files.filter(isDirect) };
-    });
   }
 
   /** The people in a file. None if it can't be read, as in `find`. */
@@ -333,7 +289,7 @@ export class PeopleEditor {
   private findVersion(snapshot: Snapshot, name: string, version: string) {
     const file = this.find(snapshot, name);
     if (!file) {
-      throw notInRepo();
+      throw noSuchPerson();
     }
     if (versionOf(file) !== version) {
       throw new ConflictError(
@@ -342,30 +298,12 @@ export class PeopleEditor {
     }
     return file;
   }
-
-  /**
-   * The log says why GitHub failed, and the caller only that it did. Unless it is
-   * a conflict, which the caller can do something about.
-   */
-  private async github<T>(what: string, action: () => Promise<T>): Promise<T> {
-    try {
-      return await action();
-    } catch (error) {
-      if (error instanceof ConflictError) {
-        throw error;
-      }
-      this.options.logger.error(
-        `Could not ${what} ${this.repo.url}: ${(error as Error).message}`,
-      );
-      throw new ServiceUnavailableError(`Could not ${what}. Try again later.`);
-    }
-  }
 }
 
 /** Of a name from a URL, which can have anything in it. */
 function entityOf(name: string) {
   if (!/^[\w.-]+$/.test(name)) {
-    throw notInRepo();
+    throw noSuchPerson();
   }
   return parseEntityRef(getPersonRef(name));
 }

@@ -2,7 +2,7 @@
   "name": "@beverts312/backstage-plugin-contacts-backend",
   "version": "0.2.0",
   "license": "Apache-2.0",
-  "description": "Backend to add, change and delete people in the repo of your Backstage catalog",
+  "description": "Backend to add, change and delete people in the repo or bucket of your Backstage catalog",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "publishConfig": {
@@ -41,9 +41,11 @@
     "@backstage/errors": "^1.4.0",
     "@backstage/integration": "^2.3.0",
     "@backstage/plugin-catalog-node": "^3.0.0",
+    "@backstage/plugin-events-node": "^0.5.0",
     "@backstage/plugin-permission-common": "^0.9.13",
     "@beverts312/backstage-plugin-catalog-repo-node": "workspace:^",
     "@beverts312/backstage-plugin-contacts-common": "workspace:^",
+    "@beverts312/backstage-plugin-gcs-node": "workspace:^",
     "@beverts312/backstage-plugin-temporal-node": "workspace:^",
     "express": "^4.14.0"
   },

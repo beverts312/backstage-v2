@@ -10,7 +10,11 @@
 export interface PersonChange {
   entityRef: string;
   /**
-   * Missing if there was nothing to change.
+   * False if there was nothing to change.
+   */
+  isChanged: boolean;
+  /**
+   * The commit, if there is one. People in a bucket have none.
    */
   commitUrl?: string;
 }

@@ -36,8 +36,8 @@ export function useChange() {
 
   async function run(options: {
     entityRef: string;
-    /** Whether there was something to change. */
-    save: () => Promise<{ commitUrl?: string }>;
+    /** Gives whether there was something to change. */
+    save: () => Promise<{ isChanged: boolean }>;
     /** Gets it as the catalog has it now, and had it before the change. */
     isDone: (now: Entity | undefined, before: Entity | undefined) => boolean;
     onDone: () => void;
@@ -47,8 +47,8 @@ export function useChange() {
     let before: Entity | undefined;
     try {
       before = await catalogApi.getEntityByRef(entityRef);
-      const { commitUrl } = await save();
-      if (!commitUrl) {
+      const { isChanged } = await save();
+      if (!isChanged) {
         onDone();
         return;
       }

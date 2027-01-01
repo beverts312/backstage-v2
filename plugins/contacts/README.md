@@ -62,7 +62,7 @@ of each person to change or delete it. Others see neither.
 
 A new relationship in the form is with whoever is signed in, until someone else is chosen.
 
-A change is a commit, and shows once the catalog has read it, which normally takes a
+A change is saved to the repo or bucket that the people are in, and shows once the catalog has read it, which normally takes a
 few seconds and up to half a minute after a delete. If someone else changed the person while the
 form was open, it says so, and keeps what you typed until you load the person again.
 
@@ -80,7 +80,7 @@ number or social profile, and you can choose any other two.
   usernames, social profiles and relationships of both, and other links and labels.
 - Relationships that others have with the deleted one move to the one who is kept.
 
-It is all one commit, so reverting that undoes it. Comments in the file of the deleted one go with it, and so does the
+In a repo, it is all one commit, so reverting that undoes it. Comments in the file of the deleted one go with it, and so does the
 link to their page. Media and other entities with the deleted one in `spec.relatedTo` aren't changed. The dialog lists
 those that the viewer may see.
 

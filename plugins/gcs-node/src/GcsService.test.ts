@@ -1,5 +1,5 @@
 import { ConfigReader } from '@backstage/config';
-import { NotFoundError } from '@backstage/errors';
+import { ConflictError, NotFoundError } from '@backstage/errors';
 import { Readable } from 'stream';
 import { createInMemoryGcsService } from './createGcsService';
 import { GcsServiceImpl } from './GcsServiceImpl';
@@ -73,6 +73,23 @@ describe('GcsService', () => {
     await bucket.delete('a/b.txt');
     await bucket.delete('a/b.txt');
     expect(await bucket.head('a/b.txt')).toBeUndefined();
+  });
+
+  it('deletes an object only as it was seen, if asked to', async () => {
+    const bucket = service().bucket('files');
+    const put = (text: string) =>
+      bucket.put('x', Buffer.from(text), { contentType: 'text/plain' });
+    const { etag: old } = await put('1');
+    const { etag } = await put('2');
+    await expect(bucket.delete('x', { ifMatch: old })).rejects.toThrow(
+      ConflictError,
+    );
+    expect(await bucket.head('x')).toBeDefined();
+    await bucket.delete('x', { ifMatch: etag });
+    expect(await bucket.head('x')).toBeUndefined();
+    await expect(bucket.delete('x', { ifMatch: etag })).rejects.toThrow(
+      ConflictError,
+    );
   });
 
   it('changes the etag when an object is replaced', async () => {

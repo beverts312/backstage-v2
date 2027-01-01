@@ -3,6 +3,7 @@ import {
   createBackendModule,
 } from '@backstage/backend-plugin-api';
 import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
+import { eventsServiceRef } from '@backstage/plugin-events-node';
 import { gcsServiceRef } from '@beverts312/backstage-plugin-gcs-node';
 import { readGcsProviderConfigs } from './config';
 import { GcsEntityProvider } from './GcsEntityProvider';
@@ -23,11 +24,12 @@ export const catalogModuleGcs = createBackendModule({
       deps: {
         catalog: catalogProcessingExtensionPoint,
         config: coreServices.rootConfig,
+        events: eventsServiceRef,
         gcs: gcsServiceRef,
         logger: coreServices.logger,
         scheduler: coreServices.scheduler,
       },
-      async init({ catalog, config, gcs, logger, scheduler }) {
+      async init({ catalog, config, events, gcs, logger, scheduler }) {
         for (const provider of readGcsProviderConfigs(
           config,
           gcs.listBuckets(),
@@ -47,6 +49,7 @@ export const catalogModuleGcs = createBackendModule({
           catalog.addEntityProvider(
             new GcsEntityProvider({
               config: provider,
+              events,
               gcs,
               logger,
               taskRunner: scheduler.createScheduledTaskRunner(

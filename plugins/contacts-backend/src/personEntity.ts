@@ -38,7 +38,7 @@ const replace = (value: JsonObject | undefined, changes: JsonObject) =>
     ),
   );
 
-/** The fields of a person, from its entity in the catalog repo. */
+/** The fields of a person, from its entity as it is written. */
 export function fromEntity(raw: JsonObject): PersonInput {
   const entity = raw as Entity;
   const person = getPersonSpec(entity);
@@ -64,7 +64,7 @@ export function fromEntity(raw: JsonObject): PersonInput {
   }
   // To change it here could lose what someone wrote.
   throw new ConflictError(
-    `The file has a mistake, and has to be changed on GitHub first. ${errors.join(
+    `The file has a mistake, and has to be changed by hand first. ${errors.join(
       '; ',
     )}`,
   );

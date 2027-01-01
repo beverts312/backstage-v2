@@ -25,6 +25,15 @@ export interface GcsPutOptions {
 }
 
 /** @public */
+export interface GcsDeleteOptions {
+  /**
+   * Only deletes the object if it still has this `etag`. Otherwise, also if it is gone,
+   * it throws a `ConflictError`.
+   */
+  ifMatch?: string;
+}
+
+/** @public */
 export interface GcsReadOptions {
   /** An inclusive byte range. */
   range?: { start: number; end: number };
@@ -106,8 +115,8 @@ export interface GcsBucket {
    * it. It doesn't check that the object exists.
    */
   signedReadUrl(key: string, options: GcsSignedReadUrlOptions): Promise<string>;
-  /** Deletes an object. Deleting a missing object is not an error. */
-  delete(key: string): Promise<void>;
+  /** Deletes an object. Without `ifMatch`, deleting a missing object is not an error. */
+  delete(key: string, options?: GcsDeleteOptions): Promise<void>;
   /** Lists one folder level, or all of them with `recursive`. */
   list(options?: GcsListOptions): Promise<GcsListResult>;
 }
@@ -158,7 +167,11 @@ export interface StorageFileLike {
     responseType?: string;
     responseDisposition?: string;
   }): Promise<[string]>;
-  delete(options?: { ignoreNotFound?: boolean }): Promise<unknown>;
+  delete(options?: {
+    ignoreNotFound?: boolean;
+    /** Fails with code 412 for another generation. */
+    ifGenerationMatch?: string;
+  }): Promise<unknown>;
   metadata?: Record<string, unknown>;
 }
 

@@ -311,7 +311,7 @@ export class DefaultApiClient {
   }
 
   /**
-   * Get a person to change it, as it is in the catalog repo. The catalog may still have an older one. Needs the permission to change people.
+   * Get a person to change it, as it is in its file. The catalog may still have an older one. Needs the permission to change people.
    * @param name - The &#x60;metadata.name&#x60; of a person.
    */
   public async getPerson(
@@ -388,7 +388,7 @@ export class DefaultApiClient {
   }
 
   /**
-   * Combine two people who are the same one, in one commit. Changes the person to keep, deletes the other one, and makes the relationships that others have with that one be with the person to keep.
+   * Combine two people who are the same one, all or nothing. Changes the person to keep, deletes the other one, and makes the relationships that others have with that one be with the person to keep.
    * @param name - The &#x60;metadata.name&#x60; of the person to keep.
    * @param mergePeopleRequest -
    */

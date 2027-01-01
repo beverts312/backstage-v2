@@ -30,9 +30,60 @@ catalog:
 `GITHUB_TOKEN` in `deploy/.env` needs write access to the contents of that repo, and its
 `main` has to allow commits without a pull request.
 
+They can be [in a bucket](#keeping-people-in-a-bucket) instead.
+
 To use the plugins in another Backstage app, start with the
 [catalog module](../plugins/catalog-backend-module-contacts/README.md). **That app needs a
 permission policy that hides people**, as the one here does.
+
+### Keeping people in a bucket
+
+People can be in a private Google Cloud Storage bucket instead of the catalog repo. Use one that
+has nothing else, as whoever can read it can see everyone in it.
+
+1. Make a bucket and an account as in [Entities from a bucket](bucket-catalog.md#setting-up-google-cloud),
+   but give the account the role `roles/storage.objectUser`, as it also writes. All buckets in
+   `gcs.buckets` use the same account, so if you have one already, give that one the role on the new bucket.
+2. Copy the files, if there are any. This is in a checkout of the catalog repo:
+
+   ```sh
+   gcloud storage cp 'people/*' gs://my-people/people/
+   ```
+
+3. Add this to `deploy/local/app-config.local.yaml`, to what is there under `gcs` and `catalog.providers.gcs`:
+
+   ```yaml
+   gcs:
+     credentials:
+       $file: ./gcs-reader.json
+     buckets:
+       - name: my-people
+   people:
+     catalogRepo: null # people are either in the repo or in the bucket
+     catalogBucket:
+       name: my-people
+   catalog:
+     providers:
+       gcs:
+         people:
+           bucket: my-people
+           pattern: 'people/*.{yaml,yml}'
+           allow: [User]
+   ```
+
+4. [Deploy](deployment.md#updating). The catalog goes on using the files in the repo while they are there.
+5. Replace the files in the folder `people` of the catalog repo with one that only has a comment, such as
+   `people/moved.yaml` with `# People are in a bucket now.`. **Don't leave the folder empty:** the catalog takes that for
+   an error, and keeps the people from before. Instead, you can remove the folder from `catalog.locations`.
+6. Press the refresh button on the page of any of them, or wait up to 3 hours. They go away, and come back from the
+   bucket within 10 minutes. After that, changes in Backstage show right away, and changes to the files themselves
+   within 10 minutes.
+
+If another provider in `catalog.providers.gcs` reads the same bucket, keep the folder out of its `pattern`, such as with
+`{*.{yaml,yml},!(people)/**/*.{yaml,yml}}`. Otherwise it logs a warning for each person in each scan.
+
+A bucket has no commits, so there is no history unless you turn on object versioning. See the
+[backend's README](../plugins/contacts-backend/README.md#people-in-a-bucket) for what else is different.
 
 ## Giving someone access
 
@@ -47,7 +98,7 @@ Add their user or a group to `people.readers` or `people.admins`, and
 
 Some others can get to people as well:
 
-- Those who can read the catalog repo on GitHub.
+- Those who can read the catalog repo on GitHub, or the bucket in Google Cloud.
 - Services with a token that can read the catalog, such as the Temporal worker's.
 - Storage admins, if a bucket has catalog files or backups with people in them.
 - `temporal.admins`, who see the usernames, results and person of each search.
@@ -84,7 +135,7 @@ how far away they may be.
 
 A relationship can have a start, and one with a spouse also an end: `2015`, `2015-06` or `2015-06-20`.
 
-Each change is a commit. You can also write the files yourself. The
+In the repo, each change is a commit. You can also write the files yourself. The
 [field reference](../plugins/contacts-common/README.md#fields) has every field.
 
 ## Showing them on a map
@@ -153,6 +204,17 @@ git pull && git grep -l jane-example
 The catalog forgets them within a minute, and search the next time that it indexes the catalog.
 
 ### 2. Rewrite the history of the catalog repo
+
+If people are in a bucket, this is only for those who were in the repo before. A bucket keeps
+deleted objects for 7 days by default, and older versions for longer if it has object versioning. This lists what it
+still has, and `gcloud storage rm` deletes a version by its URL with `#` and the number:
+
+```sh
+gcloud storage ls --all-versions gs://my-people/people/
+gcloud storage ls --soft-deleted gs://my-people/people/
+```
+
+Nobody can delete soft-deleted objects early. They go by themselves.
 
 > **This can't be undone, and changes the ID of every later commit.** Merge or close open pull requests
 > first, and tell everyone with a checkout to clone the repo again: one push from an old one brings
