@@ -40,7 +40,9 @@ export function SmartHomePage() {
   // Until then, all are unknown, so it would say that none matches.
   const isWaiting =
     isLoadingStates &&
-    (filters.state.length > 0 || grouping === 'state') &&
+    (filters.state.length > 0 ||
+      filters.needsAttention ||
+      grouping === 'state') &&
     items.size === 0;
 
   return (

@@ -230,3 +230,22 @@ spec:
   profile:
     displayName: Bob Reader
   memberOf: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: vera
+spec:
+  profile:
+    displayName: Vera Viewer
+  memberOf: [smart-home-readers, smart-home-viewers]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: smart-home-viewers
+  title: Smart home viewers
+  description: Listed under `smartHome.access.camera.viewers`, so they may see images.
+spec:
+  type: team
+  children: []

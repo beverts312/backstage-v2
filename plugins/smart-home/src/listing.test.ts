@@ -8,6 +8,7 @@ import {
   Filters,
   groupDevices,
   Grouping,
+  isFiltered,
   isGrouping,
   NO_FILTERS,
   NO_PLACES,
@@ -155,6 +156,35 @@ it.each<[Partial<Filters>, string[]]>([
       ({ name }) => name,
     ),
   ).toEqual(expected);
+});
+
+describe('devices that need attention', () => {
+  const diagnosed = (diagnostics: DeviceState['diagnostics']) =>
+    item('Lamp', { diagnostics });
+  const unavailable = { reason: 'unavailable', message: '' } as const;
+  it.each<[string, DeviceItem | undefined, boolean]>([
+    ['is offline', item('Lamp', { reachable: false }), true],
+    ['has a low battery', diagnosed({ batteryPercent: 20 }), true],
+    ['has an empty battery', diagnosed({ batteryPercent: 0 }), true],
+    ['was tampered with', diagnosed({ isTampered: true }), true],
+    ['is fine', diagnosed({ batteryPercent: 21, isTampered: false }), false],
+    ['says nothing of itself', item('Lamp', {}), false],
+    ['has no known state', undefined, false],
+    [
+      'was offline before its vendor was',
+      { ...item('Lamp', { reachable: false }), problem: unavailable },
+      false,
+    ],
+  ])('one that %s', (_, given, expected) => {
+    const listing = toListing(
+      [device('Lamp', {})],
+      new Map(given && [[refOf('Lamp'), given]]),
+      NO_PLACES,
+    );
+    const filters = { ...NO_FILTERS, needsAttention: true };
+    expect(filterDevices(listing, filters)).toHaveLength(expected ? 1 : 0);
+    expect(isFiltered(filters)).toBe(true);
+  });
 });
 
 it('offers what there is, and what is chosen', () => {

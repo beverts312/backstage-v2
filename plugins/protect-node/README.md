@@ -56,6 +56,9 @@ can do, and Protect has no permissions or lists of its own.
 
 ## Connecting a console
 
+To see its devices in Backstage, follow
+[the guide](../smart-home-backend-module-protect/README.md#from-an-api-key-to-a-sensor-in-a-room).
+
 ```yaml
 protect:
   consoles:

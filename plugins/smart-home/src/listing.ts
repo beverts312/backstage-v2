@@ -11,8 +11,12 @@ export const NO_ROOM = 'No room';
  * the lights of a group are in rooms.
  */
 export const NEEDS_NO_ROOM = 'Groups and bridges';
+/** In percent. Vendors differ in when they say that a battery is low. */
+const LOW_BATTERY = 20;
 /** For a vendor or state that isn't known. */
 export const UNKNOWN = 'Unknown';
+
+const OFFLINE = 'Offline';
 
 const ROOMLESS_TYPES: DeviceType[] = ['bridge', 'light-group'];
 
@@ -60,6 +64,8 @@ export interface ListedDevice extends CatalogDevice {
   type: string;
   vendor: string;
   state: string;
+  /** Whether it is offline, low on battery, or someone tampered with it. */
+  needsAttention: boolean;
 }
 
 /** What to filter by, other than the name. */
@@ -79,10 +85,15 @@ export const isGrouping = (value: unknown): value is Grouping =>
   typeof value === 'string' && Object.hasOwn(GROUPINGS, value);
 
 /** One of the values has to match, or any if there are none. */
-export type Filters = Record<Facet, string[]> & { name: string };
+export type Filters = Record<Facet, string[]> & {
+  name: string;
+  /** Only those that need it. */
+  needsAttention: boolean;
+};
 
 export const NO_FILTERS: Filters = {
   name: '',
+  needsAttention: false,
   room: [],
   type: [],
   vendor: [],
@@ -91,6 +102,7 @@ export const NO_FILTERS: Filters = {
 
 export const isFiltered = (filters: Filters) =>
   filters.name.trim() !== '' ||
+  filters.needsAttention ||
   FACET_NAMES.some(facet => filters[facet].length > 0);
 
 export interface DeviceGroup {
@@ -127,7 +139,7 @@ export function stateOf(item: DeviceItem | undefined): string {
     return UNKNOWN;
   }
   if (!state.reachable) {
-    return 'Offline';
+    return OFFLINE;
   }
   const { light, switch: switchState, thermostat } = state;
   const known = [
@@ -141,6 +153,16 @@ export function stateOf(item: DeviceItem | undefined): string {
   return capabilities.light || capabilities.switch || capabilities.thermostat
     ? UNKNOWN
     : 'Online';
+}
+
+/** Not if its state isn't known, as that is a problem of its vendor or of access. */
+function needsAttention(item: DeviceItem | undefined): boolean {
+  const { batteryPercent, isTampered } = item?.state?.diagnostics ?? {};
+  return (
+    stateOf(item) === OFFLINE ||
+    isTampered === true ||
+    (batteryPercent !== undefined && batteryPercent <= LOW_BATTERY)
+  );
 }
 
 /** Only if exactly one room has that title. Otherwise the user has to choose. */
@@ -182,6 +204,7 @@ export function toListing(
         type: toTitle(spec.type),
         vendor: spec.vendor ?? UNKNOWN,
         state: stateOf(item),
+        needsAttention: needsAttention(item),
       };
     })
     .sort((a, b) => compare(a.name, b.name));
@@ -199,6 +222,7 @@ export function filterDevices(
         device.name,
         ...(device.item?.state?.switch?.outlets ?? []).map(({ name }) => name),
       ].some(name => name.toLocaleLowerCase().includes(text)) &&
+      (!filters.needsAttention || device.needsAttention) &&
       FACET_NAMES.every(
         facet =>
           !filters[facet].length ||

@@ -53,6 +53,8 @@ vendor.
   something else gives no access to anything.
 - **`spec.protected` of an entity is final.** Nobody can switch such a device or outlet through that
   entity, not even admins.
+- **Who may see images also has to be a reader.** `smart-home.camera.view` alone doesn't show that there is a camera,
+  so its card has no button.
 - **Only users can change something or see video**, and not other services or static tokens.
 
 ```yaml

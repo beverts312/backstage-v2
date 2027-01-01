@@ -26,6 +26,15 @@ const users = [
     role: 'Smart home reader: may also see sensors and the events of cameras.',
   },
   {
+    ref: 'user:default/vera',
+    name: 'Vera Viewer',
+    groups: [
+      'group:default/smart-home-readers',
+      'group:default/smart-home-viewers',
+    ],
+    role: 'Smart home viewer: a reader who may also see the images of cameras.',
+  },
+  {
     ref: 'user:default/bob',
     name: 'Bob Reader',
     groups: [],

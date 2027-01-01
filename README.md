@@ -77,7 +77,7 @@ yarn start
   and the [field reference](plugins/media-common/README.md#fields).
 - **Smart home** (`/smart-home`): the devices of every vendor that uses the `Device` kind, by room, type,
   vendor or state. So far these are
-  Philips Hue, Nest, Govee, TP-Link Kasa and Ring. What sensors measure, such as temperature and motion,
+  Philips Hue, Nest, Govee, TP-Link Kasa, Ring and UniFi Protect. What sensors measure, such as temperature and motion,
   is also on the floor plans of places, in 2D and 3D, for members of `smartHome.admins` and
   `smartHome.access.sensor.readers`. See
   [plugins/smart-home](plugins/smart-home/README.md),
@@ -85,7 +85,9 @@ yarn start
   [plugins/nest-node](plugins/nest-node/README.md#connecting-an-account) for a guide from registering with
   Google to your thermostats,
   [plugins/kasa-node](plugins/kasa-node/README.md#connecting-your-devices) for one from connecting UniFi to
-  switching your Kasa devices, and
+  switching your Kasa devices,
+  [plugins/smart-home-backend-module-protect](plugins/smart-home-backend-module-protect/README.md#from-an-api-key-to-a-sensor-in-a-room)
+  for one from an API key to a UniFi Protect sensor in its room, and
   [plugins/govee-node](plugins/govee-node/README.md) to connect a Govee account.
 - **Ring** (`/ring`): what your Ring doorbells and cameras recorded, through Ring's
   official API. The smart home page has their snapshots and live video. Export recordings to a bucket or a NAS, and import

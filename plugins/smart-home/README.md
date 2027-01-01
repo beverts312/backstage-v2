@@ -24,6 +24,10 @@ match. The choices are in the URL, so a view can be bookmarked, such as
   user may not see it, it is unknown, and the device says why.
 - **Name** also finds the outlets of a power strip.
 
+**Needs attention** shows only devices that are offline, have 20% battery or less, or that someone opened or
+moved, as far as you may see that. The number on it is how many there are, and `/smart-home?attention=true`
+is the same as a link. A device whose vendor can't be reached isn't counted, as nothing is known of it.
+
 If a vendor can't be reached or isn't set up, that is above the devices.
 
 ## Putting devices in rooms

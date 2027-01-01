@@ -45,6 +45,7 @@ export function Toolbar(props: {
   }) => void;
 }) {
   const { devices, grouping, filters, onChange } = props;
+  const count = devices.filter(each => each.needsAttention).length;
   return (
     <Flex direction="column" gap="4">
       <Flex gap="3" align="end" style={{ flexWrap: 'wrap' }}>
@@ -93,6 +94,12 @@ export function Toolbar(props: {
             </ToggleButton>
           ))}
         </ToggleButtonGroup>
+        <ToggleButton
+          isSelected={filters.needsAttention}
+          onChange={needsAttention => onChange({ filters: { needsAttention } })}
+        >
+          {count ? `Needs attention (${count})` : 'Needs attention'}
+        </ToggleButton>
         {isFiltered(filters) && (
           <Button
             variant="tertiary"

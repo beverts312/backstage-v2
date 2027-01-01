@@ -24,9 +24,74 @@ backend.add(
 );
 ```
 
-The second one has the [entities](../catalog-backend-module-protect/README.md). Then
-[connect a console](../protect-node/README.md#connecting-a-console). Without `protect.consoles` in the config,
-both do nothing.
+The second one has the [entities](../catalog-backend-module-protect/README.md). Without `protect.consoles` in the
+config, both do nothing.
+
+## From an API key to a sensor in a room
+
+You need Protect 7.2 or later, and a backend that can reach the console over your network.
+
+1. **Make an API key** for an admin who can only view, and save the console's certificate, as in
+   [Connecting a console](../ubiquiti-node/README.md#connecting-a-console). With the key of a full admin, whoever
+   has it can also change your cameras. If you use the [ubiquiti](../ubiquiti/README.md) plugin with this
+   console already, its key and certificate are used, so skip this if that key can only view.
+
+2. **Add it to the config:**
+
+   ```yaml
+   protect:
+     consoles:
+       - name: home # leave out the rest if it is in ubiquiti.consoles
+         host: ${UNIFI_HOST}
+         certificate:
+           $file: ./unifi.pem
+         apiKey: ${UNIFI_API_KEY}
+     catalog:
+       owner: group:default/home
+   ```
+
+3. **Say who may see what.** Nobody but `admins` sees anything until you do. This is for the devices of every
+   vendor, and not only of Protect:
+
+   ```yaml
+   smartHome:
+     admins: [group:default/home] # everything below
+     access:
+       sensor:
+         readers: [group:default/family] # readings, open doors, and motion, also at cameras
+       camera:
+         readers: [group:default/family] # whether cameras are online
+         viewers: [group:default/parents] # images. They have to be readers too
+   ```
+
+   This repository's permission policy reads these. With another policy,
+   [decide there](../smart-home-backend/README.md#permissions), and keep these for live updates. Everyone who can
+   read the catalog sees which devices there are, with their names.
+
+4. **Restart the backend**, and open `/smart-home`. After a minute at most, the devices are there, by their names in
+   Protect. If not, that page says that the console isn't available, and the backend's log has the reason.
+
+5. **Put a sensor in its room.** This needs the [places](../places/README.md) plugin with a building, and
+   `places.placement.write`. On `/smart-home`, choose **Set rooms**, then **Set room** on the sensor. In a few
+   seconds its readings are in that room on the floor plan. [Drag it](../places/README.md#things) to its spot there.
+
+6. **Try it:** open the door that the sensor is on. It shows on its page within a second or so, without a reload.
+
+### If a camera was imported as a network client
+
+A camera that you [imported](../ubiquiti/README.md) from the **Clients** tab is in the catalog twice: as the
+`Resource` that you imported, and as the `Device` from Protect. To replace the first and keep its room:
+
+1. On the page of the `Resource`, note the place in its **Located in** card. If it is on the floor plan, note where.
+2. Put the `Device` in the same place, in one of these ways:
+   - If the file of the room has the old one in its `contents`, change only the `ref` there to that of the
+     `Device`, such as `device:protect-camera-0000000000000000000000c1`. It then keeps its position.
+   - If the file of the camera has the annotation `places.beverts312.io/located-in`, choose **Set** on the page of the
+     `Device`, and drag it to its spot.
+3. Change what else has the ref of the old one, such as a `dependsOn`.
+4. Delete the file of the old one, in `ubiquiti/<console>-<site>/` of your catalog repo.
+
+The **Clients** tab still shows the camera as in the catalog, by its MAC address.
 
 ## What to know
 

@@ -336,6 +336,9 @@ smartHome:
         - user:default/mock
     camera:
       readers: *smartHomeReaders
+      # Only for who is also a reader, as others don't see that there is a camera.
+      viewers:
+        - group:default/smart-home-viewers
 
 temporal:
   readers:

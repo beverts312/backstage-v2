@@ -108,6 +108,7 @@ function createApis(
     denied?: string[];
     entities?: Entity[];
     getDevice?: (ref: string) => Promise<DeviceItem>;
+    getDevices?: (refs: string[]) => Promise<DeviceItem[]>;
     providers?: DeviceProviderInfo[];
     placesApi?: object;
   } = {},
@@ -124,12 +125,15 @@ function createApis(
           return item;
         }),
     ),
-    getDevices: jest.fn(async (refs: string[]) => {
-      if (refs.includes('device:default/lost')) {
-        throw new Error('Other is slow');
-      }
-      return refs.map(ref => ITEMS[ref]);
-    }),
+    getDevices: jest.fn(
+      options.getDevices ??
+        (async (refs: string[]) => {
+          if (refs.includes('device:default/lost')) {
+            throw new Error('Other is slow');
+          }
+          return refs.map(ref => ITEMS[ref]);
+        }),
+    ),
     listProviders: jest.fn(async () => options.providers ?? []),
   };
   return {
@@ -264,6 +268,26 @@ describe('the page', () => {
     await userEvent.click(await screen.findByRole('option', { name: value }));
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(tiles()).toEqual(expected));
+  });
+
+  it('has a filter for what needs attention, also in the URL', async () => {
+    const lamp = ITEMS['device:default/lamp'];
+    const getDevices = async (refs: string[]) =>
+      refs.map(ref =>
+        ref === lamp.entityRef
+          ? { ...lamp, state: { ...lamp.state!, reachable: false } }
+          : ITEMS[ref],
+      );
+    renderPage('/smart-home?attention=true', { getDevices });
+    await waitFor(() => expect(tiles()).toEqual(['Lamp']));
+    expect(screen.getByText('1 of 3 devices')).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Needs attention (1)' });
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    button.focus();
+    await userEvent.keyboard(' ');
+    expect(tiles()).toHaveLength(3);
+    await userEvent.click(button);
+    expect(tiles()).toEqual(['Lamp']);
   });
 
   it('says what is wrong with providers', async () => {
