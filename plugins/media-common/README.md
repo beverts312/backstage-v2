@@ -18,7 +18,7 @@ helpers to read both.
   by its extension.
 - **Scans** (`scan.ts`): the types of scans for media files that no asset has.
 - **Helpers** (`entity.ts`): `isMediaAsset`; `getMediaAssetSpec`, which validates and
-  reads an asset; `isRestricted`; and `pickPlayableFile`, which picks the best file
+  reads an asset; `getMediaAssetLocation`; `isRestricted`; and `pickPlayableFile`, which picks the best file
   that the browser can play. For collections, `isMediaCollection` and `getMediaCollectionSpec`.
 
 ## Fields
@@ -34,6 +34,7 @@ asset's own.
 | `system`     | The `System` that it is part of.                                                             |
 | `relatedTo`  | What it shows or is about. A list of entity refs of any kind, such as `place:default/house`. |
 | `capturedAt` | A date, `2026-07-04`, or a date and time with an offset, `2026-07-04T06:12:00Z`.             |
+| `location`   | `latitude` and `longitude` in degrees, if someone set them by hand. See below.               |
 | `duration`   | In seconds.                                                                                  |
 | `files`      | Required, with at least one file. See below.                                                 |
 | `metadata`   | What the original says about itself. See below.                                              |
@@ -43,6 +44,19 @@ The title, description and tags are in `metadata`, as for any entity.
 
 Everyone who may view an asset sees the refs in `relatedTo`, also of entities that they may not
 see, such as people.
+
+### Location
+
+`metadata.location` is what the file says. To add or correct it, write the right one in `location`, which
+goes first and stays when the workflow runs again. `getMediaAssetLocation` gives the one that applies.
+
+```yaml
+spec:
+  location: { latitude: 39.7392, longitude: -104.9903 }
+```
+
+**This doesn't hide the location from the file.** Everyone who may view the asset can still see that in
+`metadata` and in the file.
 
 ### Files
 

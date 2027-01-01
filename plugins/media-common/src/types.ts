@@ -165,6 +165,11 @@ export interface MediaAssetSpec {
   relatedTo?: string[];
   /** A date, or a date and time with an offset, in ISO 8601. */
   capturedAt?: string;
+  /**
+   * Where it was recorded, if someone set that by hand. It goes before the one in
+   * `metadata`, so use `getMediaAssetLocation` to read it.
+   */
+  location?: Pick<MediaLocation, 'latitude' | 'longitude'>;
   /** In seconds. */
   duration?: number;
   /** At least one. */

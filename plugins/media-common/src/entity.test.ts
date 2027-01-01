@@ -1,5 +1,6 @@
 import { Entity } from '@backstage/catalog-model';
 import {
+  getMediaAssetLocation,
   getMediaAssetSpec,
   getMediaCollectionSpec,
   isMediaAsset,
@@ -322,6 +323,46 @@ describe('metadata', () => {
     [{ credits: { keywords: [] } }],
   ])('refuses %j', metadata => {
     expect(parse(metadata)?.success).toBe(false);
+  });
+});
+
+describe('location', () => {
+  const fromFile = { latitude: 1.5, longitude: -2, altitude: 3 };
+  const byHand = { latitude: 0, longitude: 0 };
+  const locate = (spec: object) => {
+    const result = getMediaAssetSpec(asset(spec));
+    return result?.success ? getMediaAssetLocation(result.data) : result;
+  };
+
+  it('is the one that was set by hand, or else that of the file', () => {
+    expect(locate({})).toBeUndefined();
+    expect(locate({ metadata: { camera: 'x' } })).toBeUndefined();
+    expect(locate({ metadata: { location: fromFile } })).toEqual({
+      location: fromFile,
+      isSetByHand: false,
+    });
+    expect(locate({ location: byHand })).toEqual({
+      location: byHand,
+      isSetByHand: true,
+    });
+    expect(
+      locate({ location: byHand, metadata: { location: fromFile } }),
+    ).toEqual({ location: byHand, isSetByHand: true });
+  });
+
+  it.each([
+    [{ latitude: 91, longitude: 0 }, 'spec.location.latitude'],
+    [{ latitude: 0, longitude: -181 }, 'spec.location.longitude'],
+    [{ latitude: 1 }, 'spec.location.longitude'],
+    [{ longitude: 1 }, 'spec.location.latitude'],
+    [{ latitude: '1', longitude: 1 }, 'spec.location.latitude'],
+    [{ ...fromFile }, 'spec.location'],
+    [{}, 'spec.location'],
+  ])('refuses %j', (location, field) => {
+    expect(locate({ location })).toEqual({
+      success: false,
+      errors: expect.arrayContaining([expect.stringContaining(field)]),
+    });
   });
 });
 

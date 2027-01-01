@@ -15,6 +15,12 @@ import {
 const text = z.string().trim().min(1);
 const pixels = z.number().int().positive();
 
+/** In degrees. */
+const coordinatesSchema = z.strictObject({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+});
+
 const refSchema = (options: {
   defaultKind?: string;
   defaultNamespace: string;
@@ -159,12 +165,8 @@ const metadataSchema = someOf({
   sampleRate: z.number().int().positive().optional(),
   orientation: z.enum(MEDIA_ORIENTATIONS).optional(),
   resolution: text.optional(),
-  location: z
-    .strictObject({
-      latitude: z.number().min(-90).max(90),
-      longitude: z.number().min(-180).max(180),
-      altitude: z.number().optional(),
-    })
+  location: coordinatesSchema
+    .extend({ altitude: z.number().optional() })
     .optional(),
   timecode: text.optional(),
   exposure: someOf({
@@ -257,6 +259,8 @@ export function createMediaAssetSchema(namespace: string) {
       })
       .optional(),
     capturedAt: dateSchema.optional(),
+    // Not in `metadata`, as the workflow that writes that replaces all of it.
+    location: coordinatesSchema.optional(),
     duration: z.number().positive().optional(),
     files: z
       .array(fileSchema)

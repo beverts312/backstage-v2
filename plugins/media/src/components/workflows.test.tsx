@@ -147,12 +147,41 @@ describe('MediaMetadataCard', () => {
       expect(screen.getByText(text)).toBeInTheDocument();
     }
     expect(screen.queryByText('Lens')).not.toBeInTheDocument();
+    expect(screen.queryByText('Set by hand')).not.toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: /37\.3349° N, 122\.009° W, 10\.5 m/ }),
     ).toHaveAttribute(
       'href',
       'https://www.openstreetmap.org/?mlat=37.3349&mlon=-122.009#map=15/37.3349/-122.009',
     );
+  });
+
+  it('shows a location that was set by hand, also without metadata', async () => {
+    await render(
+      MediaMetadataCard,
+      asset({ location: { latitude: 0, longitude: -2 } }),
+    );
+    expect(screen.getByRole('link', { name: /0° N, 2° W/ })).toHaveAttribute(
+      'href',
+      expect.stringContaining('mlat=0&mlon=-2'),
+    );
+    expect(screen.getByText('Set by hand')).toBeInTheDocument();
+  });
+
+  it('shows the location that was set by hand instead of that of the file', async () => {
+    await render(
+      MediaMetadataCard,
+      asset({
+        location: { latitude: 1, longitude: 2 },
+        metadata: { location: { latitude: 3, longitude: 4 } },
+      }),
+    );
+    expect(screen.getByRole('link')).toHaveTextContent('1° N, 2° E');
+  });
+
+  it('shows nothing without metadata and a location', async () => {
+    await render(MediaMetadataCard);
+    expect(screen.queryByText('Metadata')).not.toBeInTheDocument();
   });
 
   it('has sections for what else is known', async () => {

@@ -1,6 +1,7 @@
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { Link, Text } from '@backstage/ui';
 import {
+  getMediaAssetLocation,
   getMediaAssetSpec,
   MediaLocation,
 } from '@beverts312/backstage-plugin-media-common';
@@ -54,18 +55,22 @@ function Section({ title, rows }: { title: string; rows: Row[] }) {
 
 /**
  * Entity page card with what the original of a media asset says about itself. It shows
- * nothing until the workflow "Extract metadata" has run.
+ * nothing until the workflow "Extract metadata" has run, or someone has set a location.
  *
  * @public
  */
 export function MediaMetadataCard() {
   const { entity } = useEntity();
   const spec = getMediaAssetSpec(entity);
-  if (!spec?.success || !spec.data.metadata) {
+  if (!spec?.success) {
     return null;
   }
-  const { files, metadata } = spec.data;
-  const { camera, lens, frameRate, bitrate, location } = metadata;
+  const place = getMediaAssetLocation(spec.data);
+  if (!spec.data.metadata && !place) {
+    return null;
+  }
+  const { files, metadata = {} } = spec.data;
+  const { camera, lens, frameRate, bitrate } = metadata;
   const { audioCodec, audioChannels, sampleRate } = metadata;
   const { orientation, resolution, timecode } = metadata;
   const { exposure = {}, color = {}, tags = {}, credits = {} } = metadata;
@@ -100,15 +105,23 @@ export function MediaMetadataCard() {
     <TitledCard title="Metadata">
       <Fields>
         <Rows rows={rows} />
-        {location && (
+        {place && (
           <Field label="Location">
             <Link
-              href={toMapUrl(location)}
+              href={toMapUrl(place.location)}
               target="_blank"
               rel="noopener noreferrer"
             >
-              {formatLocation(location)}
+              {formatLocation(place.location)}
             </Link>
+            {place.isSetByHand && (
+              <>
+                {' '}
+                <Text variant="body-small" color="secondary">
+                  Set by hand
+                </Text>
+              </>
+            )}
           </Field>
         )}
       </Fields>

@@ -167,7 +167,9 @@ export const metadataCard = EntityCardBlueprint.make({
   name: 'metadata',
   params: {
     type: 'info',
-    filter: entity => isMediaAsset(entity) && Boolean(entity.spec.metadata),
+    filter: entity =>
+      isMediaAsset(entity) &&
+      Boolean(entity.spec.metadata || entity.spec.location),
     loader: () => import('./components').then(m => <m.MediaMetadataCard />),
   },
 });
