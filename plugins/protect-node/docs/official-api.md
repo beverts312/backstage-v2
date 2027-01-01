@@ -6,12 +6,12 @@
 - **Setup:** Protect 7.4.119 and Network 11.1.65 on a UniFi Dream Router 7
   (`UDR7`), read from the production container. One third-party camera, one
   sensor (`UFP-SENSE`), and no floodlights
-- **Status:** in progress. What [is still open](#still-open) needs a door, a leak,
-  a UniFi camera or a new API key
+- **Status:** done. What [was not tried](#not-tried) was cut, and follows
+  Ubiquiti's documentation
 
-## Decision so far
+## Decision
 
-Go on with the official API. Its connection works with what `ubiquiti-node`
+Use the official API. Its connection works with what `ubiquiti-node`
 already has: the console's certificate and the `X-API-KEY` header, for requests
 and for both WebSockets.
 
@@ -63,7 +63,11 @@ It was moved and held over steam, for 15 minutes of recording. What it sent is i
 | Battery and signal come every minute, also when nothing changed                        | Only differences are passed on                                            |
 | A WebSocket can open, say `Too many requests`, and close with code 4500                | The limit counts these too. To the plugin it is a lost connection         |
 
-## Still open
+## Not tried
+
+This was cut when the epic was closed on 2026-12-31. The code follows Ubiquiti's
+documentation here, and no real device has confirmed it. If you have one, add what
+you see.
 
 **With a sensor:**
 
@@ -87,4 +91,7 @@ It was moved and held over steam, for 15 minutes of recording. What it sent is i
 - Are `id` and `mac` the same after a restart, an update, and removing and
   adopting a device again?
 
-The minimum of 7.2 isn't tested either: this console has a later version.
+**Other:**
+
+- A floodlight
+- The minimum of 7.2, as this console has a later version

@@ -82,9 +82,10 @@ To make a key and get the certificate, see
 as an admin who can only view**: with one of a full admin, whoever has the key can
 also change cameras.
 
-What was tried on a real console, and what wasn't yet, is in
-[docs/official-api.md](docs/official-api.md). Sensors and floodlights follow
-Ubiquiti's documentation, and are not tested with real ones yet.
+What was tried on a real console, and what wasn't, is in
+[docs/official-api.md](docs/official-api.md). Doors, leaks, floodlights, snapshots of
+UniFi cameras and keys that can only view follow Ubiquiti's documentation, and were
+not tried with real ones.
 
 ## Without a console
 

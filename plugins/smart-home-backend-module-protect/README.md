@@ -29,8 +29,8 @@ config, both do nothing.
 
 ## From an API key to a sensor in a room
 
-Motion, temperature, humidity, light and battery were tried with a real sensor. Doors, leaks, floodlights and keys that
-can only view follow Ubiquiti's documentation, and haven't been yet. See
+Motion, temperature, humidity, light and battery were tried with a real sensor. Doors, leaks, floodlights, snapshots
+of UniFi cameras and keys that can only view follow Ubiquiti's documentation, and were not. See
 [official-api.md](../protect-node/docs/official-api.md).
 
 ### Before you start
