@@ -67,7 +67,7 @@ run "maps_every_field" {
             "token.actions.githubusercontent.com:ref"                 = "refs/heads/release/1.x"
           }
           StringLike = {
-            "token.actions.githubusercontent.com:sub" = ["repo:example/orders:*", "repo:example@*/orders@*:*"]
+            "token.actions.githubusercontent.com:sub" = ["repo:example/orders:*", "repo:example@123456/orders@*"]
           }
         }
       },
@@ -82,7 +82,7 @@ run "maps_every_field" {
             "token.actions.githubusercontent.com:repository_owner_id" = ["123456"]
           }
           StringLike = {
-            "token.actions.githubusercontent.com:sub" = ["repo:example/tools:*", "repo:example@*/tools@*:*"]
+            "token.actions.githubusercontent.com:sub" = ["repo:example/tools:*", "repo:example@123456/tools@*"]
           }
         }
       },
