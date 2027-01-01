@@ -6,7 +6,7 @@ import {
 import { permissionsServiceFactory } from '@backstage/backend-defaults/permissions';
 import catalogBackend from '@backstage/plugin-catalog-backend';
 import permissionBackend from '@backstage/plugin-permission-backend';
-import catalogContactsModule from '@beverts312/backstage-plugin-catalog-backend-module-contacts';
+import catalogPeopleModule from '@beverts312/backstage-plugin-catalog-backend-module-contacts';
 import catalogMediaModule from '@beverts312/backstage-plugin-catalog-backend-module-media';
 import catalogPlacesModule from '@beverts312/backstage-plugin-catalog-backend-module-places';
 import mapsBackend from '@beverts312/backstage-plugin-maps-backend';
@@ -33,13 +33,13 @@ const entities = [
   {
     apiVersion: 'backstage.io/v1alpha1',
     kind: 'User',
-    metadata: { name: 'jane', namespace: 'contacts' },
+    metadata: { name: 'jane', namespace: 'people' },
     spec: { memberOf: [], details: { location: 'Springfield, IL' } },
   },
 ];
 
-// With the real catalog and policy, which are what hides contacts.
-describe('who may see contacts through the maps API', () => {
+// With the real catalog and policy, which are what hides people.
+describe('who may see people through the maps API', () => {
   let dir: string;
   let backend: Awaited<ReturnType<typeof startTestBackend>>;
 
@@ -63,9 +63,9 @@ describe('who may see contacts through the maps API', () => {
         mockServices.rootConfig.factory({
           data: {
             permission: { enabled: true },
-            contacts: { readers: [READER] },
+            people: { readers: [READER] },
             // Without a key, so nothing is sent to Google.
-            maps: { contacts: { enabled: true } },
+            maps: { people: { enabled: true } },
             catalog: {
               rules: [{ allow: ['Place', 'User'] }],
               locations: [{ type: 'file', target }],
@@ -77,7 +77,7 @@ describe('who may see contacts through the maps API', () => {
         permissionBackend,
         appPolicy,
         catalogBackend,
-        catalogContactsModule,
+        catalogPeopleModule,
         // The policy uses its rules.
         catalogMediaModule,
         catalogPlacesModule,
@@ -102,7 +102,7 @@ describe('who may see contacts through the maps API', () => {
     const { items } = await list(READER);
     expect(items.map((item: any) => item.entityRef)).toEqual([
       'place:default/house',
-      'user:contacts/jane',
+      'user:people/jane',
     ]);
   });
 

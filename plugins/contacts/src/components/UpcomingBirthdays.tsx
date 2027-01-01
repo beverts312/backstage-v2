@@ -8,7 +8,7 @@ import {
 import { Alert, Badge, Flex, Skeleton, Text } from '@backstage/ui';
 import {
   Birthday,
-  CONTACTS_NAMESPACE,
+  PEOPLE_NAMESPACE,
   getBirthday,
 } from '@beverts312/backstage-plugin-contacts-common';
 import { RiCake2Line } from '@remixicon/react';
@@ -50,7 +50,7 @@ function getUpcoming(people: Entity[], days: number) {
 }
 
 /**
- * The next birthdays of contacts and of users in the namespace `default`. The
+ * The next birthdays of people and of users in the namespace `default`. The
  * catalog only gives those that the user may see, and nothing here says that there
  * could be others.
  */
@@ -66,7 +66,7 @@ export function UpcomingBirthdays(props: {
     const { items } = await catalogApi.getEntities({
       filter: {
         kind: 'user',
-        'metadata.namespace': [CONTACTS_NAMESPACE, 'default'],
+        'metadata.namespace': [PEOPLE_NAMESPACE, 'default'],
         'spec.details.birthday': CATALOG_FILTER_EXISTS,
       },
       fields: ['kind', 'metadata', 'spec'],

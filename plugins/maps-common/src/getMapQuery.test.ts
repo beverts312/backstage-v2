@@ -22,7 +22,7 @@ describe('getMapQuery', () => {
       place({ type: 'building', address }),
       '1 Example Street, Denver, CO',
     ],
-    ['a contact', user('contacts', { location: ' Denver ' }), 'Denver'],
+    ['a person', user('people', { location: ' Denver ' }), 'Denver'],
     ['a building without an address', place({ type: 'building' }), undefined],
     [
       'an invalid building',
@@ -30,18 +30,18 @@ describe('getMapQuery', () => {
       undefined,
     ],
     ['a room', place({ type: 'room', parent: 'x' }), undefined],
-    ['a contact without a location', user('contacts', {}), undefined],
+    ['a person without a location', user('people', {}), undefined],
     [
       'a user who can sign in',
       user('default', { location: 'Denver' }),
       undefined,
     ],
   ])('has the text for %s', (_, entity, expected) => {
-    expect(getMapQuery(entity, { contacts: true })).toBe(expected);
+    expect(getMapQuery(entity, { people: true })).toBe(expected);
   });
 
-  it('has none for contacts if they are off', () => {
-    const contact = user('contacts', { location: 'Denver' });
-    expect(getMapQuery(contact, { contacts: false })).toBeUndefined();
+  it('has none for people if they are off', () => {
+    const person = user('people', { location: 'Denver' });
+    expect(getMapQuery(person, { people: false })).toBeUndefined();
   });
 });

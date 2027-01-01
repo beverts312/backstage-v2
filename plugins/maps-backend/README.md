@@ -1,6 +1,6 @@
 # @beverts312/backstage-plugin-maps-backend
 
-Finds where the buildings and contacts in the Backstage catalog are, with Google's Geocoding API,
+Finds where the buildings and people in the Backstage catalog are, with Google's Geocoding API,
 and keeps that for up to 28 days. It is for the page with all of them on one map, which the
 [maps plugin](../maps/README.md#the-page) has. Its maps on entity pages don't need this.
 
@@ -28,8 +28,8 @@ maps:
   javascript:
     apiKey: ${MAPS_JAVASCRIPT_API_KEY}
     mapId: ${MAPS_MAP_ID}
-  contacts:
-    # Whether to include contacts. Off by default.
+  people:
+    # Whether to include people. Off by default.
     enabled: false
 ```
 
@@ -38,16 +38,16 @@ same as the others, which everyone who opens the app can read.
 
 ## What is sent to Google
 
-The addresses of buildings and, if they are on, the locations of contacts. The names aren't sent,
+The addresses of buildings and, if they are on, the locations of people. The names aren't sent,
 and neither is who asked. Unlike with maps on entity pages, one request to the API sends **all**
 that the user may see and that aren't in the cache.
 
 ## Who can see what
 
 It reads the catalog as the signed-in user, so they only get what they may see there. Someone who
-may not see contacts isn't told that there are any. **Without a permission policy that hides them,
-everyone sees every contact**; see the
-[contacts module](../catalog-backend-module-contacts/README.md).
+may not see people isn't told that there are any. **Without a permission policy that hides them,
+everyone sees every person**; see the
+[people module](../catalog-backend-module-contacts/README.md).
 
 It takes no addresses from the browser, so nobody can use your key to look up others. Services
 can't use it, only users.
@@ -60,8 +60,8 @@ can't use it, only users.
 {
   "items": [
     {
-      "entityRef": "user:contacts/jane-example",
-      "type": "contact",
+      "entityRef": "user:people/jane-example",
+      "type": "person",
       "title": "Jane Example",
       "address": "Denver, CO",
       "position": {

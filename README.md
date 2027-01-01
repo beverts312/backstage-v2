@@ -44,10 +44,10 @@ yarn start
   feeds. Add the feeds under `rss.feeds` in `app-config.yaml`; the backend
   fetches, sanitizes and caches them. See [plugins/rss](plugins/rss/README.md)
   and [plugins/rss-backend](plugins/rss-backend/README.md).
-- **Contacts**: people you know, in the catalog, who can't sign in. Their pages
+- **People**: those you know who can't sign in, in the catalog. Their pages
   have their birthday, phone numbers, social profiles and relationships, and
-  the home page has the next birthdays. Only members of `contacts.readers` and `contacts.admins` can see them, and admins add and
-  change them with a form, and search for their social profiles. See [docs/contacts.md](docs/contacts.md) for the guide,
+  the home page has the next birthdays. Only members of `people.readers` and `people.admins` can see them, and admins add and
+  change them with a form, and search for their social profiles. See [docs/people.md](docs/people.md) for the guide,
   [plugins/contacts](plugins/contacts/README.md),
   [plugins/contacts-backend](plugins/contacts-backend/README.md) and the [field reference](plugins/contacts-common/README.md#fields).
 - **Places** (`/floor-plan`): buildings, rooms and yards in the catalog, with floor plans of what is
@@ -59,8 +59,8 @@ yarn start
   [plugins/catalog-backend-module-places](plugins/catalog-backend-module-places/README.md),
   [plugins/places-react](plugins/places-react/README.md) for showing live data on
   the plans, and the [field reference](plugins/places-common/README.md#fields).
-- **Maps**: a map from Google on the pages of buildings and contacts. It is off without a key, and
-  contacts have a setting of their own. See [plugins/maps](plugins/maps/README.md), which has how to make one, and
+- **Maps**: a map from Google on the pages of buildings and people. It is off without a key, and
+  people have a setting of their own. See [plugins/maps](plugins/maps/README.md), which has how to make one, and
   [plugins/maps-backend](plugins/maps-backend/README.md), which finds their coordinates for `/map`, a page
   with all of them on one map.
 - **Storage**: a tab on the pages of S3 and Cloud Storage buckets to browse, download,
@@ -186,7 +186,7 @@ The plugins are published to npm and versioned separately from the app:
 | Cloud Resources Import | `@beverts312/backstage-plugin-cloud-resources-import`, `@beverts312/backstage-plugin-cloud-resources-import-aws`, `@beverts312/backstage-plugin-cloud-resources-import-cli`, `@beverts312/backstage-plugin-cloud-resources-import-cloudflare`, `@beverts312/backstage-plugin-cloud-resources-import-google`   |
 | Catalog Repo           | `@beverts312/backstage-plugin-catalog-repo-node`                                                                                                                                                                                                                                                              |
 | Company Calendar       | `@beverts312/backstage-plugin-calendar`, `@beverts312/backstage-plugin-calendar-backend`, `@beverts312/backstage-plugin-calendar-common`                                                                                                                                                                      |
-| Contacts               | `@beverts312/backstage-plugin-contacts`, `@beverts312/backstage-plugin-contacts-backend`, `@beverts312/backstage-plugin-catalog-backend-module-contacts`, `@beverts312/backstage-plugin-contacts-common`                                                                                                      |
+| People                 | `@beverts312/backstage-plugin-contacts`, `@beverts312/backstage-plugin-contacts-backend`, `@beverts312/backstage-plugin-catalog-backend-module-contacts`, `@beverts312/backstage-plugin-contacts-common`                                                                                                      |
 | Cloud Storage          | `@beverts312/backstage-plugin-gcs-backend`, `@beverts312/backstage-plugin-gcs-node`, `@beverts312/backstage-plugin-catalog-backend-module-gcs`                                                                                                                                                                |
 | Amazon S3              | `@beverts312/backstage-plugin-s3-backend`, `@beverts312/backstage-plugin-s3-node`                                                                                                                                                                                                                             |
 | Security               | `@beverts312/backstage-plugin-security`, `@beverts312/backstage-plugin-security-backend`, `@beverts312/backstage-plugin-security-common`, `@beverts312/backstage-plugin-search-backend-module-security`                                                                                                       |
@@ -222,7 +222,7 @@ of those that depend on them. Run the same tests locally with
 `yarn test --since origin/main`. On `main`, and when a pull request changes the
 root `package.json`, the Yarn setup or `ci.yml`, CI runs all unit tests.
 
-CI runs the e2e tests of the cloud-resources, contacts, maps, media, places, security, smart-home, temporal and ubiquiti plugins only on pull requests, and only when
+CI runs the e2e tests of the cloud-resources, contacts (people), maps, media, places, security, smart-home, temporal and ubiquiti plugins only on pull requests, and only when
 files of that plugin, the workspace packages it needs or its fixtures change.
 These are the `paths` in `.github/workflows/e2e-<plugin>.yml`: add to them when
 a plugin gets another workspace dependency. Changes to shared files, such as

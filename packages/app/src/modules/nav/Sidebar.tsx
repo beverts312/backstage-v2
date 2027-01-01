@@ -27,13 +27,13 @@ import { UserSettingsSignInAvatar } from '@backstage/plugin-user-settings';
 import { NotificationsSidebarItem } from '@backstage/plugin-notifications';
 import { devToolsAdministerPermission } from '@backstage/plugin-devtools-common';
 import { RequirePermission } from '@backstage/plugin-permission-react';
-import { contactsContactWritePermission } from '@beverts312/backstage-plugin-contacts-common';
+import { peoplePersonWritePermission } from '@beverts312/backstage-plugin-contacts-common';
 import { cameraReadPermission } from '@beverts312/backstage-plugin-smart-home-common';
 
 /** Pages that are only listed for those with a permission. */
 const PERMISSIONS = {
-  // For others it could be empty, or say that there are contacts.
-  'page:contacts': contactsContactWritePermission,
+  // For others it could be empty, or say that there are people.
+  'page:people': peoplePersonWritePermission,
   'page:devtools': devToolsAdministerPermission,
   // It is about when someone was home.
   'page:ring': cameraReadPermission,
@@ -84,7 +84,7 @@ export const SidebarContent = NavContentBlueprint.make({
                   {nav.take('page:catalog')}
                   {nav.take('page:scaffolder')}
                   {nav.take('page:techdocs')}
-                  {nav.take('page:contacts')}
+                  {nav.take('page:people')}
                   {nav.take('page:maps')}
                   {nav.take('page:places')}
                   {nav.take('page:security')}

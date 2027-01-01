@@ -23,8 +23,8 @@ const devSignIn = createFrontendModule({
   ],
 });
 
-// Run `yarn start` in packages/dev-backend alongside, which has made-up contacts.
-// Open /catalog/contacts/user/jane-example, or /catalog/default/user/alice, whom
+// Run `yarn start` in packages/dev-backend alongside, which has made-up people.
+// Open /catalog/people/user/jane-example, or /catalog/default/user/alice, whom
 // Jane has as a friend. The home page (/home) has the widget.
 createDevApp({
   features: [

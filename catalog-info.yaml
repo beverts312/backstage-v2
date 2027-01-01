@@ -16,7 +16,7 @@ spec:
     # The entities are made by packages/backend/src/backstageApis.ts
     - calendar-api
     - catalog-api
-    - contacts-api
+    - people-api
     - gcs-api
     - glossary-api
     - media-api

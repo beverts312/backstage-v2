@@ -215,7 +215,7 @@ Only allow workflows that everyone who can run a template may use.
 
 A second worker, in [sherlock-worker](sherlock-worker), looks for usernames on 41 social
 sites with [Sherlock](https://github.com/sherlock-project/sherlock). It is for the
-contacts plugin, and in Python, as Sherlock is. It asks many sites and reads what they
+people plugin, and in Python, as Sherlock is. It asks many sites and reads what they
 answer, so it is apart from the other one and has no credentials.
 
 1. In `.env`, set `COMPOSE_PROFILES=sherlock`.

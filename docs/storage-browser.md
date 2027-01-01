@@ -8,7 +8,7 @@ listing them anywhere. That takes two things: people who may, and credentials fo
 backend.
 
 > **This is powerful access.** Buckets can hold secrets, such as those in Terraform
-> state. They also have catalog and media files, so a storage admin can see contacts and
+> state. They also have catalog and media files, so a storage admin can see people and
 > media assets that are otherwise hidden from them, and change entities. Keep the list
 > short.
 

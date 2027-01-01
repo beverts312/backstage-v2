@@ -12,7 +12,7 @@ import request from 'supertest';
 import { parseAllDocuments } from 'yaml';
 import { geocodingFixturesPlugin } from './geocodingFixtures';
 
-const entities = ['places', 'contacts'].flatMap(name =>
+const entities = ['places', 'people'].flatMap(name =>
   parseAllDocuments(
     readFileSync(resolve(__dirname, `../../examples/${name}.yaml`), 'utf8'),
   ).map(document => document.toJS()),
@@ -30,7 +30,7 @@ it('has an example at every precision, and one that is not found', async () => {
       mockServices.rootConfig.factory({
         data: {
           maps: {
-            contacts: { enabled: true },
+            people: { enabled: true },
             geocoding: {
               apiKey: 'fake-key',
               apiUrl: `http://localhost:${port}/fixtures/geocoding`,
@@ -55,8 +55,8 @@ it('has an example at every precision, and one that is not found', async () => {
     'place:default/example-house': 'address',
     'place:default/example-cabin': 'region',
     'place:default/example-workshop': 'not found',
-    'user:contacts/jane-example': 'city',
-    'user:contacts/john-example': 'region',
-    'user:contacts/mary-example': 'country',
+    'user:people/jane-example': 'city',
+    'user:people/john-example': 'region',
+    'user:people/mary-example': 'country',
   });
 });

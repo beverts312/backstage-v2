@@ -1,19 +1,19 @@
 /** @public */
-export const CONTACTS_PLUGIN_ID = 'contacts';
+export const PEOPLE_PLUGIN_ID = 'people';
 
 /**
- * The namespace of contacts. It keeps them from signing in, as sign-in looks for
+ * The namespace of people. It keeps them from signing in, as sign-in looks for
  * users in `default`, and the permission policy hides everything in it.
  *
  * @public
  */
-export const CONTACTS_NAMESPACE = 'contacts';
+export const PEOPLE_NAMESPACE = 'people';
 
 /** The `type` of the `metadata.links` that are social profiles. @public */
 export const SOCIAL_LINK_TYPE = 'social';
 
 /**
- * What someone can be to a contact, and what the contact then is to them.
+ * What someone can be to a person, and what the person then is to them.
  *
  * @public
  */
@@ -29,19 +29,19 @@ export const RELATIONSHIP_INVERSES = {
 } as const;
 
 /**
- * The catalog relation for each type of relationship. A contact has
- * `contactParent` to their parent. They aren't `parentOf` and `childOf`, which
+ * The catalog relation for each type of relationship. A person has
+ * `personParent` to their parent. They aren't `parentOf` and `childOf`, which
  * are for the hierarchy of groups.
  *
  * @public
  */
 export const RELATIONSHIP_RELATIONS = {
-  spouse: 'contactSpouse',
-  partner: 'contactPartner',
-  parent: 'contactParent',
-  child: 'contactChild',
-  sibling: 'contactSibling',
-  friend: 'contactFriend',
-  colleague: 'contactColleague',
-  other: 'contactOther',
+  spouse: 'personSpouse',
+  partner: 'personPartner',
+  parent: 'personParent',
+  child: 'personChild',
+  sibling: 'personSibling',
+  friend: 'personFriend',
+  colleague: 'personColleague',
+  other: 'personOther',
 } as const;

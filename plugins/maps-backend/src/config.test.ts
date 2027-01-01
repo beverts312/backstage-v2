@@ -4,7 +4,7 @@ import { loadConfigSchema } from '@backstage/config-loader';
 const maps = {
   embed: { apiKey: 'embed-key' },
   javascript: { mapId: 'map-id' },
-  contacts: { enabled: true },
+  people: { enabled: true },
 };
 
 describe('config schema', () => {

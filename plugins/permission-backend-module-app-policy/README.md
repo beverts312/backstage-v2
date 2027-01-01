@@ -22,7 +22,7 @@ glossary:
 calendar:
   admins:
     - group:default/people-ops
-contacts:
+people:
   admins:
     - group:default/admins
 devTools:
@@ -83,19 +83,20 @@ global:
 
   With no `calendar.admins`, nobody can create, change or delete events.
 
-- `catalog.*`, `contacts.*`, `media.*` and `scaffolder.*`, which hide contacts and
+- `catalog.*`, `people.*`, `media.*` and `scaffolder.*`, which hide people and
   restricted media assets. Everything else in the catalog and the scaffolder is
   allowed.
 
-  A contact is any entity in the namespace `contacts`. Admins and readers are the
-  users and groups listed under `contacts.admins` and `contacts.readers`. With
-  neither setting, nobody sees contacts:
+  People here are the entities in the namespace `people`, who can't sign in. Admins and readers are the
+  users and groups listed under `people.admins` and `people.readers`. With
+  neither setting, nobody sees them. The same goes for the
+  namespace `contacts`, which they were in before:
 
-  | on a contact                                      | admin | reader | anyone else |
+  | on one of them                                    | admin | reader | anyone else |
   | ------------------------------------------------- | ----- | ------ | ----------- |
   | `catalog.entity.read`                             | allow | allow  | deny        |
   | `catalog.entity.refresh`, `catalog.entity.delete` | allow | deny   | deny        |
-  | `contacts.*`                                      | allow | deny   | deny        |
+  | `people.*`                                        | allow | deny   | deny        |
 
   A `MediaAsset` says itself who may do what, in
   [`spec.access`](../media-common/README.md#access). `media.admins` may do anything
@@ -110,15 +111,15 @@ global:
   `media.asset.import`, to make assets of files in buckets, is for `global.storage.admin` and
   `media.admins`. It also takes `storage.object.read`, so in effect it is only for the former.
 
-  The two are separate: access to all contacts gives none to media, and the other way
+  The two are separate: access to all people gives none to media, and the other way
   around.
 
   **To import or validate entities, or to dry-run templates, takes both** access to
-  contacts, as an admin or reader, and `media.admins`. These are
+  people, as an admin or reader, and `media.admins`. These are
   `catalog.location.create`, `catalog.location.analyze`, `catalog.entity.validate`
   and `scaffolder.template.dry-run`. Each of those makes the backend read a URL that
   the caller chooses. It has access to the catalog repo, so it would read the file of
-  a contact or asset for them. New permissions of the catalog need both too, until
+  a person or asset for them. New permissions of the catalog need both too, until
   they are added to `catalogPolicy`. So do `catalog.entities.unprocessed.read` and
   `catalog.entities.unprocessed.delete`, for the Unprocessed Entities tab of DevTools: it
   shows entities as they are in their files, hidden ones too.
@@ -126,14 +127,14 @@ global:
   What this doesn't do:
 
   - Tokens of services skip this policy, so those with `catalog.entity.read` can
-    read contacts and restricted assets.
+    read people and restricted assets.
   - It hides entities, not fields or refs. An entity that everyone can see, but names
-    a hidden one, such as a component with a contact as its owner, shows its name. The
-    catalog modules for [contacts](../catalog-backend-module-contacts/README.md#privacy)
+    a hidden one, such as a component with a person as its owner, shows its name. The
+    catalog modules for [people](../catalog-backend-module-contacts/README.md#privacy)
     and [media](../catalog-backend-module-media/README.md#relations) never put a
     relation to a hidden entity on another one.
   - A template that fetches a URL from its input can be used by anyone to read a
-    contact's or asset's file. Don't add one.
+    person's or asset's file. Don't add one.
 
   The catalog needs
   [catalog-backend-module-media](../catalog-backend-module-media/README.md), which has
@@ -195,7 +196,7 @@ global:
   | `storage.object.read`, `storage.object.write`, `storage.object.delete` | allow                     | deny        |
 
   Without that setting, everything is denied, even to signed-in users. It is for every
-  bucket in the catalog, so it goes around the rules for contacts and media assets whose
+  bucket in the catalog, so it goes around the rules for people and media assets whose
   files are in one.
 
 - `temporal.*`:

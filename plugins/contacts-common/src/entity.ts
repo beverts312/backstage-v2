@@ -5,46 +5,47 @@ import {
   parseEntityRef,
   stringifyEntityRef,
 } from '@backstage/catalog-model';
-import { CONTACTS_NAMESPACE } from './constants';
+import { PEOPLE_NAMESPACE } from './constants';
 import { createRelationshipsSchema, detailsSchema } from './schemas';
-import { Person } from './types';
+import { PersonSpec } from './types';
 
-/** Whether an entity is a contact: a user who can't sign in. @public */
-export function isContact(entity: Entity): boolean {
-  return isUserEntity(entity) && isContactsNamespace(entity.metadata.namespace);
+/** Whether an entity is a person: a user who can't sign in. @public */
+export function isPerson(entity: Entity): boolean {
+  return isUserEntity(entity) && isPeopleNamespace(entity.metadata.namespace);
 }
 
-/** Whether a ref is of someone in the namespace of contacts. @public */
-export function isContactRef(ref: string): boolean {
+/** Whether a ref is of someone in the namespace of people. @public */
+export function isPersonRef(ref: string): boolean {
   const { kind, namespace } = parseEntityRef(ref);
-  return kind.toLowerCase() === 'user' && isContactsNamespace(namespace);
+  return kind.toLowerCase() === 'user' && isPeopleNamespace(namespace);
 }
 
-function isContactsNamespace(namespace: string | undefined) {
+function isPeopleNamespace(namespace: string | undefined) {
   // Entity refs, and the permission policy, ignore case.
-  return namespace?.toLowerCase() === CONTACTS_NAMESPACE;
+  return namespace?.toLowerCase() === PEOPLE_NAMESPACE;
 }
 
 /**
- * The result of {@link getPerson}. Each error names the field it is about, and
+ * The result of {@link getPersonSpec}. Each error names the field it is about, and
  * leaves out its value.
  *
  * @public
  */
-export type PersonResult =
-  | { success: true; data: Person }
+export type PersonSpecResult =
+  | { success: true; data: PersonSpec }
   | { success: false; errors: string[] };
 
 /**
  * Validates and reads the `spec.details` and `spec.relationships` of a user.
  * Returns `undefined` if the entity is not a user.
  *
- * A contact can't be a member of groups, and only contacts have relationships.
- * Either would show the name of a contact on an entity that anyone can see.
+ * Someone who can't sign in can't be a member of groups, and only people who can't
+ * sign in have relationships.
+ * Either would show the name of a person on an entity that anyone can see.
  *
  * @public
  */
-export function getPerson(entity: Entity): PersonResult | undefined {
+export function getPersonSpec(entity: Entity): PersonSpecResult | undefined {
   if (!isUserEntity(entity)) {
     return undefined;
   }
@@ -58,9 +59,9 @@ export function getPerson(entity: Entity): PersonResult | undefined {
     ...describe('details', details.error?.issues),
     ...describe('relationships', relationships.error?.issues),
   ];
-  if (isContact(entity)) {
+  if (isPerson(entity)) {
     if (Array.isArray(spec.memberOf) && spec.memberOf.length > 0) {
-      errors.push('spec.memberOf: Must be empty for a contact');
+      errors.push("spec.memberOf: Must be empty for people who can't sign in");
     }
     const self = stringifyEntityRef(entity);
     if (relationships.data?.some(({ target }) => target === self)) {
@@ -68,7 +69,7 @@ export function getPerson(entity: Entity): PersonResult | undefined {
     }
   } else if (relationships.data?.length) {
     errors.push(
-      `spec.relationships: Only for contacts. Add it to the contact's instead`,
+      `spec.relationships: Only for people who can't sign in. Add it to theirs instead`,
     );
   }
 

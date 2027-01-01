@@ -10,12 +10,12 @@ import { PositionFinder } from './PositionFinder';
 import { createOpenApiRouter } from './schema/openapi';
 
 const BUILDINGS = { kind: 'Place', 'spec.type': 'building' };
-const CONTACTS = { kind: 'User', 'metadata.namespace': 'contacts' };
+const PEOPLE = { kind: 'User', 'metadata.namespace': 'people' };
 
 export interface RouterOptions {
   catalog: CatalogService;
-  /** Whether contacts may be on the map. */
-  contacts: boolean;
+  /** Whether people may be on the map. */
+  people: boolean;
   finder: PositionFinder;
   httpAuth: HttpAuthService;
 }
@@ -23,7 +23,7 @@ export interface RouterOptions {
 export async function createRouter(
   options: RouterOptions,
 ): Promise<express.Router> {
-  const { catalog, contacts, finder, httpAuth } = options;
+  const { catalog, people, finder, httpAuth } = options;
   const router = await createOpenApiRouter();
 
   router.get('/health', (_req, res) => {
@@ -31,20 +31,20 @@ export async function createRouter(
   });
 
   router.get('/locations', async (req, res) => {
-    // Not for services, which may see every contact.
+    // Not for services, which may see every person.
     const credentials = await httpAuth.credentials(req as express.Request, {
       allow: ['user'],
     });
     // As the user, so that the catalog leaves out what they may not see.
     const { items } = await catalog.getEntities(
       {
-        filter: contacts ? [BUILDINGS, CONTACTS] : [BUILDINGS],
+        filter: people ? [BUILDINGS, PEOPLE] : [BUILDINGS],
         fields: ['apiVersion', 'kind', 'metadata', 'spec'],
       },
       { credentials },
     );
     const locations = items.flatMap((entity): Location[] => {
-      const address = getMapQuery(entity, { contacts });
+      const address = getMapQuery(entity, { people });
       const { name, title } = entity.metadata;
       const isUser = entity.kind.toLocaleLowerCase('en-US') === 'user';
       const profile = isUser ? (entity as UserEntity).spec.profile : undefined;
@@ -52,7 +52,7 @@ export async function createRouter(
         ? [
             {
               entityRef: stringifyEntityRef(entity),
-              type: isUser ? 'contact' : 'building',
+              type: isUser ? 'person' : 'building',
               title: title ?? profile?.displayName ?? name,
               address,
             },

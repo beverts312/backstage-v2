@@ -26,10 +26,10 @@ const user = (namespace: string, details: object): Entity => ({
   metadata: { name: 'jane-example', namespace },
   spec: { profile: { displayName: 'Jane Example' }, details } as Entity['spec'],
 });
-const contact = user('contacts', { location: 'Denver, CO' });
+const person = user('people', { location: 'Denver, CO' });
 
 const embed = { apiKey: 'test-key' };
-const contacts = { enabled: true };
+const people = { enabled: true };
 
 /** Another card shows when the page has rendered. */
 const other = EntityCardBlueprint.make({
@@ -78,8 +78,8 @@ describe('map card', () => {
     expect(map).toHaveAttribute('title', 'Map of CO, US');
   });
 
-  it('shows a contact if that is on, and sends only their location', async () => {
-    const map = await findMap(contact, { embed, contacts });
+  it('shows a person if that is on, and sends only their location', async () => {
+    const map = await findMap(person, { embed, people });
     expect(map).toHaveAttribute('title', 'Map of Denver, CO');
     expect(Object.fromEntries(new URL(map!.src).searchParams)).toEqual({
       key: 'test-key',
@@ -89,48 +89,44 @@ describe('map card', () => {
 
   it.each([
     ['a building without any config', building, undefined],
-    ['a building without a key', building, { contacts }],
+    ['a building without a key', building, { people }],
     [
       'a building without an address',
       place({ type: 'building' }),
-      { embed, contacts },
+      { embed, people },
     ],
     [
       'a building with an empty address',
       place({ type: 'building', address: {} }),
-      { embed, contacts },
+      { embed, people },
     ],
     [
       'an invalid building',
       place({ type: 'building', address, floors: 'x' }),
-      { embed, contacts },
+      { embed, people },
     ],
     [
       'a room',
       place({ type: 'room', parent: 'secret-house' }),
-      { embed, contacts },
+      { embed, people },
     ],
     [
       'a yard',
       place({ type: 'outdoor', parent: 'secret-house' }),
-      { embed, contacts },
+      { embed, people },
     ],
-    ['a contact by default', contact, { embed }],
+    ['a person by default', person, { embed }],
+    ['a person if that is off', person, { embed, people: { enabled: false } }],
+    ['a person without a key', person, { people }],
     [
-      'a contact if that is off',
-      contact,
-      { embed, contacts: { enabled: false } },
-    ],
-    ['a contact without a key', contact, { contacts }],
-    [
-      'a contact without a location',
-      user('contacts', { company: 'Example' }),
-      { embed, contacts },
+      'a person without a location',
+      user('people', { company: 'Example' }),
+      { embed, people },
     ],
     [
       'a user who can sign in',
       user('default', { location: 'Denver, CO' }),
-      { embed, contacts },
+      { embed, people },
     ],
   ])('does not show %s', async (_, entity, maps) => {
     expect(await findMap(entity, maps)).toBeNull();

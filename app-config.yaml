@@ -45,21 +45,21 @@ app:
         config:
           path: /overview?
 
-    # Contacts own nothing, are in no groups, and the graph doesn't know their
-    # relations. The contacts plugin shows their email address, and the links of
+    # People own nothing, are in no groups, and the graph doesn't know their
+    # relations. The people plugin shows their email address, and the links of
     # users that have social profiles.
     - entity-card:org/user-profile:
         config:
           filter:
             $all:
               - kind: user
-              - $not: { metadata.namespace: contacts }
+              - $not: { metadata.namespace: people }
     - entity-card:org/ownership:
         config:
           filter:
             $all:
               - kind: { $in: [group, user] }
-              - $not: { metadata.namespace: contacts }
+              - $not: { metadata.namespace: people }
     # Cards that are listed here come before the others, in this order. The
     # first two are only on media assets, and are listed so that the relations are
     # below them.
@@ -70,7 +70,7 @@ app:
     - entity-card:places/located-in
     # The map is below the address or location that it shows.
     - entity-card:places/overview
-    - entity-card:contacts/details
+    - entity-card:people/details
     - entity-card:maps/location
     # Off by default, as it needs maps-backend.
     - page:maps
@@ -79,7 +79,7 @@ app:
     - entity-card:catalog-graph/relations:
         config:
           filter:
-            $not: { metadata.namespace: contacts }
+            $not: { metadata.namespace: people }
     - entity-card:catalog/links:
         config:
           filter:
@@ -269,9 +269,9 @@ catalog:
       target: https://github.com/beverts312/catalog/blob/main/media/**/*.{yaml,yml}
       rules:
         - allow: [MediaAsset]
-    # People who can't sign in, and only `contacts.readers` and admins may see.
+    # People who can't sign in, and only `people.readers` and admins may see.
     - type: url
-      target: https://github.com/beverts312/catalog/blob/main/contacts/*.{yaml,yml}
+      target: https://github.com/beverts312/catalog/blob/main/people/*.{yaml,yml}
       rules:
         - allow: [User]
 
@@ -338,21 +338,21 @@ calendar:
   #     label: Holiday
   #     color: '#0e8a16'
   categories: []
-contacts:
-  # Users and groups who may see contacts, which are the entities in the namespace
-  # `contacts`. To import entities or dry-run templates takes this and
+people:
+  # Users and groups who may see people, which are the entities in the namespace
+  # `people`. To import entities or dry-run templates takes this and
   # `media.admins`, as those can read any file in the catalog repo.
   readers: []
   # Users and groups who may also change them.
   admins: [group:default/admins]
   # Where they are changed, with commits to its main branch. They are in the folder
-  # `contacts`, which is one of `catalog.locations`.
+  # `people`, which is one of `catalog.locations`.
   catalogRepo:
     url: https://github.com/beverts312/catalog
 devTools:
   # Users and groups who may see DevTools, which has the backend's config. Its tab with
-  # unprocessed entities also takes `media.admins`, and `contacts.readers` or
-  # `contacts.admins`.
+  # unprocessed entities also takes `media.admins`, and `people.readers` or
+  # `people.admins`.
   admins: [group:default/admins]
   scheduledTasks:
     # The plugins to choose from on the Scheduled Tasks tab: those that have tasks.
@@ -376,16 +376,16 @@ devTools:
 #   javascript:
 #     apiKey: ${MAPS_JAVASCRIPT_API_KEY}
 #     mapId: ${MAPS_MAP_ID}
-#   # Finds the coordinates of buildings and contacts, in the backend.
+#   # Finds the coordinates of buildings and people, in the backend.
 #   geocoding:
 #     apiKey: ${MAPS_GEOCODING_API_KEY}
-#   # Whether to show contacts too, which sends their locations to Google.
-#   contacts:
+#   # Whether to show people too, which sends their locations to Google.
+#   people:
 #     enabled: false
 media:
   # Users and groups who may see and manage every media asset, whatever the asset
   # itself says. To import entities or dry-run templates takes this and access to
-  # contacts, as those can read any file in the catalog repo.
+  # people, as those can read any file in the catalog repo.
   admins: [group:default/admins]
   # A bucket there with `spec.media` is a store for media files; see
   # docs/media/storage-locations.md.

@@ -2,7 +2,7 @@
   "name": "@beverts312/backstage-plugin-contacts-backend",
   "version": "0.2.0",
   "license": "Apache-2.0",
-  "description": "Backend to add, change and delete contacts in the repo of your Backstage catalog",
+  "description": "Backend to add, change and delete people in the repo of your Backstage catalog",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "publishConfig": {
@@ -17,7 +17,7 @@
   },
   "backstage": {
     "role": "backend-plugin",
-    "pluginId": "contacts",
+    "pluginId": "people",
     "pluginPackages": [
       "@beverts312/backstage-plugin-contacts",
       "@beverts312/backstage-plugin-contacts-backend",

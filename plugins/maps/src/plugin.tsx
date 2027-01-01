@@ -24,7 +24,7 @@ export const mapsApi = ApiBlueprint.make({
     }),
 });
 
-/** Every building and contact on one map. Off by default, as it needs the backend. */
+/** Every building and person on one map. Off by default, as it needs the backend. */
 export const mapPage = PageBlueprint.make({
   disabled: true,
   params: {
@@ -36,7 +36,7 @@ export const mapPage = PageBlueprint.make({
   },
 });
 
-/** A map of a building or contact, if there is a key for it. */
+/** A map of a building or person, if there is a key for it. */
 export const locationCard = EntityCardBlueprint.makeWithOverrides({
   name: 'location',
   factory(originalFactory, { apis }) {

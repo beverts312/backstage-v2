@@ -12,7 +12,7 @@ import {
 
 /** What the maps backend has. */
 export interface MapsApi {
-  /** The buildings and contacts that the user may see, by title. */
+  /** The buildings and people that the user may see, by title. */
   getLocations(): Promise<Location[]>;
   /** The page with Google's map, for a frame. */
   getFrameUrl(): Promise<string>;

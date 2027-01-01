@@ -11,7 +11,7 @@ import {
 } from '@backstage/plugin-permission-node';
 import { calendarPolicy } from './calendarPolicy';
 import { catalogPolicy, scaffolderPolicy } from './catalogPolicy';
-import { contactsPolicy } from './contactsPolicy';
+import { peoplePolicy } from './peoplePolicy';
 import { devToolsPolicy } from './devToolsPolicy';
 import { glossaryPolicy } from './glossaryPolicy';
 import { mediaPolicy } from './mediaPolicy';
@@ -76,7 +76,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
     glossary: glossaryPolicy,
     calendar: calendarPolicy,
     catalog: catalogPolicy,
-    contacts: contactsPolicy,
+    people: peoplePolicy,
     devtools: devToolsPolicy,
     scaffolder: scaffolderPolicy,
     media: mediaPolicy,
@@ -92,7 +92,7 @@ export class AppPermissionPolicy implements PermissionPolicy {
     this.groups = new Map(
       [
         ...Object.keys(this.plugins).map(adminsKey),
-        'contacts.readers',
+        'people.readers',
         'security.readers',
         'temporal.readers',
         'ubiquiti.readers',

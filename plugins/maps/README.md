@@ -1,11 +1,11 @@
 # @beverts312/backstage-plugin-maps
 
 Shows a map from Google on the pages of [buildings](../places/README.md) and
-[contacts](../contacts/README.md) in the Backstage catalog.
+[people](../contacts/README.md) in the Backstage catalog.
 
 - **Buildings** are shown by their `spec.address`. Rooms and yards have no map, as they are where
   their building is.
-- **Contacts** are shown by their `spec.details.location`, if you
+- **People** are shown by their `spec.details.location`, if you
   [turn that on](#what-is-sent-to-google). It can be a full address, a city, a state or a country.
   Users who can sign in have no map.
 
@@ -78,8 +78,8 @@ maps:
   # Finds the coordinates of addresses for that page. Only the backend plugin uses it.
   geocoding:
     apiKey: ${MAPS_GEOCODING_API_KEY}
-  # Whether to show contacts too, which sends their locations to Google. Off by default.
-  contacts:
+  # Whether to show people too, which sends their locations to Google. Off by default.
+  people:
     enabled: false
 ```
 
@@ -87,7 +87,7 @@ maps:
 
 Whenever a map on an entity page loads, the browser sends Google:
 
-- the address or location, but not the name of the building or contact;
+- the address or location, but not the name of the building or person;
 - the URL of your app, but not of the page; and
 - what every request has, such as the IP address of the viewer.
 
@@ -95,8 +95,8 @@ For the page with everything, the
 [backend plugin](../maps-backend/README.md#what-is-sent-to-google) sends the addresses. The browser
 then loads the map around them, but doesn't send names.
 
-These can be home addresses, so `maps.contacts.enabled` is off by default. With it on, everyone who
-may see a contact with a location also sends that location to Google by opening the contact's page.
+These can be home addresses, so `maps.people.enabled` is off by default. With it on, everyone who
+may see a person with a location also sends that location to Google by opening the person's page.
 
 ### Keys
 
@@ -147,7 +147,7 @@ runs [in the frame](#why-the-map-is-in-a-frame).
 
 ## The page
 
-`/map` has every building and contact that the user may see, on a map and in a list. It needs:
+`/map` has every building and person that the user may see, on a map and in a list. It needs:
 
 1. the [backend plugin](../maps-backend/README.md), with `maps.geocoding.apiKey`;
 2. `maps.javascript.apiKey` and `maps.javascript.mapId`, or it only has the list; and
@@ -160,7 +160,7 @@ runs [in the frame](#why-the-map-is-in-a-frame).
        - page:maps
    ```
 
-Contacts are only there with `maps.contacts.enabled`. What was only found as a city, region or
+People are only there with `maps.people.enabled`. What was only found as a city, region or
 country has a round, dashed marker instead of a pin, which is larger for wider areas. Those in the
 same area share one marker with a count. The list says how exactly each was found, so you can
 notice a wrong match.
@@ -188,13 +188,13 @@ The card is `entity-card:maps/location`, which can be configured or turned off u
 app:
   extensions:
     - entity-card:places/overview
-    - entity-card:contacts/details
+    - entity-card:people/details
     - entity-card:maps/location
 ```
 
 ## Writing a location
 
-A contact's `spec.details.location` can be as exact as you know, or as you want to share:
+A person's `spec.details.location` can be as exact as you know, or as you want to share:
 
 | You know    | Write                                   | On `/map`                     |
 | ----------- | --------------------------------------- | ----------------------------- |
@@ -229,7 +229,7 @@ in the log of the backend, which says whether Google refused the key.
 
 ## Development
 
-Run `yarn start` in `packages/dev-backend`, and then here. It has made-up buildings and contacts at
+Run `yarn start` in `packages/dev-backend`, and then here. It has made-up buildings and people at
 every precision, and a [fake geocoder](../../packages/dev-backend/README.md#fake-geocoder), so it
 needs no key and sends nothing to Google. `/map` then only has its list.
 

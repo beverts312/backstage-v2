@@ -1,6 +1,6 @@
 import { Entity, UserEntity } from '@backstage/catalog-model';
 import {
-  getPerson,
+  getPersonSpec,
   isSearchableUsername,
   SOCIAL_LINK_TYPE,
 } from '@beverts312/backstage-plugin-contacts-common';
@@ -51,7 +51,7 @@ function fromName(displayName: string): string[] {
   ];
 }
 
-/** Usernames that a contact is known to have, and others that they may have. */
+/** Usernames that a person is known to have, and others that they may have. */
 export function suggestUsernames(entity: Entity): {
   known: string[];
   /** From their email address and social profiles. */
@@ -59,7 +59,7 @@ export function suggestUsernames(entity: Entity): {
   /** Guesses, which are more often someone else's. */
   guesses: string[];
 } {
-  const person = getPerson(entity);
+  const person = getPersonSpec(entity);
   const known = (person?.success ? person.data.details.usernames : []).filter(
     isSearchableUsername,
   );

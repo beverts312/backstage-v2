@@ -7,9 +7,9 @@ import { mapsApiRef } from '../api';
 import { MapPage } from './MapPage';
 
 const denver = { latitude: 39.7, longitude: -105, precision: 'city' } as const;
-const contact = (name: string, rest: Partial<Location>): Location => ({
-  entityRef: `user:contacts/${name.toLowerCase()}`,
-  type: 'contact',
+const person = (name: string, rest: Partial<Location>): Location => ({
+  entityRef: `user:people/${name.toLowerCase()}`,
+  type: 'person',
   title: name,
   address: 'Denver, CO',
   ...rest,
@@ -22,9 +22,9 @@ const locations: Location[] = [
     address: '1 Main St, Denver',
     position: { ...denver, precision: 'address' },
   },
-  contact('Jane', { position: denver }),
-  contact('John', { position: denver }),
-  contact('Nobody', { address: 'Atlantis' }),
+  person('Jane', { position: denver }),
+  person('John', { position: denver }),
+  person('Nobody', { address: 'Atlantis' }),
 ];
 
 async function render(options: { path?: string; maps?: object } = {}) {
@@ -43,11 +43,11 @@ async function render(options: { path?: string; maps?: object } = {}) {
     mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef as any },
     initialRouteEntries: [options.path ?? '/'],
   });
-  await screen.findByRole('list', { name: 'Places and contacts' });
+  await screen.findByRole('list', { name: 'Places and people' });
 }
 
 const titles = () =>
-  within(screen.getByRole('list', { name: 'Places and contacts' }))
+  within(screen.getByRole('list', { name: 'Places and people' }))
     .getAllByRole('link')
     .map(link => link.textContent);
 
@@ -67,16 +67,16 @@ describe('MapPage', () => {
     expect(titles()).toEqual(['House', 'Jane', 'John', 'Nobody']);
     expect(screen.getByRole('link', { name: 'Jane' })).toHaveAttribute(
       'href',
-      '/catalog/contacts/user/jane',
+      '/catalog/people/user/jane',
     );
     expect(screen.getByText('Building · Found: address')).toBeInTheDocument();
-    expect(screen.getAllByText('Contact · Found: city')).toHaveLength(2);
-    expect(screen.getByText('Contact · Not found')).toBeInTheDocument();
+    expect(screen.getAllByText('Person · Found: city')).toHaveLength(2);
+    expect(screen.getByText('Person · Not found')).toBeInTheDocument();
     expect(screen.getByText('3 of 4 found')).toBeInTheDocument();
   });
 
   it('keeps the filters in the URL', async () => {
-    await render({ path: '/?type=contact&precision=none' });
+    await render({ path: '/?type=person&precision=none' });
     expect(titles()).toEqual(['Nobody']);
     await userEvent.click(screen.getByRole('radio', { name: 'Any' }));
     expect(titles()).toEqual(['Jane', 'John', 'Nobody']);
@@ -93,7 +93,7 @@ describe('MapPage', () => {
       expect.objectContaining({ label: '1 Main St, Denver', count: 1 }),
       expect.objectContaining({ label: 'In Denver, CO (2)', count: 2 }),
     ]);
-    expect(JSON.stringify(message)).not.toMatch(/Jane|House|contacts/);
+    expect(JSON.stringify(message)).not.toMatch(/Jane|House|people/);
   });
 
   it('lists what is at a marker, and goes back to where it was opened', async () => {

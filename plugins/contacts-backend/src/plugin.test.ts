@@ -11,13 +11,13 @@ import {
 } from '@beverts312/backstage-plugin-catalog-repo-node/testUtils';
 import request from 'supertest';
 import { parse } from 'yaml';
-import { contactsPlugin } from './plugin';
+import { peoplePlugin } from './plugin';
 
 const JANE = `# Met at a conference.
 apiVersion: backstage.io/v1alpha1
 kind: User
 metadata:
-  namespace: contacts
+  namespace: people
   name: jane
   labels: { from: conference }
   links:
@@ -39,28 +39,28 @@ spec:
 `;
 const SAM = `kind: User
 apiVersion: backstage.io/v1alpha1
-metadata: { name: sam, namespace: contacts }
+metadata: { name: sam, namespace: people }
 spec: { memberOf: [] }
 `;
-const URL = '/api/contacts/contacts';
+const URL = '/api/people/people';
 const FIELDS = {
   displayName: 'Kim Sample',
   email: 'kim@example.com',
   details: { birthday: '1999-01-02', phones: [], usernames: [] },
   profiles: [{ title: 'GitHub', url: 'https://github.com/kim' }],
-  relationships: [{ type: 'friend', target: 'user:contacts/jane' }],
+  relationships: [{ type: 'friend', target: 'user:people/jane' }],
 };
 
-describe('contactsPlugin', () => {
+describe('peoplePlugin', () => {
   let github: FakeGithub;
   let server: RunningFakeGithub;
   beforeEach(async () => {
     github = new FakeGithub({
-      'contacts/jane.yaml': JANE,
-      'contacts/others.yaml': SAM,
-      'contacts/broken.yaml': 'secret: "x\n',
-      'contacts/old/kim.yaml': SAM.replace('sam', 'kim'),
-      'users/alex.yaml': SAM.replace('contacts', 'default'),
+      'people/jane.yaml': JANE,
+      'people/others.yaml': SAM,
+      'people/broken.yaml': 'secret: "x\n',
+      'people/old/kim.yaml': SAM.replace('sam', 'kim'),
+      'users/alex.yaml': SAM.replace('people', 'default'),
     });
     server = await github.listen();
   });
@@ -73,7 +73,7 @@ describe('contactsPlugin', () => {
     logger.child.mockReturnValue(logger);
     const backend = await startTestBackend({
       features: [
-        contactsPlugin,
+        peoplePlugin,
         logger.factory,
         mockServices.rootConfig.factory({
           data: options.config ?? {
@@ -87,12 +87,12 @@ describe('contactsPlugin', () => {
               ],
             },
             catalog: {
-              locations: ['contacts/*.yaml', 'users/*.yaml'].map(path => ({
+              locations: ['people/*.yaml', 'users/*.yaml'].map(path => ({
                 type: 'url',
                 target: `https://github.example/me/catalog/blob/main/${path}`,
               })),
             },
-            contacts: {
+            people: {
               catalogRepo: { url: 'https://github.example/me/catalog' },
             },
           },
@@ -117,7 +117,7 @@ describe('contactsPlugin', () => {
             requests.map(({ permission }) => ({
               result:
                 options.allow !== false &&
-                permission.name === 'contacts.contact.write'
+                permission.name === 'people.person.write'
                   ? AuthorizeResult.ALLOW
                   : AuthorizeResult.DENY,
             })) as any,
@@ -127,56 +127,56 @@ describe('contactsPlugin', () => {
     return { app: request(backend.server), audit, refreshed, logger };
   }
 
-  const file = (path: string) => github.filesOn('main')[`contacts/${path}`];
+  const file = (path: string) => github.filesOn('main')[`people/${path}`];
   const headMessage = () =>
     github.commits.get(github.refs.get('heads/main')!)!.message;
 
   it('is healthy without config or sign-in', async () => {
     const { app } = await start({ config: {} });
     const { body } = await app
-      .get('/api/contacts/health')
+      .get('/api/people/health')
       .set('Authorization', mockCredentials.none.header());
     expect(body).toEqual({ status: 'ok' });
     expect((await app.get(`${URL}/jane`)).status).toBe(501);
   });
 
-  it('gives a contact as it is in the repo', async () => {
+  it('gives a person as it is in the repo', async () => {
     const { app } = await start();
     const { status, body } = await app.get(`${URL}/jane`);
     expect(status).toBe(200);
     expect(body).toEqual({
       name: 'jane',
       version: expect.any(String),
-      url: 'https://github.example/me/catalog/blob/main/contacts/jane.yaml',
+      url: 'https://github.example/me/catalog/blob/main/people/jane.yaml',
       fields: {
         displayName: 'Jane Example',
         details: { birthday: '1990-06-14', phones: [], usernames: [] },
         profiles: [{ title: 'GitHub', url: 'https://github.com/jane' }],
-        relationships: [{ type: 'spouse', target: 'user:contacts/john' }],
+        relationships: [{ type: 'spouse', target: 'user:people/john' }],
       },
     });
     expect((await app.get(`${URL}/sam`)).body.url).toMatch(/others\.yaml$/);
-    // One is in a folder that the catalog doesn't read, and one isn't a contact.
+    // One is in a folder that the catalog doesn't read, and one isn't a person.
     for (const name of ['kim', 'alex', '..%2Fusers%2Falex', '%2e%2e']) {
       expect((await app.get(`${URL}/${name}`)).status).toBe(404);
     }
   });
 
-  it('adds a contact, and tells the catalog', async () => {
+  it('adds a person, and tells the catalog', async () => {
     const { app, audit, refreshed } = await start();
     const { status, body } = await app
       .post(URL)
       .send({ name: 'kim-sample', fields: FIELDS });
     expect(status).toBe(201);
     expect(body).toEqual({
-      entityRef: 'user:contacts/kim-sample',
+      entityRef: 'user:people/kim-sample',
       commitUrl: expect.stringContaining('/commit/'),
     });
     expect(parse(file('kim-sample.yaml'))).toEqual({
       apiVersion: 'backstage.io/v1alpha1',
       kind: 'User',
       metadata: {
-        namespace: 'contacts',
+        namespace: 'people',
         name: 'kim-sample',
         links: [
           { title: 'GitHub', url: 'https://github.com/kim', type: 'social' },
@@ -194,12 +194,12 @@ describe('contactsPlugin', () => {
     ]);
     // Who and which, and nothing else.
     expect(headMessage()).toBe(
-      'Add contact kim-sample\n\nBy user:default/mock in Backstage.',
+      'Add person kim-sample\n\nBy user:default/mock in Backstage.',
     );
     expect(audit).toEqual([
       {
-        id: 'contact-create',
-        contact: 'user:contacts/kim-sample',
+        id: 'person-create',
+        person: 'user:people/kim-sample',
         commitUrl: body.commitUrl,
       },
     ]);
@@ -226,7 +226,7 @@ describe('contactsPlugin', () => {
     fields.profiles[0].title = 'Code';
     fields.relationships.push({
       type: 'other',
-      target: 'user:contacts/sam',
+      target: 'user:people/sam',
       label: 'climbing partner',
     });
     const { status } = await app.put(`${URL}/jane`).send({ version, fields });
@@ -236,10 +236,10 @@ describe('contactsPlugin', () => {
         .replace('her card\n', 'her card\n    location: Springfield\n')
         .replace(
           'target: john\n',
-          'target: john\n    - type: other\n      target: user:contacts/sam\n      label: climbing partner\n',
+          'target: john\n    - type: other\n      target: user:people/sam\n      label: climbing partner\n',
         ),
     );
-    expect(headMessage()).toMatch(/^Change contact jane\n/);
+    expect(headMessage()).toMatch(/^Change person jane\n/);
     expect(JSON.stringify(audit)).not.toMatch(/Springfield|climbing/);
   });
 
@@ -247,7 +247,7 @@ describe('contactsPlugin', () => {
     const { app, refreshed } = await start();
     const { version, fields } = (await app.get(`${URL}/jane`)).body;
     const same = await app.put(`${URL}/jane`).send({ version, fields });
-    expect(same.body).toEqual({ entityRef: 'user:contacts/jane' });
+    expect(same.body).toEqual({ entityRef: 'user:people/jane' });
     expect(refreshed).toEqual([]);
 
     delete fields.details.birthday;
@@ -265,7 +265,7 @@ describe('contactsPlugin', () => {
     });
   });
 
-  it('refuses the second of two changes to the same contact', async () => {
+  it('refuses the second of two changes to the same person', async () => {
     const { app } = await start();
     const { version, fields } = (await app.get(`${URL}/jane`)).body;
     const change = (location: string) =>
@@ -280,7 +280,7 @@ describe('contactsPlugin', () => {
     expect(file('jane.yaml')).toBeDefined();
   });
 
-  it('keeps changes to different contacts at the same time', async () => {
+  it('keeps changes to different people at the same time', async () => {
     const { app } = await start();
     const results = await Promise.all(
       ['a', 'b', 'c'].map(name => app.post(URL).send({ name, fields: FIELDS })),
@@ -289,7 +289,7 @@ describe('contactsPlugin', () => {
     expect(['a', 'b', 'c'].every(name => file(`${name}.yaml`))).toBe(true);
   });
 
-  it('deletes a contact', async () => {
+  it('deletes a person', async () => {
     const { app } = await start();
     const { version } = (await app.get(`${URL}/jane`)).body;
     const { status } = await app.delete(`${URL}/jane`).query({ version });
@@ -314,7 +314,7 @@ describe('contactsPlugin', () => {
 
   it('leaves a file with a mistake to be changed by hand', async () => {
     github = new FakeGithub({
-      'contacts/jane.yaml': JANE.replace("'1990-06-14'", 'June'),
+      'people/jane.yaml': JANE.replace("'1990-06-14'", 'June'),
     });
     await server.close();
     server = await github.listen();
@@ -325,7 +325,7 @@ describe('contactsPlugin', () => {
     expect(body.error.message).not.toContain('June');
   });
 
-  it('refuses everything to those who may not change contacts', async () => {
+  it('refuses everything to those who may not change people', async () => {
     const { app, audit } = await start({ allow: false });
     const responses = [
       await app.get(`${URL}/jane`),

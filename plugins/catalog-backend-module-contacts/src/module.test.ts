@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import request from 'supertest';
-import { catalogModuleContacts } from './module';
+import { catalogModulePeople } from './module';
 
 const user = (name: string, namespace: string, spec: object = {}): Entity => ({
   apiVersion: 'backstage.io/v1alpha1',
@@ -15,12 +15,12 @@ const user = (name: string, namespace: string, spec: object = {}): Entity => ({
   spec: { memberOf: [], ...spec },
 });
 
-describe('catalogModuleContacts', () => {
+describe('catalogModulePeople', () => {
   const dir = mkdtempSync(join(tmpdir(), 'catalog-'));
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-  it('adds contacts to a real catalog, and keeps them off other entities', async () => {
-    mkdirSync(join(dir, 'contacts'));
+  it('adds people to a real catalog, and keeps them off other entities', async () => {
+    mkdirSync(join(dir, 'people'));
     const file = (path: string, entities: Entity[]) => {
       const target = join(dir, path);
       // JSON is YAML too.
@@ -42,18 +42,18 @@ describe('catalogModuleContacts', () => {
                 file('users.yaml', [
                   user('alex', 'default', { details: { birthday: '06-14' } }),
                 ]),
-                file('contacts/all.yaml', [
-                  user('jane', 'contacts', {
+                file('people/all.yaml', [
+                  user('jane', 'people', {
                     relationships: [
                       { type: 'spouse', target: 'john' },
                       { type: 'friend', target: 'user:default/alex' },
                       { type: 'friend', target: 'nobody' },
                     ],
                   }),
-                  user('john', 'contacts'),
+                  user('john', 'people'),
                   user('no-namespace', 'default'),
-                  user('member', 'contacts', { memberOf: ['family'] }),
-                  user('bad-date', 'contacts', {
+                  user('member', 'people', { memberOf: ['family'] }),
+                  user('bad-date', 'people', {
                     details: { birthday: '1990-02-30' },
                   }),
                 ]),
@@ -61,7 +61,7 @@ describe('catalogModuleContacts', () => {
             },
           },
         }),
-        catalogModuleContacts,
+        catalogModulePeople,
       ],
     });
     const list = async () => {
@@ -76,17 +76,17 @@ describe('catalogModuleContacts', () => {
       );
     };
     const deadline = Date.now() + 20_000;
-    while (!(await list())['contacts/john']?.length && Date.now() < deadline) {
+    while (!(await list())['people/john']?.length && Date.now() < deadline) {
       await new Promise(done => setTimeout(done, 100));
     }
 
     expect(await list()).toEqual({
       'default/alex': [],
-      'contacts/john': ['contactSpouse user:contacts/jane'],
-      'contacts/jane': [
-        'contactFriend user:contacts/nobody',
-        'contactFriend user:default/alex',
-        'contactSpouse user:contacts/john',
+      'people/john': ['personSpouse user:people/jane'],
+      'people/jane': [
+        'personFriend user:default/alex',
+        'personFriend user:people/nobody',
+        'personSpouse user:people/john',
       ],
     });
   }, 30_000);

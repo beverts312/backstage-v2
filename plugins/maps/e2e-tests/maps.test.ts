@@ -27,7 +27,7 @@ test.beforeEach(async ({ context }) => {
 });
 
 const list = (page: Page) =>
-  page.getByRole('list', { name: 'Places and contacts' });
+  page.getByRole('list', { name: 'Places and people' });
 
 /** Opens the page as one of the dev backend's users. */
 async function open(page: Page, user: string, count: number, search = '') {
@@ -54,39 +54,39 @@ test('lists everything with how exactly it was found, and opens one', async ({
     ['Example house', 'Building · Found: address'],
     ['Example cabin', 'Building · Found: state or region'],
     ['Example workshop', 'Building · Not found'],
-    ['Jane Example', 'Contact · Found: city'],
-    ['John Example', 'Contact · Found: state or region'],
-    ['Mary Example', 'Contact · Found: country'],
+    ['Jane Example', 'Person · Found: city'],
+    ['John Example', 'Person · Found: state or region'],
+    ['Mary Example', 'Person · Found: country'],
   ]) {
     await expect(
       list(page).getByRole('listitem').filter({ hasText: title }),
     ).toContainText(found);
   }
   await list(page).getByRole('link', { name: 'Jane Example' }).click();
-  await expect(page).toHaveURL(/\/catalog\/contacts\/user\/jane-example/);
+  await expect(page).toHaveURL(/\/catalog\/people\/user\/jane-example/);
 });
 
 test('filters by type and precision, and keeps that in the URL', async ({
   page,
 }) => {
   await open(page, 'alice', 6);
-  await page.getByRole('radio', { name: 'Contacts', exact: true }).click();
+  await page.getByRole('radio', { name: 'People', exact: true }).click();
   await expect(list(page).getByRole('listitem')).toHaveCount(3);
   await page.getByRole('radio', { name: 'City' }).click();
   await expect(list(page).getByRole('link')).toHaveText(['Jane Example']);
-  await expect(page).toHaveURL(/type=contact&precision=city/);
+  await expect(page).toHaveURL(/type=person&precision=city/);
 
   await page.reload();
   await expect(list(page).getByRole('link')).toHaveText(['Jane Example']);
 });
 
-test("doesn't tell those without access that there are contacts", async ({
+test("doesn't tell those without access that there are people", async ({
   page,
 }) => {
   const response = page.waitForResponse(/\/api\/maps\/locations$/);
   await open(page, 'bob', 3);
-  expect(await (await response).text()).not.toMatch(/contact/i);
-  await page.getByRole('radio', { name: 'Contacts', exact: true }).click();
+  expect(await (await response).text()).not.toMatch(/person/i);
+  await page.getByRole('radio', { name: 'People', exact: true }).click();
   await expect(page.getByText('Nothing to show')).toBeVisible();
 });
 

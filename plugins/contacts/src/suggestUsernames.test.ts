@@ -10,7 +10,7 @@ const suggest = (
     apiVersion: 'backstage.io/v1alpha1',
     kind: 'User',
     metadata: {
-      namespace: 'contacts',
+      namespace: 'people',
       name: 'jane',
       links: [
         ...urls.map(url => ({ url, type: 'social' })),

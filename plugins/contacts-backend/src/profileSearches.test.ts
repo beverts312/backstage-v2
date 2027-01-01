@@ -9,13 +9,13 @@ import {
 import { temporalClientServiceRef } from '@beverts312/backstage-plugin-temporal-node';
 import request from 'supertest';
 import { parse } from 'yaml';
-import { contactsPlugin } from './plugin';
+import { peoplePlugin } from './plugin';
 
-const contact = (name: string) => `# By hand.
+const person = (name: string) => `# By hand.
 apiVersion: backstage.io/v1alpha1
 kind: User
 metadata:
-  namespace: contacts
+  namespace: people
   name: ${name}
   links:
     - title: Code
@@ -102,8 +102,8 @@ describe('the search for profiles', () => {
   let temporal: FakeTemporal;
   beforeEach(async () => {
     github = new FakeGithub({
-      'contacts/jane.yaml': contact('jane'),
-      'contacts/sam.yaml': contact('sam'),
+      'people/jane.yaml': person('jane'),
+      'people/sam.yaml': person('sam'),
     });
     server = await github.listen();
     temporal = new FakeTemporal();
@@ -118,7 +118,7 @@ describe('the search for profiles', () => {
     } = {},
   ) {
     const {
-      allowed = ['contacts.profiles.search', 'contacts.contact.write'],
+      allowed = ['people.profiles.search', 'people.person.write'],
       hasTemporal = true,
     } = options;
     const audit: any[] = [];
@@ -126,7 +126,7 @@ describe('the search for profiles', () => {
     logger.child.mockReturnValue(logger);
     const backend = await startTestBackend({
       features: [
-        contactsPlugin,
+        peoplePlugin,
         logger.factory,
         createServiceFactory({
           service: temporalClientServiceRef,
@@ -144,7 +144,7 @@ describe('the search for profiles', () => {
                 },
               ],
             },
-            contacts: {
+            people: {
               catalogRepo: { url: 'https://github.example/me/catalog' },
               search: options.search,
             },
@@ -156,7 +156,7 @@ describe('the search for profiles', () => {
         catalogServiceMock.mock({
           refreshEntity: async () => {},
           getEntityByRef: async (ref: any) =>
-            /^user:contacts\/(jane|sam)$/.test(ref)
+            /^user:people\/(jane|sam)$/.test(ref)
               ? ({ metadata: {} } as any)
               : undefined,
         }).factory,
@@ -182,24 +182,24 @@ describe('the search for profiles', () => {
     });
     const app = request(backend.server);
     const url = (name: string, path = '') =>
-      `/api/contacts/contacts/${name}/profile-searches${path}`;
+      `/api/people/people/${name}/profile-searches${path}`;
     const search = async (usernames = ['JaneExample', 'jane.other']) =>
       app.post(url('jane')).send({ usernames });
     return { app, audit, logger, search, url };
   }
 
-  const jane = () => github.filesOn('main')['contacts/jane.yaml'];
+  const jane = () => github.filesOn('main')['people/jane.yaml'];
 
-  it('starts one, without the contact in its ID', async () => {
+  it('starts one, without the person in its ID', async () => {
     const { audit, search } = await start({ search: { sites: ['GitHub'] } });
     const { status, body } = await search();
     expect(status).toBe(201);
     expect(body).toMatchObject({ state: 'running' });
     const [[workflowId, run]] = [...temporal.runs];
-    expect(workflowId).toBe(`contacts-profiles-${body.id}`);
+    expect(workflowId).toBe(`people-profiles-${body.id}`);
     expect(run).toMatchObject({
       type: 'findProfilesWorkflow',
-      memo: { contact: 'user:contacts/jane' },
+      memo: { person: 'user:people/jane' },
       options: {
         taskQueue: 'sherlock',
         args: [{ usernames: ['JaneExample', 'jane.other'], sites: ['GitHub'] }],
@@ -207,7 +207,7 @@ describe('the search for profiles', () => {
     });
     // Who and which, and not the usernames.
     expect(audit).toEqual([
-      { id: 'profile-search-start', contact: 'user:contacts/jane' },
+      { id: 'profile-search-start', person: 'user:people/jane' },
     ]);
   });
 
@@ -268,9 +268,9 @@ describe('the search for profiles', () => {
       app.post(url('jane', `/${id}/profiles`)).send({ urls });
     const before = jane();
 
-    // The contact has this one, written differently.
+    // The person has this one, written differently.
     expect((await add([GITHUB])).body).toEqual({
-      entityRef: 'user:contacts/jane',
+      entityRef: 'user:people/jane',
     });
     expect(jane()).toBe(before);
 
@@ -292,8 +292,8 @@ describe('the search for profiles', () => {
     expect((await add([GITLAB])).body.commitUrl).toBeUndefined();
     expect(jane()).toBe(after);
     expect(audit.at(-2)).toEqual({
-      id: 'contact-add-profiles',
-      contact: 'user:contacts/jane',
+      id: 'person-add-profiles',
+      person: 'user:people/jane',
       commitUrl: body.commitUrl,
     });
   });
@@ -326,7 +326,7 @@ describe('the search for profiles', () => {
     expect((await app.get(url('jane', `/${id}`))).body.state).toBe('cancelled');
     expect(audit.at(-1)).toEqual({
       id: 'profile-search-cancel',
-      contact: 'user:contacts/jane',
+      person: 'user:people/jane',
     });
   });
 
@@ -341,7 +341,7 @@ describe('the search for profiles', () => {
     expect(audit.map(({ error }) => String(error)).join()).not.toContain('a/b');
   });
 
-  it('knows only searches, and contacts that the user may see', async () => {
+  it('knows only searches, and people that the user may see', async () => {
     const { app, url } = await start();
     const other = '00000000-0000-0000-0000-000000000000';
     for (const id of [other, 'x', '..%2Fx']) {
@@ -355,10 +355,10 @@ describe('the search for profiles', () => {
   it('is only for those with the permission', async () => {
     const id = '00000000-0000-0000-0000-000000000000';
     const { app, search, url } = await start({
-      allowed: ['contacts.contact.write'],
+      allowed: ['people.person.write'],
     });
     const responses = [
-      await app.get('/api/contacts/profile-search'),
+      await app.get('/api/people/profile-search'),
       await search(),
       await app.get(url('jane', '/latest')),
       await app.get(url('jane', `/${id}`)),
@@ -369,9 +369,9 @@ describe('the search for profiles', () => {
     expect(temporal.runs.size).toBe(0);
   });
 
-  it('needs the permission to change contacts to add profiles', async () => {
+  it('needs the permission to change people to add profiles', async () => {
     const { app, search, url } = await start({
-      allowed: ['contacts.profiles.search'],
+      allowed: ['people.profiles.search'],
     });
     const { id } = (await search()).body;
     temporal.finish();
@@ -379,13 +379,13 @@ describe('the search for profiles', () => {
       .post(url('jane', `/${id}/profiles`))
       .send({ urls: [GITLAB] });
     expect(status).toBe(403);
-    expect(body.error.message).toContain('contacts.contact.write');
+    expect(body.error.message).toContain('people.person.write');
   });
 
   it('says why it is off, and the rest works', async () => {
     const { app, search } = await start();
     const status = async () =>
-      (await app.get('/api/contacts/profile-search')).body;
+      (await app.get('/api/people/profile-search')).body;
     expect(await status()).toEqual({ isAvailable: true });
     // Temporal still lists a worker for a while after it stopped.
     temporal.lastWorker = Date.now() - 4 * 60_000;
@@ -397,16 +397,16 @@ describe('the search for profiles', () => {
     const failed = await search();
     expect(failed.status).toBe(503);
     expect(failed.body.error.message).not.toContain('10.0.0.1');
-    expect((await app.get('/api/contacts/contacts/jane')).status).toBe(200);
+    expect((await app.get('/api/people/people/jane')).status).toBe(200);
   });
 
   it('works without a Temporal connection', async () => {
     const { app, search } = await start({ hasTemporal: false });
-    expect((await app.get('/api/contacts/profile-search')).body).toEqual({
+    expect((await app.get('/api/people/profile-search')).body).toEqual({
       isAvailable: false,
       reason: 'not-configured',
     });
     expect((await search()).status).toBe(501);
-    expect((await app.get('/api/contacts/contacts/jane')).status).toBe(200);
+    expect((await app.get('/api/people/people/jane')).status).toBe(200);
   });
 });

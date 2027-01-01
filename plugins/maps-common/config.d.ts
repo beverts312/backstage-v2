@@ -1,8 +1,8 @@
 export interface Config {
   maps?: {
-    contacts?: {
+    people?: {
       /**
-       * Whether to show contacts on maps, which sends their locations to Google. The default is
+       * Whether to show people on maps, which sends their locations to Google. The default is
        * `false`.
        * @visibility frontend
        */

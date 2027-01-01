@@ -10,20 +10,20 @@ import {
   BasicPermission,
 } from '@backstage/plugin-permission-common';
 import {
-  contactsContactWritePermission,
-  contactsProfilesSearchPermission,
-  getContactRef,
+  peoplePersonWritePermission,
+  peopleProfilesSearchPermission,
+  getPersonRef,
 } from '@beverts312/backstage-plugin-contacts-common';
 import express from 'express';
 import { CatalogRefresher } from './CatalogRefresher';
-import { ContactsEditor } from './ContactsEditor';
+import { PeopleEditor } from './PeopleEditor';
 import { ProfileSearches } from './ProfileSearches';
 import { createOpenApiRouter } from './schema/openapi';
 
 export interface RouterOptions {
   auditor: AuditorService;
   catalog: CatalogService;
-  editor: ContactsEditor;
+  editor: PeopleEditor;
   httpAuth: HttpAuthService;
   permissions: PermissionsService;
   refresher: CatalogRefresher;
@@ -55,7 +55,7 @@ export async function createRouter(
     return credentials;
   }
 
-  /** Also checks that there is such a contact, and that the user may see it. */
+  /** Also checks that there is such a person, and that the user may see it. */
   async function authorizeSearch(
     req: express.Request,
     name: string,
@@ -63,18 +63,18 @@ export async function createRouter(
   ) {
     const credentials = await authorize(
       req,
-      contactsProfilesSearchPermission,
+      peopleProfilesSearchPermission,
       ...more,
     );
     // Refs in the catalog ignore case, but those in Temporal don't.
-    const contact = getContactRef(name).toLocaleLowerCase('en-US');
-    if (!(await catalog.getEntityByRef(contact, { credentials }))) {
-      throw new NotFoundError('There is no such contact');
+    const person = getPersonRef(name).toLocaleLowerCase('en-US');
+    if (!(await catalog.getEntityByRef(person, { credentials }))) {
+      throw new NotFoundError('There is no such person');
     }
-    return { contact, user: credentials.principal.userEntityRef };
+    return { person, user: credentials.principal.userEntityRef };
   }
 
-  /** The events say who did what with which contact, and never the details. */
+  /** The events say who did what with which person, and never the details. */
   async function audited<T>(
     eventId: string,
     req: express.Request,
@@ -85,7 +85,7 @@ export async function createRouter(
       eventId,
       severityLevel: 'medium',
       request: req,
-      meta: { contact: getContactRef(name) },
+      meta: { person: getPersonRef(name) },
     });
     try {
       const { result, meta } = await action();
@@ -104,7 +104,7 @@ export async function createRouter(
     name: string,
     action: (user: string) => Promise<{ commitUrl?: string }>,
     getUser = async () =>
-      (await authorize(req, contactsContactWritePermission)).principal
+      (await authorize(req, peoplePersonWritePermission)).principal
         .userEntityRef,
   ) {
     return audited(eventId, req, name, async () => {
@@ -113,7 +113,7 @@ export async function createRouter(
         await refresher.refresh(editor.repo);
       }
       return {
-        result: { entityRef: getContactRef(name), commitUrl },
+        result: { entityRef: getPersonRef(name), commitUrl },
         meta: { commitUrl },
       };
     });
@@ -123,10 +123,10 @@ export async function createRouter(
     res.json({ status: 'ok' });
   });
 
-  router.post('/contacts', async (req, res) => {
+  router.post('/people', async (req, res) => {
     const { name, fields } = req.body;
     const result = await change(
-      'contact-create',
+      'person-create',
       req as express.Request,
       name,
       user => editor.create(name, fields, user),
@@ -134,19 +134,19 @@ export async function createRouter(
     res.status(201).json(result);
   });
 
-  router.get('/contacts/:name', async (req, res) => {
+  router.get('/people/:name', async (req, res) => {
     await authorize(
       req as unknown as express.Request,
-      contactsContactWritePermission,
+      peoplePersonWritePermission,
     );
     res.json(await editor.get(req.params.name));
   });
 
-  router.put('/contacts/:name', async (req, res) => {
+  router.put('/people/:name', async (req, res) => {
     const { name } = req.params;
     const { version, fields } = req.body;
     const result = await change(
-      'contact-update',
+      'person-update',
       req as unknown as express.Request,
       name,
       user => editor.update(name, version, fields, user),
@@ -154,11 +154,11 @@ export async function createRouter(
     res.json(result);
   });
 
-  router.delete('/contacts/:name', async (req, res) => {
+  router.delete('/people/:name', async (req, res) => {
     const { name } = req.params;
     const { version } = req.query;
     const result = await change(
-      'contact-delete',
+      'person-delete',
       req as unknown as express.Request,
       name,
       user => editor.delete(name, version, user),
@@ -167,11 +167,11 @@ export async function createRouter(
   });
 
   router.get('/profile-search', async (req, res) => {
-    await authorize(req as express.Request, contactsProfilesSearchPermission);
+    await authorize(req as express.Request, peopleProfilesSearchPermission);
     res.json(await searches.getStatus());
   });
 
-  router.post('/contacts/:name/profile-searches', async (req, res) => {
+  router.post('/people/:name/profile-searches', async (req, res) => {
     const { name } = req.params;
     const request = req as unknown as express.Request;
     const search = await audited(
@@ -179,65 +179,62 @@ export async function createRouter(
       request,
       name,
       async () => {
-        const { contact } = await authorizeSearch(request, name);
-        return { result: await searches.start(contact, req.body.usernames) };
+        const { person } = await authorizeSearch(request, name);
+        return { result: await searches.start(person, req.body.usernames) };
       },
     );
     res.status(201).json(search);
   });
 
   // Before the one with an ID.
-  router.get('/contacts/:name/profile-searches/latest', async (req, res) => {
-    const { contact } = await authorizeSearch(
+  router.get('/people/:name/profile-searches/latest', async (req, res) => {
+    const { person } = await authorizeSearch(
       req as unknown as express.Request,
       req.params.name,
     );
-    res.json({ search: await searches.getLatest(contact) });
+    res.json({ search: await searches.getLatest(person) });
   });
 
-  router.get('/contacts/:name/profile-searches/:id', async (req, res) => {
+  router.get('/people/:name/profile-searches/:id', async (req, res) => {
     const { name, id } = req.params;
-    const { contact } = await authorizeSearch(
+    const { person } = await authorizeSearch(
       req as unknown as express.Request,
       name,
     );
-    res.json(await searches.get(contact, id));
+    res.json(await searches.get(person, id));
+  });
+
+  router.post('/people/:name/profile-searches/:id/cancel', async (req, res) => {
+    const { name, id } = req.params;
+    const request = req as unknown as express.Request;
+    await audited('profile-search-cancel', request, name, async () => {
+      const { person } = await authorizeSearch(request, name);
+      return { result: await searches.cancel(person, id) };
+    });
+    res.status(204).end();
   });
 
   router.post(
-    '/contacts/:name/profile-searches/:id/cancel',
+    '/people/:name/profile-searches/:id/profiles',
     async (req, res) => {
       const { name, id } = req.params;
       const request = req as unknown as express.Request;
-      await audited('profile-search-cancel', request, name, async () => {
-        const { contact } = await authorizeSearch(request, name);
-        return { result: await searches.cancel(contact, id) };
-      });
-      res.status(204).end();
-    },
-  );
-
-  router.post(
-    '/contacts/:name/profile-searches/:id/profiles',
-    async (req, res) => {
-      const { name, id } = req.params;
-      const request = req as unknown as express.Request;
-      let contact = '';
+      let person = '';
       const result = await change(
-        'contact-add-profiles',
+        'person-add-profiles',
         request,
         name,
         async user => {
-          const chosen = await searches.choose(contact, id, req.body.urls);
+          const chosen = await searches.choose(person, id, req.body.urls);
           return editor.addProfiles(name, chosen, user);
         },
         async () => {
           const allowed = await authorizeSearch(
             request,
             name,
-            contactsContactWritePermission,
+            peoplePersonWritePermission,
           );
-          contact = allowed.contact;
+          person = allowed.person;
           return allowed.user;
         },
       );

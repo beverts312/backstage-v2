@@ -2,7 +2,7 @@
   "name": "@beverts312/backstage-plugin-contacts-common",
   "version": "0.2.0",
   "license": "Apache-2.0",
-  "description": "Contacts in the Backstage catalog: the details and relationships of people, and their validation",
+  "description": "People in the Backstage catalog: their details and relationships, and the validation of those",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "publishConfig": {
@@ -18,7 +18,7 @@
   },
   "backstage": {
     "role": "common-library",
-    "pluginId": "contacts",
+    "pluginId": "people",
     "pluginPackages": [
       "@beverts312/backstage-plugin-contacts",
       "@beverts312/backstage-plugin-contacts-backend",

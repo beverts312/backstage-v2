@@ -1,4 +1,4 @@
-name: E2E Contacts
+name: E2E People
 
 on:
   pull_request:
@@ -10,11 +10,11 @@ on:
       - 'plugins/catalog-backend-module-contacts/**'
       - 'plugins/catalog-repo-node/**'
       - 'plugins/temporal-node/**'
-      # Who may see a contact is decided here.
+      # Who may see a person is decided here.
       - 'plugins/permission-backend-module-app-policy/**'
       # The Temporal server, with a fake of the Sherlock worker.
       - 'plugins/scaffolder-backend-module-temporal/dev/worker/**'
-      - 'packages/dev-backend/examples/contacts.yaml'
+      - 'packages/dev-backend/examples/people.yaml'
       - 'packages/dev-backend/examples/org.yaml'
       - 'packages/dev-backend/src/seed/githubFixtures.ts'
       - '.github/workflows/e2e-contacts.yml'

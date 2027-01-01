@@ -16,24 +16,24 @@ const users = [
   {
     ref: 'user:default/admin',
     name: 'Ada Admin',
-    groups: ['group:default/contacts-admins'],
-    role: 'Contacts admin: may see contacts.',
+    groups: ['group:default/people-admins'],
+    role: 'People admin: may see people.',
   },
   {
     ref: 'user:default/alice',
     name: 'Alice Owner',
-    groups: ['group:default/sre', 'group:default/contacts-readers'],
-    role: 'Contacts reader: may see contacts. Jane Example, a contact, is a friend.',
+    groups: ['group:default/sre', 'group:default/people-readers'],
+    role: "People reader: may see people. Jane Example, who can't sign in, is a friend.",
   },
   {
     ref: 'user:default/bob',
     name: 'Bob Reader',
     groups: [],
-    role: 'In no group: may not see contacts, or that Alice knows one.',
+    role: 'In no group: may not see people, or that Alice knows one.',
   },
 ];
 
-const STORAGE_KEY = 'contacts-dev-user';
+const STORAGE_KEY = 'people-dev-user';
 
 /** A token the dev backend's mock auth accepts for the user. */
 function mockUserToken(userEntityRef: string) {
@@ -81,11 +81,11 @@ export function DevSignInPage({ onSignInSuccess }: SignInPageProps) {
     <Container my="8">
       <Flex direction="column" gap="4">
         <Text as="h1" variant="title-medium">
-          Sign in to the contacts dev app
+          Sign in to the people dev app
         </Text>
         <Text color="secondary">
           These are the users of the dev backend (packages/dev-backend). Only
-          some may see contacts.
+          some may see people.
         </Text>
         {users.map(user => (
           <Card key={user.ref}>

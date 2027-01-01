@@ -8,7 +8,7 @@ import { catalogApiMock } from '@backstage/plugin-catalog-react/testUtils';
 import { screen } from '@testing-library/react';
 import { UpcomingBirthdays } from './UpcomingBirthdays';
 
-const user = (name: string, birthday?: string, namespace = 'contacts') =>
+const user = (name: string, birthday?: string, namespace = 'people') =>
   ({
     apiVersion: 'backstage.io/v1alpha1',
     kind: 'User',

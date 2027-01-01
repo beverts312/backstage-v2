@@ -41,7 +41,7 @@ asset's own.
 The title, description and tags are in `metadata`, as for any entity.
 
 Everyone who may view an asset sees the refs in `relatedTo`, also of entities that they may not
-see, such as contacts.
+see, such as people.
 
 ### Files
 

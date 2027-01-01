@@ -5,12 +5,12 @@ import {
   updateEntityInYaml,
 } from './entities';
 
-const jane = { kind: 'User', namespace: 'contacts', name: 'jane' };
+const jane = { kind: 'User', namespace: 'people', name: 'jane' };
 const JANE = `# Met at a conference.
 apiVersion: backstage.io/v1alpha1
 kind: User
 metadata:
-  namespace: contacts
+  namespace: people
   name: jane # not her nickname
   annotations:
     example.com/id: "007"
@@ -30,7 +30,7 @@ spec:
 `;
 const SAM = `---
 kind: User
-metadata: { name: sam, namespace: contacts }
+metadata: { name: sam, namespace: people }
 spec:
     memberOf: [] # none
 `;

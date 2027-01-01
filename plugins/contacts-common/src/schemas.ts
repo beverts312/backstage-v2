@@ -73,7 +73,7 @@ export function createRelationshipsSchema(namespace: string) {
     }
     ctx.addIssue({
       code: 'custom',
-      message: 'Must be a user, as user:contacts/jane-example',
+      message: 'Must be a user, as user:people/jane-example',
     });
     return z.NEVER;
   });

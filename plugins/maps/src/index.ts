@@ -1,5 +1,5 @@
 /**
- * Where buildings and contacts are, on Google Maps.
+ * Where buildings and people are, on Google Maps.
  *
  * @packageDocumentation
  */

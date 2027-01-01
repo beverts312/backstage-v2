@@ -4,11 +4,11 @@ import { Flex, Link, Text } from '@backstage/ui';
 import {
   Birthday,
   getBirthday,
-  isContact,
+  isPerson,
 } from '@beverts312/backstage-plugin-contacts-common';
 import { getShownDetails, hasDetails } from '../filters';
 import { formatDate } from '../formatDate';
-import { EditContactButton } from './EditContactButton';
+import { EditPersonButton } from './EditPersonButton';
 import { Field, Fields, TitledCard } from './Fields';
 import { FindProfiles } from './FindProfiles';
 
@@ -31,7 +31,7 @@ function describeBirthday({ age, daysUntil }: Birthday) {
  * Entity page card with the birthday, location, job and phone numbers of a user.
  * Renders nothing for other users without any of them.
  *
- * For contacts it also has the email address, and buttons to change them and to
+ * For people it also has the email address, and buttons to change them and to
  * find their social profiles, for those who may. Others have the address in the user card of Backstage.
  *
  * @public
@@ -42,11 +42,11 @@ export function DetailsCard() {
     return null;
   }
   const details = getShownDetails(entity);
-  const contact = isContact(entity);
-  const email = contact && (entity as UserEntity).spec.profile?.email;
+  const person = isPerson(entity);
+  const email = person && (entity as UserEntity).spec.profile?.email;
   const birthday = details?.birthday && getBirthday(details.birthday);
   return (
-    <TitledCard title="Details" action={contact && <EditContactButton />}>
+    <TitledCard title="Details" action={person && <EditPersonButton />}>
       {!details && !email && <Text color="secondary">None yet</Text>}
       <Fields>
         {birthday && (
@@ -94,7 +94,7 @@ export function DetailsCard() {
           </Field>
         )}
       </Fields>
-      {contact && <FindProfiles />}
+      {person && <FindProfiles />}
     </TitledCard>
   );
 }

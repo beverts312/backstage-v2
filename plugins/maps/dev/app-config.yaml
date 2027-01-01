@@ -10,9 +10,9 @@ app:
         config:
           path: /catalog
     - entity-card:places/overview
-    - entity-card:contacts/details
+    - entity-card:people/details
     - entity-card:maps/location
 
 maps:
-  contacts:
+  people:
     enabled: true

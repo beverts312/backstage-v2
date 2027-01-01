@@ -5,17 +5,17 @@ import {
   readGithubRepoConfig,
 } from '@beverts312/backstage-plugin-catalog-repo-node';
 
-/** The repo in `contacts.catalogRepo`, with the folder of the contacts. */
-export type ContactsRepo = ConfiguredGithubRepo;
+/** The repo in `people.catalogRepo`, with the folder of the people. */
+export type PeopleRepo = ConfiguredGithubRepo;
 
-/** Reads `contacts.catalogRepo`; a bad config stops the backend. */
-export function readContactsRepo(config: Config): ContactsRepo | undefined {
-  const key = 'contacts.catalogRepo';
+/** Reads `people.catalogRepo`; a bad config stops the backend. */
+export function readPeopleRepo(config: Config): PeopleRepo | undefined {
+  const key = 'people.catalogRepo';
   const entry = config.getOptionalConfig(key);
-  return entry && readGithubRepoConfig(entry, key, 'contacts');
+  return entry && readGithubRepoConfig(entry, key, 'people');
 }
 
-/** The `contacts.search`. */
+/** The `people.search`. */
 export interface SearchConfig {
   /** All that the worker has, if undefined. */
   sites?: string[];
@@ -23,13 +23,13 @@ export interface SearchConfig {
   taskQueue: string;
 }
 
-/** Reads `contacts.search`; a bad config stops the backend. */
+/** Reads `people.search`; a bad config stops the backend. */
 export function readSearchConfig(config: Config): SearchConfig {
-  const search = config.getOptionalConfig('contacts.search');
+  const search = config.getOptionalConfig('people.search');
   const sites = search?.getOptionalStringArray('sites');
   if (sites?.length === 0) {
     throw new InputError(
-      'contacts.search.sites must list at least one site. Leave it out for all',
+      'people.search.sites must list at least one site. Leave it out for all',
     );
   }
   return {

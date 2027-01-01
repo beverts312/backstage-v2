@@ -379,17 +379,17 @@ describe('devtools rules', () => {
   });
 
   it.each(Object.values(unprocessedEntitiesPermissions))(
-    'takes access to all contacts and media to use $name',
+    'takes access to all people and media to use $name',
     async permission => {
-      const contacts = { admins: [ADMINS] };
+      const people = { admins: [ADMINS] };
       const media = { admins: [ADMINS] };
       const devTools = { admins: [ADMINS] };
-      expect(await decide(permission, { contacts, media })).toEqual([
+      expect(await decide(permission, { people, media })).toEqual([
         ALLOW,
         DENY,
         DENY,
       ]);
-      for (const config of [{ devTools }, { contacts }, { media }]) {
+      for (const config of [{ devTools }, { people }, { media }]) {
         expect(await decide(permission, config)).toEqual([DENY, DENY, DENY]);
       }
     },

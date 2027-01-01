@@ -29,14 +29,14 @@ export interface Config {
      */
     admins?: string[];
   };
-  contacts?: {
+  people?: {
     /**
-     * User or group entity refs whose members may see contacts: the entities in
-     * the namespace `contacts`. Hidden from everyone else.
+     * User or group entity refs whose members may see people: the entities in
+     * the namespace `people`. Hidden from everyone else.
      */
     readers?: string[];
     /**
-     * User or group entity refs whose members may also change contacts, and
+     * User or group entity refs whose members may also change people, and
      * search for their social profiles.
      */
     admins?: string[];

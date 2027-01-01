@@ -20,7 +20,7 @@ import { LocationList, PRECISIONS } from './LocationList';
 import { MapFrame } from './MapFrame';
 import { groupByPosition, MarkerGroup } from './markers';
 
-const TYPES = { all: 'All', building: 'Places', contact: 'Contacts' };
+const TYPES = { all: 'All', building: 'Places', person: 'People' };
 const FOUND = { any: 'Any', ...PRECISIONS, none: 'Not found' };
 
 /** The choice in the URL, or the first option if it has none. */
@@ -172,7 +172,7 @@ function MapWithList({ locations }: { locations: Location[] }) {
                 )} of ${shown.length} found`}
           </Text>
           <LocationList
-            label="Places and contacts"
+            label="Places and people"
             locations={shown}
             onShow={hasMap ? show : undefined}
           />
@@ -188,7 +188,7 @@ function MapWithList({ locations }: { locations: Location[] }) {
   );
 }
 
-/** Every building and contact that the user may see, on one map and in a list. */
+/** Every building and person that the user may see, on one map and in a list. */
 export function MapPage() {
   const mapsApi = useApi(mapsApiRef);
   const { value: locations, error } = useAsync(
@@ -202,7 +202,7 @@ export function MapPage() {
           status="danger"
           icon
           role="alert"
-          title="Could not load the places and contacts"
+          title="Could not load the places and people"
           description={error.message}
         />
       )}
@@ -212,7 +212,7 @@ export function MapPage() {
           width="100%"
           height={400}
           role="status"
-          aria-label="Loading the places and contacts"
+          aria-label="Loading the places and people"
         />
       )}
     </Container>

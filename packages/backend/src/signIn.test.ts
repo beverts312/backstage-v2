@@ -11,7 +11,7 @@ import {
 } from '@backstage/plugin-auth-node';
 import catalogBackend from '@backstage/plugin-catalog-backend';
 import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
-import contactsModule from '@beverts312/backstage-plugin-catalog-backend-module-contacts';
+import peopleModule from '@beverts312/backstage-plugin-catalog-backend-module-contacts';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import request from 'supertest';
@@ -101,7 +101,7 @@ const usersModule = createBackendModule({
           connect: connection =>
             connection.applyMutation({
               type: 'full',
-              entities: [user('alex', 'default'), user('jane', 'contacts')].map(
+              entities: [user('alex', 'default'), user('jane', 'people')].map(
                 entity => ({ entity, locationKey: 'test' }),
               ),
             }),
@@ -114,7 +114,7 @@ const usersModule = createBackendModule({
 describe.each(['app-config.yaml', 'app-config.production.yaml'])(
   'sign-in with %s',
   file => {
-    it('lets users in, and refuses contacts', async () => {
+    it('lets users in, and refuses people', async () => {
       const auth = readAuthConfig(file);
       const env = auth.environment;
       expect(Object.keys(auth.providers)).toEqual(['google']);
@@ -131,7 +131,7 @@ describe.each(['app-config.yaml', 'app-config.production.yaml'])(
           authBackend,
           fakeGoogleModule,
           catalogBackend,
-          contactsModule,
+          peopleModule,
           usersModule,
         ],
       });

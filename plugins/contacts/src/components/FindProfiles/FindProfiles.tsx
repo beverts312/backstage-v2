@@ -3,12 +3,12 @@ import { useAsyncEntity } from '@backstage/plugin-catalog-react';
 import { usePermission } from '@backstage/plugin-permission-react';
 import { Button, Flex, Text } from '@backstage/ui';
 import {
-  contactsProfilesSearchPermission,
+  peopleProfilesSearchPermission,
   ProfileSearchStatus,
 } from '@beverts312/backstage-plugin-contacts-common';
 import { useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
-import { contactsApiRef } from '../../api';
+import { peopleApiRef } from '../../api';
 import { FindProfilesDialog } from './FindProfilesDialog';
 
 const REASONS: Record<NonNullable<ProfileSearchStatus['reason']>, string> = {
@@ -19,18 +19,18 @@ const REASONS: Record<NonNullable<ProfileSearchStatus['reason']>, string> = {
 
 function describe(status: ProfileSearchStatus | undefined, error?: Error) {
   if (error) {
-    return "Can't search for profiles: the contacts backend doesn't answer.";
+    return "Can't search for profiles: the people backend doesn't answer.";
   }
   return status?.reason && REASONS[status.reason];
 }
 
 function FindProfilesButton() {
-  const contactsApi = useApi(contactsApiRef);
+  const peopleApi = useApi(peopleApiRef);
   const { entity, refresh } = useAsyncEntity();
   const [isOpen, setIsOpen] = useState(false);
   const { value: status, error } = useAsync(
-    () => contactsApi.getProfileSearchStatus(),
-    [contactsApi],
+    () => peopleApi.getProfileSearchStatus(),
+    [peopleApi],
   );
   const problem = describe(status, error);
   return (
@@ -60,10 +60,10 @@ function FindProfilesButton() {
   );
 }
 
-/** Searches for social profiles of the contact of the page, for those who may. */
+/** Searches for social profiles of the person of the page, for those who may. */
 export function FindProfiles() {
   const { allowed } = usePermission({
-    permission: contactsProfilesSearchPermission,
+    permission: peopleProfilesSearchPermission,
   });
   return allowed ? <FindProfilesButton /> : null;
 }

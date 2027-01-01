@@ -1,9 +1,9 @@
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { CatalogApi } from '@backstage/plugin-catalog-react';
 import {
-  CONTACTS_NAMESPACE,
-  getPerson,
-  isContact,
+  PEOPLE_NAMESPACE,
+  getPersonSpec,
+  isPerson,
   RELATIONSHIP_INVERSES,
   RELATIONSHIP_RELATIONS,
   RelationshipType,
@@ -27,16 +27,16 @@ export interface RelatedPerson {
 /**
  * The people a user has relationships with, in the order of the types.
  *
- * A contact has relations to them. Others don't, as everyone would see the
- * contact's name there. For them, this asks the catalog for contacts that have
+ * A person has relations to them. Others don't, as everyone would see the
+ * person's name there. For them, this asks the catalog for people that have
  * a relation to them, and it only gives those that whoever asks may see.
  */
 export async function getRelatedPeople(
   entity: Entity,
   catalogApi: CatalogApi,
 ): Promise<RelatedPerson[]> {
-  const people = isContact(entity)
-    ? await ofContact(entity, catalogApi)
+  const people = isPerson(entity)
+    ? await ofPerson(entity, catalogApi)
     : await ofOther(entity, catalogApi);
   return people.sort(
     (a, b) =>
@@ -45,7 +45,7 @@ export async function getRelatedPeople(
   );
 }
 
-async function ofContact(entity: Entity, catalogApi: CatalogApi) {
+async function ofPerson(entity: Entity, catalogApi: CatalogApi) {
   const related = TYPES.flatMap(type =>
     getTargets(entity, type).map(ref => ({ ref, type })),
   );
@@ -75,17 +75,17 @@ async function ofOther(entity: Entity, catalogApi: CatalogApi) {
   const { items } = await catalogApi.getEntities({
     filter: TYPES.map(type => ({
       kind: 'user',
-      'metadata.namespace': CONTACTS_NAMESPACE,
+      'metadata.namespace': PEOPLE_NAMESPACE,
       [`relations.${RELATIONSHIP_RELATIONS[type]}`]: self,
     })),
   });
-  return items.flatMap(contact =>
-    TYPES.filter(type => getTargets(contact, type).includes(self)).map(
+  return items.flatMap(person =>
+    TYPES.filter(type => getTargets(person, type).includes(self)).map(
       (type): RelatedPerson => ({
-        ref: stringifyEntityRef(contact),
+        ref: stringifyEntityRef(person),
         type: RELATIONSHIP_INVERSES[type],
-        inverseLabel: getOtherLabel(contact, type, self),
-        entity: contact,
+        inverseLabel: getOtherLabel(person, type, self),
+        entity: person,
       }),
     ),
   );
@@ -100,7 +100,7 @@ function getTargets(entity: Entity, type: RelationshipType) {
 
 /** The label of `other`, which isn't in the relation. */
 function getOtherLabel(entity: Entity, type: RelationshipType, target: string) {
-  const person = type === 'other' ? getPerson(entity) : undefined;
+  const person = type === 'other' ? getPersonSpec(entity) : undefined;
   return person?.success
     ? person.data.relationships.find(
         r => r.type === 'other' && r.target === target,
