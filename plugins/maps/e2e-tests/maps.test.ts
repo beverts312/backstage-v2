@@ -46,7 +46,12 @@ const signIn = (page: Page, user: string) =>
   }, `user:default/${user}`);
 
 /** Opens the page as one of them. */
-async function open(page: Page, user: string, count: number, search = '') {
+async function open(
+  page: Page,
+  user: string,
+  count: number,
+  search = '?list=shown',
+) {
   await signIn(page, user);
   // The catalog takes a while to read the examples after the backend starts.
   await expect(async () => {
@@ -89,6 +94,19 @@ test('filters by type and precision, and keeps that in the URL', async ({
 
   await page.reload();
   await expect(list(page).getByRole('link')).toHaveText(['Jane Example']);
+});
+
+test('has the list collapsed until someone opens it', async ({ page }) => {
+  await open(page, 'alice', 6);
+  await page.goto('/map');
+  const toggle = page.getByRole('button', { name: 'List', exact: true });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(list(page)).toHaveCount(0);
+  await toggle.click();
+  await expect(list(page).getByRole('listitem')).toHaveCount(6);
+  await expect(page).toHaveURL(/list=shown/);
+  await toggle.click();
+  await expect(list(page)).toHaveCount(0);
 });
 
 test("doesn't tell those without access that there are people", async ({
@@ -221,7 +239,7 @@ test.describe('media', () => {
     await expect(
       page.locator('iframe[title="Map of 10.5, 20.25"]'),
     ).toBeVisible();
-    await page.goto('/map?type=media');
+    await page.goto('/map?list=shown&type=media');
     await expect(
       assets(page).getByRole('link', { name: 'Launch jingle' }),
     ).toBeVisible();
@@ -261,7 +279,7 @@ test.describe('media', () => {
     await page.goto(`${COLLECTION}/map`);
     await expect(page.getByText('1 of 2 assets have a location')).toBeVisible();
     await expect(mapOf(page).getByTitle(/media asset/i)).toHaveCount(1);
-    await page.goto('/map?type=media');
+    await page.goto('/map?list=shown&type=media');
     await expect(
       assets(page).getByRole('link', { name: 'Sunset' }),
     ).toBeVisible();

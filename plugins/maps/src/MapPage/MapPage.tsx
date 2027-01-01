@@ -1,9 +1,10 @@
 import { configApiRef, useApi } from '@backstage/frontend-plugin-api';
-import { Alert, Container, Flex, Skeleton, Text } from '@backstage/ui';
+import { Alert, Button, Container, Flex, Skeleton, Text } from '@backstage/ui';
 import {
   LocatedMedia,
   Location,
 } from '@beverts312/backstage-plugin-maps-common';
+import { RiArrowDownSLine, RiArrowUpSLine } from '@remixicon/react';
 import { ReactNode, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import useAsync from 'react-use/esm/useAsync';
@@ -25,6 +26,7 @@ const TYPES = {
 /** Only when chosen, so that photos don't bury places and people. */
 const TYPES_WITH_MEDIA = { ...TYPES, media: 'Media' };
 const FOUND = { any: 'Any', ...PRECISIONS, none: 'Not found' };
+const LIST = { hidden: 'Hidden', shown: 'Shown' };
 
 /** The choice in the URL, or the first option if it has none. */
 function useChoice<T extends string>(name: string, options: Record<T, string>) {
@@ -82,8 +84,8 @@ const NO_LOCATIONS: Location[] = [];
 const NO_MEDIA: LocatedMedia[] = [];
 
 /**
- * Every building and person that the user may see, on one map and in a list. Or the media assets,
- * which are only loaded once someone chooses them.
+ * Every building and person that the user may see, on one map and in a list, which is collapsed at
+ * first. Or the media assets, which are only loaded once someone chooses them.
  */
 export function MapPage() {
   const mapsApi = useApi(mapsApiRef);
@@ -97,6 +99,7 @@ export function MapPage() {
     : TYPES;
   const [type, setType] = useChoice('type', types);
   const [found, setFound] = useChoice('precision', FOUND);
+  const [list, setList] = useChoice('list', LIST);
   const [selected, setSelected] = useState<{
     /** Of a marker, or of all media groups in one. */
     ids: string[];
@@ -136,6 +139,26 @@ export function MapPage() {
   // One map for all of them, as Google counts and charges for each that loads.
   const hasMap =
     isSetUp && !hasFailed && Boolean(locations.value || media.value);
+  // Without the map, the list is all there is.
+  const hasList = !hasMap || list === 'shown';
+  const hasSelection = isMedia
+    ? chosenMedia.length > 0
+    : selection !== undefined;
+  const isLoaded = (isMedia ? media : locations).value !== undefined;
+  // Leaves the space to the map if there is little to show beside it.
+  const isNarrow = isLoaded && !hasList && !hasSelection;
+  const listToggle = hasMap && (
+    <Button
+      variant="secondary"
+      size="small"
+      aria-expanded={hasList}
+      iconEnd={hasList ? <RiArrowUpSLine /> : <RiArrowDownSLine />}
+      onPress={() => setList(hasList ? 'hidden' : 'shown')}
+      style={{ flex: 'none' }}
+    >
+      List
+    </Button>
+  );
   const showOnMap = (id?: string) => {
     if (id !== undefined) {
       setSelected(now => ({ ids: [id], zoomTo: (now?.zoomTo ?? 0) + 1 }));
@@ -186,7 +209,7 @@ export function MapPage() {
           <Flex
             direction="column"
             gap="4"
-            style={{ flex: '1 1 18rem', minWidth: 0 }}
+            style={{ flex: isNarrow ? 'none' : '1 1 18rem', minWidth: 0 }}
           >
             {isMedia ? (
               <Loaded key="media" what="media assets" state={media}>
@@ -195,25 +218,30 @@ export function MapPage() {
                     {hasMap && chosenMedia.length > 0 && (
                       <MediaSelection assets={chosenMedia} onClose={close} />
                     )}
-                    <Text as="p" color="secondary" role="status">
-                      {assets?.length
-                        ? `${assets.length} with a location`
-                        : 'No media assets with a location'}
-                    </Text>
-                    <MediaList
-                      label="Media assets"
-                      assets={assets ?? NO_MEDIA}
-                      onShow={
-                        hasMap
-                          ? asset =>
-                              showOnMap(
-                                mediaGroups.find(group =>
-                                  group.assets.includes(asset),
-                                )?.id,
-                              )
-                          : undefined
-                      }
-                    />
+                    <Flex justify="between" align="center" gap="3">
+                      <Text as="p" color="secondary" role="status">
+                        {assets?.length
+                          ? `${assets.length} with a location`
+                          : 'No media assets with a location'}
+                      </Text>
+                      {listToggle}
+                    </Flex>
+                    {hasList && (
+                      <MediaList
+                        label="Media assets"
+                        assets={assets ?? NO_MEDIA}
+                        onShow={
+                          hasMap
+                            ? asset =>
+                                showOnMap(
+                                  mediaGroups.find(group =>
+                                    group.assets.includes(asset),
+                                  )?.id,
+                                )
+                            : undefined
+                        }
+                      />
+                    )}
                   </>
                 )}
               </Loaded>
@@ -238,28 +266,33 @@ export function MapPage() {
                         />
                       </Selection>
                     )}
-                    <Text as="p" color="secondary" role="status">
-                      {shown.length === 0
-                        ? 'Nothing to show'
-                        : `${groups.reduce(
-                            (sum, group) => sum + group.locations.length,
-                            0,
-                          )} of ${shown.length} found`}
-                    </Text>
-                    <LocationList
-                      label="Places and people"
-                      locations={shown}
-                      onShow={
-                        hasMap
-                          ? location =>
-                              showOnMap(
-                                groups.find(group =>
-                                  group.locations.includes(location),
-                                )?.id,
-                              )
-                          : undefined
-                      }
-                    />
+                    <Flex justify="between" align="center" gap="3">
+                      <Text as="p" color="secondary" role="status">
+                        {shown.length === 0
+                          ? 'Nothing to show'
+                          : `${groups.reduce(
+                              (sum, group) => sum + group.locations.length,
+                              0,
+                            )} of ${shown.length} found`}
+                      </Text>
+                      {listToggle}
+                    </Flex>
+                    {hasList && (
+                      <LocationList
+                        label="Places and people"
+                        locations={shown}
+                        onShow={
+                          hasMap
+                            ? location =>
+                                showOnMap(
+                                  groups.find(group =>
+                                    group.locations.includes(location),
+                                  )?.id,
+                                )
+                            : undefined
+                        }
+                      />
+                    )}
                     {!hasMap && groups.length > 0 && (
                       // Google's terms want this where what it found is shown without its map.
                       <Text
