@@ -11,12 +11,18 @@ on:
       - 'plugins/catalog-backend-module-places/**'
       - 'plugins/contacts-common/**'
       - 'plugins/catalog-backend-module-contacts/**'
+      - 'plugins/media-common/**'
+      - 'plugins/media-react/**'
+      - 'plugins/media-backend/**'
+      - 'plugins/catalog-backend-module-media/**'
       # Its pages are opened from the map.
       - 'plugins/places/**'
       - 'plugins/contacts/**'
-      # Who may see people is decided here.
+      - 'plugins/media/**'
+      # Who may see people and media is decided here.
       - 'plugins/permission-backend-module-app-policy/**'
       - 'packages/dev-backend/app-config.yaml'
+      - 'packages/dev-backend/examples/media.yaml'
       - 'packages/dev-backend/examples/people.yaml'
       - 'packages/dev-backend/examples/org.yaml'
       - 'packages/dev-backend/examples/places.yaml'
