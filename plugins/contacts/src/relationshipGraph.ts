@@ -172,6 +172,12 @@ export function buildRelationshipGraph(
   };
 }
 
+/** The refs of everyone that a user is connected to, directly or through others. */
+export function getConnected(userRef: string, people: Entity[]) {
+  const self = userRef.toLocaleLowerCase('en-US');
+  return new Set(getReached({ self, links: getLinks(people) }, NO_FILTERS));
+}
+
 /** What people are to a user, by their refs. Only of those who know them. */
 export function getTypesToUser(userRef: string, people: Entity[]) {
   const known = getLinks(people).get(userRef.toLocaleLowerCase('en-US'));

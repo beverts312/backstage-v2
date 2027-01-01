@@ -56,7 +56,8 @@ app:
 ## Adding and changing people
 
 `/people` has two tabs. **People** lists the people that the viewer may see, with a search and a
-filter for what they are to the viewer, which the browser remembers. Those with the permission
+filter for what they are to the viewer, which the browser remembers. There, **Not set** is for people without a relationship
+with the viewer, and **None** for those who aren't connected to them through others either. Those with the permission
 `people.person.write` have a button there to add one, and one on the details card
 of each person to change or delete it. Others see neither.
 

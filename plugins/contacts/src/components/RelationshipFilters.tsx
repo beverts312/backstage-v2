@@ -8,11 +8,19 @@ import { FAMILY } from '../relationshipLayout';
 import { TYPES } from '../relationships';
 
 const FIELD = { flex: '1 1 12rem', maxWidth: '18rem' };
-/** For people without a relationship with the user. */
+/** For people without a relationship with the user, connected or not. */
 export const NOT_SET = 'none';
+/** For those of them who aren't connected to the user through others either. */
+export const UNCONNECTED = 'unconnected';
+const WITHOUT = [
+  { id: NOT_SET, label: 'Not set' },
+  { id: UNCONNECTED, label: 'None' },
+] as const;
+
+type Without = (typeof WITHOUT)[number]['id'];
 
 /** What someone is to the user, if anything. */
-export type ToUser = RelationshipType | typeof NOT_SET;
+export type ToUser = RelationshipType | Without;
 
 /** What the filters have to choose from. Family is all of its types. */
 type Choice = 'family' | ToUser;
@@ -25,8 +33,10 @@ interface FilterChanges {
 
 const choiceOf = (type: RelationshipType): Choice =>
   FAMILY.includes(type) ? 'family' : type;
+const isWithout = (type: ToUser): type is Without =>
+  WITHOUT.some(({ id }) => id === type);
 const toChoices = (types: ToUser[]) => [
-  ...new Set(types.map(type => (type === NOT_SET ? type : choiceOf(type)))),
+  ...new Set(types.map(type => (isWithout(type) ? type : choiceOf(type)))),
 ];
 const CHOICES = [...new Set(TYPES.map(choiceOf))];
 const OPTIONS = CHOICES.map(id => ({
@@ -79,7 +89,10 @@ export function useRelationshipFilters(view: 'list' | 'relationships') {
     return {
       types: readTypes('types'),
       toUser: readTypes('toUser'),
-      withNotSet: read('toUser').includes(NOT_SET),
+      /** Only the list has these. */
+      without: WITHOUT.map(({ id }) => id).filter(id =>
+        read('toUser').includes(id),
+      ),
       expanded: read('expanded'),
     };
   }, [current]);
@@ -121,8 +134,8 @@ export function useRelationshipFilters(view: 'list' | 'relationships') {
 /** What people are to the user. */
 export function ToUserFilter(props: {
   value: ToUser[];
-  /** Also has an option for those without a relationship. */
-  hasNotSet?: boolean;
+  /** Also has the options for those without a relationship. */
+  hasWithout?: boolean;
   onChange: (choices: Choice[]) => void;
 }) {
   return (
@@ -131,11 +144,7 @@ export function ToUserFilter(props: {
       selectionMode="multiple"
       placeholder="Any"
       style={FIELD}
-      options={
-        props.hasNotSet
-          ? [...OPTIONS, { id: NOT_SET, label: 'Not set' }]
-          : OPTIONS
-      }
+      options={props.hasWithout ? [...OPTIONS, ...WITHOUT] : OPTIONS}
       value={toChoices(props.value)}
       onChange={keys => props.onChange(keys as Choice[])}
     />

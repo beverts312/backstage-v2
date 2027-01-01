@@ -168,6 +168,35 @@ describe('PeopleTab', () => {
     expect(names()).toEqual(['Kim Example']);
   });
 
+  it('finds those who are not even connected through others', async () => {
+    const related = (who: Entity, type: string, targetRef: string) => ({
+      ...who,
+      relations: [{ type, targetRef }],
+    });
+    // Alice knows Jane, who knows Sam. Kim and Tim only know each other.
+    catalogApi.getEntities.mockResolvedValue({
+      items: [
+        related(JANE, 'personFriend', 'user:default/alice'),
+        related(SAM, 'personFriend', 'user:people/jane'),
+        related(person('kim', 'Kim'), 'personFriend', 'user:people/tim'),
+        person('tim', 'Tim'),
+      ],
+    });
+    await render(<PeopleTab />, AuthorizeResult.DENY);
+    const list = await screen.findByRole('list', { name: 'People' });
+    const names = () =>
+      within(list)
+        .queryAllByRole('link', { hidden: true })
+        .map(link => link.textContent);
+    await userEvent.click(
+      screen.getByRole('button', { name: /Relationship to you/ }),
+    );
+    await userEvent.click(await screen.findByRole('option', { name: 'None' }));
+    expect(names()).toEqual(['Kim', 'Tim']);
+    await userEvent.click(screen.getByRole('option', { name: 'Not set' }));
+    expect(names()).toEqual(['Kim', 'Sam Sample', 'Tim']);
+  });
+
   it('adds a relationship to several people', async () => {
     const relations = [
       { type: 'personParent', targetRef: 'user:default/alice' },

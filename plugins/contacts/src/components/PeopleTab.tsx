@@ -29,7 +29,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAsync from 'react-use/esm/useAsync';
 import { nameOf } from '../nameOf';
-import { getTypesToUser } from '../relationshipGraph';
+import { getConnected, getTypesToUser } from '../relationshipGraph';
 import { AddRelationshipsDialog } from './AddRelationships';
 import { MergePeopleButton } from './MergePeople';
 import { AddPersonDialog } from './PersonForm';
@@ -37,6 +37,7 @@ import {
   NOT_SET,
   ToUser,
   ToUserFilter,
+  UNCONNECTED,
   useRelationshipFilters,
 } from './RelationshipFilters';
 
@@ -98,23 +99,24 @@ function SelectionBar(props: {
 function PersonList(props: {
   people: Entity[];
   typesToUser: Map<string, RelationshipType[]>;
+  /** The refs of those connected to the user, also through others. */
+  connected: Set<string>;
   /** The refs of those who are selected, while the user does that. */
   selected?: string[];
   onSelect: (selected?: string[]) => void;
   onAdd: () => void;
 }) {
-  const { people, typesToUser, selected, onSelect } = props;
+  const { people, typesToUser, connected, selected, onSelect } = props;
   const { filters, setFilters } = useRelationshipFilters('list');
-  const toUser: ToUser[] = filters.withNotSet
-    ? [...filters.toUser, NOT_SET]
-    : filters.toUser;
+  const toUser: ToUser[] = [...filters.toUser, ...filters.without];
   const [query, setQuery] = useState('');
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = people.filter(person => {
     const text = `${nameOf(person)} ${summaryOf(person)}`.toLowerCase();
-    const types: ToUser[] = typesToUser.get(stringifyEntityRef(person)) ?? [
-      NOT_SET,
-    ];
+    const ref = stringifyEntityRef(person);
+    const types: ToUser[] =
+      typesToUser.get(ref) ??
+      (connected.has(ref) ? [NOT_SET] : [NOT_SET, UNCONNECTED]);
     return (
       words.every(word => text.includes(word)) &&
       (toUser.length === 0 || types.some(type => toUser.includes(type)))
@@ -132,7 +134,7 @@ function PersonList(props: {
         />
         <ToUserFilter
           value={toUser}
-          hasNotSet
+          hasWithout
           onChange={types => setFilters({ toUser: types })}
         />
       </Flex>
@@ -222,6 +224,7 @@ export function PeopleTab() {
     return {
       people: items.sort((a, b) => nameOf(a).localeCompare(nameOf(b))),
       typesToUser: getTypesToUser(userEntityRef, items),
+      connected: getConnected(userEntityRef, items),
     };
   }, [catalogApi, identityApi, changes]);
 

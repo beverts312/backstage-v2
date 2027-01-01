@@ -149,7 +149,8 @@ To add the same relationship to several people, such as your colleagues, press *
 and press **Add relationships…**.
 
 The list on **People** can show only those who are something to you, such as your family, or those
-who have no relationship with you yet (**Not set**).
+who have no relationship with you yet (**Not set**). **None** has only those of them who aren't connected to you through others
+either.
 
 The tab **Relationships** of **People** has a graph of whom you know, and whom those know. You are in the middle, with
 your family above, below and beside you, friends on the left and colleagues on the right. Press **+** on someone to see
