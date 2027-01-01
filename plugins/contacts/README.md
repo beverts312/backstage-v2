@@ -91,6 +91,12 @@ The tab **Relationships** of `/people` is a graph that starts at whoever is sign
 relationship with, whom those have one with, and so on. The label on an arrow is what the person it points to is to the
 other one. Names link to the pages in the catalog.
 
+You are in the middle. Parents are above you, children below, and partners and siblings beside you, and so on for
+their relatives. Friends and `other` are on the left, and colleagues on the right. Whom those know is further out on
+the same side. Someone who is several of these goes by family first, then friend, and then colleague.
+
+It opens at a size to read, and **Show all** fits everyone in. Drag to pan, and zoom with the buttons, by pinching, or with the wheel while holding Ctrl or Cmd.
+
 It only has what the catalog gives the viewer, and leaves out people without a connection to them. To be in the graph
 yourself, add a relationship to your user, such as `user:default/alice`, to a person.
 

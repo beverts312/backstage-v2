@@ -190,6 +190,13 @@ test.describe('people', () => {
     }
     await expect(graph.getByText('Friend', { exact: true })).toBeVisible();
     await expect(graph.getByText('climbing partner')).toBeVisible();
+    // Friends are on the left, and whom they know is further out.
+    const xOf = async (name: string) =>
+      (await graph.getByRole('link', { name }).boundingBox())!.x;
+    expect(await xOf('Jane Example')).toBeLessThan(
+      await xOf('Alice Owner (you)'),
+    );
+    expect(await xOf('sam-sample')).toBeLessThan(await xOf('Jane Example'));
     await graph.getByRole('link', { name: 'Jane Example' }).click();
     await expect(page).toHaveURL(/\/catalog\/people\/user\/jane-example$/);
   });

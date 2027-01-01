@@ -26,6 +26,8 @@ export interface GraphRelationship {
   from: string;
   to: string;
   /** What `to` is to `from`. */
+  types: RelationshipType[];
+  /** The same as text. */
   label: string;
 }
 
@@ -90,7 +92,11 @@ export async function getRelationshipGraph(
     edges: refs.flatMap((from, index) =>
       refs.slice(index + 1).flatMap(to => {
         const pair = links.get(from)?.get(to);
-        return pair ? [{ from, to, label: describe(pair) }] : [];
+        if (!pair) {
+          return [];
+        }
+        const types = TYPES.filter(type => pair.has(type));
+        return [{ from, to, types, label: describe(types, pair) }];
       }),
     ),
   };
@@ -123,8 +129,8 @@ function getLinks(people: Entity[]) {
   return links;
 }
 
-function describe(pair: Links) {
-  return TYPES.filter(type => pair.has(type))
+function describe(types: RelationshipType[], pair: Links) {
+  return types
     .map(type => pair.get(type) ?? RELATIONSHIP_LABELS[type][0])
     .join(', ');
 }

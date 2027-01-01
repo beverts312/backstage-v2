@@ -86,6 +86,7 @@ describe('getRelationshipGraph', () => {
     ]);
     expect(nodes.filter(node => node.isSelf)).toEqual([nodes[0]]);
     expect(nodes.filter(node => !node.isInCatalog)).toEqual([nodes[3]]);
+    expect(edges[0].types).toEqual(['parent', 'colleague']);
     expect(edges.map(e => `${e.from} ${e.to} ${e.label}`)).toEqual([
       // Alice is the child of Jane, so Jane is her parent.
       'user:default/alice user:people/jane Parent, Colleague',
@@ -117,15 +118,6 @@ describe('getRelationshipGraph', () => {
 });
 
 describe('RelationshipsTab', () => {
-  const prototype = window.SVGElement.prototype as any;
-  beforeAll(() => {
-    // jsdom has no layout.
-    prototype.getBBox = () => ({ x: 0, y: 0, width: 200, height: 40 });
-  });
-  afterAll(() => {
-    delete prototype.getBBox;
-  });
-
   it('links to those in the catalog', async () => {
     await render(catalogApiMock({ entities: ENTITIES }));
     expect(await screen.findByLabelText('jane Example')).toHaveAttribute(

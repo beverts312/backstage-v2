@@ -1,0 +1,197 @@
+import { useEntityRefLink } from '@backstage/plugin-catalog-react';
+import { ButtonIcon, Flex } from '@backstage/ui';
+import { RiAddLine, RiFullscreenLine, RiSubtractLine } from '@remixicon/react';
+import { useId, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  GraphPerson,
+  RelationshipGraph as Graph,
+} from '../../relationshipGraph';
+import {
+  Box,
+  layoutRelationships,
+  MAX_LABEL_LENGTH,
+} from '../../relationshipLayout';
+import { useElementWidth } from './useElementWidth';
+import { usePanZoom } from './usePanZoom';
+
+const MIN_HEIGHT = 320;
+const MAX_HEIGHT = 640;
+/** As many characters as fit. The whole name is in the tooltip. */
+const MAX_NAME_LENGTH = 24;
+
+const shorten = (text: string, maxLength: number) => {
+  const characters = [...text];
+  return characters.length > maxLength
+    ? `${characters.slice(0, maxLength - 1).join('')}…`
+    : text;
+};
+
+function PersonNode(props: {
+  person: GraphPerson;
+  box: Box;
+  onFocus: () => void;
+}) {
+  const { person, box, onFocus } = props;
+  const { id, name, isSelf, isInCatalog } = person;
+  const linkTo = useEntityRefLink();
+  const title = isSelf ? `${name} (you)` : name;
+  const content = (
+    <>
+      <title>{isInCatalog ? title : `${title} (not in the catalog)`}</title>
+      <rect
+        width={box.width}
+        height={box.height}
+        rx={8}
+        fill={isSelf ? 'var(--bui-accent-bg)' : 'var(--bui-bg-neutral-2)'}
+        stroke="var(--bui-border-2)"
+        strokeDasharray={isInCatalog ? undefined : 4}
+      />
+      <text
+        x={box.width / 2}
+        y={box.height / 2}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fontSize={14}
+        fontWeight={isSelf ? 'bold' : undefined}
+        fill={isSelf ? 'var(--bui-accent-fg)' : 'var(--bui-fg-primary)'}
+      >
+        {shorten(title, MAX_NAME_LENGTH)}
+      </text>
+    </>
+  );
+  return (
+    <g transform={`translate(${box.x} ${box.y})`}>
+      {isInCatalog ? (
+        <Link to={linkTo(id)} aria-label={title} onFocus={onFocus}>
+          {content}
+        </Link>
+      ) : (
+        content
+      )}
+    </g>
+  );
+}
+
+/**
+ * Draws the user in the middle, and the others by what they are to them. Pan
+ * and zoom with the pointer, keyboard or buttons.
+ */
+export function RelationshipGraph({ graph }: { graph: Graph }) {
+  const arrowId = useId();
+  const { boxes, edges, ...content } = useMemo(
+    () => layoutRelationships(graph),
+    [graph],
+  );
+  const { ref, width } = useElementWidth(960);
+  const height = Math.min(
+    MAX_HEIGHT,
+    Math.max(MIN_HEIGHT, content.height + 32),
+  );
+  const { view, reveal, svgProps, ...zoom } = usePanZoom(content, {
+    width,
+    height,
+  });
+
+  return (
+    <Flex direction="column" gap="2">
+      <Flex gap="1" justify="end">
+        <ButtonIcon
+          variant="secondary"
+          size="small"
+          aria-label="Zoom in"
+          icon={<RiAddLine />}
+          isDisabled={!zoom.canZoomIn}
+          onPress={zoom.zoomIn}
+        />
+        <ButtonIcon
+          variant="secondary"
+          size="small"
+          aria-label="Zoom out"
+          icon={<RiSubtractLine />}
+          isDisabled={!zoom.canZoomOut}
+          onPress={zoom.zoomOut}
+        />
+        <ButtonIcon
+          variant="secondary"
+          size="small"
+          aria-label="Show all"
+          icon={<RiFullscreenLine />}
+          isDisabled={!zoom.canZoomOut}
+          onPress={zoom.fit}
+        />
+      </Flex>
+      <div ref={ref} style={{ width: '100%' }}>
+        <svg
+          {...svgProps}
+          role="group"
+          aria-label="Relationship graph"
+          width={width}
+          height={height}
+          fontFamily="var(--bui-font-regular)"
+          style={{ ...svgProps.style, display: 'block', userSelect: 'none' }}
+        >
+          <defs>
+            <marker
+              id={arrowId}
+              viewBox="0 0 8 8"
+              refX={8}
+              refY={4}
+              markerWidth={8}
+              markerHeight={8}
+              markerUnits="userSpaceOnUse"
+              orient="auto"
+            >
+              <path d="M 0 0 L 8 4 L 0 8 Z" fill="var(--bui-fg-secondary)" />
+            </marker>
+          </defs>
+          <g transform={`translate(${view.x} ${view.y}) scale(${view.scale})`}>
+            {edges.map(({ path }, index) => (
+              <path
+                key={`${graph.edges[index].from} ${graph.edges[index].to}`}
+                d={path}
+                fill="none"
+                stroke="var(--bui-fg-secondary)"
+                strokeOpacity={0.6}
+                markerEnd={`url(#${arrowId})`}
+              />
+            ))}
+            {graph.nodes.map(person => {
+              const box = boxes.get(person.id)!;
+              return (
+                <PersonNode
+                  key={person.id}
+                  person={person}
+                  box={box}
+                  onFocus={() => reveal(box)}
+                />
+              );
+            })}
+            {edges.map(({ label }, index) => {
+              const { from, to, label: text } = graph.edges[index];
+              const shown = shorten(text, MAX_LABEL_LENGTH);
+              return (
+                <text
+                  key={`${from} ${to}`}
+                  {...label}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize={12}
+                  fill="var(--bui-fg-secondary)"
+                  // So that the line doesn't go through the letters.
+                  stroke="var(--bui-bg-app)"
+                  strokeWidth={6}
+                  strokeLinejoin="round"
+                  paintOrder="stroke"
+                >
+                  {shown !== text && <title>{text}</title>}
+                  {shown}
+                </text>
+              );
+            })}
+          </g>
+        </svg>
+      </div>
+    </Flex>
+  );
+}
