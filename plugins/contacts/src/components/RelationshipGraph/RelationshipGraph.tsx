@@ -1,12 +1,9 @@
 import { useEntityRefLink } from '@backstage/plugin-catalog-react';
 import { ButtonIcon, Flex } from '@backstage/ui';
 import { RiAddLine, RiFullscreenLine, RiSubtractLine } from '@remixicon/react';
-import { useId, useMemo } from 'react';
+import { KeyboardEvent, useId, useLayoutEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  GraphPerson,
-  RelationshipGraph as Graph,
-} from '../../relationshipGraph';
+import { GraphNode, RelationshipGraph as Graph } from '../../relationshipGraph';
 import {
   Box,
   layoutRelationships,
@@ -14,6 +11,7 @@ import {
 } from '../../relationshipLayout';
 import { useElementWidth } from './useElementWidth';
 import { usePanZoom } from './usePanZoom';
+import { View } from './view';
 
 const MIN_HEIGHT = 320;
 const MAX_HEIGHT = 640;
@@ -27,12 +25,70 @@ const shorten = (text: string, maxLength: number) => {
     : text;
 };
 
-function PersonNode(props: {
-  person: GraphPerson;
+const TOGGLE = { width: 32, height: 20 };
+
+/** On the corner of a person, to show or hide whom they know. */
+function ToggleButton(props: {
+  person: GraphNode;
   box: Box;
   onFocus: () => void;
+  onToggle: () => void;
 }) {
-  const { person, box, onFocus } = props;
+  const { person, box, onFocus, onToggle } = props;
+  const { name, isExpanded, hiddenCount } = person;
+  return (
+    <g
+      role="button"
+      tabIndex={0}
+      aria-label={`Relationships of ${name}`}
+      aria-expanded={isExpanded}
+      transform={`translate(${box.width - 22} ${-TOGGLE.height / 2})`}
+      style={{ cursor: 'pointer' }}
+      onFocus={onFocus}
+      // Focus would pan to them, and the click then miss the button.
+      onMouseDown={event => event.preventDefault()}
+      onClick={onToggle}
+      onKeyDown={(event: KeyboardEvent) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onToggle();
+        }
+      }}
+    >
+      <title>
+        {isExpanded
+          ? `Hide whom ${name} knows`
+          : `Show whom ${name} knows (${hiddenCount} more)`}
+      </title>
+      {/* Easier to hit than what is drawn. */}
+      <rect x={-6} y={-6} width={44} height={32} fill="transparent" />
+      <rect
+        {...TOGGLE}
+        rx={TOGGLE.height / 2}
+        fill="var(--bui-bg-app)"
+        stroke="var(--bui-fg-secondary)"
+      />
+      <text
+        x={TOGGLE.width / 2}
+        y={TOGGLE.height / 2}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fontSize={12}
+        fill="var(--bui-fg-primary)"
+      >
+        {isExpanded ? '−' : `+${hiddenCount}`}
+      </text>
+    </g>
+  );
+}
+
+function PersonNode(props: {
+  person: GraphNode;
+  box: Box;
+  onFocus: () => void;
+  onToggle: () => void;
+}) {
+  const { person, box, onFocus, onToggle } = props;
   const { id, name, isSelf, isInCatalog } = person;
   const linkTo = useEntityRefLink();
   const title = isSelf ? `${name} (you)` : name;
@@ -69,6 +125,14 @@ function PersonNode(props: {
       ) : (
         content
       )}
+      {!isSelf && (person.isExpanded || person.hiddenCount > 0) && (
+        <ToggleButton
+          person={person}
+          box={box}
+          onFocus={onFocus}
+          onToggle={onToggle}
+        />
+      )}
     </g>
   );
 }
@@ -77,7 +141,12 @@ function PersonNode(props: {
  * Draws the user in the middle, and the others by what they are to them. Pan
  * and zoom with the pointer, keyboard or buttons.
  */
-export function RelationshipGraph({ graph }: { graph: Graph }) {
+export function RelationshipGraph(props: {
+  graph: Graph;
+  /** Shows or hides whom someone knows. */
+  onToggle: (id: string) => void;
+}) {
+  const { graph, onToggle } = props;
   const arrowId = useId();
   const { boxes, edges, ...content } = useMemo(
     () => layoutRelationships(graph),
@@ -88,10 +157,29 @@ export function RelationshipGraph({ graph }: { graph: Graph }) {
     MAX_HEIGHT,
     Math.max(MIN_HEIGHT, content.height + 32),
   );
-  const { view, reveal, svgProps, ...zoom } = usePanZoom(content, {
+  const { view, reveal, follow, svgProps, ...zoom } = usePanZoom(content, {
     width,
     height,
   });
+
+  // Others make room for who is new, but the one that was pressed stays put if it can.
+  const toggled = useRef<{ id: string; boxes: Map<string, Box>; view: View }>();
+  const followRef = useRef(follow);
+  followRef.current = follow;
+  useLayoutEffect(() => {
+    const before = toggled.current;
+    const after = before && boxes.get(before.id);
+    toggled.current = undefined;
+    if (before && after) {
+      const added = [...boxes].filter(([id]) => !before.boxes.has(id));
+      followRef.current(
+        before.view,
+        before.boxes.get(before.id)!,
+        after,
+        added.map(([, box]) => box),
+      );
+    }
+  }, [boxes]);
 
   return (
     <Flex direction="column" gap="2">
@@ -171,6 +259,10 @@ export function RelationshipGraph({ graph }: { graph: Graph }) {
                   person={person}
                   box={box}
                   onFocus={() => reveal(box)}
+                  onToggle={() => {
+                    toggled.current = { id: person.id, boxes, view };
+                    onToggle(person.id);
+                  }}
                 />
               );
             })}

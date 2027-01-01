@@ -1,13 +1,12 @@
 import { Flex, Select } from '@backstage/ui';
 import { RelationshipType } from '@beverts312/backstage-plugin-contacts-common';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { RelationshipFilters, sideOf } from '../relationshipGraph';
 import { RELATIONSHIP_LABELS } from '../relationshipLabels';
 import { TYPES } from '../relationships';
 
 const FIELD = { flex: '1 1 12rem', maxWidth: '18rem' };
-const ANY = 'any';
 /** For people without a relationship with the user. */
 export const NOT_SET = 'none';
 
@@ -29,45 +28,84 @@ const TYPE_OPTIONS = TO_USER_OPTIONS.filter(({ id }) => sideOf(id) === id).map(
   }),
 );
 
-/** The filters, which are in the URL, so that they are still there on coming back. */
-export function useRelationshipFilters() {
-  const [params, setParams] = useSearchParams();
-  const [types, toUser, depth] = ['types', 'toUser', 'depth'].map(
-    name => params.get(name) ?? '',
-  );
-  const filters = useMemo((): RelationshipFilters => {
-    // Anyone can write a URL.
-    const read = (value: string) =>
-      TYPES.filter(type => value.split(',').includes(type));
-    return {
-      types: read(types),
-      toUser: read(toUser),
-      depth: /^[1-9]\d?$/.test(depth) ? Number(depth) : undefined,
-    };
-  }, [types, toUser, depth]);
+const PARAMS = ['types', 'toUser', 'expanded'];
 
-  const setFilters = useCallback(
-    (changes: FilterChanges) =>
+function readStored(key: string) {
+  try {
+    return localStorage.getItem(key) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function store(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // They are then only in the URL.
+  }
+}
+
+/**
+ * The filters, which are in the URL, so that they can be shared. Without any
+ * there, they are those last chosen in this browser for the same view.
+ */
+export function useRelationshipFilters(view: 'list' | 'relationships') {
+  const key = `people.${view}.filters`;
+  const [params, setParams] = useSearchParams();
+  const [stored, setStored] = useState(() => readStored(key));
+  const inUrl = new URLSearchParams(
+    [...params].filter(([name]) => PARAMS.includes(name)),
+  ).toString();
+  const current = inUrl || stored;
+
+  const filters = useMemo(() => {
+    // Anyone can write a URL.
+    const chosen = new URLSearchParams(current);
+    const read = (name: string) =>
+      (chosen.get(name) ?? '').split(',').filter(Boolean);
+    const readTypes = (name: string) =>
+      TYPES.filter(type => read(name).includes(type));
+    return {
+      types: readTypes('types'),
+      toUser: readTypes('toUser'),
+      withNotSet: read('toUser').includes(NOT_SET),
+      expanded: read('expanded'),
+    };
+  }, [current]);
+
+  const writeUrl = useCallback(
+    (value: string) =>
       setParams(
-        current => {
-          const next = new URLSearchParams(current);
-          for (const [name, value] of Object.entries(changes)) {
-            const written = value?.toString();
-            if (written) {
-              next.set(name, written);
-            } else {
-              next.delete(name);
-            }
-          }
-          return next;
-        },
+        before =>
+          new URLSearchParams([
+            ...[...before].filter(([name]) => !PARAMS.includes(name)),
+            ...new URLSearchParams(value),
+          ]),
         { replace: true },
       ),
     [setParams],
   );
-  const clear = () => setFilters({ types: [], toUser: [], depth: undefined });
-  const withNotSet = toUser.split(',').includes(NOT_SET);
-  return { filters, withNotSet, setFilters, clear };
+  useEffect(() => {
+    if (!inUrl && stored) {
+      writeUrl(stored);
+    }
+  }, [inUrl, stored, writeUrl]);
+
+  const setFilters = (changes: FilterChanges) => {
+    const next = new URLSearchParams(current);
+    for (const [name, value] of Object.entries(changes)) {
+      if (value?.length) {
+        next.set(name, value.join(','));
+      } else {
+        next.delete(name);
+      }
+    }
+    store(key, next.toString());
+    setStored(next.toString());
+    writeUrl(next.toString());
+  };
+  return { filters, setFilters };
 }
 
 /** What people are to the user. */
@@ -96,19 +134,9 @@ export function ToUserFilter(props: {
 
 export function GraphFilters(props: {
   filters: RelationshipFilters;
-  /** How far away the furthest one is without filters. */
-  maxDepth: number;
   onChange: (changes: FilterChanges) => void;
 }) {
-  const { filters, maxDepth, onChange } = props;
-  const { depth } = filters;
-  const depthOptions = [
-    { id: ANY, label: 'Any' },
-    ...Array.from({ length: maxDepth }, (_, index) => ({
-      id: String(index + 1),
-      label: index === 0 ? '1: whom you know' : `${index + 1}`,
-    })),
-  ];
+  const { filters, onChange } = props;
   return (
     <Flex
       role="search"
@@ -129,16 +157,6 @@ export function GraphFilters(props: {
       <ToUserFilter
         value={filters.toUser}
         onChange={toUser => onChange({ toUser })}
-      />
-      <Select
-        label="Depth"
-        style={FIELD}
-        options={depthOptions}
-        // One that is further than anyone leaves nobody out.
-        value={depth && depth <= maxDepth ? String(depth) : ANY}
-        onChange={key =>
-          onChange({ depth: key === ANY ? undefined : Number(key) })
-        }
       />
     </Flex>
   );

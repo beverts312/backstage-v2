@@ -52,8 +52,8 @@ function PersonList(props: {
   typesToUser: Map<string, RelationshipType[]>;
 }) {
   const { people, typesToUser } = props;
-  const { filters, withNotSet, setFilters } = useRelationshipFilters();
-  const toUser: ToUser[] = withNotSet
+  const { filters, setFilters } = useRelationshipFilters('list');
+  const toUser: ToUser[] = filters.withNotSet
     ? [...filters.toUser, NOT_SET]
     : filters.toUser;
   const [query, setQuery] = useState('');

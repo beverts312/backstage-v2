@@ -10,6 +10,8 @@ const graphOf = (edges: Edge[]): RelationshipGraph => ({
     name: id,
     isSelf: id === 'me',
     isInCatalog: true,
+    isExpanded: true,
+    hiddenCount: 0,
   })),
   edges: edges.map(([from, to, ...types]) => ({
     from,

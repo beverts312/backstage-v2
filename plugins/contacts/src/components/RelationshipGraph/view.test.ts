@@ -2,6 +2,7 @@ import {
   MAX_SCALE,
   clampView,
   fitView,
+  followBox,
   revealBox,
   startView,
   zoomAt,
@@ -63,5 +64,27 @@ describe('view', () => {
       x: 1000 - 16 - 2220,
       y: 0,
     });
+  });
+
+  it('follows a box that moved, and pans to those that were added', () => {
+    const view = { scale: 1, x: -500, y: -100 };
+    const before = { x: 900, y: 300, width: 200, height: 40 };
+    const after = { ...before, x: 1200 };
+    const follow = (...added: number[]) =>
+      followBox(
+        view,
+        before,
+        after,
+        added.map(x => ({ ...before, x })),
+        large,
+        size,
+      ).x;
+    // It stays at 400 on the screen.
+    expect(follow()).toBe(-800);
+    expect(follow(900)).toBe(-800);
+    expect(follow(600)).toBe(16 - 600);
+    // These don't both fit, so it is at least in view itself.
+    expect(follow(0, 3000) + after.x).toBeGreaterThanOrEqual(16);
+    expect(follow(0, 3000) + after.x + 200).toBeLessThanOrEqual(1000 - 16);
   });
 });

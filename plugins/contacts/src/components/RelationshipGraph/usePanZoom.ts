@@ -13,6 +13,7 @@ import {
   View,
   clampView,
   fitView,
+  followBox,
   revealBox,
   startView,
   zoomAt,
@@ -112,6 +113,14 @@ export function usePanZoom(content: Size, size: Size) {
     fit,
     reveal: (box: Box) =>
       update(current => revealBox(current, box, content, size)),
+    /** After a box has moved in the diagram, and others were added to it. */
+    follow: (from: View, before: Box, after: Box, added: Box[]) =>
+      setState(current =>
+        // Whoever chose to see all of it still does.
+        current === 'fitted'
+          ? current
+          : followBox(from, before, after, added, content, size),
+      ),
     svgProps: {
       ref: svgRef,
       style: {

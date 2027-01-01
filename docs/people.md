@@ -129,9 +129,10 @@ The list on **People** can show only those who are something to you, such as you
 who have no relationship with you yet (**Not set**).
 
 The tab **Relationships** of **People** has a graph of whom you know, and whom those know. You are in the middle, with
-your family above, below and beside you, friends on the left and colleagues on the right. Add your own user to the
-relationships of people to see them there. Filters above it limit the types of relationships, what people are to you, and
-how far away they may be.
+your family above, below and beside you, friends on the left and colleagues on the right. Press **+** on someone to see
+whom they know. Add your own user to the
+relationships of people to see them there. Filters above it limit the types of relationships and what people are to
+you. Your browser remembers the filters of both tabs, and whom you expanded.
 
 A relationship can have a start, and one with a spouse also an end: `2015`, `2015-06` or `2015-06-20`.
 

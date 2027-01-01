@@ -107,3 +107,42 @@ export function revealBox(
     size,
   );
 }
+
+/**
+ * Has a box that moved in the diagram stay where it is on the screen, and pans
+ * as little as it takes to have those that were added in view too. If not all
+ * of them fit, the box itself goes first.
+ */
+export function followBox(
+  view: View,
+  before: Box,
+  after: Box,
+  added: Box[],
+  content: Size,
+  size: Size,
+): View {
+  const followed = clampView(
+    {
+      scale: view.scale,
+      x: view.x + view.scale * (before.x - after.x),
+      y: view.y + view.scale * (before.y - after.y),
+    },
+    content,
+    size,
+  );
+  const all = [after, ...added];
+  const x = Math.min(...all.map(box => box.x));
+  const y = Math.min(...all.map(box => box.y));
+  const around = {
+    x,
+    y,
+    width: Math.max(...all.map(box => box.x + box.width)) - x,
+    height: Math.max(...all.map(box => box.y + box.height)) - y,
+  };
+  return revealBox(
+    revealBox(followed, around, content, size),
+    after,
+    content,
+    size,
+  );
+}

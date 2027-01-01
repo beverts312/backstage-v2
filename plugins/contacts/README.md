@@ -56,7 +56,7 @@ app:
 ## Adding and changing people
 
 `/people` has two tabs. **People** lists the people that the viewer may see, with a search and a
-filter for what they are to the viewer. Those with the permission
+filter for what they are to the viewer, which the browser remembers. Those with the permission
 `people.person.write` have a button there to add one, and one on the details card
 of each person to change or delete it. Others see neither.
 
@@ -89,7 +89,8 @@ It is only for people, and not for users who can sign in.
 ## Relationship graph
 
 The tab **Relationships** of `/people` is a graph that starts at whoever is signed in. It has the people they have a
-relationship with, whom those have one with, and so on. The label on an arrow is what the person it points to is to the
+relationship with. Press **+** on someone to add whom they have one with, and so on, and **−** to hide those again. The
+number is how many more there are. The label on an arrow is what the person it points to is to the
 other one. Between spouses, it points both ways. Names link to the pages in the catalog.
 
 You are in the middle. Parents are above you, children below, and your spouse, siblings and cousins beside you, and so on for
@@ -101,12 +102,12 @@ It opens at a size to read, and **Show all** fits everyone in. Drag to pan, and 
 It only has what the catalog gives the viewer, and leaves out people without a connection to them. To be in the graph
 yourself, add a relationship to your user, such as `user:default/alice`, to a person.
 
-Above the graph are filters, which are also in the URL:
+Above the graph are filters. They and whom you expanded are also in the URL, and the browser remembers them for the next
+time. What is in a URL goes first:
 
 - **Relationship types** of anyone in the graph. People who are then no longer connected to you go too.
 - **Relationship to you:** what those you know are to you. Whom those know stays. For colleagues and their spouses only,
   also choose those two as types.
-- **Depth:** how many relationships may be between you and someone.
 
 Point at a label to see since when, and until when, if that is known. A spouse with an end is a former spouse.
 

@@ -28,6 +28,13 @@ export interface GraphPerson {
   isInCatalog: boolean;
 }
 
+export interface GraphNode extends GraphPerson {
+  /** Whether those they know are shown too. Always for the user. */
+  isExpanded: boolean;
+  /** How many of those they know are not in the graph, but would be if expanded. */
+  hiddenCount: number;
+}
+
 export interface GraphRelationship {
   from: string;
   to: string;
@@ -41,7 +48,7 @@ export interface GraphRelationship {
 
 export interface RelationshipGraph {
   /** The user first, and then the others from near to far. */
-  nodes: GraphPerson[];
+  nodes: GraphNode[];
   edges: GraphRelationship[];
 }
 
@@ -62,8 +69,8 @@ export interface RelationshipFilters {
   types: RelationshipType[];
   /** What those whom the user knows are to them. The rest is who those know. */
   toUser: RelationshipType[];
-  /** The most relationships between the user and someone. */
-  depth?: number;
+  /** The refs of those whose relationships to show, besides the user's. Everyone's if not set. */
+  expanded?: string[];
 }
 
 export const NO_FILTERS: RelationshipFilters = { types: [], toUser: [] };
@@ -71,6 +78,24 @@ export const NO_FILTERS: RelationshipFilters = { types: [], toUser: [] };
 /** One of each pair of types that are the two sides of the same relationship. */
 export const sideOf = (type: RelationshipType): RelationshipType =>
   type === 'child' ? 'parent' : type;
+
+type Connections = Pick<RelationshipSource, 'self' | 'links'>;
+
+const isExpanded = (
+  { self }: Connections,
+  { expanded }: RelationshipFilters,
+  ref: string,
+) => ref === self || !expanded || expanded.includes(ref);
+
+/** Whom someone has a relationship with that the filters leave. */
+const getNeighbors = (
+  source: Connections,
+  filters: RelationshipFilters,
+  from: string,
+) =>
+  [...(source.links.get(from)?.keys() ?? [])].filter(
+    to => getShownTypes(source, filters, from, to).length > 0,
+  );
 
 /**
  * Whom a user has relationships with, whom those have relationships with, and
@@ -87,7 +112,7 @@ export async function getRelationshipSource(
     filter: { kind: 'user', 'metadata.namespace': PEOPLE_NAMESPACE },
   });
   const links = getLinks(items);
-  const reached = [...getDepths({ self, links }, NO_FILTERS).keys()];
+  const reached = getReached({ self, links }, NO_FILTERS);
 
   const entities = new Map(
     items.map(person => [stringifyEntityRef(person), person]),
@@ -123,9 +148,16 @@ export function buildRelationshipGraph(
   source: RelationshipSource,
   filters: RelationshipFilters = NO_FILTERS,
 ): RelationshipGraph {
-  const refs = [...getDepths(source, filters).keys()];
+  const refs = getReached(source, filters);
+  const shown = new Set(refs);
   return {
-    nodes: refs.map(id => source.people.get(id)!),
+    nodes: refs.map(id => ({
+      ...source.people.get(id)!,
+      isExpanded: isExpanded(source, filters, id),
+      hiddenCount: getNeighbors(source, filters, id).filter(
+        other => !shown.has(other),
+      ).length,
+    })),
     // Each pair once, from the one who is nearer to the user.
     edges: refs.flatMap((from, index) =>
       refs.slice(index + 1).flatMap(to => {
@@ -148,35 +180,9 @@ export function getTypesToUser(userRef: string, people: Entity[]) {
   );
 }
 
-/** How far away the furthest one is. */
-export const getMaxDepth = (source: RelationshipSource) =>
-  Math.max(...getDepths(source, NO_FILTERS).values());
-
-/** How far everyone is from the user, from near to far. */
-function getDepths(
-  source: Pick<RelationshipSource, 'self' | 'links'>,
-  filters: RelationshipFilters,
-) {
-  // A `Map` also goes over what is added meanwhile, so this is breadth-first.
-  const depths = new Map([[source.self, 0]]);
-  for (const [from, depth] of depths) {
-    if (depth < (filters.depth ?? Infinity)) {
-      for (const to of source.links.get(from)?.keys() ?? []) {
-        if (
-          !depths.has(to) &&
-          getShownTypes(source, filters, from, to).length > 0
-        ) {
-          depths.set(to, depth + 1);
-        }
-      }
-    }
-  }
-  return depths;
-}
-
 /** What `to` is to `from`, of what the filters leave. */
 function getShownTypes(
-  { self, links }: Pick<RelationshipSource, 'self' | 'links'>,
+  { self, links }: Connections,
   { types, toUser }: RelationshipFilters,
   from: string,
   to: string,
@@ -190,6 +196,18 @@ function getShownTypes(
       // The user is always the one who is nearer.
       (from !== self || toUser.length === 0 || toUser.includes(type)),
   );
+}
+
+/** Everyone that the filters leave, from near to far from the user. */
+function getReached(source: Connections, filters: RelationshipFilters) {
+  // A `Set` also goes over what is added meanwhile, so this is breadth-first.
+  const reached = new Set([source.self]);
+  for (const from of reached) {
+    if (isExpanded(source, filters, from)) {
+      getNeighbors(source, filters, from).forEach(to => reached.add(to));
+    }
+  }
+  return [...reached];
 }
 
 function getLinks(people: Entity[]) {

@@ -10,7 +10,6 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   buildRelationshipGraph,
-  getMaxDepth,
   getRelationshipSource,
   RelationshipFilters,
 } from '../relationshipGraph';
@@ -123,6 +122,8 @@ describe('relationshipGraph', () => {
           name: 'guest',
           isSelf: true,
           isInCatalog: false,
+          isExpanded: true,
+          hiddenCount: 0,
         },
       ],
       edges: [],
@@ -152,13 +153,28 @@ describe('relationshipGraph', () => {
     ],
     ['tells a parent from a child there', { toUser: ['child'] }, []],
     [
-      'stops at a depth',
-      { depth: 1 },
+      'stops at whom the user knows',
+      { expanded: [] },
       ['alice jane Parent, Colleague', 'alice john Friend', 'jane john Spouse'],
     ],
     [
+      'goes on from those who are expanded',
+      // Nobody leads to Kim.
+      { expanded: ['user:people/john', 'user:people/kim'] },
+      [
+        'alice jane Parent, Colleague',
+        'alice john Friend',
+        'jane john Spouse',
+        'john sam climbing partner',
+      ],
+    ],
+    [
       'combines all of them',
-      { types: ['colleague', 'spouse'], toUser: ['colleague'], depth: 2 },
+      {
+        types: ['colleague', 'spouse'],
+        toUser: ['colleague'],
+        expanded: ['user:people/jane'],
+      },
       ['alice jane Colleague', 'jane john Spouse'],
     ],
   ])('%s', async (_, filters, expected) => {
@@ -171,6 +187,17 @@ describe('relationshipGraph', () => {
     expect(nodes).toHaveLength(
       new Set([ALICE, ...edges.flatMap(e => [e.from, e.to])]).size,
     );
+  });
+
+  it('counts whom someone knows that are not shown', async () => {
+    const counts = async (filters: Partial<RelationshipFilters>) =>
+      (await getGraph(ALICE, filters)).nodes.map(node => node.hiddenCount);
+    expect(await counts({ expanded: [] })).toEqual([0, 1, 1]);
+    expect(await counts({ expanded: ['user:people/jane'] })).toEqual([
+      0, 0, 1, 0,
+    ]);
+    // Sam is not a friend of John.
+    expect(await counts({ expanded: [], types: ['friend'] })).toEqual([0, 0]);
   });
 
   it('has the dates of a relationship, whoever has them', async () => {
@@ -197,7 +224,6 @@ describe('relationshipGraph', () => {
         ],
       }),
     );
-    expect(getMaxDepth(source)).toBe(2);
     expect(buildRelationshipGraph(source).edges).toEqual([
       expect.objectContaining({
         label: 'Former spouse',
@@ -212,8 +238,14 @@ describe('relationshipGraph', () => {
 });
 
 describe('RelationshipsTab', () => {
+  const ALL = '?expanded=user:people/jane,user:people/john';
+  const toggle = (name: string) =>
+    screen.findByRole('button', { name: `Relationships of ${name} Example` });
+
+  beforeEach(() => localStorage.clear());
+
   it('links to those in the catalog', async () => {
-    await render(catalogApiMock({ entities: ENTITIES }));
+    await render(catalogApiMock({ entities: ENTITIES }), ALL);
     expect(await screen.findByLabelText('jane Example')).toHaveAttribute(
       'href',
       '/catalog/people/user/jane',
@@ -226,7 +258,7 @@ describe('RelationshipsTab', () => {
   });
 
   it('has one line with two arrows between spouses', async () => {
-    await render(catalogApiMock({ entities: ENTITIES }));
+    await render(catalogApiMock({ entities: ENTITIES }), ALL);
     const graph = await screen.findByRole('group', {
       name: 'Relationship graph',
     });
@@ -235,19 +267,36 @@ describe('RelationshipsTab', () => {
     expect(graph.querySelectorAll('path[marker-start]')).toHaveLength(1);
   });
 
-  it('filters, and can clear that', async () => {
+  it('shows whom the user knows, and more of those who are expanded', async () => {
     await render(catalogApiMock({ entities: ENTITIES }));
-    await userEvent.click(await screen.findByRole('button', { name: /Depth/ }));
-    await userEvent.click(
-      await screen.findByRole('option', { name: '1: whom you know' }),
-    );
+    const john = await toggle('john');
+    expect(john).toHaveAttribute('aria-expanded', 'false');
+    expect(john).toHaveTextContent('+1');
+    expect(screen.queryByText('climbing partner')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Relationships of alice/ }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(john);
+    expect(await screen.findByText('climbing partner')).toBeInTheDocument();
+    expect(screen.queryByText('gone')).not.toBeInTheDocument();
+    expect(await toggle('john')).toHaveAttribute('aria-expanded', 'true');
+    // Nobody else is known to Sam.
+    expect(
+      screen.queryByRole('button', { name: /Relationships of sam/ }),
+    ).not.toBeInTheDocument();
+
+    (await toggle('john')).focus();
+    await userEvent.keyboard('{Enter}');
     await waitFor(() =>
       expect(screen.queryByText('climbing partner')).not.toBeInTheDocument(),
     );
-    expect(screen.getByLabelText('john Example')).toBeInTheDocument();
+  });
 
+  it('filters, and can clear that', async () => {
+    await render(catalogApiMock({ entities: ENTITIES }), ALL);
     await userEvent.click(
-      screen.getByRole('button', { name: /Relationship to you/ }),
+      await screen.findByRole('button', { name: /Relationship to you/ }),
     );
     await userEvent.click(await screen.findByRole('option', { name: 'Child' }));
     await userEvent.keyboard('{Escape}');
@@ -260,10 +309,37 @@ describe('RelationshipsTab', () => {
     expect(await screen.findByText('climbing partner')).toBeInTheDocument();
   });
 
+  it('remembers the filters, and who is expanded', async () => {
+    const catalog = catalogApiMock({ entities: ENTITIES });
+    const first = await render(catalog);
+    await userEvent.click(await toggle('john'));
+    await userEvent.click(
+      screen.getByRole('button', { name: /Relationship to you/ }),
+    );
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'Friend' }),
+    );
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByText('Parent, Colleague')).not.toBeInTheDocument(),
+    );
+    first.unmount();
+
+    const second = await render(catalog);
+    expect(await screen.findByText('climbing partner')).toBeInTheDocument();
+    expect(screen.queryByText('Parent, Colleague')).not.toBeInTheDocument();
+    second.unmount();
+
+    // A link goes first.
+    await render(catalog, '?toUser=colleague');
+    expect(await screen.findByLabelText('jane Example')).toBeInTheDocument();
+    expect(screen.queryByText('climbing partner')).not.toBeInTheDocument();
+  });
+
   it('has the filters of the URL, except those that are wrong', async () => {
     await render(
       catalogApiMock({ entities: ENTITIES }),
-      '?toUser=friend,nemesis&depth=x',
+      '?toUser=friend,nemesis&expanded=user:people/john,x',
     );
     expect(await screen.findByText('climbing partner')).toBeInTheDocument();
     expect(screen.queryByText('Parent, Colleague')).not.toBeInTheDocument();
