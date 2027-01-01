@@ -1,0 +1,13 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shop-deployer
+  annotations:
+    cloud-resources.beverts312.io/terraform: managed
+spec:
+  type: identity
+  owner: group:default/platform
+  vendor: google
+  externalId: shop-deployer@example-identities.iam.gserviceaccount.com
+  account: google-identities
+  principalType: service-account

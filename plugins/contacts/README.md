@@ -90,7 +90,7 @@ It is only for people, and not for users who can sign in.
 
 The tab **Relationships** of `/people` is a graph that starts at whoever is signed in. It has the people they have a
 relationship with, whom those have one with, and so on. The label on an arrow is what the person it points to is to the
-other one. Names link to the pages in the catalog.
+other one. Between spouses, it points both ways. Names link to the pages in the catalog.
 
 You are in the middle. Parents are above you, children below, and your spouse, siblings and cousins beside you, and so on for
 their relatives. Friends and `other` are on the left, and colleagues on the right. Whom those know is further out on

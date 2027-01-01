@@ -140,7 +140,8 @@ export function RelationshipGraph({ graph }: { graph: Graph }) {
               markerWidth={8}
               markerHeight={8}
               markerUnits="userSpaceOnUse"
-              orient="auto"
+              // Points away from the line at its start too.
+              orient="auto-start-reverse"
             >
               <path d="M 0 0 L 8 4 L 0 8 Z" fill="var(--bui-fg-secondary)" />
             </marker>
@@ -153,6 +154,12 @@ export function RelationshipGraph({ graph }: { graph: Graph }) {
                 fill="none"
                 stroke="var(--bui-fg-secondary)"
                 strokeOpacity={0.6}
+                // Spouses are the same to each other.
+                markerStart={
+                  graph.edges[index].types.includes('spouse')
+                    ? `url(#${arrowId})`
+                    : undefined
+                }
                 markerEnd={`url(#${arrowId})`}
               />
             ))}

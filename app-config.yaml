@@ -234,7 +234,7 @@ catalog:
       target: https://github.com/beverts312/catalog/blob/main/templates/*/template.{yaml,yml}
       rules:
         - allow: [Template]
-    # Templates that belong with code in this repo, such as new-bucket.
+    # Templates that belong with code in this repo, such as new-bucket and new-identity.
     - type: url
       target: https://github.com/beverts312/backstage-v2/blob/main/templates/*/template.{yaml,yml}
       rules:

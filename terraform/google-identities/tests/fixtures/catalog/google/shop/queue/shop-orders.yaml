@@ -1,0 +1,10 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shop-orders
+spec:
+  type: queue
+  owner: group:default/platform
+  vendor: google
+  externalId: projects/example-shop/queues/orders
+  account: google-shop

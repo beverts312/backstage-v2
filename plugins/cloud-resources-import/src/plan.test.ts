@@ -14,6 +14,11 @@ const mappings: ResourceMapping[] = [
     managedFields: ['versioning', 'publicAccess', 'encryptionKey'],
   },
   { vendor: 'aws', type: 'function', managedFields: ['runtime'] },
+  {
+    vendor: 'aws',
+    type: 'identity',
+    managedFields: ['principal', 'principalType'],
+  },
   { vendor: 'aws', type: 'container-service', managedFields: ['image'] },
   { vendor: 'aws', type: 'queue', managedFields: ['fifo'] },
   { vendor: 'aws', type: 'load-balancer', managedFields: ['dnsName'] },
@@ -260,6 +265,56 @@ spec:
           action: 'update',
           path: 'cloud-resources/custom/orders.yaml',
           name: 'orders-exports',
+        }),
+      ]);
+    });
+
+    it('keeps the trust and access of an identity', () => {
+      const role: DiscoveredResource = {
+        vendor: 'aws',
+        type: 'identity',
+        externalId: 'arn:aws:iam::123456789012:role/orders-api',
+        name: 'orders-api',
+        accountAlias: 'prod',
+        account: { externalId: '123456789012' },
+        spec: {
+          principal: 'arn:aws:iam::123456789012:role/orders-api',
+          principalType: 'role',
+        },
+      };
+      const yours = [
+        '  trustedBy:',
+        '    - github: example/orders # its deploys',
+        '      branch: main',
+        '  access:',
+        '    - resource: resource:default/prod-orders',
+        '      level: read',
+        '',
+      ].join('\n');
+      const files = apply([], plan([account, role]).changes).map(file =>
+        file.path.includes('/identity/')
+          ? {
+              ...file,
+              content: `${file.content.replace(
+                'principalType: role',
+                'principalType: service-account',
+              )}${yours}`,
+            }
+          : file,
+      );
+
+      const result = plan([account, role], files);
+      expect(result.changes).toEqual([
+        expect.objectContaining({
+          action: 'update',
+          fields: [
+            {
+              field: 'principalType',
+              before: 'service-account',
+              after: 'role',
+            },
+          ],
+          content: expect.stringContaining(yours),
         }),
       ]);
     });

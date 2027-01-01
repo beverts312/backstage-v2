@@ -225,6 +225,16 @@ describe('RelationshipsTab', () => {
     expect(await screen.findByText('climbing partner')).toBeInTheDocument();
   });
 
+  it('has one line with two arrows between spouses', async () => {
+    await render(catalogApiMock({ entities: ENTITIES }));
+    const graph = await screen.findByRole('group', {
+      name: 'Relationship graph',
+    });
+    // One for each pair, of whom only Jane and John are spouses.
+    expect(graph.querySelectorAll('path[marker-end]')).toHaveLength(5);
+    expect(graph.querySelectorAll('path[marker-start]')).toHaveLength(1);
+  });
+
   it('filters, and can clear that', async () => {
     await render(catalogApiMock({ entities: ENTITIES }));
     await userEvent.click(await screen.findByRole('button', { name: /Depth/ }));
