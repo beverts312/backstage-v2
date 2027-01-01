@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-smart-home-backend-module-hue",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "license": "Apache-2.0",
   "description": "Adds Philips Hue lights, plugs, rooms and zones to the smart home plugin",
   "main": "src/index.ts",

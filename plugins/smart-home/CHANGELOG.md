@@ -1,5 +1,14 @@
 # @beverts312/backstage-plugin-smart-home
 
+## 0.3.0
+
+### Patch Changes
+
+- [`c950470`](https://github.com/beverts312/backstage-v2/commit/c9504702f795e90e6ed6e0441ef4bf79d3e879df) Thanks [@beverts312](https://github.com/beverts312)! - A device says when someone last opened or moved it, in `diagnostics.tamperedAt`. That is a warning, and under **Needs attention**, for 24 hours, as UniFi Protect keeps the time of it.
+- Updated dependencies [[`c950470`](https://github.com/beverts312/backstage-v2/commit/c9504702f795e90e6ed6e0441ef4bf79d3e879df)]:
+  - @beverts312/backstage-plugin-smart-home-common@0.3.0
+  - @beverts312/backstage-plugin-smart-home-react@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes

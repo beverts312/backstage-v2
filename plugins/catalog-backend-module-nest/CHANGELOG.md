@@ -1,5 +1,13 @@
 # @beverts312/backstage-plugin-catalog-backend-module-nest
 
+## 0.4.2
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-nest-node@0.4.2
+  - @beverts312/backstage-plugin-smart-home-node@0.3.0
+
 ## 0.4.1
 
 ### Patch Changes

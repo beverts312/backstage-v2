@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-nest-node",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "license": "Apache-2.0",
   "description": "Node library for backend plugins that read and control Nest thermostats",
   "main": "src/index.ts",

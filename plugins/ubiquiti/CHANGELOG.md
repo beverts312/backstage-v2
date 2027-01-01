@@ -1,5 +1,12 @@
 # @beverts312/backstage-plugin-ubiquiti
 
+## 0.4.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-ubiquiti-common@0.4.1
+
 ## 0.4.0
 
 ### Patch Changes

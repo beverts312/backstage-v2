@@ -1,5 +1,13 @@
 # @beverts312/backstage-plugin-ring-node
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies [[`c950470`](https://github.com/beverts312/backstage-v2/commit/c9504702f795e90e6ed6e0441ef4bf79d3e879df)]:
+  - @beverts312/backstage-plugin-smart-home-common@0.3.0
+  - @beverts312/backstage-plugin-ring-common@0.1.2
+
 ## 0.1.1
 
 ### Patch Changes
