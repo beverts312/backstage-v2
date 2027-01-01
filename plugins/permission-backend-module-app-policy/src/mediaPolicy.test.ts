@@ -18,6 +18,7 @@ import {
   catalogEntityValidatePermission,
   catalogLocationAnalyzePermission,
   catalogLocationCreatePermission,
+  catalogLocationDeletePermission,
 } from '@backstage/plugin-catalog-common/alpha';
 import permissionBackend from '@backstage/plugin-permission-backend';
 import {
@@ -120,11 +121,13 @@ describe('media rules without a backend', () => {
     expect(await decide({ name: 'media.other' }, OWNER)).toBe('DENY');
   });
 
-  // These can read any file that the backend can, so also a restricted asset's.
+  // These can read any file that the backend can, so also a restricted asset's, or
+  // remove all entities of a location, so also a restricted asset.
   it.each(
     [
       catalogLocationCreatePermission,
       catalogLocationAnalyzePermission,
+      catalogLocationDeletePermission,
       catalogEntityValidatePermission,
       templateDryRunPermission,
     ].map(p => [p.name, p] as const),
