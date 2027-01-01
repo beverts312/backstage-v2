@@ -287,8 +287,13 @@ place:
 `US` is fine after a city or state, as in `Denver, CO, US`.
 
 The map has the new text as soon as the catalog does, as a changed address is looked up again.
-What is **Not found** was sent to Google, which has nothing for it. If nothing at all is found, look
-in the log of the backend, which says whether Google refused the key.
+What is **Not found** was sent to Google, which has nothing for it.
+
+What says **Couldn't look up** may have a fine address, but Google gave no answer, and the page has an
+alert with how many there are. Without `maps.geocoding.apiKey`, that is everything that isn't cached. With
+it, the log of the backend says why, such as that Google refused the key. That happens if it is limited to
+websites, like the [other two keys](#keys): the Geocoding API doesn't take those. Failed lookups are
+tried again the next time someone opens the page.
 
 ## Development
 

@@ -124,6 +124,7 @@ export async function createRouter(
         .map(location => ({
           ...location,
           position: positions.get(location.address),
+          lookupFailed: positions.has(location.address) ? undefined : true,
         }))
         .sort((a, b) => a.title.localeCompare(b.title)),
     });

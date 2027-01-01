@@ -212,11 +212,15 @@ describe('maps plugin', () => {
     });
     const { body } = await list(server);
     expect(
-      body.items.map((item: any) => [item.address, item.position?.precision]),
+      body.items.map((item: any) => [
+        item.address,
+        item.position?.precision,
+        item.lookupFailed,
+      ]),
     ).toEqual([
-      ['Brokenville', undefined],
-      ['Denver', 'city'],
-      ['Nowhere', undefined],
+      ['Brokenville', undefined, true],
+      ['Denver', 'city', undefined],
+      ['Nowhere', undefined, undefined],
     ]);
     expect(logs()).toContain(
       'Could not look up 1 addresses: Google answered 500 (INTERNAL)',
@@ -225,8 +229,13 @@ describe('maps plugin', () => {
 
     // Only the one that failed is tried again.
     asked = [];
-    await list(server);
+    const again = await list(server);
     expect(asked).toEqual(['Brokenville']);
+    expect(again.body.items.map((item: any) => item.lookupFailed)).toEqual([
+      true,
+      undefined,
+      undefined,
+    ]);
   });
 
   it('stops asking if Google refuses the key', async () => {
@@ -240,6 +249,8 @@ describe('maps plugin', () => {
     const { status, body } = await list(server);
     expect(status).toBe(200);
     expect(body.items).toHaveLength(30);
+    // Also those that Google wasn't asked for.
+    expect(body.items.every((item: any) => item.lookupFailed)).toBe(true);
     expect(asked.length).toBeLessThanOrEqual(5);
     expect(logs()).toContain('Could not look up 30 addresses');
   });
@@ -354,6 +365,7 @@ describe('maps plugin', () => {
     const { body } = await list(server);
     expect(body.items).toHaveLength(1);
     expect(body.items[0].position).toBeUndefined();
+    expect(body.items[0].lookupFailed).toBe(true);
     expect(asked).toEqual([]);
   });
 });

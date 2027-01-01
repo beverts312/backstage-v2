@@ -143,6 +143,12 @@ components:
           description: The address or location, as it is in the catalog.
         position:
           $ref: '#/components/schemas/Position'
+        lookupFailed:
+          type: boolean
+          description: >-
+            Whether the address could not be looked up, such as without a key
+            or if Google refuses it. If there is no position without this,
+            Google doesn't find the address.
     LocatedMediaList:
       type: object
       additionalProperties: false

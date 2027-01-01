@@ -102,6 +102,7 @@ describe('MapPage', () => {
     expect(screen.getAllByText('Person · Found: city')).toHaveLength(2);
     expect(screen.getByText('Person · Not found')).toBeInTheDocument();
     expect(screen.getByText('3 of 4 found')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('keeps the filters in the URL', async () => {
@@ -109,6 +110,30 @@ describe('MapPage', () => {
     expect(titles()).toEqual(['Nobody']);
     await userEvent.click(screen.getByRole('radio', { name: 'Any' }));
     expect(titles()).toEqual(['Jane', 'John', 'Nobody']);
+  });
+
+  it('tells failed lookups from addresses that are not found', async () => {
+    getLocations.mockResolvedValue([
+      ...locations,
+      person('Unasked', { lookupFailed: true }),
+    ]);
+    await render({ maps: WITH_MEDIA });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Could not look up 1 of 5 addresses',
+    );
+    expect(screen.getByText('Person · Not found')).toBeInTheDocument();
+    expect(screen.getByText("Person · Couldn't look up")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Not found' }));
+    expect(titles()).toEqual(['Nobody']);
+    await userEvent.click(
+      screen.getByRole('radio', { name: "Couldn't look up" }),
+    );
+    expect(titles()).toEqual(['Unasked']);
+
+    // Media isn't looked up.
+    await userEvent.click(screen.getByRole('radio', { name: 'Media' }));
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('has the list collapsed at first, but still what is at a marker', async () => {

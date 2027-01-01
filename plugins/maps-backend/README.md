@@ -85,7 +85,8 @@ can't use it, only users.
 ```
 
 `address` is the text in the catalog. There is no `position` if Google doesn't find it or can't be
-asked. `maps-common` has a client.
+asked. `lookupFailed` is `true` if it couldn't be looked up, such as without a key or if Google refuses it.
+`maps-common` has a client.
 
 | Precision | What Google found                                    |
 | --------- | ---------------------------------------------------- |

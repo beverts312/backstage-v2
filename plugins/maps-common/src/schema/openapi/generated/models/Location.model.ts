@@ -17,6 +17,10 @@ export interface Location {
    */
   address: string;
   position?: Position;
+  /**
+   * Whether the address could not be looked up, such as without a key or if Google refuses it. If there is no position without this, Google doesn\'t find the address.
+   */
+  lookupFailed?: boolean;
 }
 
 /**

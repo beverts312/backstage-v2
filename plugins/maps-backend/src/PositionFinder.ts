@@ -20,8 +20,8 @@ export class PositionFinder {
     },
   ) {}
 
-  /** By address. Those that aren't found, or can't be looked up, are left out. */
-  async find(addresses: string[]): Promise<Map<string, Position>> {
+  /** By address. `undefined` is one that Google didn't find. Those that can't be looked up are left out. */
+  async find(addresses: string[]): Promise<Map<string, Position | undefined>> {
     const { geocoder, logger, store } = this.options;
     const unique = [...new Set(addresses)];
     const positions = await store.get(unique);
@@ -51,11 +51,7 @@ export class PositionFinder {
         ].join('; ')}`,
       );
     }
-    return new Map(
-      [...positions].filter((entry): entry is [string, Position] =>
-        Boolean(entry[1]),
-      ),
-    );
+    return positions;
   }
 
   private lookUp(geocoder: Geocoder, address: string) {

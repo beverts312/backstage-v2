@@ -11,6 +11,22 @@ export const PRECISIONS: Record<Precision, string> = {
   country: 'Country',
 };
 
+/** What the list says about a location, and what it can be filtered by. */
+export function getResult(location: Location): Precision | 'none' | 'failed' {
+  return (
+    location.position?.precision ?? (location.lookupFailed ? 'failed' : 'none')
+  );
+}
+
+const RESULTS: Record<ReturnType<typeof getResult>, string> = {
+  address: 'Found: address',
+  city: 'Found: city',
+  region: 'Found: state or region',
+  country: 'Found: country',
+  none: 'Not found',
+  failed: "Couldn't look up",
+};
+
 /** Buildings and people, with how exactly each was found. */
 export function LocationList(props: {
   label: string;
@@ -27,16 +43,14 @@ export function LocationList(props: {
       canShow={({ position }) => position !== undefined}
       onShow={onShow}
     >
-      {({ address, entityRef, position, title, type }) => (
+      {location => (
         <Flex direction="column" gap="1" style={{ minWidth: 0 }}>
-          <Link href={hrefOf(entityRef)}>{title}</Link>
-          <Text variant="body-small">{address}</Text>
+          <Link href={hrefOf(location.entityRef)}>{location.title}</Link>
+          <Text variant="body-small">{location.address}</Text>
           <Text variant="body-small" color="secondary">
-            {type === 'person' ? 'Person' : 'Building'}
+            {location.type === 'person' ? 'Person' : 'Building'}
             {' · '}
-            {position
-              ? `Found: ${PRECISIONS[position.precision].toLowerCase()}`
-              : 'Not found'}
+            {RESULTS[getResult(location)]}
           </Text>
         </Flex>
       )}

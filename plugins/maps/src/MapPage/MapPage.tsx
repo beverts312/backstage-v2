@@ -10,7 +10,7 @@ import { useSearchParams } from 'react-router-dom';
 import useAsync from 'react-use/esm/useAsync';
 import { mapsApiRef } from '../api';
 import { Choice } from './Choice';
-import { LocationList, PRECISIONS } from './LocationList';
+import { getResult, LocationList, PRECISIONS } from './LocationList';
 import { MapFrame } from './MapFrame';
 import { MapAlert } from './MapAlert';
 import { getAssets, groupByPosition, groupMedia } from './markers';
@@ -25,7 +25,12 @@ const TYPES = {
 };
 /** Only when chosen, so that photos don't bury places and people. */
 const TYPES_WITH_MEDIA = { ...TYPES, media: 'Media' };
-const FOUND = { any: 'Any', ...PRECISIONS, none: 'Not found' };
+const FOUND = {
+  any: 'Any',
+  ...PRECISIONS,
+  none: 'Not found',
+  failed: "Couldn't look up",
+};
 const LIST = { hidden: 'Hidden', shown: 'Shown' };
 
 /** The choice in the URL, or the first option if it has none. */
@@ -121,11 +126,12 @@ export function MapPage() {
       (locations.value ?? NO_LOCATIONS).filter(
         location =>
           (type === 'all' || location.type === type) &&
-          (found === 'any' ||
-            (location.position?.precision ?? 'none') === found),
+          (found === 'any' || getResult(location) === found),
       ),
     [locations.value, type, found],
   );
+  const all = locations.value ?? NO_LOCATIONS;
+  const failedCount = all.filter(l => getResult(l) === 'failed').length;
   const groups = useMemo(() => groupByPosition(shown), [shown]);
   const selection = groups.find(({ id }) => id === selected?.ids[0]);
 
@@ -191,6 +197,16 @@ export function MapPage() {
           )}
         </Flex>
         <MapAlert isSetUp={isSetUp} hasFailed={hasFailed} />
+        {/* Whatever the filters are, as it is about the setup and not the addresses. */}
+        {!isMedia && failedCount > 0 && (
+          <Alert
+            status="warning"
+            icon
+            role="alert"
+            title={`Could not look up ${failedCount} of ${all.length} addresses`}
+            description="The addresses may be fine. Check that maps.geocoding.apiKey is set and that Google accepts it. The log of the backend says why lookups failed."
+          />
+        )}
         <Flex gap="4" align="start" style={{ flexWrap: 'wrap' }}>
           {hasMap && (
             <div style={{ flex: '2 1 20rem', minWidth: 0, height: '65vh' }}>
