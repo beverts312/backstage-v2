@@ -1,5 +1,13 @@
 # @beverts312/backstage-plugin-catalog-backend-module-contacts
 
+## 0.2.0
+
+### Patch Changes
+
+- [`b54f726`](https://github.com/beverts312/backstage-v2/commit/b54f72621a04e21b77981781ca3ffa34feec034a) Thanks [@beverts312](https://github.com/beverts312)! - Link to the new guide to contacts, which also says how to remove someone completely.
+- Updated dependencies [[`dd06a2c`](https://github.com/beverts312/backstage-v2/commit/dd06a2c4d8c34a0f234bcb2e9df158592ec0960e), [`b54f726`](https://github.com/beverts312/backstage-v2/commit/b54f72621a04e21b77981781ca3ffa34feec034a), [`cdf0641`](https://github.com/beverts312/backstage-v2/commit/cdf064137478a9e7e6a56dfd8f61d62521217b4f)]:
+  - @beverts312/backstage-plugin-contacts-common@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

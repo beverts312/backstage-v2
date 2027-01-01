@@ -1,5 +1,12 @@
 # @beverts312/backstage-plugin-catalog-backend-module-gcs
 
+## 0.3.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-gcs-node@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes

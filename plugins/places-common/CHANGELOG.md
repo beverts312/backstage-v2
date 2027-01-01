@@ -1,5 +1,11 @@
 # @beverts312/backstage-plugin-places-common
 
+## 0.5.0
+
+### Minor Changes
+
+- [`5d03940`](https://github.com/beverts312/backstage-v2/commit/5d039405af026adedb863eaf145e8560d40495a1) Thanks [@beverts312](https://github.com/beverts312)! - Export `addressLines` from places-common, which writes an address as on an envelope.
+
 ## 0.4.0
 
 ### Minor Changes

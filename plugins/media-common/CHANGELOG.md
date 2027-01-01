@@ -1,5 +1,13 @@
 # @beverts312/backstage-plugin-media-common
 
+## 0.4.0
+
+### Minor Changes
+
+- [#612](https://github.com/beverts312/backstage-v2/pull/612) [`1a671aa`](https://github.com/beverts312/backstage-v2/commit/1a671aaaae2a328099c4a4b0e1b3ea5b4d0153f4) Thanks [@beverts312](https://github.com/beverts312)! - Scan a bucket, file system or folder for media files that no asset has yet, and import them from the results. The backend needs its database now also without Temporal.
+
+- [`52f4dc3`](https://github.com/beverts312/backstage-v2/commit/52f4dc3d5dc6139398b1219e41ce16de2ed9f527) Thanks [@beverts312](https://github.com/beverts312)! - Workers get the folder that the source of an asset is in, so one that mounts the same folder can read it in place.
+
 ## 0.3.0
 
 ### Minor Changes

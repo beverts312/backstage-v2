@@ -1,5 +1,18 @@
 # @beverts312/backstage-plugin-ubiquiti-node
 
+## 0.4.0
+
+### Minor Changes
+
+- [`97703c6`](https://github.com/beverts312/backstage-v2/commit/97703c6dc7d8396b49fbdbfc7e9fc1414923b759) Thanks [@beverts312](https://github.com/beverts312)! - Add `UbiquitiConsoleConnection`, with which other packages can read any application on a UniFi console: JSON, binary answers up to a size limit, and WebSockets, all with the same check of the console's certificate. `readUbiquitiConsoleConfig` gets the settings of a console in `ubiquiti.consoles` by its name. `NODE_TLS_REJECT_UNAUTHORIZED=0` no longer turns off the check of a console's certificate.
+
+- [`666218d`](https://github.com/beverts312/backstage-v2/commit/666218d35262c9e0b4b8d4e2f6c17666dee6e00b) Thanks [@beverts312](https://github.com/beverts312)! - Add `readUbiquitiConsoleEntry`, which reads a console from another place in config than `ubiquiti.consoles`. When a console answers with an error, `UbiquitiConsoleConnection` throws a `UbiquitiAnswerError` with its `status`.
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-ubiquiti-common@0.4.0
+
 ## 0.3.0
 
 ### Patch Changes

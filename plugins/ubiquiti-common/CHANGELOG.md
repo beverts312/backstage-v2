@@ -1,5 +1,9 @@
 # @beverts312/backstage-plugin-ubiquiti-common
 
+## 0.4.0
+
+No changes in this release.
+
 ## 0.3.0
 
 ### Minor Changes

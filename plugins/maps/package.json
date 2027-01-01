@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-maps",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "Shows where buildings and contacts are on Google Maps in Backstage",
   "main": "src/index.ts",

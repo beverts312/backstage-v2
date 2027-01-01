@@ -1,5 +1,11 @@
 # @beverts312/backstage-plugin-storage-common
 
+## 0.4.0
+
+### Minor Changes
+
+- [#612](https://github.com/beverts312/backstage-v2/pull/612) [`1a671aa`](https://github.com/beverts312/backstage-v2/commit/1a671aaaae2a328099c4a4b0e1b3ea5b4d0153f4) Thanks [@beverts312](https://github.com/beverts312)! - Add `isHidden` and `hasHiddenPart`, which tell the files that a NAS or Mac keeps for itself.
+
 ## 0.3.0
 
 ### Minor Changes

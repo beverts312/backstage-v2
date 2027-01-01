@@ -1,5 +1,16 @@
 # @beverts312/backstage-plugin-gcs-backend
 
+## 0.3.0
+
+### Minor Changes
+
+- [#592](https://github.com/beverts312/backstage-v2/pull/592) [`51b057e`](https://github.com/beverts312/backstage-v2/commit/51b057e655aef18e207b5cc20fe5476092b10615) Thanks [@beverts312](https://github.com/beverts312)! - Serve an OpenAPI spec at `/openapi.json`, so the API can be added to the catalog.
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-gcs-node@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes

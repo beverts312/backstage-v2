@@ -1,5 +1,16 @@
 # @beverts312/backstage-plugin-smart-home-react
 
+## 0.2.0
+
+### Minor Changes
+
+- [`3caa494`](https://github.com/beverts312/backstage-v2/commit/3caa49423b5d4b110994121301534b2ae848e1d7) Thanks [@beverts312](https://github.com/beverts312)! - The card of a device has its model and what a sensor is mounted on, and that of a bridge or recorder has its devices. The text for a snapshot has the name of the camera. If there is no snapshot or live video as the device is offline, it no longer says that the page updates.
+
+### Patch Changes
+
+- Updated dependencies [[`a4814d8`](https://github.com/beverts312/backstage-v2/commit/a4814d883b94e9d5fcc49adc2b24836f472e8746)]:
+  - @beverts312/backstage-plugin-smart-home-common@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes
