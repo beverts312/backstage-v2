@@ -1,5 +1,16 @@
 # @beverts312/backstage-plugin-ring-backend
 
+## 0.1.2
+
+### Patch Changes
+
+- [#626](https://github.com/beverts312/backstage-v2/pull/626) [`c655505`](https://github.com/beverts312/backstage-v2/commit/c6555053b181ab478c64a69dc4c09d82daf1adf9) Thanks [@beverts312](https://github.com/beverts312)! - The import dialog lists workflows that run automatically, without a checkbox, and neither it nor the import of Ring recordings starts them a second time.
+- Updated dependencies [[`c655505`](https://github.com/beverts312/backstage-v2/commit/c6555053b181ab478c64a69dc4c09d82daf1adf9), [`c950470`](https://github.com/beverts312/backstage-v2/commit/c9504702f795e90e6ed6e0441ef4bf79d3e879df)]:
+  - @beverts312/backstage-plugin-media-common@0.5.0
+  - @beverts312/backstage-plugin-smart-home-common@0.3.0
+  - @beverts312/backstage-plugin-ring-common@0.1.2
+  - @beverts312/backstage-plugin-ring-node@0.1.2
+
 ## 0.1.1
 
 ### Patch Changes

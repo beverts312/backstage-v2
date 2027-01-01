@@ -1,5 +1,13 @@
 # @beverts312/backstage-plugin-protect-node
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-ubiquiti-common@0.4.1
+  - @beverts312/backstage-plugin-ubiquiti-node@0.4.1
+
 ## 0.1.0
 
 ### Minor Changes

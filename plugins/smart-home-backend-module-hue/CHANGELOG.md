@@ -1,5 +1,14 @@
 # @beverts312/backstage-plugin-smart-home-backend-module-hue
 
+## 0.3.2
+
+### Patch Changes
+
+- Updated dependencies [[`c950470`](https://github.com/beverts312/backstage-v2/commit/c9504702f795e90e6ed6e0441ef4bf79d3e879df)]:
+  - @beverts312/backstage-plugin-smart-home-common@0.3.0
+  - @beverts312/backstage-plugin-hue-node@0.3.2
+  - @beverts312/backstage-plugin-smart-home-node@0.3.0
+
 ## 0.3.1
 
 ### Patch Changes

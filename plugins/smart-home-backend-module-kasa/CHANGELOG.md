@@ -1,5 +1,16 @@
 # @beverts312/backstage-plugin-smart-home-backend-module-kasa
 
+## 0.4.2
+
+### Patch Changes
+
+- Updated dependencies [[`c950470`](https://github.com/beverts312/backstage-v2/commit/c9504702f795e90e6ed6e0441ef4bf79d3e879df)]:
+  - @beverts312/backstage-plugin-smart-home-common@0.3.0
+  - @beverts312/backstage-plugin-kasa-node@0.4.2
+  - @beverts312/backstage-plugin-smart-home-node@0.3.0
+  - @beverts312/backstage-plugin-ubiquiti-common@0.4.1
+  - @beverts312/backstage-plugin-ubiquiti-node@0.4.1
+
 ## 0.4.1
 
 ### Patch Changes

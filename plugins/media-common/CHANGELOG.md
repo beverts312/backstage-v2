@@ -1,5 +1,11 @@
 # @beverts312/backstage-plugin-media-common
 
+## 0.5.0
+
+### Minor Changes
+
+- [#626](https://github.com/beverts312/backstage-v2/pull/626) [`c655505`](https://github.com/beverts312/backstage-v2/commit/c6555053b181ab478c64a69dc4c09d82daf1adf9) Thanks [@beverts312](https://github.com/beverts312)! - The import dialog lists workflows that run automatically, without a checkbox, and neither it nor the import of Ring recordings starts them a second time.
+
 ## 0.4.0
 
 ### Minor Changes

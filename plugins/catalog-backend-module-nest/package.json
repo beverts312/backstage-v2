@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-catalog-backend-module-nest",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "license": "Apache-2.0",
   "description": "Provides entities for Nest thermostats to the Backstage catalog",
   "main": "src/index.ts",

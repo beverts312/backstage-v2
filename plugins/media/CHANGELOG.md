@@ -1,5 +1,20 @@
 # @beverts312/backstage-plugin-media
 
+## 0.5.0
+
+### Minor Changes
+
+- [#626](https://github.com/beverts312/backstage-v2/pull/626) [`c655505`](https://github.com/beverts312/backstage-v2/commit/c6555053b181ab478c64a69dc4c09d82daf1adf9) Thanks [@beverts312](https://github.com/beverts312)! - The import dialog lists workflows that run automatically, without a checkbox, and neither it nor the import of Ring recordings starts them a second time.
+
+- [#626](https://github.com/beverts312/backstage-v2/pull/626) [`c655505`](https://github.com/beverts312/backstage-v2/commit/c6555053b181ab478c64a69dc4c09d82daf1adf9) Thanks [@beverts312](https://github.com/beverts312)! - A storage location can say where thumbnails and proxies of its files go, with `thumbnails` and `proxies` in `spec.media` or in `media.stores`. To run a workflow again replaces its earlier result in the asset, also if that is in another store.
+
+- [#626](https://github.com/beverts312/backstage-v2/pull/626) [`c655505`](https://github.com/beverts312/backstage-v2/commit/c6555053b181ab478c64a69dc4c09d82daf1adf9) Thanks [@beverts312](https://github.com/beverts312)! - A bucket or file system in the catalog can turn automatic workflows on or off for its files, with `spec.media.workflows`. `spec.media.store` is optional now.
+
+### Patch Changes
+
+- Updated dependencies [[`c655505`](https://github.com/beverts312/backstage-v2/commit/c6555053b181ab478c64a69dc4c09d82daf1adf9)]:
+  - @beverts312/backstage-plugin-media-common@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes

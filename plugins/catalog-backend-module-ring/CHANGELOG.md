@@ -1,5 +1,14 @@
 # @beverts312/backstage-plugin-catalog-backend-module-ring
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-ring-common@0.1.2
+  - @beverts312/backstage-plugin-ring-node@0.1.2
+  - @beverts312/backstage-plugin-smart-home-node@0.3.0
+
 ## 0.1.1
 
 ### Patch Changes

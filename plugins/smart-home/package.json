@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-smart-home",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "Apache-2.0",
   "description": "One page with the smart home devices of any vendor in Backstage, and their controls",
   "main": "src/index.ts",

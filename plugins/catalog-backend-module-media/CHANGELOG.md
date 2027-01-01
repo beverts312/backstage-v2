@@ -1,5 +1,13 @@
 # @beverts312/backstage-plugin-catalog-backend-module-media
 
+## 0.5.0
+
+### Patch Changes
+
+- Updated dependencies [[`c655505`](https://github.com/beverts312/backstage-v2/commit/c6555053b181ab478c64a69dc4c09d82daf1adf9), [`c655505`](https://github.com/beverts312/backstage-v2/commit/c6555053b181ab478c64a69dc4c09d82daf1adf9), [`c655505`](https://github.com/beverts312/backstage-v2/commit/c6555053b181ab478c64a69dc4c09d82daf1adf9)]:
+  - @beverts312/backstage-plugin-media-common@0.5.0
+  - @beverts312/backstage-plugin-media-node@0.5.0
+
 ## 0.4.0
 
 ### Patch Changes
