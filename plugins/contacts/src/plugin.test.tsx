@@ -13,7 +13,12 @@ const user = (spec: object, links?: object[]) =>
 describe('peoplePlugin', () => {
   it('has a card for each part', () => {
     expect(peoplePlugin.pluginId).toBe('people');
-    for (const name of ['details', 'profiles', 'relationships'] as const) {
+    for (const name of [
+      'details',
+      'profiles',
+      'relationships',
+      'company',
+    ] as const) {
       expect(() =>
         peoplePlugin.getExtension(`entity-card:people/${name}`),
       ).not.toThrow();

@@ -2,6 +2,7 @@
 
 export * from '../models/AddFoundProfilesRequest.model';
 export * from '../models/AddRelationshipsRequest.model';
+export * from '../models/ColleagueDetail.model';
 export * from '../models/CreatePersonRequest.model';
 export * from '../models/ErrorError.model';
 export * from '../models/ErrorRequest.model';
@@ -12,6 +13,7 @@ export * from '../models/MergePeopleRequest.model';
 export * from '../models/ModelError.model';
 export * from '../models/Person.model';
 export * from '../models/PersonChange.model';
+export * from '../models/PersonCompany.model';
 export * from '../models/PersonDetails.model';
 export * from '../models/PersonFields.model';
 export * from '../models/PersonPhone.model';

@@ -16,8 +16,13 @@ import {
 import { useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import { nameOf } from '../nameOf';
-import { describePeriod, getRelationshipLabel } from '../relationshipLabels';
+import {
+  COLLEAGUE_LABELS,
+  describePeriod,
+  getRelationshipLabel,
+} from '../relationshipLabels';
 import { getRelatedPeople, RelatedPerson } from '../relationships';
+import { CompanyPeriod } from './CompanyPeriod';
 import { Field, Fields, TitledCard } from './Fields';
 import { EditPersonDialog } from './PersonForm';
 
@@ -46,6 +51,14 @@ function Person({ person, self }: { person: RelatedPerson; self: Entity }) {
         <Text key={note} variant="body-small" color="secondary">
           {note}
         </Text>
+      ))}
+      {person.details?.map(({ type, ...company }, index) => (
+        <CompanyPeriod
+          key={index}
+          {...company}
+          role={COLLEAGUE_LABELS[type]}
+          isSmall
+        />
       ))}
     </Flex>
   );

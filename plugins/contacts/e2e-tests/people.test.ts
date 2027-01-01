@@ -93,6 +93,7 @@ test.describe('people', () => {
         displayName: 'Kim Sample',
         details: { phones: [], usernames: [] },
         profiles: [],
+        companies: [],
         relationships: [],
       },
     });
@@ -156,6 +157,7 @@ test.describe('people', () => {
           displayName: `Lee ${id}`,
           details: { phones: [], usernames: [], ...details },
           profiles: [],
+          companies: [],
           relationships: relationships.filter(r => 'type' in r),
           ...fields,
         },
@@ -205,6 +207,7 @@ test.describe('people', () => {
           displayName: `${name} ${id}`,
           details: { phones: [], usernames: [] },
           profiles: [],
+          companies: [],
           relationships: [],
         },
       });
@@ -245,6 +248,81 @@ test.describe('people', () => {
         target: `user:people/${name}-${id}`,
       })),
     );
+  });
+
+  test('an admin says where colleagues worked together', async ({
+    page,
+    request,
+  }) => {
+    const id = Date.now().toString(36);
+    const admin = as(request, 'admin');
+    for (const name of ['dee', 'eli']) {
+      const added = await admin.post('/people/people', {
+        name: `${name}-${id}`,
+        fields: {
+          displayName: `${name} ${id}`,
+          details: { phones: [], usernames: [] },
+          profiles: [],
+          companies: [],
+          relationships:
+            name === 'dee'
+              ? []
+              : [{ type: 'colleague', target: `user:people/dee-${id}` }],
+        },
+      });
+      expect(added.status()).toBe(201);
+    }
+    const entity = (name: string) =>
+      admin.get(`/catalog/entities/by-name/user/people/${name}-${id}`);
+    await expect.poll(async () => (await entity('eli')).status()).toBe(200);
+
+    await signInAs(page, 'Ada Admin', `/catalog/people/user/eli-${id}`);
+    await button(page, 'Edit person').click();
+    // The lists to choose from are dialogs too.
+    const dialog = page.getByRole('dialog', { name: /^Edit eli/ });
+    const choose = async (group: string, name: string) => {
+      const box = dialog
+        .getByRole('group', { name: group })
+        .getByRole('combobox', { name: /Company/ });
+      // The list opens for what is typed once the companies are there, and
+      // closes when the dialog scrolls.
+      await box.scrollIntoViewIfNeeded();
+      await expect(async () => {
+        await box.fill('');
+        await box.fill(name);
+        const option = page.getByRole('option', { name });
+        await expect(option).toBeVisible({ timeout: 1000 });
+        await box.press('ArrowDown');
+        await box.press('Enter');
+        // Leaving it clears what was only typed.
+        await box.press('Tab');
+        await expect(box).toHaveValue(name, { timeout: 1000 });
+      }).toPass();
+    };
+    await button(page, 'Add company').click();
+    await choose('Companies', 'Example Corp');
+    await dialog.getByLabel('From, such as 2015-06').fill('2020');
+    await button(page, 'Add shared company').click();
+    await choose('Worked together', 'Sample Labs');
+    await dialog.getByRole('button', { name: /As$/ }).click();
+    await page.getByRole('option', { name: 'Partner' }).click();
+    await button(page, 'Save').click();
+    await expect(dialog).toBeHidden({ timeout: 60_000 });
+    await expect(page.getByText('Since 2020')).toBeVisible();
+    await expect(page.getByText('Partner')).toBeVisible();
+
+    const dee = await admin.get(`/people/people/dee-${id}`);
+    expect((await dee.json()).fields.relationships).toEqual([
+      {
+        type: 'colleague',
+        target: `user:people/eli-${id}`,
+        details: [{ company: 'company:default/sample-labs', type: 'partner' }],
+      },
+    ]);
+
+    await page.getByRole('link', { name: 'Example Corp' }).first().click();
+    await expect(page).toHaveURL(/\/default\/company\/example-corp$/);
+    await expect(page.getByRole('link', { name: `eli ${id}` })).toBeVisible();
   });
 
   test('a reader sees whom they know in a graph', async ({ page }) => {
@@ -347,6 +425,9 @@ test.describe('people', () => {
     await expect(
       page.getByText('There are no relationships of yours that you may see.'),
     ).toBeVisible();
+    await page.goto('/catalog/default/company/example-corp');
+    await expect(page.getByText('Nobody that you may see')).toBeVisible();
+    await expect(page.getByText('Jane Example')).toBeHidden();
     await page.goto('/home');
     // Once it has loaded. Alice may be on it, as everyone can see her birthday.
     await expect(

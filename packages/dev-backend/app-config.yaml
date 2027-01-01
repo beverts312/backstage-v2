@@ -55,6 +55,10 @@ catalog:
       rules:
         - allow: [User]
     - type: file
+      target: ./examples/companies.yaml
+      rules:
+        - allow: [Company]
+    - type: file
       target: ./examples/org.yaml
       rules:
         - allow: [User, Group]

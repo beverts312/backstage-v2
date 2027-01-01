@@ -84,6 +84,23 @@ describe('postProcessEntity', () => {
     ]);
   });
 
+  it('relates users to their companies, and not back', async () => {
+    const companies = [
+      { company: 'example', start: '2010', end: '2012' },
+      { company: 'example', start: '2015' },
+      { company: 'company:people/secret' },
+    ];
+    await expect(relationsOf(user({ companies }, 'people'))).resolves.toEqual([
+      'user:people/jane personCompany company:default/example',
+      'user:people/jane personCompany company:people/secret',
+    ]);
+    await expect(
+      relationsOf(user({ companies: [{ company: 'example' }] })),
+    ).resolves.toEqual([
+      'user:default/jane personCompany company:default/example',
+    ]);
+  });
+
   it('puts no relation on someone who is not a person', async () => {
     const relationships = [{ type: 'friend', target: 'user:default/alex' }];
     await expect(

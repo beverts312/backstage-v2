@@ -6,8 +6,9 @@ import {
   getBirthday,
   isPerson,
 } from '@beverts312/backstage-plugin-contacts-common';
-import { getShownDetails, hasDetails } from '../filters';
+import { getCompanies, getShownDetails, hasDetails } from '../filters';
 import { formatDate } from '../formatDate';
+import { CompanyPeriod } from './CompanyPeriod';
 import { EditPersonButton } from './EditPersonButton';
 import { Field, Fields, TitledCard } from './Fields';
 import { FindProfiles } from './FindProfiles';
@@ -28,7 +29,7 @@ function describeBirthday({ age, daysUntil }: Birthday) {
 }
 
 /**
- * Entity page card with the birthday, location, job and phone numbers of a user.
+ * Entity page card with the birthday, location, job, companies and phone numbers of a user.
  * Renders nothing for other users without any of them.
  *
  * For people it also has the email address, and buttons to change them and to
@@ -42,12 +43,15 @@ export function DetailsCard() {
     return null;
   }
   const details = getShownDetails(entity);
+  const companies = getCompanies(entity);
   const person = isPerson(entity);
   const email = person && (entity as UserEntity).spec.profile?.email;
   const birthday = details?.birthday && getBirthday(details.birthday);
   return (
     <TitledCard title="Details" action={person && <EditPersonButton />}>
-      {!details && !email && <Text color="secondary">None yet</Text>}
+      {!details && !email && companies.length === 0 && (
+        <Text color="secondary">None yet</Text>
+      )}
       <Fields>
         {birthday && (
           <Field label="Birthday">
@@ -72,6 +76,16 @@ export function DetailsCard() {
         {details?.company && (
           <Field label="Company">
             <Text>{details.company}</Text>
+          </Field>
+        )}
+        {companies.length > 0 && (
+          // Besides the one above, which is only text.
+          <Field label="Work history">
+            <Flex direction="column" gap="1">
+              {companies.map((company, index) => (
+                <CompanyPeriod key={index} {...company} />
+              ))}
+            </Flex>
           </Field>
         )}
         {details && details.phones.length > 0 && (

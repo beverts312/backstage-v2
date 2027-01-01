@@ -28,6 +28,28 @@ export const RELATIONSHIP_INVERSES = {
   other: 'other',
 } as const;
 
+/** @public */
+export const COMPANY_API_VERSION = 'people.beverts312.io/v1alpha1';
+
+/** @public */
+export const COMPANY_KIND = 'Company';
+
+/**
+ * The catalog relation from a user to each of their companies. Companies have none
+ * back, as everyone would see the names of people there.
+ *
+ * @public
+ */
+export const COMPANY_RELATION = 'personCompany';
+
+/** What colleagues can be to each other at a company. @public */
+export const COLLEAGUE_TYPES = [
+  'coworker',
+  'partner',
+  'sales',
+  'other',
+] as const;
+
 /** The types of relationships that can have an end. @public */
 export const RELATIONSHIP_TYPES_WITH_END: readonly (keyof typeof RELATIONSHIP_INVERSES)[] =
   ['spouse'];

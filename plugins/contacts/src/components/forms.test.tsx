@@ -37,6 +37,7 @@ const FIELDS = {
   displayName: 'Jane Example',
   details: { location: 'Springfield', phones: [], usernames: ['jane'] },
   profiles: [{ title: 'GitHub', url: 'https://github.com/jane' }],
+  companies: [],
   relationships: [{ type: 'friend', target: 'user:people/sam' }],
 };
 
@@ -255,6 +256,7 @@ describe('PeopleTab', () => {
         usernames: [],
       },
       profiles: [],
+      companies: [],
       relationships: [],
     });
     expect(await screen.findByRole('status')).toHaveTextContent('Saved');
@@ -270,6 +272,7 @@ describe('Merge duplicates', () => {
     displayName: 'Jane Example',
     details: { phones: [], usernames: [] },
     profiles: [],
+    companies: [],
     relationships: [],
   };
 
@@ -293,9 +296,15 @@ describe('Merge duplicates', () => {
               },
             },
     }));
-    catalogApi.getEntityByRef
-      .mockResolvedValueOnce(JANIE)
-      .mockResolvedValue(undefined);
+    // Janie is gone before the catalog has the new Jane.
+    const jane = { ...JANE, metadata: { ...JANE.metadata, etag: '2' } };
+    const found: Record<string, (Entity | undefined)[]> = {
+      'user:people/janie': [JANIE, undefined],
+      'user:people/jane': [JANE, JANE, jane],
+    };
+    catalogApi.getEntityByRef.mockImplementation(async (ref: string) =>
+      found[ref].length > 1 ? found[ref].shift() : found[ref][0],
+    );
     await render(<PeopleTab />);
     await userEvent.click(
       await screen.findByRole('button', { name: 'Merge duplicates' }),
@@ -321,8 +330,9 @@ describe('Merge duplicates', () => {
       },
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), {
-      timeout: 4000,
+      timeout: 6000,
     });
+    expect(found['user:people/jane']).toEqual([jane]);
   }, 30000);
 
   it('says what else names the one who goes, and lets them swap', async () => {
@@ -560,6 +570,7 @@ describe('RelationshipsCard', () => {
           usernames: ['jane'],
         }),
         profiles: FIELDS.profiles,
+        companies: [],
         relationships: [],
       }),
     );

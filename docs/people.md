@@ -119,6 +119,26 @@ A birthday is `1990-06-14`, or `06-14` if you don't know the year. Add a relatio
 side only: Backstage adds the other side to the other person, and also changes or removes both together. If the other person can sign in, only those who may see
 the person see it on their page.
 
+### Companies
+
+Companies are entities of the kind `Company`, which everyone can see. Add one as a file in `companies/` of the catalog
+repo:
+
+```yaml
+# companies/example.yaml
+apiVersion: people.beverts312.io/v1alpha1
+kind: Company
+metadata:
+  name: example
+  title: Example Corp
+```
+
+Then choose it in the form of a person, with when they started and left. For a colleague, **Worked together** has the companies where
+you were colleagues, each with how (coworker, partner, sales or other) and when. It is saved for both people. The page of a company
+shows who works or worked there, and only to those who may see these people.
+
+### Duplicates and relationships
+
 If someone is there twice, press **Merge duplicates** on **People**, or **Merge** on the page of one of them. It
 suggests who may be the same, and moves everything to the one that you keep, also the relationships of others with them.
 

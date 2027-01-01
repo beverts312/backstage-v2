@@ -29,6 +29,7 @@ const FIELDS = {
   displayName: 'Kim Sample',
   details: { phones: [], usernames: [] },
   profiles: [],
+  companies: [],
   relationships: [],
 };
 

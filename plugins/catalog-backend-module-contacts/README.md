@@ -76,6 +76,33 @@ spec:
 [contacts-common](../contacts-common/README.md#fields) lists every field. Users who
 can sign in may have `details` too, which everyone can see.
 
+## Companies
+
+This module also adds the kind `Company`, for where people work. Allow it where your companies are:
+
+```yaml
+# companies/example.yaml
+apiVersion: people.beverts312.io/v1alpha1
+kind: Company
+metadata:
+  name: example
+  title: Example Corp
+  links:
+    - title: Website
+      url: https://example.com
+spec: # optional
+  type: customer # any text
+```
+
+A person, or any other user, then has it in `spec.companies`:
+
+```yaml
+spec:
+  companies:
+    - company: example
+      start: '2019-03'
+```
+
 ## Signing in
 
 Backstage's `emailLocalPartMatchingUserEntityName` sign-in resolver only looks for
@@ -93,12 +120,15 @@ A person has one of these to each person in their `relationships`, by its type:
 If the other person can't sign in either, they get the matching one back, so write a
 relationship on one side only, or on both, as [the backend plugin](../contacts-backend/README.md) does.
 
+Users have `personCompany` to each of their companies. Companies have no relation back.
+
 ## Privacy
 
 Relations show the name of the entity they go to. So this module never puts one to
 someone who can't sign in on anyone who can:
 
 - A friend who can sign in has no relation back. It is only on the one who can't.
+- A company doesn't say who is there, as everyone can see companies. Only the people have that.
 - Someone who can't sign in can't be a member of a group, or have the
   `places.beverts312.io/located-in` annotation.
 - Only people who can't sign in have `relationships`.

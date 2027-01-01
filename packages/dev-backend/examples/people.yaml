@@ -31,6 +31,13 @@ spec:
       - label: work
         number: '+1 303 555 0124'
     usernames: [janeexample, jane.example]
+  # In examples/companies.yaml.
+  companies:
+    - company: example-corp
+      start: '2019-03'
+    - company: sample-labs
+      start: '2014'
+      end: '2019'
   relationships:
     - type: spouse
       target: john-example

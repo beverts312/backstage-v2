@@ -1,4 +1,4 @@
-import { RELATIONSHIP_INVERSES } from './constants';
+import { COLLEAGUE_TYPES, RELATIONSHIP_INVERSES } from './constants';
 
 /** @public */
 export type RelationshipType = keyof typeof RELATIONSHIP_INVERSES;
@@ -22,6 +22,28 @@ export interface PersonDetails {
   usernames: string[];
 }
 
+/** When something was, as `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. @public */
+export interface Period {
+  start?: string;
+  end?: string;
+}
+
+/** One of the `spec.companies` of a user. @public */
+export interface PersonCompany extends Period {
+  /** As `company:namespace/name`. */
+  company: string;
+}
+
+/** @public */
+export type ColleagueType = (typeof COLLEAGUE_TYPES)[number];
+
+/** How two people are colleagues. @public */
+export interface ColleagueDetail extends Period {
+  /** As `company:namespace/name`. */
+  company: string;
+  type: ColleagueType;
+}
+
 /** One of the `spec.relationships` of a person. @public */
 export interface Relationship {
   /** What the target is to the person: `parent` is the person's parent. */
@@ -34,10 +56,13 @@ export interface Relationship {
   start?: string;
   /** When it ended, likewise. Only for {@link RELATIONSHIP_TYPES_WITH_END}. */
   end?: string;
+  /** Where and how they are colleagues. Only for that type, and never empty. */
+  details?: ColleagueDetail[];
 }
 
 /** What {@link getPersonSpec} reads from a user. @public */
 export interface PersonSpec {
   details: PersonDetails;
+  companies: PersonCompany[];
   relationships: Relationship[];
 }

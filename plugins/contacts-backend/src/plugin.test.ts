@@ -48,6 +48,7 @@ const FIELDS = {
   email: 'kim@example.com',
   details: { birthday: '1999-01-02', phones: [], usernames: [] },
   profiles: [{ title: 'GitHub', url: 'https://github.com/kim' }],
+  companies: [{ company: 'company:default/example', start: '2020' }],
   relationships: [{ type: 'friend', target: 'user:people/jane' }],
 };
 
@@ -152,6 +153,7 @@ describe('peoplePlugin', () => {
         displayName: 'Jane Example',
         details: { birthday: '1990-06-14', phones: [], usernames: [] },
         profiles: [{ title: 'GitHub', url: 'https://github.com/jane' }],
+        companies: [],
         relationships: [{ type: 'spouse', target: 'user:people/john' }],
       },
     });
@@ -187,6 +189,7 @@ describe('peoplePlugin', () => {
         profile: { displayName: 'Kim Sample', email: 'kim@example.com' },
         memberOf: [],
         details: { birthday: '1999-01-02' },
+        companies: FIELDS.companies,
         relationships: FIELDS.relationships,
       },
     });
@@ -323,6 +326,27 @@ describe('peoplePlugin', () => {
       expect(await relationshipsOf(app, 'jane')).toEqual([]);
     });
 
+    it('has the details of colleagues too', async () => {
+      const { app } = await start();
+      const [acme, labs] = ['company:default/acme', 'company:default/labs'];
+      const details = [
+        { company: acme, type: 'coworker', start: '2015', end: '2018-06' },
+        { company: labs, type: 'sales' },
+      ];
+      const colleague = { type: 'colleague', target: sam };
+      await setRelationships(app, 'jane', [{ ...colleague, details }]);
+      const ofSam = { type: 'colleague', target: jane };
+      expect(await relationshipsOf(app, 'sam')).toEqual([
+        { ...ofSam, details },
+      ]);
+      await setRelationships(app, 'sam', [{ ...ofSam, details: [details[1]] }]);
+      expect(await relationshipsOf(app, 'jane')).toEqual([
+        { ...colleague, details: [details[1]] },
+      ]);
+      await setRelationships(app, 'jane', [colleague]);
+      expect(await relationshipsOf(app, 'sam')).toEqual([ofSam]);
+    });
+
     it('goes away with the person', async () => {
       const { app } = await start();
       await setRelationships(app, 'jane', [{ type: 'child', target: sam }]);
@@ -425,6 +449,34 @@ describe('peoplePlugin', () => {
       await app.delete(`${URL}/sam`).query({ version });
       expect(file('all.yaml')).toBe(JANE);
     });
+  });
+
+  it('changes companies, and keeps how the others are written', async () => {
+    const companies = `  companies:
+    - company: acme # her first
+      end: '2018'
+`;
+    github = new FakeGithub({
+      'people/jane.yaml': JANE.replace(
+        '  relationships:\n',
+        `${companies}  relationships:\n`,
+      ),
+    });
+    await server.close();
+    server = await github.listen();
+    const { app } = await start();
+    const { version, fields } = (await app.get(`${URL}/jane`)).body;
+    expect(fields.companies).toEqual([
+      { company: 'company:default/acme', end: '2018' },
+    ]);
+    fields.companies.push({ company: 'company:default/labs', start: '2019' });
+    const { status } = await app.put(`${URL}/jane`).send({ version, fields });
+    expect(status).toBe(200);
+    expect(file('jane.yaml')).toContain(companies);
+    expect(parse(file('jane.yaml')).spec.companies).toEqual([
+      { company: 'acme', end: '2018' },
+      { company: 'company:default/labs', start: '2019' },
+    ]);
   });
 
   it('empties fields, and makes no commit without a change', async () => {

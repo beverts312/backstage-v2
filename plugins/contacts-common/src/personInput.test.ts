@@ -5,6 +5,7 @@ const input = {
   email: 'jane@example.com',
   details: { birthday: '06-14' },
   profiles: [{ title: 'GitHub', url: 'https://github.com/jane' }],
+  companies: [{ company: 'example' }],
   relationships: [{ type: 'friend', target: 'sam' }],
 };
 const problemsOf = (changes: object) => {
@@ -20,6 +21,7 @@ describe('parsePersonInput', () => {
         ...input,
         displayName: 'Jane Example',
         details: { birthday: '06-14', phones: [], usernames: [] },
+        companies: [{ company: 'company:default/example' }],
         relationships: [{ type: 'friend', target: 'user:people/sam' }],
       },
     });

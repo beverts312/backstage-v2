@@ -1,4 +1,5 @@
 import {
+  ColleagueType,
   PersonInput,
   RELATIONSHIP_TYPES_WITH_END,
   RelationshipType,
@@ -16,7 +17,19 @@ export interface PersonFormValues {
   /** With commas between them. */
   usernames: string;
   profiles: { title: string; url: string }[];
+  companies: CompanyValues[];
   relationships: RelationshipValues[];
+}
+
+export interface CompanyValues {
+  company: string;
+  start: string;
+  end: string;
+}
+
+/** Where and how someone is a colleague. */
+export interface ColleagueValues extends CompanyValues {
+  type: ColleagueType;
 }
 
 /** The same for each relationship. */
@@ -26,6 +39,8 @@ export interface RelationshipValues {
   label: string;
   start: string;
   end: string;
+  /** Kept while another type is chosen, but only saved for colleagues. */
+  details: ColleagueValues[];
 }
 
 export const EMPTY: PersonFormValues = {
@@ -38,11 +53,12 @@ export const EMPTY: PersonFormValues = {
   phones: [],
   usernames: '',
   profiles: [],
+  companies: [],
   relationships: [],
 };
 
 export function toValues(fields: PersonInput): PersonFormValues {
-  const { details, profiles, relationships } = fields;
+  const { companies, details, profiles, relationships } = fields;
   return {
     displayName: fields.displayName,
     email: fields.email ?? '',
@@ -53,13 +69,23 @@ export function toValues(fields: PersonInput): PersonFormValues {
     phones: details.phones.map(({ label = '', number }) => ({ label, number })),
     usernames: details.usernames.join(', '),
     profiles: profiles.map(({ title, url }) => ({ title, url })),
+    companies: companies.map(({ company, start = '', end = '' }) => ({
+      company,
+      start,
+      end,
+    })),
     relationships: relationships.map(
-      ({ type, target, label = '', start = '', end = '' }) => ({
+      ({ type, target, label = '', start = '', end = '', details: work }) => ({
         type,
         target,
         label,
         start,
         end,
+        details: (work ?? []).map(detail => ({
+          start: '',
+          end: '',
+          ...detail,
+        })),
       }),
     ),
   };
@@ -70,6 +96,11 @@ export const canEnd = (type: RelationshipType) =>
   RELATIONSHIP_TYPES_WITH_END.includes(type);
 
 const orUndefined = (text: string) => text.trim() || undefined;
+
+const toPeriod = ({ start, end }: { start: string; end: string }) => ({
+  start: orUndefined(start),
+  end: orUndefined(end),
+});
 
 /** To check with `parsePersonInput`, which has the same order of lists. */
 export function toInput(values: PersonFormValues): object {
@@ -91,13 +122,25 @@ export function toInput(values: PersonFormValues): object {
         .filter(Boolean),
     },
     profiles: values.profiles,
+    companies: values.companies.map(({ company, ...period }) => ({
+      company,
+      ...toPeriod(period),
+    })),
     relationships: values.relationships.map(
-      ({ type, target, label, start, end }) => ({
+      ({ type, target, label, start, end, details }) => ({
         type,
         target,
         label: type === 'other' ? orUndefined(label) : undefined,
         start: orUndefined(start),
         end: canEnd(type) ? orUndefined(end) : undefined,
+        details:
+          type === 'colleague' && details.length > 0
+            ? details.map(({ company, type: role, ...period }) => ({
+                company,
+                type: role,
+                ...toPeriod(period),
+              }))
+            : undefined,
       }),
     ),
   };

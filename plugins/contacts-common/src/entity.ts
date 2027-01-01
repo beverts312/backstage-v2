@@ -5,8 +5,17 @@ import {
   parseEntityRef,
   stringifyEntityRef,
 } from '@backstage/catalog-model';
-import { PEOPLE_NAMESPACE } from './constants';
-import { createRelationshipsSchema, detailsSchema } from './schemas';
+import {
+  COMPANY_API_VERSION,
+  COMPANY_KIND,
+  PEOPLE_NAMESPACE,
+} from './constants';
+import {
+  companiesSchema,
+  companySchema,
+  createRelationshipsSchema,
+  detailsSchema,
+} from './schemas';
 import { PersonSpec } from './types';
 
 /** Whether an entity is a person: a user who can't sign in. @public */
@@ -36,7 +45,8 @@ export type PersonSpecResult =
   | { success: false; errors: string[] };
 
 /**
- * Validates and reads the `spec.details` and `spec.relationships` of a user.
+ * Validates and reads the `spec.details`, `spec.companies` and
+ * `spec.relationships` of a user.
  * Returns `undefined` if the entity is not a user.
  *
  * Someone who can't sign in can't be a member of groups, and only people who can't
@@ -51,12 +61,14 @@ export function getPersonSpec(entity: Entity): PersonSpecResult | undefined {
   }
   const spec: Record<string, unknown> = entity.spec ?? {};
   const details = detailsSchema.safeParse(spec.details ?? {});
+  const companies = companiesSchema.safeParse(spec.companies ?? []);
   const relationships = createRelationshipsSchema(
     entity.metadata.namespace ?? DEFAULT_NAMESPACE,
   ).safeParse(spec.relationships ?? []);
 
   const errors = [
     ...describe('details', details.error?.issues),
+    ...describe('companies', companies.error?.issues),
     ...describe('relationships', relationships.error?.issues),
   ];
   if (isPerson(entity)) {
@@ -73,12 +85,32 @@ export function getPersonSpec(entity: Entity): PersonSpecResult | undefined {
     );
   }
 
-  return details.success && relationships.success && errors.length === 0
+  return details.success &&
+    companies.success &&
+    relationships.success &&
+    errors.length === 0
     ? {
         success: true,
-        data: { details: details.data, relationships: relationships.data },
+        data: {
+          details: details.data,
+          companies: companies.data,
+          relationships: relationships.data,
+        },
       }
     : { success: false, errors };
+}
+
+/** Whether an entity is a company. @public */
+export function isCompany(entity: Entity): boolean {
+  return (
+    entity.apiVersion === COMPANY_API_VERSION && entity.kind === COMPANY_KIND
+  );
+}
+
+/** What is wrong with the `spec` of a company, by the field. @public */
+export function getCompanyErrors(entity: Entity): string[] {
+  const { error } = companySchema.safeParse(entity.spec ?? {});
+  return describe('', error?.issues);
 }
 
 function describe(
@@ -87,6 +119,8 @@ function describe(
 ) {
   return issues.map(
     ({ path, message }) =>
-      `${['spec', field, ...path.map(String)].join('.')}: ${message}`,
+      `${['spec', field, ...path.map(String)]
+        .filter(Boolean)
+        .join('.')}: ${message}`,
   );
 }

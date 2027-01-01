@@ -1,6 +1,6 @@
 import { getPersonRef, PersonInput } from './personInput';
 import { isSameProfile } from './profileSearch';
-import { combineRelationships } from './relationship';
+import { combineRelationships, isSameCompany } from './relationship';
 
 /** What a person has only one of, so a merge has to choose. @public */
 export const MERGE_FIELDS = [
@@ -94,7 +94,7 @@ const digitsOf = (number: string) => number.replace(/\D/g, '');
 
 /**
  * The fields of two people who are the same one. It has every phone number,
- * username, profile and relationship of both, except one with each other.
+ * username, profile, company and relationship of both, except one with each other.
  *
  * @param fromOther - The conflicts to take the other's value for. The rest have
  * the one of the person who is kept.
@@ -139,6 +139,11 @@ export function mergePeople(
     },
     profiles: union(kept.fields.profiles, other.fields.profiles, (a, b) =>
       isSameProfile(a.url, b.url),
+    ),
+    companies: union(
+      kept.fields.companies,
+      other.fields.companies,
+      isSameCompany,
     ),
     relationships: union(
       withOthers(kept),

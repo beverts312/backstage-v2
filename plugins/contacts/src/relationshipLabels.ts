@@ -1,4 +1,5 @@
 import {
+  ColleagueType,
   hasEnded,
   Relationship,
   RelationshipType,
@@ -15,6 +16,13 @@ export const RELATIONSHIP_LABELS: Record<RelationshipType, [string, string]> = {
   friend: ['Friend', 'Friends'],
   colleague: ['Colleague', 'Colleagues'],
   other: ['Other', 'Other'],
+};
+
+export const COLLEAGUE_LABELS: Record<ColleagueType, string> = {
+  coworker: 'Coworker',
+  partner: 'Partner',
+  sales: 'Sales',
+  other: 'Other',
 };
 
 /** What someone is, or several are. */

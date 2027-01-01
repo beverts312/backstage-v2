@@ -38,6 +38,10 @@ describe('getPersonSpec', () => {
     const result = getPersonSpec(
       person({
         details,
+        companies: [
+          { company: 'Acme', start: '2010', end: '2012-05' },
+          { company: 'company:people/acme' },
+        ],
         relationships: [
           {
             type: 'spouse',
@@ -54,6 +58,10 @@ describe('getPersonSpec', () => {
       success: true,
       data: {
         details,
+        companies: [
+          { company: 'company:default/acme', start: '2010', end: '2012-05' },
+          { company: 'company:people/acme' },
+        ],
         relationships: [
           {
             type: 'spouse',
@@ -75,7 +83,11 @@ describe('getPersonSpec', () => {
   it('needs none of it, and ignores other kinds', () => {
     const empty = {
       success: true,
-      data: { details: { phones: [], usernames: [] }, relationships: [] },
+      data: {
+        details: { phones: [], usernames: [] },
+        companies: [],
+        relationships: [],
+      },
     };
     expect(getPersonSpec(person({}))).toEqual(empty);
     expect(getPersonSpec(user({ memberOf: ['admins'] }))).toEqual(empty);
@@ -191,6 +203,42 @@ describe('getPersonSpec', () => {
         ],
       },
       'spec.relationships.0.end: Must not be before the start',
+    ],
+    [
+      { companies: [{ company: 'group:default/acme' }] },
+      'spec.companies.0.company: Must be a company, as company:default/example',
+    ],
+    [
+      { companies: [{ company: 'acme', start: '2015', end: '2014' }] },
+      'spec.companies.0.end: Must not be before the start',
+    ],
+    [
+      { companies: [{ company: 'acme' }, { company: 'company:default/Acme' }] },
+      'spec.companies: Must not have the same company, with the same dates, twice',
+    ],
+    [
+      {
+        relationships: [
+          {
+            type: 'colleague',
+            target: 'sam',
+            details: [{ company: 'acme', type: 'boss' }],
+          },
+        ],
+      },
+      'spec.relationships.0.details.0.type: Must be one of coworker, partner, sales, other',
+    ],
+    [
+      {
+        relationships: [
+          {
+            type: 'friend',
+            target: 'sam',
+            details: [{ company: 'acme', type: 'sales' }],
+          },
+        ],
+      },
+      'spec.relationships.0.details: Is only allowed for the type colleague',
     ],
     [
       { relationships: [{ type: 'friend', target: 'jane-example' }] },

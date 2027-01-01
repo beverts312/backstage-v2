@@ -639,6 +639,54 @@ export const spec = {
           },
         },
       },
+      PersonCompany: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['company'],
+        properties: {
+          company: {
+            type: 'string',
+            maxLength: 300,
+            description: 'The ref of a company.',
+          },
+          start: {
+            type: 'string',
+            maxLength: 10,
+            description: 'As `YYYY`, `YYYY-MM` or `YYYY-MM-DD`.',
+          },
+          end: {
+            type: 'string',
+            maxLength: 10,
+            description: 'Likewise.',
+          },
+        },
+      },
+      ColleagueDetail: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['company', 'type'],
+        properties: {
+          company: {
+            type: 'string',
+            maxLength: 300,
+            description: 'The ref of a company.',
+          },
+          type: {
+            type: 'string',
+            enum: ['coworker', 'partner', 'sales', 'other'],
+          },
+          start: {
+            type: 'string',
+            maxLength: 10,
+            description: 'As `YYYY`, `YYYY-MM` or `YYYY-MM-DD`.',
+          },
+          end: {
+            type: 'string',
+            maxLength: 10,
+            description: 'Likewise.',
+          },
+        },
+      },
       PersonRelationship: {
         type: 'object',
         additionalProperties: false,
@@ -676,12 +724,28 @@ export const spec = {
             maxLength: 10,
             description: 'Likewise, and only for a spouse.',
           },
+          details: {
+            type: 'array',
+            minItems: 1,
+            maxItems: 50,
+            description:
+              'Where and how they are colleagues. Only for that type.',
+            items: {
+              $ref: '#/components/schemas/ColleagueDetail',
+            },
+          },
         },
       },
       PersonFields: {
         type: 'object',
         additionalProperties: false,
-        required: ['displayName', 'details', 'profiles', 'relationships'],
+        required: [
+          'displayName',
+          'details',
+          'profiles',
+          'companies',
+          'relationships',
+        ],
         properties: {
           displayName: {
             type: 'string',
@@ -700,6 +764,13 @@ export const spec = {
             description: 'The links with `type: social`.',
             items: {
               $ref: '#/components/schemas/PersonProfile',
+            },
+          },
+          companies: {
+            type: 'array',
+            maxItems: 100,
+            items: {
+              $ref: '#/components/schemas/PersonCompany',
             },
           },
           relationships: {

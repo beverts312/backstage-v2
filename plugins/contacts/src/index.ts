@@ -7,4 +7,9 @@
 export { peoplePlugin as default } from './plugin';
 export { PeopleClient, peopleApiRef } from './api';
 export type { PeopleApi } from './api';
-export { DetailsCard, ProfilesCard, RelationshipsCard } from './components';
+export {
+  CompanyPeopleCard,
+  DetailsCard,
+  ProfilesCard,
+  RelationshipsCard,
+} from './components';

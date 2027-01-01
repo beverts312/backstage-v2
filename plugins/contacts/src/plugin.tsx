@@ -58,7 +58,7 @@ export const relationshipsTab = SubPageBlueprint.make({
   },
 });
 
-/** Birthday, location, job and phone numbers. */
+/** Birthday, location, job, companies and phone numbers. */
 export const detailsCard = EntityCardBlueprint.make({
   name: 'details',
   params: {
@@ -84,6 +84,15 @@ export const relationshipsCard = EntityCardBlueprint.make({
   params: {
     filter: { kind: 'user' },
     loader: () => import('./components').then(m => <m.RelationshipsCard />),
+  },
+});
+
+/** Who works or worked at a company, of those that the viewer may see. */
+export const companyPeopleCard = EntityCardBlueprint.make({
+  name: 'company',
+  params: {
+    filter: { kind: 'company' },
+    loader: () => import('./components').then(m => <m.CompanyPeopleCard />),
   },
 });
 
@@ -133,6 +142,7 @@ export const peoplePlugin = createFrontendPlugin({
     detailsCard,
     profilesCard,
     relationshipsCard,
+    companyPeopleCard,
     upcomingBirthdaysWidget,
   ],
   routes: { root: rootRouteRef },

@@ -1,8 +1,13 @@
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import { z } from 'zod';
 import { PEOPLE_NAMESPACE } from './constants';
-import { createRelationshipsSchema, detailsSchema, text } from './schemas';
-import { PersonDetails, Relationship } from './types';
+import {
+  companiesSchema,
+  createRelationshipsSchema,
+  detailsSchema,
+  text,
+} from './schemas';
+import { PersonCompany, PersonDetails, Relationship } from './types';
 
 /** A social profile of a person, which is a link in the entity. @public */
 export interface SocialProfile {
@@ -16,6 +21,7 @@ export interface PersonInput {
   email?: string;
   details: PersonDetails;
   profiles: SocialProfile[];
+  companies: PersonCompany[];
   relationships: Relationship[];
 }
 
@@ -34,6 +40,7 @@ const personInputSchema = z.strictObject({
       }),
     )
     .default([]),
+  companies: companiesSchema,
   relationships: createRelationshipsSchema(PEOPLE_NAMESPACE),
 });
 

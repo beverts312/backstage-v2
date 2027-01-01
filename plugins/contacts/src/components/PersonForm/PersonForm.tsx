@@ -2,6 +2,8 @@ import { ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { identityApiRef, useApi } from '@backstage/frontend-plugin-api';
 import { Button, Combobox, Flex, Select, Text, TextField } from '@backstage/ui';
 import {
+  COLLEAGUE_TYPES,
+  ColleagueType,
   PersonInput,
   getPersonRef,
   isPersonName,
@@ -11,10 +13,16 @@ import {
   toPersonName,
 } from '@beverts312/backstage-plugin-contacts-common';
 import useAsync from 'react-use/esm/useAsync';
-import { RELATIONSHIP_LABELS } from '../../relationshipLabels';
+import {
+  COLLEAGUE_LABELS,
+  RELATIONSHIP_LABELS,
+} from '../../relationshipLabels';
+import { useCompanies } from './useCompanies';
 import { usePeople } from './usePeople';
 import {
   canEnd,
+  ColleagueValues,
+  CompanyValues,
   PersonFormValues,
   RelationshipValues,
   toInput,
@@ -25,6 +33,11 @@ type Errors = Record<string, string>;
 const RELATIONSHIP_OPTIONS = (
   Object.keys(RELATIONSHIP_INVERSES) as RelationshipType[]
 ).map(type => ({ id: type, label: RELATIONSHIP_LABELS[type][0] }));
+
+const COLLEAGUE_OPTIONS = COLLEAGUE_TYPES.map(type => ({
+  id: type,
+  label: COLLEAGUE_LABELS[type],
+}));
 
 /** What is wrong, by the name of the field, and the person if nothing is. */
 function check(values: PersonFormValues, name: string, isNew: boolean) {
@@ -143,6 +156,51 @@ function Rows<T>(props: {
   );
 }
 
+/** A company, and from when to when. */
+function CompanyFields(props: {
+  value: CompanyValues;
+  companies: { id: string; label: string }[];
+  /** By the name of the field, such as `companies.0.start`. */
+  errors: Errors;
+  path: string;
+  onChange: (changes: Partial<CompanyValues>) => void;
+  /** Goes after the company. */
+  children?: ReactNode;
+}) {
+  const { value, errors, path, onChange } = props;
+  const error = errors[`${path}.company`];
+  return (
+    <>
+      <Flex direction="column" gap="1" style={{ minWidth: 0 }}>
+        <Combobox
+          label="Company"
+          options={props.companies}
+          isInvalid={Boolean(error)}
+          search
+          selectedKey={value.company || null}
+          onSelectionChange={key =>
+            onChange({ company: key ? String(key) : '' })
+          }
+        />
+        <ErrorText message={error && 'Choose one from the list'} />
+      </Flex>
+      {props.children}
+      <Field
+        label="From, such as 2015-06"
+        value={value.start}
+        error={errors[`${path}.start`]}
+        onChange={start => onChange({ start })}
+      />
+      <Field
+        label="Until, if it is over"
+        value={value.end}
+        error={errors[`${path}.end`]}
+        onChange={end => onChange({ end })}
+      />
+    </>
+  );
+}
+
 /**
  * The fields of a person. Checks them as the backend does, and shows what is
  * wrong from the first time it is submitted.
@@ -176,6 +234,15 @@ export function PersonForm(props: {
     values.relationships.map(({ target }) => target),
     getPersonRef(name || '-'),
   );
+  const { companies, hasNone } = useCompanies([
+    ...values.companies.map(({ company }) => company),
+    ...values.relationships.flatMap(({ details }) =>
+      details.map(({ company }) => company),
+    ),
+  ]);
+  const noCompanies = hasNone
+    ? ' There are none in the catalog yet, and they are added there first.'
+    : '';
   const identityApi = useApi(identityApiRef);
   const { value: userRef } = useAsync(async () => {
     const { userEntityRef } = await identityApi.getBackstageIdentity();
@@ -308,6 +375,25 @@ export function PersonForm(props: {
               {...detail('usernames', 'Usernames')}
               description="What they are called on other sites, with commas between them"
             />
+            <Rows<CompanyValues>
+              title="Companies"
+              item="company"
+              description={`Where they work, or did.${noCompanies}`}
+              rows={values.companies}
+              empty={{ company: '', start: '', end: '' }}
+              error={errors.companies}
+              onChange={changed => set({ companies: changed })}
+            >
+              {(value, index, change) => (
+                <CompanyFields
+                  value={value}
+                  companies={companies}
+                  errors={errors}
+                  path={`companies.${index}`}
+                  onChange={change}
+                />
+              )}
+            </Rows>
           </>
         )}
 
@@ -322,11 +408,12 @@ export function PersonForm(props: {
             label: '',
             start: '',
             end: '',
+            details: [],
           }}
           error={errors.relationships}
           onChange={relationships => set({ relationships })}
         >
-          {({ type, target, label, start, end }, index, change) => (
+          {({ type, target, label, start, end, details }, index, change) => (
             <>
               <Select
                 label="Relationship"
@@ -379,6 +466,43 @@ export function PersonForm(props: {
                   error={errors[`relationships.${index}.end`]}
                   onChange={value => change({ end: value })}
                 />
+              )}
+              {type === 'colleague' && (
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <Rows<ColleagueValues>
+                    title="Worked together"
+                    item="shared company"
+                    description={`Where, and how.${noCompanies}`}
+                    rows={details}
+                    empty={{
+                      company: '',
+                      type: 'coworker',
+                      start: '',
+                      end: '',
+                    }}
+                    error={errors[`relationships.${index}.details`]}
+                    onChange={changed => change({ details: changed })}
+                  >
+                    {(work, workIndex, changeWork) => (
+                      <CompanyFields
+                        value={work}
+                        companies={companies}
+                        errors={errors}
+                        path={`relationships.${index}.details.${workIndex}`}
+                        onChange={changeWork}
+                      >
+                        <Select
+                          label="As"
+                          options={COLLEAGUE_OPTIONS}
+                          selectedKey={work.type}
+                          onSelectionChange={key =>
+                            changeWork({ type: key as ColleagueType })
+                          }
+                        />
+                      </CompanyFields>
+                    )}
+                  </Rows>
+                </div>
               )}
             </>
           )}

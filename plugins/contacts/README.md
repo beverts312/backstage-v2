@@ -73,6 +73,10 @@ form was open, it says so, and keeps what you typed until you load the person ag
 The page is in the sidebar of apps that list every page. To show it only to those who
 can add people, as this repo's app does, wrap its item in `RequirePermission`.
 
+The form also has the companies where someone works or worked, and for each colleague where and how they worked together.
+Both choose from the `Company` entities in the catalog, which [the catalog module](../catalog-backend-module-contacts/README.md#companies)
+adds from files.
+
 ## Merging duplicates
 
 If the same person is there twice, **Merge duplicates** on `/people` combines them, and so does **Merge** on the
@@ -140,7 +144,10 @@ them the button is off and says why, and everything else works.
 | ---------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `entity-card:people/details`       | People, users with details           | Birthday with their age and the days to the next, location, job and phone numbers. For people also email, and buttons to edit them and find profiles. |
 | `entity-card:people/profiles`      | Users with a link of `type: social`  | Those links with the icon of the site, and then their other links.                                                                                    |
+| `entity-card:people/company`       | Companies                            | Who works or worked there.                                                                                                                            |
 | `entity-card:people/relationships` | People, and users with relationships | Whom they have a relationship with, by what those are to them. Has an **Edit** button on people, for those who may change them.                       |
+
+The card on a company has who works or worked there, of those that the viewer may see.
 
 A relationship shows on the pages of both people. The form
 writes it to the files of both, except one of the type `other` or with someone who can sign in. Those, and older ones,

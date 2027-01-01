@@ -55,6 +55,7 @@ export function fromEntity(raw: JsonObject): PersonInput {
         profiles: (entity.metadata.links ?? [])
           .filter(isSocial)
           .map(({ title, url }) => ({ title: title ?? url, url })),
+        companies: person.data.companies,
         relationships: person.data.relationships,
       },
       entity.metadata.name,
@@ -90,6 +91,10 @@ export function withFields(raw: JsonObject, input: PersonInput): JsonObject {
         : { ...old, title, url, type: SOCIAL_LINK_TYPE };
     }),
   ];
+  const companies = input.companies.map(company => {
+    const index = before.companies.findIndex(old => isSame(old, company));
+    return index < 0 ? company : raw.spec.companies[index];
+  });
   const relationships = input.relationships.map(relationship => {
     const index = before.relationships.findIndex(
       old =>
@@ -131,6 +136,7 @@ export function withFields(raw: JsonObject, input: PersonInput): JsonObject {
         phones: unlessEmpty(phones),
         usernames: unlessEmpty(usernames),
       }),
+      companies: unlessEmpty(companies),
       relationships: unlessEmpty(relationships),
     }),
   };
@@ -224,18 +230,19 @@ export function withInverses(
     const index = relationships.findIndex(
       r => r?.type === type && refOf(r) === self,
     );
-    const { start, end } = after ?? {};
+    const { start, end, details } = after ?? {};
+    const shared = { start, end, details };
     if (index < 0) {
       if (after) {
-        relationships.push(replace({ type, target: self }, { start, end })!);
+        relationships.push(replace({ type, target: self }, shared)!);
       }
     } else if (!after) {
       relationships.splice(index, 1);
     } else {
       // One that was already there may know more than a new one.
       relationships[index] = before
-        ? replace(relationships[index], { start, end })!
-        : combineRelationships(relationships[index], { start, end });
+        ? replace(relationships[index], shared)!
+        : combineRelationships(relationships[index], shared);
     }
   }
   return {

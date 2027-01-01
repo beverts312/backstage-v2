@@ -15,6 +15,7 @@ import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { screen, waitFor, within } from '@testing-library/react';
 import { SWRConfig } from 'swr';
 import { peopleApiRef } from '../api';
+import { CompanyPeopleCard } from './CompanyPeopleCard';
 import { DetailsCard } from './DetailsCard';
 import { ProfilesCard } from './ProfilesCard';
 import { RelationshipsCard } from './RelationshipsCard';
@@ -197,6 +198,84 @@ describe('ProfilesCard', () => {
         'link',
       ),
     ).toHaveTextContent('Blog');
+  });
+});
+
+describe('companies', () => {
+  const acme = {
+    apiVersion: 'people.beverts312.io/v1alpha1',
+    kind: 'Company',
+    metadata: { namespace: 'default', name: 'acme' },
+  } as Entity;
+  const at = (ref: string, ...companies: object[]) =>
+    user(ref, {
+      spec: { companies },
+      relations: { 'company:default/acme': 'personCompany' },
+    });
+  const jane = at(
+    'people/jane',
+    { company: 'acme', start: '2010', end: '2012' },
+    { company: 'acme', start: '2015-06' },
+    { company: 'labs' },
+  );
+
+  it('are in the details of a user, with when', async () => {
+    await render(DetailsCard, jane);
+    expect(field('Work history').textContent).toMatch(
+      /acme · 2010 – 2012.*acme · Since June 2015.*labs$/,
+    );
+    expect(screen.getByRole('link', { name: 'labs' })).toHaveAttribute(
+      'href',
+      '/catalog/default/company/labs',
+    );
+  });
+
+  it('have who is and was there', async () => {
+    const kim = at('people/kim', { company: 'acme' });
+    await render(
+      CompanyPeopleCard,
+      acme,
+      catalogApiMock({ entities: [kim, jane, user('people/sam')] }),
+    );
+    await screen.findByText('Now');
+    expect(field('Now')).toHaveTextContent(
+      'jane ExampleSince June 2015kim Example',
+    );
+    expect(field('Before')).toHaveTextContent('jane Example2010 – 2012');
+  });
+
+  it('say so if there is nobody to see', async () => {
+    await render(CompanyPeopleCard, acme);
+    expect(
+      await screen.findByText('Nobody that you may see'),
+    ).toBeInTheDocument();
+  });
+
+  it('are on colleagues, whoever has them', async () => {
+    const detail = { company: 'company:default/acme', type: 'coworker' };
+    const colleagueOf = (ref: string, other: string, details: object[]) =>
+      user(ref, {
+        spec: {
+          relationships: [
+            { type: 'colleague', target: `user:${other}`, details },
+          ],
+        },
+        relations: { [`user:${other}`]: 'personColleague' },
+      });
+    const tim = colleagueOf('people/tim', 'people/tom', [detail]);
+    const tom = colleagueOf('people/tom', 'people/tim', [
+      detail,
+      { company: 'company:default/labs', type: 'sales', start: '2020' },
+    ]);
+    await render(
+      RelationshipsCard,
+      tim,
+      catalogApiMock({ entities: [tim, tom] }),
+    );
+    await screen.findByText('Colleague');
+    expect(field('Colleague').textContent).toBe(
+      'tom Exampleacme · Coworkerlabs · Sales · Since 2020',
+    );
   });
 });
 

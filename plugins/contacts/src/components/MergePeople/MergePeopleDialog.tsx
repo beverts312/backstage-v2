@@ -20,8 +20,10 @@ import {
   getPersonRef,
   MergeField,
   mergePeople,
+  parsePersonInput,
   PEOPLE_NAMESPACE,
   Person,
+  PersonInput,
 } from '@beverts312/backstage-plugin-contacts-common';
 import { useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
@@ -56,6 +58,14 @@ const Loading = () => (
     <Skeleton height={60} />
   </div>
 );
+
+/** Whether nothing changes for someone, however it is written. */
+function isSamePerson(name: string, a: PersonInput, b: PersonInput) {
+  const [x, y] = [a, b].map(fields =>
+    JSON.stringify(parsePersonInput(fields, name)),
+  );
+  return x === y;
+}
 
 /** Pairs to start with, so that nobody has to look for them. */
 function Suggestions(props: {
@@ -155,9 +165,9 @@ function Comparison(props: {
         </RadioGroup>
       ))}
       <Text color="secondary">
-        {kept.name} gets all phone numbers, usernames, social profiles and
-        relationships of both. {other.name} is deleted, and relationships that
-        others have with them move to {kept.name}.
+        {kept.name} gets all phone numbers, usernames, social profiles,
+        companies and relationships of both. {other.name} is deleted, and
+        relationships that others have with them move to {kept.name}.
       </Text>
     </Flex>
   );
@@ -255,20 +265,30 @@ export function MergePeopleDialog(props: {
     selectedKey: selected || null,
   });
 
-  const merge = ([kept, other]: Person[]) =>
+  const merge = ([kept, other]: Person[]) => {
+    const fields = mergePeople(kept, other, fromOther);
+    const etagOfKept = async () =>
+      (await catalogApi.getEntityByRef(getPersonRef(kept.name)))?.metadata.etag;
+    let before: string | undefined;
     run({
-      // The other one, as nothing may change for the one who is kept.
       entityRef: getPersonRef(other.name),
-      save: () =>
-        peopleApi.mergePeople(
+      save: async () => {
+        before = await etagOfKept();
+        return peopleApi.mergePeople(
           kept.name,
           kept.version,
           { name: other.name, version: other.version },
-          mergePeople(kept, other, fromOther),
-        ),
-      isDone: now => now === undefined,
+          fields,
+        );
+      },
+      // The catalog reads the files of the two one after the other, in any order.
+      isDone: async now =>
+        now === undefined &&
+        (isSamePerson(kept.name, kept.fields, fields) ||
+          (await etagOfKept()) !== before),
       onDone: () => onMerged(kept.name),
     });
+  };
 
   return (
     <Dialog isOpen onOpenChange={isOpen => !isOpen && onClose()} width={640}>

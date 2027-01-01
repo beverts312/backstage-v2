@@ -11,7 +11,7 @@ catalog.
   `SOCIAL_LINK_TYPE`, `RELATIONSHIP_INVERSES`, `RELATIONSHIP_RELATIONS` and `RELATIONSHIP_TYPES_WITH_END`.
 - **Types** (`types.ts`): `PersonSpec`, `PersonDetails`, `PhoneNumber`, `Relationship`
   and `RelationshipType`.
-- **Entity helpers** (`entity.ts`): `isPerson`, `isPersonRef`, and `getPersonSpec`,
+- **Entity helpers** (`entity.ts`): `isPerson`, `isPersonRef`, `isCompany`, and `getPersonSpec`,
   which validates and reads a user's details and relationships.
 - **Relationships** (`relationship.ts`): `hasEnded`, `joinLabels` and `combineRelationships`, for one that is written twice.
 - **Birthdays** (`birthday.ts`): `getBirthday`, with the age and the days until the next
@@ -39,18 +39,31 @@ field in them is an error.
 | `phones`                | A list of `number`, in quotes, and optionally a `label`, such as `mobile`.                             |
 | `usernames`             | Usernames on other sites, without `@`. They are for finding social profiles, and don't have to be all. |
 
+`spec.companies` is a list of where they work or worked. Someone can have the same company more than once, with
+other dates:
+
+| Field     |                                                                         |
+| --------- | ----------------------------------------------------------------------- |
+| `company` | A `Company` in the catalog. Without a namespace, it is in `default`.    |
+| `start`   | Optional, as `'2015'`, `'2015-06'` or `'2015-06-20'`. Put it in quotes. |
+| `end`     | Likewise. Without one, they are still there.                            |
+
 The name and email address go in `spec.profile`, as for other users. Social profiles
 are `metadata.links` with `type: social`.
 
 Only people who can't sign in have `spec.relationships`. Each has:
 
-| Field    |                                                                                                                       |
-| -------- | --------------------------------------------------------------------------------------------------------------------- |
-| `type`   | What the other person is to them: `spouse`, `parent`, `child`, `sibling`, `cousin`, `friend`, `colleague` or `other`. |
-| `target` | The other person, a `User`. Without a namespace, it is their own.                                                     |
-| `label`  | What `other` means. Required for it, and not allowed for the rest.                                                    |
-| `start`  | When it started, as `'2015'`, `'2015-06'` or `'2015-06-20'`. Put it in quotes.                                        |
-| `end`    | When it ended, likewise. Only for `spouse`.                                                                           |
+| Field     |                                                                                                                       |
+| --------- | --------------------------------------------------------------------------------------------------------------------- |
+| `type`    | What the other person is to them: `spouse`, `parent`, `child`, `sibling`, `cousin`, `friend`, `colleague` or `other`. |
+| `target`  | The other person, a `User`. Without a namespace, it is their own.                                                     |
+| `label`   | What `other` means. Required for it, and not allowed for the rest.                                                    |
+| `start`   | When it started, as `'2015'`, `'2015-06'` or `'2015-06-20'`. Put it in quotes.                                        |
+| `end`     | When it ended, likewise. Only for `spouse`.                                                                           |
+| `details` | Only for `colleague`; see below.                                                                                      |
+
+`details` of a `colleague` is a list of where and how they are colleagues. Each has a `company`, `start` and `end` as in
+`spec.companies`, and a `type`, which is `coworker`, `partner`, `sales` or `other`. The type is required.
 
 A person's `spec.memberOf` has to be there, as Backstage requires it, and has to be
 empty.

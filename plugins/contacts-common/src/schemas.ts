@@ -1,11 +1,12 @@
 import { parseEntityRef, stringifyEntityRef } from '@backstage/catalog-model';
 import { z } from 'zod';
 import {
+  COLLEAGUE_TYPES,
   RELATIONSHIP_INVERSES,
   RELATIONSHIP_TYPES_WITH_END,
 } from './constants';
-import { isEndBeforeStart } from './relationship';
-import { RelationshipType } from './types';
+import { isEndBeforeStart, isSameCompany } from './relationship';
+import { ColleagueDetail, PersonCompany, RelationshipType } from './types';
 
 // None of the messages repeat a value, as errors are logged.
 
@@ -69,6 +70,62 @@ export const detailsSchema = z.strictObject({
     .default([]),
 });
 
+/** Without a namespace it is `default`, as people are in one that is hidden. */
+const company = text.transform((value, ctx) => {
+  try {
+    const ref = parseEntityRef(value, { defaultKind: 'company' });
+    if (ref.kind.toLowerCase() === 'company') {
+      return stringifyEntityRef(ref);
+    }
+  } catch {
+    // The same message, as the error has the value.
+  }
+  ctx.addIssue({
+    code: 'custom',
+    message: 'Must be a company, as company:default/example',
+  });
+  return z.NEVER;
+});
+
+const period = { start: partialDate.optional(), end: partialDate.optional() };
+const END_BEFORE_START = {
+  path: ['end'],
+  message: 'Must not be before the start',
+};
+const hasNoCopies = (list: (PersonCompany | ColleagueDetail)[]) =>
+  list.every(
+    (item, index) => list.findIndex(o => isSameCompany(o, item)) === index,
+  );
+const COPY = 'Must not have the same company, with the same dates, twice';
+
+/** Someone can have been at the same company more than once. */
+export const companiesSchema = z
+  .array(
+    z
+      .strictObject({ company, ...period })
+      .refine(item => !isEndBeforeStart(item), END_BEFORE_START),
+  )
+  .refine(hasNoCopies, COPY)
+  .default([]);
+
+const colleagueDetailsSchema = z
+  .array(
+    z
+      .strictObject({
+        company,
+        type: z.enum(COLLEAGUE_TYPES, {
+          error: `Must be one of ${COLLEAGUE_TYPES.join(', ')}`,
+        }),
+        ...period,
+      })
+      .refine(item => !isEndBeforeStart(item), END_BEFORE_START),
+  )
+  .min(1, 'Must not be empty. Leave it out instead')
+  .refine(hasNoCopies, COPY);
+
+/** The `spec` of a company. */
+export const companySchema = z.strictObject({ type: text.optional() });
+
 const types = Object.keys(RELATIONSHIP_INVERSES) as RelationshipType[];
 
 /** @param namespace - The entity's own, for refs that don't have one. */
@@ -99,8 +156,12 @@ export function createRelationshipsSchema(namespace: string) {
           type: z.enum(types, { error: `Must be one of ${types.join(', ')}` }),
           target,
           label: text.optional(),
-          start: partialDate.optional(),
-          end: partialDate.optional(),
+          ...period,
+          details: colleagueDetailsSchema.optional(),
+        })
+        .refine(({ type, details }) => type === 'colleague' || !details, {
+          path: ['details'],
+          message: 'Is only allowed for the type colleague',
         })
         .refine(({ type, label }) => (type === 'other') === Boolean(label), {
           path: ['label'],
@@ -115,10 +176,10 @@ export function createRelationshipsSchema(namespace: string) {
             )}`,
           },
         )
-        .refine(relationship => !isEndBeforeStart(relationship), {
-          path: ['end'],
-          message: 'Must not be before the start',
-        }),
+        .refine(
+          relationship => !isEndBeforeStart(relationship),
+          END_BEFORE_START,
+        ),
     )
     .refine(
       list => isUnique(list.map(r => `${r.type} ${r.target}`)),

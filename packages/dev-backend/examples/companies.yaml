@@ -1,0 +1,20 @@
+# Made-up companies, for the people plugin. Everyone can see them, but only admin and
+# alice see who is there, which examples/people.yaml has.
+---
+apiVersion: people.beverts312.io/v1alpha1
+kind: Company
+metadata:
+  name: example-corp
+  title: Example Corp
+  description: Makes examples of everything.
+  links:
+    - title: Website
+      url: https://example.com
+spec:
+  type: employer
+---
+apiVersion: people.beverts312.io/v1alpha1
+kind: Company
+metadata:
+  name: sample-labs
+  title: Sample Labs

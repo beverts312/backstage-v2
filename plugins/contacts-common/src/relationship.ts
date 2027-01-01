@@ -1,6 +1,6 @@
-import { Relationship } from './types';
+import { parseEntityRef, stringifyEntityRef } from '@backstage/catalog-model';
+import { ColleagueDetail, Period, PersonCompany, Relationship } from './types';
 
-type Period = Pick<Relationship, 'start' | 'end'>;
 type Properties = Omit<Relationship, 'type' | 'target'>;
 
 /** Goes by what both have, so 2015 isn't before June 2015. */
@@ -29,6 +29,36 @@ export function hasEnded({ end }: Period, now: Date = new Date()): boolean {
   return end <= today.slice(0, end.length);
 }
 
+/** The whole ref of a company, also if it is written without a kind or namespace. */
+function companyRef(company: string) {
+  try {
+    return stringifyEntityRef(
+      parseEntityRef(company, { defaultKind: 'company' }),
+    );
+  } catch {
+    return company;
+  }
+}
+
+/**
+ * Whether two say the same about a company.
+ *
+ * @public
+ */
+export function isSameCompany(
+  a: PersonCompany | ColleagueDetail,
+  b: PersonCompany | ColleagueDetail,
+): boolean {
+  const typeOf = (item: PersonCompany | ColleagueDetail) =>
+    'type' in item ? item.type : undefined;
+  return (
+    companyRef(a.company) === companyRef(b.company) &&
+    typeOf(a) === typeOf(b) &&
+    a.start === b.start &&
+    a.end === b.end
+  );
+}
+
 /** Both of two labels, unless they are the same. @public */
 export function joinLabels(a: string | undefined, b: string): string {
   return !a || a.toLowerCase() === b.toLowerCase() ? b : `${a}, ${b}`;
@@ -47,6 +77,13 @@ export function combineRelationships<T extends Properties>(
   const combined = { ...first };
   if (second.label) {
     combined.label = joinLabels(first.label, second.label);
+  }
+  const details = first.details ?? [];
+  const more = (second.details ?? []).filter(
+    detail => !details.some(known => isSameCompany(known, detail)),
+  );
+  if (more.length > 0) {
+    combined.details = [...details, ...more];
   }
   const period: Period = {
     start: first.start ?? second.start,

@@ -11,6 +11,7 @@ import {
   processingResult,
 } from '@backstage/plugin-catalog-node';
 import {
+  COMPANY_RELATION,
   PEOPLE_NAMESPACE,
   RELATIONSHIP_INVERSES,
   RELATIONSHIP_RELATIONS,
@@ -29,7 +30,7 @@ const LOCATED_IN_ANNOTATION = 'places.beverts312.io/located-in';
  * Checks the details and relationships of users, and that those who can't sign in
  * stay private.
  * Relates each of them to the people in their `spec.relationships`, and those
- * back to the person if they can't sign in either.
+ * back to the person if they can't sign in either. Also relates users to their companies.
  *
  * @public
  */
@@ -70,11 +71,23 @@ export class PeopleProcessor implements CatalogProcessor {
     _location: LocationSpec,
     emit: CatalogProcessorEmit,
   ): Promise<Entity> {
-    const person = isPerson(entity) ? getPersonSpec(entity) : undefined;
+    const person = getPersonSpec(entity);
     if (!person?.success) {
       return entity;
     }
     const self = getCompoundEntityRef(entity);
+    // Only from them, as everyone can see companies. Someone can be there twice.
+    const companies = person.data.companies.map(({ company }) => company);
+    for (const company of new Set(companies)) {
+      emit(
+        processingResult.relation({
+          source: self,
+          type: COMPANY_RELATION,
+          target: parseEntityRef(company),
+        }),
+      );
+    }
+    // None for those who can sign in, who have no valid spec with any.
     for (const { type, target } of person.data.relationships) {
       const other = parseEntityRef(target);
       emit(

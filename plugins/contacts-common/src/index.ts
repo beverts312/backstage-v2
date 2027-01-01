@@ -12,7 +12,12 @@ export * from './personInput';
 export * from './entity';
 export * from './permissions';
 export * from './profileSearch';
-export { combineRelationships, hasEnded, joinLabels } from './relationship';
+export {
+  combineRelationships,
+  hasEnded,
+  isSameCompany,
+  joinLabels,
+} from './relationship';
 export * from './types';
 export { DefaultApiClient } from './schema/openapi';
 export type {

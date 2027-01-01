@@ -15,6 +15,7 @@ const person = (
     displayName: name,
     details: { phones: [], usernames: [], ...details },
     profiles: [],
+    companies: [],
     relationships: [],
     ...fields,
   },
@@ -31,6 +32,7 @@ describe('mergePeople', () => {
           birthday: '06-14',
         },
         profiles: [{ title: 'GitHub', url: 'https://github.com/jane' }],
+        companies: [{ company: 'company:default/acme', start: '2015' }],
         relationships: [
           { type: 'friend', target: 'user:people/janie' },
           { type: 'spouse', target: 'user:people/john', start: '2015' },
@@ -48,6 +50,10 @@ describe('mergePeople', () => {
         profiles: [
           { title: 'gh', url: 'https://www.github.com/Jane/' },
           { title: 'X', url: 'https://x.com/jane' },
+        ],
+        companies: [
+          { company: 'company:default/acme', start: '2015' },
+          { company: 'company:default/acme', start: '2020' },
         ],
         relationships: [
           { type: 'friend', target: 'user:people/jane' },
@@ -74,6 +80,10 @@ describe('mergePeople', () => {
       profiles: [
         { title: 'GitHub', url: 'https://github.com/jane' },
         { title: 'X', url: 'https://x.com/jane' },
+      ],
+      companies: [
+        { company: 'company:default/acme', start: '2015' },
+        { company: 'company:default/acme', start: '2020' },
       ],
       relationships: [
         {
