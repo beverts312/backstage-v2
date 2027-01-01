@@ -27,6 +27,14 @@ export interface PersonRelationship {
    * Where and how they are colleagues. Only for that type.
    */
   details?: Array<ColleagueDetail>;
+  /**
+   * How they met. Only for a friend.
+   */
+  met?: PersonRelationshipMetEnum;
+  /**
+   * The ref of the user they met through. Only if `met` is `friend`.
+   */
+  metThrough?: string;
 }
 
 /**
@@ -40,4 +48,15 @@ export type PersonRelationshipTypeEnum =
   | 'cousin'
   | 'friend'
   | 'colleague'
+  | 'other';
+/**
+ * @public
+ */
+export type PersonRelationshipMetEnum =
+  | 'friend'
+  | 'elementary-school'
+  | 'middle-school'
+  | 'high-school'
+  | 'college'
+  | 'work'
   | 'other';

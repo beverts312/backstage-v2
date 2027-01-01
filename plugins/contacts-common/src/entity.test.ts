@@ -245,6 +245,43 @@ describe('getPersonSpec', () => {
       'spec.relationships: Must not be with themselves',
     ],
     [
+      { relationships: [{ type: 'friend', target: 'sam', met: 'school' }] },
+      'spec.relationships.0.met: Must be one of friend, elementary-school, middle-school, high-school, college, work, other',
+    ],
+    [
+      { relationships: [{ type: 'cousin', target: 'sam', met: 'work' }] },
+      'spec.relationships.0.met: Is only allowed for the type friend',
+    ],
+    [
+      {
+        relationships: [
+          { type: 'friend', target: 'sam', met: 'work', metThrough: 'tom' },
+        ],
+      },
+      'spec.relationships.0.metThrough: Is only allowed if met is friend',
+    ],
+    [
+      {
+        relationships: [
+          { type: 'friend', target: 'sam', met: 'friend', metThrough: 'Sam' },
+        ],
+      },
+      'spec.relationships.0.metThrough: Must be someone else',
+    ],
+    [
+      {
+        relationships: [
+          {
+            type: 'friend',
+            target: 'sam',
+            met: 'friend',
+            metThrough: 'jane-example',
+          },
+        ],
+      },
+      'spec.relationships: Must not have met someone through themselves',
+    ],
+    [
       { memberOf: ['family'] },
       "spec.memberOf: Must be empty for people who can't sign in",
     ],

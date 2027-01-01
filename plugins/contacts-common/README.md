@@ -53,17 +53,21 @@ are `metadata.links` with `type: social`.
 
 Only people who can't sign in have `spec.relationships`. Each has:
 
-| Field     |                                                                                                                       |
-| --------- | --------------------------------------------------------------------------------------------------------------------- |
-| `type`    | What the other person is to them: `spouse`, `parent`, `child`, `sibling`, `cousin`, `friend`, `colleague` or `other`. |
-| `target`  | The other person, a `User`. Without a namespace, it is their own.                                                     |
-| `label`   | What `other` means. Required for it, and not allowed for the rest.                                                    |
-| `start`   | When it started, as `'2015'`, `'2015-06'` or `'2015-06-20'`. Put it in quotes.                                        |
-| `end`     | When it ended, likewise. Only for `spouse`.                                                                           |
-| `details` | Only for `colleague`; see below.                                                                                      |
+| Field        |                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `type`       | What the other person is to them: `spouse`, `parent`, `child`, `sibling`, `cousin`, `friend`, `colleague` or `other`. |
+| `target`     | The other person, a `User`. Without a namespace, it is their own.                                                     |
+| `label`      | What `other` means. Required for it, and not allowed for the rest.                                                    |
+| `start`      | When it started, as `'2015'`, `'2015-06'` or `'2015-06-20'`. Put it in quotes.                                        |
+| `end`        | When it ended, likewise. Only for `spouse`.                                                                           |
+| `details`    | Only for `colleague`; see below.                                                                                      |
+| `met`        | Optional, and only for `friend`: how they met. See below.                                                             |
+| `metThrough` | Optional, and only if `met` is `friend`: the `User` they met through. Without a namespace, it is their own.           |
 
 `details` of a `colleague` is a list of where and how they are colleagues. Each has a `company`, `start` and `end` as in
 `spec.companies`, and a `type`, which is `coworker`, `partner`, `sales` or `other`. The type is required.
+
+`met` of a `friend` is `friend`, `elementary-school`, `middle-school`, `high-school`, `college`, `work` or `other`.
 
 A person's `spec.memberOf` has to be there, as Backstage requires it, and has to be
 empty.

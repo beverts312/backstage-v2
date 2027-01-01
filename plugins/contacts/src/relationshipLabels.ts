@@ -1,6 +1,7 @@
 import {
   ColleagueType,
   hasEnded,
+  MeetingType,
   Relationship,
   RelationshipType,
 } from '@beverts312/backstage-plugin-contacts-common';
@@ -24,6 +25,39 @@ export const COLLEAGUE_LABELS: Record<ColleagueType, string> = {
   sales: 'Sales',
   other: 'Other',
 };
+
+/** As an option. */
+export const MEETING_LABELS: Record<MeetingType, string> = {
+  friend: 'Through a friend',
+  'elementary-school': 'Elementary school',
+  'middle-school': 'Middle school',
+  'high-school': 'High school',
+  college: 'College',
+  work: 'Work',
+  other: 'Other',
+};
+
+const MEETINGS: Record<MeetingType, string> = {
+  friend: 'Met through a friend',
+  'elementary-school': 'Met in elementary school',
+  'middle-school': 'Met in middle school',
+  'high-school': 'Met in high school',
+  college: 'Met in college',
+  work: 'Met at work',
+  other: 'Met in another way',
+};
+
+/** How friends met. Undefined if that isn't known. */
+export function describeMeeting(
+  { met }: Pick<Relationship, 'met'>,
+  /** The name of whom they met through. */
+  through?: string,
+) {
+  if (met === 'friend' && through) {
+    return `Met through ${through}`;
+  }
+  return met && MEETINGS[met];
+}
 
 /** What someone is, or several are. */
 export function getRelationshipLabel(

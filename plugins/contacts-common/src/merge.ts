@@ -116,7 +116,14 @@ export function mergePeople(
   const [{ details }, { details: more }] = [kept.fields, other.fields];
   const selves = [getPersonRef(kept.name), getPersonRef(other.name)];
   const withOthers = ({ fields }: MergePerson) =>
-    fields.relationships.filter(({ target }) => !selves.includes(target));
+    fields.relationships
+      .filter(({ target }) => !selves.includes(target))
+      .map(({ metThrough, ...relationship }) =>
+        // Nobody meets a friend through themselves.
+        metThrough && !selves.includes(metThrough)
+          ? { ...relationship, metThrough }
+          : relationship,
+      );
   return {
     displayName: pick('displayName') ?? kept.fields.displayName,
     email: pick('email'),

@@ -79,18 +79,17 @@ export function parsePersonInput(
     };
   }
   const self = getPersonRef(name);
-  const index = data.relationships.findIndex(({ target }) => target === self);
-  return index < 0
+  const problems = data.relationships.flatMap((relationship, index) =>
+    (['target', 'metThrough'] as const)
+      .filter(key => relationship[key] === self)
+      .map(key => ({
+        path: `relationships.${index}.${key}`,
+        message: 'Must be someone else',
+      })),
+  );
+  return problems.length === 0
     ? { success, data }
-    : {
-        success: false,
-        problems: [
-          {
-            path: `relationships.${index}.target`,
-            message: 'Must be someone else',
-          },
-        ],
-      };
+    : { success: false, problems };
 }
 
 /** The entity ref of a person. @public */

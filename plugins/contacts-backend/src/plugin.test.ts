@@ -347,6 +347,29 @@ describe('peoplePlugin', () => {
       expect(await relationshipsOf(app, 'sam')).toEqual([ofSam]);
     });
 
+    it('has how friends met too, until whom they met through is deleted', async () => {
+      const { app } = await start();
+      const kim = 'user:people/kim';
+      await app.post(URL).send({
+        name: 'kim',
+        fields: { ...FIELDS, relationships: [] },
+      });
+      const met = { type: 'friend', met: 'friend', metThrough: kim };
+      await setRelationships(app, 'jane', [{ ...met, target: sam }]);
+      expect(await relationshipsOf(app, 'sam')).toEqual([
+        { ...met, target: jane },
+      ]);
+
+      const { version } = (await app.get(`${URL}/kim`)).body;
+      await app.delete(`${URL}/kim`).query({ version });
+      expect(await relationshipsOf(app, 'jane')).toEqual([
+        { type: 'friend', met: 'friend', target: sam },
+      ]);
+      expect(await relationshipsOf(app, 'sam')).toEqual([
+        { type: 'friend', met: 'friend', target: jane },
+      ]);
+    });
+
     it('goes away with the person', async () => {
       const { app } = await start();
       await setRelationships(app, 'jane', [{ type: 'child', target: sam }]);
@@ -618,6 +641,36 @@ spec:
       expect(parse(kim).spec.relationships).toEqual([
         { type: 'friend', target: 'user:people/jane' },
         { type: 'parent', target: 'user:people/jane' },
+      ]);
+    });
+
+    it('changes through whom friends met', async () => {
+      github = new FakeGithub({
+        'people/jane.yaml': JANE,
+        'people/janie.yaml': JANIE,
+        'people/sam.yaml': SAM.replace(
+          'memberOf: []',
+          `memberOf: [], relationships: [
+            { type: friend, target: tim, met: friend, metThrough: janie },
+            { type: friend, target: jane, met: friend, metThrough: janie }]`,
+        ),
+      });
+      await server.close();
+      server = await github.listen();
+      const { app } = await start();
+      const { status } = await app
+        .post(`${URL}/jane/merge`)
+        .send(await mergeBody(app));
+      expect(status).toBe(200);
+      expect(parse(file('sam.yaml')).spec.relationships).toEqual([
+        {
+          type: 'friend',
+          target: 'tim',
+          met: 'friend',
+          metThrough: 'user:people/jane',
+        },
+        // Not through herself.
+        { type: 'friend', target: 'jane', met: 'friend' },
       ]);
     });
 

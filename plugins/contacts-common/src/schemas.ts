@@ -2,6 +2,7 @@ import { parseEntityRef, stringifyEntityRef } from '@backstage/catalog-model';
 import { z } from 'zod';
 import {
   COLLEAGUE_TYPES,
+  MEETING_TYPES,
   RELATIONSHIP_INVERSES,
   RELATIONSHIP_TYPES_WITH_END,
 } from './constants';
@@ -158,6 +159,24 @@ export function createRelationshipsSchema(namespace: string) {
           label: text.optional(),
           ...period,
           details: colleagueDetailsSchema.optional(),
+          met: z
+            .enum(MEETING_TYPES, {
+              error: `Must be one of ${MEETING_TYPES.join(', ')}`,
+            })
+            .optional(),
+          metThrough: target.optional(),
+        })
+        .refine(({ type, met }) => type === 'friend' || !met, {
+          path: ['met'],
+          message: 'Is only allowed for the type friend',
+        })
+        .refine(({ met, metThrough }) => met === 'friend' || !metThrough, {
+          path: ['metThrough'],
+          message: 'Is only allowed if met is friend',
+        })
+        .refine(r => !r.metThrough || r.metThrough !== r.target, {
+          path: ['metThrough'],
+          message: 'Must be someone else',
         })
         .refine(({ type, details }) => type === 'colleague' || !details, {
           path: ['details'],

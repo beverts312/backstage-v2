@@ -171,11 +171,17 @@ export function withExtras(raw: JsonObject, other: JsonObject): JsonObject {
   };
 }
 
-/** With whom a relationship is, as it is written. Undefined if that is wrong. */
-function refOf(relationship: JsonObject) {
+/**
+ * With whom a relationship is, as it is written, or through whom they met.
+ * Undefined if there is none, or that is wrong.
+ */
+function refOf(
+  relationship: JsonObject,
+  key: 'target' | 'metThrough' = 'target',
+) {
   try {
     return stringifyEntityRef(
-      parseEntityRef(relationship.target, {
+      parseEntityRef(relationship[key], {
         defaultKind: 'user',
         defaultNamespace: PEOPLE_NAMESPACE,
       }),
@@ -230,8 +236,8 @@ export function withInverses(
     const index = relationships.findIndex(
       r => r?.type === type && refOf(r) === self,
     );
-    const { start, end, details } = after ?? {};
-    const shared = { start, end, details };
+    const { start, end, details, met, metThrough } = after ?? {};
+    const shared = { start, end, details, met, metThrough };
     if (index < 0) {
       if (after) {
         relationships.push(replace({ type, target: self }, shared)!);
@@ -252,8 +258,25 @@ export function withInverses(
 }
 
 /**
- * The entity with relationships with `to` instead of `from`. If it has the same
- * one with both, one is left. Doesn't need the rest of it to be right.
+ * The entity without someone as the one through whom others met. Doesn't need the
+ * rest of it to be right.
+ */
+export function withoutMetThrough(raw: JsonObject, ref: string): JsonObject {
+  const old = raw.spec?.relationships;
+  if (!Array.isArray(old) || !old.some(r => refOf(r, 'metThrough') === ref)) {
+    return raw;
+  }
+  const relationships = old.map(relationship =>
+    refOf(relationship, 'metThrough') === ref
+      ? replace(relationship, { metThrough: undefined })
+      : relationship,
+  );
+  return { ...raw, spec: { ...raw.spec, relationships } };
+}
+
+/**
+ * The entity with relationships with `to` instead of `from`, and friends met
+ * through `to` instead. If it has the same one with both, one is left. Doesn't need the rest of it to be right.
  */
 export function withTarget(
   raw: JsonObject,
@@ -264,25 +287,31 @@ export function withTarget(
   if (!Array.isArray(old)) {
     return raw;
   }
-  if (!old.some(relationship => refOf(relationship) === from)) {
+  const isAbout = (relationship: JsonObject) =>
+    refOf(relationship) === from || refOf(relationship, 'metThrough') === from;
+  if (!old.some(isAbout)) {
     return raw;
   }
   const relationships: JsonObject[] = [];
   for (const relationship of old) {
     const isMoved = refOf(relationship) === from;
     const target = isMoved ? to : refOf(relationship);
+    const through = refOf(relationship, 'metThrough');
+    const movedThrough = through === from ? to : through;
+    let moved = isMoved ? { ...relationship, target: to } : relationship;
+    if (movedThrough && movedThrough === target) {
+      // They are the same person now.
+      moved = replace(moved, { metThrough: undefined })!;
+    } else if (through === from) {
+      moved = { ...moved, metThrough: to };
+    }
     const same = relationships.findIndex(
       r => r.type === relationship.type && refOf(r) === target,
     );
     if (target !== to || same < 0) {
-      relationships.push(
-        isMoved ? { ...relationship, target: to } : relationship,
-      );
+      relationships.push(moved);
     } else {
-      relationships[same] = combineRelationships(
-        relationships[same],
-        relationship,
-      );
+      relationships[same] = combineRelationships(relationships[same], moved);
     }
   }
   return { ...raw, spec: { ...raw.spec, relationships } };

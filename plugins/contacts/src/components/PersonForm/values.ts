@@ -1,5 +1,6 @@
 import {
   ColleagueType,
+  MeetingType,
   PersonInput,
   RELATIONSHIP_TYPES_WITH_END,
   RelationshipType,
@@ -41,6 +42,10 @@ export interface RelationshipValues {
   end: string;
   /** Kept while another type is chosen, but only saved for colleagues. */
   details: ColleagueValues[];
+  /** Likewise, but only for friends. */
+  met: MeetingType | '';
+  /** Likewise, but only for those who met through a friend. */
+  metThrough: string;
 }
 
 export const EMPTY: PersonFormValues = {
@@ -75,7 +80,16 @@ export function toValues(fields: PersonInput): PersonFormValues {
       end,
     })),
     relationships: relationships.map(
-      ({ type, target, label = '', start = '', end = '', details: work }) => ({
+      ({
+        type,
+        target,
+        label = '',
+        start = '',
+        end = '',
+        details: work,
+        met = '' as const,
+        metThrough = '',
+      }) => ({
         type,
         target,
         label,
@@ -86,6 +100,8 @@ export function toValues(fields: PersonInput): PersonFormValues {
           end: '',
           ...detail,
         })),
+        met,
+        metThrough,
       }),
     ),
   };
@@ -127,7 +143,7 @@ export function toInput(values: PersonFormValues): object {
       ...toPeriod(period),
     })),
     relationships: values.relationships.map(
-      ({ type, target, label, start, end, details }) => ({
+      ({ type, target, label, start, end, details, met, metThrough }) => ({
         type,
         target,
         label: type === 'other' ? orUndefined(label) : undefined,
@@ -140,6 +156,11 @@ export function toInput(values: PersonFormValues): object {
                 type: role,
                 ...toPeriod(period),
               }))
+            : undefined,
+        met: type === 'friend' && met ? met : undefined,
+        metThrough:
+          type === 'friend' && met === 'friend'
+            ? orUndefined(metThrough)
             : undefined,
       }),
     ),

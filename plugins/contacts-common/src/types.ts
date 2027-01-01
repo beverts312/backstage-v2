@@ -1,4 +1,8 @@
-import { COLLEAGUE_TYPES, RELATIONSHIP_INVERSES } from './constants';
+import {
+  COLLEAGUE_TYPES,
+  MEETING_TYPES,
+  RELATIONSHIP_INVERSES,
+} from './constants';
 
 /** @public */
 export type RelationshipType = keyof typeof RELATIONSHIP_INVERSES;
@@ -37,6 +41,9 @@ export interface PersonCompany extends Period {
 /** @public */
 export type ColleagueType = (typeof COLLEAGUE_TYPES)[number];
 
+/** @public */
+export type MeetingType = (typeof MEETING_TYPES)[number];
+
 /** How two people are colleagues. @public */
 export interface ColleagueDetail extends Period {
   /** As `company:namespace/name`. */
@@ -58,6 +65,10 @@ export interface Relationship {
   end?: string;
   /** Where and how they are colleagues. Only for that type, and never empty. */
   details?: ColleagueDetail[];
+  /** How they met. Only for friends. */
+  met?: MeetingType;
+  /** The friend they met through, as `user:namespace/name`. Only if `met` is `friend`. */
+  metThrough?: string;
 }
 
 /** What {@link getPersonSpec} reads from a user. @public */

@@ -13,6 +13,7 @@ import {
   getRelationshipSource,
   RelationshipFilters,
 } from '../relationshipGraph';
+import { layoutRelationships } from '../relationshipLayout';
 import { RelationshipsTab } from './RelationshipsTab';
 
 const user = (
@@ -198,6 +199,193 @@ describe('relationshipGraph', () => {
     ]);
     // Sam is not a friend of John.
     expect(await counts({ expanded: [], types: ['friend'] })).toEqual([0, 0]);
+  });
+
+  describe('with siblings and cousins', () => {
+    const JACK = 'user:people/jack';
+    const CLAUDIA = 'user:people/claudia';
+    const getEdges = async (
+      jackToClaudia: [string, string][],
+      filters: Partial<RelationshipFilters> = {},
+      brittToAlice: [string, string][] = [],
+    ) => {
+      const source = await getRelationshipSource(
+        ALICE,
+        catalogApiMock({
+          entities: [
+            user('people/jack', [['personChild', ALICE], ...jackToClaudia]),
+            user('people/claudia', [['personParent', 'user:people/rose']]),
+            user('people/britt', [
+              ['personParent', CLAUDIA],
+              ['personCousin', ALICE],
+              ...brittToAlice,
+            ]),
+          ],
+        }),
+      );
+      return buildRelationshipGraph(source, {
+        types: [],
+        toUser: [],
+        ...filters,
+      }).edges.map(
+        e => `${e.from.split('/')[1]} ${e.to.split('/')[1]} ${e.label}`,
+      );
+    };
+    const COUSIN = 'alice britt Cousin';
+
+    it.each<[string, [string, string][]]>([
+      ['are siblings', [['personSibling', CLAUDIA]]],
+      ['have the same parent', [['personParent', 'user:people/rose']]],
+    ])('has no line between them if their parents %s', async (_, relations) => {
+      const edges = await getEdges(relations);
+      expect(edges).toContain('alice jack Parent');
+      expect(edges).toContain('britt claudia Parent');
+      expect(edges).not.toContain(COUSIN);
+    });
+
+    it('has one if the graph does not show how they are cousins', async () => {
+      const siblings: [string, string][] = [['personSibling', CLAUDIA]];
+      expect(await getEdges([])).toContain(COUSIN);
+      expect(await getEdges(siblings, { expanded: [] })).toContain(COUSIN);
+      expect(await getEdges(siblings, { expanded: [JACK] })).not.toContain(
+        COUSIN,
+      );
+      expect(await getEdges(siblings, { types: ['cousin'] })).toEqual([COUSIN]);
+      expect(await getEdges(siblings, { toUser: ['cousin'] })).toContain(
+        COUSIN,
+      );
+    });
+
+    it('has no line between siblings if it has a parent of both', async () => {
+      const SIBLING = 'jack claudia Sibling';
+      const sibling: [string, string] = ['personSibling', CLAUDIA];
+      const both: [string, string][] = [
+        sibling,
+        ['personParent', 'user:people/rose'],
+      ];
+      expect(await getEdges([sibling])).toContain(SIBLING);
+      const edges = await getEdges(both);
+      expect(edges).toContain('jack rose Parent');
+      expect(edges).toContain('rose claudia Child');
+      expect(edges).not.toContain(SIBLING);
+      // Cousins are still seen to be that.
+      expect(edges).not.toContain(COUSIN);
+      expect(await getEdges(both, { types: ['sibling', 'cousin'] })).toEqual([
+        COUSIN,
+      ]);
+      expect(
+        await getEdges(both, {
+          types: ['parent', 'sibling'],
+          expanded: [],
+        }),
+      ).toEqual(['alice jack Parent']);
+    });
+
+    it('keeps what else they are to each other', async () => {
+      expect(
+        await getEdges([['personSibling', CLAUDIA]], {}, [
+          ['personFriend', ALICE],
+        ]),
+      ).toContain('alice britt Friend');
+    });
+  });
+
+  describe('with friends who met through someone', () => {
+    /** Each is `who knows [type, whom, through]`. */
+    const getEdges = async (
+      people: Record<string, [string, string, string?][]>,
+      filters: Partial<RelationshipFilters> = {},
+    ) => {
+      const refOf = (name: string) =>
+        name === 'alice' ? ALICE : `user:people/${name}`;
+      const source = await getRelationshipSource(
+        ALICE,
+        catalogApiMock({
+          entities: Object.entries(people).map(([name, known]) =>
+            user(
+              `people/${name}`,
+              known.map(([type, other]) => [
+                `person${type[0].toUpperCase()}${type.slice(1)}`,
+                refOf(other),
+              ]),
+              known.map(([type, other, through]) => ({
+                type,
+                target: refOf(other),
+                ...(through && { met: 'friend', metThrough: refOf(through) }),
+              })),
+            ),
+          ),
+        }),
+      );
+      const graph = buildRelationshipGraph(source, {
+        types: [],
+        toUser: [],
+        ...filters,
+      });
+      // Everyone still has a place.
+      expect(layoutRelationships(graph).boxes.size).toBe(graph.nodes.length);
+      return graph.edges.map(
+        e => `${e.from.split('/')[1]} ${e.to.split('/')[1]} ${e.label}`,
+      );
+    };
+    const BOB: [string, string, string?] = ['friend', 'alice', 'jane'];
+
+    it('connects them through that one', async () => {
+      const expected = ['alice jane Friend', 'bob jane Friend'];
+      const jane: [string, string][] = [['friend', 'alice']];
+      const sorted = async (...args: Parameters<typeof getEdges>) =>
+        (await getEdges(...args)).map(e =>
+          e === 'jane bob Friend' ? 'bob jane Friend' : e,
+        );
+      expect(await sorted({ jane, bob: [BOB, ['friend', 'jane']] })).toEqual(
+        expected,
+      );
+      // Also if it isn't written that those two know each other, or not expanded.
+      expect(await sorted({ jane, bob: [BOB] })).toEqual(expected);
+      expect(await sorted({ jane, bob: [BOB] }, { expanded: [] })).toEqual(
+        expected,
+      );
+    });
+
+    it('goes on through several', async () => {
+      const edges = await getEdges({
+        jane: [['friend', 'alice']],
+        bob: [BOB],
+        carl: [['friend', 'alice', 'bob']],
+      });
+      expect(edges).toEqual([
+        'alice jane Friend',
+        'jane bob Friend',
+        'bob carl Friend',
+      ]);
+    });
+
+    it('keeps the line if that one is not connected to the user', async () => {
+      const line = 'alice bob Friend';
+      expect(await getEdges({ bob: [BOB] })).toEqual([line]);
+      const jane: [string, string][] = [['colleague', 'alice']];
+      expect(
+        await getEdges({ jane, bob: [BOB] }, { types: ['friend'] }),
+      ).toEqual([line]);
+    });
+
+    it('leaves nobody alone if two met through each other', async () => {
+      const edges = await getEdges({
+        jane: [['friend', 'alice', 'bob']],
+        bob: [BOB],
+      });
+      expect(edges).toHaveLength(2);
+      expect(edges.some(edge => edge.startsWith('alice'))).toBe(true);
+    });
+
+    it('keeps what else they are to each other', async () => {
+      expect(
+        await getEdges({
+          jane: [['friend', 'alice']],
+          bob: [BOB, ['colleague', 'alice']],
+        }),
+      ).toContain('alice bob Colleague');
+    });
   });
 
   it('has the dates of a relationship, whoever has them', async () => {

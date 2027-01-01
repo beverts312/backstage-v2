@@ -280,6 +280,42 @@ describe('companies', () => {
 });
 
 describe('RelationshipsCard', () => {
+  it('has how friends met, with a link to whom they met through', async () => {
+    const friend = (name: string, how: object) => ({
+      type: 'friend',
+      target: `user:people/${name}`,
+      ...how,
+    });
+    const kim = user('people/kim', {
+      spec: {
+        relationships: [
+          friend('tim', { met: 'friend', metThrough: 'user:people/tom' }),
+          friend('tom', { met: 'high-school' }),
+          friend('zoe', { met: 'friend', metThrough: 'user:people/gone' }),
+        ],
+      },
+      relations: {
+        'user:people/tim': 'personFriend',
+        'user:people/tom': 'personFriend',
+        'user:people/zoe': 'personFriend',
+      },
+    });
+    const entities = [
+      kim,
+      ...['tim', 'tom', 'zoe'].map(n => user(`people/${n}`)),
+    ];
+    await render(RelationshipsCard, kim, catalogApiMock({ entities }));
+    await screen.findByText('Friends');
+    expect(field('Friends').textContent).toBe(
+      'tim ExampleMet through tom Example' +
+        'tom ExampleMet in high school' +
+        'zoe ExampleMet through gone',
+    );
+    expect(
+      screen.getAllByRole('link', { name: 'tom Example' })[0],
+    ).toHaveAttribute('href', '/catalog/people/user/tom');
+  });
+
   const sam = {
     type: 'other',
     target: 'user:people/sam',

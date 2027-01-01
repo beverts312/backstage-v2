@@ -734,6 +734,25 @@ export const spec = {
               $ref: '#/components/schemas/ColleagueDetail',
             },
           },
+          met: {
+            type: 'string',
+            enum: [
+              'friend',
+              'elementary-school',
+              'middle-school',
+              'high-school',
+              'college',
+              'work',
+              'other',
+            ],
+            description: 'How they met. Only for a friend.',
+          },
+          metThrough: {
+            type: 'string',
+            maxLength: 300,
+            description:
+              'The ref of the user they met through. Only if `met` is `friend`.',
+          },
         },
       },
       PersonFields: {

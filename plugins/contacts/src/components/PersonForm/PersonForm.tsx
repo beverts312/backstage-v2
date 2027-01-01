@@ -4,6 +4,8 @@ import { Button, Combobox, Flex, Select, Text, TextField } from '@backstage/ui';
 import {
   COLLEAGUE_TYPES,
   ColleagueType,
+  MEETING_TYPES,
+  MeetingType,
   PersonInput,
   getPersonRef,
   isPersonName,
@@ -15,6 +17,7 @@ import {
 import useAsync from 'react-use/esm/useAsync';
 import {
   COLLEAGUE_LABELS,
+  MEETING_LABELS,
   RELATIONSHIP_LABELS,
 } from '../../relationshipLabels';
 import { useCompanies } from './useCompanies';
@@ -38,6 +41,12 @@ const COLLEAGUE_OPTIONS = COLLEAGUE_TYPES.map(type => ({
   id: type,
   label: COLLEAGUE_LABELS[type],
 }));
+
+const NOT_SET = 'not-set';
+const MEETING_OPTIONS = [
+  { id: NOT_SET, label: 'Not set' },
+  ...MEETING_TYPES.map(type => ({ id: type, label: MEETING_LABELS[type] })),
+];
 
 /** What is wrong, by the name of the field, and the person if nothing is. */
 function check(values: PersonFormValues, name: string, isNew: boolean) {
@@ -231,7 +240,7 @@ export function PersonForm(props: {
   const isNew = props.name === undefined;
   const name = props.name ?? typedName ?? toPersonName(values.displayName);
   const people = usePeople(
-    values.relationships.map(({ target }) => target),
+    values.relationships.flatMap(r => [r.target, r.metThrough]),
     getPersonRef(name || '-'),
   );
   const { companies, hasNone } = useCompanies([
@@ -409,11 +418,17 @@ export function PersonForm(props: {
             start: '',
             end: '',
             details: [],
+            met: '',
+            metThrough: '',
           }}
           error={errors.relationships}
           onChange={relationships => set({ relationships })}
         >
-          {({ type, target, label, start, end, details }, index, change) => (
+          {(
+            { type, target, label, start, end, details, met, metThrough },
+            index,
+            change,
+          ) => (
             <>
               <Select
                 label="Relationship"
@@ -466,6 +481,40 @@ export function PersonForm(props: {
                   error={errors[`relationships.${index}.end`]}
                   onChange={value => change({ end: value })}
                 />
+              )}
+              {type === 'friend' && (
+                <Select
+                  label="How they met"
+                  options={MEETING_OPTIONS}
+                  selectedKey={met || NOT_SET}
+                  onSelectionChange={key =>
+                    change({ met: key === NOT_SET ? '' : (key as MeetingType) })
+                  }
+                />
+              )}
+              {type === 'friend' && met === 'friend' && (
+                <Flex direction="column" gap="1" style={{ minWidth: 0 }}>
+                  <Combobox
+                    label="Met through"
+                    options={people.filter(
+                      ({ id }) => id !== target || id === metThrough,
+                    )}
+                    isInvalid={Boolean(
+                      errors[`relationships.${index}.metThrough`],
+                    )}
+                    search
+                    selectedKey={metThrough || null}
+                    onSelectionChange={key =>
+                      change({ metThrough: key ? String(key) : '' })
+                    }
+                  />
+                  <ErrorText
+                    message={
+                      errors[`relationships.${index}.metThrough`] &&
+                      'Choose someone else'
+                    }
+                  />
+                </Flex>
               )}
               {type === 'colleague' && (
                 <div style={{ gridColumn: '1 / -1' }}>

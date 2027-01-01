@@ -23,6 +23,15 @@ describe('combineRelationships', () => {
     expect(combineRelationships({}, {})).toEqual({});
   });
 
+  it('only has whom friends met through if they did', () => {
+    const through = { met: 'friend', metThrough: 'user:people/tom' } as const;
+    expect(combineRelationships({}, through)).toEqual(through);
+    expect(combineRelationships({ met: 'friend' }, through)).toEqual(through);
+    expect(combineRelationships({ met: 'work' }, through)).toEqual({
+      met: 'work',
+    });
+  });
+
   it('keeps the first one if they disagree', () => {
     expect(combineRelationships({ start: '2020' }, { end: '2019' })).toEqual({
       start: '2020',

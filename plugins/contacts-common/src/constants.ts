@@ -50,6 +50,17 @@ export const COLLEAGUE_TYPES = [
   'other',
 ] as const;
 
+/** How friends can have met: through another friend, at a school, and so on. @public */
+export const MEETING_TYPES = [
+  'friend',
+  'elementary-school',
+  'middle-school',
+  'high-school',
+  'college',
+  'work',
+  'other',
+] as const;
+
 /** The types of relationships that can have an end. @public */
 export const RELATIONSHIP_TYPES_WITH_END: readonly (keyof typeof RELATIONSHIP_INVERSES)[] =
   ['spouse'];

@@ -38,6 +38,7 @@ import {
   withExtras,
   withFields,
   withInverses,
+  withoutMetThrough,
   withTarget,
 } from './personEntity';
 import { PeopleStore, Snapshot } from './stores';
@@ -242,7 +243,7 @@ export class PeopleEditor {
     return this.change(`Delete person ${name}`, user, snapshot => {
       const { path, content } = this.findVersion(snapshot, name, version);
       const ref = entityOf(name);
-      return this.withOthers(
+      const changes = this.withOthers(
         snapshot,
         { path, content: removeEntityFromYaml(content, ref) },
         {
@@ -251,6 +252,7 @@ export class PeopleEditor {
           after: [],
         },
       );
+      return this.withoutMetThrough(snapshot, changes, ref);
     });
   }
 
@@ -272,7 +274,11 @@ export class PeopleEditor {
       throw new InputError('Must be two different people');
     }
     const person = check(input, name);
-    if (person.relationships.some(({ target }) => target === old)) {
+    if (
+      person.relationships.some(
+        ({ target, metThrough }) => target === old || metThrough === old,
+      )
+    ) {
       throw new InputError(
         'relationships: Must not be with the person who is merged',
       );
@@ -393,6 +399,33 @@ export class PeopleEditor {
             file.path,
             updateEntityInYaml(content, ref, withInverses(raw, self, ofOther)),
           );
+        }
+      }
+    }
+    return [...contents].map(([path, content]) => ({ path, content }));
+  }
+
+  /** The changes to delete a person, who then isn't whom any others met through either. */
+  private withoutMetThrough(
+    { files }: Snapshot,
+    changes: FileChange[],
+    deleted: CompoundEntityRef,
+  ): FileChange[] {
+    const self = stringifyEntityRef(deleted);
+    const contents = new Map(
+      changes.map(({ path, content }) => [path, content]),
+    );
+    for (const file of files) {
+      for (const ref of this.peopleIn(file)) {
+        const content = contents.has(file.path)
+          ? contents.get(file.path)!
+          : file.content;
+        if (stringifyEntityRef(ref) !== self && content !== null) {
+          const raw = getEntityFromYaml(content, ref)!;
+          const edited = withoutMetThrough(raw, self);
+          if (edited !== raw) {
+            contents.set(file.path, updateEntityInYaml(content, ref, edited));
+          }
         }
       }
     }

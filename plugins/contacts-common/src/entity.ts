@@ -79,6 +79,11 @@ export function getPersonSpec(entity: Entity): PersonSpecResult | undefined {
     if (relationships.data?.some(({ target }) => target === self)) {
       errors.push('spec.relationships: Must not be with themselves');
     }
+    if (relationships.data?.some(({ metThrough }) => metThrough === self)) {
+      errors.push(
+        'spec.relationships: Must not have met someone through themselves',
+      );
+    }
   } else if (relationships.data?.length) {
     errors.push(
       `spec.relationships: Only for people who can't sign in. Add it to theirs instead`,

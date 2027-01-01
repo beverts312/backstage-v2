@@ -85,6 +85,14 @@ export function combineRelationships<T extends Properties>(
   if (more.length > 0) {
     combined.details = [...details, ...more];
   }
+  const met = first.met ?? second.met;
+  if (met) {
+    combined.met = met;
+  }
+  const metThrough = first.metThrough ?? second.metThrough;
+  if (met === 'friend' && metThrough) {
+    combined.metThrough = metThrough;
+  }
   const period: Period = {
     start: first.start ?? second.start,
     end: first.end ?? second.end,

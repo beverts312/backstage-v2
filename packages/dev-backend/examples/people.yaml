@@ -46,6 +46,7 @@ spec:
       target: mary-example
     - type: friend
       target: user:default/alice
+      met: college
 ---
 apiVersion: backstage.io/v1alpha1
 kind: User

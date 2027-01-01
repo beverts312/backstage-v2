@@ -503,6 +503,36 @@ describe('EditPersonButton', () => {
     ]);
   });
 
+  it('has how friends met, and through whom', async () => {
+    const tim = person('tim', 'Tim Example');
+    catalogApi.getEntities.mockResolvedValue({ items: [JANE, SAM, tim] });
+    await open();
+    await userEvent.click(
+      await screen.findByRole('button', { name: /How they met/ }),
+    );
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'Through a friend' }),
+    );
+    const through = await screen.findByRole('combobox', {
+      name: /Met through/,
+    });
+    await userEvent.type(through, 'Example');
+    // Neither Jane, who it is about, nor Sam, whom she met.
+    expect(
+      (await screen.findAllByRole('option')).map(o => o.textContent),
+    ).toEqual(['Tim Example']);
+    await userEvent.click(screen.getByRole('option', { name: 'Tim Example' }));
+    await click('Save');
+    await waitFor(() => expect(peopleApi.updatePerson).toHaveBeenCalled());
+    expect(peopleApi.updatePerson.mock.calls[0][2].relationships).toEqual([
+      {
+        ...FIELDS.relationships[0],
+        met: 'friend',
+        metThrough: 'user:people/tim',
+      },
+    ]);
+  }, 30000);
+
   it('adds a relationship with nobody if the user is not in the catalog', async () => {
     await open();
     await click('Add relationship');

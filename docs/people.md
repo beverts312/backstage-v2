@@ -137,6 +137,9 @@ Then choose it in the form of a person, with when they started and left. For a c
 you were colleagues, each with how (coworker, partner, sales or other) and when. It is saved for both people. The page of a company
 shows who works or worked there, and only to those who may see these people.
 
+For a friend, **How they met** is a school, college, work, or through a friend, who can be chosen in **Met through**. It is saved
+for both people too. The graph then connects you to that friend, and them to the one you met, without a line from you to the latter.
+
 ### Duplicates and relationships
 
 If someone is there twice, press **Merge duplicates** on **People**, or **Merge** on the page of one of them. It

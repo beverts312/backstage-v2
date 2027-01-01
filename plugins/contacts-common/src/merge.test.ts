@@ -98,6 +98,22 @@ describe('mergePeople', () => {
     });
   });
 
+  it('has nobody who met a friend through themselves', () => {
+    const met = (target: string, metThrough: string) => ({
+      type: 'friend' as const,
+      target: `user:people/${target}`,
+      met: 'friend' as const,
+      metThrough: `user:people/${metThrough}`,
+    });
+    const { metThrough, ...sam } = met('sam', 'janie');
+    expect(
+      mergePeople(
+        person('jane', { relationships: [met('sam', 'janie')] }),
+        person('janie', { relationships: [met('tim', 'tom')] }),
+      ).relationships,
+    ).toEqual([sam, met('tim', 'tom')]);
+  });
+
   it('leaves what is different to be chosen', () => {
     const a = person('jane', {
       displayName: 'Jane',

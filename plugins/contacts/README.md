@@ -78,6 +78,8 @@ The form also has the companies where someone works or worked, and for each coll
 Both choose from the `Company` entities in the catalog, which [the catalog module](../catalog-backend-module-contacts/README.md#companies)
 adds from files.
 
+A friend can have how they met: through a friend, who can be chosen too, at a school, in college, at work, or other.
+
 ## Merging duplicates
 
 If the same person is there twice, **Merge duplicates** on `/people` combines them, and so does **Merge** on the
@@ -102,6 +104,12 @@ relationship with. Press **+** on someone to add whom they have one with, and so
 number is how many more there are. The label on an arrow is what the person it points to is to the
 other one. Between spouses, it points both ways. Names link to the pages in the catalog.
 
+Siblings have no line between them if the graph has a parent of both. Cousins have none if it has a parent of each, who are
+siblings or have the same parent.
+
+Friends who met through someone have no line between them either, if that one is in the graph and connected to one of
+them. The line goes from that one to the other instead, as a friend, even if nobody wrote that those two know each other.
+
 You are in the middle. Parents are above you, children below, and your spouse, siblings and cousins beside you, and so on for
 their relatives. Friends and `other` are on the left, and colleagues on the right. Whom those know is further out on
 the same side. Someone who is several of these goes by family first, then friend, and then colleague.
@@ -118,7 +126,7 @@ time. What is in a URL goes first:
 - **Relationship to you:** what those you know are to you. Whom those know stays. For colleagues and their family only,
   also choose those two as types.
 
-Point at a label to see since when, and until when, if that is known. A spouse with an end is a former spouse.
+Point at a label to see since when, until when, and how friends met, if that is known. A spouse with an end is a former spouse.
 
 To hide the tab, disable the extension `sub-page:people/relationships`.
 

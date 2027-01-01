@@ -18,6 +18,7 @@ import useAsync from 'react-use/esm/useAsync';
 import { nameOf } from '../nameOf';
 import {
   COLLEAGUE_LABELS,
+  describeMeeting,
   describePeriod,
   getRelationshipLabel,
 } from '../relationshipLabels';
@@ -36,9 +37,14 @@ function Person({ person, self }: { person: RelatedPerson; self: Entity }) {
       </Text>
     );
   }
+  const { metThrough, metThroughEntity } = person;
   const notes = [
     label ?? (inverseLabel && `${nameOf(self)} is their ${inverseLabel}`),
     describePeriod(person),
+    // With a link below if there is a page to link to.
+    metThroughEntity
+      ? undefined
+      : describeMeeting(person, metThrough && parseEntityRef(metThrough).name),
   ].filter(Boolean);
   return (
     <Flex direction="column" gap="0.5">
@@ -52,6 +58,14 @@ function Person({ person, self }: { person: RelatedPerson; self: Entity }) {
           {note}
         </Text>
       ))}
+      {metThroughEntity && (
+        <Text variant="body-small" color="secondary">
+          Met through{' '}
+          <EntityRefLink entityRef={metThroughEntity} hideIcon>
+            {nameOf(metThroughEntity)}
+          </EntityRefLink>
+        </Text>
+      )}
       {person.details?.map(({ type, ...company }, index) => (
         <CompanyPeriod
           key={index}

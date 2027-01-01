@@ -31,6 +31,8 @@ export interface RelatedPerson extends SharedProperties {
   inverseLabel?: string;
   /** Unless they aren't in the catalog, or the user may not see them. */
   entity?: Entity;
+  /** Whom they met through, likewise. */
+  metThroughEntity?: Entity;
 }
 
 /**
@@ -47,6 +49,17 @@ export async function getRelatedPeople(
   const people = isPerson(entity)
     ? await ofPerson(entity, catalogApi)
     : await ofOther(entity, catalogApi);
+  const through = [...new Set(people.flatMap(p => p.metThrough ?? []))];
+  if (through.length > 0) {
+    const { items } = await catalogApi.getEntitiesByRefs({
+      entityRefs: through,
+    });
+    for (const person of people) {
+      if (person.metThrough) {
+        person.metThroughEntity = items[through.indexOf(person.metThrough)];
+      }
+    }
+  }
   return people.sort(
     (a, b) =>
       TYPES.indexOf(a.type) - TYPES.indexOf(b.type) ||

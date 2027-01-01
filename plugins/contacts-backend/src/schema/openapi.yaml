@@ -502,6 +502,21 @@ components:
           description: Where and how they are colleagues. Only for that type.
           items:
             $ref: '#/components/schemas/ColleagueDetail'
+        met:
+          type: string
+          enum:
+            - friend
+            - elementary-school
+            - middle-school
+            - high-school
+            - college
+            - work
+            - other
+          description: How they met. Only for a friend.
+        metThrough:
+          type: string
+          maxLength: 300
+          description: The ref of the user they met through. Only if `met` is `friend`.
     PersonFields:
       type: object
       additionalProperties: false
