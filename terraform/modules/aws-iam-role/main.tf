@@ -91,12 +91,13 @@ locals {
               can(entry.branch) ? { "${local.github}:ref" = "refs/heads/${entry.branch}" } : {},
             )
             # AWS refuses a role for GitHub without a condition on sub. The ones above are the
-            # limit, as sub has two formats: repos made since July 2026 have IDs in it.
+            # limit, as sub has two formats: repos made since July 2026 have IDs in it. AWS also
+            # refuses a wildcard with little in front of it, so the owner's ID is written out.
             StringLike = {
-              "${local.github}:sub" = [
-                "repo:${entry.github}:*",
-                "repo:${replace(entry.github, "/", "@*/")}@*:*",
-              ]
+              "${local.github}:sub" = concat(
+                ["repo:${entry.github}:*"],
+                [for id in sort(var.github_owner_ids) : "repo:${replace(entry.github, "/", "@${id}/")}@*"],
+              )
             }
           }
         } if can(entry.github)
