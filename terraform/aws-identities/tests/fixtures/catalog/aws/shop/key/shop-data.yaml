@@ -1,0 +1,11 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shop-data
+spec:
+  type: key
+  owner: group:default/platform
+  vendor: aws
+  account: aws-shop
+  region: us-west-2
+  externalId: arn:aws:kms:us-west-2:111122223333:key/00000000-1111-2222-3333-444444444444

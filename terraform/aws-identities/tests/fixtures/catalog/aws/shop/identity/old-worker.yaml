@@ -1,0 +1,13 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: old-worker
+  annotations:
+    cloud-resources.beverts312.io/terraform: delete
+spec:
+  type: identity
+  owner: group:default/platform
+  vendor: aws
+  account: aws-shop
+  externalId: arn:aws:iam::111122223333:role/catalog/old-worker
+  principalType: role

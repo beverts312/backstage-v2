@@ -1,0 +1,16 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shop-deployer
+  annotations:
+    cloud-resources.beverts312.io/terraform: managed
+spec:
+  type: identity
+  owner: group:default/platform
+  vendor: aws
+  account: aws-shop
+  externalId: arn:aws:iam::111122223333:role/catalog/shop-deployer
+  principalType: role
+  trustedBy:
+    - github: example/orders
+      branch: main

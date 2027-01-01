@@ -29,7 +29,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        root: [terraform, terraform/aws, terraform/google-identities]
+        root:
+          [
+            terraform,
+            terraform/aws,
+            terraform/aws-identities,
+            terraform/google-identities,
+          ]
     defaults:
       run:
         working-directory: ${{ matrix.root }}
