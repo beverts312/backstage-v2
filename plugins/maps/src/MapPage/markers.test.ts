@@ -1,5 +1,5 @@
 import { Location } from '@beverts312/backstage-plugin-maps-common';
-import { groupByPosition, Precision } from './markers';
+import { groupByPosition, groupMedia, Precision } from './markers';
 
 const at = (
   title: string,
@@ -45,6 +45,26 @@ describe('groupByPosition', () => {
     ]);
     expect(summaryOf([house, at('jane', 'Denver, CO', 'city')])).toEqual([
       ['In Denver, CO', 'house', 'jane'],
+    ]);
+  });
+});
+
+describe('groupMedia', () => {
+  it('has one for each spot, with an ID that says nothing else', () => {
+    const asset = (title: string, latitude: number) => ({
+      ...{ entityRef: `mediaasset:default/${title}`, title },
+      ...{ latitude, longitude: 2 },
+    });
+    const groups = groupMedia([
+      asset('a', 1),
+      asset('b', 1.000001),
+      asset('c', 1.1),
+    ]);
+    expect(
+      groups.map(({ id, assets }) => [id, ...assets.map(each => each.title)]),
+    ).toEqual([
+      ['1.00000,2.00000', 'a', 'b'],
+      ['1.10000,2.00000', 'c'],
     ]);
   });
 });

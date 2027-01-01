@@ -246,8 +246,9 @@ For real maps, put keys that allow `http://localhost:3000` and `http://localhost
 `app-config.local.yaml` in the root folder, which git ignores, and add
 `--config ../../app-config.local.yaml` to both commands.
 
-The e2e tests have a stand-in for Google's script (`e2e-tests/fakeGoogleMaps.js`). If you use more
-of Google's API in the frame, add it there. Run them from the root folder with:
+The e2e tests and `frameScript.test.ts` have a stand-in for Google's script
+(`e2e-tests/fakeGoogleMaps.js`). If you use more of Google's API in the frame, add it there. Run the
+e2e tests from the root folder with:
 
 ```sh
 E2E_ONLY=maps CI=1 yarn test:e2e --project=@beverts312/backstage-plugin-maps
