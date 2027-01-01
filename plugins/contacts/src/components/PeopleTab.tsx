@@ -1,6 +1,6 @@
-import { Entity } from '@backstage/catalog-model';
+import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { Content } from '@backstage/core-components';
-import { useApi } from '@backstage/frontend-plugin-api';
+import { identityApiRef, useApi } from '@backstage/frontend-plugin-api';
 import {
   catalogApiRef,
   EntityRefLink,
@@ -22,13 +22,16 @@ import {
   peoplePersonWritePermission,
   getPersonRef,
   getPersonSpec,
+  RelationshipType,
 } from '@beverts312/backstage-plugin-contacts-common';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAsync from 'react-use/esm/useAsync';
 import { nameOf } from '../nameOf';
+import { getTypesToUser } from '../relationshipGraph';
 import { MergePeopleButton } from './MergePeople';
 import { AddPersonDialog } from './PersonForm';
+import { ToUserFilter, useRelationshipFilters } from './RelationshipFilters';
 
 /** Their job and where they live. */
 function summaryOf(entity: Entity) {
@@ -39,22 +42,38 @@ function summaryOf(entity: Entity) {
   return [title, company, location].filter(Boolean).join(' · ');
 }
 
-function PersonList({ people }: { people: Entity[] }) {
+function PersonList(props: {
+  people: Entity[];
+  typesToUser: Map<string, RelationshipType[]>;
+}) {
+  const { people, typesToUser } = props;
+  const { filters, setFilters } = useRelationshipFilters();
+  const { toUser } = filters;
   const [query, setQuery] = useState('');
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = people.filter(person => {
     const text = `${nameOf(person)} ${summaryOf(person)}`.toLowerCase();
-    return words.every(word => text.includes(word));
+    const types = typesToUser.get(stringifyEntityRef(person)) ?? [];
+    return (
+      words.every(word => text.includes(word)) &&
+      (toUser.length === 0 || types.some(type => toUser.includes(type)))
+    );
   });
   return (
     <Flex direction="column" gap="4">
-      <SearchField
-        aria-label="Search people"
-        placeholder="Search by name, job or location"
-        value={query}
-        onChange={setQuery}
-        style={{ maxWidth: 400 }}
-      />
+      <Flex gap="3" align="end" style={{ flexWrap: 'wrap' }}>
+        <SearchField
+          aria-label="Search people"
+          placeholder="Search by name, job or location"
+          value={query}
+          onChange={setQuery}
+          style={{ flex: '1 1 16rem', maxWidth: 400 }}
+        />
+        <ToUserFilter
+          value={toUser}
+          onChange={types => setFilters({ toUser: types })}
+        />
+      </Flex>
       {shown.length === 0 && (
         <Text color="secondary">No person matches that.</Text>
       )}
@@ -95,18 +114,25 @@ function PersonList({ people }: { people: Entity[] }) {
 /** The people that the user may see, and a form to add one. */
 export function PeopleTab() {
   const catalogApi = useApi(catalogApiRef);
+  const identityApi = useApi(identityApiRef);
   const navigate = useNavigate();
   const linkTo = useEntityRefLink();
   const [isAdding, setIsAdding] = useState(false);
   const { allowed } = usePermission({
     permission: peoplePersonWritePermission,
   });
-  const { value: people, error } = useAsync(async () => {
-    const { items } = await catalogApi.getEntities({
-      filter: { kind: 'user', 'metadata.namespace': PEOPLE_NAMESPACE },
-    });
-    return items.sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
-  }, [catalogApi]);
+  const { value, error } = useAsync(async () => {
+    const [{ items }, { userEntityRef }] = await Promise.all([
+      catalogApi.getEntities({
+        filter: { kind: 'user', 'metadata.namespace': PEOPLE_NAMESPACE },
+      }),
+      identityApi.getBackstageIdentity(),
+    ]);
+    return {
+      people: items.sort((a, b) => nameOf(a).localeCompare(nameOf(b))),
+      typesToUser: getTypesToUser(userEntityRef, items),
+    };
+  }, [catalogApi, identityApi]);
 
   let content = (
     <div role="status" aria-label="Loading">
@@ -123,12 +149,12 @@ export function PeopleTab() {
         description={error.message}
       />
     );
-  } else if (people?.length === 0) {
+  } else if (value?.people.length === 0) {
     content = (
       <Text color="secondary">There are no people that you may see.</Text>
     );
-  } else if (people) {
-    content = <PersonList people={people} />;
+  } else if (value) {
+    content = <PersonList {...value} />;
   }
 
   return (

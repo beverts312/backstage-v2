@@ -254,6 +254,45 @@ describe('RelationshipsCard', () => {
     expect(field('Other')).toHaveTextContent('jane Example');
   });
 
+  it('has since when, and those that are over apart', async () => {
+    const kim = user('people/kim', {
+      spec: {
+        relationships: [
+          {
+            type: 'spouse',
+            target: 'user:people/tim',
+            start: '2001-02-03',
+            end: '2010',
+          },
+          { type: 'spouse', target: 'user:people/tom' },
+        ],
+      },
+      relations: {
+        'user:people/tim': 'personSpouse',
+        'user:people/tom': 'personSpouse',
+      },
+    });
+    // Only the other one has it.
+    const tom = user('people/tom', {
+      spec: {
+        relationships: [
+          { type: 'spouse', target: 'user:people/kim', start: '2015-06' },
+        ],
+      },
+      relations: { 'user:people/kim': 'personSpouse' },
+    });
+    await render(
+      RelationshipsCard,
+      kim,
+      catalogApiMock({ entities: [kim, tom, user('people/tim')] }),
+    );
+    await screen.findByText('Spouse');
+    expect(field('Spouse')).toHaveTextContent('tom ExampleSince June 2015');
+    expect(field('Former spouse')).toHaveTextContent(
+      'tim ExampleFebruary 3, 2001 – 2010',
+    );
+  });
+
   it('asks the catalog who knows someone that can sign in', async () => {
     const parent = user('people/kim', {
       relations: { 'user:default/alice': 'personParent' },

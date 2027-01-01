@@ -18,7 +18,7 @@ import { useId, useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import { peopleApiRef } from '../../api';
 import { nameOf } from '../../nameOf';
-import { RELATIONSHIP_LABELS } from '../../relationshipLabels';
+import { getRelationshipLabel } from '../../relationshipLabels';
 import { RelatedPerson } from '../../relationships';
 import { ChangeStatus } from './ChangeStatus';
 import { PersonForm } from './PersonForm';
@@ -43,10 +43,10 @@ function OthersRelationships({ people }: { people: RelatedPerson[] }) {
         aria-labelledby={id}
         style={{ margin: 0, paddingInlineStart: 'var(--bui-space-5)' }}
       >
-        {people.map(({ ref, type, entity }) => (
+        {people.map(({ ref, type, entity, start, end }) => (
           <li key={`${type} ${ref}`}>
             <Text>
-              {RELATIONSHIP_LABELS[type][0]}:{' '}
+              {getRelationshipLabel(type, { start, end })}:{' '}
               {entity ? (
                 <EntityRefLink entityRef={entity} hideIcon>
                   {nameOf(entity)}

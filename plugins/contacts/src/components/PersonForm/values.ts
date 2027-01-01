@@ -1,5 +1,6 @@
 import {
   PersonInput,
+  RELATIONSHIP_TYPES_WITH_END,
   RelationshipType,
 } from '@beverts312/backstage-plugin-contacts-common';
 
@@ -15,7 +16,16 @@ export interface PersonFormValues {
   /** With commas between them. */
   usernames: string;
   profiles: { title: string; url: string }[];
-  relationships: { type: RelationshipType; target: string; label: string }[];
+  relationships: RelationshipValues[];
+}
+
+/** The same for each relationship. */
+export interface RelationshipValues {
+  type: RelationshipType;
+  target: string;
+  label: string;
+  start: string;
+  end: string;
 }
 
 export const EMPTY: PersonFormValues = {
@@ -43,13 +53,21 @@ export function toValues(fields: PersonInput): PersonFormValues {
     phones: details.phones.map(({ label = '', number }) => ({ label, number })),
     usernames: details.usernames.join(', '),
     profiles: profiles.map(({ title, url }) => ({ title, url })),
-    relationships: relationships.map(({ type, target, label = '' }) => ({
-      type,
-      target,
-      label,
-    })),
+    relationships: relationships.map(
+      ({ type, target, label = '', start = '', end = '' }) => ({
+        type,
+        target,
+        label,
+        start,
+        end,
+      }),
+    ),
   };
 }
+
+/** Whether a relationship of the type can have an end. */
+export const canEnd = (type: RelationshipType) =>
+  RELATIONSHIP_TYPES_WITH_END.includes(type);
 
 const orUndefined = (text: string) => text.trim() || undefined;
 
@@ -73,10 +91,14 @@ export function toInput(values: PersonFormValues): object {
         .filter(Boolean),
     },
     profiles: values.profiles,
-    relationships: values.relationships.map(({ type, target, label }) => ({
-      type,
-      target,
-      label: type === 'other' ? orUndefined(label) : undefined,
-    })),
+    relationships: values.relationships.map(
+      ({ type, target, label, start, end }) => ({
+        type,
+        target,
+        label: type === 'other' ? orUndefined(label) : undefined,
+        start: orUndefined(start),
+        end: canEnd(type) ? orUndefined(end) : undefined,
+      }),
+    ),
   };
 }

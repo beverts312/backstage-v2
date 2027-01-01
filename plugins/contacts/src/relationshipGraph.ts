@@ -5,13 +5,19 @@ import {
 } from '@backstage/catalog-model';
 import { CatalogApi } from '@backstage/plugin-catalog-react';
 import {
+  combineRelationships,
   PEOPLE_NAMESPACE,
   RELATIONSHIP_INVERSES,
   RelationshipType,
 } from '@beverts312/backstage-plugin-contacts-common';
 import { nameOf } from './nameOf';
-import { RELATIONSHIP_LABELS } from './relationshipLabels';
-import { getOtherLabel, getTargets, TYPES } from './relationships';
+import { describePeriod, getRelationshipLabel } from './relationshipLabels';
+import {
+  getProperties,
+  getTargets,
+  RelationshipProperties,
+  TYPES,
+} from './relationships';
 
 export interface GraphPerson {
   /** Their entity ref. */
@@ -29,6 +35,8 @@ export interface GraphRelationship {
   types: RelationshipType[];
   /** The same as text. */
   label: string;
+  /** Also with since when, if that is known. */
+  details?: string;
 }
 
 export interface RelationshipGraph {
@@ -37,92 +45,175 @@ export interface RelationshipGraph {
   edges: GraphRelationship[];
 }
 
-/** What someone is to another, with what `other` means if that is known. */
-type Links = Map<RelationshipType, string | undefined>;
+/** What someone is to another, by type. */
+type Links = Map<RelationshipType, RelationshipProperties>;
+
+/** Everyone that a user is connected to, to build a graph of. */
+export interface RelationshipSource {
+  self: string;
+  people: Map<string, GraphPerson>;
+  /** By whom, and then by what others are to them. */
+  links: Map<string, Map<string, Links>>;
+}
+
+/** What to show. Lists that are empty leave nothing out. */
+export interface RelationshipFilters {
+  /** Of any relationship. `parent` and `child` are the same, as each has both. */
+  types: RelationshipType[];
+  /** What those whom the user knows are to them. The rest is who those know. */
+  toUser: RelationshipType[];
+  /** The most relationships between the user and someone. */
+  depth?: number;
+}
+
+export const NO_FILTERS: RelationshipFilters = { types: [], toUser: [] };
+
+/** One of each pair of types that are the two sides of the same relationship. */
+export const sideOf = (type: RelationshipType): RelationshipType =>
+  type === 'child' ? 'parent' : type;
 
 /**
  * Whom a user has relationships with, whom those have relationships with, and
  * so on. Only has what the catalog gives to whoever asks.
  */
-export async function getRelationshipGraph(
+export async function getRelationshipSource(
   userRef: string,
   catalogApi: CatalogApi,
-): Promise<RelationshipGraph> {
+): Promise<RelationshipSource> {
   // Relations have refs in lower case.
   const self = userRef.toLocaleLowerCase('en-US');
   // Only people have relations to others, so these have all of them.
-  const { items: people } = await catalogApi.getEntities({
+  const { items } = await catalogApi.getEntities({
     filter: { kind: 'user', 'metadata.namespace': PEOPLE_NAMESPACE },
   });
-  const links = getLinks(people);
-
-  // A `Set` also goes over what is added meanwhile, so this is breadth-first.
-  const reached = new Set([self]);
-  for (const ref of reached) {
-    links.get(ref)?.forEach((_, other) => reached.add(other));
-  }
+  const links = getLinks(items);
+  const reached = [...getDepths({ self, links }, NO_FILTERS).keys()];
 
   const entities = new Map(
-    people.map(person => [stringifyEntityRef(person), person]),
+    items.map(person => [stringifyEntityRef(person), person]),
   );
-  const missing = [...reached].filter(ref => !entities.has(ref));
+  const missing = reached.filter(ref => !entities.has(ref));
   if (missing.length > 0) {
-    const { items } = await catalogApi.getEntitiesByRefs({
-      entityRefs: missing,
-    });
-    items.forEach((entity, index) => {
+    const others = await catalogApi.getEntitiesByRefs({ entityRefs: missing });
+    others.items.forEach((entity, index) => {
       if (entity) {
         entities.set(missing[index], entity);
       }
     });
   }
-
-  const refs = [...reached];
-  return {
-    nodes: refs.map(id => {
+  const people = new Map(
+    reached.map(id => {
       const entity = entities.get(id);
-      return {
+      return [
         id,
-        name: entity ? nameOf(entity) : parseEntityRef(id).name,
-        isSelf: id === self,
-        isInCatalog: Boolean(entity),
-      };
+        {
+          id,
+          name: entity ? nameOf(entity) : parseEntityRef(id).name,
+          isSelf: id === self,
+          isInCatalog: Boolean(entity),
+        },
+      ];
     }),
+  );
+  return { self, people, links };
+}
+
+/** The part of it that the filters leave, as far as it is connected to the user. */
+export function buildRelationshipGraph(
+  source: RelationshipSource,
+  filters: RelationshipFilters = NO_FILTERS,
+): RelationshipGraph {
+  const refs = [...getDepths(source, filters).keys()];
+  return {
+    nodes: refs.map(id => source.people.get(id)!),
     // Each pair once, from the one who is nearer to the user.
     edges: refs.flatMap((from, index) =>
       refs.slice(index + 1).flatMap(to => {
-        const pair = links.get(from)?.get(to);
-        if (!pair) {
+        const types = getShownTypes(source, filters, from, to);
+        if (types.length === 0) {
           return [];
         }
-        const types = TYPES.filter(type => pair.has(type));
-        return [{ from, to, types, label: describe(types, pair) }];
+        const pair = source.links.get(from)!.get(to)!;
+        return [{ from, to, types, ...describe(types, pair) }];
       }),
     ),
   };
 }
 
-/** By whom, and then by what others are to them. */
+/** What people are to a user, by their refs. Only of those who know them. */
+export function getTypesToUser(userRef: string, people: Entity[]) {
+  const known = getLinks(people).get(userRef.toLocaleLowerCase('en-US'));
+  return new Map(
+    [...(known ?? [])].map(([ref, pair]) => [ref, [...pair.keys()]]),
+  );
+}
+
+/** How far away the furthest one is. */
+export const getMaxDepth = (source: RelationshipSource) =>
+  Math.max(...getDepths(source, NO_FILTERS).values());
+
+/** How far everyone is from the user, from near to far. */
+function getDepths(
+  source: Pick<RelationshipSource, 'self' | 'links'>,
+  filters: RelationshipFilters,
+) {
+  // A `Map` also goes over what is added meanwhile, so this is breadth-first.
+  const depths = new Map([[source.self, 0]]);
+  for (const [from, depth] of depths) {
+    if (depth < (filters.depth ?? Infinity)) {
+      for (const to of source.links.get(from)?.keys() ?? []) {
+        if (
+          !depths.has(to) &&
+          getShownTypes(source, filters, from, to).length > 0
+        ) {
+          depths.set(to, depth + 1);
+        }
+      }
+    }
+  }
+  return depths;
+}
+
+/** What `to` is to `from`, of what the filters leave. */
+function getShownTypes(
+  { self, links }: Pick<RelationshipSource, 'self' | 'links'>,
+  { types, toUser }: RelationshipFilters,
+  from: string,
+  to: string,
+) {
+  const pair = links.get(from)?.get(to);
+  const sides = types.map(sideOf);
+  return TYPES.filter(
+    type =>
+      pair?.has(type) &&
+      (sides.length === 0 || sides.includes(sideOf(type))) &&
+      // The user is always the one who is nearer.
+      (from !== self || toUser.length === 0 || toUser.includes(type)),
+  );
+}
+
 function getLinks(people: Entity[]) {
-  const links = new Map<string, Map<string, Links>>();
+  const links: RelationshipSource['links'] = new Map();
   const add = (
     from: string,
     to: string,
     type: RelationshipType,
-    label?: string,
+    properties: RelationshipProperties,
   ) => {
     const ofFrom = links.get(from) ?? new Map<string, Links>();
     const pair: Links = ofFrom.get(to) ?? new Map();
-    pair.set(type, label ?? pair.get(type));
+    pair.set(type, combineRelationships(pair.get(type) ?? {}, properties));
     links.set(from, ofFrom.set(to, pair));
   };
   for (const person of people) {
     const ref = stringifyEntityRef(person);
     for (const type of TYPES) {
       for (const target of getTargets(person, type)) {
-        add(ref, target, type, getOtherLabel(person, type, target));
+        const properties = getProperties(person, type, target);
+        add(ref, target, type, properties);
         // Those who can sign in have no relation back.
-        add(target, ref, RELATIONSHIP_INVERSES[type]);
+        const { label, ...shared } = properties;
+        add(target, ref, RELATIONSHIP_INVERSES[type], shared);
       }
     }
   }
@@ -130,7 +221,19 @@ function getLinks(people: Entity[]) {
 }
 
 function describe(types: RelationshipType[], pair: Links) {
-  return types
-    .map(type => pair.get(type) ?? RELATIONSHIP_LABELS[type][0])
-    .join(', ');
+  const all = types.map(type => {
+    const properties = pair.get(type)!;
+    return {
+      label: properties.label ?? getRelationshipLabel(type, properties),
+      period: describePeriod(properties),
+    };
+  });
+  return {
+    label: all.map(({ label }) => label).join(', '),
+    details: all.some(({ period }) => period)
+      ? all
+          .map(({ label, period }) => (period ? `${label}: ${period}` : label))
+          .join('\n')
+      : undefined,
+  };
 }

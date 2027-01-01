@@ -243,6 +243,17 @@ describe('peoplePlugin', () => {
     expect(JSON.stringify(audit)).not.toMatch(/Springfield|climbing/);
   });
 
+  it('changes the dates of a relationship, and nothing else of it', async () => {
+    const { app } = await start();
+    const { version, fields } = (await app.get(`${URL}/jane`)).body;
+    fields.relationships[0].start = '2015';
+    const { status } = await app.put(`${URL}/jane`).send({ version, fields });
+    expect(status).toBe(200);
+    expect(file('jane.yaml')).toBe(
+      JANE.replace('target: john\n', 'target: john\n      start: "2015"\n'),
+    );
+  });
+
   it('empties fields, and makes no commit without a change', async () => {
     const { app, refreshed } = await start();
     const { version, fields } = (await app.get(`${URL}/jane`)).body;

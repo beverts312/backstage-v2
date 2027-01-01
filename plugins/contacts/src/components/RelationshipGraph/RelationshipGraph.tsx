@@ -168,7 +168,7 @@ export function RelationshipGraph({ graph }: { graph: Graph }) {
               );
             })}
             {edges.map(({ label }, index) => {
-              const { from, to, label: text } = graph.edges[index];
+              const { from, to, label: text, details } = graph.edges[index];
               const shown = shorten(text, MAX_LABEL_LENGTH);
               return (
                 <text
@@ -184,7 +184,9 @@ export function RelationshipGraph({ graph }: { graph: Graph }) {
                   strokeLinejoin="round"
                   paintOrder="stroke"
                 >
-                  {shown !== text && <title>{text}</title>}
+                  {(details || shown !== text) && (
+                    <title>{details ?? text}</title>
+                  )}
                   {shown}
                 </text>
               );

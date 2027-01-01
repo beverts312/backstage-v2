@@ -55,7 +55,8 @@ app:
 
 ## Adding and changing people
 
-`/people` has two tabs. **People** lists the people that the viewer may see. Those with the permission
+`/people` has two tabs. **People** lists the people that the viewer may see, with a search and a
+filter for what they are to the viewer. Those with the permission
 `people.person.write` have a button there to add one, and one on the details card
 of each person to change or delete it. Others see neither.
 
@@ -91,7 +92,7 @@ The tab **Relationships** of `/people` is a graph that starts at whoever is sign
 relationship with, whom those have one with, and so on. The label on an arrow is what the person it points to is to the
 other one. Names link to the pages in the catalog.
 
-You are in the middle. Parents are above you, children below, and partners and siblings beside you, and so on for
+You are in the middle. Parents are above you, children below, and your spouse, siblings and cousins beside you, and so on for
 their relatives. Friends and `other` are on the left, and colleagues on the right. Whom those know is further out on
 the same side. Someone who is several of these goes by family first, then friend, and then colleague.
 
@@ -99,6 +100,15 @@ It opens at a size to read, and **Show all** fits everyone in. Drag to pan, and 
 
 It only has what the catalog gives the viewer, and leaves out people without a connection to them. To be in the graph
 yourself, add a relationship to your user, such as `user:default/alice`, to a person.
+
+Above the graph are filters, which are also in the URL:
+
+- **Relationship types** of anyone in the graph. People who are then no longer connected to you go too.
+- **Relationship to you:** what those you know are to you. Whom those know stays. For colleagues and their spouses only,
+  also choose those two as types.
+- **Depth:** how many relationships may be between you and someone.
+
+Point at a label to see since when, and until when, if that is known. A spouse with an end is a former spouse.
 
 To hide the tab, disable the extension `sub-page:people/relationships`.
 

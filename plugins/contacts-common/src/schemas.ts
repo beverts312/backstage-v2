@@ -1,6 +1,10 @@
 import { parseEntityRef, stringifyEntityRef } from '@backstage/catalog-model';
 import { z } from 'zod';
-import { RELATIONSHIP_INVERSES } from './constants';
+import {
+  RELATIONSHIP_INVERSES,
+  RELATIONSHIP_TYPES_WITH_END,
+} from './constants';
+import { isEndBeforeStart } from './relationship';
 import { RelationshipType } from './types';
 
 // None of the messages repeat a value, as errors are logged.
@@ -22,6 +26,16 @@ function isBirthday(value: string): boolean {
   // A day too many, such as 31 April, would become one in the next month.
   return !isNaN(date.getTime()) && date.getUTCDate() === Number(day);
 }
+
+/** Whether it is `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, and in the calendar. */
+const isPartialDate = (value: string) =>
+  /^\d{4}(-\d{2}){0,2}$/.test(value) &&
+  isBirthday(`${value}-01-01`.slice(0, 10));
+
+const partialDate = text.refine(
+  isPartialDate,
+  "Must be a date as '2015', '2015-06' or '2015-06-20'",
+);
 
 const isUnique = (values: string[]) => new Set(values).size === values.length;
 
@@ -85,10 +99,25 @@ export function createRelationshipsSchema(namespace: string) {
           type: z.enum(types, { error: `Must be one of ${types.join(', ')}` }),
           target,
           label: text.optional(),
+          start: partialDate.optional(),
+          end: partialDate.optional(),
         })
         .refine(({ type, label }) => (type === 'other') === Boolean(label), {
           path: ['label'],
           message: 'Is required for the type other, and only allowed there',
+        })
+        .refine(
+          ({ type, end }) => !end || RELATIONSHIP_TYPES_WITH_END.includes(type),
+          {
+            path: ['end'],
+            message: `Is only allowed for the type ${RELATIONSHIP_TYPES_WITH_END.join(
+              ', ',
+            )}`,
+          },
+        )
+        .refine(relationship => !isEndBeforeStart(relationship), {
+          path: ['end'],
+          message: 'Must not be before the start',
         }),
     )
     .refine(

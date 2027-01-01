@@ -14,6 +14,14 @@ export interface PersonRelationship {
    */
   target: string;
   label?: string;
+  /**
+   * As `YYYY`, `YYYY-MM` or `YYYY-MM-DD`.
+   */
+  start?: string;
+  /**
+   * Likewise, and only for a spouse.
+   */
+  end?: string;
 }
 
 /**
@@ -21,10 +29,10 @@ export interface PersonRelationship {
  */
 export type PersonRelationshipTypeEnum =
   | 'spouse'
-  | 'partner'
   | 'parent'
   | 'child'
   | 'sibling'
+  | 'cousin'
   | 'friend'
   | 'colleague'
   | 'other';

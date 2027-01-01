@@ -19,14 +19,18 @@ export const SOCIAL_LINK_TYPE = 'social';
  */
 export const RELATIONSHIP_INVERSES = {
   spouse: 'spouse',
-  partner: 'partner',
   parent: 'child',
   child: 'parent',
   sibling: 'sibling',
+  cousin: 'cousin',
   friend: 'friend',
   colleague: 'colleague',
   other: 'other',
 } as const;
+
+/** The types of relationships that can have an end. @public */
+export const RELATIONSHIP_TYPES_WITH_END: readonly (keyof typeof RELATIONSHIP_INVERSES)[] =
+  ['spouse'];
 
 /**
  * The catalog relation for each type of relationship. A person has
@@ -37,10 +41,10 @@ export const RELATIONSHIP_INVERSES = {
  */
 export const RELATIONSHIP_RELATIONS = {
   spouse: 'personSpouse',
-  partner: 'personPartner',
   parent: 'personParent',
   child: 'personChild',
   sibling: 'personSibling',
+  cousin: 'personCousin',
   friend: 'personFriend',
   colleague: 'personColleague',
   other: 'personOther',

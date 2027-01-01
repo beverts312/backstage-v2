@@ -9,13 +9,14 @@ import {
 import { usePermission } from '@backstage/plugin-permission-react';
 import { Alert, Button, Flex, Skeleton, Text } from '@backstage/ui';
 import {
+  hasEnded,
   isPerson,
   peoplePersonWritePermission,
 } from '@beverts312/backstage-plugin-contacts-common';
 import { useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 import { nameOf } from '../nameOf';
-import { RELATIONSHIP_LABELS } from '../relationshipLabels';
+import { describePeriod, getRelationshipLabel } from '../relationshipLabels';
 import { getRelatedPeople, RelatedPerson } from '../relationships';
 import { Field, Fields, TitledCard } from './Fields';
 import { EditPersonDialog } from './PersonForm';
@@ -30,8 +31,10 @@ function Person({ person, self }: { person: RelatedPerson; self: Entity }) {
       </Text>
     );
   }
-  const note =
-    label ?? (inverseLabel && `${nameOf(self)} is their ${inverseLabel}`);
+  const notes = [
+    label ?? (inverseLabel && `${nameOf(self)} is their ${inverseLabel}`),
+    describePeriod(person),
+  ].filter(Boolean);
   return (
     <Flex direction="column" gap="0.5">
       <Text>
@@ -39,11 +42,11 @@ function Person({ person, self }: { person: RelatedPerson; self: Entity }) {
           {nameOf(entity)}
         </EntityRefLink>
       </Text>
-      {note && (
-        <Text variant="body-small" color="secondary">
+      {notes.map(note => (
+        <Text key={note} variant="body-small" color="secondary">
           {note}
         </Text>
-      )}
+      ))}
     </Flex>
   );
 }
@@ -91,14 +94,22 @@ function RelatedPeople({
   self: Entity;
 }) {
   const types = [...new Set(people.map(({ type }) => type))];
+  // Those that are over are apart.
+  const groups = types
+    .flatMap(type =>
+      [false, true].map(isOver =>
+        people.filter(p => p.type === type && hasEnded(p) === isOver),
+      ),
+    )
+    .filter(group => group.length > 0);
   return (
     <Fields>
-      {types.map(type => {
-        const ofType = people.filter(person => person.type === type);
+      {groups.map(ofType => {
+        const [first] = ofType;
         return (
           <Field
-            key={type}
-            label={RELATIONSHIP_LABELS[type][ofType.length === 1 ? 0 : 1]}
+            key={`${first.type} ${hasEnded(first)}`}
+            label={getRelationshipLabel(first.type, first, ofType.length)}
           >
             <Flex direction="column" gap="2">
               {ofType.map(person => (

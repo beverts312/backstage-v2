@@ -64,8 +64,8 @@ describe('layoutRelationships', () => {
     ['parent', 0, -1],
     ['child', 0, 1],
     ['spouse', 1, 0],
-    ['partner', 1, 0],
     ['sibling', -1, 0],
+    ['cousin', -1, 0],
     ['friend', -1, 0],
     ['colleague', 1, 0],
     ['other', -1, 0],
@@ -98,6 +98,19 @@ describe('layoutRelationships', () => {
     // Nobody is between a couple.
     expect(Math.abs(at('mother').x - at('father').x)).toBe(at('wife').x);
     expect(at('brother').x).toBeLessThan(0);
+  });
+
+  it('has siblings nearer than cousins', () => {
+    const at = layout(
+      ['me', 'cousin1', 'cousin'],
+      ['me', 'cousin2', 'cousin'],
+      ['me', 'brother', 'sibling'],
+      ['me', 'sister', 'sibling'],
+    );
+    const far = (id: string) => Math.abs(at(id).x);
+    const nearest = Math.min(far('cousin1'), far('cousin2'));
+    expect(far('brother')).toBeLessThan(nearest);
+    expect(far('sister')).toBeLessThan(nearest);
   });
 
   it('goes by family first, then friend, and then colleague', () => {

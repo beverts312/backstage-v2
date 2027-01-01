@@ -52,8 +52,14 @@ const CORNER = 8;
 const MARGIN = 16;
 const SWEEPS = 12;
 
-const PARTNERS: RelationshipType[] = ['spouse', 'partner'];
-const FAMILY: RelationshipType[] = [...PARTNERS, 'parent', 'child', 'sibling'];
+/** From near to far, which is how those in the same row are next to each other. */
+const FAMILY: RelationshipType[] = [
+  'spouse',
+  'parent',
+  'child',
+  'sibling',
+  'cousin',
+];
 /** Which one counts if someone is several of them. */
 const OTHERS: RelationshipType[] = ['friend', 'colleague', 'other'];
 
@@ -98,6 +104,8 @@ interface Band {
 const isAny = (link: Link, types: RelationshipType[]) =>
   link.types.some(type => types.includes(type));
 const isFamily = (link: Link) => isAny(link, FAMILY);
+const closenessOf = (link: Link) =>
+  FAMILY.findIndex(type => link.types.includes(type));
 const rankOf = (link: Link) =>
   OTHERS.findIndex(type => link.types.includes(type));
 
@@ -257,7 +265,7 @@ function layoutFamily(
         for (const id of unit) {
           links
             .get(id)!
-            .filter(l => isAny(l, PARTNERS) && row.includes(l.other))
+            .filter(l => l.types.includes('spouse') && row.includes(l.other))
             .forEach(l => unit.add(l.other));
         }
         unit.forEach(id => seen.add(id));
@@ -367,11 +375,11 @@ function findGenerations(anchor: string, links: Links, outward?: Direction) {
     const relatives = links
       .get(id)!
       .filter(isFamily)
-      .sort((a, b) => +isAny(b, PARTNERS) - +isAny(a, PARTNERS));
-    let hasPartner = false;
+      .sort((a, b) => closenessOf(a) - closenessOf(b));
+    let hasSpouse = false;
     for (const link of relatives) {
       const { other } = link;
-      const isPartner = isAny(link, PARTNERS);
+      const isSpouse = link.types.includes('spouse');
       if (!rowOf.has(other)) {
         const otherRow = row + generationsTo(link);
         const ids = rows.get(otherRow) ?? [];
@@ -382,10 +390,10 @@ function findGenerations(anchor: string, links: Links, outward?: Direction) {
         let side = leaning;
         if (index < 0) {
           ids.splice(leaning === -1 ? 0 : ids.length, 0, other);
-        } else if (isPartner) {
+        } else if (isSpouse) {
           side = leaning ?? 1;
           // A second one goes on the other side.
-          const isAfter = side === 1 ? !hasPartner : hasPartner;
+          const isAfter = side === 1 ? !hasSpouse : hasSpouse;
           ids.splice(isAfter ? index + 1 : index, 0, other);
         } else {
           side ??= index <= ids.length - 1 - index ? -1 : 1;
@@ -393,7 +401,7 @@ function findGenerations(anchor: string, links: Links, outward?: Direction) {
         }
         leanings.set(other, side);
       }
-      hasPartner ||= isPartner;
+      hasSpouse ||= isSpouse;
     }
   }
   return { rowOf, rows };

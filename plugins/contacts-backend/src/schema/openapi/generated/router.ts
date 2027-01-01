@@ -615,10 +615,10 @@ export const spec = {
             type: 'string',
             enum: [
               'spouse',
-              'partner',
               'parent',
               'child',
               'sibling',
+              'cousin',
               'friend',
               'colleague',
               'other',
@@ -632,6 +632,16 @@ export const spec = {
           label: {
             type: 'string',
             maxLength: 200,
+          },
+          start: {
+            type: 'string',
+            maxLength: 10,
+            description: 'As `YYYY`, `YYYY-MM` or `YYYY-MM-DD`.',
+          },
+          end: {
+            type: 'string',
+            maxLength: 10,
+            description: 'Likewise, and only for a spouse.',
           },
         },
       },

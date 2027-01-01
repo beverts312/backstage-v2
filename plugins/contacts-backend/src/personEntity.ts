@@ -5,10 +5,10 @@ import {
 } from '@backstage/catalog-model';
 import { ConflictError } from '@backstage/errors';
 import {
+  combineRelationships,
   PEOPLE_NAMESPACE,
   PersonInput,
   getPersonSpec,
-  joinLabels,
   parsePersonInput,
   SOCIAL_LINK_TYPE,
 } from '@beverts312/backstage-plugin-contacts-common';
@@ -89,11 +89,18 @@ export function withFields(raw: JsonObject, input: PersonInput): JsonObject {
     }),
   ];
   const relationships = input.relationships.map(relationship => {
-    const index = before.relationships.findIndex(old =>
-      isSame(old, relationship),
+    const index = before.relationships.findIndex(
+      old =>
+        old.type === relationship.type && old.target === relationship.target,
     );
+    if (index < 0) {
+      return relationship;
+    }
+    const old = raw.spec.relationships[index];
     // Its target may be written without a kind or namespace.
-    return index < 0 ? relationship : raw.spec.relationships[index];
+    return isSame(before.relationships[index], relationship)
+      ? old
+      : { ...relationship, target: old.target };
   });
   const { birthday, location, company, title, phones, usernames } =
     input.details;
@@ -195,11 +202,11 @@ export function withTarget(
       relationships.push(
         isMoved ? { ...relationship, target: to } : relationship,
       );
-    } else if (relationship.label) {
-      relationships[same] = {
-        ...relationships[same],
-        label: joinLabels(relationships[same].label, relationship.label),
-      };
+    } else {
+      relationships[same] = combineRelationships(
+        relationships[same],
+        relationship,
+      );
     }
   }
   return { ...raw, spec: { ...raw.spec, relationships } };

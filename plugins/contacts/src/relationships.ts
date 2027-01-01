@@ -1,10 +1,12 @@
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { CatalogApi } from '@backstage/plugin-catalog-react';
 import {
+  combineRelationships,
   PEOPLE_NAMESPACE,
   getPersonSpec,
   isPerson,
   RELATIONSHIP_INVERSES,
+  Relationship,
   RELATIONSHIP_RELATIONS,
   RelationshipType,
 } from '@beverts312/backstage-plugin-contacts-common';
@@ -12,8 +14,14 @@ import {
 /** In the order to show them. */
 export const TYPES = Object.keys(RELATIONSHIP_RELATIONS) as RelationshipType[];
 
+/** What is written about a relationship, besides with whom it is. */
+export type RelationshipProperties = Omit<Relationship, 'type' | 'target'>;
+
+/** Without the label, which is only right in one direction. */
+export type SharedProperties = Omit<RelationshipProperties, 'label'>;
+
 /** Someone that the user of the page has a relationship with. */
-export interface RelatedPerson {
+export interface RelatedPerson extends SharedProperties {
   ref: string;
   /** What they are to the user. */
   type: RelationshipType;
@@ -59,13 +67,17 @@ async function ofPerson(entity: Entity, catalogApi: CatalogApi) {
   const self = stringifyEntityRef(entity);
   return related.map(({ ref, type }, index): RelatedPerson => {
     const other = items[index];
-    const label = getOtherLabel(entity, type, ref);
+    // It can be written in both, or only in the other one.
+    const { label, ...own } = getProperties(entity, type, ref);
+    const { label: otherLabel, ...others } = other
+      ? getProperties(other, RELATIONSHIP_INVERSES[type], self)
+      : {};
     return {
+      ...combineRelationships(own, others),
       ref,
       type,
       label,
-      inverseLabel:
-        label || !other ? undefined : getOtherLabel(other, type, self),
+      inverseLabel: label ? undefined : otherLabel,
       entity: other,
     };
   });
@@ -82,12 +94,16 @@ async function ofOther(entity: Entity, catalogApi: CatalogApi) {
   });
   return items.flatMap(person =>
     TYPES.filter(type => getTargets(person, type).includes(self)).map(
-      (type): RelatedPerson => ({
-        ref: stringifyEntityRef(person),
-        type: RELATIONSHIP_INVERSES[type],
-        inverseLabel: getOtherLabel(person, type, self),
-        entity: person,
-      }),
+      (type): RelatedPerson => {
+        const { label, ...shared } = getProperties(person, type, self);
+        return {
+          ...shared,
+          ref: stringifyEntityRef(person),
+          type: RELATIONSHIP_INVERSES[type],
+          inverseLabel: label,
+          entity: person,
+        };
+      },
     ),
   );
 }
@@ -99,16 +115,21 @@ export function getTargets(entity: Entity, type: RelationshipType) {
     .map(relation => relation.targetRef);
 }
 
-/** The label of `other`, which isn't in the relation. */
-export function getOtherLabel(
+/** What a person says about a relationship, which isn't in the relation. */
+export function getProperties(
   entity: Entity,
   type: RelationshipType,
   target: string,
-) {
-  const person = type === 'other' ? getPersonSpec(entity) : undefined;
-  return person?.success
+): RelationshipProperties {
+  const person = isPerson(entity) ? getPersonSpec(entity) : undefined;
+  const relationship = person?.success
     ? person.data.relationships.find(
-        r => r.type === 'other' && r.target === target,
-      )?.label
+        r => r.type === type && r.target === target,
+      )
     : undefined;
+  if (!relationship) {
+    return {};
+  }
+  const { type: _type, target: _target, ...properties } = relationship;
+  return properties;
 }

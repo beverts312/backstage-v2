@@ -39,7 +39,12 @@ describe('getPersonSpec', () => {
       person({
         details,
         relationships: [
-          { type: 'spouse', target: 'john-example' },
+          {
+            type: 'spouse',
+            target: 'john-example',
+            start: '2015-06',
+            end: '2015',
+          },
           { type: 'friend', target: 'user:default/Alex' },
           { type: 'other', target: 'sam', label: 'climbing partner' },
         ],
@@ -50,7 +55,12 @@ describe('getPersonSpec', () => {
       data: {
         details,
         relationships: [
-          { type: 'spouse', target: 'user:people/john-example' },
+          {
+            type: 'spouse',
+            target: 'user:people/john-example',
+            start: '2015-06',
+            end: '2015',
+          },
           { type: 'friend', target: 'user:default/alex' },
           {
             type: 'other',
@@ -128,7 +138,7 @@ describe('getPersonSpec', () => {
     ],
     [
       { relationships: [{ type: 'nemesis', target: 'sam' }] },
-      'spec.relationships.0.type: Must be one of spouse, partner, parent, child, sibling, friend, colleague, other',
+      'spec.relationships.0.type: Must be one of spouse, parent, child, sibling, cousin, friend, colleague, other',
     ],
     [
       { relationships: [{ type: 'friend', target: 'group:default/admins' }] },
@@ -154,6 +164,33 @@ describe('getPersonSpec', () => {
         ],
       },
       'spec.relationships: Must not have the same relationship twice',
+    ],
+    ...['15', '2015-13', '2015-02-29', '2015-6', 'June 2015'].map(
+      (start): [object, string] => [
+        { relationships: [{ type: 'friend', target: 'sam', start }] },
+        "spec.relationships.0.start: Must be a date as '2015', '2015-06' or '2015-06-20'",
+      ],
+    ),
+    [
+      { relationships: [{ type: 'friend', target: 'sam', start: 2015 }] },
+      'spec.relationships.0.start: Must be text. Put numbers in quotes',
+    ],
+    [
+      { relationships: [{ type: 'cousin', target: 'sam', end: '2015' }] },
+      'spec.relationships.0.end: Is only allowed for the type spouse',
+    ],
+    [
+      {
+        relationships: [
+          {
+            type: 'spouse',
+            target: 'sam',
+            start: '2015-06',
+            end: '2015-05-31',
+          },
+        ],
+      },
+      'spec.relationships.0.end: Must not be before the start',
     ],
     [
       { relationships: [{ type: 'friend', target: 'jane-example' }] },

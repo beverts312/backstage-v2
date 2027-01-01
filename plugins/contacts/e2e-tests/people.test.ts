@@ -70,9 +70,11 @@ test.describe('people', () => {
     ).toBeHidden();
     await button(page, 'Add relationship').click();
     // With the one who is signed in, by default.
+    await dialog.getByRole('textbox', { name: /^Start/ }).fill('2015-06');
     await button(page, 'Save').click();
     await expect(dialog).toBeHidden();
     await expect(page.getByRole('link', { name: 'Ada Admin' })).toBeVisible();
+    await expect(page.getByText('Since June 2015')).toBeVisible();
     await expect(page.getByText('Springfield')).toBeVisible();
 
     await page.goto('/home');
@@ -193,6 +195,19 @@ test.describe('people', () => {
   test('a reader sees whom they know in a graph', async ({ page }) => {
     await signInAs(page, 'Alice Owner', '/people');
     await expect(page).toHaveURL(/\/people\/list$/);
+    const people = page.getByRole('list', { name: 'People' });
+    await expect(
+      people.getByRole('link', { name: 'Mary Example' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: /Relationship to you/ }).click();
+    await page.getByRole('option', { name: 'Friend' }).click();
+    await page.keyboard.press('Escape');
+    await expect(
+      people.getByRole('link', { name: 'Jane Example' }),
+    ).toBeVisible();
+    await expect(
+      people.getByRole('link', { name: 'Mary Example' }),
+    ).toBeHidden();
     await page.getByRole('tab', { name: 'Relationships' }).click();
     await expect(page).toHaveURL(/\/people\/relationships$/);
     const graph = page.getByLabel('Relationship graph');
@@ -209,8 +224,17 @@ test.describe('people', () => {
       await xOf('Alice Owner (you)'),
     );
     expect(await xOf('sam-sample')).toBeLessThan(await xOf('Jane Example'));
+    await page.getByRole('button', { name: /Depth/ }).click();
+    await page.getByRole('option', { name: '1: whom you know' }).click();
+    await expect(graph.getByRole('link', { name: 'sam-sample' })).toBeHidden();
     await graph.getByRole('link', { name: 'Jane Example' }).click();
     await expect(page).toHaveURL(/\/catalog\/people\/user\/jane-example$/);
+    // The filter is still there.
+    await page.goBack();
+    await expect(
+      graph.getByRole('link', { name: 'Jane Example' }),
+    ).toBeVisible();
+    await expect(graph.getByRole('link', { name: 'sam-sample' })).toBeHidden();
   });
 
   test('someone without access finds no person', async ({ page, request }) => {

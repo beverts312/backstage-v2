@@ -18,3 +18,20 @@ export function formatDate({
     },
   );
 }
+
+/** A date as `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, with as much as it has. */
+export function formatPartialDate(date: string) {
+  const [year, month, day] = date.split('-').map(Number);
+  if (!month) {
+    return date;
+  }
+  return new Date(Date.UTC(year, month - 1, day ?? 1)).toLocaleDateString(
+    undefined,
+    {
+      timeZone: 'UTC',
+      year: 'numeric',
+      month: 'long',
+      day: day ? 'numeric' : undefined,
+    },
+  );
+}

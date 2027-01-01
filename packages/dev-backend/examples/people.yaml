@@ -34,6 +34,7 @@ spec:
   relationships:
     - type: spouse
       target: john-example
+      start: '2015-06'
     - type: parent
       target: mary-example
     - type: friend

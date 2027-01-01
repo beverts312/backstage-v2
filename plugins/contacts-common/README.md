@@ -8,11 +8,12 @@ catalog.
 ## Exports
 
 - **Constants** (`constants.ts`): `PEOPLE_PLUGIN_ID`, `PEOPLE_NAMESPACE`,
-  `SOCIAL_LINK_TYPE`, `RELATIONSHIP_INVERSES` and `RELATIONSHIP_RELATIONS`.
+  `SOCIAL_LINK_TYPE`, `RELATIONSHIP_INVERSES`, `RELATIONSHIP_RELATIONS` and `RELATIONSHIP_TYPES_WITH_END`.
 - **Types** (`types.ts`): `PersonSpec`, `PersonDetails`, `PhoneNumber`, `Relationship`
   and `RelationshipType`.
 - **Entity helpers** (`entity.ts`): `isPerson`, `isPersonRef`, and `getPersonSpec`,
   which validates and reads a user's details and relationships.
+- **Relationships** (`relationship.ts`): `hasEnded`, `joinLabels` and `combineRelationships`, for one that is written twice.
 - **Birthdays** (`birthday.ts`): `getBirthday`, with the age and the days until the next
   one. 29 February is on 1 March in other years.
 - **Forms** (`personInput.ts`): `parsePersonInput`, which checks the fields of a form
@@ -43,11 +44,13 @@ are `metadata.links` with `type: social`.
 
 Only people who can't sign in have `spec.relationships`. Each has:
 
-| Field    |                                                                                                                        |
-| -------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `type`   | What the other person is to them: `spouse`, `partner`, `parent`, `child`, `sibling`, `friend`, `colleague` or `other`. |
-| `target` | The other person, a `User`. Without a namespace, it is their own.                                                      |
-| `label`  | What `other` means. Required for it, and not allowed for the rest.                                                     |
+| Field    |                                                                                                                       |
+| -------- | --------------------------------------------------------------------------------------------------------------------- |
+| `type`   | What the other person is to them: `spouse`, `parent`, `child`, `sibling`, `cousin`, `friend`, `colleague` or `other`. |
+| `target` | The other person, a `User`. Without a namespace, it is their own.                                                     |
+| `label`  | What `other` means. Required for it, and not allowed for the rest.                                                    |
+| `start`  | When it started, as `'2015'`, `'2015-06'` or `'2015-06-20'`. Put it in quotes.                                        |
+| `end`    | When it ended, likewise. Only for `spouse`.                                                                           |
 
 A person's `spec.memberOf` has to be there, as Backstage requires it, and has to be
 empty.

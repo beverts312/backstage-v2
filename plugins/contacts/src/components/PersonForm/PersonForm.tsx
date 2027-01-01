@@ -13,7 +13,12 @@ import {
 import useAsync from 'react-use/esm/useAsync';
 import { RELATIONSHIP_LABELS } from '../../relationshipLabels';
 import { usePeople } from './usePeople';
-import { PersonFormValues, toInput } from './values';
+import {
+  canEnd,
+  PersonFormValues,
+  RelationshipValues,
+  toInput,
+} from './values';
 
 type Errors = Record<string, string>;
 
@@ -306,16 +311,22 @@ export function PersonForm(props: {
           </>
         )}
 
-        <Rows<PersonFormValues['relationships'][number]>
+        <Rows<RelationshipValues>
           title="Relationships"
           item="relationship"
           description="What others are to this person. Those that were added on the other person's page are changed there."
           rows={values.relationships}
-          empty={{ type: 'friend', target: defaultTarget, label: '' }}
+          empty={{
+            type: 'friend',
+            target: defaultTarget,
+            label: '',
+            start: '',
+            end: '',
+          }}
           error={errors.relationships}
           onChange={relationships => set({ relationships })}
         >
-          {({ type, target, label }, index, change) => (
+          {({ type, target, label, start, end }, index, change) => (
             <>
               <Select
                 label="Relationship"
@@ -353,6 +364,20 @@ export function PersonForm(props: {
                     'Must not be empty'
                   }
                   onChange={value => change({ label: value })}
+                />
+              )}
+              <Field
+                label="Start, such as 2015-06"
+                value={start}
+                error={errors[`relationships.${index}.start`]}
+                onChange={value => change({ start: value })}
+              />
+              {canEnd(type) && (
+                <Field
+                  label="End, if it has"
+                  value={end}
+                  error={errors[`relationships.${index}.end`]}
+                  onChange={value => change({ end: value })}
                 />
               )}
             </>

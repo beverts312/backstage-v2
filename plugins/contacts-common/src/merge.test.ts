@@ -33,6 +33,7 @@ describe('mergePeople', () => {
         profiles: [{ title: 'GitHub', url: 'https://github.com/jane' }],
         relationships: [
           { type: 'friend', target: 'user:people/janie' },
+          { type: 'spouse', target: 'user:people/john', start: '2015' },
           { type: 'other', target: 'user:people/sam', label: 'neighbour' },
         ],
       }),
@@ -50,6 +51,12 @@ describe('mergePeople', () => {
         ],
         relationships: [
           { type: 'friend', target: 'user:people/jane' },
+          {
+            type: 'spouse',
+            target: 'user:people/john',
+            start: '2014',
+            end: '2019-02',
+          },
           { type: 'other', target: 'user:people/sam', label: 'boss' },
           { type: 'friend', target: 'user:people/sam' },
         ],
@@ -69,6 +76,12 @@ describe('mergePeople', () => {
         { title: 'X', url: 'https://x.com/jane' },
       ],
       relationships: [
+        {
+          type: 'spouse',
+          target: 'user:people/john',
+          start: '2015',
+          end: '2019-02',
+        },
         { type: 'other', target: 'user:people/sam', label: 'neighbour, boss' },
         { type: 'friend', target: 'user:people/sam' },
       ],

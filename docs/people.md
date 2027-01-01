@@ -74,9 +74,14 @@ suggests who may be the same, and moves everything to the one that you keep, als
 To change only whom someone has relationships with, press **Edit** on the card **Relationships** of their page. One that
 was added on the other person's page is changed there, and the form has a link to it.
 
+The list on **People** can show only those who are something to you, such as your cousins.
+
 The tab **Relationships** of **People** has a graph of whom you know, and whom those know. You are in the middle, with
 your family above, below and beside you, friends on the left and colleagues on the right. Add your own user to the
-relationships of people to see them there.
+relationships of people to see them there. Filters above it limit the types of relationships, what people are to you, and
+how far away they may be.
+
+A relationship can have a start, and one with a spouse also an end: `2015`, `2015-06` or `2015-06-20`.
 
 Each change is a commit. You can also write the files yourself. The
 [field reference](../plugins/contacts-common/README.md#fields) has every field.

@@ -30,6 +30,10 @@ export interface Relationship {
   target: string;
   /** What `other` means. */
   label?: string;
+  /** When it started, as `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. */
+  start?: string;
+  /** When it ended, likewise. Only for {@link RELATIONSHIP_TYPES_WITH_END}. */
+  end?: string;
 }
 
 /** What {@link getPersonSpec} reads from a user. @public */

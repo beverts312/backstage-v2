@@ -1,5 +1,6 @@
 import { getPersonRef, PersonInput } from './personInput';
 import { isSameProfile } from './profileSearch';
+import { combineRelationships } from './relationship';
 
 /** What a person has only one of, so a merge has to choose. @public */
 export const MERGE_FIELDS = [
@@ -68,11 +69,6 @@ export function getMergeConflicts(
       ? [{ field, kept: a!, other: b! }]
       : [];
   });
-}
-
-/** Both of two labels, unless they are the same. @public */
-export function joinLabels(a: string | undefined, b: string): string {
-  return !a || a.toLowerCase() === b.toLowerCase() ? b : `${a}, ${b}`;
 }
 
 /** Adds those that aren't there, and combines those that are. */
@@ -148,7 +144,7 @@ export function mergePeople(
       withOthers(kept),
       withOthers(other),
       (a, b) => a.type === b.type && a.target === b.target,
-      (a, b) => (b.label ? { ...a, label: joinLabels(a.label, b.label) } : a),
+      combineRelationships,
     ),
   };
 }

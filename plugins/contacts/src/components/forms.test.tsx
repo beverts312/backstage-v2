@@ -131,6 +131,33 @@ describe('PeopleTab', () => {
     expect(names()).toEqual(['Sam Sample']);
   });
 
+  it('filters by what people are to the user', async () => {
+    // Alice is the child of Jane, so Jane is her parent.
+    const targetRef = 'user:default/alice';
+    const jane = { ...JANE, relations: [{ type: 'personChild', targetRef }] };
+    const sam = { ...SAM, relations: [{ type: 'personCousin', targetRef }] };
+    const kim = person('kim', 'Kim Example');
+    catalogApi.getEntities.mockResolvedValue({ items: [sam, jane, kim] });
+    await render(<PeopleTab />, AuthorizeResult.DENY);
+    const list = await screen.findByRole('list', { name: 'People' });
+    // The rest of the page is hidden while the options are open.
+    const names = () =>
+      within(list)
+        .queryAllByRole('link', { hidden: true })
+        .map(link => link.textContent);
+    expect(names()).toHaveLength(3);
+
+    await userEvent.click(
+      screen.getByRole('button', { name: /Relationship to you/ }),
+    );
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'Parent' }),
+    );
+    expect(names()).toEqual(['Jane Example']);
+    await userEvent.click(screen.getByRole('option', { name: 'Cousin' }));
+    expect(names()).toEqual(['Jane Example', 'Sam Sample']);
+  });
+
   it('adds a person, after what is wrong is put right', async () => {
     catalogApi.getEntityByRef
       .mockResolvedValueOnce(undefined)
@@ -332,6 +359,46 @@ describe('EditPersonButton', () => {
       ],
     });
   }, 30000);
+
+  it('has when a relationship started, and ended for a spouse', async () => {
+    peopleApi.getPerson.mockResolvedValue({
+      name: 'jane',
+      version: 'v1',
+      url: 'https://git.example/jane.yaml',
+      fields: {
+        ...FIELDS,
+        relationships: [
+          { type: 'friend', target: 'user:people/sam', start: '2001' },
+          { type: 'spouse', target: 'user:people/tim', start: '2015-06' },
+        ],
+      },
+    });
+    await open();
+    const starts = await screen.findAllByRole('textbox', { name: /^Start/ });
+    expect(starts.map(input => (input as HTMLInputElement).value)).toEqual([
+      '2001',
+      '2015-06',
+    ]);
+    // Only the spouse has one.
+    const end = textbox(/^End/);
+    await userEvent.type(end, '2014');
+    await click('Save');
+    expect(end).toHaveAccessibleDescription('Must not be before the start');
+    expect(peopleApi.updatePerson).not.toHaveBeenCalled();
+    await userEvent.clear(end);
+    await userEvent.type(end, '2019');
+    await click('Save');
+    await waitFor(() => expect(peopleApi.updatePerson).toHaveBeenCalled());
+    expect(peopleApi.updatePerson.mock.calls[0][2].relationships).toEqual([
+      { type: 'friend', target: 'user:people/sam', start: '2001' },
+      {
+        type: 'spouse',
+        target: 'user:people/tim',
+        start: '2015-06',
+        end: '2019',
+      },
+    ]);
+  });
 
   it('adds a relationship with nobody if the user is not in the catalog', async () => {
     await open();
