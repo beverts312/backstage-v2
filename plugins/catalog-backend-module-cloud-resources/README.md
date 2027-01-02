@@ -40,6 +40,8 @@ produce these relations:
 | `network`, `subnet`, `subnets[]`, `networks[]`, `cluster`, `encryptionKey`, `identity`, `deadLetterQueue`, `parent`, `dnsZone`, `triggers[]`, `origins[]`, `targets[]`, `peers[]`, `backends[]`, `service` | `dependsOn` / `dependencyOf`                                |
 | `subscribers[]` (topic), `consumers[]` (stream)                                                                                                                                                            | each subscriber or consumer `dependsOn` the topic or stream |
 | `appliesTo[]` (firewall)                                                                                                                                                                                   | each protected resource `dependsOn` the firewall            |
+| `access[].resource` (identity)                                                                                                                                                                             | the identity `dependsOn` what it can access                 |
+| `trustedBy[].identity` (identity)                                                                                                                                                                          | the other identity `dependsOn` this one                     |
 
 The relations come from the typed edges of `getResourceEdges` in
 `@beverts312/backstage-plugin-cloud-resources-common`.

@@ -4,7 +4,11 @@ import {
   EntityContentBlueprint,
 } from '@backstage/plugin-catalog-react/alpha';
 import { isCloudResource } from '@beverts312/backstage-plugin-cloud-resources-common';
-import { hasNeighborhood, mayUseCloudResources } from './filters';
+import {
+  hasNeighborhood,
+  mayHaveAccess,
+  mayUseCloudResources,
+} from './filters';
 import { diagramRouteRef } from './routes';
 
 /**
@@ -38,6 +42,19 @@ export const relatedResourcesCard = EntityCardBlueprint.make({
     type: 'content',
     filter: isCloudResource,
     loader: () => import('./components').then(m => <m.RelatedResourcesCard />),
+  },
+});
+
+/**
+ * Card with who may act as an identity and what it can access, or which
+ * identities can access another resource.
+ */
+export const accessCard = EntityCardBlueprint.make({
+  name: 'access',
+  params: {
+    type: 'content',
+    filter: mayHaveAccess,
+    loader: () => import('./components').then(m => <m.AccessCard />),
   },
 });
 

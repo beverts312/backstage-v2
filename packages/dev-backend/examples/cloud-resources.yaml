@@ -370,11 +370,34 @@ spec:
   principalType: role
   trustedBy:
     - service: lambda.amazonaws.com
+    # To test its access.
+    - identity: resource:default/order-deployer
   access:
     - resource: resource:default/prod-assets
       level: read
     - resource: resource:default/orders-db-password
       level: read
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: order-deployer
+  description: Deploys the order services from GitHub.
+spec:
+  type: identity
+  owner: 'group:default/platform'
+  vendor: aws
+  account: aws-prod
+  region: us-east-1
+  environment: production
+  externalId: 'arn:aws:iam::123456789012:role/order-deployer'
+  principalType: role
+  trustedBy:
+    - github: example/orders
+      branch: main
+  access:
+    - resource: resource:default/prod-assets
+      level: write
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource

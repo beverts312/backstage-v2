@@ -38,6 +38,7 @@ const EMPTY: DiagramLayout = {
   height: 0,
   boxes: new Map(),
   routes: [],
+  labels: [],
 };
 /** Of edges that have nothing to do with the node that is pointed at. */
 const DIMMED = 0.2;
@@ -132,7 +133,7 @@ export function Diagram(props: DiagramProps) {
   );
   // Not the layout of what was shown before.
   const layout = laidOut?.input === input ? laidOut.layout : undefined;
-  const { boxes, routes, ...content } = layout ?? EMPTY;
+  const { boxes, routes, labels, ...content } = layout ?? EMPTY;
   const { view, reveal, svgProps, ...zoom } = usePanZoom(content, size);
 
   const allItems = useMemo(() => flattenItems(fullModel.items), [fullModel]);
@@ -240,28 +241,51 @@ export function Diagram(props: DiagramProps) {
           ))}
           {/* The list has these as text. */}
           <g aria-hidden>
-            {model.edges.map(({ kind, source, target }, index) => {
+            {model.edges.map(({ kind, source, target, label: text }, index) => {
               const route = routes[index];
+              const labelBox = labels[index];
               if (!route || !isShown(kind)) {
                 return null;
               }
               const { color, dash, hasArrow } = EDGE_STYLES[kind];
               return (
-                <path
+                <g
                   key={`${kind} ${source} ${target}`}
-                  data-edge={kind}
-                  d={pathOf(route)}
-                  fill="none"
-                  stroke={color}
-                  strokeWidth={1.5}
-                  strokeDasharray={dash}
-                  markerEnd={hasArrow ? `url(#${id}-${kind})` : undefined}
                   opacity={
                     active && source !== active && target !== active
                       ? DIMMED
                       : 1
                   }
-                />
+                >
+                  <path
+                    data-edge={kind}
+                    d={pathOf(route)}
+                    fill="none"
+                    stroke={color}
+                    strokeWidth={1.5}
+                    strokeDasharray={dash}
+                    markerEnd={hasArrow ? `url(#${id}-${kind})` : undefined}
+                  />
+                  {text && labelBox && (
+                    <>
+                      <rect
+                        {...labelBox}
+                        rx={4}
+                        fill="var(--bui-bg-neutral-1)"
+                      />
+                      <text
+                        x={labelBox.x + labelBox.width / 2}
+                        y={labelBox.y + labelBox.height / 2}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        fontSize={12}
+                        fill="var(--bui-fg-primary)"
+                      >
+                        {text}
+                      </text>
+                    </>
+                  )}
+                </g>
               );
             })}
           </g>

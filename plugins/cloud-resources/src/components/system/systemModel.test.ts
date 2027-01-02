@@ -89,6 +89,27 @@ describe('buildSystemDiagram', () => {
     ]);
   });
 
+  it('has an identity in security that only another one names', () => {
+    const { model } = buildSystemDiagram(
+      graphOf(
+        [
+          ['role', entity('role', 'identity')],
+          ['ghost-role', undefined],
+          ['ghost-bucket', undefined],
+        ],
+        [
+          ['ghost-role', 'runs-as', 'role'],
+          ['role', 'can-access', 'ghost-bucket'],
+        ],
+      ),
+      { showSecurity: true },
+    );
+    expect(outline(model)).toEqual([
+      'Other | ghost-bucket',
+      'Security | role | ghost-role',
+    ]);
+  });
+
   it('can have security collapsed, with how much there is', () => {
     const { model, securityCount } = buildSystemDiagram(graph, {
       showSecurity: false,

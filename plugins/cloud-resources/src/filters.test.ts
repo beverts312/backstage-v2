@@ -1,5 +1,9 @@
 import { Entity } from '@backstage/catalog-model';
-import { hasNeighborhood, mayUseCloudResources } from './filters';
+import {
+  hasNeighborhood,
+  mayHaveAccess,
+  mayUseCloudResources,
+} from './filters';
 
 const entity = (
   kind: string,
@@ -48,5 +52,32 @@ describe('hasNeighborhood', () => {
     [false, entity('Group', 'x', [['hasPart', 'resource:default/a']])],
   ])('is %s for %j', (expected, value) => {
     expect(hasNeighborhood(value)).toBe(expected);
+  });
+});
+
+describe('mayHaveAccess', () => {
+  const identity = (spec: object) => ({
+    ...entity('Resource', 'identity'),
+    spec: { type: 'identity', ...spec },
+  });
+  it.each([
+    [false, identity({})],
+    [true, identity({ trustedBy: [{ service: 'lambda.amazonaws.com' }] })],
+    [true, identity({ access: [{ resource: 'a', level: 'read' }] })],
+    [false, entity('Resource', 'bucket')],
+    [
+      true,
+      entity('Resource', 'bucket', [['dependencyOf', 'resource:default/role']]),
+    ],
+    [
+      false,
+      entity('Resource', 'bucket', [['dependencyOf', 'component:default/a']]),
+    ],
+    [
+      false,
+      entity('Resource', 'printer', [['dependencyOf', 'resource:default/a']]),
+    ],
+  ])('is %s for %j', (expected, value) => {
+    expect(mayHaveAccess(value)).toBe(expected);
   });
 });

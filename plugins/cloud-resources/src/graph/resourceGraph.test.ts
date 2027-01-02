@@ -79,6 +79,32 @@ describe('loadResourceGraph', () => {
     expect(nodesOf(up)).toEqual(['vm 0', 'lb 1', 'net 2', 'cdn 2']);
   });
 
+  it('has who can access a resource, at which level', async () => {
+    const bucket = resource(
+      'bucket',
+      { type: 'bucket' },
+      { dependencyOf: ['role', 'cdn'] },
+    );
+    const role = resource(
+      'role',
+      { type: 'identity', access: [{ resource: 'bucket', level: 'write' }] },
+      { dependsOn: ['bucket'] },
+    );
+    const { graph } = await load([bucket, role, cdn], {
+      depth: 1,
+      edgeKinds: ['can-access'],
+    });
+    expect(nodesOf(graph)).toEqual(['bucket 0', 'role 1']);
+    expect(graph.edges).toEqual([
+      {
+        kind: 'can-access',
+        source: 'resource:default/role',
+        target: 'resource:default/bucket',
+        label: 'write',
+      },
+    ]);
+  });
+
   it('stops at the depth', async () => {
     const { graph, requests } = await load([cdn, lb, vm, net], { depth: 1 });
     expect(nodesOf(graph)).toEqual(['cdn 0', 'lb 1']);

@@ -23,7 +23,9 @@ import { getCloudResourceSpec } from './entity';
  * - `publishes-to`: a topic delivers to a subscriber, or a stream to a
  *   consumer.
  * - `encrypted-by`: data is encrypted with a key.
- * - `runs-as`: a workload acts as an identity.
+ * - `runs-as`: a workload, or another identity, acts as an identity.
+ * - `can-access`: an identity has access to a resource, at the level in the
+ *   edge's label.
  * - `protects`: a firewall filters traffic to a resource or network.
  * - `dead-letters-to`: a queue sends failed messages to another queue.
  * - `mounts`: a workload or machine mounts a file system.
@@ -39,6 +41,7 @@ export const RESOURCE_EDGE_KINDS = [
   'publishes-to',
   'encrypted-by',
   'runs-as',
+  'can-access',
   'dead-letters-to',
   'protects',
   'mounts',
@@ -63,6 +66,8 @@ export interface ResourceEdgeField {
   list: boolean;
   /** Where the reference is in each item, if the items are objects. */
   key?: string;
+  /** Where the label of the edge is in each item, if it has one. */
+  labelKey?: string;
   kind: ResourceEdgeKind;
   /**
    * Which way the edge points. `out` goes from the resource to the referenced
@@ -110,6 +115,21 @@ export const RESOURCE_EDGE_FIELDS: readonly ResourceEdgeField[] = [
   { field: 'consumers', list: true, kind: 'publishes-to', direction: 'out' },
   { field: 'server', list: false, kind: 'contains', direction: 'in' },
   { field: 'mounts', list: true, key: 'by', kind: 'mounts', direction: 'in' },
+  {
+    field: 'trustedBy',
+    list: true,
+    key: 'identity',
+    kind: 'runs-as',
+    direction: 'in',
+  },
+  {
+    field: 'access',
+    list: true,
+    key: 'resource',
+    labelKey: 'level',
+    kind: 'can-access',
+    direction: 'out',
+  },
 ];
 
 /**
@@ -125,6 +145,8 @@ export interface ResourceEdge {
   target: string;
   /** The `spec` field of the resource the edge comes from. */
   field: string;
+  /** More about the edge, such as the level of access. */
+  label?: string;
 }
 
 /**
@@ -153,7 +175,8 @@ export function getResourceEdges(entity: Entity): ResourceEdge[] {
     );
 
   const edges: ResourceEdge[] = [];
-  for (const { field, list, key, kind, direction } of RESOURCE_EDGE_FIELDS) {
+  for (const edgeField of RESOURCE_EDGE_FIELDS) {
+    const { field, list, key, labelKey, kind, direction } = edgeField;
     const value = spec[field];
     if (value === undefined) {
       continue;
@@ -165,9 +188,8 @@ export function getResourceEdges(entity: Entity): ResourceEdge[] {
       values = Array.isArray(value) ? value : [];
     }
     for (const entry of values) {
-      const item = key
-        ? (entry as Record<string, unknown> | null)?.[key]
-        : entry;
+      const fields = entry as Record<string, unknown> | null;
+      const item = key ? fields?.[key] : entry;
       if (typeof item !== 'string' || !item.trim()) {
         continue;
       }
@@ -177,11 +199,16 @@ export function getResourceEdges(entity: Entity): ResourceEdge[] {
       } catch {
         continue;
       }
-      edges.push(
-        direction === 'out'
-          ? { kind, source: selfRef, target: other, field }
-          : { kind, source: other, target: selfRef, field },
-      );
+      const label = labelKey ? fields?.[labelKey] : undefined;
+      const [source, target] =
+        direction === 'out' ? [selfRef, other] : [other, selfRef];
+      edges.push({
+        kind,
+        source,
+        target,
+        field,
+        ...(typeof label === 'string' && { label }),
+      });
     }
   }
   return edges;

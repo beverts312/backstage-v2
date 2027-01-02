@@ -41,6 +41,8 @@ const TARGET_DEPENDS_ON_SOURCE = new Set<ResourceEdgeKind>([
  * - `topic.subscribers[]` → each subscriber `dependsOn` the topic
  * - `firewall.appliesTo[]` → each protected resource `dependsOn` the firewall
  * - `filesystem.mounts[].by` → what mounts it `dependsOn` the file system
+ * - `identity.access[].resource` → the identity `dependsOn` what it can access
+ * - `identity.trustedBy[].identity` → the other identity `dependsOn` this one
  * - every other reference field (`network`, `subnet`, `subnets[]`,
  *   `networks[]`, `encryptionKey`, `identity`, `deadLetterQueue`, `parent`,
  *   `dnsZone`, `triggers[]`, `origins[]`, `targets[]`, `peers[]`, `service` and `server`) → the

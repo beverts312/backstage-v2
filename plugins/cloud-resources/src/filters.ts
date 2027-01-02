@@ -1,5 +1,6 @@
 import {
   Entity,
+  RELATION_DEPENDENCY_OF,
   RELATION_DEPENDS_ON,
   RELATION_HAS_PART,
 } from '@backstage/catalog-model';
@@ -30,6 +31,22 @@ export function mayUseCloudResources(entity: Entity): boolean {
     default:
       return isCloudResource(entity);
   }
+}
+
+/**
+ * Whether the entity is an identity that says who may act as it or what it can
+ * access, or a cloud resource that an identity may have access to. What uses a
+ * resource can also be something else, which a filter can't tell.
+ */
+export function mayHaveAccess(entity: Entity): boolean {
+  if (!isCloudResource(entity)) {
+    return false;
+  }
+  const { type, trustedBy, access } = entity.spec as Record<string, unknown>;
+  return (
+    (type === 'identity' && !!(trustedBy || access)) ||
+    isRelated(entity, [RELATION_DEPENDENCY_OF], ['resource'])
+  );
 }
 
 /**

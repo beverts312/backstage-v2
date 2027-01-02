@@ -31,17 +31,20 @@ export function DiagramList(props: {
 
   const connectionsOf = (id: string) => {
     const connections = new Map<string, string[]>();
-    const add = (phrase: string, other: string) => {
+    const add = (phrase: string, other: string, detail?: string) => {
       const name = names.get(other);
       if (name) {
-        connections.set(phrase, [...(connections.get(phrase) ?? []), name]);
+        connections.set(phrase, [
+          ...(connections.get(phrase) ?? []),
+          detail ? `${name} (${detail})` : name,
+        ]);
       }
     };
     edges.forEach(edge => {
       if (edge.source === id) {
-        add(EDGE_STYLES[edge.kind].outgoing, edge.target);
+        add(EDGE_STYLES[edge.kind].outgoing, edge.target, edge.label);
       } else if (edge.target === id) {
-        add(EDGE_STYLES[edge.kind].incoming, edge.source);
+        add(EDGE_STYLES[edge.kind].incoming, edge.source, edge.label);
       }
     });
     return [...connections].map(

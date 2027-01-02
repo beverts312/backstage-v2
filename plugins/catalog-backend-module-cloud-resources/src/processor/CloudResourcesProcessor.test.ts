@@ -69,6 +69,25 @@ describe('CloudResourcesProcessor', () => {
   });
 
   describe('relations', () => {
+    it('relates an identity to what it can access and who may act as it', async () => {
+      const { relations } = await run(
+        resource({
+          type: 'identity',
+          trustedBy: [
+            { github: 'example/orders', branch: 'main' },
+            { identity: 'deployer' },
+          ],
+          access: [{ resource: 'assets', level: 'read' }],
+        }),
+      );
+      expect(relations).toEqual([
+        'resource:default/deployer dependsOn resource:default/self',
+        'resource:default/self dependencyOf resource:default/deployer',
+        'resource:default/self dependsOn resource:default/assets',
+        'resource:default/assets dependencyOf resource:default/self',
+      ]);
+    });
+
     it('emits partOf / hasPart for the account', async () => {
       const { relations } = await run(
         resource({ type: 'database', account: 'aws-prod' }),
