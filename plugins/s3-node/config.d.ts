@@ -34,7 +34,7 @@ export interface Config {
     frameAncestors?: string[];
 
     /**
-     * Serve HTML and SVG objects over HTTP in a CSP sandbox, so they cannot
+     * Serve HTML, SVG and other XML objects over HTTP in a CSP sandbox, so they cannot
      * use the Backstage user's cookie or tokens. Defaults to true.
      * @visibility backend
      */

@@ -58,7 +58,7 @@ it. Without `s3:ListBucket`, S3 answers 403 instead of 404 for a missing object.
 
 - Every response has `X-Content-Type-Options: nosniff` and a `frame-ancestors`
   policy from `s3.frameAncestors`.
-- HTML and SVG objects are served in a CSP sandbox without `allow-same-origin`,
+- HTML, SVG and other XML objects are served in a CSP sandbox without `allow-same-origin`,
   so uploaded markup cannot use the Backstage user's cookie or tokens. Set
   `s3.sandboxActiveContent: false` only for buckets you fully trust.
 - A key that has `.`, `..` or empty segments is refused, and a bucket's

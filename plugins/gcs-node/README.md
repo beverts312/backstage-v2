@@ -112,7 +112,7 @@ gcs:
       cacheControl: private, max-age=60 # optional: for HTTP reads
       indexDocument: index.html # optional: served for a folder URL
   frameAncestors: ["'self'"] # who may embed served objects
-  sandboxActiveContent: true # serve HTML and SVG in a CSP sandbox
+  sandboxActiveContent: true # serve HTML, SVG and other XML in a CSP sandbox
 ```
 
 A bad config stops the backend from starting. The key is a secret: keep its file

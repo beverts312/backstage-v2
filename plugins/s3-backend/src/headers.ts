@@ -29,8 +29,13 @@ const BY_EXTENSION: Record<string, string> = {
   '.mp3': 'audio/mpeg',
 };
 
-// Types a browser runs code from, so they get a CSP sandbox.
-const ACTIVE_TYPES = ['text/html', 'application/xhtml+xml', 'image/svg+xml'];
+/**
+ * Whether a browser can run scripts from this type, so it gets a CSP sandbox.
+ * Any XML document can have XHTML scripts in it, as SVG and XHTML can.
+ */
+function isActive(type: string): boolean {
+  return type === 'text/html' || type.endsWith('xml');
+}
 
 /** The stored content type, or one from the extension if none was set. */
 export function contentTypeOf(info: S3ObjectInfo, key: string): string {
@@ -52,7 +57,7 @@ export function contentSecurityPolicy(options: {
 }): string {
   const parts = [`frame-ancestors ${options.frameAncestors.join(' ')}`];
   const type = options.contentType.split(';')[0].trim().toLowerCase();
-  if (options.sandboxActiveContent && ACTIVE_TYPES.includes(type)) {
+  if (options.sandboxActiveContent && isActive(type)) {
     // No allow-same-origin: the page cannot reach the user's cookie or tokens.
     parts.push('sandbox allow-scripts allow-popups allow-forms');
   }
