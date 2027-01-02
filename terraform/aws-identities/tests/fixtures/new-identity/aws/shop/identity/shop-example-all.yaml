@@ -1,0 +1,31 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shop-example-all
+  description: |-
+    Runs "all" of it: the API
+    and more
+  annotations:
+    cloud-resources.beverts312.io/terraform: managed
+spec:
+  type: identity
+  owner: group:default/platform
+  system: system:default/shop
+  vendor: aws
+  externalId: arn:aws:iam::111122223333:role/catalog/example-all
+  account: aws-shop
+  principal: arn:aws:iam::111122223333:role/catalog/example-all
+  principalType: role
+  trustedBy:
+    - service: lambda.amazonaws.com
+    - service: states.amazonaws.com
+    - github: example/orders
+      branch: release/1.x
+    - github: example/Tools.js
+      anyBranch: true
+    - identity: resource:default/shop-example-few
+  access:
+    - resource: resource:default/shop-assets
+      level: write
+    - resource: resource:default/shop-api-key
+      level: admin

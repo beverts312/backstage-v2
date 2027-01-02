@@ -1,0 +1,19 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shop-example-few
+  annotations:
+    cloud-resources.beverts312.io/terraform: managed
+spec:
+  type: identity
+  owner: group:default/platform
+  vendor: aws
+  externalId: arn:aws:iam::111122223333:role/catalog/example-few
+  account: aws-shop
+  principal: arn:aws:iam::111122223333:role/catalog/example-few
+  principalType: role
+  trustedBy:
+    - service: lambda.amazonaws.com
+  access:
+    - resource: resource:default/shop-assets
+      level: read

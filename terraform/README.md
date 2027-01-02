@@ -16,8 +16,8 @@ change who has access, which the others can't. Nothing is managed
 until you list its files.
 
 The [`new-bucket` template](../templates/new-bucket/template.yaml) writes entities for buckets in
-both clouds, and [`new-identity`](../templates/new-identity/template.yaml) those for Google service
-accounts. Their forms have the same rules as the modules, so change them together.
+both clouds, and [`new-identity`](../templates/new-identity/template.yaml) those for service accounts
+and roles. Their forms have the same rules as the modules, so change them together.
 
 ## Usage
 

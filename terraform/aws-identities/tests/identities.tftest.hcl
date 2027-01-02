@@ -129,3 +129,18 @@ run "rejects_an_account_that_is_not_found" {
 
   expect_failures = [var.account]
 }
+
+# packages/backend/src/newIdentityTemplate.test.ts checks that the template writes these files.
+run "accepts_what_the_new_identity_template_writes" {
+  command = apply
+
+  variables {
+    catalog_path   = "tests/fixtures/new-identity"
+    identity_files = ["aws/*/identity/*.yaml"]
+  }
+
+  assert {
+    condition     = sort(keys(output.identities)) == tolist(["default/shop-example-all", "default/shop-example-few"])
+    error_message = "Both files should give an identity."
+  }
+}

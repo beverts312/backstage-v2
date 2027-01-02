@@ -157,7 +157,8 @@ The templates under Create are in two places, and both are in `catalog.locations
     [Cloud Storage](terraform/modules/gcs-bucket/README.md) and
     [S3](terraform/modules/s3-bucket/README.md)
   - [`new-identity`](templates/new-identity/template.yaml), for
-    [Google service accounts](terraform/modules/google-service-account/README.md). The project that
+    [Google service accounts](terraform/modules/google-service-account/README.md) and
+    [AWS IAM roles](terraform/modules/aws-iam-role/README.md). The Google project that
     holds them has to be `resource:default/google-identities` in the catalog.
 - `templates/` in the [catalog repo](https://github.com/beverts312/catalog), for the others.
 
@@ -170,8 +171,8 @@ move a template, wait until the old one is gone from Backstage before you add th
 
 `newBucketTemplate.test.ts` and `newIdentityTemplate.test.ts` in `packages/backend/src` do dry runs,
 which write the files but open no pull request. They compare them with the fixtures `new-bucket` in
-`terraform/tests` and `terraform/aws/tests`, and `new-identity` in `terraform/google-identities/tests`,
-which Terraform's tests run through the modules.
+`terraform/tests` and `terraform/aws/tests`, and `new-identity` in `terraform/google-identities/tests`
+and `terraform/aws-identities/tests`, which Terraform's tests run through the modules.
 
 ## Documentation
 

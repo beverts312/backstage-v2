@@ -4,10 +4,11 @@ metadata:
   name: new-identity
   title: New identity
   description: >-
-    Opens a pull request in the catalog repo that adds a Google service account, with who may
-    act as it and what it can access. Nobody needs a key. Once the pull request is merged,
-    someone applies it with Terraform.
+    Opens a pull request in the catalog repo that adds a Google service account or an AWS IAM
+    role, with who may act as it and what it can access. Nobody needs a key. Once the pull
+    request is merged, someone applies it with Terraform.
   tags:
+    - aws
     - google
     - terraform
   links:
@@ -18,9 +19,27 @@ spec:
   owner: user:bailey
   type: resource
 
-  # The same rules as in ../../terraform/modules/google-service-account/variables.tf.
+  # The same rules as in variables.tf of google-service-account and aws-iam-role, in
+  # ../../terraform/modules. Each cloud has its own pages. Where the choices differ, so do the
+  # names of the fields, so that going back to choose the other cloud doesn't leave a value
+  # that it can't have. Backstage leaves out what was filled in on pages that aren't shown.
   parameters:
+    - title: Cloud
+      required:
+        - cloud
+      properties:
+        cloud:
+          title: Which cloud is the identity for?
+          type: string
+          description: It can only get access to what is in the same cloud.
+          enum: [google, aws]
+          enumNames:
+            - Google Cloud (service account)
+            - AWS (IAM role)
+          ui:widget: radio
+
     - title: Identity
+      when: ${{ parameters.cloud == 'google' }}
       required:
         - name
         - owner
@@ -36,7 +55,7 @@ spec:
           pattern: '^[a-z][a-z0-9\-]*[a-z0-9]$'
           ui:autofocus: true
           ui:placeholder: orders-api
-        owner:
+        owner: &owner
           title: Owner
           type: string
           ui:field: OwnerPicker
@@ -46,7 +65,7 @@ spec:
               kind: [Group, User]
               metadata.namespace: default
             allowArbitraryValues: false
-        system:
+        system: &system
           title: System
           type: string
           description: What the identity is part of.
@@ -55,18 +74,19 @@ spec:
             catalogFilter:
               kind: System
             allowArbitraryValues: false
-        description:
+        description: &description
           title: Description
           type: string
           description: What the identity is for.
           ui:widget: textarea
 
     - title: Who may act as it
+      when: ${{ parameters.cloud == 'google' }}
       description: >-
         Whoever you add gets all the access of the identity. With nobody here, only workloads in
         Google Cloud can use it, by running as it.
       properties:
-        repos:
+        repos: &repos
           title: GitHub repos
           type: array
           description: Their GitHub Actions can sign in as the identity, without a key.
@@ -134,6 +154,7 @@ spec:
               allowArbitraryValues: false
 
     - title: What it can access
+      when: ${{ parameters.cloud == 'google' }}
       description: >-
         With nothing here, the identity can't do anything until someone gives it access in
         another way.
@@ -181,7 +202,7 @@ spec:
                     properties:
                       level:
                         enum: [write]
-                      confirmWrite:
+                      confirmWrite: &confirmWrite
                         title: It may change what is in there
                         type: boolean
                         description: >-
@@ -200,20 +221,178 @@ spec:
                           need read or write.
                         enum: [true]
 
+    - title: Identity
+      when: ${{ parameters.cloud == 'aws' }}
+      required:
+        - name
+        - account
+        - owner
+      properties:
+        name:
+          title: Name
+          type: string
+          description: >-
+            What will use it, such as orders-api. It can't be changed later. 3 to 40
+            lower-case letters, digits and dashes, starting with a letter.
+          minLength: 3
+          # AWS takes 64, but the name in the catalog has the account in it too.
+          maxLength: 40
+          pattern: '^[a-z][a-z0-9\-]*[a-z0-9]$'
+          ui:autofocus: true
+          ui:placeholder: orders-api
+        account:
+          title: AWS account
+          type: string
+          description: >-
+            Choose an account, not the organization or a unit of it: they are listed too,
+            but can't have identities. It can only get access to what is in this account, which has to be
+            [set up for it](https://github.com/beverts312/catalog/blob/main/docs/terraform.md#setting-up-an-aws-account).
+            For others, the pull request fails.
+          ui:field: EntityPicker
+          ui:options:
+            catalogFilter:
+              kind: Resource
+              spec.type: account
+              spec.vendor: aws
+            defaultKind: Resource
+            defaultNamespace: default
+            allowArbitraryValues: false
+        owner: *owner
+        system: *system
+        description: *description
+
+    - title: Who may act as it
+      when: ${{ parameters.cloud == 'aws' }}
+      description: >-
+        **Add at least one**, as AWS has no role that nobody can act as. Whoever you add gets all
+        the access of the identity.
+      properties:
+        services:
+          title: AWS services
+          type: array
+          description: What runs in the service can use the identity, once it is chosen as its role there.
+          uniqueItems: true
+          items:
+            type: string
+            # Those that the module allows.
+            enum:
+              - lambda.amazonaws.com
+              - ecs-tasks.amazonaws.com
+              - scheduler.amazonaws.com
+              - states.amazonaws.com
+            enumNames:
+              - Lambda functions
+              - ECS tasks
+              - EventBridge Scheduler
+              - Step Functions
+          ui:widget: checkboxes
+        repos: *repos
+        awsIdentities:
+          title: Other identities
+          type: array
+          description: Roles in the same account that can act as this one.
+          uniqueItems: true
+          items:
+            type: string
+            ui:field: EntityPicker
+            ui:options:
+              catalogFilter:
+                kind: Resource
+                spec.type: identity
+                spec.vendor: aws
+              defaultKind: Resource
+              defaultNamespace: default
+              allowArbitraryValues: false
+      # Refuses a form in which all of them are empty or left out.
+      not:
+        properties:
+          services:
+            maxItems: 0
+          repos:
+            maxItems: 0
+          awsIdentities:
+            maxItems: 0
+
+    - title: What it can access
+      when: ${{ parameters.cloud == 'aws' }}
+      description: >-
+        With nothing here, the identity can't do anything.
+      properties:
+        awsAccess:
+          title: Buckets and secrets
+          type: array
+          description: >-
+            Add each only once, and only what is in the same account. If it is encrypted with a
+            key of your own, the identity gets to use that too.
+          items:
+            type: object
+            required: [resource, level]
+            properties:
+              resource:
+                title: Bucket or secret
+                type: string
+                ui:field: EntityPicker
+                ui:options:
+                  catalogFilter:
+                    kind: Resource
+                    spec.type: [bucket, secret]
+                    spec.vendor: aws
+                  defaultKind: Resource
+                  defaultNamespace: default
+                  allowArbitraryValues: false
+              level:
+                title: Level
+                type: string
+                default: read
+                enum: [read, write, admin]
+                enumNames:
+                  - 'Read: list and read objects, or read the value of a secret'
+                  - 'Write: also change and delete objects, or add versions of a secret without reading them'
+                  - 'Admin: also change the settings of a bucket, or read a secret and choose its current version'
+                ui:widget: radio
+            dependencies:
+              level:
+                oneOf:
+                  - properties:
+                      level:
+                        enum: [read]
+                  - required: [confirmWrite]
+                    properties:
+                      level:
+                        enum: [write]
+                      confirmWrite: *confirmWrite
+                  - required: [confirmAdmin]
+                    properties:
+                      level:
+                        enum: [admin]
+                      confirmAdmin:
+                        title: It may do everything except change who has access
+                        type: boolean
+                        description: >-
+                          **Warning:** this lets it delete every object, and change settings that
+                          protect them, such as versioning and encryption. Most workloads only
+                          need read or write.
+                        enum: [true]
+
   steps:
-    # The project that holds the identities. It always has this name in the catalog.
+    # On Google Cloud, a project that only holds identities. It always has this name in the
+    # catalog.
     - id: account
-      name: Look up the project for identities
+      name: Look up the project or account
       action: catalog:fetch
       input:
-        entityRef: resource:default/google-identities
+        entityRef: ${{ parameters.account if parameters.cloud == 'aws' else 'resource:default/google-identities' }}
 
-    # Named as the importer does: <project>-<name>. That is 61 characters at most.
+    # Named as the importer does: <folder>-<name>. The folder is the project's ID, or the AWS
+    # account's name without aws-. The catalog takes 63 characters.
     - id: existing
       name: Look for an identity with this name
       action: catalog:fetch
       input:
-        entityRef: resource:default/${{ steps.account.output.entity.spec.accountId }}-${{ parameters.name }}
+        entityRef: >-
+          {%- set entity = steps.account.output.entity -%}
+          {%- set folder = (entity.metadata.name | replace('aws-', '', 1)) if parameters.cloud == 'aws' else entity.spec.accountId -%}
+          resource:default/${{ folder }}-${{ parameters.name }}
         optional: true
 
     # No action only fails, so this looks for something that isn't there.
@@ -229,19 +408,29 @@ spec:
       action: fetch:template:file
       input:
         url: ./content/identity.yaml
-        targetPath: google/${{ steps.account.output.entity.spec.accountId }}/identity/${{ steps.account.output.entity.spec.accountId }}-${{ parameters.name }}.yaml
+        targetPath: >-
+          {%- set entity = steps.account.output.entity -%}
+          {%- set folder = (entity.metadata.name | replace('aws-', '', 1)) if parameters.cloud == 'aws' else entity.spec.accountId -%}
+          ${{ parameters.cloud }}/${{ folder }}/identity/${{ folder }}-${{ parameters.name }}.yaml
         trimBlocks: true
         lstripBlocks: true
         values:
-          entityName: ${{ steps.account.output.entity.spec.accountId }}-${{ parameters.name }}
-          email: ${{ parameters.name }}@${{ steps.account.output.entity.spec.accountId }}.iam.gserviceaccount.com
+          entityName: >-
+            {%- set entity = steps.account.output.entity -%}
+            {%- set folder = (entity.metadata.name | replace('aws-', '', 1)) if parameters.cloud == 'aws' else entity.spec.accountId -%}
+            ${{ folder }}-${{ parameters.name }}
+          cloud: ${{ parameters.cloud }}
+          principal: >-
+            {%- set id = steps.account.output.entity.spec.accountId -%}
+            ${{ ('arn:aws:iam::' + id + ':role/catalog/' + parameters.name) if parameters.cloud == 'aws' else (parameters.name + '@' + id + '.iam.gserviceaccount.com') }}
           account: ${{ steps.account.output.entity.metadata.name }}
           owner: ${{ parameters.owner }}
           system: ${{ parameters.system }}
           description: ${{ parameters.description }}
+          services: ${{ parameters.services if parameters.cloud == 'aws' else [] }}
           repos: ${{ parameters.repos }}
-          identities: ${{ parameters.identities }}
-          access: ${{ parameters.access }}
+          identities: ${{ parameters.awsIdentities if parameters.cloud == 'aws' else parameters.identities }}
+          access: ${{ parameters.awsAccess if parameters.cloud == 'aws' else parameters.access }}
 
     - id: pull-request
       name: Open the pull request
@@ -249,33 +438,42 @@ spec:
       input:
         repoUrl: github.com?owner=beverts312&repo=catalog
         targetBranchName: main
-        branchName: new-identity/${{ parameters.name }}
-        title: 'feat(google): add the ${{ parameters.name }} identity'
+        branchName: new-identity/${{ parameters.cloud }}-${{ parameters.name }}
+        title: 'feat(${{ parameters.cloud }}): add the ${{ parameters.name }} identity'
         description: |
-          Adds the service account `${{ parameters.name }}@${{ steps.account.output.entity.spec.accountId }}.iam.gserviceaccount.com`.
+          {%- set aws = parameters.cloud == 'aws' -%}
+          {%- set id = steps.account.output.entity.spec.accountId -%}
+          {%- set identities = parameters.awsIdentities if aws else parameters.identities -%}
+          {%- set access = parameters.awsAccess if aws else parameters.access -%}
+          Adds the ${{ 'role' if aws else 'service account' }} `${{ ('arn:aws:iam::' + id + ':role/catalog/' + parameters.name) if aws else (parameters.name + '@' + id + '.iam.gserviceaccount.com') }}`.
           Requested by `${{ user.ref }}` with the `new-identity` template in Backstage.
 
           **Who may act as it**
-          {% for entry in parameters.repos %}
+          {% if aws %}
+          {%- for service in parameters.services %}
+          - The AWS service `${{ service }}`
+          {%- endfor %}
+          {%- endif %}
+          {%- for entry in parameters.repos %}
           - GitHub Actions of `${{ entry.repo }}`, {% if entry.branches == 'any' %}on **any branch, and for pull requests**{% else %}only on the branch `${{ entry.branch }}`{% endif %}
           {%- endfor %}
-          {%- for identity in parameters.identities %}
+          {%- for identity in identities %}
           - The identity `${{ identity }}`
           {%- endfor %}
-          {%- if not (parameters.repos and parameters.repos.length) and not (parameters.identities and parameters.identities.length) %}
+          {%- if not aws and not (parameters.repos and parameters.repos.length) and not (identities and identities.length) %}
           - Nobody. Only workloads in Google Cloud that run as it.
           {%- endif %}
 
           **What it can access**
-          {% for entry in parameters.access %}
+          {% for entry in access %}
           - **${{ entry.level }}** on `${{ entry.resource }}`
           {%- endfor %}
-          {%- if not (parameters.access and parameters.access.length) %}
+          {%- if not (access and access.length) %}
           - Nothing yet.
           {%- endif %}
 
           Check that both lists are what you want, and that the Terraform plan says the same: it
-          should add one service account and a grant for each line above, and change or destroy nothing.
+          should add one ${{ 'role, with one policy if it can access something' if aws else 'service account and a grant for each line above' }}, and change or destroy nothing.
 
           **Merging doesn't create it.** Someone has to
           [apply it](https://github.com/beverts312/catalog/blob/main/docs/terraform.md) after the merge.
@@ -288,22 +486,35 @@ spec:
     text:
       - title: Next steps
         content: |
+          {%- set aws = parameters.cloud == 'aws' -%}
+          {%- set id = steps.account.output.entity.spec.accountId -%}
+          {%- set principal = ('arn:aws:iam::' + id + ':role/catalog/' + parameters.name) if aws else (parameters.name + '@' + id + '.iam.gserviceaccount.com') -%}
           1. Check the plan on the [pull request](${{ steps['pull-request'].output.remoteUrl }}), and merge it.
           2. Have someone [apply it](https://github.com/beverts312/catalog/blob/main/docs/terraform.md). Until then, the identity doesn't exist.
+          {% if aws and parameters.services and parameters.services.length %}
+          3. Run a workload as it: choose `${{ principal }}` as its role when you deploy it.
+          {% elif not aws and not (parameters.repos and parameters.repos.length) %}
+          3. Run a workload as it: choose `${{ principal }}` as its service account when you deploy it.
+          {% endif %}
           {% if parameters.repos and parameters.repos.length %}
-          3. Sign in with it in a GitHub workflow:
+          To sign in with it in a GitHub workflow:
 
           ```yaml
           permissions:
             contents: read
             id-token: write
           steps:
+          {%- if aws %}
+            - uses: aws-actions/configure-aws-credentials@v6
+              with:
+                role-to-assume: ${{ principal }}
+                aws-region: us-east-1
+          {%- else %}
             - uses: google-github-actions/auth@v3
               with:
-                service_account: ${{ parameters.name }}@${{ steps.account.output.entity.spec.accountId }}.iam.gserviceaccount.com
+                service_account: ${{ principal }}
                 # From the docs that are linked above.
                 workload_identity_provider: projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>
+          {%- endif %}
           ```
-          {% else %}
-          3. Run a workload as it: choose `${{ parameters.name }}@${{ steps.account.output.entity.spec.accountId }}.iam.gserviceaccount.com` as its service account when you deploy it.
           {% endif %}
