@@ -35,8 +35,8 @@ catalog:
 > [!WARNING]
 > Unless your permission policy says otherwise, everyone who can sign in can see
 > every address and layout, including the shape of a yard and where its cameras
-> are. Leave out what they shouldn't know. The address, outlines and positions are
-> optional.
+> are. Leave out what they shouldn't know. The address is optional, and so is drawing
+> a place.
 
 ## Adding places
 
@@ -79,8 +79,8 @@ metadata:
     places.beverts312.io/located-in: example-house-office
 ```
 
-Use `contents` for an entity that you can't edit, such as one that is generated,
-or to put it on the floor plan. Doing both is fine.
+Use `contents` for an entity that you can't edit, such as one that is
+generated. Doing both is fine.
 
 ## Relations
 
@@ -98,6 +98,10 @@ same goes for an entity whose annotation isn't a reference to a place. Other
 entities aren't affected.
 
 References to entities that don't exist are allowed.
+
+Measurements, such as an `outline` or `position`, are
+[ignored](../places/README.md#measurements-that-are-still-in-yaml). The log has one warning for
+each place that has some, which names them.
 
 ## Development
 

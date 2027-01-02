@@ -34,8 +34,6 @@ const item = (
  * Where the rooms and yards of examples/places.yaml are, how big they are, and
  * where things are in them, by the name of the place. The house has two floors of
  * 30 by 24 feet.
- *
- * The workshop has its measurements in the YAML, to try the import.
  */
 export const EXAMPLE_LAYOUTS: Record<string, PlaceLayout> = {
   'example-house': {
@@ -133,5 +131,21 @@ export const EXAMPLE_LAYOUTS: Record<string, PlaceLayout> = {
       item('device:protect-floodlight-0000000000000000000000d1', [20, 1, 9]),
       item('grill', [34, 6], { size: { width: 5, depth: 2 } }),
     ],
+  },
+  'example-workshop': {
+    units: 'm',
+    floors: [
+      { id: 'basement', height: 2.2, elevation: -2.5 },
+      // Without a height, so only in 2D.
+      { id: 'ground', elevation: 0 },
+    ],
+  },
+  'example-workshop-store': {
+    outline: rectangle(0, 0, 5, 6),
+    openings: [door([5, 2], [5, 3])],
+  },
+  'example-workshop-floor': {
+    outline: rectangle(0, 0, 8, 6),
+    openings: [door([3, 6], [5, 6]), window([8, 2], [8, 4])],
   },
 };

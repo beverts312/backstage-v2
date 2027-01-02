@@ -132,7 +132,12 @@ export interface OutdoorSpec {
   contents: PlaceItem[];
 }
 
-/** @public */
+/**
+ * The parsed `spec` of a place. Its measurements are those of its layout, so it
+ * has none before `applyLayout`: units are `m`, and there are no openings.
+ *
+ * @public
+ */
 export type PlaceSpec = BuildingSpec | RoomSpec | OutdoorSpec;
 
 /**

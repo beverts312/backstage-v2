@@ -9,6 +9,7 @@ import {
   getArea,
   getFloorElevations,
   getFloorViews,
+  getIgnoredFields,
   getPlaceSpec,
   isBuilding,
   isOutdoor,
@@ -57,6 +58,10 @@ function specOf(entity: Entity) {
 }
 
 describe('places seed data', () => {
+  it('has no measurements in the YAML', () => {
+    expect(entities.flatMap(getIgnoredFields)).toEqual([]);
+  });
+
   it('has valid layouts, only of places and things that are there', () => {
     for (const [name, layout] of Object.entries(EXAMPLE_LAYOUTS)) {
       const place = entities.find(({ metadata }) => metadata.name === name)!;

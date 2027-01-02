@@ -31,6 +31,7 @@ import {
 import { useState, useSyncExternalStore } from 'react';
 import {
   house,
+  layoutsIn,
   layoutsOf,
   place,
   relate,
@@ -127,7 +128,8 @@ function render(
       [
         placesApiRef,
         {
-          ...(options.placesApi ?? layoutsOf()),
+          ...(options.placesApi ??
+            layoutsOf(layoutsIn(options.entities ?? house()))),
           ...(options.setPlaces && { setPlaces: options.setPlaces }),
         },
       ],
@@ -552,7 +554,7 @@ describe('floor plan page', () => {
       ],
       apis: [
         [catalogApiRef, catalogApiMock({ entities })],
-        [placesApiRef, layoutsOf()],
+        [placesApiRef, layoutsOf(layoutsIn(entities))],
       ],
       mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef },
       initialRouteEntries: [route],
@@ -1979,43 +1981,6 @@ describe('setting the place', () => {
 });
 
 describe('layouts in the backend', () => {
-  const allow = async () => ({ result: AuthorizeResult.ALLOW });
-  const PLAN = 'My house, Ground floor';
-
-  it('are not offered for import if there is nothing', async () => {
-    const { entities, layouts } = split(house());
-    render(planContent, entities[0], {
-      entities,
-      authorize: allow,
-      placesApi: layoutsOf(layouts),
-    });
-    await screen.findByRole('group', { name: PLAN });
-    expect(screen.queryByRole('button', { name: 'Import' })).toBeNull();
-  });
-
-  it('are imported from the catalog by those who may', async () => {
-    const placesApi = layoutsOf();
-    placesApi.saveLayouts.mockRejectedValueOnce(new Error('Someone else did'));
-    render(planContent, building, { authorize: allow, placesApi });
-    const button = await screen.findByRole('button', { name: 'Import' });
-    await userEvent.click(button);
-    expect(await screen.findByText('Someone else did')).toBeInTheDocument();
-    await userEvent.click(button);
-    await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Import' })).toBeNull(),
-    );
-    expect(
-      await screen.findByRole('group', { name: PLAN }),
-    ).toBeInTheDocument();
-    const [saved] = placesApi.saveLayouts.mock.calls[1];
-    expect(saved.map(({ placeRef, version }) => [placeRef, version])).toEqual([
-      ['place:default/house', 0],
-      ['place:default/attic', 0],
-      ['place:default/bedroom', 0],
-      ['place:default/office', 0],
-    ]);
-  });
-
   it('are used on every page', async () => {
     const { entities, layouts } = split(house());
     const [bareHouse, bareOffice] = entities;

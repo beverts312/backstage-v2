@@ -98,6 +98,9 @@ In the backend, install the module that adds buildings and rooms to the catalog,
 as [its README](../catalog-backend-module-places/README.md#installation) says. It
 also has to be allowed to read them from where you keep them.
 
+To draw floor plans, also install [the backend](../places-backend/README.md), which keeps where
+things are and how big they are. Without it, rooms show as tiles.
+
 Then, from your root directory, add this plugin to the app:
 
 ```sh
@@ -166,22 +169,21 @@ app:
 Without the backend, turn the first card off with `entity-card:places/set-place: false`. If
 your permission policy allows what it doesn't know, the button would only give an error.
 
-## Importing measurements
+## Measurements that are still in YAML
 
-With [the backend](../places-backend/README.md#layouts), location and size are in its
-database rather than in YAML. They have [an editor](#editing-the-plan), so they don't need to
-be in YAML at all. What is there already can be imported.
+Location and size are only in the database of [the backend](../places-backend/README.md#layouts),
+and have [an editor](#editing-the-plan). Until version 0.5, they could also be in YAML. These
+fields are now ignored: `units`, `outline`, `openings`, `height`, `elevation`, `position`, `size`
+and `rotation`, and the `floor` of what is in the building's own `contents`. Rooms and yards
+still need their `floor`.
 
-Those who have `places.layout.write` then see **Import** above the floor plan of the
-building. It copies the measurements of the building, its rooms and yards, and what is in
-them, for each place that has none in the database.
+Places with such fields stay in the catalog, and the log of the backend has a warning that names
+them. Once the floor plans are right, take them out of the YAML.
 
-After that, the YAML no longer changes them, and you can take these fields out of it:
-`units`, `outline`, `openings`, `height`, `elevation`, `position`, `size` and `rotation`,
-and the `floor` of what is in the building's own `contents`. Rooms and yards still need
-their `floor`.
-
-Without the backend, the YAML is all there is, and works as before.
+**Before you upgrade from 0.5 or earlier**, install the backend if you don't have it, and press
+**Import** above the floor plan of each building. It is there for those who have
+`places.layout.write`, as long as something isn't imported. If you upgraded already and rooms
+show as tiles, go back to 0.5, import, and upgrade again. Nothing in your YAML was changed.
 
 ## Editing the plan
 
@@ -266,9 +268,6 @@ Something can only be put in the place it is in. To move it to another room, use
 [**Change** on its page](#putting-a-device-in-a-room). Rooms and floors are added in YAML.
 Layers are off while editing.
 
-Saving a place whose measurements are still in YAML [imports](#importing-measurements) that
-place.
-
 ## History and files
 
 **History**, above the floor plan of a building, lists every change of its layout, with who
@@ -289,7 +288,7 @@ is in the catalog.
 ## Your first building
 
 This needs [the backend](../places-backend/README.md) and the permission `places.layout.write`,
-to draw rooms in Backstage. Without the backend, see [Without the editor](#without-the-editor).
+to draw rooms in Backstage. Without the backend, rooms can only show as tiles.
 
 YAML says which buildings, floors and rooms there are, and what is in them. Put this in a
 file that your catalog reads, such as `places/home.yaml`, with an owner that you have:
@@ -400,38 +399,6 @@ There are two ways, for entities of any kind:
   `places.beverts312.io/located-in: home-office`.
 
 It is then in the list beside the plan, and you can put it on the plan in the editor.
-
-### Without the editor
-
-Without the backend, measurements can only be in YAML, in the fields that
-[importing](#importing-measurements) lists. With the backend, they are only read until a place
-has a layout, and don't belong in new files. They will be removed in a later breaking release.
-
-```yaml
-# In the building
-units: ft # or m
-floors:
-  - { id: ground, title: Ground floor, height: 9 }
-  - { id: upstairs, title: Upstairs, height: 8, elevation: 10 }
----
-# In a room
-floor: ground
-outline: { x: 0, y: 0, width: 11, depth: 10 }
-openings:
-  - { type: door, from: [11, 3], to: [11, 6] }
-  - { type: window, from: [3, 0], to: [8, 0] }
-height: 12 # if it isn't as high as the rest of the floor
-contents:
-  - ref: resource:default/desk-lamp
-    position: { x: 1.5, y: 3.5, z: 2.5 }
-```
-
-- One corner of the building is the zero point of all its floors and yards. `x` is how far right
-  of it something is, and `y` how far down, when you look at it from above.
-- Another shape gives each corner in order, going round the room:
-  `outline: { points: [[0, 0], [11, 0], [11, 6], [7, 6], [7, 10], [0, 10]] }`.
-- Doors and windows go from one end to the other, along a wall, also from the zero point.
-- Things in a room or yard are measured from its own top left corner, to their middle.
 
 Every field is in the [field reference](../places-common/README.md#fields), and
 [the example house](../../packages/dev-backend/examples/places.yaml) uses most of

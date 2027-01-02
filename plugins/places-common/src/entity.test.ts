@@ -1,5 +1,6 @@
 import { Entity } from '@backstage/catalog-model';
 import {
+  getIgnoredFields,
   getLocatedIn,
   getPlaceSpec,
   isBuilding,
@@ -63,12 +64,8 @@ describe('getPlaceSpec', () => {
         building({
           category: 'house',
           address,
-          units: 'ft',
           floors,
-          contents: [
-            { ref: 'thermostat', floor: 'up', position: { x: 1, y: 2 } },
-            { ref: 'component:other/alarm' },
-          ],
+          contents: [{ ref: 'thermostat' }, { ref: 'component:other/alarm' }],
         }),
       ),
     ).toEqual({
@@ -78,14 +75,10 @@ describe('getPlaceSpec', () => {
         owner: 'group:default/home',
         category: 'house',
         address,
-        units: 'ft',
+        units: 'm',
         floors,
         contents: [
-          {
-            ref: 'resource:default/thermostat',
-            floor: 'up',
-            position: { x: 1, y: 2 },
-          },
+          { ref: 'resource:default/thermostat' },
           { ref: 'component:other/alarm' },
         ],
       },
@@ -115,75 +108,10 @@ describe('getPlaceSpec', () => {
     });
   });
 
-  it('reads a rectangular room', () => {
+  it('reads an outdoor place', () => {
     expect(
       getPlaceSpec(
-        room({
-          floor: 'ground',
-          outline: { x: 0, y: 12, width: 11, depth: 10 },
-          openings: [{ type: 'door', from: [11, 14], to: [11, 17] }],
-          contents: [
-            {
-              ref: 'desk',
-              position: { x: 2, y: 3 },
-              size: { width: 5, depth: 2.5 },
-              rotation: 90,
-            },
-          ],
-        }),
-      ),
-    ).toMatchObject({
-      success: true,
-      data: {
-        outline: [
-          { x: 0, y: 12 },
-          { x: 11, y: 12 },
-          { x: 11, y: 22 },
-          { x: 0, y: 22 },
-        ],
-        openings: [
-          { type: 'door', from: { x: 11, y: 14 }, to: { x: 11, y: 17 } },
-        ],
-        contents: [
-          {
-            ref: 'resource:default/desk',
-            position: { x: 2, y: 3 },
-            size: { width: 5, depth: 2.5 },
-            rotation: 90,
-          },
-        ],
-      },
-    });
-  });
-
-  it('reads a room given by its corners', () => {
-    const points = [
-      [0, 0],
-      [4, 0],
-      [0, 3],
-    ];
-    expect(
-      getPlaceSpec(room({ floor: 'ground', outline: { points } })),
-    ).toMatchObject({
-      data: {
-        outline: [
-          { x: 0, y: 0 },
-          { x: 4, y: 0 },
-          { x: 0, y: 3 },
-        ],
-      },
-    });
-  });
-
-  it('reads an outdoor place, also left of and above the zero point', () => {
-    expect(
-      getPlaceSpec(
-        yard({
-          category: 'yard',
-          floor: 'ground',
-          outline: { x: -10, y: -20.5, width: 50, depth: 20.5 },
-          contents: [{ ref: 'grill', position: { x: 5, y: 3 } }],
-        }),
+        yard({ category: 'yard', floor: 'up', contents: [{ ref: 'grill' }] }),
       ),
     ).toEqual({
       success: true,
@@ -192,42 +120,81 @@ describe('getPlaceSpec', () => {
         owner: 'group:default/home',
         category: 'yard',
         parent: 'place:default/house',
-        floor: 'ground',
-        outline: [
-          { x: -10, y: -20.5 },
-          { x: 40, y: -20.5 },
-          { x: 40, y: 0 },
-          { x: -10, y: 0 },
-        ],
-        contents: [{ ref: 'resource:default/grill', position: { x: 5, y: 3 } }],
+        floor: 'up',
+        contents: [{ ref: 'resource:default/grill' }],
       },
-    });
-    expect(getPlaceSpec(yard())).toMatchObject({
-      success: true,
-      data: { contents: [] },
     });
   });
 
-  it('reads heights', () => {
-    const floors = [
-      { id: 'basement', height: 7, elevation: -8 },
-      // Overlaps, as split levels do.
-      { id: 'ground', height: 9, elevation: -2 },
-      { id: 'up', elevation: 0 },
-    ];
-    const contents = [
-      { ref: 'resource:default/lamp', position: { x: 1, y: 2, z: 5.5 } },
-      { ref: 'resource:default/rug', position: { x: 1, y: 2, z: 0 } },
-    ];
-    expect(getPlaceSpec(building({ floors }))).toMatchObject({
-      data: { floors },
+  it('ignores measurements, even wrong ones, and names them', () => {
+    const item = {
+      ref: 'desk',
+      position: { x: 1, y: 2 },
+      size: { width: 1 },
+      rotation: 'left',
+    };
+    const inItem = ['position', 'size', 'rotation'].map(
+      field => `spec.contents[].${field}`,
+    );
+    const bare = { contents: [{ ref: 'desk' }] };
+    const outline = { x: 0, y: 0, width: 0 };
+    const floors = [{ id: 'up', height: 0, elevation: -8 }, { id: 'attic' }];
+
+    const house = building({
+      units: 'yards',
+      floors,
+      contents: [{ ...item, floor: 'cellar' }],
     });
-    expect(getPlaceSpec(room({ height: 12, contents }))).toMatchObject({
-      data: { height: 12, contents },
+    const bareHouse = building({
+      floors: floors.map(({ id }) => ({ id })),
+      ...bare,
     });
-    expect(getPlaceSpec(yard({ contents }))).toMatchObject({
-      data: { contents },
+    expect(getPlaceSpec(house)).toEqual(getPlaceSpec(bareHouse));
+    expect(getIgnoredFields(house)).toEqual([
+      'spec.units',
+      'spec.floors[].height',
+      'spec.floors[].elevation',
+      ...inItem,
+      'spec.contents[].floor',
+    ]);
+
+    const office = room({
+      floor: 'up',
+      outline,
+      openings: [{}],
+      height: -1,
+      contents: [item, { ...item, ref: 'lamp' }],
     });
+    expect(getPlaceSpec(office)).toEqual(
+      getPlaceSpec(
+        room({ floor: 'up', contents: [{ ref: 'desk' }, { ref: 'lamp' }] }),
+      ),
+    );
+    expect(getIgnoredFields(office)).toEqual([
+      'spec.outline',
+      'spec.openings',
+      'spec.height',
+      ...inItem,
+    ]);
+
+    const garden = yard({ outline, contents: [item] });
+    expect(getPlaceSpec(garden)).toEqual(getPlaceSpec(yard(bare)));
+    expect(getIgnoredFields(garden)).toEqual(['spec.outline', ...inItem]);
+  });
+
+  it('ignores nothing else', () => {
+    for (const entity of [
+      building({
+        floors: [{ id: 'up', title: 'Up' }],
+        contents: [{ ref: 'a' }],
+      }),
+      room({ floor: 'up' }),
+      { ...room({ outline: {} }), kind: 'Resource' },
+      place({ type: 'shed', units: 'm' }),
+      place({ type: 'building', floors: 'up', contents: [null] }),
+    ]) {
+      expect(getIgnoredFields(entity)).toEqual([]);
+    }
   });
 
   it("uses the entity's namespace for refs without one", () => {
@@ -247,7 +214,6 @@ describe('getPlaceSpec', () => {
     });
   });
 
-  const outlined = (outline: unknown) => room({ floor: 'ground', outline });
   it.each([
     ['an unknown type', place({ type: 'shed' }), 'spec.type'],
     ['no spec', { ...place({}), spec: undefined }, 'spec.type'],
@@ -260,76 +226,12 @@ describe('getPlaceSpec', () => {
     ],
     ['a building with a parent', building({ parent: 'site' }), '"parent"'],
     ['a misspelled field', room({ flor: 'ground' }), '"flor"'],
-    ['unknown units', building({ units: 'yards' }), 'spec.units'],
     [
       'duplicate floors',
       building({ floors: [{ id: 'a' }, { id: 'b' }, { id: 'a' }] }),
       'spec.floors.2.id',
     ],
-    [
-      'a floor with no height',
-      building({ floors: [{ id: 'a' }, { id: 'b', height: 0 }] }),
-      'spec.floors.1.height',
-    ],
-    [
-      'an elevation that is not a number',
-      building({ floors: [{ id: 'a', elevation: '10 ft' }] }),
-      'spec.floors.0.elevation',
-    ],
-    ['a room with a negative height', room({ height: -1 }), 'spec.height'],
     ['a building with a height', building({ height: 20 }), '"height"'],
-    [
-      'an item below the floor',
-      room({ contents: [{ ref: 'desk', position: { x: 0, y: 0, z: -1 } }] }),
-      'spec.contents.0.position.z',
-    ],
-    [
-      'an outline with two points',
-      outlined({
-        points: [
-          [0, 0],
-          [1, 1],
-        ],
-      }),
-      'spec.outline.points: Must have at least three points',
-    ],
-    [
-      'an outline that is a line',
-      outlined({
-        points: [
-          [0, 0],
-          [1, 1],
-          [2, 2],
-        ],
-      }),
-      'spec.outline.points',
-    ],
-    [
-      'a point with one number',
-      outlined({ points: [[0, 0], [1], [2, 2]] }),
-      'spec.outline.points.1',
-    ],
-    [
-      'a rectangle without a depth',
-      outlined({ x: 0, y: 0, width: 1 }),
-      'spec.outline.depth',
-    ],
-    [
-      'a rectangle with no width',
-      outlined({ x: 0, y: 0, width: 0, depth: 1 }),
-      'spec.outline.width',
-    ],
-    ['an outline that is not an object', outlined('big'), 'spec.outline'],
-    [
-      'an outline without a floor',
-      room({ outline: { x: 0, y: 0, width: 1, depth: 1 } }),
-      'spec.floor',
-    ],
-    [
-      'an outdoor place with an outline and no floor',
-      yard({ outline: { x: -1, y: 0, width: 1, depth: 1 } }),
-      'spec.floor',
-    ],
     ['an outdoor place with openings', yard({ openings: [] }), '"openings"'],
     ['an outdoor place with a height', yard({ height: 2 }), '"height"'],
     [
@@ -343,11 +245,6 @@ describe('getPlaceSpec', () => {
       'spec.contents.1.ref',
     ],
     [
-      'openings without an outline',
-      room({ openings: [{ type: 'door', from: [0, 0], to: [1, 0] }] }),
-      'spec.outline',
-    ],
-    [
       'an invalid ref',
       room({ contents: [{ ref: '/desk' }] }),
       'spec.contents.0.ref',
@@ -358,15 +255,12 @@ describe('getPlaceSpec', () => {
       'spec.contents.1.ref',
     ],
     [
-      'an item on a floor the building does not have',
-      building({ contents: [{ ref: 'desk', floor: 'attic' }] }),
-      'spec.contents.0.floor',
+      'a misspelled measurement',
+      room({ contents: [{ ref: 'desk', postion: { x: 1, y: 1 } }] }),
+      '"postion"',
     ],
-    [
-      'an item of a building with a position but no floor',
-      building({ contents: [{ ref: 'desk', position: { x: 0, y: 0 } }] }),
-      'spec.contents.0.floor',
-    ],
+    ['floors that are not a list', building({ floors: 'up' }), 'spec.floors'],
+    ['contents that are not objects', room({ contents: [1] }), 'contents.0'],
   ])('names the field for %s', (_, entity, field) => {
     const errors = errorsOf(entity as Entity);
     expect(errors).toHaveLength(1);
@@ -374,9 +268,9 @@ describe('getPlaceSpec', () => {
   });
 
   it('reports every error', () => {
-    expect(errorsOf(building({ owner: undefined, units: 'yards' }))).toEqual([
+    expect(errorsOf(building({ owner: undefined, category: 1 }))).toEqual([
       expect.stringContaining('spec.owner'),
-      expect.stringContaining('spec.units'),
+      expect.stringContaining('spec.category'),
     ]);
   });
 });

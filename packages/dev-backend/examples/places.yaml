@@ -6,8 +6,7 @@
 # has what they measure.
 #
 # Where all of it is and how big it is, is in src/seed/placesData.ts, which goes to
-# the database of the places backend. Only the workshop still has that here, to try
-# the import.
+# the database of the places backend.
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -295,15 +294,11 @@ spec:
   address:
     street: 9 Nowhere Road
     country: US
-  units: m
   floors:
     - id: basement
       title: Basement
-      height: 2.2
-      elevation: -2.5
     - id: ground
       title: Ground floor
-      elevation: 0
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -315,9 +310,6 @@ spec:
   owner: group:default/platform
   parent: example-workshop
   floor: basement
-  outline: { x: 0, y: 0, width: 5, depth: 6 }
-  openings:
-    - { type: door, from: [5, 2], to: [5, 3] }
 ---
 apiVersion: places.beverts312.io/v1alpha1
 kind: Place
@@ -329,10 +321,6 @@ spec:
   owner: group:default/platform
   parent: example-workshop
   floor: ground
-  outline: { x: 0, y: 0, width: 8, depth: 6 }
-  openings:
-    - { type: door, from: [3, 6], to: [5, 6] }
-    - { type: window, from: [8, 2], to: [8, 4] }
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource

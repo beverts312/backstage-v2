@@ -29,7 +29,6 @@ const views = (more: Partial<BuildingContents>) =>
   getViews(
     {
       units: 'm',
-      toImport: [],
       layouts: [],
       places: [],
       floors: [],
