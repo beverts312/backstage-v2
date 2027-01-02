@@ -114,6 +114,8 @@ describe('who may see people through the maps API', () => {
           type: 'building',
           title: 'house',
           address: 'Denver',
+          // As there is no key to look it up with.
+          lookupFailed: true,
         },
       ],
     });
