@@ -1,5 +1,11 @@
 # @beverts312/backstage-plugin-catalog-repo-node
 
+## 0.2.0
+
+### Minor Changes
+
+- [`468f557`](https://github.com/beverts312/backstage-v2/commit/468f557f824103feada0d3c21bd409e5e9d591ea) Thanks [@beverts312](https://github.com/beverts312)! - `getEntityRefsFromYaml` gives the refs of the entities in a YAML file.
+
 ## 0.1.1
 
 ### Patch Changes

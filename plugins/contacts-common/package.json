@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-contacts-common",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "Apache-2.0",
   "description": "People in the Backstage catalog: their details and relationships, and the validation of those",
   "main": "src/index.ts",

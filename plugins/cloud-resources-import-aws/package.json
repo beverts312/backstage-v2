@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-cloud-resources-import-aws",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "license": "Apache-2.0",
   "description": "AWS provider for the cloud resources importer: organizations, organizational units, accounts and their resources",
   "main": "src/index.ts",

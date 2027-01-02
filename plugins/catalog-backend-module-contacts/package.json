@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-catalog-backend-module-contacts",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "Apache-2.0",
   "description": "Adds people who can't sign in to the Backstage catalog",
   "main": "src/index.ts",

@@ -1,5 +1,13 @@
 # @beverts312/backstage-plugin-cloud-resources-import
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies [[`468f557`](https://github.com/beverts312/backstage-v2/commit/468f557f824103feada0d3c21bd409e5e9d591ea), [`59177a4`](https://github.com/beverts312/backstage-v2/commit/59177a47c13c1c9e1c0d698320f91f3171fe7606), [`2bfb054`](https://github.com/beverts312/backstage-v2/commit/2bfb054ca18e05c1f823917ac399bf825d730801)]:
+  - @beverts312/backstage-plugin-catalog-repo-node@0.2.0
+  - @beverts312/backstage-plugin-cloud-resources-common@0.5.0
+
 ## 0.3.0
 
 ### Patch Changes

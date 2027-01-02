@@ -1,5 +1,15 @@
 # @beverts312/backstage-plugin-smart-home
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies [[`d3a83b0`](https://github.com/beverts312/backstage-v2/commit/d3a83b035f334bcab4c597416e17a5c5d01ef933)]:
+  - @beverts312/backstage-plugin-places-common@0.6.0
+  - @beverts312/backstage-plugin-places-react@0.6.0
+  - @beverts312/backstage-plugin-smart-home-common@0.3.1
+  - @beverts312/backstage-plugin-smart-home-react@0.3.1
+
 ## 0.3.0
 
 ### Patch Changes

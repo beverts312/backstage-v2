@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-maps-common",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "Apache-2.0",
   "description": "What the maps plugins for Backstage share: types, the API client, and what is shown on a map",
   "main": "src/index.ts",

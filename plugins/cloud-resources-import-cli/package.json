@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-cloud-resources-import-cli",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "license": "Apache-2.0",
   "description": "Command line tool that imports cloud resources into a catalog repo, by pull request or in a local checkout",
   "publishConfig": {
