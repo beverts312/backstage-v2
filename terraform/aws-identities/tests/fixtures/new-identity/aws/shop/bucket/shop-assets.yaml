@@ -1,0 +1,11 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shop-assets
+spec:
+  type: bucket
+  owner: group:default/platform
+  vendor: aws
+  externalId: arn:aws:s3:::example-shop-assets
+  account: aws-shop
+  region: us-east-1

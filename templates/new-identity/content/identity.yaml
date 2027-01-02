@@ -13,13 +13,16 @@ spec:
 {% if values.system %}
   system: ${{ values.system | dump }}
 {% endif %}
-  vendor: google
-  externalId: ${{ values.email | dump }}
+  vendor: ${{ values.cloud }}
+  externalId: ${{ values.principal | dump }}
   account: ${{ values.account | dump }}
-  principal: ${{ values.email | dump }}
-  principalType: service-account
-{% if (values.repos and values.repos.length) or (values.identities and values.identities.length) %}
+  principal: ${{ values.principal | dump }}
+  principalType: ${{ 'role' if values.cloud == 'aws' else 'service-account' }}
+{% if (values.services and values.services.length) or (values.repos and values.repos.length) or (values.identities and values.identities.length) %}
   trustedBy:
+{% for service in values.services %}
+    - service: ${{ service }}
+{% endfor %}
 {% for entry in values.repos %}
     - github: ${{ entry.repo | dump }}
 {# The form can keep the branch of the choice that was left. #}

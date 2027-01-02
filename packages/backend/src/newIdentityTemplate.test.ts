@@ -11,18 +11,31 @@ const folder = resolve(__dirname, '../../../templates/new-identity');
 const read = (path: string) => readFileSync(resolve(folder, path), 'utf8');
 const template = parse(read('template.yaml'));
 
-// What the template should write, and the project that it writes it for. Terraform's own
-// tests check that the module accepts the same files.
-const fixtures = resolve(
-  __dirname,
-  '../../../terraform/google-identities/tests/fixtures/new-identity/google/example-identities',
-);
-const fixture = (path: string) =>
-  parse(readFileSync(resolve(fixtures, path), 'utf8'));
-const target = (name: string) =>
-  `google/example-identities/identity/example-identities-${name}.yaml`;
+// What the template should write, and the project and account that it writes it for.
+// Terraform's own tests check that the modules accept the same files.
+const fixtures = {
+  google: resolve(
+    __dirname,
+    '../../../terraform/google-identities/tests/fixtures/new-identity',
+  ),
+  aws: resolve(
+    __dirname,
+    '../../../terraform/aws-identities/tests/fixtures/new-identity',
+  ),
+};
+type Cloud = keyof typeof fixtures;
+const fixture = (cloud: Cloud, path: string) =>
+  parse(readFileSync(resolve(fixtures[cloud], path), 'utf8'));
+const target = (name: string, cloud: Cloud = 'google') =>
+  cloud === 'aws'
+    ? `aws/shop/identity/shop-${name}.yaml`
+    : `google/example-identities/identity/example-identities-${name}.yaml`;
 
-const few = { name: 'example-few', owner: 'group:default/platform' };
+const few = {
+  cloud: 'google',
+  name: 'example-few',
+  owner: 'group:default/platform',
+};
 const all = {
   ...few,
   name: 'example-all',
@@ -43,24 +56,57 @@ const all = {
   ],
 };
 
+const awsFew = {
+  cloud: 'aws',
+  name: 'example-few',
+  account: 'resource:default/aws-shop',
+  owner: 'group:default/platform',
+  services: ['lambda.amazonaws.com'],
+  awsAccess: [{ resource: 'resource:default/shop-assets', level: 'read' }],
+};
+const awsAll = {
+  ...awsFew,
+  name: 'example-all',
+  system: all.system,
+  description: all.description,
+  services: ['lambda.amazonaws.com', 'states.amazonaws.com'],
+  repos: all.repos,
+  awsIdentities: ['resource:default/shop-example-few'],
+  awsAccess: [
+    {
+      resource: 'resource:default/shop-assets',
+      level: 'write',
+      confirmWrite: true,
+    },
+    {
+      resource: 'resource:default/shop-api-key',
+      level: 'admin',
+      confirmAdmin: true,
+    },
+  ],
+};
+
 describe('new-identity template', () => {
   let server: Awaited<ReturnType<typeof startTestBackend>>['server'];
   beforeAll(async () => {
-    const taken = fixture('identity/example-identities-example-few.yaml');
+    const taken = (cloud: Cloud) => {
+      const entity = fixture(cloud, target('example-few', cloud));
+      const name = entity.metadata.name.replace('example-few', 'taken-name');
+      return { ...entity, metadata: { ...entity.metadata, name } };
+    };
     ({ server } = await startTestBackend({
       features: [
         scaffolderBackend,
         scaffolderGithubModule,
         catalogServiceMock.factory({
           entities: [
-            fixture('account/google-identities.yaml'),
-            {
-              ...taken,
-              metadata: {
-                ...taken.metadata,
-                name: 'example-identities-taken-name',
-              },
-            },
+            fixture(
+              'google',
+              'google/example-identities/account/google-identities.yaml',
+            ),
+            fixture('aws', 'aws/shop/account/aws-shop.yaml'),
+            taken('google'),
+            taken('aws'),
           ],
         }),
         mockServices.rootConfig.factory({
@@ -119,17 +165,42 @@ describe('new-identity template', () => {
     return body.log.map((entry: any) => entry.body.message).join('\n');
   };
 
-  it.each([
-    ['few settings', few],
-    ['every setting', all],
-  ])('writes an identity with %s', async (_, values) => {
+  it.each<[Cloud, string, { name: string }]>([
+    ['google', 'few settings', few],
+    ['google', 'every setting', all],
+    ['aws', 'few settings', awsFew],
+    ['aws', 'every setting', awsAll],
+  ])('writes an identity in %s with %s', async (cloud, _, values) => {
     const { status, body, files } = await dryRun(values);
     expect(status).toBe(200);
-    const expected = fixture(`identity/example-identities-${values.name}.yaml`);
-    expect(files).toEqual({ [target(values.name)]: expected });
+    const path = target(values.name, cloud);
+    expect(files).toEqual({ [path]: fixture(cloud, path) });
     expect(body.output.links[0].url).toBe(
       'github.com?owner=beverts312&repo=catalog',
     );
+  });
+
+  // The form can keep what was filled in before the other cloud was chosen.
+  it.each<[Cloud, object]>([
+    ['google', { ...awsAll, ...all }],
+    ['aws', { ...all, ...awsAll }],
+  ])('only uses the settings of %s', async (cloud, values) => {
+    const { files } = await dryRun(values);
+    const path = target('example-all', cloud);
+    expect(files).toEqual({ [path]: fixture(cloud, path) });
+  });
+
+  it('only offers resources of the chosen cloud', () => {
+    const vendors = (cloud: Cloud) =>
+      template.spec.parameters
+        .filter((page: any) => page.when?.includes(`'${cloud}'`))
+        .flatMap((page: any) =>
+          [...JSON.stringify(page).matchAll(/"spec\.vendor":"(\w+)"/g)].map(
+            match => match[1],
+          ),
+        );
+    expect(vendors('google')).toEqual(['google', 'google']);
+    expect(vendors('aws')).toEqual(['aws', 'aws', 'aws']);
   });
 
   it('leaves out the branch when any branch was chosen after it', async () => {
@@ -160,17 +231,31 @@ describe('new-identity template', () => {
     const workload = await text(few);
     expect(workload).not.toContain('google-github-actions/auth');
     expect(workload).toContain('Run a workload as it');
+
+    const role = 'arn:aws:iam::111122223333:role/catalog/example-';
+    const both = await text(awsAll);
+    expect(both).toContain(`role-to-assume: ${role}all`);
+    expect(both).toContain(`choose \`${role}all\` as its role`);
+    expect(both).not.toContain('google');
+    const lambda = await text(awsFew);
+    expect(lambda).toContain(`choose \`${role}few\` as its role`);
+    expect(lambda).not.toContain('configure-aws-credentials');
   });
 
-  it('does not replace an identity that is in the catalog', async () => {
-    const { status, body, files } = await dryRun({
-      ...few,
-      name: 'taken-name',
-    });
-    expect(status).not.toBe(200);
-    expect(JSON.stringify(body)).toContain('another-name-is-needed/taken-name');
-    expect(files).toEqual({});
-  });
+  it.each([few, awsFew])(
+    'does not replace an identity in the catalog (%#)',
+    async values => {
+      const { status, body, files } = await dryRun({
+        ...values,
+        name: 'taken-name',
+      });
+      expect(status).not.toBe(200);
+      expect(JSON.stringify(body)).toContain(
+        'another-name-is-needed/taken-name',
+      );
+      expect(files).toEqual({});
+    },
+  );
 
   const repo = { repo: 'example/orders', branches: 'one', branch: 'main' };
   const access = { resource: 'resource:default/shop-assets', level: 'read' };
@@ -230,6 +315,59 @@ describe('new-identity template', () => {
     expect(body.errors.map((e: any) => e.property)).toContain(property);
   });
 
+  it.each<[string, object, string]>([
+    ['no cloud', { cloud: undefined }, 'instance'],
+    ['no account', { account: undefined }, 'instance'],
+    ['a name that is too long', { name: 'a'.repeat(41) }, 'instance.name'],
+    ['a name with a path', { name: 'team/orders' }, 'instance.name'],
+    ['nobody who may act as it', { services: undefined }, 'instance'],
+    [
+      'empty lists of who may act as it',
+      { services: [], repos: [] },
+      'instance',
+    ],
+    [
+      'a service that the module refuses',
+      { services: ['ec2.amazonaws.com'] },
+      'instance.services[0]',
+    ],
+    [
+      'a repo without a branch',
+      { repos: [{ ...repo, branch: undefined }] },
+      'instance.repos[0]',
+    ],
+    [
+      'write that is not confirmed',
+      { awsAccess: [{ ...access, level: 'write' }] },
+      'instance.awsAccess[0]',
+    ],
+    [
+      'admin that is not confirmed',
+      { awsAccess: [{ ...access, level: 'admin' }] },
+      'instance.awsAccess[0]',
+    ],
+  ])('refuses %s on AWS', async (_, values, property) => {
+    const { status, body } = await dryRun({ ...awsFew, ...values });
+    expect(status).toBe(400);
+    expect(body.errors.map((e: any) => e.property)).toContain(property);
+  });
+
+  it('offers the services that the module allows', () => {
+    const module = readFileSync(
+      resolve(folder, '../../terraform/modules/aws-iam-role/variables.tf'),
+      'utf8',
+    );
+    const allowed = module.match(
+      /contains\(\[([^\]]+)\], entry\.service\)/,
+    )![1];
+    const page = template.spec.parameters.find(
+      ({ properties }: any) => properties.services,
+    );
+    expect([...page.properties.services.items.enum].sort()).toEqual(
+      JSON.parse(`[${allowed}]`).sort(),
+    );
+  });
+
   it('lists the trust and access in the pull request', async () => {
     const text = await description(all);
     expect(text).toContain('only on the branch `release/1.x`');
@@ -239,5 +377,15 @@ describe('new-identity template', () => {
     const none = await description(few);
     expect(none).toContain('- Nobody.');
     expect(none).toContain('- Nothing yet.');
+
+    const aws = await description(awsAll);
+    expect(aws).toContain(
+      'Adds the role `arn:aws:iam::111122223333:role/catalog/example-all`',
+    );
+    expect(aws).toContain('- The AWS service `lambda.amazonaws.com`');
+    expect(aws).toContain('only on the branch `release/1.x`');
+    expect(aws).toContain('- The identity `resource:default/shop-example-few`');
+    expect(aws).toContain('**write** on `resource:default/shop-assets`');
+    expect(aws).not.toContain('Nobody');
   });
 });
