@@ -56,7 +56,7 @@ that is only read, or `roles/storage.objectUser` if plugins write to it.
 
 - Every response has `X-Content-Type-Options: nosniff` and a `frame-ancestors`
   policy from `gcs.frameAncestors`.
-- HTML and SVG objects are served in a CSP sandbox without `allow-same-origin`,
+- HTML, SVG and other XML objects are served in a CSP sandbox without `allow-same-origin`,
   so uploaded markup cannot use the Backstage user's cookie or tokens. Set
   `gcs.sandboxActiveContent: false` only for buckets you fully trust.
 - A key that has `.`, `..` or empty segments is refused, and a bucket's

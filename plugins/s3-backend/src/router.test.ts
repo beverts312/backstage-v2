@@ -21,7 +21,7 @@ const DATA = {
   },
 };
 
-async function setup() {
+async function setup(extra?: { key: string; contentType: string }) {
   const config = new ConfigReader(DATA);
   const s3: S3Service = createInMemoryS3Service({ config });
   const put = (
@@ -34,6 +34,9 @@ async function setup() {
   await put('sites', 'docs/index.html', '<h1>docs</h1>', 'text/html');
   await put('sites', 'logo.svg', '<svg/>', 'application/octet-stream');
   await put('media', 'a.txt', '0123456789', 'text/plain');
+  if (extra) {
+    await put('sites', extra.key, '<a/>', extra.contentType);
+  }
   await put('media', 'empty.txt', '', 'text/plain');
   await put('hidden', 'secret.txt', 'secret', 'text/plain');
   const app = express();
@@ -165,6 +168,20 @@ describe('createRouter', () => {
     const svg = await agent.get('/buckets/sites/objects/logo.svg');
     expect(svg.headers['content-type']).toMatch(/^image\/svg\+xml/);
     expect(svg.headers['content-security-policy']).toContain('sandbox');
+  });
+
+  it.each([
+    ['feed.xml', 'application/octet-stream', 'application/xml'],
+    ['feed', 'text/xml; charset=utf-8', 'text/xml'],
+    ['feed', 'Application/XML', 'application/xml'],
+    ['feed', 'application/rss+xml', 'application/rss+xml'],
+  ])('sandboxes XML: %s stored as %s', async (key, stored, served) => {
+    const agent = await setup({ key, contentType: stored });
+    const res = await agent.get(`/buckets/sites/objects/${key}`);
+    expect(res.headers['content-type'].toLowerCase()).toContain(served);
+    expect(res.headers['content-security-policy']).toContain(
+      '; sandbox allow-scripts allow-popups allow-forms',
+    );
   });
 
   it('downloads on request', async () => {
