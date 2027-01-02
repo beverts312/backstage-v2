@@ -104,6 +104,38 @@ describe('Diagram', () => {
     ).toEqual(['Routes to', 'Depends on', 'Not in catalog', 'Public']);
   });
 
+  it('has the label of an edge on its line and in the list', async () => {
+    await renderInTestApp(
+      <Diagram
+        label="Shop"
+        model={{
+          items: [
+            node('role', { type: 'identity' }),
+            node('assets', { type: 'bucket' }),
+          ],
+          edges: [
+            {
+              kind: 'can-access',
+              source: ref('role'),
+              target: ref('assets'),
+              label: 'read',
+            },
+          ],
+        }}
+      />,
+      {
+        mountedRoutes: {
+          '/catalog/:namespace/:kind/:name':
+            convertLegacyRouteRef(entityRouteRef),
+        },
+      },
+    );
+    expect(within(await drawing()).getByText('read')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Show as list' }));
+    expect(screen.getByText('Can access assets (read)')).toBeInTheDocument();
+    expect(screen.getByText('Accessible to role (read)')).toBeInTheDocument();
+  });
+
   it('can be used with the keyboard, and shows details of what has focus', async () => {
     await show();
     const svg = await drawing();

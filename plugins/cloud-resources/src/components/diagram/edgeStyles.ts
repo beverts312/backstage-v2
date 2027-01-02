@@ -68,6 +68,13 @@ export const EDGE_STYLES: Record<GraphEdgeKind, EdgeStyle> = {
     DOTTED,
   ),
   'runs-as': style('Runs as', 'Runs as', 'Identity of', SECURITY, DASH_DOT),
+  'can-access': style(
+    'Can access',
+    'Can access',
+    'Accessible to',
+    SECURITY,
+    DASHED,
+  ),
   'attached-to': style(
     'Attached to',
     'Attached to',

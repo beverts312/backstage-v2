@@ -49,6 +49,7 @@ they can be moved or hidden in `app-config.yaml`.
 | `entity-card:cloud-resources/overview`          | Vendor, account, region, environment, ID and a console link. The link comes from the vendor registry and falls back to the first `metadata.links` entry. |
 | `entity-card:cloud-resources/details`           | The fields specific to the type, such as a certificate's expiry or a database's engine and version.                                                      |
 | `entity-card:cloud-resources/related-resources` | Lives in, contains, depends on and used by, from the catalog relations.                                                                                  |
+| `entity-card:cloud-resources/access`            | On an `identity`, who may act as it and what it can access. On other resources, which identities can access them, and at which level.                    |
 
 ### Neighborhood card
 
@@ -113,7 +114,7 @@ and components, compute, messaging, data and security.
 
 - Pick how many steps to go from the entity.
 - Security resources, such as keys and identities, are only counted until you turn
-  on **Show security resources**.
+  on **Show security resources**. What an identity can access has the level on its line.
 - Accounts, networks and subnets are left out, as the topology shows them.
 - A shared key or network isn't followed to everything else that uses it.
 

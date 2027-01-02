@@ -37,6 +37,10 @@ describe('RESOURCE_EDGE_FIELDS', () => {
         const single = fieldSchema.safeParse('x');
         const list = fieldSchema.safeParse(['x']);
         const mounts = fieldSchema.safeParse([{ by: 'x', path: '/x' }]);
+        const trust = fieldSchema.safeParse([{ identity: 'x' }]);
+        const access = fieldSchema.safeParse([
+          { resource: 'x', level: 'read' },
+        ]);
         if (
           (single.success && single.data === 'resource:default/x') ||
           (list.success &&
@@ -44,7 +48,13 @@ describe('RESOURCE_EDGE_FIELDS', () => {
             list.data[0] === 'resource:default/x') ||
           (mounts.success &&
             Array.isArray(mounts.data) &&
-            (mounts.data[0] as any).by === 'resource:default/x')
+            (mounts.data[0] as any).by === 'resource:default/x') ||
+          (trust.success &&
+            Array.isArray(trust.data) &&
+            (trust.data[0] as any).identity === 'resource:default/x') ||
+          (access.success &&
+            Array.isArray(access.data) &&
+            (access.data[0] as any).resource === 'resource:default/x')
         ) {
           refFields.add(field);
         }
@@ -63,6 +73,47 @@ describe('RESOURCE_EDGE_FIELDS', () => {
 });
 
 describe('getResourceEdges', () => {
+  it('has what an identity can access with the level, and which others act as it', () => {
+    const edges = getResourceEdges(
+      resource({
+        type: 'identity',
+        vendor: 'aws',
+        trustedBy: [
+          { service: 'lambda.amazonaws.com' },
+          { github: 'example/orders', branch: 'main' },
+          { identity: 'deployer' },
+        ],
+        access: [
+          { resource: 'assets', level: 'read' },
+          { resource: 'resource:other/key', level: 'admin' },
+        ],
+      }),
+    );
+    const self = 'resource:default/self';
+    expect(edges).toEqual([
+      {
+        kind: 'runs-as',
+        source: 'resource:default/deployer',
+        target: self,
+        field: 'trustedBy',
+      },
+      {
+        kind: 'can-access',
+        source: self,
+        target: 'resource:default/assets',
+        field: 'access',
+        label: 'read',
+      },
+      {
+        kind: 'can-access',
+        source: self,
+        target: 'resource:other/key',
+        field: 'access',
+        label: 'admin',
+      },
+    ]);
+  });
+
   it('has the server of a file system, and what mounts it', () => {
     const mounts = [{ by: 'component:default/app', path: '/media' }];
     expect(

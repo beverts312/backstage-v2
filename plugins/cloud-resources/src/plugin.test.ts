@@ -18,6 +18,7 @@ describe('cloudResourcesPlugin', () => {
     'overview',
     'details',
     'related-resources',
+    'access',
     'neighborhood',
   ] as const)('provides the %s entity card', name => {
     expect(() =>

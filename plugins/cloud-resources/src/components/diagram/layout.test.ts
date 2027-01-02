@@ -36,6 +36,49 @@ const input: LayoutInput = {
 };
 
 describe('layoutDiagram', () => {
+  it('puts labels on their lines, clear of boxes and each other', async () => {
+    const { boxes, labels, routes } = await layoutDiagram({
+      items: [
+        { id: 'apps', items: [{ id: 'app' }] },
+        { id: 'data', items: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] },
+        { id: 'security', items: [{ id: 'role' }] },
+      ],
+      edges: [
+        ['role', 'a', 'read'],
+        ['role', 'b', 'write'],
+        ['app', 'role'],
+        ['role', 'c', 'admin'],
+      ],
+    });
+    expect(labels.map(Boolean)).toEqual([true, true, false, true]);
+    labels.forEach((label, index) => {
+      if (!label) {
+        return;
+      }
+      const middle = {
+        x: label.x + label.width / 2,
+        y: label.y + label.height / 2,
+      };
+      const route = routes[index]!;
+      const isOnLine = route.slice(1).some((to, i) => {
+        const from = route[i];
+        return (
+          middle.x >= Math.min(from.x, to.x) - 1 &&
+          middle.x <= Math.max(from.x, to.x) + 1 &&
+          middle.y >= Math.min(from.y, to.y) - 1 &&
+          middle.y <= Math.max(from.y, to.y) + 1
+        );
+      });
+      expect(isOnLine).toBe(true);
+      for (const id of ['app', 'role', 'a', 'b', 'c']) {
+        expect(overlaps(label, boxes.get(id)!)).toBe(false);
+      }
+      labels.slice(index + 1).forEach(other => {
+        expect(other && overlaps(label, other)).toBeFalsy();
+      });
+    });
+  });
+
   it('puts what is in a group inside it, and nothing on top of another', async () => {
     const { boxes, width, height } = await layoutDiagram(input);
     const box = (id: string) => boxes.get(id)!;

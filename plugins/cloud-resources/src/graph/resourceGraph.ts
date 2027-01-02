@@ -49,6 +49,8 @@ export interface GraphEdge {
   source: string;
   /** Entity ref of the target, which is always a node of the graph. */
   target: string;
+  /** More about the edge, such as the level of access. */
+  label?: string;
 }
 
 export interface ResourceGraph {
@@ -108,7 +110,12 @@ function edgesBetween(
   kinds: ReadonlySet<GraphEdgeKind>,
 ): GraphEdge[] {
   const edges = new Map<string, GraphEdge>();
-  const add = (kind: GraphEdgeKind, source: string, target: string) => {
+  const add = (
+    kind: GraphEdgeKind,
+    source: string,
+    target: string,
+    label?: string,
+  ) => {
     if (
       !kinds.has(kind) ||
       source === target ||
@@ -121,7 +128,12 @@ function edgesBetween(
     const key =
       kind === 'peers-with' ? pairKey(source, target) : `${source}|${target}`;
     if (!edges.has(`${kind}|${key}`)) {
-      edges.set(`${kind}|${key}`, { kind, source, target });
+      edges.set(`${kind}|${key}`, {
+        kind,
+        source,
+        target,
+        ...(label && { label }),
+      });
     }
   };
 
@@ -131,7 +143,7 @@ function edgesBetween(
   for (const entity of entities.values()) {
     for (const edge of entity ? getResourceEdges(entity) : []) {
       explained.add(pairKey(edge.source, edge.target));
-      add(edge.kind, edge.source, edge.target);
+      add(edge.kind, edge.source, edge.target, edge.label);
     }
   }
 

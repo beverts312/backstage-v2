@@ -47,6 +47,8 @@ export interface DiagramEdge {
   source: string;
   /** The id of a node or group. */
   target: string;
+  /** Drawn on the line, such as the level of access. */
+  label?: string;
 }
 
 export interface DiagramModel {

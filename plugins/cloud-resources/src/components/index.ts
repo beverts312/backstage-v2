@@ -1,3 +1,4 @@
+export { AccessCard } from './AccessCard';
 export { DetailsCard } from './DetailsCard';
 export { OverviewCard } from './OverviewCard';
 export { RelatedResourcesCard } from './RelatedResourcesCard';

@@ -24,8 +24,11 @@ const MIN_GRID = 3;
 /** What the layout depends on, so that nothing else causes a new one. */
 export interface LayoutInput {
   items: LayoutItem[];
-  /** Pairs of ids. Which kind of edge it is doesn't matter. */
-  edges: [source: string, target: string][];
+  /**
+   * Pairs of ids, and a label if it has one. Which kind of edge it is doesn't
+   * matter.
+   */
+  edges: [source: string, target: string, label?: string][];
 }
 
 export interface LayoutItem {
@@ -43,7 +46,15 @@ export interface DiagramLayout {
   boxes: Map<string, Box>;
   /** In the order of the input. Not set for edges that aren't drawn. */
   routes: (Point[] | undefined)[];
+  /** Where the labels go, in the same order. */
+  labels: (Box | undefined)[];
 }
+
+/** Room for a label on a line. There is no DOM to measure its text with. */
+const labelSize = (label: string) => ({
+  width: label.length * 7 + 8,
+  height: 16,
+});
 
 export const layoutInputOf = (model: DiagramModel): LayoutInput => {
   const toInput = (item: DiagramItem): LayoutItem => ({
@@ -55,7 +66,9 @@ export const layoutInputOf = (model: DiagramModel): LayoutInput => {
   });
   return {
     items: model.items.map(toInput),
-    edges: model.edges.map(({ source, target }) => [source, target]),
+    edges: model.edges.map(({ source, target, label }) =>
+      label ? [source, target, label] : [source, target],
+    ),
   };
 };
 
@@ -85,13 +98,15 @@ export async function layoutDiagram(
     }
     return false;
   };
-  const isDrawn = ([source, target]: [string, string]) =>
+  const isDrawn = ([source, target]: LayoutInput['edges'][number]) =>
     parents.has(source) &&
     parents.has(target) &&
     source !== target &&
     !isWithin(source, target) &&
     !isWithin(target, source);
-  const connected = new Set(input.edges.filter(isDrawn).flat());
+  const connected = new Set(
+    input.edges.filter(isDrawn).flatMap(([source, target]) => [source, target]),
+  );
 
   const grids = new Map<string, { ids: string[]; columns: number }>();
   const toElk = (items: LayoutItem[], parent: string): ElkNode[] => {
@@ -167,7 +182,22 @@ export async function layoutDiagram(
     children: topLevel,
     edges: input.edges.flatMap((edge, index) =>
       isDrawn(edge)
-        ? [{ id: `edge ${index}`, sources: [edge[0]], targets: [edge[1]] }]
+        ? [
+            {
+              id: `edge ${index}`,
+              sources: [edge[0]],
+              targets: [edge[1]],
+              ...(edge[2] && {
+                labels: [
+                  {
+                    text: edge[2],
+                    ...labelSize(edge[2]),
+                    layoutOptions: { 'elk.edgeLabels.inline': 'true' },
+                  },
+                ],
+              }),
+            },
+          ]
         : [],
     ),
   };
@@ -205,10 +235,28 @@ export async function layoutDiagram(
       ]),
     ]),
   );
+  const labels = new Map(
+    (result.edges ?? []).flatMap(({ id, labels: [label] = [] }) =>
+      label
+        ? [
+            [
+              id,
+              {
+                x: label.x ?? 0,
+                y: label.y ?? 0,
+                width: label.width ?? 0,
+                height: label.height ?? 0,
+              },
+            ] as const,
+          ]
+        : [],
+    ),
+  );
   return {
     width: result.width ?? 0,
     height: result.height ?? 0,
     boxes,
     routes: input.edges.map((_, index) => routes.get(`edge ${index}`)),
+    labels: input.edges.map((_, index) => labels.get(`edge ${index}`)),
   };
 }

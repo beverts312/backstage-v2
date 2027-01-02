@@ -86,9 +86,12 @@ function layerOf(node: GraphNode, graph: ResourceGraph): Layer {
   if (parseEntityRef(node.ref).kind !== 'resource') {
     return 'apps';
   }
+  // A workload that runs as an identity says so itself, so if that end is
+  // missing, it is another identity.
   return graph.edges.some(
-    ({ kind, target }) =>
-      target === node.ref && ['encrypted-by', 'runs-as'].includes(kind),
+    ({ kind, source, target }) =>
+      (target === node.ref && ['encrypted-by', 'runs-as'].includes(kind)) ||
+      (source === node.ref && kind === 'runs-as'),
   )
     ? 'security'
     : 'other';

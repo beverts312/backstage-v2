@@ -201,8 +201,9 @@ access:
   has no levels, such as a queue.
 - With either field, `principal` must be the same as `externalId`, or left out.
 - The importers don't set these fields, and keep what you write in them.
-  [`terraform/`](../../../terraform/README.md#identities) can apply them on Google Cloud and AWS. Access
-  that was granted elsewhere isn't shown.
+  [`terraform/`](../../../terraform/README.md#identities) can apply them on Google Cloud and AWS.
+- The identity's page shows both, and a resource's page shows which identities can access
+  it. That is what the catalog asks for: access that was granted elsewhere isn't shown.
 
 A `dns-record` holds every value a name has for one record type, so a domain's
 `MX` records are one resource. `values[]` is what the record says, and
@@ -235,6 +236,8 @@ The catalog processor turns reference fields into relations on both ends.
 | `subscribers[]` (topic), `consumers[]` (stream)                                                                          | each subscriber or consumer `dependsOn` the topic or stream (and it `dependencyOf` each) |
 | `mounts[].by` (filesystem)                                                                                               | what mounts it `dependsOn` the file system (and the file system `dependencyOf` it)       |
 | `appliesTo[]` (firewall)                                                                                                 | each protected resource `dependsOn` the firewall (and the firewall `dependencyOf` it)    |
+| `access[].resource` (identity)                                                                                           | `dependsOn` each resource it can access (and each `dependencyOf` the identity)           |
+| `trustedBy[].identity` (identity)                                                                                        | each of those identities `dependsOn` this one (and this one `dependencyOf` each)         |
 
 An account's `parent` is a `dependsOn` relation too, so an account page follows
 the `dependsOn` targets that are accounts to find its parent.
@@ -273,10 +276,13 @@ and it returns nothing for an invalid resource.
 | `consumers[]`            | this stream → each consumer                     | `publishes-to`    |
 | `encryptionKey`          | this resource → the key                         | `encrypted-by`    |
 | `identity`               | this resource → the identity                    | `runs-as`         |
+| `trustedBy[].identity`   | each of those identities → this identity        | `runs-as`         |
+| `access[].resource`      | this identity → each resource it can access     | `can-access`      |
 | `deadLetterQueue`        | this queue → the dead-letter queue              | `dead-letters-to` |
 | `appliesTo[]`            | this firewall → each protected resource         | `protects`        |
 
-The fields and their kinds are exported as `RESOURCE_EDGE_FIELDS`.
+The fields and their kinds are exported as `RESOURCE_EDGE_FIELDS`. A
+`can-access` edge has the level as its `label`.
 
 For what no field says, such as a service that uses a database, set the
 catalog's own `spec.dependsOn`. Its references need a kind, as in

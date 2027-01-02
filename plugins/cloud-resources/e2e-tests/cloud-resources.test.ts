@@ -270,6 +270,70 @@ test.describe('cloud resources', () => {
     ).toBeVisible();
   });
 
+  test('from a function to its identity, and to what that can access', async ({
+    page,
+  }) => {
+    await signInAs(
+      page,
+      'Bob Reader',
+      `${resourcePath('order-handler')}/diagram`,
+    );
+    const diagram = page.getByRole('group', {
+      name: 'Diagram of order-handler',
+    });
+    const role = diagram.getByRole('link', { name: /^order-handler-role,/ });
+    await expect(diagram).toHaveAttribute('aria-busy', 'false');
+    await expect(role).toHaveCount(0);
+    await page.getByText('Show security resources').click();
+    // By keyboard.
+    await role.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/resource\/order-handler-role$/);
+
+    await expect(
+      page.getByRole('list', { name: 'Who may act as it' }),
+    ).toContainText(/AWS service lambda\.amazonaws\.com.*order-deployer/);
+    const access = page.getByRole('list', { name: 'What it can access' });
+    await expect(
+      access.getByRole('listitem').filter({ hasText: 'orders-db-password' }),
+    ).toContainText('read');
+
+    await access.getByRole('link', { name: 'prod-assets' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/resource\/prod-assets$/);
+    const identities = page.getByRole('list', {
+      name: 'Identities that can access it',
+    });
+    await expect(
+      identities.getByRole('listitem').filter({ hasText: 'order-deployer' }),
+    ).toContainText('write');
+    await expect(
+      identities
+        .getByRole('listitem')
+        .filter({ hasText: 'order-handler-role' }),
+    ).toContainText('read');
+  });
+
+  test('an identity at phone width', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await signInAs(page, 'Bob Reader', resourcePath('order-deployer'));
+
+    await expect(
+      page.getByText('GitHub Actions of example/orders'),
+    ).toBeVisible();
+    const access = page.getByRole('list', { name: 'What it can access' });
+    await expect(access.getByText('write')).toBeVisible();
+    const box = await access.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(375);
+
+    await page.goto(`${resourcePath('order-deployer')}/diagram`);
+    const diagram = page.getByRole('group', {
+      name: 'Diagram of order-deployer',
+    });
+    await expect(diagram.getByText('write', { exact: true })).toBeVisible();
+  });
+
   test('an account lists its child accounts', async ({ page }) => {
     await signInAs(
       page,
