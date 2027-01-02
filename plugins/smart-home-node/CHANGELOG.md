@@ -1,5 +1,12 @@
 # @beverts312/backstage-plugin-smart-home-node
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-smart-home-common@0.3.1
+
 ## 0.3.0
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-media-react",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "license": "Apache-2.0",
   "description": "Shows media assets of the Backstage media plugin in other plugins",
   "main": "src/index.ts",

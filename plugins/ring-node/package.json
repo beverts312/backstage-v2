@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-ring-node",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "license": "Apache-2.0",
   "description": "Node library for backend plugins that use Ring doorbells and cameras",
   "main": "src/index.ts",

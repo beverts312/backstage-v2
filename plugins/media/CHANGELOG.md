@@ -1,5 +1,30 @@
 # @beverts312/backstage-plugin-media
 
+## 0.6.0
+
+### Minor Changes
+
+- [#645](https://github.com/beverts312/backstage-v2/pull/645) [`139238d`](https://github.com/beverts312/backstage-v2/commit/139238d3515120ec08c16c53a1d529a2cfbb3cfb) Thanks [@beverts312](https://github.com/beverts312)! - A media asset can have `spec.location`, with the `latitude` and `longitude` that someone set by hand. It goes before the location from the file, and stays when **Extract metadata** runs again. The card **Metadata** shows the one that applies, and `getMediaAssetLocation` gives it. Update the catalog and media backend plugins together with this, as older ones take the field for an error.
+
+- [#633](https://github.com/beverts312/backstage-v2/pull/633) [`8eae07e`](https://github.com/beverts312/backstage-v2/commit/8eae07e3eb91e66b519cafed18fbfefca2b8fb6c) Thanks [@beverts312](https://github.com/beverts312)! - The new tab `/media/collections` shows the collections, and lets those with `media.collection.create` create one. The card **Media** is on the pages of collections too, to see and add their assets. If you set the filter of `entity-card:media/related`, add `mediacollection` to it. `MediaApi` has the new method `createCollection`. Update the frontend and the backend together. That card now also shows and counts assets without `capturedAt`, and its dialog those without a title. They were missing.
+
+- [#645](https://github.com/beverts312/backstage-v2/pull/645) [`139238d`](https://github.com/beverts312/backstage-v2/commit/139238d3515120ec08c16c53a1d529a2cfbb3cfb) Thanks [@beverts312](https://github.com/beverts312)! - Editors can set or correct the location of a media asset in the form to edit it, and go back to the one from the file. `PUT /api/media/details/<namespace>/<name>` takes `location`, and `null` to take out what was set by hand. Update the media backend together with the frontend, as an older backend refuses changes from the new form.
+
+- [`9350ad0`](https://github.com/beverts312/backstage-v2/commit/9350ad0cf1f3c775f16dfa2e9d16b8decbaaffdb) Thanks [@beverts312](https://github.com/beverts312)! - Imports of many files run in the backend now, so Backstage stays usable: the dialog can be closed, and the import goes on after a reload or a restart. The new tab `/media/imports` shows how they go, and can stop them. `MediaImportDialogProps.onDone` is called when the import starts, and again at its end if the dialog is still open. `MediaApi` has new methods for imports. Update the frontend and the backend together.
+
+- [#648](https://github.com/beverts312/backstage-v2/pull/648) [`07cbca1`](https://github.com/beverts312/backstage-v2/commit/07cbca10fbd678c08d8268bfed030c6f9864582d) Thanks [@beverts312](https://github.com/beverts312)! - The new package media-react has the cards, thumbnails and API of the media plugin, for use in other plugins. The media plugin looks and works as before, and still exports `mediaApiRef` and `MediaClient`.
+
+### Patch Changes
+
+- [#632](https://github.com/beverts312/backstage-v2/pull/632) [`3ea4168`](https://github.com/beverts312/backstage-v2/commit/3ea4168be6e3edce385b1ed4c2426610023eb665) Thanks [@beverts312](https://github.com/beverts312)! - The docs say people instead of contacts, like the plugin for them.
+
+- [#633](https://github.com/beverts312/backstage-v2/pull/633) [`8eae07e`](https://github.com/beverts312/backstage-v2/commit/8eae07e3eb91e66b519cafed18fbfefca2b8fb6c) Thanks [@beverts312](https://github.com/beverts312)! - The READMEs explain media collections.
+- Updated dependencies [[`3ea4168`](https://github.com/beverts312/backstage-v2/commit/3ea4168be6e3edce385b1ed4c2426610023eb665), [`139238d`](https://github.com/beverts312/backstage-v2/commit/139238d3515120ec08c16c53a1d529a2cfbb3cfb), [`8eae07e`](https://github.com/beverts312/backstage-v2/commit/8eae07e3eb91e66b519cafed18fbfefca2b8fb6c), [`8eae07e`](https://github.com/beverts312/backstage-v2/commit/8eae07e3eb91e66b519cafed18fbfefca2b8fb6c), [`8eae07e`](https://github.com/beverts312/backstage-v2/commit/8eae07e3eb91e66b519cafed18fbfefca2b8fb6c), [`139238d`](https://github.com/beverts312/backstage-v2/commit/139238d3515120ec08c16c53a1d529a2cfbb3cfb), [`9350ad0`](https://github.com/beverts312/backstage-v2/commit/9350ad0cf1f3c775f16dfa2e9d16b8decbaaffdb), [`07cbca1`](https://github.com/beverts312/backstage-v2/commit/07cbca10fbd678c08d8268bfed030c6f9864582d)]:
+  - @beverts312/backstage-plugin-media-common@0.6.0
+  - @beverts312/backstage-plugin-media-react@0.6.0
+  - @beverts312/backstage-plugin-storage-common@0.4.1
+  - @beverts312/backstage-plugin-storage-react@0.4.1
+
 ## 0.5.0
 
 ### Minor Changes

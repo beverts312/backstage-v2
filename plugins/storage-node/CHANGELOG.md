@@ -1,5 +1,14 @@
 # @beverts312/backstage-plugin-storage-node
 
+## 0.4.1
+
+### Patch Changes
+
+- Updated dependencies [[`5695c5a`](https://github.com/beverts312/backstage-v2/commit/5695c5a1a6071529532fd4c01dbaebd7626f25fa), [`c24d859`](https://github.com/beverts312/backstage-v2/commit/c24d8596aa0ccf18b4f49711db7b5ba635ea4693), [`c24d859`](https://github.com/beverts312/backstage-v2/commit/c24d8596aa0ccf18b4f49711db7b5ba635ea4693)]:
+  - @beverts312/backstage-plugin-gcs-node@0.4.0
+  - @beverts312/backstage-plugin-s3-node@0.3.1
+  - @beverts312/backstage-plugin-storage-common@0.4.1
+
 ## 0.4.0
 
 ### Minor Changes

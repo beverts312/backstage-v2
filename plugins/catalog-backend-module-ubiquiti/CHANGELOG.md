@@ -1,5 +1,13 @@
 # @beverts312/backstage-plugin-catalog-backend-module-ubiquiti
 
+## 0.4.2
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-ubiquiti-node@0.4.2
+  - @beverts312/backstage-plugin-ubiquiti-common@0.4.2
+
 ## 0.4.1
 
 ### Patch Changes

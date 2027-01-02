@@ -1,5 +1,13 @@
 # @beverts312/backstage-plugin-storage
 
+## 0.4.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-storage-common@0.4.1
+  - @beverts312/backstage-plugin-storage-react@0.4.1
+
 ## 0.4.0
 
 ### Minor Changes

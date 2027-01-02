@@ -1,5 +1,18 @@
 # @beverts312/backstage-plugin-catalog-backend-module-cloud-resources
 
+## 0.5.0
+
+### Minor Changes
+
+- [#647](https://github.com/beverts312/backstage-v2/pull/647) [`59177a4`](https://github.com/beverts312/backstage-v2/commit/59177a47c13c1c9e1c0d698320f91f3171fe7606) Thanks [@beverts312](https://github.com/beverts312)! - Add `trustedBy[]` and `access[]` to the `identity` type: who may act as an identity, and which buckets and secrets it can access at which level.
+
+- [#655](https://github.com/beverts312/backstage-v2/pull/655) [`2bfb054`](https://github.com/beverts312/backstage-v2/commit/2bfb054ca18e05c1f823917ac399bf825d730801) Thanks [@beverts312](https://github.com/beverts312)! - Show who may act as an identity and what it can access on its page, and which identities can access a resource on that resource's page. `access[]` and the identities in `trustedBy[]` are now catalog relations, and edges in diagrams: a new `can-access` kind with the level as its label, and `runs-as`.
+
+### Patch Changes
+
+- Updated dependencies [[`59177a4`](https://github.com/beverts312/backstage-v2/commit/59177a47c13c1c9e1c0d698320f91f3171fe7606), [`2bfb054`](https://github.com/beverts312/backstage-v2/commit/2bfb054ca18e05c1f823917ac399bf825d730801)]:
+  - @beverts312/backstage-plugin-cloud-resources-common@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes

@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-smart-home-backend-module-ring",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "license": "Apache-2.0",
   "description": "Adds Ring doorbells and cameras to the smart home plugin",
   "main": "src/index.ts",

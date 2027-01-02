@@ -1,5 +1,14 @@
 # @beverts312/backstage-plugin-storage-backend
 
+## 0.4.1
+
+### Patch Changes
+
+- Updated dependencies [[`59177a4`](https://github.com/beverts312/backstage-v2/commit/59177a47c13c1c9e1c0d698320f91f3171fe7606), [`2bfb054`](https://github.com/beverts312/backstage-v2/commit/2bfb054ca18e05c1f823917ac399bf825d730801)]:
+  - @beverts312/backstage-plugin-cloud-resources-common@0.5.0
+  - @beverts312/backstage-plugin-storage-common@0.4.1
+  - @beverts312/backstage-plugin-storage-node@0.4.1
+
 ## 0.4.0
 
 ### Minor Changes

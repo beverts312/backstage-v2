@@ -1,5 +1,15 @@
 # @beverts312/backstage-plugin-smart-home-backend-module-ring
 
+## 0.1.3
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @beverts312/backstage-plugin-ring-common@0.1.3
+  - @beverts312/backstage-plugin-ring-node@0.1.3
+  - @beverts312/backstage-plugin-smart-home-common@0.3.1
+  - @beverts312/backstage-plugin-smart-home-node@0.3.1
+
 ## 0.1.2
 
 ### Patch Changes

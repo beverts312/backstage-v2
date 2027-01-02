@@ -1,6 +1,6 @@
 {
   "name": "@beverts312/backstage-plugin-contacts-backend",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "Apache-2.0",
   "description": "Backend to add, change and delete people in the repo or bucket of your Backstage catalog",
   "main": "src/index.ts",

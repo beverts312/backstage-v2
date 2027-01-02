@@ -1,5 +1,13 @@
 # @beverts312/backstage-plugin-gcs-backend
 
+## 0.4.0
+
+### Patch Changes
+
+- [#656](https://github.com/beverts312/backstage-v2/pull/656) [`c24d859`](https://github.com/beverts312/backstage-v2/commit/c24d8596aa0ccf18b4f49711db7b5ba635ea4693) Thanks [@beverts312](https://github.com/beverts312)! - Security: XML objects of all types, such as `application/xml` and `text/xml`, are now served in the CSP sandbox, as HTML and SVG were. Before, a script in one could use the session of a Backstage user who opened it.
+- Updated dependencies [[`5695c5a`](https://github.com/beverts312/backstage-v2/commit/5695c5a1a6071529532fd4c01dbaebd7626f25fa), [`c24d859`](https://github.com/beverts312/backstage-v2/commit/c24d8596aa0ccf18b4f49711db7b5ba635ea4693)]:
+  - @beverts312/backstage-plugin-gcs-node@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes
