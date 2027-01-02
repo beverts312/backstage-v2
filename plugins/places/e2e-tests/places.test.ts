@@ -612,7 +612,7 @@ test.describe('setting the place', () => {
   });
 });
 
-test('an admin imports, restores and exports a layout', async ({
+test('an admin restores, exports and imports a layout', async ({
   page,
   request,
 }) => {
@@ -636,13 +636,6 @@ test('an admin imports, restores and exports a layout', async ({
   const link = plan(page, 'Example workshop, Ground floor').getByRole('link', {
     name: 'Workshop floor',
   });
-  await expect(link).toBeVisible();
-  // It is still there if the backend was running already.
-  if (!(await getStored()).length) {
-    await page.getByRole('button', { name: 'Import' }).click();
-    await expect.poll(getStored).toHaveLength(1);
-  }
-  await page.reload();
   await expect(link).toBeVisible();
 
   // Its history and file, here as the tests of the house need its layout.

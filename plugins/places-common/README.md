@@ -10,12 +10,12 @@ helpers for drawing them.
 - **Types** (`types.ts`): `PlaceEntity`, and the parsed specs `BuildingSpec`,
   `RoomSpec` and `OutdoorSpec`.
 - **Entity helpers** (`entity.ts`): `isPlace`, `isBuilding`, `isRoom`, `isOutdoor`,
-  `getPlaceSpec`, which validates and reads a place, and `getLocatedIn`, which
-  reads the annotation that puts any entity in a place.
+  `getPlaceSpec`, which validates and reads a place, `getIgnoredFields`, which names
+  the measurements that are still in one, and `getLocatedIn`, which reads the
+  annotation that puts any entity in a place.
 - **Layouts** (`layout.ts`): `PlaceLayout`, the measurements of a place as the
   [backend](../places-backend/README.md#layouts) keeps them, `parsePlaceLayout`, which
-  validates one, `applyLayout`, which gives a parsed spec those measurements, and
-  `getSpecLayout`, which reads them from a spec.
+  validates one, and `applyLayout`, which gives a parsed spec those measurements.
 - **Geometry** (`geometry.ts`): `getBounds`, `getArea`, `isPointInPolygon` and
   `roomToFloor`.
 - **Heights** (`heights.ts`): `getFloorElevations`, `getRoomHeight`, and
@@ -28,31 +28,41 @@ A place has `apiVersion: places.beverts312.io/v1alpha1`, `kind: Place` and one
 of these specs. Any other field is an error. Entity refs without a namespace
 use the place's own.
 
-| Field      | Building                                                                         | Room                                                                                 | Outdoor place                                                     |
-| ---------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `type`     | `building`                                                                       | `room`                                                                               | `outdoor`                                                         |
-| `owner`    | Required. A `Group` by default.                                                  | The same.                                                                            | The same.                                                         |
-| `category` | Free text, such as `house`.                                                      | Free text, such as `kitchen`.                                                        | Free text, such as `yard`, `patio` or `driveway`.                 |
-| `address`  | `street`, `city`, `region`, `postalCode` and `country`, all optional text.       |                                                                                      |                                                                   |
-| `units`    | `m` (default) or `ft`, for the building and its rooms.                           |                                                                                      |                                                                   |
-| `floors`   | `id` and optional `title`, `height` and `elevation` of each, from bottom to top. |                                                                                      |                                                                   |
-| `parent`   |                                                                                  | Required. The building.                                                              | The same.                                                         |
-| `floor`    |                                                                                  | The `id` of a floor. Required with an outline.                                       | The `id` of the floor it is level with. Required with an outline. |
-| `outline`  |                                                                                  | `{ x, y, width, depth }`, or `{ points: [[x, y], …] }` with at least three corners.  | The same.                                                         |
-| `height`   |                                                                                  | From its floor to its ceiling, if not that of the building's floor.                  |                                                                   |
-| `openings` |                                                                                  | Doors and windows: `{ type: door, from: [x, y], to: [x, y] }`. They need an outline. |                                                                   |
-| `contents` | What is in the building but not in a room. See below.                            | What is in the room.                                                                 | What is there.                                                    |
+| Field      | Building                                                                   | Room                                    | Outdoor place                                              |
+| ---------- | -------------------------------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------- |
+| `type`     | `building`                                                                 | `room`                                  | `outdoor`                                                  |
+| `owner`    | Required. A `Group` by default.                                            | The same.                               | The same.                                                  |
+| `category` | Free text, such as `house`.                                                | Free text, such as `kitchen`.           | Free text, such as `yard`, `patio` or `driveway`.          |
+| `address`  | `street`, `city`, `region`, `postalCode` and `country`, all optional text. |                                         |                                                            |
+| `floors`   | `id` and optional `title` of each, from bottom to top.                     |                                         |                                                            |
+| `parent`   |                                                                            | Required. The building.                 | The same.                                                  |
+| `floor`    |                                                                            | The `id` of a floor. Needed to draw it. | The `id` of the floor it is level with. Needed to draw it. |
+| `contents` | What is in the building but not in a room.                                 | What is in the room.                    | What is there.                                             |
 
-`units`, `outline`, `openings`, a `height` or `elevation`, and the `position`, `size` and
-`rotation` below are **deprecated** if you have the
-[places backend](../places-backend/README.md#layouts), which keeps them in its database.
-They are only used for a place that has no layout there.
+Each item in `contents` has only a `ref`: the entity, a `Resource` by default.
 
-Each item in `contents` has:
+Measurements that are still in YAML from version 0.5 or earlier are
+[ignored](../places/README.md#measurements-that-are-still-in-yaml).
+
+## Measurements
+
+The [places backend](../places-backend/README.md#layouts) keeps these in the layout of each
+place:
+
+| Field      | Of                      |                                                                                            |
+| ---------- | ----------------------- | ------------------------------------------------------------------------------------------ |
+| `units`    | A building              | `m` (default) or `ft`, for it and its rooms.                                               |
+| `floors`   | A building              | The `id` of each, and its `height` and `elevation`.                                        |
+| `outline`  | A room or outdoor place | Its corners, as `{ x, y }`, at least three.                                                |
+| `openings` | A room                  | Doors and windows: `{ type: 'door', from: { x, y }, to: { x, y } }`. They need an outline. |
+| `height`   | A room                  | From its floor to its ceiling, if not that of the building's floor.                        |
+| `items`    | Any place               | Where the things in it are.                                                                |
+
+Each of the `items` has:
 
 | Field      |                                                                                                                                            |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ref`      | Required. The entity, a `Resource` by default.                                                                                             |
+| `ref`      | Required. The entity.                                                                                                                      |
 | `position` | `{ x, y }` of the middle of the item, and optionally `z`, how high it is above the floor. Without a position, the item is not on the plan. |
 | `size`     | `{ width, depth }` before it is rotated.                                                                                                   |
 | `rotation` | Degrees clockwise.                                                                                                                         |

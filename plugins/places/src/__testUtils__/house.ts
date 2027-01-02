@@ -1,7 +1,12 @@
-import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
+import {
+  Entity,
+  parseEntityRef,
+  stringifyEntityRef,
+} from '@backstage/catalog-model';
 import {
   getPlaceSpec,
-  getSpecLayout,
+  PlaceLayout,
+  Point,
 } from '@beverts312/backstage-plugin-places-common';
 import {
   PlacesApi,
@@ -125,6 +130,21 @@ export const house = () =>
     [['resource:default/printer', 'place:default/office']],
   );
 
+const cornersOf = (rectangle: {
+  x: number;
+  y: number;
+  width: number;
+  depth: number;
+}): Point[] => {
+  const { x, y, width, depth } = rectangle;
+  return [
+    { x, y },
+    { x: x + width, y },
+    { x: x + width, y: y + depth },
+    { x, y: y + depth },
+  ];
+};
+
 /** A places API with these layouts. */
 export const layoutsOf = (layouts: VersionedLayout[] = []) => ({
   hasBackend: jest.fn(async () => true),
@@ -151,18 +171,50 @@ export const layoutsOf = (layouts: VersionedLayout[] = []) => ({
   restoreLayouts: jest.fn(async (_buildingRef: string, _saveId: number) => {}),
 });
 
-/** Takes the measurements out of places, as they are once they are imported. */
-export function split(entities: Entity[]) {
-  const layouts: VersionedLayout[] = [];
-  const bare = entities.map((entity): Entity => {
-    const parsed = getPlaceSpec(entity);
-    if (!parsed?.success) {
-      return entity;
+/**
+ * The layouts of places whose measurements are in their `spec`, where they are
+ * ignored. An outline is a rectangle there.
+ */
+export function layoutsIn(entities: Entity[]): VersionedLayout[] {
+  return entities.flatMap(entity => {
+    if (entity.kind !== 'Place') {
+      return [];
     }
-    const layout = getSpecLayout(parsed.data);
-    if (layout) {
-      const placeRef = stringifyEntityRef(entity);
-      layouts.push({ placeRef, version: 1, layout });
+    const { type, units, floors, outline, height, contents } =
+      entity.spec as any;
+    const items = (contents ?? [])
+      .filter(({ position }: any) => position)
+      .map(({ ref, ...item }: any) => ({
+        ref: stringifyEntityRef(
+          parseEntityRef(ref, {
+            defaultKind: 'resource',
+            defaultNamespace: 'default',
+          }),
+        ),
+        ...item,
+      }));
+    const layout: PlaceLayout =
+      type === 'building'
+        ? {
+            units,
+            floors: (floors ?? []).map(({ title, ...floor }: any) => floor),
+            items,
+          }
+        : {
+            ...(outline && { outline: cornersOf(outline) }),
+            ...(height && { height }),
+            items,
+          };
+    return [{ placeRef: stringifyEntityRef(entity), version: 1, layout }];
+  });
+}
+
+/** Places without the measurements in their `spec`, and their layouts. */
+export function split(entities: Entity[]) {
+  const layouts = layoutsIn(entities);
+  const bare = entities.map((entity): Entity => {
+    if (entity.kind !== 'Place') {
+      return entity;
     }
     const { units, outline, openings, height, floors, contents, ...spec } =
       entity.spec as any;

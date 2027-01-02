@@ -22,7 +22,6 @@ import {
   dropOtherFloors,
   getFloorElevations,
   getPlaceSpec,
-  getSpecLayout,
   isPlace,
   parseLayoutFile,
 } from '@beverts312/backstage-plugin-places-common';
@@ -80,9 +79,7 @@ export interface BuildingContents {
   misplaced: { ref: string; title: string; floor: string }[];
   /** Why the layouts are missing. What the catalog has is still here. */
   layoutError?: Error;
-  /** Measurements that are only in the catalog, to save in the backend. */
-  toImport: VersionedLayout[];
-  /** All that is shown, wherever it is kept. */
+  /** All that are shown. */
   layouts: VersionedLayout[];
   /** The building, and its rooms and outdoor places. */
   places: { ref: string; title: string }[];
@@ -110,7 +107,6 @@ export interface BuildingParts {
   outdoors: Part<OutdoorSpec>[];
   /** Those of the building too, which are not in its spec yet. */
   layouts: Layouts;
-  toImport: VersionedLayout[];
 }
 
 /** Never throws, as there is still a lot to show without them. */
@@ -149,17 +145,6 @@ export const measure = <T extends PlaceSpec>(
       .filter(({ type }) => type === RELATION_HAS_PART)
       .map(({ targetRef }) => targetRef),
   );
-
-/** What to save for a place that only has measurements in its spec. */
-function toImportOf(
-  placeRef: string,
-  spec: PlaceSpec,
-  layouts: Layouts,
-): VersionedLayout[] {
-  const layout =
-    layouts.error || layouts.get(placeRef) ? undefined : getSpecLayout(spec);
-  return layout ? [{ placeRef, version: 0, layout }] : [];
-}
 
 const titleOf = (entity: Entity) =>
   entityPresentationSnapshot(entity).primaryTitle;
@@ -217,9 +202,6 @@ export async function getParts(
     rooms: parts.filter(isSpecOf('room')),
     outdoors: parts.filter(isSpecOf('outdoor')),
     layouts,
-    toImport: written.flatMap(({ ref, spec }) =>
-      toImportOf(ref, spec, layouts),
-    ),
   };
 }
 
@@ -328,8 +310,7 @@ export async function getBuildingContents(
   hrefOf: HrefOf,
 ): Promise<BuildingContents> {
   const buildingRef = stringifyEntityRef(building);
-  const parts = await getParts(apis, buildingRef);
-  const { rooms, outdoors, layouts } = parts;
+  const { rooms, outdoors, layouts } = await getParts(apis, buildingRef);
   const spec = measure(building, written, layouts);
   const contentsOf = new Map(
     [...rooms, ...outdoors].map(({ ref, entity, spec: { contents } }) => [
@@ -372,10 +353,6 @@ export async function getBuildingContents(
   });
 
   const elevations = getFloorElevations(spec.floors);
-  const toImport = [
-    ...toImportOf(buildingRef, written, layouts),
-    ...parts.toImport,
-  ];
   const places = [
     {
       ref: buildingRef,
@@ -414,11 +391,8 @@ export async function getBuildingContents(
           : [{ ref, title, floor }],
     ),
     layoutError: layouts.error,
-    toImport,
     layouts: places.flatMap(({ ref: placeRef }) => {
-      const found =
-        layouts.find(placeRef) ??
-        toImport.find(other => other.placeRef === placeRef);
+      const found = layouts.find(placeRef);
       if (!found) {
         return [];
       }
@@ -472,7 +446,7 @@ export async function getRoomWithBuilding<T extends RoomSpec | OutdoorSpec>(
   building?: BuildingSpec;
   buildingError?: Error;
   layoutError?: Error;
-  /** That of the room, wherever it is kept. */
+  /** That of the room. */
   layout?: VersionedLayout;
 }> {
   const { parent } = spec;
@@ -492,7 +466,7 @@ export async function getRoomWithBuilding<T extends RoomSpec | OutdoorSpec>(
         : undefined,
     buildingError: found.error,
     layoutError: layouts.error,
-    layout: layouts.find(roomRef) ?? toImportOf(roomRef, spec, layouts)[0],
+    layout: layouts.find(roomRef),
   };
 }
 

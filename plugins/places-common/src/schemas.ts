@@ -26,55 +26,20 @@ const positionSchema = z.strictObject({
   y: z.number(),
   z: z.number().nonnegative().optional(),
 });
-const pairSchema = z
-  .tuple([z.number(), z.number()], { error: 'Must be a pair, as [x, y]' })
-  .transform(([x, y]): Point => ({ x, y }));
-
-const rectangleSchema = z
-  .strictObject({ x: z.number(), y: z.number(), width: length, depth: length })
-  .transform(({ x, y, width, depth }): Point[] => [
-    { x, y },
-    { x: x + width, y },
-    { x: x + width, y: y + depth },
-    { x, y: y + depth },
-  ]);
-
 const TOO_FEW_POINTS = 'Must have at least three points';
 const ON_ONE_LINE = 'Must not all be on one line';
 
-const polygonSchema = z
-  .strictObject({ points: z.array(pairSchema).min(3, TOO_FEW_POINTS) })
-  .transform(({ points }) => points)
-  .refine(points => getArea(points) > 0, {
-    path: ['points'],
-    message: ON_ONE_LINE,
+const pointSchema = z.strictObject({ x: z.number(), y: z.number() });
+const openingSchema = z
+  .strictObject({
+    type: z.enum(['door', 'window']),
+    from: pointSchema,
+    to: pointSchema,
+  })
+  .refine(({ from, to }) => from.x !== to.x || from.y !== to.y, {
+    path: ['to'],
+    message: 'Must not be the same as from',
   });
-
-/** Not a union, whose errors don't say what is wrong. */
-const outlineSchema = z.unknown().transform((value, ctx): Point[] => {
-  const isPolygon =
-    typeof value === 'object' && value !== null && 'points' in value;
-  const result = (isPolygon ? polygonSchema : rectangleSchema).safeParse(value);
-  if (result.success) {
-    return result.data;
-  }
-  for (const { path, message } of result.error.issues) {
-    ctx.addIssue({ code: 'custom', path, message });
-  }
-  return z.NEVER;
-});
-
-const createOpeningSchema = (point: z.ZodType<Point>) =>
-  z
-    .strictObject({
-      type: z.enum(['door', 'window']),
-      from: point,
-      to: point,
-    })
-    .refine(({ from, to }) => from.x !== to.x || from.y !== to.y, {
-      path: ['to'],
-      message: 'Must not be the same as from',
-    });
 
 /** Where something is in a place, and how big it is. */
 const measuredItemShape = {
@@ -147,15 +112,22 @@ export const formatIssues = (root: string, error: z.ZodError) =>
 
 /**
  * The schema for each `spec.type`. They are strict, so a misspelled field is
- * an error rather than ignored.
+ * an error rather than ignored. They have no measurements, which are in the
+ * layout of a place.
  *
  * @param namespace - The entity's own, for refs that don't have one.
  */
 export function createPlaceSchemas(namespace: string) {
-  const itemShape = {
-    ref: refSchema('resource', namespace),
-    ...measuredItemShape,
-  };
+  const contents = z
+    .array(z.strictObject({ ref: refSchema('resource', namespace) }))
+    .default([]);
+  const checkContents = (items: { ref: string }[], ctx: z.RefinementCtx) =>
+    checkUnique(
+      items.map(({ ref }) => ref),
+      ctx,
+      'contents',
+      'ref',
+    );
   const commonShape = {
     owner: refSchema('group', namespace),
     category: text.optional(),
@@ -174,32 +146,21 @@ export function createPlaceSchemas(namespace: string) {
           country: text.optional(),
         })
         .optional(),
-      units: z.enum(['m', 'ft']).default('m'),
       floors: z
-        .array(
-          z.strictObject({
-            id: text,
-            title: text.optional(),
-            height: length.optional(),
-            elevation: z.number().optional(),
-          }),
-        )
+        .array(z.strictObject({ id: text, title: text.optional() }))
         .default([]),
-      contents: z
-        .array(z.strictObject({ ...itemShape, floor: text.optional() }))
-        .default([]),
+      contents,
     })
-    .superRefine(({ floors, contents }, ctx) => {
-      const floorIds = floors.map(({ id }) => id);
-      checkUnique(floorIds, ctx, 'floors', 'id');
+    .superRefine((spec, ctx) => {
       checkUnique(
-        contents.map(({ ref }) => ref),
+        spec.floors.map(({ id }) => id),
         ctx,
-        'contents',
-        'ref',
+        'floors',
+        'id',
       );
-      checkFloors(floorIds, contents, ctx, 'contents');
-    });
+      checkContents(spec.contents, ctx);
+    })
+    .transform(spec => ({ ...spec, units: 'm' as const }));
 
   /** Of what is part of a building. */
   const partShape = {
@@ -209,66 +170,34 @@ export function createPlaceSchemas(namespace: string) {
       'Must be a Place',
     ),
     floor: text.optional(),
-    outline: outlineSchema.optional(),
-    contents: z.array(z.strictObject(itemShape)).default([]),
-  };
-  const checkPart = (
-    {
-      floor,
-      outline,
-      contents,
-    }: { floor?: string; outline?: Point[]; contents: { ref: string }[] },
-    ctx: z.RefinementCtx,
-  ) => {
-    if (outline && floor === undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['floor'],
-        message: 'Required for a place with an outline',
-      });
-    }
-    checkUnique(
-      contents.map(({ ref }) => ref),
-      ctx,
-      'contents',
-      'ref',
-    );
+    contents,
   };
 
   const room = z
-    .strictObject({
-      type: z.literal('room'),
-      ...partShape,
-      height: length.optional(),
-      openings: z.array(createOpeningSchema(pairSchema)).default([]),
-    })
-    .superRefine((spec, ctx) => {
-      checkOpenings(spec, ctx);
-      checkPart(spec, ctx);
-    });
+    .strictObject({ type: z.literal('room'), ...partShape })
+    .superRefine((spec, ctx) => checkContents(spec.contents, ctx))
+    .transform(spec => ({ ...spec, openings: [] }));
 
   const outdoor = z
     .strictObject({ type: z.literal('outdoor'), ...partShape })
-    .superRefine(checkPart);
+    .superRefine((spec, ctx) => checkContents(spec.contents, ctx));
 
   return { building, room, outdoor };
 }
 
 /**
- * The schema for the layout of each type of place, with the rules that its
- * measurements have in a `spec`.
+ * The schema for the layout of each type of place.
  *
  * @param namespace - The place's own, for refs that don't have one.
  * @param floorIds - Those that a building has.
  */
 export function createLayoutSchemas(namespace: string, floorIds: string[]) {
-  const point = z.strictObject({ x: z.number(), y: z.number() });
   const itemShape = {
     ref: refSchema('resource', namespace),
     ...measuredItemShape,
   };
   const outline = z
-    .array(point)
+    .array(pointSchema)
     .min(3, TOO_FEW_POINTS)
     .refine(points => points.length < 3 || getArea(points) > 0, ON_ONE_LINE);
   const checkItems = (items: { ref: string }[], ctx: z.RefinementCtx) =>
@@ -322,7 +251,7 @@ export function createLayoutSchemas(namespace: string, floorIds: string[]) {
     room: z
       .strictObject({
         ...partShape,
-        openings: z.array(createOpeningSchema(point)).default([]),
+        openings: z.array(openingSchema).default([]),
         height: length.optional(),
       })
       .superRefine((layout, ctx) => {

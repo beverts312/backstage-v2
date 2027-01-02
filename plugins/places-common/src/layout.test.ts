@@ -1,6 +1,6 @@
 import { Entity } from '@backstage/catalog-model';
 import { getPlaceSpec } from './entity';
-import { applyLayout, getSpecLayout, parsePlaceLayout } from './layout';
+import { applyLayout, parsePlaceLayout } from './layout';
 import { BuildingSpec, PlaceSpec, RoomSpec } from './types';
 
 const place = (spec: object): Entity => ({
@@ -19,42 +19,20 @@ function specOf<T extends PlaceSpec>(spec: object) {
 
 const HOUSE = {
   type: 'building',
-  units: 'ft',
-  floors: [{ id: 'up', title: 'Up', height: 8, elevation: 1 }, { id: 'attic' }],
-  contents: [
-    { ref: 'meter', floor: 'up', position: { x: 1, y: 2 } },
-    { ref: 'solar' },
-  ],
+  floors: [{ id: 'up', title: 'Up' }, { id: 'attic' }],
+  contents: [{ ref: 'meter' }, { ref: 'solar' }],
 };
 const OFFICE = {
   type: 'room',
   parent: 'house',
   floor: 'up',
-  height: 9,
-  outline: { x: 1, y: 1, width: 4, depth: 5 },
-  openings: [{ type: 'door', from: [1, 2], to: [1, 3] }],
-  contents: [
-    {
-      ref: 'desk',
-      position: { x: 1, y: 2, z: 3 },
-      size: { width: 1, depth: 2 },
-      rotation: 45,
-    },
-    { ref: 'lamp' },
-  ],
+  contents: [{ ref: 'desk' }, { ref: 'lamp' }],
 };
 const YARD = {
   type: 'outdoor',
   parent: 'house',
   floor: 'up',
-  outline: {
-    points: [
-      [0, 0],
-      [5, 0],
-      [0, 5],
-    ],
-  },
-  contents: [{ ref: 'grill', position: { x: 1, y: 1 } }],
+  contents: [{ ref: 'grill' }],
 };
 const SQUARE = [
   { x: 0, y: 0 },
@@ -63,57 +41,67 @@ const SQUARE = [
   { x: 0, y: 2 },
 ];
 
-describe('getSpecLayout', () => {
-  it.each([
-    ['building', HOUSE],
-    ['room', OFFICE],
-    ['outdoor place', YARD],
-  ])('has all measurements of a %s', (_, written) => {
-    const spec = specOf(written);
-    const layout = getSpecLayout(spec);
-    expect(parsePlaceLayout(place(written), layout)).toEqual({
-      success: true,
-      data: layout,
-    });
-    // Without any of its own.
-    const { units, outline, openings, height, ...rest } = written as any;
-    const bare = specOf({
-      ...rest,
-      ...(rest.floors && {
-        floors: rest.floors.map(({ id, title }: any) => ({ id, title })),
-      }),
-      contents: rest.contents.map(({ ref }: any) => ({ ref })),
-    });
-    expect(getSpecLayout(bare)).toBeUndefined();
-    expect(applyLayout(bare, layout)).toEqual(spec);
-  });
-});
-
 describe('applyLayout', () => {
   it('leaves a place without a layout as it is', () => {
     const spec = specOf(OFFICE);
     expect(applyLayout(spec, undefined)).toBe(spec);
   });
 
-  it('never mixes a layout with measurements in the spec', () => {
-    expect(applyLayout(specOf<RoomSpec>(OFFICE), { items: [] })).toEqual({
+  it('adds the measurements of each type of place', () => {
+    const openings = [
+      { type: 'door' as const, from: SQUARE[0], to: SQUARE[1] },
+    ];
+    const desk = {
+      ref: 'resource:default/desk',
+      position: { x: 1, y: 2, z: 3 },
+      size: { width: 1, depth: 2 },
+      rotation: 45,
+    };
+    const room = { outline: SQUARE, openings, height: 9, items: [desk] };
+    expect(parsePlaceLayout(place(OFFICE), room)).toEqual({
+      success: true,
+      data: room,
+    });
+    expect(applyLayout(specOf(OFFICE), room)).toEqual({
       type: 'room',
       owner: 'group:default/home',
       parent: 'place:default/house',
       floor: 'up',
-      openings: [],
-      contents: [
-        { ref: 'resource:default/desk' },
-        { ref: 'resource:default/lamp' },
-      ],
+      outline: SQUARE,
+      openings,
+      height: 9,
+      contents: [desk, { ref: 'resource:default/lamp' }],
     });
-    const house = applyLayout(specOf<BuildingSpec>(HOUSE), {});
-    expect(house.units).toBe('m');
-    expect(house.floors).toEqual([{ id: 'up', title: 'Up' }, { id: 'attic' }]);
-    expect(house.contents[0]).toEqual({
+
+    const grill = { ref: 'resource:default/grill', position: SQUARE[2] };
+    expect(
+      applyLayout(specOf(YARD), { outline: SQUARE, items: [grill] }),
+    ).toMatchObject({ outline: SQUARE, contents: [grill] });
+
+    const meter = {
       ref: 'resource:default/meter',
       floor: 'up',
+      position: SQUARE[1],
+    };
+    expect(
+      applyLayout(specOf(HOUSE), {
+        units: 'ft',
+        floors: [{ id: 'up', height: 8, elevation: 1 }],
+        items: [meter],
+      }),
+    ).toMatchObject({
+      units: 'ft',
+      floors: [
+        { id: 'up', title: 'Up', height: 8, elevation: 1 },
+        { id: 'attic' },
+      ],
+      contents: [meter, { ref: 'resource:default/solar' }],
     });
+  });
+
+  it('has units and no openings for an empty layout', () => {
+    expect(applyLayout(specOf<BuildingSpec>(HOUSE), {}).units).toBe('m');
+    expect(applyLayout(specOf<RoomSpec>(OFFICE), {}).openings).toEqual([]);
   });
 
   it('only has what is there', () => {

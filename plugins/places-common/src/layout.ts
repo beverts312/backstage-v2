@@ -58,8 +58,7 @@ export type PlaceLayoutResult =
   | { success: false; errors: string[] };
 
 /**
- * Validates the layout of a place, by the rules that measurements in a `Place`
- * have. Refs become `kind:namespace/name`.
+ * Validates the layout of a place. Refs become `kind:namespace/name`.
  *
  * @param place - What it is the layout of. Its own `spec` has to be valid.
  * @public
@@ -80,38 +79,6 @@ export function parsePlaceLayout(
   return result.success
     ? { success: true, data: result.data }
     : { success: false, errors: formatIssues('layout', result.error) };
-}
-
-const hasLayout = ({ position, size, rotation }: PlaceItem) =>
-  position !== undefined || size !== undefined || rotation !== undefined;
-
-/**
- * The measurements in the `spec` of a place, to keep them in the places backend
- * instead. `undefined` if it has none.
- *
- * @public
- */
-export function getSpecLayout(spec: PlaceSpec): PlaceLayout | undefined {
-  const items = (spec.contents as BuildingItem[]).filter(hasLayout);
-  if (spec.type === 'building') {
-    const floors = spec.floors
-      .filter(
-        ({ height, elevation }) =>
-          height !== undefined || elevation !== undefined,
-      )
-      .map(({ id, height, elevation }) => ({ id, height, elevation }));
-    return spec.units !== 'm' || floors.length || items.length
-      ? { units: spec.units, floors, items }
-      : undefined;
-  }
-  const { outline } = spec;
-  if (spec.type === 'outdoor') {
-    return outline || items.length ? { outline, items } : undefined;
-  }
-  const { openings, height } = spec;
-  return outline || height !== undefined || items.length
-    ? { outline, openings, height, items }
-    : undefined;
 }
 
 /**
@@ -137,8 +104,8 @@ export function dropOtherFloors(
 }
 
 /**
- * The `spec` of a place with the measurements of its layout, and none of its own.
- * Without a layout, it is returned as it is.
+ * The `spec` of a place with the measurements of its layout. Without a layout, it
+ * is returned as it is.
  *
  * What the layout has of floors and things that aren't in the place is left out.
  *
@@ -165,9 +132,6 @@ export function applyLayout<T extends PlaceSpec>(
     const measured = new Map(layout.floors?.map(floor => [floor.id, floor]));
     const isFloor = (floor?: string) =>
       place.floors.some(({ id }) => id === floor);
-    const written = new Map(
-      place.contents.map(({ ref, floor }) => [ref, floor]),
-    );
     return {
       ...place,
       units: layout.units ?? 'm',
@@ -178,9 +142,8 @@ export function applyLayout<T extends PlaceSpec>(
       })),
       contents: refs.map((ref): BuildingItem => {
         const item = items.get(ref);
-        const floor = item?.floor ?? written.get(ref);
         // Its floor is gone, so it is nowhere on the plan.
-        const { position, floor: _, ...rest } = item ?? { ref };
+        const { position, floor, ...rest } = item ?? { ref };
         return {
           ...rest,
           ...(isFloor(floor) && { floor, ...(position && { position }) }),

@@ -9,6 +9,7 @@ import {
   PLACE_API_VERSION,
   PLACE_KIND,
 } from './constants';
+import { dropIgnored } from './ignored';
 import { createPlaceSchemas, formatIssues } from './schemas';
 import { PlaceEntity, PlaceSpec } from './types';
 
@@ -50,9 +51,11 @@ export type PlaceSpecResult =
  * is not a `Place`.
  *
  * Entity refs become `kind:namespace/name`, with the entity's own namespace if
- * they have none. An outline becomes a list of corners, however it is written.
+ * they have none.
  *
- * The places backend may have newer measurements, for {@link applyLayout}.
+ * It has no measurements. They are in the places backend, for
+ * {@link applyLayout}. Those that are still written are ignored, and
+ * {@link getIgnoredFields} names them.
  *
  * @public
  */
@@ -70,13 +73,28 @@ export function getPlaceSpec(entity: Entity): PlaceSpecResult | undefined {
       errors: ['spec.type: Must be building, room or outdoor'],
     };
   }
-  const result = schemas[type].safeParse(entity.spec);
+  const result = schemas[type].safeParse(dropIgnored(type, entity.spec).spec);
   return result.success
     ? { success: true, data: result.data }
     : {
         success: false,
         errors: formatIssues('spec', result.error),
       };
+}
+
+/**
+ * The fields of a `Place` that are ignored, such as `spec.outline` or
+ * `spec.contents[].position`. They are measurements, which only the places
+ * backend has now. Empty if there are none, or if it isn't a `Place`.
+ *
+ * @public
+ */
+export function getIgnoredFields(entity: Entity): string[] {
+  const type = entity.spec?.type;
+  return isPlace(entity) &&
+    (type === 'building' || type === 'room' || type === 'outdoor')
+    ? dropIgnored(type, entity.spec).ignored
+    : [];
 }
 
 /**

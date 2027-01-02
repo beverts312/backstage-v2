@@ -7,12 +7,12 @@ import {
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { screen, waitFor } from '@testing-library/react';
-import { house, layoutsOf } from '../../__testUtils__/house';
+import { house, layoutsIn, layoutsOf } from '../../__testUtils__/house';
 import { placesApiRef } from '@beverts312/backstage-plugin-places-react';
 import { planContent, planExtensionsApi } from '../../plugin';
 
 // In a file of its own, as answers about permissions are cached between tests.
-it('offers neither the import nor the editor to those who may not', async () => {
+it('does not offer the editor to those who may not', async () => {
   const entities = house();
   const authorize = jest.fn(async () => ({ result: AuthorizeResult.DENY }));
   renderTestApp({
@@ -23,7 +23,7 @@ it('offers neither the import nor the editor to those who may not', async () => 
     ],
     apis: [
       [catalogApiRef, catalogApiMock({ entities })],
-      [placesApiRef, layoutsOf()],
+      [placesApiRef, layoutsOf(layoutsIn(entities))],
       [permissionApiRef, { authorize }],
     ],
     mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef },
@@ -34,6 +34,5 @@ it('offers neither the import nor the editor to those who may not', async () => 
       permission: expect.objectContaining({ name: 'places.layout.write' }),
     }),
   );
-  expect(screen.queryByRole('button', { name: 'Import' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
 });

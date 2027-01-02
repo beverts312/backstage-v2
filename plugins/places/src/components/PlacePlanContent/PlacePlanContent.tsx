@@ -36,7 +36,6 @@ import type { EditorData } from '../PlanEditor/draft';
 import { LazyPlanEditor } from '../PlanEditor/LazyPlanEditor';
 import { EditButton, canEdit, toEditorData, useEditing } from './editing';
 import { LayoutHistoryButton, VersionBanner } from './LayoutHistory';
-import { ImportLayouts } from './ImportLayouts';
 import { PlanWithList } from './PlanWithList';
 import { Switch } from './Switch';
 import { layersFor } from './layersFor';
@@ -189,9 +188,6 @@ function BuildingPlan(props: {
         return (
           <Flex direction="column" gap="4">
             <LayoutError error={contents.layoutError} />
-            {version === undefined && (
-              <ImportLayouts layouts={contents.toImport} onDone={state.retry} />
-            )}
             {misplaced.length > 0 && (
               <Alert
                 status="warning"

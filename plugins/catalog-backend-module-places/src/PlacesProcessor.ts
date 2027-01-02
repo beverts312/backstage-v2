@@ -8,6 +8,7 @@ import {
   parseEntityRef,
   stringifyEntityRef,
 } from '@backstage/catalog-model';
+import { LoggerService } from '@backstage/backend-plugin-api';
 import { InputError } from '@backstage/errors';
 import {
   CatalogProcessor,
@@ -17,6 +18,7 @@ import {
 } from '@backstage/plugin-catalog-node';
 import {
   LOCATED_IN_ANNOTATION,
+  getIgnoredFields,
   getLocatedIn,
   getPlaceSpec,
 } from '@beverts312/backstage-plugin-places-common';
@@ -30,9 +32,16 @@ import {
  * - the `places.beverts312.io/located-in` annotation, on an entity of any
  *   kind → the entity is `partOf` the place
  *
+ * Warns about measurements in a `Place`, which are ignored.
+ *
  * @public
  */
 export class PlacesProcessor implements CatalogProcessor {
+  /** What was warned about, by ref, as entities are processed all the time. */
+  private readonly warned = new Map<string, string>();
+
+  constructor(private readonly logger: LoggerService) {}
+
   getProcessorName(): string {
     return 'PlacesProcessor';
   }
@@ -42,7 +51,23 @@ export class PlacesProcessor implements CatalogProcessor {
     if (parsed?.success === false) {
       throw new InputError(`Invalid place: ${parsed.errors.join('; ')}`);
     }
+    if (parsed) {
+      this.warnAboutIgnored(entity);
+    }
     return parsed !== undefined;
+  }
+
+  private warnAboutIgnored(entity: Entity) {
+    const ref = stringifyEntityRef(entity);
+    const fields = getIgnoredFields(entity).join(', ');
+    if (!fields) {
+      this.warned.delete(ref);
+    } else if (this.warned.get(ref) !== fields) {
+      this.warned.set(ref, fields);
+      this.logger.warn(
+        `${ref} has measurements in its YAML, which are ignored. Remove them, once its floor plan has them: ${fields}`,
+      );
+    }
   }
 
   async postProcessEntity(

@@ -69,10 +69,10 @@ how big:
 - **All of it has [an editor](../places/README.md#editing-the-plan)**, for those who have
   `places.layout.write`. [Your first building](../places/README.md#your-first-building) goes
   from an empty one to a room with something in it. There is also
-  [the API](#api), and what is in the YAML can be
-  [imported](../places/README.md#importing-measurements).
-- **Measurements in the YAML of a place are only used until it has a layout here.** The two
-  are never mixed.
+  [the API](#api).
+- **Measurements in the YAML of a place are ignored.**
+  [Import them before you upgrade](../places/README.md#measurements-that-are-still-in-yaml)
+  from 0.5 or earlier.
 - Something that moves to another place in Backstage loses its position in the old one.
 - The layout of a place that is no longer in the catalog is kept, and used again if the
   place comes back under the same name.

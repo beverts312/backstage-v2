@@ -1,8 +1,10 @@
+import { mockServices } from '@backstage/backend-test-utils';
 import { Entity } from '@backstage/catalog-model';
 import { CatalogProcessorResult } from '@backstage/plugin-catalog-node';
 import { PlacesProcessor } from './PlacesProcessor';
 
-const processor = new PlacesProcessor();
+const logger = mockServices.logger.mock();
+const processor = new PlacesProcessor(logger);
 
 const place = (spec: object, namespace?: string): Entity => ({
   apiVersion: 'places.beverts312.io/v1alpha1',
@@ -54,6 +56,33 @@ describe('validateEntityKind', () => {
     await expect(
       processor.validateEntityKind(place({ type: 'room', floor: 1 })),
     ).rejects.toThrow(/^Invalid place: spec\.parent: .*; spec\.floor: /);
+  });
+});
+
+describe('measurements in a place', () => {
+  const warnings = () => logger.warn.mock.calls.map(([message]) => message);
+  const validate = (spec: object) =>
+    processor.validateEntityKind(place({ type: 'building', ...spec }));
+  beforeEach(() => logger.warn.mockClear());
+
+  it('are accepted, with one warning that names them', async () => {
+    const written = { units: 'ft', floors: [{ id: 'up', height: 8 }] };
+    await expect(validate(written)).resolves.toBe(true);
+    await validate(written);
+    expect(warnings()).toEqual([
+      expect.stringMatching(
+        /^place:default\/self .*: spec\.units, spec\.floors\[\]\.height$/,
+      ),
+    ]);
+    // Again if they were gone and come back.
+    await validate({});
+    await validate(written);
+    expect(warnings()).toHaveLength(2);
+  });
+
+  it('are not warned about if there are none', async () => {
+    await validate({ floors: [{ id: 'up' }], contents: [{ ref: 'lamp' }] });
+    expect(warnings()).toEqual([]);
   });
 });
 
